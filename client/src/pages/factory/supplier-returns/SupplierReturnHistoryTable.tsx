@@ -25,6 +25,8 @@ import {
 import { money } from "./useFactorySupplierReturns";
 import type { HistoryRow } from "./useFactorySupplierReturnsData";
 import type { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 const endpoint = API.suppliers.returnHistory.path;
 type FilteredHistory = { rows: HistoryRow[]; total: number; unfilteredTotal: number };
@@ -53,10 +55,14 @@ function useHistoryRules() {
 }
 
 function HistoryRules({ state, filtered }: ReturnType<typeof useHistoryRules>) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const data = filtered?.data;
   return (
     <div className="px-4">
-      <ColumnFilterToolbar testId="supplier-return-history-filters" label="Return history column filters">
+      <ColumnFilterToolbar
+        testId="supplier-return-history-filters"
+        label={t("factory-suppliers.returnHistoryColumnFilters")}
+      >
         {supplierReturnHistoryHeaderFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -67,7 +73,7 @@ function HistoryRules({ state, filtered }: ReturnType<typeof useHistoryRules>) {
             state={state}
             testId={`supplier-return-history-filter-${field}`}
             facetKey="supplier-return-history-header-facet"
-            fallbackError="Could not load column values"
+            fallbackError={t("factory-suppliers.couldNotLoadColumn")}
           />
         ))}
       </ColumnFilterToolbar>
@@ -78,11 +84,16 @@ function HistoryRules({ state, filtered }: ReturnType<typeof useHistoryRules>) {
           data-testid="supplier-return-history-filtered"
         >
           <span>
-            {`${formatCount(data.total)} of ${formatCount(data.unfilteredTotal)} batches match.`}
-            {data.total > data.rows.length ? ` Showing the newest ${formatCount(data.rows.length)}.` : ""}
+            {t("factory-suppliers.ofBatchesMatch", {
+              total: String(formatCount(data.total)),
+              unfilteredTotal: String(formatCount(data.unfilteredTotal)),
+            })}
+            {data.total > data.rows.length
+              ? ` ${t("factory-suppliers.showingTheNewest", { count: String(formatCount(data.rows.length)) })}`
+              : ""}
           </span>
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-            Clear column filters
+            {t("factory-suppliers.clearColumnFilters")}
           </Button>
         </div>
       )}

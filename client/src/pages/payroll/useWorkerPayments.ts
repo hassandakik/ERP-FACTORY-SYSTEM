@@ -9,6 +9,7 @@ import type { PayrollActionEnv, PayrollEmployee, WorkerOverrideMap, WorkerPaymen
 import { type BulkPaymentFormData, bulkPaymentSchema } from "./payrollSchemas";
 import { bulkPayWorkerLines } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 /** Merges each worker's monthly salary (the default pay) with what the user changed. */
 export function buildWorkerPayments(workers: PayrollEmployee[], overrides: WorkerOverrideMap): WorkerPaymentMap {
@@ -35,6 +36,12 @@ export interface WorkerPaymentSelection {
   setWorkersSelected: (workerIds: number[], selected: boolean) => void;
   openBulkPayment: () => void;
 }
+
+/** How many workers were paid. */
+const workersPaidMessage = (selectedPayments: PayrollEmployee[]) => ({
+  title: payrollText("payroll.saved"),
+  description: payrollText("payroll.paidWorkers", { count: String(selectedPayments.length) }),
+});
 
 export function useWorkerPayments(
   env: PayrollActionEnv,
@@ -89,13 +96,13 @@ export function useWorkerPayments(
       });
     },
     onSuccess: () => {
-      env.toast({ title: "Saved", description: `Paid ${selectedPayments.length} workers` });
+      env.toast(workersPaidMessage(selectedPayments));
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkPaymentDialogOpen(false);
       bulkPaymentForm.reset();
       setWorkerOverrides({});
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
 
   return {

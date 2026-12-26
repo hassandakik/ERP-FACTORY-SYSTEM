@@ -80,7 +80,7 @@ function LegacyAccountGroups() {
         {isErp ? (
           <PageHeader
             title={mt("accounts.accountGroups")}
-            subtitle="Group ledger accounts together for better reporting"
+            subtitle={mt("accounts.groupLedgerAccountsTogether")}
             icon={<Layers className="h-5 w-5 text-primary" />}
           />
         ) : (
@@ -142,7 +142,7 @@ function LegacyAccountGroups() {
               onClick={handleCreateGroup}
               disabled={!newGroupName.trim() || !newGroupType}
               pending={createGroupMutation.isPending}
-              pendingLabel="Creating…"
+              pendingLabel={mt("accounts.creating")}
               data-testid="button-confirm-create-group"
             >
               {mt("accounts.createGroup")}
@@ -176,7 +176,7 @@ function LegacyAccountGroups() {
               onClick={submitRename}
               disabled={!renameName.trim()}
               pending={renameMutation.isPending}
-              pendingLabel="Saving…"
+              pendingLabel={mt("accounts.saving")}
               data-testid="button-confirm-rename"
             >
               {mt("accounts.save")}
@@ -208,10 +208,10 @@ function LegacyAccountGroups() {
         }}
         title={mt("accounts.dissolveGroup")}
         description={mt("accounts.unlinkAccountSGroup", {
-          value: String(dissolveConfirmId ? childCount(dissolveConfirmId) : 0),
+          value: dissolveConfirmId ? childCount(dissolveConfirmId) : 0,
         })}
         tone="destructive"
-        confirmText="Dissolve Group"
+        confirmText={mt("accounts.dissolveGroup2")}
         confirmButtonTestId="button-confirm-dissolve"
         loading={dissolveMutation.isPending}
         onConfirm={async () => {

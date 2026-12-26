@@ -45,7 +45,7 @@ export function MultiFilterSelect({
       ? allLabel
       : selected.length === 1
         ? (options.find((o) => o.value === selected[0])?.label ?? selected[0])
-        : `${selected.length} selected`;
+        : t("git-containers.countSelected", { count: selected.length });
 
   return (
     <Popover

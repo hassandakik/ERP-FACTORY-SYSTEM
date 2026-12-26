@@ -19,6 +19,8 @@ import "../factoryshippingcontainers/shipping-redesign.css";
 import "../factoryshippingcontainers/shipping-workspace-grid.css";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 const loadMonthlyProduction = () => import("../monthly-production-matrix/FactoryMonthlyProductionMatrix");
 const loadSheetsAndSacks = () => import("../factorysheetsandsacks/FactorySheetsAndSacks");
@@ -46,6 +48,7 @@ const HIDDEN_KEYS: Record<OverviewTab, string> = {
 // Keep page permissions for Monthly Production and Sheets & Sacks when embedding
 // them in Overview. Moving navigation must not grant access to either workflow.
 export default function DailyProductionReport() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const navigationAccess = useFactoryNavigationAccess();
   const { ready, accessQuery, authQuery } = navigationAccess;
   const { selectedCompany } = useCompany();
@@ -55,8 +58,8 @@ export default function DailyProductionReport() {
     return (
       <ErrorState
         className="m-4"
-        title="Factory access could not be loaded"
-        actionLabel="Try again"
+        title={t("factory-production.factoryAccessCouldNot")}
+        actionLabel={t("factory-production.tryAgain")}
         actionPending={authQuery.isFetching}
         onAction={() => void authQuery.refetch()}
       />
@@ -76,6 +79,7 @@ function DailyProductionOverview({
   companyId: number | undefined;
   navigationAccess: ReturnType<typeof useFactoryNavigationAccess>;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
 
@@ -89,7 +93,7 @@ function DailyProductionOverview({
         staleTime: 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/monthly-production-matrix", { credentials: "include" });
-          if (!res.ok) throw new Error("Unable to preload monthly production");
+          if (!res.ok) throw new Error(t("factory-production.unableToPreloadMonthly"));
           return res.json();
         },
       })
@@ -104,7 +108,7 @@ function DailyProductionOverview({
         staleTime: 5 * 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/sheets-sacks", { credentials: "include" });
-          if (!res.ok) throw new Error("Unable to preload sheets and sacks");
+          if (!res.ok) throw new Error(t("factory-production.unableToPreloadSheets"));
           return res.json();
         },
       })
@@ -129,54 +133,56 @@ function DailyProductionOverview({
   const activeTab = getActiveTab(show, requestedTab, visibleTabs);
   const report = useDailyProductionReport(activeTab === "production");
 
-  const renderTableProperties = () => <TabsList
-            className={`mx-4 mt-3 w-auto shrink-0 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
-            aria-label="Factory overview"
-            data-testid="tabs-production-analytics"
-          >
-            {show("otw-tracking") && (
-              <TabsTrigger value="otw-tracking" data-testid="tab-otw-tracking">
-                <Truck className="me-1.5 h-4 w-4" /> OTW Tracking
-              </TabsTrigger>
-            )}
-            {show("production") && (
-              <TabsTrigger value="production" data-testid="tab-production">
-                <FlaskConical className="me-1.5 h-4 w-4" /> Production
-              </TabsTrigger>
-            )}
-            {show("monthly-production") && (
-              <TabsTrigger
-                value="monthly-production"
-                data-testid="tab-monthly-production"
-                onPointerEnter={warmMonthlyProduction}
-                onFocus={warmMonthlyProduction}
-                onPointerDown={warmMonthlyProduction}
-              >
-                <BarChart3 className="me-1.5 h-4 w-4" /> Monthly Production
-              </TabsTrigger>
-            )}
-            {show("shipping") && (
-              <TabsTrigger value="shipping" data-testid="tab-shipping">
-                <Ship className="me-1.5 h-4 w-4" /> Shipping
-              </TabsTrigger>
-            )}
-            {show("sheets-sacks") && (
-              <TabsTrigger
-                value="sheets-sacks"
-                data-testid="tab-sheets-sacks"
-                onPointerEnter={warmSheetsAndSacks}
-                onFocus={warmSheetsAndSacks}
-                onPointerDown={warmSheetsAndSacks}
-              >
-                <Layers className="me-1.5 h-4 w-4" /> Sheets & Sacks
-              </TabsTrigger>
-            )}
-            {show("sheets") && (
-              <TabsTrigger value="sheets" data-testid="tab-sheets">
-                <TableProperties className="me-1.5 h-4 w-4" /> Sheets
-              </TabsTrigger>
-            )}
-          </TabsList>;
+  const renderTableProperties = () => (
+    <TabsList
+      className={`mx-4 mt-3 w-auto shrink-0 ${activeTab === "shipping" ? "shipping-overview-tabs" : ""}`}
+      aria-label={t("factory-production.factoryOverview")}
+      data-testid="tabs-production-analytics"
+    >
+      {show("otw-tracking") && (
+        <TabsTrigger value="otw-tracking" data-testid="tab-otw-tracking">
+          <Truck className="me-1.5 h-4 w-4" /> {t("factory-production.otwTracking")}
+        </TabsTrigger>
+      )}
+      {show("production") && (
+        <TabsTrigger value="production" data-testid="tab-production">
+          <FlaskConical className="me-1.5 h-4 w-4" /> {t("factory-production.production")}
+        </TabsTrigger>
+      )}
+      {show("monthly-production") && (
+        <TabsTrigger
+          value="monthly-production"
+          data-testid="tab-monthly-production"
+          onPointerEnter={warmMonthlyProduction}
+          onFocus={warmMonthlyProduction}
+          onPointerDown={warmMonthlyProduction}
+        >
+          <BarChart3 className="me-1.5 h-4 w-4" /> {t("factory-production.monthlyProduction")}
+        </TabsTrigger>
+      )}
+      {show("shipping") && (
+        <TabsTrigger value="shipping" data-testid="tab-shipping">
+          <Ship className="me-1.5 h-4 w-4" /> {t("factory-production.shipping")}
+        </TabsTrigger>
+      )}
+      {show("sheets-sacks") && (
+        <TabsTrigger
+          value="sheets-sacks"
+          data-testid="tab-sheets-sacks"
+          onPointerEnter={warmSheetsAndSacks}
+          onFocus={warmSheetsAndSacks}
+          onPointerDown={warmSheetsAndSacks}
+        >
+          <Layers className="me-1.5 h-4 w-4" /> {t("factory-production.sheetsSacks")}
+        </TabsTrigger>
+      )}
+      {show("sheets") && (
+        <TabsTrigger value="sheets" data-testid="tab-sheets">
+          <TableProperties className="me-1.5 h-4 w-4" /> {t("factory-production.sheets")}
+        </TabsTrigger>
+      )}
+    </TabsList>
+  );
   return (
     <div
       className={`flex h-full min-w-0 flex-col overflow-hidden ${activeTab === "shipping" ? "shipping-overview-shell" : ""}`}
@@ -189,8 +195,8 @@ function DailyProductionOverview({
         }
       >
         <PageHeader
-          title="Overview"
-          subtitle="Manufacturing overview — output metrics & bale lifecycle"
+          title={t("factory-production.overview")}
+          subtitle={t("factory-production.manufacturingOverviewOutputMet")}
           icon={
             activeTab === "shipping" ? (
               <span className="shipping-overview-icon">
@@ -225,16 +231,7 @@ function DailyProductionOverview({
               <ProductionTabPanel report={report} />
             </TabsContent>
           )}
-          {show("monthly-production") && (
-            <TabsContent
-              value="monthly-production"
-              className="mt-0 min-h-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden"
-            >
-              <Suspense fallback={<LoadingState title="Loading monthly production..." className="m-4" />}>
-                <FactoryMonthlyProductionMatrix embedded />
-              </Suspense>
-            </TabsContent>
-          )}
+          {show("monthly-production") && <LoadingMonthlyProductionSection />}
           {show("shipping") && (
             <TabsContent value="shipping" className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden">
               <FactoryShippingContainers />
@@ -245,7 +242,9 @@ function DailyProductionOverview({
               value="sheets-sacks"
               className="mt-0 min-h-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden"
             >
-              <Suspense fallback={<LoadingState title="Loading sheets and sacks..." className="m-4" />}>
+              <Suspense
+                fallback={<LoadingState title={t("factory-production.loadingSheetsAndSacks")} className="m-4" />}
+              >
                 <FactorySheetsAndSacks embedded />
               </Suspense>
             </TabsContent>
@@ -266,4 +265,18 @@ function DailyProductionOverview({
 
 function getActiveTab(show: (tab: OverviewTab) => boolean, requestedTab: OverviewTab, visibleTabs: OverviewTab[]) {
   return show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
+}
+
+function LoadingMonthlyProductionSection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <TabsContent
+      value="monthly-production"
+      className="mt-0 min-h-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden"
+    >
+      <Suspense fallback={<LoadingState title={t("factory-production.loadingMonthlyProduction")} className="m-4" />}>
+        <FactoryMonthlyProductionMatrix embedded />
+      </Suspense>
+    </TabsContent>
+  );
 }

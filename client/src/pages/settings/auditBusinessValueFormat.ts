@@ -1,6 +1,7 @@
 // Extracted from ./AuditLogUtils.tsx: display formatting of audited business values.
 import { BUSINESS_FIELD_LABELS, fieldLabel, fmtDate } from "./normalizeAuditChanges";
 import { formatNumber } from "@/lib/format/numbers";
+import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 
 function formatPlainNumber(value: unknown, maximumFractionDigits = 6): string | null {
   const n = typeof value === "number" ? value : Number(String(value));
@@ -9,8 +10,10 @@ function formatPlainNumber(value: unknown, maximumFractionDigits = 6): string | 
 }
 
 function fmtFlagValue(field: string, value: unknown): string | null {
-  if (field === "optional") return value ? "Optional" : "Active";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (field === "optional")
+    return value ? settingsEditLogText("settings-edit-log.optional") : settingsEditLogText("settings-edit-log.active");
+  if (typeof value === "boolean")
+    return value ? settingsEditLogText("settings-edit-log.yes") : settingsEditLogText("settings-edit-log.no");
   return null;
 }
 
@@ -52,11 +55,11 @@ function fmtNumericValue(lowerField: string, value: unknown): string | null {
 }
 
 function fmtArrayValue(value: unknown[]): string {
-  if (value.length === 0) return "None";
+  if (value.length === 0) return settingsEditLogText("settings-edit-log.none");
   if (value.every((item) => item === null || ["string", "number", "boolean"].includes(typeof item))) {
     return value.map((item) => String(item)).join(", ");
   }
-  return `${value.length} item${value.length !== 1 ? "s" : ""}`;
+  return settingsEditLogText("settings-edit-log.items4", { count: value.length, count2: String(value.length) });
 }
 
 function fmtObjectValue(value: object): string {
@@ -66,7 +69,9 @@ function fmtObjectValue(value: object): string {
     .slice(0, 4)
     .map(([key, nested]) => `${BUSINESS_FIELD_LABELS[key] || fieldLabel(key)}: ${fmtBusinessValue(key, nested)}`)
     .join("; ");
-  return entries.length > 4 ? `${preview}; +${entries.length - 4} more` : preview;
+  return entries.length > 4
+    ? settingsEditLogText("settings-edit-log.more2", { preview: String(preview), value: String(entries.length - 4) })
+    : preview;
 }
 
 function fmtStructuredValue(field: string, value: unknown): string {

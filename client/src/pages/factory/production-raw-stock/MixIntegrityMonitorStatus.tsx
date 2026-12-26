@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { MixPhase7MonitorStatus } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function MixIntegrityMonitorStatus({
   handleRefreshMonitor,
@@ -15,13 +17,14 @@ export function MixIntegrityMonitorStatus({
   monitorRefreshError: string | null;
   phase7Monitor: MixPhase7MonitorStatus | null;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div
       className="mb-4 space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4"
       data-testid="mix-phase7-monitor-status"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold">Phase 7 · Automatic Mix Integrity Monitoring</p>
+        <p className="text-sm font-semibold">{t("factory-raw.phase7AutomaticMix")}</p>
         <Button
           type="button"
           variant="outline"
@@ -35,54 +38,51 @@ export function MixIntegrityMonitorStatus({
           ) : (
             <ShieldCheck className="me-2 h-4 w-4" />
           )}
-          Refresh Status
+          {t("factory-raw.refreshStatus")}
         </Button>
       </div>
       {monitorRefreshError && <p className="text-xs text-destructive">{monitorRefreshError}</p>}
       {!phase7Monitor ? (
-        <p className="text-xs text-muted-foreground">Checking the last completed scheduled scan…</p>
+        <p className="text-xs text-muted-foreground">{t("factory-raw.checkingTheLastCompleted")}</p>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
             {phase7Monitor.monitoringEnabled
-              ? "Daily 01:35 UTC (server scheduler enabled)"
-              : "Automatic checking disabled in server settings"}
+              ? t("factory-raw.daily0135Utc")
+              : t("factory-raw.automaticCheckingDisabledIn")}
             .{" "}
             {phase7Monitor.initialized
-              ? "Last successful check: " + new Date(phase7Monitor.lastSuccessAt ?? 0).toLocaleString()
-              : "Awaiting the first successful scan to establish a historical baseline."}
+              ? t("factory-raw.lastSuccessfulCheck", {
+                  value: String(new Date(phase7Monitor.lastSuccessAt ?? 0).toLocaleString()),
+                })
+              : t("factory-raw.awaitingTheFirstSuccessful")}
           </p>
           {phase7Monitor.stale && (
             <p role="alert" className="text-xs font-semibold text-destructive">
-              Last successful scan is over 48 hours old. Monitoring findings may be outdated; review Factory Alerts and
-              server logs.
+              {t("factory-raw.lastSuccessfulScanIs")}
             </p>
           )}
           {phase7Monitor.summary && (
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
-                <p className="text-xs text-muted-foreground">Critical findings</p>
+                <p className="text-xs text-muted-foreground">{t("factory-raw.criticalFindings")}</p>
                 <p className="font-mono font-bold">{phase7Monitor.summary.critical}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Warnings</p>
+                <p className="text-xs text-muted-foreground">{t("factory-raw.warnings")}</p>
                 <p className="font-mono font-bold">{phase7Monitor.summary.warning}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Evidence reviews</p>
+                <p className="text-xs text-muted-foreground">{t("factory-raw.evidenceReviews")}</p>
                 <p className="font-mono font-bold">{phase7Monitor.summary.review}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Unread monitor alerts</p>
+                <p className="text-xs text-muted-foreground">{t("factory-raw.unreadMonitorAlerts")}</p>
                 <p className="font-mono font-bold">{phase7Monitor.unreadAlerts}</p>
               </div>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            Historical defects remain visible in the detailed audits. New or worsened findings appear in Factory Alerts;
-            ordinary later supplier-rate changes do not count as saved-batch cost errors. No automatic revaluation,
-            historical write-off or accounting posting.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("factory-raw.historicalDefectsRemainVisible")}</p>
         </>
       )}
     </div>

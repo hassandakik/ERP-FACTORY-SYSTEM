@@ -15,9 +15,11 @@ import {
 import { ROOT, dateTime, type CorrectionEvent } from "./PressingCorrectionReviewHelpers";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 function explanation(error: unknown): string {
-  return error instanceof Error ? error.message : "Could not update pressing scan";
+  return error instanceof Error ? error.message : factoryProductionText("factory-production.couldNotUpdatePressing");
 }
 
 /**
@@ -33,6 +35,7 @@ export default function PressingCorrectionReview({
   userId: string;
   rows: PressingDetailRow[];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   // View Only / Create Only roles can review scans but never void or return them.
   const recordChanges = useExistingRecordChangeAccess();
@@ -76,7 +79,7 @@ export default function PressingCorrectionReview({
         credentials: "include",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Unable to retrieve pressing correction audit history");
+      if (!response.ok) throw new Error(t("factory-production.unableToRetrievePressing"));
       return response.json();
     },
     staleTime: 0,
@@ -97,11 +100,11 @@ export default function PressingCorrectionReview({
         queryClient.invalidateQueries({ queryKey: correctionKey }),
       ]);
       toast({
-        title: action === "void" ? "Scan deleted from totals" : "Bale returned",
+        title: action === "void" ? t("factory-production.scanDeletedFromTotals") : t("factory-production.baleReturned"),
         description:
           action === "void"
-            ? "Removed from active bales and KG. Audit history is preserved."
-            : "Original bale, KG, worker and scan time are back in active totals.",
+            ? t("factory-production.removedFromActiveBales")
+            : t("factory-production.originalBaleKgWorker"),
       });
     },
     onError: (error) => {
@@ -109,7 +112,11 @@ export default function PressingCorrectionReview({
       void queryClient.invalidateQueries({ queryKey: [ROOT, "data", companyId, userId] });
       void queryClient.invalidateQueries({ queryKey: [ROOT, "voided", companyId, userId] });
       void queryClient.invalidateQueries({ queryKey: [ROOT, "active", companyId, userId] });
-      toast({ title: "Pressing change failed", description: explanation(error), variant: "destructive" });
+      toast({
+        title: t("factory-production.pressingChangeFailed"),
+        description: explanation(error),
+        variant: "destructive",
+      });
     },
   });
   const archivedRows = (voided.data?.rows || []).filter((row): row is PressingDetailRow => "id" in row);
@@ -127,36 +134,19 @@ export default function PressingCorrectionReview({
 
   return (
     <Card data-testid="pressing-correction-review" className="mt-4">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheck className="h-5 w-5" />
-          Manage Pressing Scans
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Click X to remove a scan, or open Voided and click Return to bring it back. No explanation or rescanning
-          required. Original history stays in the audit.
-        </p>
-      </CardHeader>
+      <ManagePressingScansCardHeader />
       <CardContent className="space-y-3">
-        <ToggleGroup aria-label="Pressing scan status">
+        <ToggleGroup aria-label={t("factory-production.pressingScanStatus")}>
           <ToggleGroupItem pressed={tab === "active"} onClick={() => setTab("active")}>
-            Active scans
+            {t("factory-production.activeScans")}
           </ToggleGroupItem>
           <ToggleGroupItem pressed={tab === "voided"} onClick={() => setTab("voided")}>
-            Voided bales
+            {t("factory-production.voidedBales")}
           </ToggleGroupItem>
         </ToggleGroup>
         <div className="overflow-x-auto rounded-lg border">
           <MobileCardsTable className="w-full min-w-[540px] text-sm">
-            <thead className="bg-muted text-start">
-              <tr>
-                <th className="p-2">Reference</th>
-                <th className="p-2">Record</th>
-                <th className="p-2">Machine</th>
-                <th className="p-2">Server time (Beirut)</th>
-                <th className="p-2">Action</th>
-              </tr>
-            </thead>
+            <ReferenceSection />
             <tbody>
               {visibleRows.map((r) => (
                 <tr key={r.id} className="border-t">
@@ -171,11 +161,13 @@ export default function PressingCorrectionReview({
                         variant="outline"
                         disabled={mutation.isPending || !recordChanges.allowed}
                         title={recordChanges.reason ?? undefined}
-                        aria-label={"Return voided bale " + r.referenceNumber}
+                        aria-label={t("factory-production.returnVoidedBale", {
+                          referenceNumber: String(r.referenceNumber),
+                        })}
                         onClick={() => mutation.mutate({ id: r.id, action: "restore" })}
                       >
                         <RotateCcw className="me-1 h-4 w-4" />
-                        Return
+                        {t("factory-production.return")}
                       </Button>
                     ) : (
                       <Button
@@ -184,8 +176,13 @@ export default function PressingCorrectionReview({
                         variant="ghost"
                         className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         disabled={mutation.isPending || !recordChanges.allowed}
-                        title={recordChanges.reason ?? "Delete scan " + r.referenceNumber}
-                        aria-label={"Delete pressing scan " + r.referenceNumber}
+                        title={
+                          recordChanges.reason ??
+                          t("factory-production.deleteScan", { referenceNumber: String(r.referenceNumber) })
+                        }
+                        aria-label={t("factory-production.deletePressingScan", {
+                          referenceNumber: String(r.referenceNumber),
+                        })}
                         onClick={() => mutation.mutate({ id: r.id, action: "void" })}
                       >
                         <X className="h-4 w-4" />
@@ -197,7 +194,7 @@ export default function PressingCorrectionReview({
               {visibleRows.length === 0 && (
                 <tr>
                   <td className="p-3 text-center text-muted-foreground" colSpan={5}>
-                    No pressing scans to manage.
+                    {t("factory-production.noPressingScansTo")}
                   </td>
                 </tr>
               )}
@@ -205,34 +202,33 @@ export default function PressingCorrectionReview({
           </MobileCardsTable>
         </div>
         {(active.isLoading || voided.isLoading) && (
-          <p className="text-xs text-muted-foreground">Loading recent bales…</p>
+          <p className="text-xs text-muted-foreground">{t("factory-production.loadingRecentBales")}</p>
         )}
         {(active.isError || voided.isError) && (
           <p role="alert" className="text-xs text-destructive">
-            Some pressing scans could not load. Try Refresh or use the Detailed status filter.
+            {t("factory-production.somePressingScansCould")}
           </p>
         )}
-        <p className="text-xs text-muted-foreground">
-          Showing up to 100 recent scans for the selected status, plus matching detailed records. X removes a scan from
-          pressing results only; it does not delete inventory or accounting records.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("factory-production.showingUpTo100")}</p>
         <div className="flex flex-wrap gap-2 items-center">
           <Button size="sm" variant="outline" onClick={() => setShowAudit((x) => !x)}>
             <History className="me-2 h-4 w-4" />
-            {showAudit ? "Hide" : "Show"} audit
+            {tNode("factory-production.audit", {
+              value: showAudit ? t("factory-production.hide") : t("factory-production.show"),
+            })}
           </Button>
           {showAudit && (
             <SearchField
               wrapperClassName="w-full sm:max-w-[250px]"
               value={filterRef}
-              placeholder="Filter by bale reference"
+              placeholder={t("factory-production.filterByBaleReference")}
               onValueChange={setFilterRef}
             />
           )}
         </div>
         {showAudit && (
           <div className="space-y-2">
-            {corrections.isLoading && <p className="text-sm">Loading audit events…</p>}
+            {corrections.isLoading && <p className="text-sm">{t("factory-production.loadingAuditEvents")}</p>}
             {corrections.isError && (
               <p role="alert" className="text-sm text-destructive">
                 {explanation(corrections.error)}
@@ -241,26 +237,57 @@ export default function PressingCorrectionReview({
             {corrections.data?.map((entry) => (
               <div key={entry.id} className="rounded-md border p-2 text-sm">
                 <p>
-                  <strong>{entry.action === "VOID" ? "Deleted from totals" : "Returned / re-scanned"}</strong>
-                  {" · Original #" + entry.confirmationId}
-                  {entry.replacementConfirmationId && " → Replacement #" + entry.replacementConfirmationId}
+                  <strong>
+                    {entry.action === "VOID"
+                      ? t("factory-production.deletedFromTotals")
+                      : t("factory-production.returnedReScanned")}
+                  </strong>
+                  {` ${t("factory-production.original", { confirmationId: String(entry.confirmationId) })}`}
+                  {entry.replacementConfirmationId &&
+                    ` ${t("factory-production.replacement", { replacementConfirmationId: String(entry.replacementConfirmationId) })}`}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {dateTime(entry.createdAt)}
-                  {" · Supervisor " + (entry.supervisorDisplayName?.trim() || "Display name not set")}
+                  {` ${t("factory-production.supervisor", { supervisorDisplayName: String(entry.supervisorDisplayName?.trim() || t("factory-production.displayNameNotSet")) })}`}
                 </p>
                 <p className="text-sm">{entry.reason}</p>
               </div>
             ))}
             {corrections.data?.length === 0 && (
-              <p className="text-sm text-muted-foreground">No correction records match this filter.</p>
+              <p className="text-sm text-muted-foreground">{t("factory-production.noCorrectionRecordsMatch")}</p>
             )}
-            <p className="text-xs text-muted-foreground">
-              Latest 100 permanent audit events. Returned scans preserve their original worker and time.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("factory-production.latest100PermanentAudit")}</p>
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ReferenceSection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <thead className="bg-muted text-start">
+      <tr>
+        <th className="p-2">{t("factory-production.reference")}</th>
+        <th className="p-2">{t("factory-production.record")}</th>
+        <th className="p-2">{t("factory-production.machine")}</th>
+        <th className="p-2">{t("factory-production.serverTimeBeirut")}</th>
+        <th className="p-2">{t("factory-production.action")}</th>
+      </tr>
+    </thead>
+  );
+}
+
+function ManagePressingScansCardHeader() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <CardHeader className="pb-2">
+      <CardTitle className="flex items-center gap-2 text-base">
+        <ShieldCheck className="h-5 w-5" />
+        {t("factory-production.managePressingScans")}
+      </CardTitle>
+      <p className="text-xs text-muted-foreground">{t("factory-production.clickXToRemove")}</p>
+    </CardHeader>
   );
 }

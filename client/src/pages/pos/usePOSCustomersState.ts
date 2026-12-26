@@ -1,11 +1,10 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { searchIncludes } from "@shared/searchNormalization";
 import { useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useForm } from "react-hook-form";
@@ -16,7 +15,7 @@ import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { canCreatePosCustomers } from "@shared/posCustomerAccess";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posText, posCatalog } from "@/i18n/catalog/pos";
 
 export interface POSCustomer {
   id: number;
@@ -38,7 +37,7 @@ export interface POSCustomerLedgerRow {
 }
 
 const formSchema = z.object({
-  legalName: z.string().min(1, "Customer name is required"),
+  legalName: z.string().min(1, { error: () => posText("pos.customerNameIsRequired") }),
   phone: z.string().optional(),
   openingBalance: z.string().optional(),
   openingBalanceSide: z.enum(["Dr", "Cr"]).default("Dr"),
@@ -68,7 +67,6 @@ function usePosCustomerAccess() {
 export function usePOSCustomersState() {
   const { t: mt } = useModuleTranslation(posCatalog);
 
-  const { toast } = useToast();
   const { formatCashAmount, formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
   const { isPosCashier, canCreateCustomer } = usePosCustomerAccess();
@@ -119,20 +117,20 @@ export function usePOSCustomersState() {
     },
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: FormData) => {
       return await apiRequest("POST", "/api/pos/customers", data);
     },
-    onSuccess: () => {
-      toast({
-        title: mt("pos.usePOSCustomersState.created"),
-        description: mt("pos.usePOSCustomersState.customerCreatedSuccessfully"),
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
+    invalidate: [["/api/pos/customers"]],
+    success: {
+      title: mt("pos.usePOSCustomersState.created"),
+      description: mt("pos.usePOSCustomersState.customerCreatedSuccessfully"),
+    },
+    onSaved: () => {
       setIsCreateOpen(false);
       form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
     },
-    onError: saveErrorToast(toast, { title: mt("pos.usePOSCustomersState.saveFailed") }),
+    errorTitle: mt("pos.usePOSCustomersState.saveFailed"),
   });
 
   const onSubmit = (data: FormData) => createMutation.mutate(data);

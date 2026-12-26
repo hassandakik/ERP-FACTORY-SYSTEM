@@ -10,15 +10,39 @@ import { TabTruckLocationPrintReport } from "./TabTruckLocationPrintReport";
 import { TruckLocationCards } from "./TruckLocationCards";
 import { TruckLocationTable } from "./TruckLocationTable";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** Column filters of the truck report. */
+function TruckReportFilters({ m }: { m: TruckViewProps["m"] }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <div
+      className="flex flex-wrap items-center gap-1 print:hidden"
+      aria-label={t("git-mockup.truckReportColumnControls")}
+    >
+      {m.isPhone && truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
+      {m.columnMenus.active && (
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>
+            {t("git-mockup.clearColumnFilters")}
+          </Button>
+          <span className="text-xs text-muted-foreground">{t("git-mockup.columnSortingStaysWithin")}</span>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function TabTruckLocation() {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   const m = useTabTruckLocationModel();
 
   const containerError = m.isError && (
     <ErrorState
-      title="Failed to load container data"
-      description={m.hasData ? "Showing the last loaded container data." : m.error?.message}
-      actionLabel="Retry"
+      title={t("git-mockup.failedToLoadContainer")}
+      description={m.hasData ? t("git-mockup.showingTheLastLoaded") : m.error?.message}
+      actionLabel={t("git-mockup.retry")}
       onAction={() => void m.refetch()}
       actionPending={m.isFetching}
     />
@@ -28,27 +52,12 @@ export function TabTruckLocation() {
     return (
       <div className="space-y-4">
         {m.modeSelector}
-        {m.isPending ? <LoadingState title="Loading container tracking…" /> : containerError}
+        {m.isPending ? <LoadingState title={t("git-mockup.loadingContainerTracking")} /> : containerError}
       </div>
     );
   }
 
-  const renderButton = () => m.hasData && (m.isPhone || m.columnMenus.active) && (
-      <div className="flex flex-wrap items-center gap-1 print:hidden" aria-label="Truck report column controls">
-        {m.isPhone &&
-          truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
-        {m.columnMenus.active && (
-          <>
-            <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>
-              Clear column filters
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Column sorting stays within each shop and supplier group.
-            </span>
-          </>
-        )}
-      </div>
-    );
+  const renderButton = () => m.hasData && (m.isPhone || m.columnMenus.active) && <TruckReportFilters m={m} />;
   return (
     <div className="space-y-4 pb-5">
       {containerError}
@@ -72,7 +81,7 @@ export function TabTruckLocation() {
             <Truck className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-[11px] text-muted-foreground">With Truck</span>
+            <span className="block text-[11px] text-muted-foreground">{t("git-mockup.withTruck")}</span>
             <strong className="block text-xl leading-tight tabular-nums">{m.withTruck.length}</strong>
           </span>
         </button>
@@ -92,7 +101,7 @@ export function TabTruckLocation() {
             <Truck className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-[11px] text-muted-foreground">No Truck</span>
+            <span className="block text-[11px] text-muted-foreground">{t("git-mockup.noTruck")}</span>
             <strong className="block text-xl leading-tight tabular-nums">{m.noTruck.length}</strong>
           </span>
         </button>
@@ -101,7 +110,7 @@ export function TabTruckLocation() {
             <Warehouse className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-[11px] text-muted-foreground">Shops</span>
+            <span className="block text-[11px] text-muted-foreground">{t("git-mockup.shops")}</span>
             <strong className="block text-xl leading-tight tabular-nums">{m.shops.length}</strong>
           </span>
         </div>
@@ -111,8 +120,8 @@ export function TabTruckLocation() {
         <SearchField
           value={m.searchQuery}
           onValueChange={m.setSearchQuery}
-          placeholder="Search container, plate, supplier, location..."
-          aria-label="Search tracking containers"
+          placeholder={t("git-mockup.searchContainerPlateSupplier")}
+          aria-label={t("git-mockup.searchTrackingContainers")}
           data-testid="git-trucks-search"
           wrapperClassName="min-w-[210px] flex-1"
           className="h-9 rounded-lg"
@@ -127,7 +136,7 @@ export function TabTruckLocation() {
           data-testid="git-trucks-filters-toggle"
         >
           <SlidersHorizontal className="me-1.5 h-4 w-4" />
-          Filters{m.activeFilterCount > 0 ? " (" + m.activeFilterCount + ")" : ""}
+          {tNode("git-mockup.filters", { value: m.activeFilterCount > 0 ? " (" + m.activeFilterCount + ")" : "" })}
         </Button>
         {!m.restrictedViewer && <TruckReportButton m={m} />}
       </div>
@@ -138,13 +147,16 @@ export function TabTruckLocation() {
           data-testid="git-trucks-filters"
         >
           <label className="min-w-[160px] flex-1 space-y-1 text-xs font-medium text-muted-foreground">
-            Status
+            {t("git-mockup.status")}
             <Select value={m.statusFilter} onValueChange={m.setStatusFilter}>
-              <SelectTrigger aria-label="Filter by status" className="h-9 w-full rounded-lg text-sm text-foreground">
+              <SelectTrigger
+                aria-label={t("git-mockup.filterByStatus")}
+                className="h-9 w-full rounded-lg text-sm text-foreground"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="all">{t("git-mockup.allStatuses")}</SelectItem>
                 {m.statusOptions.map((status) => (
                   <SelectItem key={status} value={status}>
                     {status}
@@ -154,13 +166,16 @@ export function TabTruckLocation() {
             </Select>
           </label>
           <label className="min-w-[160px] flex-1 space-y-1 text-xs font-medium text-muted-foreground">
-            Shop
+            {t("git-mockup.shop")}
             <Select value={m.shopFilter} onValueChange={m.setShopFilter}>
-              <SelectTrigger aria-label="Filter by shop" className="h-9 w-full rounded-lg text-sm text-foreground">
+              <SelectTrigger
+                aria-label={t("git-mockup.filterByShop")}
+                className="h-9 w-full rounded-lg text-sm text-foreground"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All shops</SelectItem>
+                <SelectItem value="all">{t("git-mockup.allShops")}</SelectItem>
                 {m.shopOptions.map((shop) => (
                   <SelectItem key={shop} value={shop}>
                     {shop}
@@ -176,20 +191,22 @@ export function TabTruckLocation() {
             className="h-9 rounded-lg"
             onClick={() => m.setTruckView("all")}
           >
-            All Containers
+            {t("git-mockup.allContainers")}
           </Button>
           <Button type="button" size="sm" variant="ghost" className="h-9 rounded-lg" onClick={m.resetFilters}>
-            <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reset
+            <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {t("git-mockup.reset")}
           </Button>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
         <span>
-          Showing <strong className="font-semibold text-foreground">{m.visibleRows.length}</strong> of{" "}
-          {m.allContainers.length} containers
+          {tNode("git-mockup.showingOfContainers", {
+            count: <strong className="font-semibold text-foreground">{m.visibleRows.length}</strong>,
+            count2: m.allContainers.length,
+          })}
         </span>
-        {m.truckView === "all" && <span>All containers · With and without trucks</span>}
+        {m.truckView === "all" && <span>{t("git-mockup.allContainersWithAnd")}</span>}
       </div>
       {renderButton()}
 
@@ -204,6 +221,7 @@ export function TabTruckLocation() {
 type TruckViewProps = { m: ReturnType<typeof useTabTruckLocationModel> };
 
 function TruckReportButton({ m }: TruckViewProps) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <Button
       size="sm"
@@ -213,12 +231,13 @@ function TruckReportButton({ m }: TruckViewProps) {
       className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
     >
       {m.waSending ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <MessageCircle className="me-1.5 h-4 w-4" />}
-      {m.waSending ? "Sending…" : "Send full truck report to WhatsApp"}
+      {m.waSending ? t("git-mockup.sending") : t("git-mockup.sendFullTruckReport")}
     </Button>
   );
 }
 
 function TruckLocations({ m }: TruckViewProps) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <>
       {" "}
@@ -226,8 +245,8 @@ function TruckLocations({ m }: TruckViewProps) {
         <EmptyState
           title={
             m.allContainers.length === 0
-              ? "No active containers found."
-              : "No containers match the selected view or filters."
+              ? t("git-mockup.noActiveContainersFound2")
+              : t("git-mockup.noContainersMatchThe2")
           }
         />
       )}

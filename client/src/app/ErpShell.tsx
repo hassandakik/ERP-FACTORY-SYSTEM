@@ -17,7 +17,7 @@ import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
-import { CommandPalette } from "@/components/CommandPalette";
+import { useCommandPaletteLauncher } from "@/components/useCommandPaletteLauncher";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import { Router } from "@/routes/AppRoutes";
@@ -45,6 +45,11 @@ function CompanyDailyRateModal() {
   return <DailyRateModal companyId={selectedCompany.id} />;
 }
 
+// The page search carries every page name, so it loads when it is first opened.
+const CommandPalette = lazy(() =>
+  import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
+);
+
 // The page menu searches localized page names through the interface translator, which stays out
 // of the startup bundle; the menu loads on the first More tap.
 const ErpMobileNavSheet = lazy(() =>
@@ -53,7 +58,6 @@ const ErpMobileNavSheet = lazy(() =>
 
 export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog }: ErpShellProps) {
   const { t: mt } = useModuleTranslation(shellCatalog);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Stays mounted after the first open so the menu keeps its close animation.
   const [mobileNavLoaded, setMobileNavLoaded] = useState(false);
@@ -61,6 +65,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
   const { t } = useApplicationLanguage();
   const style = { "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" };
   const hasAdminSearch = canUseAdminSearch(user);
+  const palette = useCommandPaletteLauncher(hasAdminSearch);
   const erpContainerRef = useRef<HTMLDivElement>(null);
   const routePath = currentLocation.split("?")[0] || "/";
   // The POS sale screen is a full-height canvas (its cart scrolls inside the page and pins its
@@ -111,7 +116,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                   accentColor={MODULE_ACCENT.erp}
                   user={{ username: user.username, role: user.role ?? "" }}
                   onLogout={handleLogout}
-                  onSearchOpen={() => setPaletteOpen(true)}
+                  onSearchOpen={palette.show}
                   simplifyMobileNavigation
                 />
                 <main
@@ -122,8 +127,8 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                 >
                   <WorkspaceRouteBoundary
                     resetKey={currentLocation}
-                    loadingTitle="Loading workspace"
-                    loadingDescription="Preparing the latest ERP information."
+                    loadingTitle={mt("shell.loadingWorkspace")}
+                    loadingDescription={mt("shell.preparingTheLatestErp")}
                     fill={isPosCanvasRoute}
                   >
                     <div
@@ -157,17 +162,35 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
               </div>
             </div>
           </SidebarProvider>
-          <CommandPalette
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
-            hasErpAccess={hasErpAccess}
-            hasFactoryAccess={false}
-            isAdminOwner={hasAdminSearch}
-            user={user}
-          />
+          <ErpPageSearch palette={palette} user={user} hasErpAccess={hasErpAccess} enabled={hasAdminSearch} />
           {leaveConfirmDialog}
         </ErpAccessBoundary>
       </AppModeProvider>
     </PhoneSheetDialogs>
+  );
+}
+
+function ErpPageSearch({
+  palette,
+  user,
+  hasErpAccess,
+  enabled,
+}: Pick<ErpShellProps, "user" | "hasErpAccess"> & {
+  palette: ReturnType<typeof useCommandPaletteLauncher>;
+  enabled: boolean;
+}) {
+  if (!palette.wanted) return null;
+  return (
+    <Suspense fallback={null}>
+      <CommandPalette
+        open={palette.open}
+        onOpenChange={palette.setOpen}
+        hasErpAccess={hasErpAccess}
+        hasFactoryAccess={false}
+        isAdminOwner={enabled}
+        hotkeyEnabled={false}
+        user={user}
+      />
+    </Suspense>
   );
 }

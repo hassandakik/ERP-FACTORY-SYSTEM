@@ -11,6 +11,8 @@ import {
   productionTeamPeriodTotals,
   useProductionBonusWeeklySheetState,
 } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export { ProductionBonusWeeklySheetHeader } from "./ProductionBonusWeeklySheetHeader";
 
 export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
@@ -53,6 +55,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
   | "totalTarget"
   | "visibleWorkers"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="space-y-3 p-3 md:hidden phone-land:block" data-testid="production-bonus-mobile-workers">
       {loading ? (
@@ -109,19 +112,14 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                   data-testid={`linked-mobile-period-total-${worker.workerId}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-violet-700 dark:text-violet-300">
-                    <span>Linked team period total</span>
-                    <span>{members.length} workers</span>
+                    <span>{mt("factory-production.linkedTeamPeriodTotal")}</span>
+                    <span>{mtNode("factory-production.workers", { count: members.length })}</span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
-                    <strong className="text-xl">{teamPeriod.produced}</strong>
-                    <span className="text-xs text-muted-foreground">
-                      Target: {teamPeriod.target} · +{teamPeriod.extra} extra
-                    </span>
-                  </div>
+                  <TargetExtraSection teamPeriod={teamPeriod} />
                   <div
                     className="mt-2 h-2 overflow-hidden rounded-full bg-violet-500/15"
                     role="progressbar"
-                    aria-label="Linked team period target progress"
+                    aria-label={mt("factory-production.linkedTeamPeriodTarget")}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={teamPeriod.percent}
@@ -221,7 +219,9 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                         ) : null}
                         {day && day.linkedMemberIds.length > 1 && (
                           <p className="mt-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
-                            Shared daily target · {day.linkedMemberIds.length} workers
+                            {mtNode("factory-production.sharedDailyTargetWorkers", {
+                              count: day.linkedMemberIds.length,
+                            })}
                           </p>
                         )}
                         {day?.issue && !legacyWeeklyHint(day.issue) && day.status !== "weekly" ? (
@@ -286,6 +286,22 @@ function MobileBonusSummary({
         <strong>{dollars(displayedTotal)}</strong>
       </div>
       {includesWeekly && <p className="mt-2 text-xs text-muted-foreground">{dt("weeklyEstimateHint")}</p>}
+    </div>
+  );
+}
+
+function TargetExtraSection({
+  teamPeriod,
+}: {
+  teamPeriod: { produced: number; target: number; extra: number; percent: number };
+}) {
+  const { tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+      <strong className="text-xl">{teamPeriod.produced}</strong>
+      <span className="text-xs text-muted-foreground">
+        {mtNode("factory-production.targetExtra", { target: teamPeriod.target, extra: teamPeriod.extra })}
+      </span>
     </div>
   );
 }

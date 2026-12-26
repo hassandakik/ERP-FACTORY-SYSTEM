@@ -9,6 +9,49 @@ import { Plus, Trash2 } from "lucide-react";
 import { formatCurrency } from "@/lib/formatNumber";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
+
+/** Total quantity and value of the lines. */
+function LineItemTotals({
+  totalQuantity,
+  priceSymbol,
+  itemsTotal,
+}: {
+  totalQuantity: number;
+  priceSymbol: string;
+  itemsTotal: string;
+}) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <TableRow className="bg-muted/50">
+      <TableCell className="text-end font-medium">{t("purchaseorderedit.total")}</TableCell>
+      <TableCell className="text-end font-mono font-bold">{formatCurrency(totalQuantity)}</TableCell>
+      <TableCell></TableCell>
+      <TableCell className="text-end font-mono font-bold">
+        {priceSymbol}
+        {formatCurrency(parseFloat(itemsTotal))}
+      </TableCell>
+      <TableCell></TableCell>
+    </TableRow>
+  );
+}
+
+/** Column headings of the order lines. */
+function LineItemHeadings() {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-[40%]">{t("purchaseorderedit.item")}</TableHead>
+        <TableHead className="text-end">{t("purchaseorderedit.quantity")}</TableHead>
+        <TableHead className="text-end">{t("purchaseorderedit.rate")}</TableHead>
+        <TableHead className="text-end">{t("purchaseorderedit.lineTotal")}</TableHead>
+        <ActionsHead className="w-12" />
+      </TableRow>
+    </TableHeader>
+  );
+}
 
 export function PurchaseOrderEditSection({
   preserveLinkedIdentity = false,
@@ -60,29 +103,22 @@ export function PurchaseOrderEditSection({
   | "showItemSidebar"
   | "totalQuantity"
 > & { preserveLinkedIdentity?: boolean; allowLinkedProductReplacement?: boolean }) {
+  const { t } = useModuleTranslation(purchaseordereditCatalog);
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label>Line Items</Label>
+        <Label>{t("purchaseorderedit.lineItems")}</Label>
         {!preserveLinkedIdentity && (
           <Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
             <Plus className="h-4 w-4 me-1" />
-            Add Item
+            {t("purchaseorderedit.addItem")}
           </Button>
         )}
       </div>
 
       <div className="border rounded-md overflow-x-auto">
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-background">
-            <TableRow>
-              <TableHead className="w-[40%]">Item</TableHead>
-              <TableHead className="text-end">Quantity</TableHead>
-              <TableHead className="text-end">Rate</TableHead>
-              <TableHead className="text-end">Line Total</TableHead>
-              <ActionsHead className="w-12" />
-            </TableRow>
-          </TableHeader>
+          <LineItemHeadings />
           <TableBody>
             {items.map((item, index) => (
               <TableRow key={item.id || `new-${index}`} data-testid={`row-item-${index}`}>
@@ -135,21 +171,29 @@ export function PurchaseOrderEditSection({
                         navigatePurchaseItems({ index, items, event, setShowItemSidebar, setSearchTerm });
                       }
                     }}
-                    placeholder="Type to search..."
-                    aria-label="Item"
+                    placeholder={t("purchaseorderedit.typeToSearch")}
+                    aria-label={t("purchaseorderedit.item")}
                     className="w-full h-9 px-3 rounded-md border bg-background outline-hidden focus:ring-2 focus:ring-ring"
                     data-testid={`input-item-name-${index}`}
                   />
                 </TableCell>
-                <LineNumberCell {...{ item, index, handleItemChange }} field="quantity" label="Quantity" />
-                <LineNumberCell {...{ item, index, handleItemChange }} field="rate" label="Rate" />
+                <LineNumberCell
+                  {...{ item, index, handleItemChange }}
+                  field="quantity"
+                  label={t("purchaseorderedit.quantity")}
+                />
+                <LineNumberCell
+                  {...{ item, index, handleItemChange }}
+                  field="rate"
+                  label={t("purchaseorderedit.rate")}
+                />
                 <TableCell className="text-end font-mono">
                   {priceSymbol}
                   {formatCurrency(parseFloat(lineTotals[index] || "0"))}
                 </TableCell>
                 <TableCell>
                   <Button
-                    aria-label="Remove"
+                    aria-label={t("purchaseorderedit.remove")}
                     size="icon"
                     variant="ghost"
                     disabled={preserveLinkedIdentity}
@@ -164,21 +208,12 @@ export function PurchaseOrderEditSection({
             {items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                  No items. Click "Add Item" to add line items.
+                  {t("purchaseorderedit.noItemsClickAdd")}
                 </TableCell>
               </TableRow>
             )}
             {items.length > 0 && (
-              <TableRow className="bg-muted/50">
-                <TableCell className="text-end font-medium">Total:</TableCell>
-                <TableCell className="text-end font-mono font-bold">{formatCurrency(totalQuantity)}</TableCell>
-                <TableCell></TableCell>
-                <TableCell className="text-end font-mono font-bold">
-                  {priceSymbol}
-                  {formatCurrency(parseFloat(itemsTotal))}
-                </TableCell>
-                <TableCell></TableCell>
-              </TableRow>
+              <LineItemTotals totalQuantity={totalQuantity} priceSymbol={priceSymbol} itemsTotal={itemsTotal} />
             )}
           </TableBody>
         </Table>

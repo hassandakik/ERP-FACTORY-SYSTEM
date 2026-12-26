@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiRequest } from "@/lib/queryClient";
 import type { FactoryLostBaleRow } from "@shared/factoryLostBales";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const BASE = "/api/factory/ref-stock-transfers/lost";
 type LostPage = { rows: FactoryLostBaleRow[]; nextAfterId: number | null };
@@ -17,6 +19,7 @@ export function FactoryLostBaleList({
   companyId: number;
   exportRows: (name: string, rows: FactoryLostBaleRow[]) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const [cursors, setCursors] = useState<number[]>([0]);
   const afterId = cursors[cursors.length - 1];
   const page = useQuery<LostPage>({
@@ -32,17 +35,14 @@ export function FactoryLostBaleList({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Currently lost bales</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          These bales remain in book inventory, but are unavailable for loading and Factory POS. Open a REF to recover
-          it.
-        </p>
+        <CardTitle>{t("factory-stock.currentlyLostBales")}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t("factory-stock.theseBalesRemainIn")}</p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {page.isLoading && <p role="status">Loading lost bales…</p>}
+        {page.isLoading && <p role="status">{t("factory-stock.loadingLostBales")}</p>}
         {page.isError && (
           <Button variant="outline" onClick={() => void page.refetch()}>
-            Retry lost list
+            {t("factory-stock.retryLostList")}
           </Button>
         )}
         {data && (
@@ -53,7 +53,7 @@ export function FactoryLostBaleList({
                 size="sm"
                 onClick={() => exportRows("Lost-bales-page-" + cursors.length, data.rows)}
               >
-                Export this page
+                {t("factory-stock.exportThisPage")}
               </Button>
               <Button
                 variant="outline"
@@ -61,7 +61,7 @@ export function FactoryLostBaleList({
                 disabled={cursors.length <= 1}
                 onClick={() => setCursors((previous) => previous.slice(0, -1))}
               >
-                Previous
+                {t("factory-stock.previous")}
               </Button>
               <Button
                 variant="outline"
@@ -72,12 +72,14 @@ export function FactoryLostBaleList({
                   if (nextAfterId !== null) setCursors((previous) => [...previous, nextAfterId]);
                 }}
               >
-                Next
+                {t("factory-stock.next")}
               </Button>
-              <span className="text-sm text-muted-foreground">Page {cursors.length}</span>
+              <span className="text-sm text-muted-foreground">
+                {tNode("factory-stock.page2", { count: cursors.length })}
+              </span>
             </div>
             {data.rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No lost bales on this page.</p>
+              <p className="text-sm text-muted-foreground">{t("factory-stock.noLostBalesOn")}</p>
             ) : (
               <LostBalesTable rows={data.rows} />
             )}
@@ -89,12 +91,19 @@ export function FactoryLostBaleList({
 }
 
 function LostBalesTable({ rows }: { rows: FactoryLostBaleRow[] }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="max-h-96 overflow-auto rounded-md border">
       <MobileCardsTable className="w-full text-start text-sm">
         <thead className="sticky top-0 bg-muted">
           <tr>
-            {["REF code", "Product", "Last known location", "Kg", "Status"].map((h) => (
+            {[
+              factoryStockText("factory-stock.refCode2"),
+              factoryStockText("factory-stock.product"),
+              factoryStockText("factory-stock.lastKnownLocation"),
+              factoryStockText("factory-stock.kg16"),
+              factoryStockText("factory-stock.status"),
+            ].map((h) => (
               <th className="p-2" key={h}>
                 {h}
               </th>
@@ -115,9 +124,9 @@ function LostBalesTable({ rows }: { rows: FactoryLostBaleRow[] }) {
               <td className="p-2">
                 {row.articleCode} · {row.productName}
               </td>
-              <td className="p-2">{row.locationName || "Unknown"}</td>
+              <td className="p-2">{row.locationName || t("factory-stock.unknown")}</td>
               <td className="p-2">{row.weightKg}</td>
-              <td className="p-2 font-semibold text-destructive">Lost</td>
+              <td className="p-2 font-semibold text-destructive">{t("factory-stock.lost")}</td>
             </tr>
           ))}
         </tbody>

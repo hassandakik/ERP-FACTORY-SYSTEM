@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table";
 import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyText, intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 type EditorState = ReturnType<typeof useLinkedTradesEditorContentState>;
 
@@ -40,21 +42,19 @@ export function SharedInvoiceConfirmationCard(
     | "previewMutation"
   > & { requireFreightCreditor?: boolean }
 ) {
+  const { t: mt } = useModuleTranslation(intercompanyCatalog);
   const { chosen, face, previewMutation } = props;
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Confirm a shared freight or handling invoice</CardTitle>
-        <CardDescription>
-          Preview a purchase-value-weighted allocation. Override amounts before confirming the immutable external
-          invoice face value.
-        </CardDescription>
+        <CardTitle>{mt("intercompany.confirmASharedFreight")}</CardTitle>
+        <CardDescription>{mt("intercompany.previewAPurchaseValue")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <SharedInvoiceFields {...props} />
         {props.chargeType === "freight" && (
           <div>
-            <Label htmlFor="ic-freight-creditor">Freight creditor (source-company liability)</Label>
+            <Label htmlFor="ic-freight-creditor">{mt("intercompany.freightCreditorSourceCompany")}</Label>
             <Select
               value={props.freightCreditor}
               onValueChange={(value) => {
@@ -67,7 +67,9 @@ export function SharedInvoiceConfirmationCard(
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="default" disabled={props.requireFreightCreditor}>
-                  {props.requireFreightCreditor ? "Choose a freight creditor" : "Existing supplier / accrual policy"}
+                  {props.requireFreightCreditor
+                    ? mt("intercompany.chooseAFreightCreditor")
+                    : mt("intercompany.existingSupplierAccrualPolicy")}
                 </SelectItem>
                 {(props.creditorAccounts.data ?? [])
                   .filter(
@@ -83,10 +85,7 @@ export function SharedInvoiceConfirmationCard(
               </SelectContent>
             </Select>
             {props.freightCreditor !== "default" && (
-              <p className="text-sm text-muted-foreground">
-                The selected carrier is credited instead of the goods supplier; both companies receive the matching
-                cost.
-              </p>
+              <p className="text-sm text-muted-foreground">{mt("intercompany.theSelectedCarrierIs")}</p>
             )}
           </div>
         )}
@@ -102,7 +101,7 @@ export function SharedInvoiceConfirmationCard(
           }
           onClick={() => previewMutation.mutate()}
         >
-          Preview proportional allocation
+          {mt("intercompany.previewProportionalAllocation")}
         </Button>
         {(!props.requireFreightCreditor || props.chargeType !== "freight" || props.freightCreditor !== "default") && (
           <SharedInvoicePreview {...props} />
@@ -138,15 +137,16 @@ function SharedInvoiceFields({
   | "invoiceEvidence"
   | "setInvoiceEvidence"
 >) {
+  const { t: mt } = useModuleTranslation(intercompanyCatalog);
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
         <div>
-          <Label htmlFor="ic-invoice-key">Original invoice reference</Label>
+          <Label htmlFor="ic-invoice-key">{mt("intercompany.originalInvoiceReference")}</Label>
           <Input id="ic-invoice-key" value={invoiceKey} onChange={(e) => setInvoiceKey(e.target.value)} />
         </div>
         <div>
-          <Label htmlFor="ic-invoice-face">Invoice total (USD)</Label>
+          <Label htmlFor="ic-invoice-face">{mt("intercompany.invoiceTotalUsd")}</Label>
           <Input
             id="ic-invoice-face"
             value={face}
@@ -158,7 +158,7 @@ function SharedInvoiceFields({
           />
         </div>
         <div>
-          <Label htmlFor="ic-invoice-type">Charge type</Label>
+          <Label htmlFor="ic-invoice-type">{mt("intercompany.chargeType")}</Label>
           <Select
             value={chargeType}
             onValueChange={(value) => {
@@ -170,21 +170,21 @@ function SharedInvoiceFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="freight">Freight</SelectItem>
-              <SelectItem value="surcharge">Surcharge</SelectItem>
-              <SelectItem value="fumigation">Fumigation</SelectItem>
-              <SelectItem value="documentCharges">Documents</SelectItem>
-              <SelectItem value="otherCharges">Handling / other</SelectItem>
+              <SelectItem value="freight">{mt("intercompany.freight")}</SelectItem>
+              <SelectItem value="surcharge">{mt("intercompany.surcharge")}</SelectItem>
+              <SelectItem value="fumigation">{mt("intercompany.fumigation")}</SelectItem>
+              <SelectItem value="documentCharges">{mt("intercompany.documents")}</SelectItem>
+              <SelectItem value="otherCharges">{mt("intercompany.handlingOther")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
-          <Label htmlFor="ic-invoice-date">Posting date</Label>
+          <Label htmlFor="ic-invoice-date">{mt("intercompany.postingDate")}</Label>
           <Input id="ic-invoice-date" type="date" value={chargeDate} onChange={(e) => setChargeDate(e.target.value)} />
         </div>
       </div>
       <div>
-        <Label htmlFor="ic-evidence">Verified invoice document / evidence</Label>
+        <Label htmlFor="ic-evidence">{mt("intercompany.verifiedInvoiceDocumentEvidenc")}</Label>
         <Input id="ic-evidence" value={invoiceEvidence} onChange={(e) => setInvoiceEvidence(e.target.value)} />
       </div>
     </>
@@ -230,27 +230,30 @@ function SharedInvoicePreview({
   EditorState,
   "proposal" | "manual" | "setManual" | "proposedTotal" | "face" | "confirmMutation" | "invoiceKey" | "invoiceEvidence"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(intercompanyCatalog);
   const projection = useUsdReportProjection();
   if (!proposal) return null;
   return (
     <div className="space-y-3">
       <SharedInvoiceAllocationTable {...{ proposal, manual, setManual }} />
       <p className="text-sm">
-        Allocated {formatUsd(proposedTotal / 100)} of {formatUsd(face || 0)}.
+        {mtNode("intercompany.allocatedOf", { value: formatUsd(proposedTotal / 100), face: formatUsd(face || 0) })}
         {projection.currencyCode !== "USD" && (
           <>
             {" "}
-            View equivalent: {formatProjectedUsd(projection, proposedTotal / 100)} of{" "}
-            {formatProjectedUsd(projection, face || 0)}.
+            {mtNode("intercompany.viewEquivalentOf2", {
+              projection: formatProjectedUsd(projection, proposedTotal / 100),
+              projection2: formatProjectedUsd(projection, face || 0),
+            })}
           </>
         )}
-        {proposedTotal !== toCents(face) ? " The invoice must balance before confirmation." : ""}
+        {proposedTotal !== toCents(face) ? ` ${mt("intercompany.theInvoiceMustBalance")}` : ""}
       </p>
       <Button
         disabled={confirmMutation.isPending || proposedTotal !== toCents(face) || !invoiceKey || !invoiceEvidence}
         onClick={() => confirmMutation.mutate()}
       >
-        Confirm and post shared invoice
+        {mt("intercompany.confirmAndPostShared")}
       </Button>
     </div>
   );
@@ -261,20 +264,23 @@ function SharedInvoiceAllocationTable({
   manual,
   setManual,
 }: Pick<EditorState, "manual" | "setManual"> & { proposal: NonNullable<EditorState["proposal"]> }) {
+  const { t: mt } = useModuleTranslation(intercompanyCatalog);
   return (
     <DataTable
       rows={proposal.allocations}
       rowKey={(allocation) => allocation.tradeId}
       virtualize={false}
       columns={[
-        { id: "container", header: "Container", value: (allocation) => allocation.containerNumber },
+        { id: "container", header: mt("intercompany.container"), value: (allocation) => allocation.containerNumber },
         {
           id: "confirmedAllocation",
-          header: "Confirmed allocation",
+          header: mt("intercompany.confirmedAllocation"),
           align: "end",
           cell: (allocation) => (
             <Input
-              aria-label={"Shared amount for " + allocation.containerNumber}
+              aria-label={intercompanyText("intercompany.sharedAmountForContainernumber", {
+                containerNumber: allocation.containerNumber,
+              })}
               value={manual[allocation.tradeId] ?? allocation.suggestedAmount}
               inputMode="decimal"
               className="text-end tabular-nums"

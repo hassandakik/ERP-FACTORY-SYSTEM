@@ -1,3 +1,4 @@
+import type { JobStep } from "./ExportCenterTypes";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,6 +10,27 @@ import { JobStatus } from "./ExportCenterTypes";
 import { StepIcon } from "./ExportCenterComponents";
 import { voidAsync } from "@/lib/voidAsync";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, SettingsExportsMessage } from "@/i18n/catalog/settings-exports";
+
+/** Shows how far a step is. */
+function ExportStepIcon({ step }: { step: JobStep }) {
+  return (
+    <span
+      className={
+        step.type === "success"
+          ? "text-success-soft-foreground"
+          : step.type === "error"
+            ? "text-destructive"
+            : step.type === "warning"
+              ? "text-warning-soft-foreground"
+              : "text-foreground"
+      }
+    >
+      {step.message}
+    </span>
+  );
+}
 
 export function ExportProgressDialog({
   jobId,
@@ -21,6 +43,7 @@ export function ExportProgressDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const [job, setJob] = useState<JobStatus | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -73,7 +96,11 @@ export function ExportProgressDialog({
       {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
       {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
       {isError && <XCircle className="h-4 w-4 text-destructive" />}
-      {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
+      {isRunning
+        ? t("settings-exports.exporting")
+        : isDone
+          ? t("settings-exports.exportSucceeded")
+          : t("settings-exports.exportFailed")}
     </DialogTitle>
   );
   return (
@@ -93,26 +120,14 @@ export function ExportProgressDialog({
           {(!job || job.steps.length === 0) && (
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-              <span>Initialising export job...</span>
+              <span>{t("settings-exports.initialisingExportJob")}</span>
             </div>
           )}
           {job?.steps.map((step, i) => (
             <div key={i} className="flex items-start gap-1.5">
               <StepIcon type={step.type} />
               <span className="text-muted-foreground shrink-0">{step.time}</span>
-              <span
-                className={
-                  step.type === "success"
-                    ? "text-success-soft-foreground"
-                    : step.type === "error"
-                      ? "text-destructive"
-                      : step.type === "warning"
-                        ? "text-warning-soft-foreground"
-                        : "text-foreground"
-                }
-              >
-                {step.message}
-              </span>
+              <ExportStepIcon step={step} />
             </div>
           ))}
           {renderJobSteps(isRunning, job)}
@@ -122,14 +137,14 @@ export function ExportProgressDialog({
           <Alert className="border-success-soft-border bg-success-soft">
             <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
             <AlertDescription className="text-success-soft-foreground">
-              Export emailed successfully to all recipients.
+              {t("settings-exports.exportEmailedSuccessfullyTo")}
             </AlertDescription>
           </Alert>
         )}
         {isError && (
           <Alert variant="destructive">
             <XCircle className="h-4 w-4" />
-            <AlertDescription>{job?.error || "An unexpected error occurred."}</AlertDescription>
+            <AlertDescription>{job?.error || t("settings-exports.anUnexpectedErrorOccurred")}</AlertDescription>
           </Alert>
         )}
         <div className="flex justify-end">
@@ -139,7 +154,7 @@ export function ExportProgressDialog({
             disabled={isRunning}
             data-testid="button-close-progress"
           >
-            {isRunning ? "Please wait..." : "Close"}
+            {isRunning ? t("settings-exports.pleaseWait") : t("settings-exports.close")}
           </Button>
         </div>
       </DialogContent>
@@ -154,18 +169,21 @@ function renderJobSteps(isRunning: boolean, job: JobStatus | null) {
     job.steps.length > 0 && (
       <div className="flex items-center gap-1.5 text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin shrink-0" />
-        <span>Working...</span>
+        <span>
+          <SettingsExportsMessage k="settings-exports.working" />
+        </span>
       </div>
     )
   );
 }
 
 function ExportSavedAlert() {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   return (
     <Alert className="border-success-soft-border bg-success-soft">
       <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
       <AlertDescription className="text-success-soft-foreground">
-        Export complete — your ZIP file is downloading now.
+        {t("settings-exports.exportCompleteYourZip")}
       </AlertDescription>
     </Alert>
   );

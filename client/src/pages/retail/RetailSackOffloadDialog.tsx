@@ -25,12 +25,14 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {!canOffload ? "Sack movement history" : ids.length === 1 ? "Offload sack" : "Bulk sack offload"}
+            {!canOffload
+              ? t("retail.sackMovementHistory")
+              : ids.length === 1
+                ? t("retail.offloadSack")
+                : t("retail.bulkSackOffload")}
           </DialogTitle>
           <DialogDescription>
-            {canOffload
-              ? "Review counted pieces before moving them to the main location."
-              : "Review recorded movements for this sack."}
+            {canOffload ? t("retail.reviewCountedPiecesBefore") : t("retail.reviewRecordedMovementsFor")}
           </DialogDescription>
         </DialogHeader>
         {!active ? (
@@ -56,7 +58,7 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
 }
 
 function OffloadReview({ view }: { view: OffloadView }) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { canOffload, preview, data, editable, choices, setChoices, locationName, result, total, ids } = view;
   return (
@@ -84,11 +86,7 @@ function OffloadReview({ view }: { view: OffloadView }) {
               ))}
               {!result && (
                 <p className="text-sm font-medium">
-                  {tNode("retail.retailSackOffloadDialog.piecesSelectedAcrossSack", {
-                    total: total.toLocaleString(),
-                    count: ids.length,
-                  })}
-                  {ids.length === 1 ? "" : "s"}
+                  {t("retail.piecesAcrossSacks", { total: total.toLocaleString(), count: ids.length })}
                 </p>
               )}
               {!data.offloadAvailable && (
@@ -106,7 +104,7 @@ function OffloadReview({ view }: { view: OffloadView }) {
 }
 
 function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
-  const { tNode } = useModuleTranslation(retailCatalog);
+  const { tNode, t } = useModuleTranslation(retailCatalog);
 
   const {
     result,
@@ -144,9 +142,9 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
           };
           if (
             (await confirmAction({
-              title: "Offload selected sack stock?",
-              description: `Move ${total} pieces to ${locationName(payload.toLocationId)}. All selected sacks must succeed in the same transaction. Supplier balances will not change.`,
-              confirmText: "Offload stock",
+              title: t("retail.offloadSelectedSackStock"),
+              description: t("retail.movePiecesToAll", { total, locationName: locationName(payload.toLocationId) }),
+              confirmText: t("retail.offloadStock"),
               tone: "warning",
             })) &&
             (await reviewIsCurrent())
@@ -183,7 +181,7 @@ function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
                 setChoices({});
                 setRetryPayload(null);
                 setError("");
-              } else setError("Could not reload current stock. Retry the original request or refresh again.");
+              } else setError(t("retail.couldNotReloadCurrent"));
             })}
           >
             {t("retail.retailSackOffloadDialog.reloadAndReviewStock")}
@@ -201,7 +199,7 @@ function OffloadResult({ result, view }: { result: Result; view: OffloadView }) 
   return (
     <section className="space-y-2 rounded-lg border p-3" role="status">
       <h4 className="font-semibold">
-        {result.replayed ? "Offload already recorded" : "Offload recorded"} · #{result.operationId}
+        {result.replayed ? t("retail.offloadAlreadyRecorded") : t("retail.offloadRecorded")} · #{result.operationId}
       </h4>
       <p>
         {tNode("retail.retailSackOffloadDialog.piecesUsdOriginalCost", {
@@ -217,7 +215,7 @@ function OffloadResult({ result, view }: { result: Result; view: OffloadView }) 
             movedQuantity: s.movedQuantity,
             remainingQuantity: s.remainingQuantity,
           })}{" "}
-          {s.voucherId ? `Voucher #${s.voucherId}` : "No separate journal"}
+          {s.voucherId ? t("retail.voucher2", { voucherId: s.voucherId }) : t("retail.noSeparateJournal")}
         </p>
       ))}
       <Button onClick={close}>{t("retail.retailSackOffloadDialog.done")}</Button>

@@ -1,6 +1,6 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RetailReceiptViewingAmount } from "./RetailReceiptViewingAmount";
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import type { RetailSupplierPurchaseDetail, RetailSupplierHistoryPage } from "./
 import { RetailSupplierReceiptDetail } from "./RetailSupplierReceiptDetail";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+
 export type {
   RetailSupplierPurchaseHistoryEntry,
   RetailSupplierPurchaseDetail,
@@ -86,16 +87,7 @@ export function RetailSupplierImportHistory({
           <DialogTitle>{t("retail.retailSupplierImportHistory.sacksSupplierStockReceipts")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <SearchField
-            wrapperClassName="min-w-[240px] flex-1"
-            value={query}
-            placeholder={t("retail.retailSupplierImportHistory.findSackCodeSackReferenceOr")}
-            onValueChange={(value) => {
-              setQuery(value);
-              setOffset(0);
-              setSelectedId(null);
-            }}
-          />
+          <ImportHistorySearch query={query} setQuery={setQuery} setOffset={setOffset} setSelectedId={setSelectedId} />
           <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
             <RefreshCw className="me-2 h-4 w-4" />
             {t("retail.retailSupplierImportHistory.refresh")}
@@ -128,37 +120,42 @@ export function RetailSupplierImportHistory({
               columns={[
                 {
                   id: "received",
-                  header: "Received",
+                  header: t("retail.received"),
                   className: "whitespace-nowrap",
                   cell: (entry) => formatDisplayDate(entry.invoiceDate),
                 },
                 {
                   id: "sack",
-                  header: "Sack",
+                  header: t("retail.sack"),
                   cell: (entry) => (
                     <>
-                      <div className="font-semibold">{entry.sackCode ?? "Not recorded"}</div>
+                      <div className="font-semibold">{entry.sackCode ?? t("retail.notRecorded")}</div>
                       {entry.sackReference && <div>{entry.sackReference}</div>}
                     </>
                   ),
                 },
-                { id: "supplier", header: "Supplier", className: "font-medium", cell: (entry) => entry.supplierName },
-                { id: "location", header: "Location", cell: (entry) => entry.locationName },
+                {
+                  id: "supplier",
+                  header: t("retail.supplier2"),
+                  className: "font-medium",
+                  cell: (entry) => entry.supplierName,
+                },
+                { id: "location", header: t("retail.location"), cell: (entry) => entry.locationName },
                 {
                   id: "units",
-                  header: "Units",
+                  header: t("retail.units"),
                   className: "tabular-nums",
                   cell: (entry) => entry.unitsReceived.toLocaleString(),
                 },
                 {
                   id: "payable",
-                  header: "Payable",
+                  header: t("retail.payable"),
                   className: "whitespace-nowrap tabular-nums",
                   cell: (entry) => <RetailReceiptViewingAmount receipt={entry} projection={projection} />,
                 },
                 {
                   id: "details",
-                  header: "Details",
+                  header: t("retail.details"),
                   phone: "actions",
                   cell: (entry) => (
                     <Button
@@ -174,7 +171,7 @@ export function RetailSupplierImportHistory({
               ]}
               rows={data.rows}
               rowKey={(entry) => entry.operationId}
-              emptyMessage="No supplier imports match this search."
+              emptyMessage={t("retail.noSupplierImportsMatch")}
             />
             <ReceiptHistoryPagination {...{ data, offset, limit, setOffset, setSelectedId }} />
           </div>
@@ -193,13 +190,46 @@ export function RetailSupplierImportHistory({
         {receipt && selectedId === receipt.operationId && (
           <RetailSupplierReceiptDetail receipt={receipt} onReprint={handleReprint} />
         )}
-        <div className="flex justify-end">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("retail.retailSupplierImportHistory.closeHistory")}
-          </Button>
-        </div>
+        <CloseHistoryButton onOpenChange={onOpenChange} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ImportHistorySearch({
+  query,
+  setQuery,
+  setOffset,
+  setSelectedId,
+}: {
+  query: string;
+  setQuery: Dispatch<SetStateAction<string>>;
+  setOffset: Dispatch<SetStateAction<number>>;
+  setSelectedId: Dispatch<SetStateAction<number | null>>;
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <SearchField
+      wrapperClassName="min-w-[240px] flex-1"
+      value={query}
+      placeholder={t("retail.retailSupplierImportHistory.findSackCodeSackReferenceOr")}
+      onValueChange={(value) => {
+        setQuery(value);
+        setOffset(0);
+        setSelectedId(null);
+      }}
+    />
+  );
+}
+
+function CloseHistoryButton({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex justify-end">
+      <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        {t("retail.retailSupplierImportHistory.closeHistory")}
+      </Button>
+    </div>
   );
 }
 
@@ -222,7 +252,7 @@ function ReceiptHistoryPagination({
       <span className="text-xs text-muted-foreground">
         {t("retail.retailSupplierImportHistory.showing")} {data.rows.length ? offset + 1 : 0}
         {tNode("retail.retailSupplierImportHistory.ofMatchingRecords", { value: offset + data.rows.length })}
-        {data.nextOffset !== null ? " (more available)" : ""}
+        {data.nextOffset !== null ? ` ${t("retail.moreAvailable")}` : ""}
       </span>
       <div className="flex gap-2">
         <Button

@@ -1,5 +1,6 @@
 import type { MhdRow } from "./MhdCoverage";
 import { z } from "zod";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 const line = z.object({
   stockItemId: z.number().int().positive(),
@@ -85,7 +86,7 @@ export function listDrafts(scope: string) {
         ...d,
         id: crypto.randomUUID(),
         revision: "",
-        name: ("Recovered · " + (d.name || "Proforma")).slice(0, 100),
+        name: ("Recovered · " + (d.name || locationInventoryText("location-inventory.proforma"))).slice(0, 100),
       });
     }
   }
@@ -104,7 +105,9 @@ export async function commitDraft(scope: string, tab: string, draft: Draft) {
       id: conflict ? crypto.randomUUID() : draft.id,
       revision: crypto.randomUUID(),
       updated: Date.now(),
-      name: conflict ? ("Copy · " + (draft.name || "Proforma")).slice(0, 100) : draft.name,
+      name: conflict
+        ? ("Copy · " + (draft.name || locationInventoryText("location-inventory.proforma"))).slice(0, 100)
+        : draft.name,
     };
     localStorage.setItem(scope + saved.id, JSON.stringify(saved));
     if (draft.recovery) {

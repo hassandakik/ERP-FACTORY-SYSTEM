@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, Database } from "lucide-react";
 import type { ImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { importCycleDiagnosticsCatalog } from "@/i18n/catalog/import-cycle-diagnostics";
 
 type Reconciliation = NonNullable<NonNullable<ImportCycleDiagnosticsModel["auditData"]>["reconciliation"]>;
 
@@ -13,12 +15,13 @@ interface SectionProps {
 }
 
 function UncategorizedAccountsSection({ reconciliation, formatAmount }: SectionProps) {
+  const { t } = useModuleTranslation(importCycleDiagnosticsCatalog);
   if (reconciliation.uncategorizedAccounts.length === 0) return null;
   return (
     <div className="p-4 border-t space-y-2">
       <h4 className="text-sm font-semibold flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-        Uncategorised Accounts
+        {t("import-cycle-diagnostics.uncategorisedAccounts")}
       </h4>
       {reconciliation.uncategorizedAccounts.map((account) => (
         <div key={account.accountId} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
@@ -41,13 +44,14 @@ function UncategorizedAccountsSection({ reconciliation, formatAmount }: SectionP
 }
 
 function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
+  const { tNode, t } = useModuleTranslation(importCycleDiagnosticsCatalog);
   if (!reconciliation.componentAudit || reconciliation.componentAudit.length === 0) return null;
   return (
     <div className="border-t">
       <div className="px-4 py-2 bg-muted/40 flex items-center gap-2">
         <Database className="h-4 w-4 text-muted-foreground" />
         <span className="text-sm font-semibold">
-          Component Audit ({reconciliation.componentAudit.length} components)
+          {tNode("import-cycle-diagnostics.componentAuditComponents", { count: reconciliation.componentAudit.length })}
         </span>
       </div>
       <DataTable
@@ -62,7 +66,7 @@ function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
         columns={[
           {
             id: "component",
-            header: "Component",
+            header: t("import-cycle-diagnostics.component"),
             phone: "title",
             headerClassName: "ps-4",
             className: "font-medium text-sm ps-4",
@@ -70,14 +74,14 @@ function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
           },
           {
             id: "value",
-            header: "Value",
+            header: t("import-cycle-diagnostics.value"),
             numeric: true,
             className: "font-mono text-sm",
             cell: (comp) => formatAmount(comp.value),
           },
           {
             id: "source",
-            header: "Source",
+            header: t("import-cycle-diagnostics.source"),
             cell: (comp) => (
               <Badge variant={comp.ledgerVerified ? "default" : "outline"} className="text-xs">
                 {comp.source}
@@ -86,14 +90,14 @@ function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
           },
           {
             id: "ledgerSum",
-            header: "Ledger Sum",
+            header: t("import-cycle-diagnostics.ledgerSum"),
             numeric: true,
             className: "font-mono text-sm",
             cell: (comp) => (comp.ledgerVerified ? formatAmount(comp.ledgerSum || 0) : "N/A"),
           },
           {
             id: "variance",
-            header: "Variance",
+            header: t("import-cycle-diagnostics.variance"),
             numeric: true,
             headerClassName: "pe-4",
             className: (comp) =>
@@ -107,25 +111,27 @@ function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
 }
 
 export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnosticsModel }) {
+  const { t } = useModuleTranslation(importCycleDiagnosticsCatalog);
   return (
     <>
       {m.auditData?.reconciliation && (
         <Card data-testid="card-reconciliation">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
-              Reconciliation Analysis
+              {t("import-cycle-diagnostics.reconciliationAnalysis")}
               {m.auditData.reconciliation.significantVarianceCount > 0 ? (
                 <Badge variant="destructive">
-                  {m.auditData.reconciliation.significantVarianceCount} Variance
-                  {m.auditData.reconciliation.significantVarianceCount > 1 ? "s" : ""}
+                  {t("import-cycle-diagnostics.varianceCount", {
+                    count: m.auditData.reconciliation.significantVarianceCount,
+                  })}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="status-success">
-                  All Matched
+                  {t("import-cycle-diagnostics.allMatched")}
                 </Badge>
               )}
             </CardTitle>
-            <CardDescription>Computed totals vs account-level sums</CardDescription>
+            <CardDescription>{t("import-cycle-diagnostics.computedTotalsVsAccount")}</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <DataTable
@@ -142,7 +148,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
               columns={[
                 {
                   id: "bucket",
-                  header: "Bucket",
+                  header: t("import-cycle-diagnostics.bucket"),
                   phone: "title",
                   headerClassName: "ps-4",
                   className: "font-medium text-sm ps-4",
@@ -150,21 +156,21 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                 },
                 {
                   id: "computed",
-                  header: "Computed",
+                  header: t("import-cycle-diagnostics.computed"),
                   numeric: true,
                   className: "font-mono text-sm",
                   cell: (bucket) => m.formatAmount(bucket.computed),
                 },
                 {
                   id: "fromAccounts",
-                  header: "From Accounts",
+                  header: t("import-cycle-diagnostics.fromAccounts"),
                   numeric: true,
                   className: "font-mono text-sm",
                   cell: (bucket) => m.formatAmount(bucket.fromAccounts),
                 },
                 {
                   id: "variance",
-                  header: "Variance",
+                  header: t("import-cycle-diagnostics.variance"),
                   numeric: true,
                   className: (bucket) =>
                     `font-mono text-sm ${Math.abs(bucket.variance) > 1 ? "text-destructive font-bold" : ""}`,
@@ -172,7 +178,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
                 },
                 {
                   id: "accounts",
-                  header: "Accounts",
+                  header: t("import-cycle-diagnostics.accounts"),
                   numeric: true,
                   headerClassName: "pe-4",
                   className: "text-sm pe-4",
@@ -181,10 +187,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
               ]}
             />
 
-            <UncategorizedAccountsSection
-              reconciliation={m.auditData.reconciliation}
-              formatAmount={m.formatAmount}
-            />
+            <UncategorizedAccountsSection reconciliation={m.auditData.reconciliation} formatAmount={m.formatAmount} />
 
             <ComponentAuditSection reconciliation={m.auditData.reconciliation} formatAmount={m.formatAmount} />
           </CardContent>

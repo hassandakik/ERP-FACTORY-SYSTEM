@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -16,6 +15,9 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface CustomerOption {
   id: number;
@@ -29,6 +31,7 @@ interface CustomerLogo {
 }
 
 export default function CustomerLogosSettings() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -73,10 +76,10 @@ export default function CustomerLogosSettings() {
       return resp.json();
     },
     onSuccess: () => {
-      toast({ title: "Logo uploaded" });
+      toast({ title: t("factory-setup.logoUploaded") });
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: saveErrorToast(toast, { title: "Upload failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.uploadFailed") }),
   });
 
   const renameMutation = useMutation({
@@ -91,27 +94,20 @@ export default function CustomerLogosSettings() {
       return resp.json();
     },
     onSuccess: () => {
-      toast({ title: "Logo renamed" });
+      toast({ title: t("factory-setup.logoRenamed") });
       setRenamingId(null);
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: saveErrorToast(toast, { title: "Rename failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.renameFailed") }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const resp = await fetch(`/api/factory/customer-logos/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!resp.ok) throw new Error((await resp.json()).message);
-      return resp.json();
-    },
+    mutationFn: deleteRequest,
     onSuccess: () => {
-      toast({ title: "Logo removed" });
+      toast({ title: t("factory-setup.logoRemoved") });
       void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.deleteFailed") }),
   });
 
   const activeCustomers = allCustomers.filter((c) => c.active);
@@ -120,16 +116,13 @@ export default function CustomerLogosSettings() {
     <div className="p-6 max-w-3xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Image className="h-6 w-6 text-muted-foreground" />
-        <PageHeader title="Customer Logos" />
+        <PageHeader title={t("factory-setup.customerLogos")} />
       </div>
-      <p className="text-sm text-muted-foreground">
-        Upload logos per customer. These replace the default HMD logo on bale labels when selected during stock entry.
-        PNG, JPG or WEBP only — max 500 KB per file.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("factory-setup.uploadLogosPerCustomer")}</p>
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Select Customer</CardTitle>
+          <CardTitle className="text-base">{t("factory-setup.selectCustomer")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Select
@@ -140,7 +133,7 @@ export default function CustomerLogosSettings() {
             }}
           >
             <SelectTrigger data-testid="select-logo-customer">
-              <SelectValue placeholder="Choose a customer to manage logos..." />
+              <SelectValue placeholder={t("factory-setup.chooseACustomerTo")} />
             </SelectTrigger>
             <SelectContent>
               {activeCustomers.map((c) => (
@@ -158,7 +151,8 @@ export default function CustomerLogosSettings() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <CardTitle className="text-base">
-                Logos for {activeCustomers.find((c) => String(c.id) === selectedCustomerId)?.legalName}
+                {t("factory-setup.logosFor")}{" "}
+                {activeCustomers.find((c) => String(c.id) === selectedCustomerId)?.legalName}
               </CardTitle>
               <Button
                 variant="outline"
@@ -168,7 +162,7 @@ export default function CustomerLogosSettings() {
                 data-testid="button-upload-logo"
               >
                 <Upload className="h-3.5 w-3.5 me-1.5" />
-                {uploadMutation.isPending ? "Uploading..." : "Upload Logo"}
+                {uploadMutation.isPending ? t("factory-setup.uploading") : t("factory-setup.uploadLogo")}
               </Button>
               <input
                 ref={fileInputRef}
@@ -185,14 +179,14 @@ export default function CustomerLogosSettings() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <LoadingState title="Loading logos..." />
+              <LoadingState title={t("factory-setup.loadingLogos")} />
             ) : isError && !logosData ? (
-              <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+              <ErrorState onAction={() => void refetch()} actionLabel={t("factory-setup.tryAgain")} />
             ) : logos.length === 0 ? (
               <EmptyState
                 icon={Image}
-                title="No logos uploaded yet."
-                description='Click "Upload Logo" to add the first one.'
+                title={t("factory-setup.noLogosUploadedYet")}
+                description={t("factory-setup.clickUploadLogoTo")}
               />
             ) : (
               <div className="space-y-2">
@@ -227,10 +221,10 @@ export default function CustomerLogosSettings() {
                           disabled={!renameValue.trim() || renameMutation.isPending}
                           data-testid={`button-save-rename-${logo.id}`}
                         >
-                          Save
+                          {t("factory-setup.save")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setRenamingId(null)}>
-                          Cancel
+                          {t("factory-setup.cancel")}
                         </Button>
                       </div>
                     ) : (
@@ -239,7 +233,7 @@ export default function CustomerLogosSettings() {
                           {logo.name}
                         </span>
                         <Button
-                          aria-label="Edit"
+                          aria-label={t("factory-setup.edit")}
                           variant="ghost"
                           size="icon"
                           onClick={() => {
@@ -251,12 +245,12 @@ export default function CustomerLogosSettings() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
-                          aria-label="Delete"
+                          aria-label={t("factory-setup.delete")}
                           variant="ghost"
                           size="icon"
                           className="text-destructive"
                           onClick={voidAsync(async () => {
-                            if (await confirmDestructive("Delete")) deleteMutation.mutate(logo.id);
+                            if (await confirmDestructive(t("factory-setup.delete"))) deleteMutation.mutate(logo.id);
                           })}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-logo-${logo.id}`}
@@ -274,4 +268,13 @@ export default function CustomerLogosSettings() {
       )}
     </div>
   );
+}
+
+async function deleteRequest(id: number) {
+  const resp = await fetch(`/api/factory/customer-logos/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!resp.ok) throw new Error((await resp.json()).message);
+  return resp.json();
 }

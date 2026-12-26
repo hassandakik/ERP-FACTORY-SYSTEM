@@ -8,6 +8,7 @@ import {
   undoEditor,
   type EditorCommand,
 } from "./editorModel";
+import { reportBuilderText } from "@/i18n/catalog/report-builder";
 
 /** Undoable template definition with saved-state tracking; edits are refused while read only or saving. */
 export function useEditorHistory(initialDefinition: TemplateDefinition, readOnly: boolean | undefined) {
@@ -28,7 +29,7 @@ export function useEditorHistory(initialDefinition: TemplateDefinition, readOnly
       setNotice("");
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid edit");
+      setError(e instanceof Error ? e.message : reportBuilderText("report-builder.invalidEdit"));
       return false;
     }
   };
@@ -83,14 +84,13 @@ export function useDraftSave(
       const command = buildEditorSave(templateId, version, sourceArtifactId, doc.definition);
       const result = await onSave(command);
       // Validate version acknowledgement before advancing optimistic token.
-      if (!isNewVersionAck(result, version)) throw new Error("Invalid save acknowledgement");
+      if (!isNewVersionAck(result, version))
+        throw new Error(reportBuilderText("report-builder.invalidSaveAcknowledgement"));
       setVersion(result.id);
       doc.setSaved(JSON.stringify(command.definition));
-      doc.setNotice("New draft version saved.");
+      doc.setNotice(reportBuilderText("report-builder.newDraftVersionSaved"));
     } catch {
-      doc.setError(
-        "Draft was not confirmed saved. Your edits are retained; refresh the server version before retrying a conflict."
-      );
+      doc.setError(reportBuilderText("report-builder.draftWasNotConfirmed"));
     } finally {
       doc.savingRef.current = false;
       doc.setSaving(false);

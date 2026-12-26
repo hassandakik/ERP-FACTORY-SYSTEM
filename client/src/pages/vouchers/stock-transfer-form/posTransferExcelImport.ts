@@ -1,6 +1,7 @@
 import { spreadsheetImportLimitBytes, sizeLimitLabel } from "@shared/fileSizePolicy";
 import type { StockItem, StockTransferFormData } from "../stocktransferform/types";
 import type { TransferInventoryItem } from "./useTransferFormDerived";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 type Entry = StockTransferFormData["entries"][number];
 
@@ -57,24 +58,24 @@ export function buildPosTransferImportEntries(
 
     const qty = getQty(quantityValue);
     if (!code) {
-      errors.push(`Row ${index + 2}: Item Code/Barcode is required.`);
+      errors.push(vouchersText("vouchers.rowItemCodeBarcode", { value: String(index + 2) }));
       continue;
     }
     if (!Number.isFinite(qty) || qty <= 0) {
-      errors.push(`Row ${index + 2}: Quantity for ${code} must be greater than zero.`);
+      errors.push(vouchersText("vouchers.rowQuantityForMust", { value: String(index + 2), code }));
       continue;
     }
     const stockItem = itemsByCode.get(code);
     const inventoryItem = getInventoryItem(inventoryByCode, code, stockItem, inventoryById);
     const itemId = stockItem?.id ?? inventoryItem?.stockItemId;
     if (!itemId) {
-      errors.push(`Row ${index + 2}: ${code} was not found in this company's stock items.`);
+      errors.push(vouchersText("vouchers.rowWasNotFound", { value: String(index + 2), code }));
       continue;
     }
     const previous = entries.get(itemId);
     const totalQty = (previous ? Number(previous.quantity) : 0) + qty;
     if (!Number.isFinite(totalQty)) {
-      errors.push(`Row ${index + 2}: Quantity for ${code} is too large.`);
+      errors.push(vouchersText("vouchers.rowQuantityForIs", { value: String(index + 2), code }));
       continue;
     }
     entries.set(itemId, {
@@ -88,7 +89,7 @@ export function buildPosTransferImportEntries(
     });
   }
   if (entries.size === 0 && errors.length === 0) {
-    errors.push("No stock items found. Use columns Item Code and Quantity, with one item per row.");
+    errors.push(vouchersText("vouchers.noStockItemsFound2"));
   }
   return { entries: [...entries.values()], errors };
 }
@@ -102,16 +103,19 @@ export async function parsePosTransferImportFile(
   role?: string | null
 ): Promise<PosTransferImportResult> {
   if (!/\.(xlsx|csv)$/i.test(file.name)) {
-    return { entries: [], errors: ["Upload an .xlsx or .csv spreadsheet."] };
+    return { entries: [], errors: [vouchersText("vouchers.uploadXlsxOrCsv")] };
   }
   if (file.size > spreadsheetImportLimitBytes(role)) {
-    return { entries: [], errors: [`File exceeds the ${sizeLimitLabel(spreadsheetImportLimitBytes(role))} limit.`] };
+    return {
+      entries: [],
+      errors: [vouchersText("vouchers.fileExceedsLimit", { limit: sizeLimitLabel(spreadsheetImportLimitBytes(role)) })],
+    };
   }
 
   const { read, utils } = await import("@/lib/excelHelper");
   const workbook = await read(file);
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  if (!sheet) return { entries: [], errors: ["Spreadsheet has no worksheet."] };
+  if (!sheet) return { entries: [], errors: [vouchersText("vouchers.spreadsheetWithoutWorksheet")] };
   const rows = utils.sheet_to_json<Record<string, unknown>>(sheet);
   return buildPosTransferImportEntries(rows, stockItems, sourceInventory, sourceLocationId, sourceLocationName);
 }

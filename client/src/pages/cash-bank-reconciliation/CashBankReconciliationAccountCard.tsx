@@ -47,7 +47,7 @@ export function CashBankReconciliationAccountCard({
             setPreview(null);
           }}
           placeholder={t("cash-bank-reconciliation.chooseExisting")}
-          ariaLabel="Cash or bank account"
+          ariaLabel={t("cash-bank-reconciliation.cashOrBankAccount")}
           className="h-10 w-full"
           allowClear
         />

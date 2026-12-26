@@ -1,7 +1,7 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/formatNumber";
 import { Check, ChevronsUpDown, Layers, Package, Plus } from "lucide-react";
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { getSupplierRate, type SupplierRawStock } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog, mixbatchesText, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
 
 function hasSupplierId(stock: SupplierRawStock): stock is SupplierRawStock & { supplierId: number } {
   return stock.supplierId !== null;
@@ -39,13 +41,14 @@ export function CreateMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const [supplierOpen, setSupplierOpen] = useState(false);
   const stockedSuppliers =
     availableSuppliers?.filter(hasSupplierId).filter((stock) => parseFloat(stock.remainingKg) > 0) ?? [];
   const selectedSupplier = stockedSuppliers.find((stock) => stock.supplierId.toString() === selectedSourceId);
   return (
     <div className="space-y-4">
-      <h3 className="font-medium">Add Sources</h3>
+      <h3 className="font-medium">{t("mixbatches.addSources")}</h3>
 
       <div className="flex gap-2 flex-wrap">
         <Button
@@ -60,7 +63,7 @@ export function CreateMixBatchDialogSection({
           data-testid="button-source-type-supplier"
         >
           <Package className="h-3 w-3 me-1" />
-          Supplier Stock
+          {t("mixbatches.supplierStock")}
         </Button>
         <Button
           type="button"
@@ -74,7 +77,7 @@ export function CreateMixBatchDialogSection({
           data-testid="button-source-type-batch"
         >
           <Layers className="h-3 w-3 me-1" />
-          Existing Batch
+          {t("mixbatches.existingBatch")}
         </Button>
       </div>
 
@@ -90,31 +93,15 @@ export function CreateMixBatchDialogSection({
           })
         ) : (
           <Select value={selectedSourceId} onValueChange={handleSourceIdChange}>
-            <SelectTrigger aria-label="Existing Batch" data-testid="select-batch-source">
-              <SelectValue placeholder="Select batch" />
+            <SelectTrigger aria-label={t("mixbatches.existingBatch")} data-testid="select-batch-source">
+              <SelectValue placeholder={t("mixbatches.selectBatch")} />
             </SelectTrigger>
-            <SelectContent>
-              {availableBatchesForSource?.map((batch) => {
-                const remaining = parseFloat(batch.totalWeightKg) - parseFloat(batch.usedKg);
-                return (
-                  <SelectItem key={batch.id} value={batch.id.toString()}>
-                    {batch.name || batch.batchCode} ({formatNumber(remaining)} kg @{" "}
-                    <ViewUsd value={parseFloat(batch.costPerKg)} precision={4} />
-                    /kg)
-                  </SelectItem>
-                );
-              })}
-              {(!availableBatchesForSource || availableBatchesForSource.length === 0) && (
-                <SelectItem value="__none__" disabled>
-                  No active batches available
-                </SelectItem>
-              )}
-            </SelectContent>
+            <ExistingBatchSourceOptions availableBatchesForSource={availableBatchesForSource} />
           </Select>
         )}
 
         <NumericInput
-          placeholder="Weight (kg)"
+          placeholder={t("mixbatches.weightKg")}
           value={weightInput}
           onChange={(e) => setWeightInput(e.target.value)}
           step="0.001"
@@ -133,7 +120,7 @@ export function CreateMixBatchDialogSection({
           data-testid="button-add-source"
         >
           <Plus className="h-4 w-4 me-2" />
-          Add
+          {t("mixbatches.add")}
         </Button>
       </div>
     </div>
@@ -155,7 +142,7 @@ function renderSupplierSource({
           type="button"
           variant="outline"
           role="combobox"
-          aria-label="Supplier source"
+          aria-label={mixbatchesText("mixbatches.supplierSource")}
           aria-expanded={supplierOpen}
           className="w-full min-w-0 justify-between"
           data-testid="select-supplier-source"
@@ -163,12 +150,18 @@ function renderSupplierSource({
           <span className="truncate">
             {selectedSupplier ? (
               <>
-                {selectedSupplier.supplierName} ({formatNumber(parseFloat(selectedSupplier.remainingKg), 3)} kg @{" "}
+                <MixbatchesMessage
+                  k="mixbatches.kg3"
+                  params={{
+                    supplierName: selectedSupplier.supplierName,
+                    remainingKg: formatNumber(parseFloat(selectedSupplier.remainingKg), 3),
+                  }}
+                />{" "}
                 <ViewUsd value={getSupplierRate(selectedSupplier)} precision={4} />
                 /kg)
               </>
             ) : (
-              "Select supplier"
+              <MixbatchesMessage k="mixbatches.selectSupplier" />
             )}
           </span>
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
@@ -176,31 +169,27 @@ function renderSupplierSource({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
         <Command>
-          <CommandInput placeholder="Search suppliers..." aria-label="Search suppliers" />
+          <CommandInput
+            placeholder={mixbatchesText("mixbatches.searchSuppliers")}
+            aria-label={mixbatchesText("mixbatches.searchSuppliers2")}
+          />
           <CommandList>
             <CommandEmpty>
-              {stockedSuppliers.length === 0 ? "No supplier stock available" : "No matching suppliers"}
+              {stockedSuppliers.length === 0 ? (
+                <MixbatchesMessage k="mixbatches.noSupplierStockAvailable" />
+              ) : (
+                <MixbatchesMessage k="mixbatches.noMatchingSuppliers" />
+              )}
             </CommandEmpty>
             <CommandGroup>
               {stockedSuppliers.map((stock) => (
-                <CommandItem
+                <SupplierStockOption
                   key={stock.supplierId}
-                  value={stock.supplierId.toString()}
-                  keywords={[stock.supplierName]}
-                  onSelect={() => {
-                    handleSourceIdChange(stock.supplierId.toString());
-                    setSupplierOpen(false);
-                  }}
-                >
-                  <Check
-                    className={`me-2 h-4 w-4 shrink-0 ${stock.supplierId.toString() === selectedSourceId ? "opacity-100" : "opacity-0"}`}
-                  />
-                  <span className="min-w-0">
-                    {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg), 3)} kg @{" "}
-                    <ViewUsd value={getSupplierRate(stock)} precision={4} />
-                    /kg)
-                  </span>
-                </CommandItem>
+                  stock={stock}
+                  handleSourceIdChange={handleSourceIdChange}
+                  setSupplierOpen={setSupplierOpen}
+                  selectedSourceId={selectedSourceId}
+                />
               ))}
             </CommandGroup>
           </CommandList>
@@ -218,3 +207,71 @@ type SupplierSourceProps = {
   handleSourceIdChange: (id: string) => void;
   selectedSourceId: string;
 };
+
+function SupplierStockOption({
+  stock,
+  handleSourceIdChange,
+  setSupplierOpen,
+  selectedSourceId,
+}: {
+  stock: SupplierRawStock & { supplierId: number };
+  handleSourceIdChange: (id: string) => void;
+  setSupplierOpen: Dispatch<SetStateAction<boolean>>;
+  selectedSourceId: string;
+}) {
+  return (
+    <CommandItem
+      value={stock.supplierId.toString()}
+      keywords={[stock.supplierName]}
+      onSelect={() => {
+        handleSourceIdChange(stock.supplierId.toString());
+        setSupplierOpen(false);
+      }}
+    >
+      <Check
+        className={`me-2 h-4 w-4 shrink-0 ${stock.supplierId.toString() === selectedSourceId ? "opacity-100" : "opacity-0"}`}
+      />
+      <span className="min-w-0">
+        <MixbatchesMessage
+          k="mixbatches.kg3"
+          params={{
+            supplierName: stock.supplierName,
+            remainingKg: formatNumber(parseFloat(stock.remainingKg), 3),
+          }}
+        />{" "}
+        <ViewUsd value={getSupplierRate(stock)} precision={4} />
+        /kg)
+      </span>
+    </CommandItem>
+  );
+}
+
+function ExistingBatchSourceOptions({
+  availableBatchesForSource,
+}: {
+  availableBatchesForSource: ReturnType<typeof useCreateMixBatchDialogState>["availableBatchesForSource"];
+}) {
+  const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
+  return (
+    <SelectContent>
+      {availableBatchesForSource?.map((batch) => {
+        const remaining = parseFloat(batch.totalWeightKg) - parseFloat(batch.usedKg);
+        return (
+          <SelectItem key={batch.id} value={batch.id.toString()}>
+            {tNode("mixbatches.kg2", {
+              name: batch.name || batch.batchCode,
+              remaining: formatNumber(remaining),
+            })}{" "}
+            <ViewUsd value={parseFloat(batch.costPerKg)} precision={4} />
+            /kg)
+          </SelectItem>
+        );
+      })}
+      {(!availableBatchesForSource || availableBatchesForSource.length === 0) && (
+        <SelectItem value="__none__" disabled>
+          {t("mixbatches.noActiveBatchesAvailable")}
+        </SelectItem>
+      )}
+    </SelectContent>
+  );
+}

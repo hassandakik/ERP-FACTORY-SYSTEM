@@ -70,7 +70,7 @@ describe("request churn", () => {
 
   it("does not poll carrier tracking from the container workbook data hook", async () => {
     const client = new QueryClient();
-    renderHook(() => useGITContainersData({ refetch: vi.fn(), toast: vi.fn(), setImportResult: vi.fn() }), {
+    renderHook(() => useGITContainersData({ refetch: vi.fn(), setImportResult: vi.fn() }), {
       wrapper: wrapperFor(client),
     });
     await new Promise((resolve) => setTimeout(resolve, 50));

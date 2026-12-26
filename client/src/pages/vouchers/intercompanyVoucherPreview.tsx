@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { type CashAccount } from "./intercompanyVoucherFields";
+import { VouchersMessage } from "@/i18n/catalog/vouchers";
 
 type PurchaseOrder = { tradeId: number; version: number; containerNumber: string; unpaid: string };
 type VoucherMirrorMatch = {
@@ -58,9 +59,11 @@ export function renderLocalSupplierChoice(
       data-testid="erp-supplier-voucher-scope"
     >
       <span>
-        {localSupplierVoucher
-          ? "Local supplier voucher — posts only in this ERP company."
-          : "Paired transfer — use only when money actually moves to Properties."}
+        {localSupplierVoucher ? (
+          <VouchersMessage k="vouchers.localSupplierVoucherPosts" />
+        ) : (
+          <VouchersMessage k="vouchers.pairedTransferUseOnly" />
+        )}
       </span>
       {canChoosePairedTransfer && (
         <Button
@@ -69,7 +72,11 @@ export function renderLocalSupplierChoice(
           size="sm"
           onClick={() => setPairSupplierTransfer((current) => !current)}
         >
-          {localSupplierVoucher ? "Record paired transfer instead" : "Use local supplier voucher"}
+          {localSupplierVoucher ? (
+            <VouchersMessage k="vouchers.recordPairedTransferInstead" />
+          ) : (
+            <VouchersMessage k="vouchers.useLocalSupplierVoucher" />
+          )}
         </Button>
       )}
     </div>

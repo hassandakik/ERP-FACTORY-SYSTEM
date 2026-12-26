@@ -7,6 +7,8 @@ import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageCo
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
 import { formatNumber } from "@/lib/format/numbers";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type PricingMode = "per_bale" | "per_kg";
 export type MobileProformaRow = {
@@ -65,31 +67,31 @@ export function V5ProformaMobileLines(props: Props) {
         const mode = props.pricingModes[row.articleCode] ?? "per_bale";
         const error = props.errors?.[`qty_${row.articleCode}`];
         const existing = props.existingCodes?.has(row.articleCode) && quantity > 0;
-        const renderVariant = () => <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
-              {props.variant === "create" && (
-                <div>
-                  <span className="block text-muted-foreground">{tx("currentStock")}</span>
-                  <strong className="tabular-nums">{formatQuantity(row.currentStock ?? 0)}</strong>
-                </div>
-              )}
-              {renderAvailableBalance(row, tx)}
+        const renderVariant = () => (
+          <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
+            {props.variant === "create" && (
               <div>
-                <span className="block text-muted-foreground">{tx("totalWeight")}</span>
+                <span className="block text-muted-foreground">{tx("currentStock")}</span>
+                <strong className="tabular-nums">{formatQuantity(row.currentStock ?? 0)}</strong>
+              </div>
+            )}
+            {renderAvailableBalance(row, tx)}
+            <div>
+              <span className="block text-muted-foreground">{tx("totalWeight")}</span>
+              <KgSection totalWeight={totalWeight} />
+            </div>
+            {multiplier > 1 ? (
+              <div className="col-span-2">
+                <span className="block text-muted-foreground">
+                  {tx("expectedAcrossContainers")} · {multiplier}
+                </span>
                 <strong className="tabular-nums">
-                  {totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}
+                  {formatQuantity(requested)} {tx("bales")}
                 </strong>
               </div>
-              {multiplier > 1 ? (
-                <div className="col-span-2">
-                  <span className="block text-muted-foreground">
-                    {tx("expectedAcrossContainers")} · {multiplier}
-                  </span>
-                  <strong className="tabular-nums">
-                    {formatQuantity(requested)} {tx("bales")}
-                  </strong>
-                </div>
-              ) : null}
-            </div>;
+            ) : null}
+          </div>
+        );
         return (
           <article
             key={row.articleCode}
@@ -250,4 +252,17 @@ function getTotalWeight(quantity: number, weight: number) {
 
 function isPerKg(mode: PricingMode, props: Props, row: MobileProformaRow) {
   return mode === "per_kg" ? (props.kgPrices[row.articleCode] ?? "") : (props.prices[row.articleCode] ?? "");
+}
+
+function KgSection({ totalWeight }: { totalWeight: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <strong className="tabular-nums">
+      {totalWeight
+        ? t("factory-sales.kg", {
+            totalWeight: String(formatNumber(totalWeight, { maximumFractionDigits: 1 })),
+          })
+        : "—"}
+    </strong>
+  );
 }

@@ -3,6 +3,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Route = { locationId: number; stockItemId: number; year: number; month: number };
 type Movement = {
@@ -122,6 +124,7 @@ export function OfflineLocationStockMovements({
   now: number;
   route: Route;
 }) {
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const saved = reads
     .map((read) => parseSaved(read, route, now))
     .filter((read) => read !== null)
@@ -129,14 +132,11 @@ export function OfflineLocationStockMovements({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-location-movements-heading">
       <h2 id="offline-location-movements-heading" className="text-xl font-semibold">
-        Location Stock Movements
+        {t("offline-workspace.locationStockMovements")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved quantity-only movement history for one exact item, location, and calendar month. Rates, values,
-        references, document links, exports, filters, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("offline-workspace.savedQuantityOnlyMovement")}</p>
       {!saved ? (
-        <p role="status">This exact item, location, and month wasn’t saved for offline use.</p>
+        <p role="status">{t("offline-workspace.thisExactItemLocation")}</p>
       ) : (
         <>
           <p>
@@ -144,28 +144,28 @@ export function OfflineLocationStockMovements({
             {saved.year}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. This response is not combined with another month or page.
+            {tNode("offline-workspace.savedAtThisResponse", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
           <ErpListTable
             companyId={companyId}
             pageKey="offline-location-stock-movements"
-            scrollLabel="Saved stock movements"
+            scrollLabel={t("offline-workspace.savedStockMovements")}
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>In</TableHead>
-                <TableHead>Out</TableHead>
-                <TableHead>Closing</TableHead>
-                <TableHead>Unit</TableHead>
+                <TableHead>{t("offline-workspace.date")}</TableHead>
+                <TableHead>{t("offline-workspace.type")}</TableHead>
+                <TableHead>{t("offline-workspace.in")}</TableHead>
+                <TableHead>{t("offline-workspace.out")}</TableHead>
+                <TableHead>{t("offline-workspace.closing")}</TableHead>
+                <TableHead>{t("offline-workspace.unit")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {saved.movements.map((row, index) => (
                 <TableRow key={index}>
                   <TableCell>{row.date}</TableCell>
-                  <TableCell>{row.isOpeningBalance ? "Opening Balance" : row.vchType}</TableCell>
+                  <TableCell>{row.isOpeningBalance ? t("offline-workspace.openingBalance") : row.vchType}</TableCell>
                   <TableCell>{row.inwardQty || "—"}</TableCell>
                   <TableCell>{row.outwardQty || "—"}</TableCell>
                   <TableCell>{row.closingQty}</TableCell>

@@ -18,6 +18,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function MarkPayrollPaidDialog({
   cashAccounts,
@@ -40,6 +42,7 @@ export function MarkPayrollPaidDialog({
   setPayTargetId: FactoryWorkerDetailModel["setPayTargetId"];
   wrapAdminAction: FactoryWorkerDetailModel["wrapAdminAction"];
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog
       open={payOpen}
@@ -52,36 +55,36 @@ export function MarkPayrollPaidDialog({
     >
       <DialogContent data-testid="dialog-pay-payroll">
         <DialogHeader>
-          <DialogTitle>Mark Payroll as Paid</DialogTitle>
-          <DialogDescription>Select a cash account to record this payment.</DialogDescription>
+          <DialogTitle>{t("factory-staff.markPayrollAsPaid")}</DialogTitle>
+          <DialogDescription>{t("factory-staff.selectACashAccount")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs">Cash Account</Label>
+            <Label className="text-xs">{t("factory-staff.cashAccount")}</Label>
             <UnifiedAccountPicker
               options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
               value={payCashAccountId}
               onChange={setPayCashAccountId}
-              placeholder="Select account"
+              placeholder={t("factory-staff.selectAccount")}
               testId="select-pay-cash"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setPayOpen(false)}>
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           <Button
             onClick={() =>
               wrapAdminAction(
                 () => payTargetId && markPaidMutation.mutate({ id: payTargetId, cashId: payCashAccountId }),
-                "Confirm Payment"
+                t("factory-staff.confirmPayment")
               )
             }
             disabled={markPaidMutation.isPending}
             data-testid="button-confirm-pay"
           >
-            {markPaidMutation.isPending ? "Saving..." : "Confirm Payment"}
+            {markPaidMutation.isPending ? t("factory-staff.saving2") : t("factory-staff.confirmPayment")}
           </Button>
         </DialogFooter>
       </DialogContent>

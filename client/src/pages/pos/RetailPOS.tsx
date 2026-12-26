@@ -105,7 +105,7 @@ export default function RetailPOS() {
               onClick={() => saleMutation.mutate()}
               data-testid="button-save-sale"
               pending={saleMutation.isPending}
-              pendingLabel="Saving…"
+              pendingLabel={mt("pos.saving")}
               label={mt("pos.retailPOS.save")}
             />
           </>

@@ -1,3 +1,4 @@
+import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FiscalPeriodTab.tsx to keep that module under the source-size cap.
@@ -45,7 +46,7 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
     queryFn: async () => {
       if (!currentCompanyId) return [];
       const response = await fetch(`/api/ledger-accounts?accountType=Equity`);
-      if (!response.ok) throw new Error("Failed to fetch equity accounts");
+      if (!response.ok) throw new Error(t("fiscal-period.failedToFetchEquity"));
       const allAccounts: Serialized<LedgerAccount>[] = await response.json();
       return allAccounts.filter((acc) => acc.companyId === currentCompanyId);
     },
@@ -107,27 +108,19 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
   const [reopenTarget, setReopenTarget] = useState<Serialized<FiscalPeriodClosure> | null>(null);
   const [reopenReason, setReopenReason] = useState("");
 
-  const reopenPeriodMutation = useMutation({
+  const reopenPeriodMutation = useSaveAction({
     mutationFn: async ({ closureId, reason }: { closureId: number; reason: string }) => {
       const res = await apiRequest("POST", `/api/fiscal-period/${closureId}/reopen`, { reason });
       return await res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("fiscal-period.fiscalPeriodReopened"), description: t("fiscal-period.periodOpenAgain") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    invalidate: [["/api/fiscal-period/closures"], [API.ledgerAccounts.list.path], [API.vouchers.root.path]],
+    success: { title: t("fiscal-period.fiscalPeriodReopened"), description: t("fiscal-period.periodOpenAgain") },
+    onSaved: () => {
       setReopenTarget(null);
       setReopenReason("");
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        variant: "destructive",
-        title: t("fiscal-period.updateFailed"),
-        description: error.message || t("fiscal-period.failedReopenFiscal"),
-      });
-    },
+    errorTitle: t("fiscal-period.updateFailed"),
+    errorFallback: t("fiscal-period.failedReopenFiscal"),
   });
 
   const handleFormSubmit = (data: FiscalCloseFormData) => {

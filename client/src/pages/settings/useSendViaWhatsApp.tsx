@@ -1,12 +1,13 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./ExportCenter.tsx
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { BackupStatus } from "./ExportCenterTypes";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
 
 /** Only the date bounds the operator filled in. */
 function exportDateRange(fromDate: string, toDate: string) {
@@ -45,6 +46,7 @@ export function useSendViaWhatsApp({
     options?: import("@tanstack/query-core").RefetchOptions
   ) => Promise<import("@tanstack/query-core").QueryObserverResult<BackupStatus, Error>>;
 }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const startExport = async (mode: "download" | "email") => {
     try {
       const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {
@@ -56,20 +58,24 @@ export function useSendViaWhatsApp({
       setActiveMode(mode);
       setProgressOpen(true);
     } catch (e) {
-      toast({ variant: "destructive", title: "Could not start export", description: getErrorDetails(e).message });
+      toast({
+        variant: "destructive",
+        title: t("settings-exports.couldNotStartExport"),
+        description: getErrorDetails(e).message,
+      });
     }
   };
 
-  const sendViaWaMutation = useMutation({
+  const sendViaWaMutation = useSaveAction({
     mutationFn: async () => {
       const body = exportDateRange(fromDate, toDate);
       return (await apiRequest("POST", erpEndpoints.sendExportWhatsApp, body)).json();
     },
-    onSuccess: (data) => {
-      toast({ title: "WhatsApp export started", description: data.message });
+    success: (data) => ({ title: t("settings-exports.whatsappExportStarted"), description: data.message }),
+    onSaved: () => {
       scheduleBackupStatusRefreshes(() => refetchBackup());
     },
-    onError: saveErrorToast(toast, { title: "WhatsApp send failed" }),
+    errorTitle: t("settings-exports.whatsappSendFailed"),
   });
 
   const sendViaWhatsApp = () => sendViaWaMutation.mutate();

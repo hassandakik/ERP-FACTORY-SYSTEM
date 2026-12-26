@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useLocation } from "wouter";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -14,6 +13,9 @@ import { API } from "@/lib/api/endpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { OffloadDetailData } from "./offload-detail/OffloadDetailChargeRow";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog, intercompanyText } from "@/i18n/catalog/intercompany";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Action = "suspend" | "restore" | "correct-date" | "reverse";
 type Submit = (intent: Action, auditReason: string, postingDate?: string) => void;
@@ -32,11 +34,14 @@ function invalidateLinkedOffloadQueries() {
 }
 
 function linkedOffloadToastTitle(data: { reversed?: boolean; optional?: boolean }) {
-  if (data.reversed) return "Offload reversed — enter the corrected charges";
-  return data.optional ? "Linked offload suspended" : "Linked offload updated";
+  if (data.reversed) return intercompanyText("intercompany.offloadReversedEnterThe");
+  return data.optional
+    ? intercompanyText("intercompany.linkedOffloadSuspended")
+    : intercompanyText("intercompany.linkedOffloadUpdated");
 }
 
 function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string, closeDate: () => void) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const submitting = useRef(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -61,7 +66,7 @@ function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string,
       await invalidateLinkedOffloadQueries();
       toast({ title: linkedOffloadToastTitle(data) });
     },
-    onError: saveErrorToast(toast, { title: "Linked offload not changed" }),
+    onError: saveErrorToast(toast, { title: t("intercompany.linkedOffloadNotChanged") }),
     onSettled: () => {
       submitting.current = false;
     },
@@ -118,14 +123,13 @@ function hasAnyLinkedReceiptControl(p: LinkedReceiptPermissions, optional: boole
 async function confirmReverseOffload(offload: OffloadDetailData, submit: Submit) {
   if (
     await confirmAction({
-      title: "Reverse offload and return to OTW?",
-      description:
-        "This removes the original bales and landed cost from inventory and reverses the recorded local liability charges. Confirm only if the original postings were mistaken, not actual cash payments. The correction is recorded on the original open accounting date. Later stock movements, the original purchase and supplier balance remain intact. You can offload again with corrected charges.",
-      confirmText: "Reverse Offload",
+      title: intercompanyText("intercompany.reverseOffloadAndReturn"),
+      description: intercompanyText("intercompany.thisRemovesTheOriginal"),
+      confirmText: intercompanyText("intercompany.reverseOffload"),
       tone: "destructive",
       details: [
-        { label: "Container", value: offload.containerNumber },
-        { label: "Bales", value: offload.totalBales },
+        { label: intercompanyText("intercompany.container"), value: offload.containerNumber },
+        { label: intercompanyText("intercompany.bales"), value: offload.totalBales },
       ],
     })
   )
@@ -141,11 +145,12 @@ interface ControlButtonsProps {
 }
 
 function SuspendedReceiptButtons({ permissions, pending, submit }: ControlButtonsProps) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   return (
     <>
       {permissions.canRestore && (
         <Button variant="outline" disabled={pending} onClick={() => submit("restore", "Restored from offload page")}>
-          Restore
+          {t("intercompany.restore")}
         </Button>
       )}
       {permissions.canCompleteStockHold && (
@@ -154,7 +159,7 @@ function SuspendedReceiptButtons({ permissions, pending, submit }: ControlButton
           disabled={pending}
           onClick={() => submit("suspend", "Completed stock suspension from offload page")}
         >
-          Complete stock suspension
+          {t("intercompany.completeStockSuspension")}
         </Button>
       )}
     </>
@@ -162,11 +167,12 @@ function SuspendedReceiptButtons({ permissions, pending, submit }: ControlButton
 }
 
 function ActiveReceiptButtons({ offload, permissions, pending, submit, openDate }: ControlButtonsProps) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   return (
     <>
       {permissions.canHold && (
         <Button variant="outline" disabled={pending} onClick={() => submit("suspend", "Suspended from offload page")}>
-          Suspend
+          {t("intercompany.suspend")}
         </Button>
       )}
       {permissions.canReverse && (
@@ -176,12 +182,12 @@ function ActiveReceiptButtons({ offload, permissions, pending, submit, openDate 
           data-testid="button-reverse-linked-offload"
           onClick={voidAsync(() => confirmReverseOffload(offload, submit))}
         >
-          Reverse Offload
+          {t("intercompany.reverseOffload")}
         </Button>
       )}
       {permissions.canEditDate && (
         <Button variant="outline" disabled={pending} onClick={openDate}>
-          Edit Offload Date
+          {t("intercompany.editOffloadDate")}
         </Button>
       )}
     </>
@@ -189,14 +195,14 @@ function ActiveReceiptButtons({ offload, permissions, pending, submit, openDate 
 }
 
 function editDateDescription(offload: OffloadDetailData) {
-  if (offload.linkedReceiptGitDateOnlyAvailable)
-    return "Move the offload and its journal to a different date in the same month. This one-time correction does not change stock, sales, or journal amounts.";
+  if (offload.linkedReceiptGitDateOnlyAvailable) return intercompanyText("intercompany.moveTheOffloadAnd");
   return offload.linkedReceiptPeriodic
-    ? "Move the offload and its charge vouchers in Daybook. Stock and sales will not be changed."
-    : "Move the effective offload and related journal postings to the selected date.";
+    ? intercompanyText("intercompany.moveTheOffloadAnd2")
+    : intercompanyText("intercompany.moveTheEffectiveOffload");
 }
 
 export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadDetailData }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const [dateOpen, setDateOpen] = useState(false);
   const form = useFormDialogForm(dateCorrectionSchema, { date: "" });
   const originalDay = String(offload.offloadedAt).slice(0, 10);
@@ -213,7 +219,7 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
         open={dateOpen}
         onOpenChange={setDateOpen}
         form={form}
-        title="Edit Offload Date"
+        title={t("intercompany.editOffloadDate")}
         description={editDateDescription(offload)}
         resetValues={{ date: originalDay }}
         onSubmit={(values) =>
@@ -221,10 +227,15 @@ export function LinkedReceiptCorrectionControls({ offload }: { offload: OffloadD
         }
         pending={pending}
         submitDisabled={!date || date === originalDay}
-        submitLabel="Confirm"
+        submitLabel={t("intercompany.confirm")}
         otherErrors="caller"
       >
-        <FormTextField control={form.control} name="date" label="New offload date" inputProps={{ type: "date" }} />
+        <FormTextField
+          control={form.control}
+          name="date"
+          label={t("intercompany.newOffloadDate")}
+          inputProps={{ type: "date" }}
+        />
       </FormDialog>
     </>
   );

@@ -1,3 +1,6 @@
+import { statusLabel } from "../factoryattendance/machine/machineAttendanceLabels";
+import { labelSet } from "@/i18n/labelSet";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
@@ -11,7 +14,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -21,6 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../factoryattendance/utils";
 import { exportPeopleTableExcel, exportPeopleTablePdf, printPeopleTable, type PeopleExportSpec } from "./peopleExport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
 
 export interface PersonAttendanceRecord {
   id: number;
@@ -40,7 +46,7 @@ export interface PersonAttendancePanelProps {
 
 const attendanceColumns = defineLoadedTableColumns(
   ["date", "status"] as const,
-  { date: "Date", status: "Status" },
+  labelSet({ date: "factory-staff.date2", status: "factory-staff.status" }, factoryStaffText),
   { date: "date", status: "text" },
   {
     date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null,
@@ -48,7 +54,26 @@ const attendanceColumns = defineLoadedTableColumns(
   }
 );
 
+const STATUS_TO_NOTES_COLUMNS: DataTableColumn<PersonAttendanceRecord>[] = [
+  {
+    id: "status",
+    header: <FactoryStaffMessage k="factory-staff.status" />,
+    cell: (record) => (
+      <Badge variant="outline" className={STATUS_COLORS[record.status] ?? ""}>
+        {statusLabel(record.status)}
+      </Badge>
+    ),
+  },
+  {
+    id: "notes",
+    header: <FactoryStaffMessage k="factory-staff.notes" />,
+    className: "text-sm text-muted-foreground",
+    cell: (record) => record.notes || "—",
+  },
+];
+
 export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }: PersonAttendancePanelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [period, setPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("this_month"));
@@ -64,7 +89,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     queryFn: async () => {
       const params = new URLSearchParams({ startDate: from, endDate: to });
       const res = await fetch(`${endpoint}?${params.toString()}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load attendance");
+      if (!res.ok) throw new Error(t("factory-staff.failedToLoadAttendance"));
       return res.json();
     },
   });
@@ -74,14 +99,14 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     attendanceColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]),
     "person-attendance",
-    "Attendance column filters"
+    t("factory-staff.attendanceColumnFilters")
   );
   const counts = STATUS_OPTIONS.map((status) => ({
     status,
     count: records.filter((record) => record.status === status).length,
   }));
 
-  const title = kind === "worker" ? "Worker Attendance" : "Employee Attendance";
+  const title = kind === "worker" ? t("factory-staff.workerAttendance") : t("factory-staff.employeeAttendance");
   const spec = (): PeopleExportSpec<PersonAttendanceRecord> => ({
     title,
     fileStem: `${personName} attendance`,
@@ -89,12 +114,12 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     period: { from, to },
     columns: [
       { header: "#", type: "integer", width: 6, value: (_record, index) => index + 1 },
-      { header: "Date", width: 16, value: (record) => formatDate(record.attendanceDate) },
-      { header: "Status", width: 14, value: (record) => record.status },
-      { header: "Notes", width: 40, value: (record) => record.notes ?? "" },
+      { header: t("factory-staff.date2"), width: 16, value: (record) => formatDate(record.attendanceDate) },
+      { header: t("factory-staff.status"), width: 14, value: (record) => statusLabel(record.status) },
+      { header: t("factory-staff.notes"), width: 40, value: (record) => record.notes ?? "" },
     ],
     rows: records,
-    footer: [null, "", counts.map(({ status, count }) => `${status}: ${count}`).join(", "), ""],
+    footer: [null, "", counts.map(({ status, count }) => `${statusLabel(status)}: ${count}`).join(", "), ""],
   });
 
   const run = async (format: "excel" | "pdf") => {
@@ -104,8 +129,8 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
       else await exportPeopleTablePdf(spec());
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-staff.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -114,10 +139,15 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
   };
   const print = () => {
     if (!printPeopleTable(spec())) {
-      toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
+      toast({
+        title: t("factory-staff.printFailed"),
+        description: t("factory-staff.allowPopUpsTo"),
+        variant: "destructive",
+      });
     }
   };
-  const renderReportExportMenu = () => <div className="space-y-4" data-testid="person-attendance-panel">
+  const renderReportExportMenu = () => (
+    <div className="space-y-4" data-testid="person-attendance-panel">
       <div className="flex flex-wrap items-center gap-3">
         <ReportPeriodFilter
           scopeKey={endpoint}
@@ -126,16 +156,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
           data-testid="filter-person-attendance-period"
         />
         <div className="ms-auto">
-          <ReportExportMenu
-            busy={busy}
-            disabled={!records.length}
-            data-testid="button-person-attendance-export"
-            options={[
-              { id: "excel", label: "Excel", kind: "excel", onSelect: () => run("excel") },
-              { id: "pdf", label: "PDF", kind: "pdf", onSelect: () => run("pdf") },
-              { id: "print", label: "Print", kind: "print", onSelect: print },
-            ]}
-          />
+          <ExcelSection busy={busy} records={records} run={run} print={print} />
         </div>
       </div>
 
@@ -145,52 +166,41 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
         <CardContent className="p-0">
           <div className="px-3">{rules.controls}</div>
           {rules.noMatches && (
-            <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>
+            <p className="p-3 text-sm text-muted-foreground">{t("factory-staff.noAttendanceRowsMatch")}</p>
           )}
           {!ready ? (
-            <EmptyState title="Choose a start and end date" className="border-0" />
+            <EmptyState title={t("factory-staff.chooseAStartAnd")} className="border-0" />
           ) : isLoading ? (
             <LoadingState className="border-0" />
           ) : isError ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+            <ErrorState
+              onAction={() => void refetch()}
+              actionLabel={t("factory-staff.tryAgain")}
+              className="border-0"
+            />
           ) : records.length === 0 ? (
-            <EmptyState title="No attendance recorded for this period" className="border-0" />
+            <EmptyState title={t("factory-staff.noAttendanceRecordedFor")} className="border-0" />
           ) : (
-            <Table mobileLayout="cards">
-              {renderTableHeader()}
-              <TableBody>
-                {rules.filteredRows.map((record) => (
-                  <TableRow key={record.id} data-testid={`row-person-attendance-${record.id}`}>
-                    <TableCell className="whitespace-nowrap text-sm">{formatDate(record.attendanceDate)}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={STATUS_COLORS[record.status] ?? ""}>
-                        {record.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{record.notes || "—"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                {
+                  id: "date",
+                  header: t("factory-staff.date2"),
+                  className: "whitespace-nowrap text-sm",
+                  cell: (record) => formatDate(record.attendanceDate),
+                },
+                ...STATUS_TO_NOTES_COLUMNS,
+              ]}
+              rows={rules.filteredRows}
+              rowKey={(record) => record.id}
+              rowProps={(record) => ({ "data-testid": `row-person-attendance-${record.id}` })}
+            />
           )}
         </CardContent>
       </Card>
-    </div>;
-  return (
-    renderReportExportMenu()
+    </div>
   );
-}
-
-function renderTableHeader() {
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>Date</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead>Notes</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+  return renderReportExportMenu();
 }
 
 function renderAttendanceCounts(counts: readonly { status: (typeof STATUS_OPTIONS)[number]; count: number }[]) {
@@ -198,10 +208,36 @@ function renderAttendanceCounts(counts: readonly { status: (typeof STATUS_OPTION
     <div className="flex flex-wrap gap-2" data-testid="person-attendance-counts">
       {counts.map(({ status, count }) => (
         <Badge key={status} variant="outline" className={`gap-1 ${STATUS_COLORS[status] ?? ""}`}>
-          {status}
+          {statusLabel(status)}
           <span className="font-semibold tabular-nums">{count}</span>
         </Badge>
       ))}
     </div>
+  );
+}
+
+function ExcelSection({
+  busy,
+  records,
+  run,
+  print,
+}: {
+  busy: boolean;
+  records: PersonAttendanceRecord[];
+  run: (format: "excel" | "pdf") => Promise<void>;
+  print: () => void;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <ReportExportMenu
+      busy={busy}
+      disabled={!records.length}
+      data-testid="button-person-attendance-export"
+      options={[
+        { id: "excel", label: t("factory-staff.excel"), kind: "excel", onSelect: () => run("excel") },
+        { id: "pdf", label: "PDF", kind: "pdf", onSelect: () => run("pdf") },
+        { id: "print", label: t("factory-staff.print"), kind: "print", onSelect: print },
+      ]}
+    />
   );
 }

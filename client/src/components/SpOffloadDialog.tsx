@@ -81,8 +81,10 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
               <div className="flex items-center gap-4">
                 <OffloadDateSection sp={sp} />
                 <div className="text-sm text-muted-foreground pt-5">
-                  {(container.lines || []).length} line{(container.lines || []).length !== 1 ? "s" : ""} ·{" "}
-                  {formatNumber(costs.totalQty, { maximumFractionDigits: 2 })} units
+                  {t("offload.linesAndUnits", {
+                    count: (container.lines || []).length,
+                    quantity: formatNumber(costs.totalQty, { maximumFractionDigits: 2 }),
+                  })}
                 </div>
               </div>
 
@@ -92,24 +94,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
               <SpOffloadLandedCharges costs={costs} sp={sp} container={container} />
 
               {/* Cost Summary */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-muted/20 p-3">
-                <div>
-                  <p className="text-xs text-muted-foreground">{t("offload.baseCost")}</p>
-                  <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalBaseCost} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">{t("offload.landedCharges")}</p>
-                  <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalLandedCost} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">{t("offload.finalStockCost")}</p>
-                  <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalFinalCost} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">{t("offload.otwReversal")}</p>
-                  <ViewUsdText as="p" className="font-semibold text-sm" value={costs.invoiceTotal} />
-                </div>
-              </div>
+              <OffloadCostSummary costs={costs} />
 
               <Separator />
 
@@ -157,6 +142,30 @@ function OffloadDateSection({ sp }: { sp: ReturnType<typeof useSpOffloadDialogMo
         className="mt-1"
         data-testid="input-sp-offload-date"
       />
+    </div>
+  );
+}
+
+function OffloadCostSummary({ costs }: { costs: ReturnType<typeof deriveSpOffloadDialogView> }) {
+  const { t } = useModuleTranslation(offloadCatalog);
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-muted/20 p-3">
+      <div>
+        <p className="text-xs text-muted-foreground">{t("offload.baseCost")}</p>
+        <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalBaseCost} />
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">{t("offload.landedCharges")}</p>
+        <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalLandedCost} />
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">{t("offload.finalStockCost")}</p>
+        <ViewUsdText as="p" className="font-semibold text-sm" value={costs.totalFinalCost} />
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground">{t("offload.otwReversal")}</p>
+        <ViewUsdText as="p" className="font-semibold text-sm" value={costs.invoiceTotal} />
+      </div>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { searchAny } from "@shared/searchNormalization";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
 
 export type AccountPickerChoice = {
   /** Stable opaque posting key, e.g. "123" or "ledger:123". */
@@ -223,7 +223,7 @@ function getLabel(
 ) {
   return props.mode === "multiple"
     ? values.length
-      ? `${values.length} account${values.length === 1 ? "" : "s"} selected`
+      ? accountsText("accounts.accountsSelected", { count: values.length })
       : placeholder
     : selected?.name || props.selectedFallbackName || placeholder;
 }

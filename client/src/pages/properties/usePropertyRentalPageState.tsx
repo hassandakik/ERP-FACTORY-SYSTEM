@@ -1,9 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { resolvePaymentLogVisibility, includeHistoricalPayments } from "./rentalPaymentVisibility";
 
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
@@ -19,6 +18,9 @@ import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
 import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
 import { usePostDueRent, useRunMonthlyRent } from "./usePostDueRent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Where the completed historical reconciliation disagrees with the account balances or the unit guarantees. */
 function reconciliationMismatches(
@@ -39,6 +41,7 @@ function reconciliationMismatches(
 }
 
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const uiState = usePropertyRentalPageUiState(rentalModule, unitType);
   const {
     selectedCompany,
@@ -94,7 +97,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const summaryMoney = (amount: number) =>
     contractTotalsAvailable
       ? formatMoneyDisplay(amount, { currency: localCurrencyView ? currencyState.selectedCurrency : "USD" })
-      : "Currency conversion unavailable — see contracts";
+      : t("property-rental.currencyConversionUnavailableS");
   const resolvePaidValue = () =>
     localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
       ? summaryMoney(totals.totalPaid)
@@ -105,14 +108,14 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const guaranteeValue = showHistoricalPaid
     ? guaranteeReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
-      : "Unavailable"
+      : t("property-rental.unavailable")
     : summaryMoney(totals.totalGuarantee);
   const { historicalAccountMismatch, guaranteeLedgerMismatch } = reconciliationMismatches(
     reconciledAccountTotalsReady ? historyReconciliation : null,
     contractTotalsAreUsd,
     nativeTotals.totalGuarantee
   );
-  const runMonthly = useRunMonthlyRent(apiBase, toast);
+  const runMonthly = useRunMonthlyRent(apiBase);
 
   // Wave 18 A: the units page no longer posts on load. Due scheduled payments and
   // accruals post from the daily job; Admin/Owner can post them now (same code
@@ -129,25 +132,23 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const deleteUnit = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${apiBase}/units/${id}`),
     onSuccess: () => {
-      toast({ title: "Unit deleted" });
+      toast({ title: t("property-rental.unitDeleted") });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setConfirmDeleteUnitId(null);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Cannot delete", description: e.message, variant: "destructive" });
+    onError: (e: Error) => {
+      saveErrorToast(toast, { title: t("property-rental.cannotDelete") })(e);
       setConfirmDeleteUnitId(null);
     },
   });
 
-  const renameLocationGroup = useMutation({
+  const renameLocationGroup = useSaveAction({
     mutationFn: ({ unitId, locationGroup }: { unitId: number; locationGroup: string }) =>
       apiRequest("PATCH", `${apiBase}/units/${unitId}`, { renameGroup: true, locationGroup }),
-    onSuccess: () => {
-      toast({ title: "Location group renamed" });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      setRenameGroup(null);
-    },
-    onError: saveErrorToast(toast, { title: "Could not rename location group" }),
+    invalidate: [[apiBase + "/units"]],
+    success: t("property-rental.locationGroupRenamed"),
+    onSaved: () => setRenameGroup(null),
+    errorTitle: t("property-rental.couldNotRenameLocation"),
   });
 
   const editableUnitInGroup = (groupUnits: Unit[]) =>
@@ -225,7 +226,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     />
   );
 
-  const headerSubtitle = "Click any unit to manage payments, modify rent, post guarantee, or end the contract.";
+  const headerSubtitle = t("property-rental.clickAnyUnitTo");
   const headerActionsForWidth = phoneCards ? phoneHeaderActions : headerActions;
   return {
     apiBase,

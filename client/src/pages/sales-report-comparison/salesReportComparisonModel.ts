@@ -1,3 +1,4 @@
+import { salesReportText } from "@/i18n/catalog/sales-report";
 // Extracted from ./SalesReportComparison.tsx to keep that module under the source-size cap.
 export interface SalesItem {
   stockItemId: number;
@@ -76,11 +77,15 @@ export function getAiResult(row: ItemRow, companies: Company[]): string {
   const sameWinner = !qtyTied && !profitTied && qtyWinners[0].code === profitWinners[0].code;
 
   if (sameWinner) {
-    return `${qtyWinners[0].name} BETTER IN SALES & PROFIT`;
+    return salesReportText("sales-report.betterInSalesProfit", { name: qtyWinners[0].name });
   }
 
-  const salesPart = qtyTied ? "SALES EQUAL" : `${qtyWinners[0].name} BETTER IN SALES`;
-  const profitPart = profitTied ? "PROFIT EQUAL" : `${profitWinners[0].name} BETTER IN PROFIT`;
+  const salesPart = qtyTied
+    ? "SALES EQUAL"
+    : salesReportText("sales-report.betterInSales", { name: qtyWinners[0].name });
+  const profitPart = profitTied
+    ? "PROFIT EQUAL"
+    : salesReportText("sales-report.betterInProfit", { name: profitWinners[0].name });
 
   if (qtyTied) return profitPart;
   if (profitTied) return salesPart;

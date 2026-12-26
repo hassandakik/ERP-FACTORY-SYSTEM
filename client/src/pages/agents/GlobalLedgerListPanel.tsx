@@ -22,7 +22,7 @@ import {
   type LedgerSection,
 } from "./GlobalLedgerListParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog } from "@/i18n/catalog/agents";
+import { agentsCatalog, agentsText } from "@/i18n/catalog/agents";
 
 interface Props {
   agentAccounts: Account[];
@@ -106,7 +106,7 @@ function ledgerSections(groups: GlobalLedgerGroup[], accounts: Account[]): Ledge
     .map((group) => ({ ...group, accounts: accounts.filter((account) => account.groupId === group.id) }))
     .filter((group) => group.accounts.length > 0);
   const ungrouped = accounts.filter((account) => !account.groupId);
-  if (ungrouped.length) sections.push({ id: "", name: "Ungrouped", accounts: ungrouped });
+  if (ungrouped.length) sections.push({ id: "", name: agentsText("agents.ungrouped"), accounts: ungrouped });
   return sections;
 }
 

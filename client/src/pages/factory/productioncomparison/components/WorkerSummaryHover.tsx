@@ -3,6 +3,8 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 
 import type { ProductRow } from "../types";
 import { fmtNum } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export interface WorkerSummary {
   name: string;
@@ -56,6 +58,7 @@ export function WorkerSummaryHover({
   labelA: string;
   labelB: string;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   // Hover opens it on desktop; a tap toggles it so touch screens (which never hover) can read it too.
   const [open, setOpen] = useState(false);
   if (workers.length === 0) return <span className="text-muted-foreground text-xs">—</span>;
@@ -68,17 +71,18 @@ export function WorkerSummaryHover({
           aria-expanded={open}
           onClick={() => setOpen((current) => !current)}
           className="inline-flex items-center rounded-md border border-border bg-background px-2 py-1 text-xs font-medium whitespace-nowrap hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`${workers.length} worker${workers.length === 1 ? "" : "s"}. Show bale details.`}
+          aria-label={t("factory-production.workersShowBaleDetails", {
+            count: workers.length,
+            count2: String(workers.length),
+          })}
         >
-          {workers.length} worker{workers.length === 1 ? "" : "s"}
+          {tNode("factory-production.workers3", { count: workers.length })}
         </button>
       </HoverCardTrigger>
       <HoverCardContent align="start" className="w-[min(20rem,calc(100vw-2rem))] p-3">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold">
-            {workers.length} worker{workers.length === 1 ? "" : "s"}
-          </p>
-          <span className="text-xs text-muted-foreground">Bales by worker</span>
+          <p className="text-sm font-semibold">{tNode("factory-production.workers3", { count: workers.length })}</p>
+          <span className="text-xs text-muted-foreground">{t("factory-production.balesByWorker")}</span>
         </div>
         <div className="space-y-2">
           {workers.map((worker) => (
@@ -88,7 +92,7 @@ export function WorkerSummaryHover({
                   {worker.name}
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {fmtNum(worker.total)} bale{worker.total === 1 ? "" : "s"}
+                  {tNode("factory-production.bales5", { count: Number(worker.total), fmtNum: fmtNum(worker.total) })}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground">

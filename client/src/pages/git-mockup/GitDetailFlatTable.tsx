@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { fmtD, getRealRowBg, parseNum } from "./helpers";
 import { gitFlatFields, gitFlatKinds, gitFlatLabels, gitFlatValues, gitDetailTotals } from "./gitFlatHeaders";
 import type { EnrichedContainerApi } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 type GitFlatField = (typeof gitFlatFields)[number];
 
@@ -17,7 +20,33 @@ function DelayedDays({ days }: { days: number | null | undefined }) {
 
 const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues, true);
 
+/** Column headings with their filters. */
+function GitDetailHeadings({ head }: { head: (field: GitFlatField) => string | JSX.Element }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/70">
+        <TableHead>{head("container")}</TableHead>
+        <TableHead className="text-end">{t("git-mockup.amount")}</TableHead>
+        <TableHead>{head("company")}</TableHead>
+        <TableHead>{head("eta")}</TableHead>
+        <TableHead>{head("truck")}</TableHead>
+        <TableHead>{head("location")}</TableHead>
+        <TableHead>{head("border")}</TableHead>
+        <TableHead>{head("maxOffload")}</TableHead>
+        <TableHead className="text-center">{head("docs")}</TableHead>
+        <TableHead>{head("transporter")}</TableHead>
+        <TableHead className="text-end">{t("git-mockup.fee")}</TableHead>
+        <TableHead>{head("agent")}</TableHead>
+        <TableHead className="text-end">{t("git-mockup.duty")}</TableHead>
+        <TableHead>{head("notes")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi[]; scope: string }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const menu = useLoadedTableColumnMenus(rows, columns, scope, "git-flat");
@@ -26,13 +55,16 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
   const head = (field: GitFlatField) => (isPhone ? gitFlatLabels[field] : menu.render(field, "desktop"));
 
   return (
-    <section aria-label="GIT flat table">
+    <section aria-label={t("git-mockup.gitFlatTable")}>
       {(isPhone || menu.active) && (
-        <div className="mb-2 flex flex-wrap items-center gap-1 print:hidden" aria-label="Flat table column controls">
+        <div
+          className="mb-2 flex flex-wrap items-center gap-1 print:hidden"
+          aria-label={t("git-mockup.flatTableColumnControls")}
+        >
           {isPhone && gitFlatFields.map((field) => <span key={field}>{menu.render(field, "mobile")}</span>)}
           {menu.active && (
             <Button size="sm" variant="ghost" onClick={menu.clear}>
-              Clear column filters
+              {t("git-mockup.clearColumnFilters")}
             </Button>
           )}
         </div>
@@ -42,29 +74,12 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
           className="text-xs whitespace-nowrap [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide"
           mobileLayout="cards"
         >
-          <TableHeader>
-            <TableRow className="bg-muted/70">
-              <TableHead>{head("container")}</TableHead>
-              <TableHead className="text-end">Amount</TableHead>
-              <TableHead>{head("company")}</TableHead>
-              <TableHead>{head("eta")}</TableHead>
-              <TableHead>{head("truck")}</TableHead>
-              <TableHead>{head("location")}</TableHead>
-              <TableHead>{head("border")}</TableHead>
-              <TableHead>{head("maxOffload")}</TableHead>
-              <TableHead className="text-center">{head("docs")}</TableHead>
-              <TableHead>{head("transporter")}</TableHead>
-              <TableHead className="text-end">Fee</TableHead>
-              <TableHead>{head("agent")}</TableHead>
-              <TableHead className="text-end">Duty</TableHead>
-              <TableHead>{head("notes")}</TableHead>
-            </TableRow>
-          </TableHeader>
+          <GitDetailHeadings head={head} />
           <TableBody>
             {filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={14} className="py-8 text-center">
-                  No containers match the current filters.
+                  {t("git-mockup.noContainersMatchThe")}
                 </TableCell>
               </TableRow>
             )}
@@ -87,9 +102,15 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 </TableCell>
                 <TableCell className="text-center">
                   {r.docReceived ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" aria-label="Yes" />
+                    <CheckCircle2
+                      className="h-3.5 w-3.5 text-success-soft-foreground mx-auto"
+                      aria-label={t("git-mockup.yes")}
+                    />
                   ) : (
-                    <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" aria-label="No" />
+                    <XCircle
+                      className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto"
+                      aria-label={t("git-mockup.no")}
+                    />
                   )}
                 </TableCell>
                 <TableCell>{r.transporter ?? "—"}</TableCell>
@@ -122,11 +143,12 @@ function GitFlatTotalsRow({
   active: boolean;
   count: number;
 }) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <TableRow className="border-t-2 font-semibold bg-muted/40">
       <TableCell className="text-center">
-        {active ? "Displayed totals" : "Totals"} ({count})
+        {active ? t("git-mockup.displayedTotals") : t("git-mockup.totals")} ({count})
       </TableCell>
       <TableCell className="text-end">{formatUsd(totals.amount, 2)}</TableCell>
       <TableCell colSpan={8} />

@@ -8,8 +8,11 @@ import {
 import { useStockGroupsViewState, type StockGroupsViewProps } from "./useStockGroupsViewState";
 import { formatStockGroupQuantity, stockGroupOverviewColumns } from "./stockGroupOverviewHeaders";
 import { StockGroupsViewContent } from "./StockGroupsViewContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function StockGroupsView(props: StockGroupsViewProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const {
     activeInventoryLoading,
     canManageLocation,
@@ -42,96 +45,99 @@ export function StockGroupsView(props: StockGroupsViewProps) {
   } = useStockGroupsViewState(props);
   // Phones: compact title with one Actions menu, a two-column summary and a card per stock group.
   if (isPhone) {
-    const renderErpMobileActionsMenu = () => <div className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
-        <h2 className="wrap-break-word text-xl font-bold leading-snug">{selectedLocationLocal.name}</h2>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Stock Groups</p>
+    const renderErpMobileActionsMenu = () => (
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="wrap-break-word text-xl font-bold leading-snug">{selectedLocationLocal.name}</h2>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t("location-inventory.stockGroups")}
+          </p>
+        </div>
+        <ErpMobileActionsMenu
+          data-testid="button-stock-groups-actions"
+          actions={[
+            {
+              label: t("location-inventory.viewAllStockItems"),
+              icon: List,
+              onSelect: () => {
+                setViewAllItems(true);
+                setItemSearchTerm("");
+              },
+              testId: "button-view-all-items",
+            },
+            {
+              label: showZeroStock ? t("location-inventory.hideZeroStock") : t("location-inventory.showZeroStock2"),
+              icon: Eye,
+              onSelect: () => setShowZeroStock(!showZeroStock),
+              testId: "button-show-zero",
+            },
+            {
+              label: t("location-inventory.exportExcel"),
+              icon: FileSpreadsheet,
+              onSelect: handleExportInventory,
+              separated: true,
+              testId: "menu-export-excel",
+            },
+            canViewCost && {
+              label: t("location-inventory.exportPdfWithCost"),
+              icon: Printer,
+              onSelect: () => handlePrintWithOption(true),
+              testId: "menu-export-pdf-cost",
+            },
+            {
+              label: t("location-inventory.exportPdfWithoutCost"),
+              icon: Printer,
+              onSelect: () => handlePrintWithOption(false),
+              testId: "menu-export-pdf-nocost",
+            },
+            canManageLocation && {
+              label: t("location-inventory.editRenameLocation"),
+              icon: Pencil,
+              onSelect: () => openRenameDialog(selectedLocationLocal),
+              separated: true,
+              testId: "button-rename-location",
+            },
+            canManageLocation &&
+              canManageWhatsapp && {
+                label: t("location-inventory.whatsappStockReports"),
+                icon: MessageCircle,
+                onSelect: () => openWaGroupDialog(selectedLocationLocal),
+                testId: "button-wa-location",
+              },
+            canManageLocation && {
+              label: t("location-inventory.deleteLocation"),
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => setDeleteDialogOpen(true),
+              testId: "menu-delete-location",
+            },
+          ]}
+        />
       </div>
-      <ErpMobileActionsMenu
-        data-testid="button-stock-groups-actions"
-        actions={[
-          {
-            label: "View All Stock Items",
-            icon: List,
-            onSelect: () => {
-              setViewAllItems(true);
-              setItemSearchTerm("");
-            },
-            testId: "button-view-all-items",
-          },
-          {
-            label: showZeroStock ? "Hide zero stock" : "Show zero stock",
-            icon: Eye,
-            onSelect: () => setShowZeroStock(!showZeroStock),
-            testId: "button-show-zero",
-          },
-          {
-            label: "Export Excel",
-            icon: FileSpreadsheet,
-            onSelect: handleExportInventory,
-            separated: true,
-            testId: "menu-export-excel",
-          },
-          canViewCost && {
-            label: "Export PDF (with cost)",
-            icon: Printer,
-            onSelect: () => handlePrintWithOption(true),
-            testId: "menu-export-pdf-cost",
-          },
-          {
-            label: "Export PDF (without cost)",
-            icon: Printer,
-            onSelect: () => handlePrintWithOption(false),
-            testId: "menu-export-pdf-nocost",
-          },
-          canManageLocation && {
-            label: "Edit / Rename location",
-            icon: Pencil,
-            onSelect: () => openRenameDialog(selectedLocationLocal),
-            separated: true,
-            testId: "button-rename-location",
-          },
-          canManageLocation &&
-            canManageWhatsapp && {
-              label: "WhatsApp Stock Reports",
-              icon: MessageCircle,
-              onSelect: () => openWaGroupDialog(selectedLocationLocal),
-              testId: "button-wa-location",
-            },
-          canManageLocation && {
-            label: "Delete Location",
-            icon: Trash2,
-            destructive: true,
-            onSelect: () => setDeleteDialogOpen(true),
-            testId: "menu-delete-location",
-          },
-        ]}
-      />
-    </div>;
+    );
     return (
       <div className="space-y-3" data-testid="stock-groups-phone">
         {renderErpMobileActionsMenu()}
 
         {!activeInventoryLoading && (
-          <ErpMobileSummaryGrid
-            data-testid="stock-groups-summary"
-            items={[
-              { label: "Groups", value: stockGroups.length },
-              { label: "Items", value: totalItems },
-              { label: "Qty (BL)", value: Math.floor(totalQty).toLocaleString(), wide: !canViewCost },
-              ...(canViewCost ? [{ label: "Value", value: formatAmount(totalValue) }] : []),
-            ]}
+          <StockGroupsSummary
+            canViewCost={canViewCost}
+            formatAmount={formatAmount}
+            stockGroups={stockGroups}
+            totalItems={totalItems}
+            totalQty={totalQty}
+            totalValue={totalValue}
           />
         )}
         {showZeroStock && (
           <p className="text-xs text-muted-foreground" data-testid="text-zero-stock-shown">
-            Including zero-stock items.
+            {t("location-inventory.includingZeroStockItems")}
           </p>
         )}
 
         {groupSearchControls}
         {renderGroupHeader && (
-          <div className="flex flex-wrap gap-1" aria-label="Stock group column filters">
+          <div className="flex flex-wrap gap-1" aria-label={t("location-inventory.stockGroupColumnFilters")}>
             {stockGroupOverviewColumns.fields.map((field) => (
               <span key={field}>{renderGroupHeader(field, "mobile")}</span>
             ))}
@@ -151,7 +157,7 @@ export function StockGroupsView(props: StockGroupsViewProps) {
                 key={g.groupId}
                 data-testid={`row-group-${g.groupId}`}
                 title={g.groupName}
-                subtitle={`${g.itemCount} ${g.itemCount === 1 ? "item" : "items"}`}
+                subtitle={t("location-inventory.itemsPhrase", { count: g.itemCount })}
                 value={
                   <>
                     {formatStockGroupQuantity(g.totalQuantity, !!renderGroupHeader)}
@@ -161,13 +167,13 @@ export function StockGroupsView(props: StockGroupsViewProps) {
                 fields={
                   canViewCost
                     ? [
-                        { label: "Avg Rate", value: formatAmount(g.averageRate), numeric: true },
-                        { label: "Value", value: formatAmount(g.totalValue), numeric: true },
+                        { label: t("location-inventory.avgRate"), value: formatAmount(g.averageRate), numeric: true },
+                        { label: t("location-inventory.value"), value: formatAmount(g.totalValue), numeric: true },
                       ]
                     : []
                 }
                 onOpen={() => openGroup(g)}
-                openLabel={`Open ${g.groupName}`}
+                openLabel={t("location-inventory.openGroup", { name: g.groupName })}
                 actions={groupExportMenu(g)}
               />
             ))}
@@ -175,23 +181,13 @@ export function StockGroupsView(props: StockGroupsViewProps) {
         )}
 
         {!activeInventoryLoading && filteredStockGroups.length > 0 && (
-          <div
-            className="flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-2 text-sm font-semibold"
-            data-testid="stock-groups-total"
-          >
-            <span>
-              {headerFiltersActive ? "Filtered total" : "Total"} ·{" "}
-              {filteredStockGroups.reduce((sum, g) => sum + g.itemCount, 0)} items
-            </span>
-            <span className="font-mono tabular-nums" dir="ltr">
-              {formatStockGroupQuantity(
-                filteredStockGroups.reduce((sum, g) => sum + g.totalQuantity, 0),
-                !!renderGroupHeader
-              )}{" "}
-              BL
-              {canViewCost && ` · ${formatAmount(filteredStockGroups.reduce((sum, g) => sum + g.totalValue, 0))}`}
-            </span>
-          </div>
+          <GroupsListTotal
+            canViewCost={canViewCost}
+            filteredStockGroups={filteredStockGroups}
+            formatAmount={formatAmount}
+            headerFiltersActive={headerFiltersActive}
+            renderGroupHeader={renderGroupHeader}
+          />
         )}
       </div>
     );
@@ -227,5 +223,73 @@ export function StockGroupsView(props: StockGroupsViewProps) {
       totalValue={totalValue}
       whatsappTitle={whatsappTitle}
     />
+  );
+}
+
+function StockGroupsSummary({
+  canViewCost,
+  formatAmount,
+  stockGroups,
+  totalItems,
+  totalQty,
+  totalValue,
+}: {
+  canViewCost: boolean;
+  formatAmount: (n: number) => string;
+  stockGroups: ReturnType<typeof useStockGroupsViewState>["stockGroups"];
+  totalItems: number;
+  totalQty: number;
+  totalValue: number;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <ErpMobileSummaryGrid
+      data-testid="stock-groups-summary"
+      items={[
+        { label: t("location-inventory.groups"), value: stockGroups.length },
+        { label: t("location-inventory.items"), value: totalItems },
+        {
+          label: t("location-inventory.qtyBl"),
+          value: Math.floor(totalQty).toLocaleString(),
+          wide: !canViewCost,
+        },
+        ...(canViewCost ? [{ label: t("location-inventory.value"), value: formatAmount(totalValue) }] : []),
+      ]}
+    />
+  );
+}
+
+function GroupsListTotal({
+  canViewCost,
+  filteredStockGroups,
+  formatAmount,
+  headerFiltersActive,
+  renderGroupHeader,
+}: {
+  canViewCost: boolean;
+  filteredStockGroups: ReturnType<typeof useStockGroupsViewState>["filteredStockGroups"];
+  formatAmount: (n: number) => string;
+  headerFiltersActive: boolean;
+  renderGroupHeader: ReturnType<typeof useStockGroupsViewState>["renderGroupHeader"];
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div
+      className="flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-2 text-sm font-semibold"
+      data-testid="stock-groups-total"
+    >
+      <span>
+        {headerFiltersActive ? t("location-inventory.filteredTotal") : t("location-inventory.total")} ·{" "}
+        {filteredStockGroups.reduce((sum, g) => sum + g.itemCount, 0)} {t("location-inventory.items3")}
+      </span>
+      <span className="font-mono tabular-nums" dir="ltr">
+        {formatStockGroupQuantity(
+          filteredStockGroups.reduce((sum, g) => sum + g.totalQuantity, 0),
+          !!renderGroupHeader
+        )}{" "}
+        BL
+        {canViewCost && ` · ${formatAmount(filteredStockGroups.reduce((sum, g) => sum + g.totalValue, 0))}`}
+      </span>
+    </div>
   );
 }

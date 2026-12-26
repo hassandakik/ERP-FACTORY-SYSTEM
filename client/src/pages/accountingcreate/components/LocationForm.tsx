@@ -51,7 +51,7 @@ function LocationForm({
           </div>
 
           <p className="text-xs text-muted-foreground">{t("accountingcreate.location")}</p>
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create location" />
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createLocation")} />
         </form>
       </Form>
     </CreateFormShell>

@@ -15,11 +15,14 @@ import ProductComparisonCharts from "../productcomparison/ProductComparisonChart
 import FactorySupplierReturns from "../supplier-returns/FactorySupplierReturns";
 import FactoryFinalizedSaleReturns from "./FactoryFinalizedSaleReturns";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 type OthersTab = "comparison" | "product-comparison" | "supplier-returns" | "sale-returns";
 const ALL_TABS: readonly OthersTab[] = ["comparison", "product-comparison", "supplier-returns", "sale-returns"];
 
 export default function FactoryOthers() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { ready, access, isPrivileged } = useFactoryNavigationAccess();
   const { language } = useApplicationLanguage();
   const copy = getSupplierReturnsCopy(language);
@@ -47,22 +50,22 @@ export default function FactoryOthers() {
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden">
       <div className="shrink-0 border-b px-4 pt-4 pb-3">
-        <PageHeader title="Others" subtitle={copy.hubSubtitle} />
+        <PageHeader title={t("factory-setup.others")} subtitle={copy.hubSubtitle} />
       </div>
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as OthersTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList className="mx-4 mt-3 shrink-0" aria-label="Other factory reports">
+        <TabsList className="mx-4 mt-3 shrink-0" aria-label={t("factory-setup.otherFactoryReports")}>
           {visibleTabs.includes("comparison") && (
             <TabsTrigger value="comparison" data-testid="tab-others-comparison">
-              <GitCompareArrows className="me-1.5 h-4 w-4" /> Comparison
+              <GitCompareArrows className="me-1.5 h-4 w-4" /> {t("factory-setup.comparison")}
             </TabsTrigger>
           )}
           {visibleTabs.includes("product-comparison") && (
             <TabsTrigger value="product-comparison" data-testid="tab-others-product-comparison">
-              <BarChart3 className="me-1.5 h-4 w-4" /> Product Comparison
+              <BarChart3 className="me-1.5 h-4 w-4" /> {t("factory-setup.productComparison")}
             </TabsTrigger>
           )}
           {mayReturnToSupplier && (
@@ -81,14 +84,7 @@ export default function FactoryOthers() {
             <ProductionComparison embedded />
           </TabsContent>
         )}
-        {visibleTabs.includes("product-comparison") && (
-          <TabsContent
-            value="product-comparison"
-            className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden"
-          >
-            <ProductComparisonCharts />
-          </TabsContent>
-        )}
+        {visibleTabs.includes("product-comparison") && <TabsContentSection />}
         {mayReturnToSupplier && (
           <TabsContent
             value="supplier-returns"
@@ -104,5 +100,13 @@ export default function FactoryOthers() {
         )}
       </Tabs>
     </div>
+  );
+}
+
+function TabsContentSection() {
+  return (
+    <TabsContent value="product-comparison" className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden">
+      <ProductComparisonCharts />
+    </TabsContent>
   );
 }

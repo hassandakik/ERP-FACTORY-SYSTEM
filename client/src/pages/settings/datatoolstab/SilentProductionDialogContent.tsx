@@ -6,6 +6,8 @@ import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { SilentImportRow } from "./types";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 /** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
 export interface SilentImportPreviewProps {
@@ -21,12 +23,17 @@ export interface SilentImportPreviewProps {
 }
 
 function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <tr className={`border-t ${row.status === "not_found" ? "opacity-50" : ""}`}>
       <td className="p-2">
         <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
-        {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
-        {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
+        {row.status === "not_found" && (
+          <p className="text-xs text-destructive">{t("settings-data-tools.notFoundSkipped")}</p>
+        )}
+        {row.status === "to_zero" && (
+          <p className="text-xs text-warning-soft-foreground">{t("settings-data-tools.willReach0")}</p>
+        )}
       </td>
       <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
       <td
@@ -47,6 +54,21 @@ function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
   );
 }
 
+/** Column headings of the imported lines. */
+function SilentImportHeadings() {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <thead className="bg-muted sticky top-0">
+      <tr>
+        <th className="text-start p-2 font-medium">{t("settings-data-tools.item")}</th>
+        <th className="text-end p-2 font-medium">{t("settings-data-tools.current")}</th>
+        <th className="text-end p-2 font-medium">{t("settings-data-tools.change")}</th>
+        <th className="text-end p-2 font-medium">{t("settings-data-tools.newQty")}</th>
+      </tr>
+    </thead>
+  );
+}
+
 export function SilentProductionDialogContent({
   applySilentImport,
   exportSilentExcel,
@@ -58,19 +80,23 @@ export function SilentProductionDialogContent({
   silentProdApplying,
   silentProdLocId,
 }: SilentImportPreviewProps) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex gap-3 text-xs font-medium">
           <span className="text-success-soft-foreground">
-            {silentImportPreview.filter((row) => row.change > 0 && row.status !== "not_found").length} production
+            {silentImportPreview.filter((row) => row.change > 0 && row.status !== "not_found").length}{" "}
+            {t("settings-data-tools.production")}
           </span>
           <span className="text-destructive">
-            {silentImportPreview.filter((row) => row.change < 0 && row.status !== "not_found").length} consumption
+            {silentImportPreview.filter((row) => row.change < 0 && row.status !== "not_found").length}{" "}
+            {t("settings-data-tools.consumption")}
           </span>
           {silentImportPreview.filter((row) => row.status === "not_found").length > 0 && (
             <span className="text-muted-foreground">
-              {silentImportPreview.filter((row) => row.status === "not_found").length} unmatched
+              {silentImportPreview.filter((row) => row.status === "not_found").length}{" "}
+              {t("settings-data-tools.unmatched")}
             </span>
           )}
         </div>
@@ -82,7 +108,7 @@ export function SilentProductionDialogContent({
             data-testid="button-export-silent-excel"
           >
             <FileDown className="h-3 w-3 me-1" />
-            Excel
+            {t("settings-data-tools.excel")}
           </Button>
           <Button
             variant="outline"
@@ -102,7 +128,7 @@ export function SilentProductionDialogContent({
             }}
             data-testid="button-clear-silent-import"
           >
-            Clear
+            {t("settings-data-tools.clear")}
           </Button>
         </div>
       </div>
@@ -110,14 +136,7 @@ export function SilentProductionDialogContent({
       <div className="border rounded-md overflow-hidden text-sm">
         <div className="max-h-[280px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           <MobileCardsTable className="w-full">
-            <thead className="bg-muted sticky top-0">
-              <tr>
-                <th className="text-start p-2 font-medium">Item</th>
-                <th className="text-end p-2 font-medium">Current</th>
-                <th className="text-end p-2 font-medium">Change</th>
-                <th className="text-end p-2 font-medium">New Qty</th>
-              </tr>
-            </thead>
+            <SilentImportHeadings />
             <tbody>
               {silentImportPreview.map((row, index) => (
                 <SilentImportPreviewRow key={index} row={row} />
@@ -129,7 +148,7 @@ export function SilentProductionDialogContent({
 
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => setSilentProdOpen(false)} data-testid="button-silent-import-cancel">
-          Cancel
+          {t("settings-data-tools.cancel")}
         </Button>
         <Button
           onClick={voidAsync(applySilentImport)}
@@ -141,10 +160,10 @@ export function SilentProductionDialogContent({
           {silentProdApplying ? (
             <>
               <Loader2 className="h-4 w-4 me-2 animate-spin" />
-              Applying…
+              {t("settings-data-tools.applying")}
             </>
           ) : (
-            "Apply Adjustments"
+            settingsDataToolsText("settings-data-tools.applyAdjustments")
           )}
         </Button>
       </div>

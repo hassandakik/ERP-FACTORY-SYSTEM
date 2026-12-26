@@ -1,4 +1,3 @@
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +10,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2 } from "lucide-react";
 import type { ConfirmDialogProps } from "./useLocationConfirmDialogs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function DeleteLocationDialog({
   open,
@@ -19,18 +20,18 @@ export function DeleteLocationDialog({
   onConfirm,
   locationName,
 }: ConfirmDialogProps & { locationName: string | undefined }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete Location</AlertDialogTitle>
+          <AlertDialogTitle>{t("location-inventory.deleteLocation")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete <strong>{locationName}</strong>? This will also delete all associated
-            inventory records. This action cannot be undone.
+            {tNode("location-inventory.areYouSureYou", { locationName: <strong>{locationName}</strong> })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("location-inventory.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
@@ -41,7 +42,7 @@ export function DeleteLocationDialog({
             data-testid="button-confirm-delete-location"
           >
             {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
-            Delete Location
+            {t("location-inventory.deleteLocation")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -57,19 +58,21 @@ export function ArchiveGroupDialog({
   locationName,
   groupName,
 }: ConfirmDialogProps & { locationName: string | undefined; groupName: string | undefined }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{releaseDebtEnglish("Archive Stock Group")}</AlertDialogTitle>
+          <AlertDialogTitle>{t("location-inventory.archiveStockGroup")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to archive the group <strong>{groupName}</strong> from{" "}
-            <strong>{locationName}</strong>? This will remove all items in this group from this godown. You can restore
-            them later from the Orphaned Records page.
+            {tNode("location-inventory.areYouSureYou2", {
+              groupName: <strong>{groupName}</strong>,
+              locationName: <strong>{locationName}</strong>,
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("location-inventory.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
@@ -80,7 +83,7 @@ export function ArchiveGroupDialog({
             data-testid="button-confirm-archive-group"
           >
             {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
-            Archive Group
+            {t("location-inventory.archiveGroup")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

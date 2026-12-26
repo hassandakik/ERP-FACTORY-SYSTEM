@@ -39,6 +39,7 @@ import {
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
 import { shellCatalog } from "@/i18n/catalog/shell";
+
 export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
 const defaultPinnedItems = ERP_PINNED_ITEMS;
 const utilityItems = ERP_UTILITY_ITEMS;
@@ -154,7 +155,12 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
 
   return (
     <Sidebar className="flex! premium-shell-sidebar">
-      <ModuleHeader icon={Package} label={t("shell.businessOs")} tagline="ERP / Warehouse" accent={MODULE_ACCENT.erp} />
+      <ModuleHeader
+        icon={Package}
+        label={t("shell.businessOs")}
+        tagline={t("shell.erpWarehouse")}
+        accent={MODULE_ACCENT.erp}
+      />
 
       <SidebarContent className="premium-nav-scroll px-3 py-2 overflow-y-auto">
         <PinnedNavList
@@ -201,20 +207,7 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
               testId="link-chat"
             />
           )}
-          {conflictCount > 0 && (
-            <a
-              href="/conflicts"
-              data-testid="link-conflicts"
-              className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
-              style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
-              <span className="flex-1 leading-tight">{t("shell.conflicts")}</span>
-              <Badge variant="warning" className="text-xs min-w-5 justify-center" data-testid="badge-conflict-count">
-                {conflictCount}
-              </Badge>
-            </a>
-          )}
+          {conflictCount > 0 && <ConflictsLink conflictCount={conflictCount} />}
           {!SETTINGS_HIDDEN_ROLES.has(currentRole) && (
             <SidebarFlatLink
               href="/my-settings"
@@ -249,6 +242,24 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
         onLogout={onLogout}
       />
     </Sidebar>
+  );
+}
+
+function ConflictsLink({ conflictCount }: { conflictCount: number }) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <a
+      href="/conflicts"
+      data-testid="link-conflicts"
+      className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
+      style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
+    >
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
+      <span className="flex-1 leading-tight">{t("shell.conflicts")}</span>
+      <Badge variant="warning" className="text-xs min-w-5 justify-center" data-testid="badge-conflict-count">
+        {conflictCount}
+      </Badge>
+    </a>
   );
 }
 

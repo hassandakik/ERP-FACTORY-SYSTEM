@@ -4,7 +4,6 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
@@ -24,6 +23,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function RenameLocationDialog({
   renameDialogOpen,
@@ -40,6 +42,7 @@ export function RenameLocationDialog({
   setRenameDialogOpen: FactoryLocationInventoryModel["setRenameDialogOpen"];
   setRenameInput: FactoryLocationInventoryModel["setRenameInput"];
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [deleteMode, setDeleteMode] = useState(false);
@@ -51,13 +54,16 @@ export function RenameLocationDialog({
       return res.json();
     },
     onSuccess: (result) => {
-      toast({ title: "Location deleted", description: `"${result.name}" was archived safely.` });
+      toast({
+        title: t("factory-stock.locationDeleted"),
+        description: t("factory-stock.wasArchivedSafely", { name: String(result.name) }),
+      });
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
       setDeleteMode(false);
       setRenameDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Cannot delete location" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.cannotDeleteLocation") }),
   });
 
   const closeDialog = () => {
@@ -74,25 +80,16 @@ export function RenameLocationDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{deleteMode ? "Delete Location" : "Manage Location"}</DialogTitle>
-          <DialogDescription>
-            {deleteMode ? (
-              <>
-                This safely archives <strong>{renamingLocation?.name}</strong>. Historical vouchers and transfers stay
-                intact.
-              </>
-            ) : (
-              <>
-                Rename <strong>{renamingLocation?.name}</strong> or delete it if it no longer has stock.
-              </>
-            )}
-          </DialogDescription>
+          <DialogTitle>
+            {deleteMode ? t("factory-stock.deleteLocation") : t("factory-stock.manageLocation")}
+          </DialogTitle>
+          <ThisSafelyArchivesHistoricalDialog deleteMode={deleteMode} renamingLocation={renamingLocation} />
         </DialogHeader>
 
         {deleteMode ? (
           <div className="space-y-3 py-2">
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
-              A location with stock cannot be deleted. Move or remove all stock first.
+              {t("factory-stock.aLocationWithStock")}
             </div>
           </div>
         ) : (
@@ -100,7 +97,7 @@ export function RenameLocationDialog({
             <Input
               value={renameInput}
               onChange={(e) => setRenameInput(e.target.value)}
-              placeholder="Location name"
+              placeholder={t("factory-stock.locationName")}
               data-testid="input-rename-location"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && recordChanges.allowed && renameInput.trim() && renamingLocation) {
@@ -122,7 +119,7 @@ export function RenameLocationDialog({
                   setDeleteMode(false);
                 }}
               >
-                Cancel
+                {t("factory-stock.cancel")}
               </Button>
               {recordChanges.allowed && (
                 <Button
@@ -131,7 +128,7 @@ export function RenameLocationDialog({
                   disabled={!renamingLocation || deleteLocationMutation.isPending}
                   data-testid="button-delete-location-confirm"
                 >
-                  {deleteLocationMutation.isPending ? "Deleting..." : "Delete Location"}
+                  {deleteLocationMutation.isPending ? t("factory-stock.deleting") : t("factory-stock.deleteLocation")}
                 </Button>
               )}
             </>
@@ -139,12 +136,12 @@ export function RenameLocationDialog({
             <>
               {recordChanges.allowed && (
                 <Button variant="destructive" onClick={() => setDeleteMode(true)} data-testid="button-delete-location">
-                  Delete Location
+                  {t("factory-stock.deleteLocation")}
                 </Button>
               )}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={closeDialog} data-testid="button-rename-cancel">
-                  Cancel
+                  {t("factory-stock.cancel")}
                 </Button>
                 {recordChanges.allowed && (
                   <Button
@@ -156,7 +153,7 @@ export function RenameLocationDialog({
                     disabled={!renameInput.trim() || renameLocationMutation.isPending}
                     data-testid="button-rename-confirm"
                   >
-                    {renameLocationMutation.isPending ? "Saving..." : "Rename"}
+                    {renameLocationMutation.isPending ? t("factory-stock.saving2") : t("factory-stock.rename")}
                   </Button>
                 )}
               </div>
@@ -165,5 +162,28 @@ export function RenameLocationDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ThisSafelyArchivesHistoricalDialog({
+  deleteMode,
+  renamingLocation,
+}: {
+  deleteMode: boolean;
+  renamingLocation: FactoryLocationInventoryModel["renamingLocation"];
+}) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <DialogDescription>
+      {deleteMode ? (
+        <>
+          {tNode("factory-stock.thisSafelyArchivesHistorical", {
+            name: <strong>{renamingLocation?.name}</strong>,
+          })}
+        </>
+      ) : (
+        <>{tNode("factory-stock.renameOrDeleteIt", { name: <strong>{renamingLocation?.name}</strong> })}</>
+      )}
+    </DialogDescription>
   );
 }

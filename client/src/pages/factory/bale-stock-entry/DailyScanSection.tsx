@@ -5,6 +5,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import { addDays } from "./DailyScanTypes";
 import { useDailyScanState } from "./useDailyScanState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function DailyScanSection({
   handleExport,
@@ -30,13 +32,14 @@ export function DailyScanSection({
   | "totalBales"
   | "totalKg"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="daily-scan-toolbar flex items-center gap-2 flex-wrap">
       <Button
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-        aria-label="Previous day"
+        aria-label={t("factory-production.previousDay")}
         data-testid="button-daily-scan-prev-day"
       >
         <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
@@ -48,7 +51,7 @@ export function DailyScanSection({
         variant="outline"
         size="icon"
         onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-        aria-label="Next day"
+        aria-label={t("factory-production.nextDay")}
         disabled={isToday}
         data-testid="button-daily-scan-next-day"
       >
@@ -57,26 +60,22 @@ export function DailyScanSection({
 
       {!isToday && (
         <Button variant="ghost" size="sm" onClick={() => setSelectedDate(today)} data-testid="button-daily-scan-today">
-          Back to Today
+          {t("factory-production.backToToday")}
         </Button>
       )}
 
       <div className="ms-auto flex items-center gap-3 flex-wrap">
         {!isLoading && totalBales > 0 && (
           <span className="text-sm text-muted-foreground" data-testid="text-daily-scan-summary">
-            {scanned.length}/{totalBales} verified · {formatNumber(scannedKg)}/{formatNumber(totalKg)} kg
+            {tNode("factory-production.verifiedKg", {
+              count: scanned.length,
+              totalBales,
+              scannedKg: formatNumber(scannedKg),
+              totalKg: formatNumber(totalKg),
+            })}
           </span>
         )}
-        <Button
-          className="daily-scan-export"
-          variant="outline"
-          size="sm"
-          onClick={voidAsync(handleExport)}
-          data-testid="button-daily-scan-export"
-        >
-          <Download className="h-4 w-4 me-1" />
-          Export
-        </Button>
+        <ExportButton handleExport={handleExport} />
       </div>
     </div>
   );
@@ -87,6 +86,7 @@ function DailyScanDateInput({
   setSelectedDate,
   today,
 }: Pick<ReturnType<typeof useDailyScanState>, "selectedDate" | "setSelectedDate" | "today">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="daily-scan-date flex items-center gap-1.5 border rounded-md px-2 py-1">
       <CalendarDays className="h-4 w-4 text-muted-foreground" />
@@ -94,11 +94,27 @@ function DailyScanDateInput({
         type="date"
         value={selectedDate}
         max={today}
-        aria-label="Production date"
+        aria-label={t("factory-production.productionDate2")}
         onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
         className="bg-transparent text-sm font-medium outline-hidden"
         data-testid="input-daily-scan-date"
       />
     </div>
+  );
+}
+
+function ExportButton({ handleExport }: { handleExport: () => Promise<void> }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <Button
+      className="daily-scan-export"
+      variant="outline"
+      size="sm"
+      onClick={voidAsync(handleExport)}
+      data-testid="button-daily-scan-export"
+    >
+      <Download className="h-4 w-4 me-1" />
+      {t("factory-production.export")}
+    </Button>
   );
 }

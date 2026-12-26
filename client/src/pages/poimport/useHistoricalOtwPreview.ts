@@ -12,6 +12,7 @@ import {
   type ParentProof,
   type ParentProofKey,
 } from "./HistoricalOtwPreviewTypes";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 /** Selection, evidence and preview request state of the Phase 4 OTW transfer preview. */
 export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
@@ -65,7 +66,7 @@ export function useHistoricalOtwPreview(props: HistoricalOtwPreviewProps) {
         result.data.supplierPlanDigest !== props.supplierPlanDigest ||
         result.data.postingAuthorized !== false
       )
-        throw new Error("Supplier or container plan changed; review again");
+        throw new Error(poimportText("poimport.supplierOrContainerPlan"));
       return {
         result,
         review: {

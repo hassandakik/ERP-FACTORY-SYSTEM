@@ -1,24 +1,24 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 /**
  * NoteCell — extracted sub-component.
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useState, useRef, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 import { Pencil, Check, X } from "lucide-react";
 import { useApiBase } from "../shared";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 export // ── Inline Note Cell ─────────────────────────────────────
 function NoteCell({ contractId, note, testId }: { contractId: number; note: string | null; testId: string }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
-  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(note ?? "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -32,14 +32,14 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
     }
   }, [editing, note]);
 
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: () => apiRequest("PATCH", `${apiBase}/contracts/${contractId}/note`, { notes: value }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+    invalidate: [[apiBase + "/units"]],
+    success: t("property-rental.noteSaved"),
+    onSaved: () => {
       setEditing(false);
-      toast({ title: "Note saved" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("property-rental.saveFailed"),
   });
 
   if (!recordChanges.allowed) {
@@ -66,7 +66,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
           onChange={(e) => setValue(e.target.value)}
           rows={3}
           className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground resize-none focus:outline-hidden focus:ring-1 focus:ring-ring"
-          placeholder="Add a note…"
+          placeholder={t("property-rental.addANote")}
           data-testid={`${testId}-note-input`}
         />
         <div className="flex gap-1">
@@ -78,14 +78,14 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
             data-testid={`${testId}-note-save`}
           >
             <Check className="h-3 w-3 me-1" />
-            {save.isPending ? "Saving…" : "Save"}
+            {save.isPending ? t("property-rental.saving") : t("property-rental.save")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             className="h-6 px-2 text-xs"
             onClick={() => setEditing(false)}
-            aria-label="Cancel"
+            aria-label={t("property-rental.cancel")}
             data-testid={`${testId}-note-cancel`}
           >
             <X className="h-3 w-3" />
@@ -107,7 +107,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
       {note ? (
         <span className="text-xs text-foreground leading-snug line-clamp-2 whitespace-pre-wrap">{note}</span>
       ) : (
-        <span className="text-xs text-muted-foreground italic">Add note…</span>
+        <span className="text-xs text-muted-foreground italic">{t("property-rental.addNote")}</span>
       )}
       <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 shrink-0 mt-0.5 transition-opacity" />
     </div>

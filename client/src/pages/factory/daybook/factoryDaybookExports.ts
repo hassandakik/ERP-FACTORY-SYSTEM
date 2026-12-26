@@ -15,6 +15,7 @@ import { loadDaybookVoucherLines } from "./loadDaybookVoucherLines";
 import { exportFileName } from "@/lib/exportFile";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { daybookViewAmount } from "./daybookViewMoney";
+import { factoryBooksText } from "@/i18n/catalog/factory-books";
 
 type FormatDisplayDate = (value: string) => string;
 
@@ -25,39 +26,147 @@ export interface DaybookExportResult {
 
 /** Summary export: one row per daybook entry, single "Factory Daybook" sheet. */
 const summaryColumns: UniversalExcelColumn[] = [
-  { key: "Date", header: "Date", width: 12 },
-  { key: "Type", header: "Type", width: 22 },
-  { key: "Description", header: "Description", width: 40 },
-  { key: "Currency", header: "Currency", width: 10 },
-  { key: "Amount", header: "Amount", type: "money", currencyKey: "Currency", width: 15 },
-  { key: "FX Rate", header: "FX Rate", type: "decimal", width: 12, numFmt: "0.000000" },
+  {
+    key: "Date",
+    get header() {
+      return factoryBooksText("factory-books.date");
+    },
+    width: 12,
+  },
+  {
+    key: "Type",
+    get header() {
+      return factoryBooksText("factory-books.type");
+    },
+    width: 22,
+  },
+  {
+    key: "Description",
+    get header() {
+      return factoryBooksText("factory-books.description");
+    },
+    width: 40,
+  },
+  {
+    key: "Currency",
+    get header() {
+      return factoryBooksText("factory-books.currency");
+    },
+    width: 10,
+  },
+  {
+    key: "Amount",
+    get header() {
+      return factoryBooksText("factory-books.amount2");
+    },
+    type: "money",
+    currencyKey: "Currency",
+    width: 15,
+  },
+  {
+    key: "FX Rate",
+    get header() {
+      return factoryBooksText("factory-books.fxRate");
+    },
+    type: "decimal",
+    width: 12,
+    numFmt: "0.000000",
+  },
   {
     key: "Amount (USD)",
-    header: "Amount (USD)",
+    get header() {
+      return factoryBooksText("factory-books.amountUsd");
+    },
     type: "money",
     numberFormatOptions: { currencyCode: "USD" },
     width: 17,
   },
-  { key: "Optional", header: "Optional", width: 10 },
+  {
+    key: "Optional",
+    get header() {
+      return factoryBooksText("factory-books.optional");
+    },
+    width: 10,
+  },
 ];
 
 const detailColumns = [
-  { key: "Date", header: "Date", width: 12 },
-  { key: "Type", header: "Type", width: 22 },
-  { key: "Description", header: "Description", width: 40 },
-  { key: "Currency", header: "Currency", width: 10 },
-  { key: "Amount", header: "Amount", type: "money" as const, currencyKey: "Currency", width: 15 },
+  {
+    key: "Date",
+    get header() {
+      return factoryBooksText("factory-books.date");
+    },
+    width: 12,
+  },
+  {
+    key: "Type",
+    get header() {
+      return factoryBooksText("factory-books.type");
+    },
+    width: 22,
+  },
+  {
+    key: "Description",
+    get header() {
+      return factoryBooksText("factory-books.description");
+    },
+    width: 40,
+  },
+  {
+    key: "Currency",
+    get header() {
+      return factoryBooksText("factory-books.currency");
+    },
+    width: 10,
+  },
+  {
+    key: "Amount",
+    get header() {
+      return factoryBooksText("factory-books.amount2");
+    },
+    type: "money" as const,
+    currencyKey: "Currency",
+    width: 15,
+  },
   {
     key: "Amount (USD)",
-    header: "Amount (USD)",
+    get header() {
+      return factoryBooksText("factory-books.amountUsd");
+    },
     type: "money" as const,
     numberFormatOptions: { currencyCode: "USD" },
     width: 15,
   },
-  { key: "Optional", header: "Optional", width: 10 },
-  { key: "Account Name", header: "Account Name", width: 30 },
-  { key: "Debit", header: "Debit", type: "money" as const, width: 15 },
-  { key: "Credit", header: "Credit", type: "money" as const, width: 15 },
+  {
+    key: "Optional",
+    get header() {
+      return factoryBooksText("factory-books.optional");
+    },
+    width: 10,
+  },
+  {
+    key: "Account Name",
+    get header() {
+      return factoryBooksText("factory-books.accountName");
+    },
+    width: 30,
+  },
+  {
+    key: "Debit",
+    get header() {
+      return factoryBooksText("factory-books.debit");
+    },
+    type: "money" as const,
+    width: 15,
+  },
+  {
+    key: "Credit",
+    get header() {
+      return factoryBooksText("factory-books.credit");
+    },
+    type: "money" as const,
+    width: 15,
+  },
 ];
 
 /** Preserve all native and historical USD fields; append a separately labeled viewing equivalent. */
@@ -67,7 +176,7 @@ function viewingColumns(columns: UniversalExcelColumn[], projection?: UsdReportP
     ...columns,
     {
       key: "View equivalent",
-      header: `View equivalent (${projection.currencyCode})`,
+      header: factoryBooksText("factory-books.viewEquivalent2", { currencyCode: String(projection.currencyCode) }),
       type: "money",
       numberFormatOptions: { currencyCode: projection.currencyCode },
       width: 20,
@@ -95,11 +204,11 @@ export async function exportFactoryDaybookSummary(
     "FX Rate": parseFloat(e.fxRateToUsd || "1"),
     "Amount (USD)": parseFloat(e.amountUsd || "0"),
     ...viewingValue(e, projection),
-    Optional: e.optional ? "Yes" : "No",
+    Optional: e.optional ? factoryBooksText("factory-books.yes") : factoryBooksText("factory-books.no"),
   }));
   const fileName = exportFileName("factory daybook", "xlsx");
   await exportOperationalWorkbook({
-    title: "Factory Daybook",
+    title: factoryBooksText("factory-books.factoryDaybook"),
     fileName,
     sheets: [
       {
@@ -158,7 +267,7 @@ export async function exportFactoryDaybookDetailed(
       Amount: parseFloat(entry.amountCurrency || "0"),
       "Amount (USD)": parseFloat(entry.amountUsd || "0"),
       ...viewingValue(entry, projection),
-      Optional: entry.optional ? "Yes" : "No",
+      Optional: entry.optional ? factoryBooksText("factory-books.yes") : factoryBooksText("factory-books.no"),
     };
     if (isVoucherBacked && entry.referenceId) {
       const rows = defined(voucherLines.get(entry.referenceId), "loaded voucher lines");
@@ -185,7 +294,7 @@ export async function exportFactoryDaybookDetailed(
     }));
   const fileName = exportFileName("factory daybook detailed", "xlsx");
   await exportOperationalWorkbook({
-    title: "Factory Daybook — Detailed",
+    title: factoryBooksText("factory-books.factoryDaybookDetailed"),
     fileName,
     sheets: sheets.length
       ? sheets

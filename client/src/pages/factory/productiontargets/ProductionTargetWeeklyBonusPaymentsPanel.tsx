@@ -27,9 +27,12 @@ import {
   useProductionTargetWeeklyBonusPaymentsPanelState,
 } from "./useProductionTargetWeeklyBonusPaymentsPanelState";
 import { ProductionTargetWeeklyBonusPaymentsForm } from "./ProductionTargetWeeklyBonusPaymentsForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** Phase 15 financial surface: one immutable approved worker/week per cash payment. */
 export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: string }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     accountError,
     accountId,
@@ -74,25 +77,20 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
     setExporting(true);
     try {
       await exportWeeklyBonusPaymentsExcel(rows, start, end);
-      toast({ title: "Weekly bonus Excel exported" });
+      toast({ title: t("factory-production.weeklyBonusExcelExported") });
     } catch (error) {
-      toast({ title: "Excel export failed", description: (error as Error).message, variant: "destructive" });
+      toast({
+        title: t("factory-production.excelExportFailed"),
+        description: (error as Error).message,
+        variant: "destructive",
+      });
     } finally {
       setExporting(false);
     }
   }
   return (
     <Card className="overflow-hidden shadow-none" data-testid="production-weekly-bonus-payments">
-      <CardHeader className="border-b bg-muted/20">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Banknote className="h-5 w-5 text-primary" /> Weekly Flat Bonus Payments
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Pay approved weekly flat bonuses from an active USD Cash or Bank account. Every payment debits Payroll Deposit
-          Expense, credits the selected account, and creates a Payment voucher plus Factory Daybook entry. Reversed
-          bonuses stay locked.
-        </p>
-      </CardHeader>
+      <WeeklyFlatBonusPaymentsCardHeader />
       <ProductionTargetWeeklyBonusPaymentsForm
         start={start}
         setStart={setStart}
@@ -130,43 +128,48 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm weekly flat bonus payment</AlertDialogTitle>
+            <AlertDialogTitle>{t("factory-production.confirmWeeklyFlatBonus")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Pay {chosen.length} approved worker/week bonuses totaling {usd(total)} from{" "}
-              {cashAccounts.find((a) => String(a.id) === accountId)?.name ?? "selected account"} on {paymentDate}. Each
-              payment creates a balanced voucher: Debit Payroll Deposit Expense / Credit selected Cash or Bank. These
-              payments are permanent claims; a reversal will not allow another automatic payout.
+              {tNode("factory-production.payApprovedWorkerWeek", { count: chosen.length, usd: usd(total) })}{" "}
+              {cashAccounts.find((a) => String(a.id) === accountId)?.name ?? "selected account"}{" "}
+              {tNode("factory-production.onEachPaymentCreates", { paymentDate })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-3 text-sm">
-            <p className="font-semibold">Approved weekly calculation</p>
+            <p className="font-semibold">{t("factory-production.approvedWeeklyCalculation")}</p>
             {chosen.map((r) => (
               <div key={String(r.reviewId)} className="border-t pt-2">
                 <p className="font-medium">
                   {r.workerName} · {r.weekStart} – {r.weekEnd}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Weekly target {r.targetBales} · credited {r.creditedBales} · extra {r.extraBales}
+                  {tNode("factory-production.weeklyTargetCreditedExtra", {
+                    targetBales: r.targetBales,
+                    creditedBales: r.creditedBales,
+                    extraBales: r.extraBales,
+                  })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {(r.snapshot?.categories ?? []).map((c) => c.categoryLabel + " " + c.creditedBales).join(" · ")}
                 </p>
-                <p className="font-semibold">Approved fixed weekly bonus: {usd(r.approvedAmount)}</p>
+                <p className="font-semibold">
+                  {tNode("factory-production.approvedFixedWeeklyBonus", { usd: usd(r.approvedAmount) })}
+                </p>
               </div>
             ))}
           </div>
           <label className="space-y-1 text-sm">
-            Pay from Cash / Bank (USD)
+            {t("factory-production.payFromCashBank")}
             <UnifiedAccountPicker
               options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
               value={accountId}
               onChange={setAccountId}
-              placeholder={"Choose paying account"}
-              ariaLabel={"Confirm weekly bonus paying account"}
+              placeholder={t("factory-production.choosePayingAccount")}
+              ariaLabel={t("factory-production.confirmWeeklyBonusPaying")}
             />
           </label>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={payment.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={payment.isPending}>{t("factory-production.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!canPay || payment.isPending}
               onClick={(e) => {
@@ -174,7 +177,7 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
                 payment.mutate();
               }}
             >
-              {payment.isPending ? "Posting…" : "Approve Payment & Pay"}
+              {payment.isPending ? t("factory-production.posting") : t("factory-production.approvePaymentPay")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -187,21 +190,19 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reverse weekly bonus payment</DialogTitle>
-            <DialogDescription>
-              Creates a reversing Receipt voucher; the original claim remains locked.
-            </DialogDescription>
+            <DialogTitle>{t("factory-production.reverseWeeklyBonusPayment")}</DialogTitle>
+            <DialogDescription>{t("factory-production.createsAReversingReceipt")}</DialogDescription>
           </DialogHeader>
           <p className="text-sm">
             {reverseRow?.workerName} · {reverseRow?.weekStart} · {usd(reverseRow?.approvedAmount ?? "0")}
           </p>
           <label className="space-y-1 text-sm">
-            Reversal date
+            {t("factory-production.reversalDate")}
             <Input type="date" value={reversalDate} onChange={(e) => setReversalDate(e.target.value)} />
           </label>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={reversal.isPending} onClick={() => setReverseRow(null)}>
-              Cancel
+              {t("factory-production.cancel")}
             </Button>
             <Button
               type="button"
@@ -209,11 +210,23 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
               disabled={reversal.isPending || !reverseRow || !reversalDate}
               onClick={() => reversal.mutate()}
             >
-              {reversal.isPending ? "Reversing…" : "Confirm Reversal"}
+              {reversal.isPending ? t("factory-production.reversing") : t("factory-production.confirmReversal2")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>
+  );
+}
+
+function WeeklyFlatBonusPaymentsCardHeader() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <CardHeader className="border-b bg-muted/20">
+      <CardTitle className="flex items-center gap-2 text-lg">
+        <Banknote className="h-5 w-5 text-primary" /> {t("factory-production.weeklyFlatBonusPayments")}
+      </CardTitle>
+      <p className="text-sm text-muted-foreground">{t("factory-production.payApprovedWeeklyFlat")}</p>
+    </CardHeader>
   );
 }

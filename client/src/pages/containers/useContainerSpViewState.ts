@@ -10,7 +10,9 @@ import { useContainerSpViewControls, type ContainerSpViewProps } from "./useCont
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { spContainerColumns } from "./containerSpColumnHeaders";
-import { containersText as t } from "@/i18n/catalog/containers";
+import { containersText as t, containersText, containersCatalog } from "@/i18n/catalog/containers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { type SpContainerWithLines } from "@/pages/containers/types";
 export type { ContainerSpViewProps } from "./useContainerSpViewControls";
 
 export function useContainerSpViewState({
@@ -25,6 +27,7 @@ export function useContainerSpViewState({
   canExportCosts,
   hasLoadedSources,
 }: ContainerSpViewProps) {
+  const { t: mt } = useModuleTranslation(containersCatalog);
   const {
     toast,
     formatAmount,
@@ -51,7 +54,7 @@ export function useContainerSpViewState({
     spContainerColumns,
     `sp-containers:${selectedCompany?.id ?? "none"}`,
     "sp-containers",
-    "Container column filters"
+    mt("containers.containerColumnFilters")
   );
   // Both exports follow the visible list, as they followed the toolbar before.
   const shown = hasLoadedSources ? columnRules.filteredRows : filtered;
@@ -86,26 +89,7 @@ export function useContainerSpViewState({
             const updateDetailRows = () => {
               if (canExportCosts) {
                 const addInvoiceCharges = () => {
-                  for (const charge of spContainerInvoiceChargeLines(native)) {
-                    detailRows.push({
-                      Container: native.containerNumber || "",
-                      Invoice: native.invoiceNumber || "",
-                      Supplier: native.supplierName || "",
-                      "Item Name": charge.description,
-                      Quantity: 1,
-                      "Rate (USD)": charge.amountUsd,
-                      "Total (USD)": charge.amountUsd,
-                    });
-                  }
-                  detailRows.push({
-                    Container: native.containerNumber || "",
-                    Invoice: native.invoiceNumber || "",
-                    Supplier: native.supplierName || "",
-                    "Item Name": "Recorded Invoice Total",
-                    Quantity: Number(native.totalQty || 0),
-                    "Rate (USD)": 0,
-                    "Total (USD)": Number(native.invoiceTotalUsd || 0),
-                  });
+                  addInvoiceChargeRows(native, detailRows);
                 };
                 addInvoiceCharges();
               }
@@ -118,7 +102,8 @@ export function useContainerSpViewState({
             const url = "/api/containers/" + c.id + resolveCompanyScopeId();
             const response = await fetch(url, { credentials: "include" });
             const validateResponseOk = () => {
-              if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
+              if (!response.ok)
+                throw new Error(containersText("containers.cannotExportErpContainer", { displayName: c.displayName }));
             };
             validateResponseOk();
             const detail = (await response.json()) as {
@@ -147,11 +132,11 @@ export function useContainerSpViewState({
       }
       assertCompanyReadSnapshot(companyScope);
       const buildExportOperationalWorkbookInput = () => ({
-        title: full ? "Containers — Full Details" : "Containers",
+        title: full ? containersText("containers.containersFullDetails") : containersText("containers.containers"),
         fileName: full ? "containers_full_export.xlsx" : "containers.xlsx",
         filters: [
-          { label: "Search", value: searchTerm || "All" },
-          { label: "Status", value: statusFilter },
+          { label: containersText("containers.search"), value: searchTerm || "All" },
+          { label: containersText("containers.status"), value: statusFilter },
         ],
         sheets: outputSheets,
       });
@@ -195,6 +180,29 @@ export function useContainerSpViewState({
   };
 }
 
+function addInvoiceChargeRows(native: SpContainerWithLines, detailRows: Record<string, string | number>[]) {
+  for (const charge of spContainerInvoiceChargeLines(native)) {
+    detailRows.push({
+      Container: native.containerNumber || "",
+      Invoice: native.invoiceNumber || "",
+      Supplier: native.supplierName || "",
+      "Item Name": charge.description,
+      Quantity: 1,
+      "Rate (USD)": charge.amountUsd,
+      "Total (USD)": charge.amountUsd,
+    });
+  }
+  detailRows.push({
+    Container: native.containerNumber || "",
+    Invoice: native.invoiceNumber || "",
+    Supplier: native.supplierName || "",
+    "Item Name": containersText("containers.recordedInvoiceTotal"),
+    Quantity: Number(native.totalQty || 0),
+    "Rate (USD)": 0,
+    "Total (USD)": Number(native.invoiceTotalUsd || 0),
+  });
+}
+
 function buildOutputSheets(
   shown: import("./useContainerSpViewControls").SpContainerRowView[],
   formatDisplayDate: ContainerSpViewProps["formatDisplayDate"],
@@ -207,11 +215,11 @@ function buildOutputSheets(
     Status: c.statusLabel,
     "Import / Invoice Date": formatDisplayDate(c.date),
     ...(canExportCosts ? { "Total (USD)": c.totalUsd } : {}),
-    Source: c._source === "sp" ? "Supplier Partner" : "ERP",
+    Source: c._source === "sp" ? containersText("containers.supplierPartner") : "ERP",
   }));
   const outputSheets: OperationalExcelSheet[] = [
     {
-      name: "Containers",
+      name: containersText("containers.containers"),
       rows: summary,
       columns: columnsFromOperationalRows(summary, {
         orderedHeaders: [
@@ -235,7 +243,7 @@ function appendDetailRows(
   outputSheets: OperationalExcelSheet[],
   canExportCosts: boolean
 ) {
-  const details = detailRows.length ? detailRows : [{ Message: "No line items" }];
+  const details = detailRows.length ? detailRows : [{ Message: containersText("containers.noLineItems") }];
   outputSheets.push({
     name: "Line Items",
     rows: details,

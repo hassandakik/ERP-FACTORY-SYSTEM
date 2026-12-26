@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { parsePurchaseOrderUpload } from "@/lib/api/parsePurchaseOrderUpload";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -21,6 +20,9 @@ import { API } from "@/lib/api/endpoints";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Revalidate the exact current payload online before importing; saved validation is never authoritative. */
 export async function revalidateImportPayload(
@@ -30,24 +32,24 @@ export async function revalidateImportPayload(
 ) {
   const scope = captureCompanyReadSnapshot();
   if (!scope.companyId || scope.companyId !== selectedCompanyId || previewCompanyId !== scope.companyId)
-    throw new Error("PO preview company changed.");
+    throw new Error(poimportText("poimport.poPreviewCompanyChanged"));
   assertCompanyReadSnapshot(scope);
   const validation = await apiRequest("POST", API.poImport.validate.path, data);
   if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot"))
-    throw new Error("Live PO validation required.");
+    throw new Error(poimportText("poimport.livePoValidationRequired"));
   const result: POValidationResult = await validation.json();
   assertCompanyReadSnapshot(scope);
   if (!Array.isArray(result.errors) || result.errors.length > 0)
-    throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
+    throw new Error(poimportText("poimport.poValidationChangedReview"));
 }
 
 function validationToast(errorCount: number) {
   return {
-    title: errorCount === 0 ? "Validation passed" : "Validation failed",
+    title: errorCount === 0 ? poimportText("poimport.validationPassed2") : poimportText("poimport.validationFailed"),
     description:
       errorCount === 0
-        ? "All items validated successfully. You can now import the data."
-        : `Found ${errorCount} error(s). Please fix them before importing.`,
+        ? poimportText("poimport.allItemsValidatedSuccessfully2")
+        : poimportText("poimport.foundErrorSPlease", { errorCount: String(errorCount) }),
     variant: errorCount === 0 ? ("default" as const) : ("destructive" as const),
   };
 }
@@ -60,10 +62,18 @@ type ImportResult = {
 
 export function importSuccessToast(data: ImportResult) {
   return {
-    title: data.factoryDispatchReceipt ? "Factory truck PO imported" : "Import successful",
+    title: data.factoryDispatchReceipt
+      ? poimportText("poimport.factoryTruckPoImported")
+      : poimportText("poimport.importSuccessful"),
     description: data.factoryDispatchReceipt
-      ? `Factory dispatch ${data.factoryDispatchReceipt.origin.factoryDispatchId} linked to ERP container ${data.containerNumber}. Supplier purchase recorded through the existing ERP workflow.`
-      : `Container ${data.containerNumber} imported with ${data.itemsCount} items`,
+      ? poimportText("poimport.factoryDispatchLinkedTo", {
+          factoryDispatchId: String(data.factoryDispatchReceipt.origin.factoryDispatchId),
+          containerNumber: String(data.containerNumber),
+        })
+      : poimportText("poimport.containerImportedWithItems", {
+          containerNumber: String(data.containerNumber),
+          itemsCount: String(data.itemsCount),
+        }),
   };
 }
 
@@ -127,6 +137,7 @@ export function usePOParseValidation({
   setContainerNumber: (value: string) => void;
   toast: ReturnType<typeof useToast>["toast"];
 }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const parseMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
@@ -141,14 +152,14 @@ export function usePOParseValidation({
       setValidationResult(null);
       if (data.preview.length > 0) setContainerNumber(data.preview[0].containerNumber || "");
       toast({
-        title: "File parsed successfully",
-        description: `Found ${data.preview.length} container(s) with ${data.preview.reduce(
-          (sum: number, p: POImportContainer) => sum + p.itemsCount,
-          0
-        )} items. Click Validate to check the data.`,
+        title: t("poimport.fileParsedSuccessfully"),
+        description: t("poimport.fileFound", {
+          containers: data.preview.length,
+          items: data.preview.reduce((sum: number, p: POImportContainer) => sum + p.itemsCount, 0),
+        }),
       });
     },
-    onError: saveErrorToast(toast, { title: "Parse error" }),
+    onError: saveErrorToast(toast, { title: t("poimport.parseError") }),
   });
 
   const validateMutation = useMutation({
@@ -164,7 +175,7 @@ export function usePOParseValidation({
       const errorCount = data.errors?.length || 0;
       toast(validationToast(errorCount));
     },
-    onError: saveErrorToast(toast, { title: "Validation error" }),
+    onError: saveErrorToast(toast, { title: t("poimport.validationError") }),
   });
 
   return { parseMutation, validateMutation };

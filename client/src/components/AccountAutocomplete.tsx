@@ -4,6 +4,8 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { searchAny } from "@shared/searchNormalization";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
 export type CombinedAccount = {
   type: "ledger" | "bank" | "supplier" | "employee" | "fixedAsset" | "customer" | "factorySupplier";
@@ -49,7 +51,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
       value,
       onChange,
       allAccounts,
-      placeholder = "Select account...",
+      placeholder = panelsText("panels.selectAccount2"),
       disabled = false,
       className,
       onSelectionCommitted,
@@ -66,6 +68,8 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
     },
     ref
   ) => {
+    // Subscribes so the default texts above follow the language.
+    useModuleTranslation(panelsCatalog);
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState<string | null>(null);
     const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -133,7 +137,8 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        const matchesOpenFilteredAccountsHighlighted = () => open && filteredAccounts.length > 0 && highlightedIndex >= 0;
+        const matchesOpenFilteredAccountsHighlighted = () =>
+          open && filteredAccounts.length > 0 && highlightedIndex >= 0;
         const matchesSearchTerm = () => !searchTerm && !value;
         if (matchesOpenFilteredAccountsHighlighted()) {
           handleSelectAccount(filteredAccounts[highlightedIndex]);
@@ -157,7 +162,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
         const up = e.key === "ArrowUp";
         const matchesFilteredAccounts = () => !open || !filteredAccounts.length;
         if (matchesFilteredAccounts()) {
-          const resolveNavigate = () => up ? onArrowUp : onArrowDown;
+          const resolveNavigate = () => (up ? onArrowUp : onArrowDown);
           const navigate = resolveNavigate();
           navigate?.();
           return;
@@ -246,15 +251,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
                   )}
                 />
                 <span className="flex-1">{account.name}</span>
-                {account.balance !== undefined && (
-                  <span className="text-sm text-muted-foreground font-mono">
-                    $
-                    {formatNumber(parseFloat(account.balance || "0"), {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                )}
+                {account.balance !== undefined && <AccountOptionBalance account={account} />}
               </button>
             ))}
           </div>
@@ -265,6 +262,18 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
 );
 
 AccountAutocomplete.displayName = "AccountAutocomplete";
+
+function AccountOptionBalance({ account }: { account: CombinedAccount }) {
+  return (
+    <span className="text-sm text-muted-foreground font-mono">
+      $
+      {formatNumber(parseFloat(account.balance || "0"), {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      })}
+    </span>
+  );
+}
 
 function closePendingSelection(
   cancelPendingBlur: () => void,

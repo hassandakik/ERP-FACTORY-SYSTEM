@@ -20,6 +20,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function ReconcileBalancesDialog({
   formatDate,
@@ -40,6 +42,7 @@ export function ReconcileBalancesDialog({
   refetchReconcilePreview: AdvancesModel["refetchReconcilePreview"];
   setReconcileOpen: AdvancesModel["setReconcileOpen"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const recordChanges = useExistingRecordChangeAccess();
   return (
     <Dialog open={reconcileOpen} onOpenChange={setReconcileOpen}>
@@ -49,10 +52,10 @@ export function ReconcileBalancesDialog({
         {reconcilePreviewLoading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Calculating preview…
+            {t("factory-payroll.calculatingPreview")}
           </div>
         ) : reconcilePreviewFailed ? (
-          <ErrorState onAction={() => void refetchReconcilePreview()} actionLabel="Try again" />
+          <ErrorState onAction={() => void refetchReconcilePreview()} actionLabel={t("factory-payroll.tryAgain")} />
         ) : !reconcilePreview ? null : (
           (() => {
             const dirty = reconcilePreview.changes.filter((c) => c.changed);
@@ -68,7 +71,7 @@ export function ReconcileBalancesDialog({
 
                 {dirty.length === 0 ? (
                   <div className="py-6 text-center text-sm text-muted-foreground">
-                    All balances are already correct — nothing will change.
+                    {t("factory-payroll.allBalancesAreAlready")}
                   </div>
                 ) : (
                   <div className="border rounded-md overflow-hidden">
@@ -95,7 +98,9 @@ export function ReconcileBalancesDialog({
                           >
                             <ViewUsd value={c.newBalance} />
                             {c.newFullyPaid && !c.currentFullyPaid && (
-                              <span className="ms-1 text-xs text-success-soft-foreground">(paid)</span>
+                              <span className="ms-1 text-xs text-success-soft-foreground">
+                                {t("factory-payroll.paid3")}
+                              </span>
                             )}
                           </span>
                         </div>
@@ -110,29 +115,14 @@ export function ReconcileBalancesDialog({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setReconcileOpen(false)} data-testid="button-cancel-reconcile">
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
           {recordChanges.allowed && (
-            <Button
-              onClick={() => reconcileMutation.mutate()}
-              disabled={
-                reconcileMutation.isPending ||
-                reconcilePreviewFailed ||
-                !reconcilePreview?.changes.some((c) => c.changed)
-              }
-              data-testid="button-confirm-reconcile"
-            >
-              {reconcileMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Reconciling…
-                </>
-              ) : reconcilePreview?.changes.filter((c) => c.changed).length === 0 ? (
-                "Nothing to Change"
-              ) : (
-                `Confirm — Update ${reconcilePreview?.changes.filter((c) => c.changed).length ?? "…"} Record(s)`
-              )}
-            </Button>
+            <ReconcilingButton
+              reconcileMutation={reconcileMutation}
+              reconcilePreviewFailed={reconcilePreviewFailed}
+              reconcilePreview={reconcilePreview}
+            />
           )}
         </DialogFooter>
       </DialogContent>
@@ -140,26 +130,57 @@ export function ReconcileBalancesDialog({
   );
 }
 
+function ReconcilingButton({
+  reconcileMutation,
+  reconcilePreviewFailed,
+  reconcilePreview,
+}: {
+  reconcileMutation: AdvancesModel["reconcileMutation"];
+  reconcilePreviewFailed: AdvancesModel["reconcilePreviewFailed"];
+  reconcilePreview: AdvancesModel["reconcilePreview"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button
+      onClick={() => reconcileMutation.mutate()}
+      disabled={
+        reconcileMutation.isPending || reconcilePreviewFailed || !reconcilePreview?.changes.some((c) => c.changed)
+      }
+      data-testid="button-confirm-reconcile"
+    >
+      {reconcileMutation.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+          {t("factory-payroll.reconciling")}
+        </>
+      ) : reconcilePreview?.changes.filter((c) => c.changed).length === 0 ? (
+        "Nothing to Change"
+      ) : (
+        `Confirm — Update ${reconcilePreview?.changes.filter((c) => c.changed).length ?? "…"} Record(s)`
+      )}
+    </Button>
+  );
+}
+
 function ReconcileHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Reconcile Advance Balances — Preview</DialogTitle>
-      <DialogDescription>
-        Replays all payroll deductions and manual repayments in order to recalculate every Salary Deduction advance
-        balance from scratch. Review the changes below before confirming.
-      </DialogDescription>
+      <DialogTitle>{t("factory-payroll.reconcileAdvanceBalancesPrevie")}</DialogTitle>
+      <DialogDescription>{t("factory-payroll.replaysAllPayrollDeductions")}</DialogDescription>
     </DialogHeader>
   );
 }
 
 function ReconcileColumns() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 px-4 py-2 text-xs font-medium text-muted-foreground bg-muted/20">
-      <span>Worker</span>
-      <span className="text-end">Date</span>
-      <span className="text-end">Original</span>
-      <span className="text-end">Current Balance</span>
-      <span className="text-end">New Balance</span>
+      <span>{t("factory-payroll.worker")}</span>
+      <span className="text-end">{t("factory-payroll.date")}</span>
+      <span className="text-end">{t("factory-payroll.original2")}</span>
+      <span className="text-end">{t("factory-payroll.currentBalance2")}</span>
+      <span className="text-end">{t("factory-payroll.newBalance")}</span>
     </div>
   );
 }
@@ -173,18 +194,19 @@ function ReconcilePreviewSummary({
   dirtyCount: number;
   cleanCount: number;
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
       <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
-        <p className="text-xs text-muted-foreground mb-1">Total Advances</p>
+        <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.totalAdvances")}</p>
         <p className="font-bold">{totalAdvances}</p>
       </div>
       <div className="rounded-md bg-warning-soft px-3 py-2 text-center">
-        <p className="text-xs text-muted-foreground mb-1">Will Change</p>
+        <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.willChange")}</p>
         <p className="font-bold text-warning-soft-foreground">{dirtyCount}</p>
       </div>
       <div className="rounded-md bg-success-soft px-3 py-2 text-center">
-        <p className="text-xs text-muted-foreground mb-1">Already Correct</p>
+        <p className="text-xs text-muted-foreground mb-1">{t("factory-payroll.alreadyCorrect")}</p>
         <p className="font-bold text-success-soft-foreground">{cleanCount}</p>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { panelsText } from "@/i18n/catalog/panels";
 export const REMOTE_SUPPORT_WATCH_DIALOG_SELECTOR =
   "[data-testid='dialog-watch-user'], [data-testid='dialog-watch-user-fast']";
 const HOST_SELECTOR = "[data-remote-control-panel-host='true']";
@@ -26,7 +27,7 @@ function createHost(dialog: HTMLElement): HTMLElement {
   const host = document.createElement("aside");
   host.setAttribute("data-remote-control-panel-host", "true");
   host.setAttribute("data-screenfeed-ignore", "true");
-  host.setAttribute("aria-label", "Remote controls");
+  host.setAttribute("aria-label", panelsText("panels.remoteControls"));
   // The modern Watch User layout provides a dedicated sidebar slot.
   // Legacy viewers still use the existing floating control panel.
   const slot = dialog.querySelector<HTMLElement>("[data-screen-feed-control-slot]");

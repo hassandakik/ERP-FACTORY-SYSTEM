@@ -1,3 +1,5 @@
+import type { SupplierRatePreviewRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,18 +12,59 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ConfirmationPhraseField } from "@/components/ConfirmationPhraseField";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 
 import { HISTORICAL_REPLAY_CONFIRM_PHRASE, isHistoricalReplayConfirmed } from "./replayConfirmation";
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
 import { useRawStockReplayPanelModel } from "./RawStockReplayPanelModel";
 import { RawStockReplayTab } from "./RawStockReplayTab";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
+
+type RawStockReplayRow = { r: SupplierRatePreviewRow; delta: number };
 
 export interface RawStockReplayPanelProps {
   rawStock: ReturnType<typeof useRawStockRecalculate>;
 }
 
+const RAW_STOCK_REPLAY_PANEL_COLUMNS: DataTableColumn<RawStockReplayRow>[] = [
+  {
+    id: "supplier",
+    header: <FactoryRawMessage k="factory-raw.supplier" />,
+    className: "text-sm font-medium",
+    cell: ({ r }) => r.supplierName,
+  },
+  {
+    id: "currentRate",
+    header: <FactoryRawMessage k="factory-raw.currentRate" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: ({ r }) => <>${r.oldRate.toFixed(6)}</>,
+  },
+  {
+    id: "newRate",
+    header: <FactoryRawMessage k="factory-raw.newRate" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: ({ r }) => <>${r.newRate.toFixed(6)}</>,
+  },
+  {
+    id: "column4",
+    header: "Δ",
+    numeric: true,
+    className: ({ delta }) =>
+      `font-mono text-xs ${delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`,
+    cell: ({ delta }) => (
+      <>
+        {delta > 0 ? "+" : ""}
+        {delta.toFixed(6)}
+      </>
+    ),
+  },
+];
+
 export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const m = useRawStockReplayPanelModel({ rawStock });
 
   return (
@@ -45,39 +88,47 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-              Confirm Historical Cost Replay
+              {t("factory-raw.confirmHistoricalCostReplay")}
             </DialogTitle>
             <DialogDescription className="text-xs space-y-2 pt-1">
               {/* FIX 6: Read scope counts from preparedReplayToken.scope (exact write scope),
                   NOT from replayPreview.summary (which is global, not scoped to selection). */}
               {m.preparedReplayToken?.scope ? (
                 <span className="block">
-                  This will update <strong>{m.preparedReplayToken.scope.suppliers}</strong> supplier(s),{" "}
-                  <strong>{m.preparedReplayToken.scope.containers}</strong> container(s),{" "}
-                  <strong>{m.preparedReplayToken.scope.supplierSources}</strong> source row(s),{" "}
-                  <strong>{m.preparedReplayToken.scope.batches}</strong> batch(es), and{" "}
-                  <strong>{m.preparedReplayToken.scope.availableBales}</strong> bale(s)
+                  {tNode("factory-raw.thisWillUpdateSupplier", {
+                    suppliers: <strong>{m.preparedReplayToken.scope.suppliers}</strong>,
+                    containers: <strong>{m.preparedReplayToken.scope.containers}</strong>,
+                    supplierSources: <strong>{m.preparedReplayToken.scope.supplierSources}</strong>,
+                    batches: <strong>{m.preparedReplayToken.scope.batches}</strong>,
+                    availableBales: <strong>{m.preparedReplayToken.scope.availableBales}</strong>,
+                  })}
                   {m.preparedReplayToken.scope.finalizedBales > 0 && (
-                    <span> (including {m.preparedReplayToken.scope.finalizedBales} finalized bale(s))</span>
+                    <span>
+                      {" "}
+                      {tNode("factory-raw.includingFinalizedBaleS", {
+                        finalizedBales: m.preparedReplayToken.scope.finalizedBales,
+                      })}
+                    </span>
                   )}
                   {m.preparedReplayToken.scope.blockedBatches > 0 && (
                     <span className="text-warning-soft-foreground">
                       {" "}
-                      — {m.preparedReplayToken.scope.blockedBatches} batch(es) blocked from correction
+                      {tNode("factory-raw.batchEsBlockedFrom", {
+                        blockedBatches: m.preparedReplayToken.scope.blockedBatches,
+                      })}
                     </span>
                   )}
                   .
                   <br />
-                  This changes historical costs. The system saves an undo snapshot. Restoring it requires a separate
-                  operation.
+                  {t("factory-raw.thisChangesHistoricalCosts")}
                 </span>
               ) : m.replayPreview ? (
                 <span className="block">
-                  This will apply the historical cost replay for{" "}
-                  <strong>{m.preparedReplayToken?.safeSupplierIds?.length ?? 0}</strong> supplier(s).
+                  {tNode("factory-raw.thisWillApplyThe", {
+                    count: <strong>{m.preparedReplayToken?.safeSupplierIds?.length ?? 0}</strong>,
+                  })}
                   <br />
-                  This changes historical costs. The system saves an undo snapshot. Restoring it requires a separate
-                  operation.
+                  {t("factory-raw.thisChangesHistoricalCosts")}
                 </span>
               ) : null}
             </DialogDescription>
@@ -101,7 +152,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                 m.setReplayConfirmText("");
               }}
             >
-              Cancel
+              {t("factory-raw.cancel")}
             </Button>
             {/* FIX 12: Apply uses the stored token from the Prepare step — no second dry-run. */}
             <Button
@@ -140,7 +191,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
               className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {m.replayApplyMutation.isPending ? "Applying…" : "Apply Historical Replay"}
+              {m.replayApplyMutation.isPending ? t("factory-raw.applying2") : t("factory-raw.applyHistoricalReplay")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -165,53 +216,35 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
               {m.recomputePreviewRows.filter((r) => !r.skipped).length > 0 && (
                 <div className="border rounded-md overflow-hidden">
                   <div className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                    Would update ({m.recomputePreviewRows.filter((r) => !r.skipped).length} suppliers)
+                    {t("factory-raw.wouldUpdate")}
+                    {m.recomputePreviewRows.filter((r) => !r.skipped).length} {t("factory-raw.suppliers2")}
                   </div>
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Supplier</TableHead>
-                        <TableHead className="text-end">Current rate</TableHead>
-                        <TableHead className="text-end">→ New rate</TableHead>
-                        <TableHead className="text-end">Δ</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {m.recomputePreviewRows
-                        .filter((r) => !r.skipped)
-                        .map((r) => {
-                          const delta = r.newRate - r.oldRate;
-                          return (
-                            <TableRow key={r.supplierId}>
-                              <TableCell className="text-sm font-medium">{r.supplierName}</TableCell>
-                              <TableCell className="text-end font-mono text-xs">${r.oldRate.toFixed(6)}</TableCell>
-                              <TableCell className="text-end font-mono text-xs">${r.newRate.toFixed(6)}</TableCell>
-                              <TableCell
-                                className={`text-end font-mono text-xs ${delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-                              >
-                                {delta > 0 ? "+" : ""}
-                                {delta.toFixed(6)}
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    columns={RAW_STOCK_REPLAY_PANEL_COLUMNS}
+                    rows={m.recomputePreviewRows
+                      .filter((r) => !r.skipped)
+                      .map((r) => {
+                        const delta = r.newRate - r.oldRate;
+                        return { r, delta };
+                      })}
+                    rowKey={({ r }) => r.supplierId}
+                  />
                 </div>
               )}
 
               {/* Skipped suppliers */}
               {m.recomputePreviewRows.filter((r) => !!r.skipped).length > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  {m.recomputePreviewRows.filter((r) => !!r.skipped).length} supplier(s) skipped (already correct or no
-                  data).
+                  {m.recomputePreviewRows.filter((r) => !!r.skipped).length} {t("factory-raw.supplierSSkippedAlready")}
                 </p>
               )}
 
               {/* DEFECT 13 FIX: Apply button removed — deprecated, use Historical Replay. */}
               <div className="flex justify-end gap-2 pt-2">
                 <p className="text-xs text-warning-soft-foreground me-auto mt-1 font-medium">
-                  Applying is deprecated — use <strong>Historical Cost Replay</strong> instead.
+                  {tNode("factory-raw.applyingIsDeprecatedUse", {
+                    strong: <strong>{t("factory-raw.historicalCostReplay")}</strong>,
+                  })}
                 </p>
                 <Button
                   variant="outline"
@@ -221,7 +254,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                     m.setRecomputePreviewRows(null);
                   }}
                 >
-                  Close
+                  {t("factory-raw.close")}
                 </Button>
               </div>
             </div>
@@ -233,22 +266,21 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
 }
 
 function ReplayDialogHeader() {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-        Confirm: Recompute Supplier Rates
+        {t("factory-raw.confirmRecomputeSupplierRates")}
       </DialogTitle>
       <DialogDescription className="text-xs">
-        This will overwrite each supplier's locked rate with the <strong>all-time receipt-weighted average</strong>{" "}
-        across all raw-stock rows. This differs from the <strong>moving-average formula</strong> used during real
-        offloads, which weights by remaining kg at the moment of each offload.
+        {tNode("factory-raw.thisWillOverwriteEach", {
+          strong: <strong>{t("factory-raw.allTimeReceiptWeighted")}</strong>,
+          strong2: <strong>{t("factory-raw.movingAverageFormula")}</strong>,
+        })}
         <br />
         <br />
-        <span className="text-warning-soft-foreground font-medium">
-          If you accidentally clicked this, close the dialog and use "History &amp; Rates → Restore from Audit Log"
-          instead.
-        </span>
+        <span className="text-warning-soft-foreground font-medium">{t("factory-raw.ifYouAccidentallyClicked")}</span>
       </DialogDescription>
     </DialogHeader>
   );

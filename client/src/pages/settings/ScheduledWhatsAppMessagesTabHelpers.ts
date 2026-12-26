@@ -1,3 +1,4 @@
+import { weekdayName } from "@/lib/format/dates";
 // Extracted from ./ScheduledWhatsAppMessagesTab.tsx
 
 type WeeklyTimes = Record<string, string>;
@@ -35,7 +36,8 @@ export type Delivery = {
 
 export type Form = Omit<Schedule, "id" | "updatedAt">;
 
-export const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Weekday numbers, 0 = Sunday; their names come from weekdayName. */
+export const days = [0, 1, 2, 3, 4, 5, 6];
 
 export function blankForm(): Form {
   return {
@@ -52,6 +54,6 @@ export function blankForm(): Form {
 
 export function formatDays(times: WeeklyTimes): string {
   return days
-    .flatMap((day, index) => (times?.[String(index)] ? [day.slice(0, 3) + " " + times[String(index)]] : []))
+    .flatMap((day) => (times?.[String(day)] ? [`${weekdayName(day, "short")} ${times[String(day)]}`] : []))
     .join(" · ");
 }

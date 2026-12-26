@@ -22,7 +22,7 @@ import {
   type ColumnKey,
 } from "./usePOSContainerTrackingStateHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 export { COLUMN_DEFS, type PosUserContext, type PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 
 const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = COLUMN_DEFS.map((column) => column.key);
@@ -33,7 +33,7 @@ async function loadPosContainers(expectedLocationId: number | null): Promise<Pos
     cache: "no-store",
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || "Failed to load containers");
+  if (!response.ok) throw new Error(body.message || posText("pos.failedToLoadContainers"));
   return assertCompletePosContainerData(body, expectedLocationId);
 }
 
@@ -74,7 +74,7 @@ export function PortDepartureDateCell({
         body: JSON.stringify({ portDepartureDate: draft || null }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || "Could not save departure date");
+      if (!response.ok) throw new Error(body.message || t("pos.couldNotSaveDeparture"));
       return body as { id: number; portDepartureDate: string | null };
     },
     onSuccess: (updated) => {
@@ -105,7 +105,7 @@ export function PortDepartureDateCell({
         disabled={mutation.isPending}
         className="h-8 w-[145px] min-w-[145px] text-xs"
         aria-label={t("pos.usePOSContainerTrackingState.dateLeftThePort", {
-          containerNumber: String(container.containerNumber),
+          containerNumber: container.containerNumber,
         })}
         data-testid={`${mobile ? "mobile-" : ""}input-port-departure-${container.id}`}
       />
@@ -118,7 +118,7 @@ export function PortDepartureDateCell({
           disabled={mutation.isPending || Boolean(draft && draft > todayISO)}
           onClick={() => mutation.mutate()}
           aria-label={t("pos.usePOSContainerTrackingState.savePortDepartureDateFor", {
-            containerNumber: String(container.containerNumber),
+            containerNumber: container.containerNumber,
           })}
           data-testid={`${mobile ? "mobile-" : ""}button-save-port-departure-${container.id}`}
         >

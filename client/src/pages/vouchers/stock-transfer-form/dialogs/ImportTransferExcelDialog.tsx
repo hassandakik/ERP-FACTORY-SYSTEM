@@ -1,12 +1,3 @@
-/**
- * ImportTransferExcelDialog — extracted from StockTransferForm.tsx during the Phase 4 split.
- *
- * Props are the parent-scope bindings the block referenced; they were
- * discovered from compiler errors rather than guessed.
- */
-import type { useStockTransferFormModel } from "../useStockTransferFormModel";
-
-type StockTransferFormModel = ReturnType<typeof useStockTransferFormModel>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,73 +7,50 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Upload, CheckCircle, XCircle, Download, FileSpreadsheet } from "lucide-react";
 import { ImportTransferPreviewTable } from "./ImportTransferPreviewTable";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog, VouchersMessage } from "@/i18n/catalog/vouchers";
+import type { Location } from "../../stocktransferform/types";
+import type { TransferExcelImport } from "./useTransferExcelImport";
 
 export function ImportTransferExcelDialog({
-  downloadImportTemplate,
-  handleImportFileChange,
-  handleImportParse,
-  handleImportSubmit,
-  handleImportValidate,
-  importDate,
-  importDestLocation,
-  importDialogOpen,
-  importFile,
-  importHasErrors,
-  importIsValidated,
-  importMutation,
-  importNotes,
-  importParseMutation,
-  importPreview,
-  importValidItemsCount,
-  importValidateMutation,
-  importValidationResult,
+  excelImport,
   locations,
-  setImportDate,
-  setImportDestLocation,
-  setImportDialogOpen,
-  setImportNotes,
+  open,
+  setOpen,
 }: {
-  downloadImportTemplate: StockTransferFormModel["downloadImportTemplate"];
-  handleImportFileChange: StockTransferFormModel["handleImportFileChange"];
-  handleImportParse: StockTransferFormModel["handleImportParse"];
-  handleImportSubmit: StockTransferFormModel["handleImportSubmit"];
-  handleImportValidate: StockTransferFormModel["handleImportValidate"];
-  importDate: StockTransferFormModel["importDate"];
-  importDestLocation: StockTransferFormModel["importDestLocation"];
-  importDialogOpen: StockTransferFormModel["importDialogOpen"];
-  importFile: StockTransferFormModel["importFile"];
-  importHasErrors: StockTransferFormModel["importHasErrors"];
-  importIsValidated: StockTransferFormModel["importIsValidated"];
-  importMutation: StockTransferFormModel["importMutation"];
-  importNotes: StockTransferFormModel["importNotes"];
-  importParseMutation: StockTransferFormModel["importParseMutation"];
-  importPreview: StockTransferFormModel["importPreview"];
-  importValidItemsCount: StockTransferFormModel["importValidItemsCount"];
-  importValidateMutation: StockTransferFormModel["importValidateMutation"];
-  importValidationResult: StockTransferFormModel["importValidationResult"];
-  locations: StockTransferFormModel["locations"];
-  setImportDate: StockTransferFormModel["setImportDate"];
-  setImportDestLocation: StockTransferFormModel["setImportDestLocation"];
-  setImportDialogOpen: StockTransferFormModel["setImportDialogOpen"];
-  setImportNotes: StockTransferFormModel["setImportNotes"];
+  excelImport: TransferExcelImport;
+  locations: readonly Location[];
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
+  const {
+    downloadImportTemplate,
+    handleImportFileChange,
+    importDate,
+    importDestLocation,
+    importFile,
+    importNotes,
+    importPreview,
+    importValidationResult,
+    setImportDate,
+    setImportDestLocation,
+    setImportNotes,
+  } = excelImport;
   return (
-    <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Import Stock Transfer from Excel
+            {t("vouchers.importStockTransferFrom")}
           </DialogTitle>
-          <DialogDescription>
-            Upload an Excel file with columns: Source Location, Barcode, Quantity. Each row can have a different source
-            location.
-          </DialogDescription>
+          <DialogDescription>{t("vouchers.uploadAnExcelFile")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex-1 w-full sm:w-auto">
-              <Label htmlFor="import-file">Excel File</Label>
+              <Label htmlFor="import-file">{t("vouchers.excelFile")}</Label>
               <Input
                 id="import-file"
                 type="file"
@@ -91,7 +59,11 @@ export function ImportTransferExcelDialog({
                 className="mt-1"
                 data-testid="input-import-file"
               />
-              {importFile && <p className="text-sm text-muted-foreground mt-1">Selected: {importFile.name}</p>}
+              {importFile && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {tNode("vouchers.selected", { name: importFile.name })}
+                </p>
+              )}
             </div>
             <Button
               variant="outline"
@@ -101,15 +73,15 @@ export function ImportTransferExcelDialog({
               data-testid="button-download-import-template"
             >
               <Download className="h-4 w-4 me-2" />
-              Template
+              {t("vouchers.template")}
             </Button>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <Label htmlFor="import-dest-location">Destination Location</Label>
+              <Label htmlFor="import-dest-location">{t("vouchers.destinationLocation2")}</Label>
               <Select value={importDestLocation} onValueChange={setImportDestLocation}>
                 <SelectTrigger id="import-dest-location" className="mt-1" data-testid="select-import-dest-location">
-                  <SelectValue placeholder="Select destination..." />
+                  <SelectValue placeholder={t("vouchers.selectDestination")} />
                 </SelectTrigger>
                 <SelectContent>
                   {[...locations]
@@ -123,7 +95,7 @@ export function ImportTransferExcelDialog({
               </Select>
             </div>
             <div>
-              <Label htmlFor="import-date">Transfer Date</Label>
+              <Label htmlFor="import-date">{t("vouchers.transferDate")}</Label>
               <Input
                 id="import-date"
                 type="date"
@@ -135,34 +107,21 @@ export function ImportTransferExcelDialog({
             </div>
           </div>
           <div>
-            <Label htmlFor="import-notes">Notes (Optional)</Label>
+            <Label htmlFor="import-notes">{t("vouchers.notesOptional2")}</Label>
             <Textarea
               id="import-notes"
               value={importNotes}
               onChange={(e) => setImportNotes(e.target.value)}
-              placeholder="Optional notes for this transfer..."
+              placeholder={t("vouchers.optionalNotesForThis")}
               rows={2}
               className="mt-1"
               data-testid="input-import-notes"
             />
           </div>
-          {renderImportActions({
-            handleImportParse,
-            importFile,
-            importParseMutation,
-            handleImportValidate,
-            importPreview,
-            importDestLocation,
-            importValidateMutation,
-            importIsValidated,
-            importHasErrors,
-            handleImportSubmit,
-            importMutation,
-            importValidItemsCount,
-          })}
+          <ImportActions excelImport={excelImport} />
           {importValidationResult?.errors && importValidationResult.errors.length > 0 && (
             <div className="p-3 border border-destructive rounded-md bg-destructive/10">
-              <p className="font-medium text-destructive mb-2">Validation Errors:</p>
+              <p className="font-medium text-destructive mb-2">{t("vouchers.validationErrors")}</p>
               <ul className="list-disc list-inside space-y-1">
                 {importValidationResult.errors.map((error: string, index: number) => (
                   <li key={index} className="text-sm text-destructive">
@@ -181,34 +140,21 @@ export function ImportTransferExcelDialog({
   );
 }
 
-function renderImportActions({
-  handleImportParse,
-  importFile,
-  importParseMutation,
-  handleImportValidate,
-  importPreview,
-  importDestLocation,
-  importValidateMutation,
-  importIsValidated,
-  importHasErrors,
-  handleImportSubmit,
-  importMutation,
-  importValidItemsCount,
-}: Pick<
-  Parameters<typeof ImportTransferExcelDialog>[0],
-  | "handleImportParse"
-  | "importFile"
-  | "importParseMutation"
-  | "handleImportValidate"
-  | "importPreview"
-  | "importDestLocation"
-  | "importValidateMutation"
-  | "importIsValidated"
-  | "importHasErrors"
-  | "handleImportSubmit"
-  | "importMutation"
-  | "importValidItemsCount"
->) {
+function ImportActions({ excelImport }: { excelImport: TransferExcelImport }) {
+  const {
+    handleImportParse,
+    importFile,
+    importParseMutation,
+    handleImportValidate,
+    importPreview,
+    importDestLocation,
+    importValidateMutation,
+    importIsValidated,
+    importHasErrors,
+    handleImportSubmit,
+    importMutation,
+    importValidItemsCount,
+  } = excelImport;
   return (
     <div className="flex gap-2 flex-wrap">
       <Button
@@ -218,7 +164,11 @@ function renderImportActions({
         data-testid="button-import-parse"
       >
         <FileSpreadsheet className="h-4 w-4 me-2" />
-        {importParseMutation.isPending ? "Parsing..." : "Parse File"}
+        {importParseMutation.isPending ? (
+          <VouchersMessage k="vouchers.parsing" />
+        ) : (
+          <VouchersMessage k="vouchers.parseFile" />
+        )}
       </Button>
       <Button
         onClick={handleImportValidate}
@@ -233,7 +183,11 @@ function renderImportActions({
             <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
           )
         ) : null}
-        {importValidateMutation.isPending ? "Validating..." : "Validate"}
+        {importValidateMutation.isPending ? (
+          <VouchersMessage k="vouchers.validating" />
+        ) : (
+          <VouchersMessage k="vouchers.validate" />
+        )}
       </Button>
       <Button
         onClick={handleImportSubmit}
@@ -241,11 +195,16 @@ function renderImportActions({
         data-testid="button-import-submit"
       >
         <Upload className="h-4 w-4 me-2" />
-        {importMutation.isPending
-          ? "Importing..."
-          : importHasErrors
-            ? `Import Transfer (${importValidItemsCount} valid)`
-            : "Import Transfer"}
+        {importMutation.isPending ? (
+          <VouchersMessage k="vouchers.importing" />
+        ) : importHasErrors ? (
+          <VouchersMessage
+            k="vouchers.importTransferValid"
+            params={{ importValidItemsCount: String(importValidItemsCount) }}
+          />
+        ) : (
+          <VouchersMessage k="vouchers.importTransfer" />
+        )}
       </Button>
     </div>
   );

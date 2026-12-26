@@ -9,6 +9,8 @@ import {
   type TransporterDirectoryRow,
   type TransporterField,
 } from "./factoryTransporterFilterModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryTransportersFilterTable({
   rows,
@@ -19,21 +21,17 @@ export function FactoryTransportersFilterTable({
   renderFilter: (field: TransporterField, surface: "desktop" | "mobile") => ReactNode;
   onSelect: (id: number) => void;
 }) {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   const mobileCards = useMobileCardTable();
   return (
     <>
-      {mobileCards.cards && (
-        <div
-          className="flex min-w-0 flex-wrap gap-2 border-b bg-muted/20 p-3"
-          role="region"
-          aria-label="Transporter column filters"
-        >
-          {transporterFields.map((field) => (
-            <span key={field}>{renderFilter(field, "mobile")}</span>
-          ))}
-        </div>
-      )}
-      <div className="min-w-0 overflow-x-auto" role="region" aria-label="Transporter directory" tabIndex={0}>
+      {mobileCards.cards && <TransporterColumnFiltersSection renderFilter={renderFilter} />}
+      <div
+        className="min-w-0 overflow-x-auto"
+        role="region"
+        aria-label={mt("factory-loading.transporterDirectory")}
+        tabIndex={0}
+      >
         <table {...mobileCards.tableProps} className="w-full text-sm">
           <thead className="sticky top-0 z-30 bg-muted">
             <tr className="border-b text-start text-muted-foreground">
@@ -53,7 +51,7 @@ export function FactoryTransportersFilterTable({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={transporterFields.length} className="p-6 text-center text-muted-foreground">
-                  No transporters match these filters.
+                  {mt("factory-loading.noTransportersMatchThese")}
                 </td>
               </tr>
             )}
@@ -89,5 +87,24 @@ export function FactoryTransportersFilterTable({
         </table>
       </div>
     </>
+  );
+}
+
+function TransporterColumnFiltersSection({
+  renderFilter,
+}: {
+  renderFilter: (field: TransporterField, surface: "desktop" | "mobile") => ReactNode;
+}) {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div
+      className="flex min-w-0 flex-wrap gap-2 border-b bg-muted/20 p-3"
+      role="region"
+      aria-label={mt("factory-loading.transporterColumnFilters")}
+    >
+      {transporterFields.map((field) => (
+        <span key={field}>{renderFilter(field, "mobile")}</span>
+      ))}
+    </div>
   );
 }

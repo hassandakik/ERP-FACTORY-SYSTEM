@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { labelled } from "../../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function ManualEntryCard<T>({
   title,
@@ -33,23 +35,13 @@ export function ManualEntryCard<T>({
   onBack: () => void;
   renderRow: (row: T, i: number, onChange: (i: number, field: keyof T & string, value: string) => void) => ReactElement;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="text-lg">{title}</CardTitle>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={onBack} data-testid="button-back-manual">
-              <X className="h-4 w-4 me-1" /> Cancel
-            </Button>
-            <Button variant="outline" onClick={onAdd} data-testid="button-add-row">
-              <Plus className="h-4 w-4 me-1" /> Add Row
-            </Button>
-            <Button onClick={onSubmit} disabled={isPending} data-testid="button-submit-manual">
-              {isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
-              Import
-            </Button>
-          </div>
+          <CancelSection onBack={onBack} onAdd={onAdd} onSubmit={onSubmit} isPending={isPending} />
         </div>
       </CardHeader>
       <CardContent>
@@ -73,7 +65,7 @@ export function ManualEntryCard<T>({
                         variant="ghost"
                         size="icon"
                         onClick={() => onRemove(i)}
-                        {...labelled("Remove", `button-remove-row-${i}`)}
+                        {...labelled(t("factory-containers.remove"), `button-remove-row-${i}`)}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
@@ -86,5 +78,33 @@ export function ManualEntryCard<T>({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function CancelSection({
+  onBack,
+  onAdd,
+  onSubmit,
+  isPending,
+}: {
+  onBack: () => void;
+  onAdd: () => void;
+  onSubmit: () => void;
+  isPending: boolean;
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="outline" onClick={onBack} data-testid="button-back-manual">
+        <X className="h-4 w-4 me-1" /> {t("factory-containers.cancel")}
+      </Button>
+      <Button variant="outline" onClick={onAdd} data-testid="button-add-row">
+        <Plus className="h-4 w-4 me-1" /> {t("factory-containers.addRow")}
+      </Button>
+      <Button onClick={onSubmit} disabled={isPending} data-testid="button-submit-manual">
+        {isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
+        {t("factory-containers.import")}
+      </Button>
+    </div>
   );
 }

@@ -10,6 +10,8 @@ import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { pressingParams } from "../pressing-scanner/pressingReportClient";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 export function PressingHistoryColumnFilter({
   field,
   filters,
@@ -27,10 +29,11 @@ export function PressingHistoryColumnFilter({
   setHeaderFilters: (value: string) => void;
   surface: string;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const contract = pressingHistoryContract(filters.mode);
   const headers = contract.parse(headerFilters || undefined) ?? contract.empty;
   function save(next: typeof headers) {
-    if (!contract.fits(next)) return "Too many selected values.";
+    if (!contract.fits(next)) return t("factory-production.tooManySelectedValues");
     setHeaderFilters(contract.encode(next) ?? "");
   }
   function apply(selection?: HeaderSelection) {
@@ -72,7 +75,7 @@ export function PressingHistoryColumnFilter({
         if (headerFilters) params.set("headerFilters", headerFilters);
         return apiGetFresh<ColumnFilterOptionsPage>(
           API.factory.pressingReport.path + "?" + params,
-          "Could not load complete pressing column values.",
+          factoryProductionText("factory-production.couldNotLoadCompletePressing"),
           { signal }
         );
       }}

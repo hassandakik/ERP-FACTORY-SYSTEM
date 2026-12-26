@@ -6,6 +6,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Group = {
   dateKey: string;
@@ -245,34 +246,52 @@ export function OfflineSalesSummary({
               amount4: amount(saved.totals.totalQty),
             })}
           </p>
-          <ErpListTable companyId={companyId} pageKey="offline-sales-summary" scrollLabel="Saved sales aggregates">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("saved.sales.period")}</TableHead>
-                <TableHead>{t("saved.sales.type")}</TableHead>
-                <TableHead>{t("saved.sales.items")}</TableHead>
-                <TableHead>{t("saved.sales.quantity")}</TableHead>
-                <TableHead>{t("saved.sales.sales")}</TableHead>
-                <TableHead>{t("saved.sales.cost")}</TableHead>
-                <TableHead>{t("saved.sales.profit")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {saved.groups.map((row, index) => (
-                <TableRow key={`${row.dateKey}:${row.isCreditSale}:${index}`}>
-                  <TableCell>{row.displayDate}</TableCell>
-                  <TableCell>{row.hasMixedSales ? "Mixed" : row.isCreditSale ? "Credit" : "Cash"}</TableCell>
-                  <TableCell>{row.itemCount}</TableCell>
-                  <TableCell>{amount(row.totalQty)}</TableCell>
-                  <TableCell>{amount(row.totalSales)}</TableCell>
-                  <TableCell>{amount(row.totalCost)}</TableCell>
-                  <TableCell>{amount(row.costProfit)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ErpListTable>
+          <SavedSalesTable companyId={companyId} saved={saved} />
         </>
       )}
     </section>
+  );
+}
+
+function SavedSalesTable({ companyId, saved }: { companyId: number; saved: Saved }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
+  const { t } = useModuleTranslation(savedReportCatalog);
+  return (
+    <ErpListTable
+      companyId={companyId}
+      pageKey="offline-sales-summary"
+      scrollLabel={mt("offline-workspace.savedSalesAggregates")}
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("saved.sales.period")}</TableHead>
+          <TableHead>{t("saved.sales.type")}</TableHead>
+          <TableHead>{t("saved.sales.items")}</TableHead>
+          <TableHead>{t("saved.sales.quantity")}</TableHead>
+          <TableHead>{t("saved.sales.sales")}</TableHead>
+          <TableHead>{t("saved.sales.cost")}</TableHead>
+          <TableHead>{t("saved.sales.profit")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {saved.groups.map((row, index) => (
+          <TableRow key={`${row.dateKey}:${row.isCreditSale}:${index}`}>
+            <TableCell>{row.displayDate}</TableCell>
+            <TableCell>
+              {row.hasMixedSales
+                ? mt("offline-workspace.mixed")
+                : row.isCreditSale
+                  ? mt("offline-workspace.credit")
+                  : mt("offline-workspace.cash")}
+            </TableCell>
+            <TableCell>{row.itemCount}</TableCell>
+            <TableCell>{amount(row.totalQty)}</TableCell>
+            <TableCell>{amount(row.totalSales)}</TableCell>
+            <TableCell>{amount(row.totalCost)}</TableCell>
+            <TableCell>{amount(row.costProfit)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ErpListTable>
   );
 }

@@ -8,8 +8,11 @@
  */
 import { SafeStyle } from "@/components/SafeStyle";
 import { ItemsSection, type PrintProps } from "./FactoryPosPrintTemplateParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fmtPrint, fmtPrintAmt }: PrintProps) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="hidden">
       <div
@@ -40,17 +43,7 @@ export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fm
         />
 
         {/* Title */}
-        <div
-          style={{
-            textAlign: "center",
-            fontWeight: "900",
-            fontSize: "13pt",
-            letterSpacing: "1px",
-            marginBottom: "4px",
-          }}
-        >
-          FACTORY POS INVOICE
-        </div>
+        <FactoryPosInvoiceSection />
 
         {/* Sale # centered */}
         {savedSale?.saleNumber && (
@@ -72,8 +65,8 @@ export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fm
             marginBottom: "4px",
           }}
         >
-          <span>Date: {savedSale?.txDate}</span>
-          <span>User: {printUserName}</span>
+          <span>{tNode("factory-sales.date2", { txDate: savedSale?.txDate })}</span>
+          <span>{tNode("factory-sales.user", { printUserName })}</span>
         </div>
 
         {/* Customer info */}
@@ -87,7 +80,7 @@ export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fm
               border: "1.5px solid black",
             }}
           >
-            <div style={{ fontWeight: "900" }}>Customer</div>
+            <div style={{ fontWeight: "900" }}>{t("factory-sales.customer")}</div>
             <div>{savedSale.customerName}</div>
           </div>
         )}
@@ -107,7 +100,7 @@ export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fm
               border: "1.5px solid black",
             }}
           >
-            <span style={{ fontWeight: "900" }}>Note:</span> {savedSale.notes}
+            <span style={{ fontWeight: "900" }}>{t("factory-sales.note")}</span> {savedSale.notes}
           </div>
         )}
 
@@ -122,9 +115,26 @@ export function FactoryPosPrintTemplate({ printRef, savedSale, printUserName, fm
             borderTop: "1.5px solid black",
           }}
         >
-          <div>Thank you for your business!</div>
+          <div>{t("factory-sales.thankYouForYour")}</div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function FactoryPosInvoiceSection() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div
+      style={{
+        textAlign: "center",
+        fontWeight: "900",
+        fontSize: "13pt",
+        letterSpacing: "1px",
+        marginBottom: "4px",
+      }}
+    >
+      {t("factory-sales.factoryPosInvoice")}
     </div>
   );
 }

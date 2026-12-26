@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { formatNumber } from "@/lib/formatNumber";
 import type { useFactorySupplierStatementState } from "./useFactorySupplierStatementState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function FactorySupplierStatementUsdEstimate({
   currenciesInStatement,
@@ -23,23 +25,20 @@ export function FactorySupplierStatementUsdEstimate({
   getRate: (cc: string) => number;
   estimatedUsdTotal: ReturnType<typeof useFactorySupplierStatementState>["estimatedUsdTotal"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <Card>
       <UsdEstimateHeader />
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-4">
-          Approximate USD equivalent of what is still outstanding to this supplier (after commission deduction and
-          payments). This is a helper estimate only and does not affect accounting balances. Set exchange rates below to
-          compute the conversion.
-        </p>
+        <p className="text-sm text-muted-foreground mb-4">{t("factory-suppliers.approximateUsdEquivalentOf")}</p>
 
         {currenciesInStatement.length > 0 && (
           <div className="grid grid-cols-2 gap-3 mb-4 max-w-sm">
             {currenciesInStatement.map((cc) => (
               <div key={cc} className="space-y-1">
-                <Label className="text-xs text-muted-foreground">1 {cc} = USD</Label>
+                <Label className="text-xs text-muted-foreground">{tNode("factory-suppliers.t1Usd", { cc })}</Label>
                 <NumericInput
-                  aria-label={`1 ${cc} = USD`}
+                  aria-label={t("factory-suppliers.t1Usd", { cc: String(cc) })}
                   placeholder="0.00"
                   value={estimatedRates[cc] || ""}
                   onChange={(e) => setEstimatedRates((prev) => ({ ...prev, [cc]: e.target.value }))}
@@ -60,17 +59,19 @@ export function FactorySupplierStatementUsdEstimate({
               <div key={g.currencyCode} className="flex justify-between gap-8 max-w-sm text-muted-foreground">
                 <span>
                   {formatNumber(outstanding)} {g.currencyCode}
-                  <span className="text-xs ms-1">(outstanding)</span>
+                  <span className="text-xs ms-1">{t("factory-suppliers.outstanding")}</span>
                   {rate ? ` × ${rate}` : ""}
                 </span>
-                <span className="font-mono">{rate ? `≈ ${formatNumber(usdEq)} USD` : "—"}</span>
+                <span className="font-mono">
+                  {rate ? t("factory-suppliers.usd", { usdEq: String(formatNumber(usdEq)) }) : "—"}
+                </span>
               </div>
             );
           })}
           <div className="flex justify-between gap-8 max-w-sm border-t pt-2">
             <span className="font-medium flex items-center gap-1">
               <DollarSign className="h-4 w-4" />
-              Estimated Grand Total
+              {t("factory-suppliers.estimatedGrandTotal")}
             </span>
             <span className="font-mono font-bold" data-testid="text-estimated-usd-total">
               {formatNumber(estimatedUsdTotal)} USD
@@ -83,13 +84,14 @@ export function FactorySupplierStatementUsdEstimate({
 }
 
 function UsdEstimateHeader() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <CardHeader>
       <CardTitle className="flex items-center gap-2">
         <TrendingUp className="h-5 w-5" />
-        Estimated USD Outstanding
+        {t("factory-suppliers.estimatedUsdOutstanding")}
         <Badge variant="outline" className="ms-1">
-          Admin Only
+          {t("factory-suppliers.adminOnly")}
         </Badge>
       </CardTitle>
     </CardHeader>

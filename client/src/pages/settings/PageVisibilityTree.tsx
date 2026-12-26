@@ -1,9 +1,8 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Fragment } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { Switch } from "@/components/ui/switch";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -11,6 +10,8 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Info, ShieldCheck } from "lucide-react";
 import { type FeatureKey } from "@shared/schema";
 import type { SettingsRolePermissionRow } from "./settingsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 const CONFIGURABLE_ROLES = ["Owner", "Manager"];
 
@@ -26,47 +27,159 @@ type PageGroup = {
 
 const ERP_GROUPS: PageGroup[] = [
   {
-    label: "Overview",
+    get label() {
+      return settingsUsersText("settings-users.overview");
+    },
     pages: [
-      { label: "Dashboard / Tracking", featureKey: "dashboard" },
-      { label: "Analytics", featureKey: "analytics" },
+      {
+        get label() {
+          return settingsUsersText("settings-users.dashboardTracking");
+        },
+        featureKey: "dashboard",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.analytics");
+        },
+        featureKey: "analytics",
+      },
     ],
   },
   {
-    label: "Sales & POS",
+    get label() {
+      return settingsUsersText("settings-users.salesPos");
+    },
     pages: [
-      { label: "Point of Sale", featureKey: "pos" },
-      { label: "POS Daybook", featureKey: "pos_daybook" },
-      { label: "Sales Report", featureKey: "sales_report" },
+      {
+        get label() {
+          return settingsUsersText("settings-users.pointOfSale");
+        },
+        featureKey: "pos",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.posDaybook");
+        },
+        featureKey: "pos_daybook",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.salesReport");
+        },
+        featureKey: "sales_report",
+      },
     ],
   },
   {
-    label: "Inventory",
+    get label() {
+      return settingsUsersText("settings-users.inventory");
+    },
     pages: [
-      { label: "Stock Items", featureKey: "stock_items" },
-      { label: "Location Inventory", featureKey: "location_inventory" },
-      { label: "Containers (OTW)", featureKey: "containers" },
-      { label: "Stock OTW", featureKey: "stock_otw" },
-      { label: "Stock Query", featureKey: "stock_query" },
-      { label: "Location Summary", featureKey: "location_summary" },
-      { label: "Optional Vouchers", featureKey: "optional_vouchers" },
+      {
+        get label() {
+          return settingsUsersText("settings-users.stockItems");
+        },
+        featureKey: "stock_items",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.locationInventory");
+        },
+        featureKey: "location_inventory",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.containersOtw");
+        },
+        featureKey: "containers",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.stockOtw");
+        },
+        featureKey: "stock_otw",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.stockQuery");
+        },
+        featureKey: "stock_query",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.locationSummary");
+        },
+        featureKey: "location_summary",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.optionalVouchers");
+        },
+        featureKey: "optional_vouchers",
+      },
     ],
   },
   {
-    label: "Accounting",
+    get label() {
+      return settingsUsersText("settings-users.accounting");
+    },
     pages: [
-      { label: "Accounts", featureKey: "accounts" },
-      { label: "Suppliers", featureKey: "suppliers" },
-      { label: "Customers", featureKey: "customers" },
-      { label: "Vouchers", featureKey: "vouchers" },
-      { label: "Create Voucher", featureKey: "create" },
-      { label: "Daybook", featureKey: "daybook" },
-      { label: "Payroll", featureKey: "payroll" },
+      {
+        get label() {
+          return settingsUsersText("settings-users.accounts");
+        },
+        featureKey: "accounts",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.suppliers");
+        },
+        featureKey: "suppliers",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.customers");
+        },
+        featureKey: "customers",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.vouchers");
+        },
+        featureKey: "vouchers",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.createVoucher");
+        },
+        featureKey: "create",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.daybook");
+        },
+        featureKey: "daybook",
+      },
+      {
+        get label() {
+          return settingsUsersText("settings-users.payroll");
+        },
+        featureKey: "payroll",
+      },
     ],
   },
   {
-    label: "System",
-    pages: [{ label: "Settings", featureKey: "settings" }],
+    get label() {
+      return settingsUsersText("settings-users.system");
+    },
+    pages: [
+      {
+        get label() {
+          return settingsUsersText("settings-users.settings");
+        },
+        featureKey: "settings",
+      },
+    ],
   },
 ];
 
@@ -92,7 +205,7 @@ function PageRow({
         <td key={role} data-mobile-cell="field" className="px-3 py-3 text-center">
           <div className="flex min-h-11 items-center justify-center">
             <Switch
-              aria-label={role + " visibility for " + page.label}
+              aria-label={settingsUsersText("settings-users.visibilityFor", { role, page: page.label })}
               checked={getPermission(role)}
               onCheckedChange={(enabled) => onToggle(role, page.featureKey, enabled)}
               disabled={isPending}
@@ -114,8 +227,8 @@ function PageRow({
  * source of placeholder mappings, V2/V3 duplicates and permission drift.
  */
 export function PageVisibilityTree({ appMode }: { appMode?: string }) {
+  const { t: mt } = useModuleTranslation(settingsUsersCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
 
   const {
     data: rolePermissions = [],
@@ -132,32 +245,25 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
     permissionMap.set(`${permission.role}:${permission.featureKey}`, permission.enabled);
   });
 
-  const updatePermissionMutation = useMutation({
+  const updatePermissionMutation = useSaveAction({
     mutationFn: async ({ role, featureKey, enabled }: { role: string; featureKey: string; enabled: boolean }) => {
-      if (!selectedCompany?.id) throw new Error("No company selected");
+      if (!selectedCompany?.id) throw new Error(settingsUsersText("settings-users.noCompanySelected"));
       const res = await apiRequest("PUT", "/api/settings/role-permissions", {
         companyId: selectedCompany.id,
         permissions: [{ role, featureKey, enabled }],
       });
       return await res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", selectedCompany?.id] });
-    },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to update permission",
-        variant: "destructive",
-      });
-    },
+    invalidate: [["/api/settings/role-permissions", selectedCompany?.id]],
+    errorTitle: mt("settings-users.updateFailed"),
+    errorFallback: mt("settings-users.failedToUpdatePermission"),
   });
 
   if (!selectedCompany) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <Info className="h-8 w-8 mx-auto mb-3 opacity-50" />
-        <p>Select a company to manage page visibility</p>
+        <p>{mt("settings-users.selectACompanyTo")}</p>
       </div>
     );
   }
@@ -165,14 +271,14 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
   if (appMode === "factory") return <FactoryVisibilityNotice />;
 
   if (isLoading) {
-    return <LoadingState title="Loading page visibility…" />;
+    return <LoadingState title={mt("settings-users.loadingPageVisibility")} />;
   }
 
   if (isError)
     return (
       <ErrorState
-        description="Page visibility could not be loaded."
-        actionLabel="Try again"
+        description={mt("settings-users.pageVisibilityCouldNot")}
+        actionLabel={mt("settings-users.tryAgain")}
         onAction={() => void refetch()}
       />
     );
@@ -185,14 +291,14 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
     <div
       className="min-w-0 overflow-x-auto rounded-xl border"
       role="region"
-      aria-label="ERP page visibility"
+      aria-label={mt("settings-users.erpPageVisibility")}
       tabIndex={0}
     >
       <MobileCardsTable className="w-full text-sm">
         <thead className="bg-muted/40">
           <tr className="border-b">
             <th scope="col" className="text-start py-2.5 px-4 font-medium text-muted-foreground">
-              Page / Feature
+              {mt("settings-users.pageFeature")}
             </th>
             {CONFIGURABLE_ROLES.map((role) => (
               <th

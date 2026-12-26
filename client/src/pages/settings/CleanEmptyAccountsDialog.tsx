@@ -1,9 +1,8 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { searchAny } from "@shared/searchNormalization";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Eraser } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 interface CleanEmptyAccountsDialogProps {
   open: boolean;
@@ -28,8 +29,39 @@ interface CleanEmptyAccountsDialogProps {
   companyId?: number;
 }
 
+/** Headings with the select-all box of the empty accounts. */
+function EmptyAccountsHeader({
+  filtered,
+  selected,
+  setSelected,
+}: {
+  filtered: { id: number }[];
+  selected: number[];
+  setSelected: (ids: number[]) => void;
+}) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-12">
+          <Checkbox
+            aria-label={t("settings-system.selectAll")}
+            checked={filtered.length > 0 && selected.length === filtered.length}
+            onCheckedChange={(checked) => {
+              if (checked) setSelected(filtered.map((a) => a.id));
+              else setSelected([]);
+            }}
+          />
+        </TableHead>
+        <TableHead>{t("settings-system.accountName")}</TableHead>
+        <TableHead>{t("settings-system.type")}</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: CleanEmptyAccountsDialogProps) {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const [ticked, setSelected] = useState<number[]>([]);
   const [filter, setFilter] = useState("");
 
@@ -43,21 +75,23 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
     enabled: open && !!companyId,
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (ids: number[]) => {
       const res = await apiRequest("POST", "/api/ledger-accounts/bulk-delete", { accountIds: ids });
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/empty", companyId] });
+    invalidate: [[API.ledgerAccounts.list.path], ["/api/ledger-accounts/empty", companyId]],
+    success: (data) => ({
+      title: t("settings-system.accountsDeleted"),
+      description: t("settings-system.accountSDeleted", {
+        deleted: String(data.deleted),
+        value: String(data.skipped > 0 ? t("settings-system.skippedNotEmpty", { skipped: String(data.skipped) }) : ""),
+      }),
+    }),
+    onSaved: () => {
       setSelected([]);
-      toast({
-        title: "Accounts deleted",
-        description: `${data.deleted} account(s) deleted${data.skipped > 0 ? `, ${data.skipped} skipped (not empty)` : ""}`,
-      });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: t("settings-system.deleteFailed"),
   });
 
   const filtered = emptyAccounts.filter((a) => searchAny(filter, a.name, a.code));
@@ -70,26 +104,15 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
         <CleanAccountsHeader />
 
         <div className="flex-1 overflow-hidden flex flex-col gap-4 mt-2">
-          <SearchField placeholder="Search empty accounts..." value={filter} onValueChange={setFilter} />
+          <SearchField
+            placeholder={t("settings-system.searchEmptyAccounts")}
+            value={filter}
+            onValueChange={setFilter}
+          />
 
           <div className="border rounded-md overflow-hidden flex-1 overflow-y-auto">
             <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">
-                    <Checkbox
-                      aria-label="Select all"
-                      checked={filtered.length > 0 && selected.length === filtered.length}
-                      onCheckedChange={(checked) => {
-                        if (checked) setSelected(filtered.map((a) => a.id));
-                        else setSelected([]);
-                      }}
-                    />
-                  </TableHead>
-                  <TableHead>Account Name</TableHead>
-                  <TableHead>Type</TableHead>
-                </TableRow>
-              </TableHeader>
+              <EmptyAccountsHeader filtered={filtered} selected={selected} setSelected={setSelected} />
               <TableBody>
                 {isLoading ? (
                   <LoadingAccountsRow />
@@ -102,7 +125,7 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
                     <TableRow key={account.id}>
                       <TableCell>
                         <Checkbox
-                          aria-label={`Select ${account.name}`}
+                          aria-label={t("settings-system.select", { name: String(account.name) })}
                           checked={selected.includes(account.id)}
                           onCheckedChange={(checked) => {
                             if (checked) setSelected([...selected, account.id]);
@@ -126,14 +149,16 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
 
         <DialogFooter className="border-t pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("settings-system.cancel")}
           </Button>
           <Button
             variant="destructive"
             disabled={selected.length === 0 || deleteMutation.isPending}
             onClick={() => deleteMutation.mutate(selected)}
           >
-            {deleteMutation.isPending ? "Deleting..." : `Delete ${selected.length} Accounts`}
+            {deleteMutation.isPending
+              ? t("settings-system.deleting")
+              : t("settings-system.deleteAccounts", { count: String(selected.length) })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -142,42 +167,46 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
 }
 
 function CleanAccountsHeader() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
         <Eraser className="h-5 w-5 text-destructive-soft-foreground" />
-        Clean Empty Accounts
+        {t("settings-system.cleanEmptyAccounts")}
       </DialogTitle>
-      <DialogDescription>Delete ledger accounts with zero transactions across all vouchers.</DialogDescription>
+      <DialogDescription>{t("settings-system.deleteLedgerAccountsWith")}</DialogDescription>
     </DialogHeader>
   );
 }
 
 function LoadingAccountsRow() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
     <TableRow>
       <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-        Loading accounts...
+        {t("settings-system.loadingAccounts")}
       </TableCell>
     </TableRow>
   );
 }
 
 function NoEmptyAccountsRow() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
     <TableRow>
       <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-        No empty accounts found
+        {t("settings-system.noEmptyAccountsFound")}
       </TableCell>
     </TableRow>
   );
 }
 
 function AccountsErrorRow({ refetch }: { refetch: () => unknown }) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   return (
     <TableRow>
       <TableCell colSpan={3}>
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("settings-system.tryAgain2")} />
       </TableCell>
     </TableRow>
   );

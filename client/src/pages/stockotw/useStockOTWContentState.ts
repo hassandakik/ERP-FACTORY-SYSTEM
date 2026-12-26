@@ -20,6 +20,8 @@ import type { SpContainerWithLines } from "../containers/types";
 import { exportStockOtwExcel } from "./exportStockOtwExcel";
 import { type GroupedStockItem, type StockItem } from "@/lib/stockOtwWirePayload";
 import { buildColumnFiltersReady, combineStockOtwLines, groupStockOtwItems } from "./groupStockOtwItems";
+import { stockotwText, stockotwCatalog } from "@/i18n/catalog/stockotw";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 const useView = scopedHistoryViewState("stock-otw");
 const emptyContainers: Container[] = [];
@@ -33,6 +35,7 @@ export function useStockOTWContentState({
   showCombined: boolean;
   onToggleCombined: () => void;
 }) {
+  const { t } = useModuleTranslation(stockotwCatalog);
   const { formatAmount } = useCurrencyContext();
   const projection = useUsdReportProjection();
   const { selectedCompany } = useCompany();
@@ -72,7 +75,7 @@ export function useStockOTWContentState({
     queryKey: companyQueryKey("/api/sp/containers", selectedCompany?.id),
     queryFn: async () => {
       const response = await fetch("/api/sp/containers", { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load Supplier Partner containers");
+      if (!response.ok) throw new Error(stockotwText("stockotw.failedToLoadSupplier"));
       return response.json();
     },
     enabled: !!selectedCompany?.id && isSupplierPartner,
@@ -133,15 +136,7 @@ export function useStockOTWContentState({
     return Array.from(seen.values()).sort();
   }, [groupedItems]);
 
-  const supplierOptions = useMemo(() => {
-    const seen = new Set<string>();
-    groupedItems.forEach((item) => {
-      item.containers.forEach((c) => {
-        if (c.supplierName) seen.add(c.supplierName);
-      });
-    });
-    return Array.from(seen).sort();
-  }, [groupedItems]);
+  const supplierOptions = useMemo(() => buildSupplierOptions(groupedItems), [groupedItems]);
 
   const toolbarItems = groupedItems.filter((item) => {
     if (selectedGrade !== "all" && item.gradeName !== selectedGrade) return false;
@@ -179,7 +174,7 @@ export function useStockOTWContentState({
     stockOtwColumns(canExportCosts),
     columnFilterScope,
     "stock-otw",
-    "Stock on the way column filters"
+    t("stockotw.stockOnTheWay2")
   );
   // Footer and export follow the visible items, as they followed the toolbar before.
   const filteredItems = columnFiltersReady ? columnRules.filteredRows : toolbarItems;
@@ -202,13 +197,13 @@ export function useStockOTWContentState({
   const containerGrandTotal =
     otwContainers.reduce((sum, c) => sum + parseFloat(c.grandTotal || "0"), 0) +
     spOtwContainers.reduce((sum, c) => sum + parseFloat(c.invoiceTotalUsd || "0"), 0);
-  const resolveIsFiltered = () => columnRules.active ||
+  const resolveIsFiltered = () =>
+    columnRules.active ||
     searchTerm.trim() !== "" ||
     selectedGrade !== "all" ||
     selectedCategory.length > 0 ||
     selectedSupplier.length > 0;
-  const isFiltered =
-    resolveIsFiltered();
+  const isFiltered = resolveIsFiltered();
   const displayTotal = isFiltered ? totalValue : containerGrandTotal;
 
   const hasActiveFilters = hasStockOtwFilters(searchTerm, selectedGrade, selectedCategory, selectedSupplier);
@@ -239,8 +234,8 @@ export function useStockOTWContentState({
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: stockotwText("stockotw.exportFailed"),
+        description: error instanceof Error ? error.message : stockotwText("stockotw.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -292,4 +287,14 @@ export function useStockOTWContentState({
     totalQuantity,
     uniqueItemCount,
   };
+}
+
+function buildSupplierOptions(groupedItems: GroupedStockItem[]) {
+  const seen = new Set<string>();
+  groupedItems.forEach((item) => {
+    item.containers.forEach((c) => {
+      if (c.supplierName) seen.add(c.supplierName);
+    });
+  });
+  return Array.from(seen).sort();
 }

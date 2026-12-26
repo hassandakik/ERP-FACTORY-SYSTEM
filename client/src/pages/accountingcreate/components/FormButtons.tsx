@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
+import { accountingcreateText, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 
 export function FormButtons({
   onCancel,
   isPending,
-  submitLabel = "Create",
+  submitLabel = accountingcreateText("accountingcreate.create"),
 }: {
   onCancel: () => void;
   isPending: boolean;

@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { CurrencyBalance, SupplierWithBalance } from "./factorySupplierTypes";
 import { DirectContainer } from "./AssignContainersDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function BrokerLinkedSuppliersList({
   children,
@@ -46,23 +48,24 @@ export function BrokerLinkedSuppliersList({
   canRecordPayment: boolean;
   openPaymentDialog: (sup: SupplierWithBalance) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <Link2 className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold">Linked Suppliers</span>
+        <span className="text-sm font-semibold">{t("factory-suppliers.linkedSuppliers")}</span>
       </div>
       <div>
         {children.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No linked suppliers yet"
+            title={t("factory-suppliers.noLinkedSuppliersYet")}
             className="rounded-none border-0"
             action={
               canAddLinkedSupplier ? (
                 <Button variant="outline" size="sm" onClick={onAddLinkedSupplier}>
                   <Plus className="h-3.5 w-3.5 me-1.5" />
-                  Add Linked Supplier
+                  {t("factory-suppliers.addLinkedSupplier")}
                 </Button>
               ) : undefined
             }
@@ -87,15 +90,12 @@ export function BrokerLinkedSuppliersList({
                     </button>
                     {!child.isActive && (
                       <Badge variant="secondary" className="text-xs">
-                        Inactive
+                        {t("factory-suppliers.inactive")}
                       </Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-4 mt-1.5 text-sm text-muted-foreground flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <Package className="h-3.5 w-3.5" />
-                      {child.totalContainers} container{child.totalContainers !== 1 ? "s" : ""}
-                    </span>
+                    <ContainersSection child={child} />
                     {child.pendingContainers > 0 && (
                       <span className="flex items-center gap-1 text-warning-soft-foreground">
                         <Clock className="h-3.5 w-3.5" />
@@ -105,7 +105,7 @@ export function BrokerLinkedSuppliersList({
                     {child.lastContainerDate && (
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
-                        Last: {formatDate(child.lastContainerDate)}
+                        {tNode("factory-suppliers.last", { lastContainerDate: formatDate(child.lastContainerDate) })}
                       </span>
                     )}
                   </div>
@@ -120,7 +120,7 @@ export function BrokerLinkedSuppliersList({
                       className="text-xs"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5 me-1" />
-                      Change Broker / Unlink
+                      {t("factory-suppliers.changeBrokerUnlink")}
                     </Button>
                   )}
                   {/* Assign Containers button — only shown when broker has direct containers */}
@@ -129,12 +129,12 @@ export function BrokerLinkedSuppliersList({
                       variant="outline"
                       size="sm"
                       onClick={() => onAssignContainersTo(child.id, child.name)}
-                      title="Assign broker's direct containers to this linked supplier"
+                      title={t("factory-suppliers.assignBrokerSDirect")}
                       data-testid={`button-assign-containers-${child.id}`}
                       className="text-xs"
                     >
                       <Package className="h-3.5 w-3.5 me-1" />
-                      Assign Containers
+                      {t("factory-suppliers.assignContainers3")}
                     </Button>
                   )}
                   {canRecordFxTransfer &&
@@ -149,7 +149,9 @@ export function BrokerLinkedSuppliersList({
                           variant="ghost"
                           size="icon"
                           onClick={() => openFxConversionDialog(child, cb.currencyCode, cb.balance)}
-                          title={`FX Settlement: settle ${cb.currencyCode} → USD`}
+                          title={t("factory-suppliers.fxSettlementSettleUsd", {
+                            currencyCode: String(cb.currencyCode),
+                          })}
                           data-testid={`button-fx-child-${child.id}-${cb.currencyCode}`}
                         >
                           <ArrowRightLeft className="h-4 w-4 text-blue-500 dark:text-blue-400" />
@@ -161,14 +163,14 @@ export function BrokerLinkedSuppliersList({
                       variant="ghost"
                       size="icon"
                       onClick={() => openPaymentDialog(child)}
-                      title="Record Payment"
+                      title={t("factory-suppliers.recordPayment")}
                       data-testid={`button-pay-child-${child.id}`}
                     >
                       <DollarSign className="h-4 w-4 text-success-soft-foreground" />
                     </Button>
                   )}
                   <Button
-                    aria-label="Statement"
+                    aria-label={t("factory-suppliers.statement")}
                     variant="ghost"
                     size="icon"
                     onClick={() => openChildStatement(child.id)}
@@ -183,5 +185,18 @@ export function BrokerLinkedSuppliersList({
         )}
       </div>
     </div>
+  );
+}
+
+function ContainersSection({ child }: { child: SupplierWithBalance }) {
+  const { tNode } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <span className="flex items-center gap-1">
+      <Package className="h-3.5 w-3.5" />
+      {tNode("factory-suppliers.containers", {
+        count: Number(child.totalContainers),
+        totalContainers: child.totalContainers,
+      })}
+    </span>
   );
 }

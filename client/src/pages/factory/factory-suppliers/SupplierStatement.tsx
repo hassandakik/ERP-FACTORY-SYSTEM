@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -16,6 +16,8 @@ import { SupplierStatementHeader } from "./SupplierStatementHeader";
 import { SupplierStatementActiveTotals } from "./SupplierStatementActiveTotals";
 import { SupplierStatementDetailsCard } from "./SupplierStatementDetailsCard";
 import { SupplierStatementRenameDialog } from "./SupplierStatementRenameDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export interface SupplierStatementProps {
   statementSupplierId: number;
@@ -114,6 +116,7 @@ export function SupplierStatement({
   canRecordFxTransfer = true,
   canChangeExistingRecords = true,
 }: SupplierStatementProps) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const [showRename, setShowRename] = useState(false);
   const [renameDraft, setRenameDraft] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -122,7 +125,7 @@ export function SupplierStatement({
       <div className="space-y-4">
         <div className="text-center py-8 text-muted-foreground">
           <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm">Loading statement...</p>
+          <p className="text-sm">{t("factory-suppliers.loadingStatement")}</p>
         </div>
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-64 w-full" />
@@ -134,8 +137,8 @@ export function SupplierStatement({
     return (
       <div className="rounded-xl border p-8 text-center text-muted-foreground">
         <Package className="h-12 w-12 mx-auto mb-3 opacity-50" />
-        <p className="text-lg font-medium">Could not load statement</p>
-        <p className="text-sm mt-1">Please go back and try again</p>
+        <p className="text-lg font-medium">{t("factory-suppliers.couldNotLoadStatement")}</p>
+        <p className="text-sm mt-1">{t("factory-suppliers.pleaseGoBackAnd")}</p>
       </div>
     );
   }
@@ -250,29 +253,49 @@ export function SupplierStatement({
       <Dialog open={showDeleteConfirm} onOpenChange={(v) => !v && setShowDeleteConfirm(false)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete Supplier</DialogTitle>
+            <DialogTitle>{t("factory-suppliers.deleteSupplier")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Permanently delete <span className="font-semibold text-foreground">{statementData.supplier.name}</span>?
-            This cannot be undone.
+            {tNode("factory-suppliers.permanentlyDeleteThisCannot", {
+              name: <span className="font-semibold text-foreground">{statementData.supplier.name}</span>,
+            })}
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>
-              Cancel
+              {t("factory-suppliers.cancel")}
             </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                onDeleteSupplier?.(statementSupplierId);
-                setShowDeleteConfirm(false);
-              }}
-              data-testid="button-confirm-delete-supplier"
-            >
-              Delete
-            </Button>
+            <DeleteButton
+              onDeleteSupplier={onDeleteSupplier}
+              statementSupplierId={statementSupplierId}
+              setShowDeleteConfirm={setShowDeleteConfirm}
+            />
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function DeleteButton({
+  onDeleteSupplier,
+  statementSupplierId,
+  setShowDeleteConfirm,
+}: {
+  onDeleteSupplier: SupplierStatementProps["onDeleteSupplier"];
+  statementSupplierId: SupplierStatementProps["statementSupplierId"];
+  setShowDeleteConfirm: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Button
+      variant="destructive"
+      onClick={() => {
+        onDeleteSupplier?.(statementSupplierId);
+        setShowDeleteConfirm(false);
+      }}
+      data-testid="button-confirm-delete-supplier"
+    >
+      {t("factory-suppliers.delete")}
+    </Button>
   );
 }

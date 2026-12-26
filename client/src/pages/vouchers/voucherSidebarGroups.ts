@@ -8,6 +8,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export type VoucherSidebarGroup = {
   label: string;
@@ -19,22 +20,22 @@ export type VoucherSidebarGroup = {
 export function buildVoucherSidebarGroups(): VoucherSidebarGroup[] {
   return [
     {
-      label: "Financial",
+      label: vouchersText("vouchers.financial"),
       color: "#3b82f6",
       items: [
-        { key: "payment", label: "Payment", icon: ArrowDownCircle },
-        { key: "receipt", label: "Receipt", icon: ArrowUpCircle },
-        { key: "journal", label: "Journal", icon: BookOpen },
+        { key: "payment", label: vouchersText("vouchers.payment"), icon: ArrowDownCircle },
+        { key: "receipt", label: vouchersText("vouchers.receipt"), icon: ArrowUpCircle },
+        { key: "journal", label: vouchersText("vouchers.journal"), icon: BookOpen },
       ],
     },
     {
       label: "Adjustments",
       color: "#f59e0b",
       items: [
-        { key: "transfer", label: "Stock Transfer", icon: ArrowLeftRight },
-        { key: "transferorder", label: "Transfer Order", icon: ClipboardList },
-        { key: "adjustment", label: "Adjustment", icon: SlidersHorizontal },
-        { key: "creditnote", label: "Credit Note", icon: FileText },
+        { key: "transfer", label: vouchersText("vouchers.stockTransfer"), icon: ArrowLeftRight },
+        { key: "transferorder", label: vouchersText("vouchers.transferOrder"), icon: ClipboardList },
+        { key: "adjustment", label: vouchersText("vouchers.adjustment"), icon: SlidersHorizontal },
+        { key: "creditnote", label: vouchersText("vouchers.creditNote"), icon: FileText },
       ],
     },
   ];

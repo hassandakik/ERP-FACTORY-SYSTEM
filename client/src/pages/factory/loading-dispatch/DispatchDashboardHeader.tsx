@@ -3,6 +3,8 @@ import { CheckCheck, ClipboardList, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import type { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function DispatchDashboardHeader({
   exportOrderExcel,
@@ -15,6 +17,7 @@ export function DispatchDashboardHeader({
   ReturnType<typeof useFactoryDispatchOrderDashboardState>,
   "exportOrderExcel" | "exportingExcel" | "info" | "onCompareAll" | "onPhysicalReport" | "orderId"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex items-start gap-3">
@@ -22,9 +25,9 @@ export function DispatchDashboardHeader({
           <ClipboardList className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="font-bold text-base sm:text-lg">Order-wide dispatch dashboard</h2>
+          <h2 className="font-bold text-base sm:text-lg">{t("factory-loading.orderWideDispatchDashboard")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Financial truck postings, original loading charges and one final invoice all stay under Loading #{orderId}.
+            {tNode("factory-loading.financialTruckPostingsOriginal", { orderId })}
           </p>
         </div>
       </div>
@@ -36,13 +39,14 @@ export function DispatchDashboardHeader({
           disabled={info.isFetching}
           data-testid="button-refresh-dispatch-overview"
         >
-          <RefreshCw className={"me-1.5 h-4 w-4 " + (info.isFetching ? "animate-spin" : "")} /> Refresh
+          <RefreshCw className={"me-1.5 h-4 w-4 " + (info.isFetching ? "animate-spin" : "")} />{" "}
+          {t("factory-loading.refresh")}
         </Button>
         <Button size="sm" variant="outline" onClick={onPhysicalReport}>
-          <FileText className="me-1.5 h-4 w-4" /> Physical report
+          <FileText className="me-1.5 h-4 w-4" /> {t("factory-loading.physicalReport")}
         </Button>
         <Button size="sm" variant="outline" onClick={onCompareAll}>
-          <CheckCheck className="me-1.5 h-4 w-4" /> Verify all trips
+          <CheckCheck className="me-1.5 h-4 w-4" /> {t("factory-loading.verifyAllTrips")}
         </Button>
         <ExportButton
           size="sm"

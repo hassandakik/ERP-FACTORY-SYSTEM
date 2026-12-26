@@ -7,6 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { LOCATION_INVENTORY_PATHS as PATHS } from "@/lib/api/locationInventoryReads";
 import type { LocationSelection } from "./locationInventoryFeatureTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -35,11 +36,18 @@ export function useDeleteLocationDialog(
     try {
       await apiRequest("DELETE", PATHS.location(location.id));
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      toast({ title: "Location Deleted", description: `${location.name} deleted` });
+      toast({
+        title: locationInventoryText("location-inventory.locationDeleted"),
+        description: locationInventoryText("location-inventory.deleted", { name: location.name }),
+      });
       selection.clearLocation();
       setOpen(false);
     } catch (error) {
-      toast({ title: "Delete Failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: locationInventoryText("location-inventory.deleteFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     } finally {
       setBusy(false);
     }
@@ -69,11 +77,15 @@ export function useArchiveGroupDialog(
         stockGroupId: group.groupId,
       });
       void queryClient.invalidateQueries({ queryKey: [PATHS.locationInventory(location.id)] });
-      toast({ title: "Stock Group Archived" });
+      toast({ title: locationInventoryText("location-inventory.stockGroupArchived") });
       selection.setGroup(null);
       setOpen(false);
     } catch (error) {
-      toast({ title: "Archive Failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: locationInventoryText("location-inventory.archiveFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     } finally {
       setBusy(false);
     }

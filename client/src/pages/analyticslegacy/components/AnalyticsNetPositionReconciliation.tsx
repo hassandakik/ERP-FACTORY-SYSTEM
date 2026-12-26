@@ -10,7 +10,7 @@ import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes
 import { formatSignedSmartCurrency } from "../accountMath";
 import { AnalyticsNetPositionReconciliationNotes } from "./AnalyticsNetPositionReconciliationNotes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };
 const money = (value: Decimal.Value) => new Decimal(value).toDecimalPlaces(2).toNumber();
@@ -24,7 +24,7 @@ const previousDay = (iso: string) => {
 async function snapshot(date: string | null): Promise<NetProfitData> {
   const suffix = date ? `&toDate=${encodeURIComponent(date)}` : "";
   const response = await apiRequest("GET", `/api/stats/net-profit?reconcile=1${suffix}`);
-  if (!response.ok) throw new Error("Could not load Net Position");
+  if (!response.ok) throw new Error(analyticsText("analytics.couldNotLoadNet"));
   return response.json();
 }
 
@@ -74,26 +74,30 @@ export function AnalyticsNetPositionReconciliation({
   const expenseBasisDifference = diff(analyticsOperatingExpenses, data.expensesTotal);
   const operatingWithoutSettlement = diff(analyticsOperatingExpenses, settlement);
   const rows: ReconciliationRow[] = [
-    { label: "Cost Profit", value: bridge.costProfit },
-    { label: "Operating Expenses", value: -operatingWithoutSettlement },
-    { label: "Supplier Settlement Difference (posted)", value: -settlement },
+    { label: t("analytics.costProfit"), value: bridge.costProfit },
+    { label: t("analytics.operatingExpenses"), value: -operatingWithoutSettlement },
+    { label: t("analytics.supplierSettlementDifferencePo"), value: -settlement },
     ...(expenseBasisDifference !== 0
-      ? [{ label: "Expense Report Basis Difference", value: expenseBasisDifference }]
+      ? [{ label: t("analytics.expenseReportBasisDifference"), value: expenseBasisDifference }]
       : []),
     {
-      label: "Stock Adjustment",
+      label: t("analytics.stockAdjustment"),
       value: money(new Decimal(source.stockMixingAdjustment).plus(source.inventoryCostBasisDifference ?? 0)),
     },
-    { label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference ?? null },
-    { label: "Other Income / Returns", value: bridge.otherIncome },
+    { label: t("analytics.supplierSettlementDifferenceUn"), value: source.unpostedSupplierOpeningDifference ?? null },
+    { label: t("analytics.otherIncomeReturns"), value: bridge.otherIncome },
     ...(bridge.containerCostCorrectionEffect !== 0
-      ? [{ label: "Dated Container Cost Corrections", value: bridge.containerCostCorrectionEffect }]
+      ? [{ label: t("analytics.datedContainerCostCorrections"), value: bridge.containerCostCorrectionEffect }]
       : []),
     ...(bridge.advanceDeductionEffect !== 0
-      ? [{ label: "Salary Advances Recovered Through Deductions", value: bridge.advanceDeductionEffect }]
+      ? [{ label: t("analytics.salaryAdvancesRecoveredThrough"), value: bridge.advanceDeductionEffect }]
       : []),
-    { label: "Unexplained / Other Movements", value: bridge.otherBalanceSheetMovements },
-    { label: startDate ? "Net Position Change" : "Net Position", value: data.netPosition, total: true },
+    { label: t("analytics.unexplainedOtherMovements"), value: bridge.otherBalanceSheetMovements },
+    {
+      label: startDate ? t("analytics.netPositionChange") : t("analytics.netPosition2"),
+      value: data.netPosition,
+      total: true,
+    },
   ];
   const dated = !!(startDate || endDate);
   const staleProfitResult = () => {
@@ -116,28 +120,15 @@ export function AnalyticsNetPositionReconciliation({
             period={{ from: startDate ?? undefined, to: endDate ?? undefined }}
             rows={rows.filter((row) => !row.total)}
             columns={[
-              { header: "Component", value: (row) => row.label },
-              { header: "Amount", value: (row) => row.value ?? null, type: "number" },
+              { header: t("analytics.component"), value: (row) => row.label },
+              { header: t("analytics.amount"), value: (row) => row.value ?? null, type: "number" },
             ]}
-            footer={[startDate ? "Net Position Change" : "Net Position", data.netPosition]}
+            footer={[startDate ? t("analytics.netPositionChange") : t("analytics.netPosition2"), data.netPosition]}
             resource="erp.analytics"
             data-testid="button-export-net-position-reconciliation"
           />
         </div>
-        <Table mobileLayout="cards">
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
-                <TableCell className="text-sm">{row.label}</TableCell>
-                <TableCell
-                  className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
-                >
-                  {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ReconciliationTable rows={rows} />
         <AnalyticsNetPositionReconciliationNotes
           data={data}
           source={source}
@@ -150,6 +141,25 @@ export function AnalyticsNetPositionReconciliation({
     );
   };
   return staleProfitResult();
+}
+
+function ReconciliationTable({ rows }: { rows: ReconciliationRow[] }) {
+  return (
+    <Table mobileLayout="cards">
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
+            <TableCell className="text-sm">{row.label}</TableCell>
+            <TableCell
+              className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
+            >
+              {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
 }
 
 function ChangeOverSelectedNote({ startDate, endDate }: { startDate: string | null; endDate: string | null }) {
@@ -185,7 +195,7 @@ function fetchReport(endDate: string | null, startDate: string | null) {
         ...closing.expenses,
         accounts: [
           {
-            name: "Supplier Settlement / Invoice Variance",
+            name: analyticsText("analytics.supplierSettlementInvoiceVaria"),
             code: "SUPPLIER_SETTLEMENT_VARIANCE",
             category: "Indirect Expense",
             value: diff(settlement(closing), settlement(opening)),

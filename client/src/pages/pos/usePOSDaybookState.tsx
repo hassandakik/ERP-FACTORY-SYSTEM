@@ -7,7 +7,8 @@ import type { Voucher } from "./posdaybook/types";
 import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
+import { type ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export function usePOSDaybookState() {
   const {
@@ -172,15 +173,7 @@ function usePOSDaybookOptionalSale({
   const { t } = useModuleTranslation(posCatalog);
 
   const optionalMutation = useMutation({
-    mutationFn: async (voucher: Voucher) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await apiRequest("PATCH", `/api/vouchers/${voucher.id}/optional`, { optional: true });
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Could not make this POS sale optional");
-      }
-      return voucher;
-    },
+    mutationFn: async (voucher: Voucher) => makeVoucherOptional(recordChanges, voucher),
     onSuccess: (voucher) => {
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/optional"] });
@@ -193,7 +186,7 @@ function usePOSDaybookOptionalSale({
       toast({
         title: t("pos.usePOSDaybookState.posSaleMadeOptional"),
         description: t("pos.usePOSDaybookState.saleIsNowOptionalItsInventory", {
-          voucherNumber: String(voucher.voucherNumber),
+          voucherNumber: voucher.voucherNumber,
         }),
       });
     },
@@ -206,10 +199,13 @@ function usePOSDaybookOptionalSale({
 
   const subtitle =
     periodFilter.fromDate === periodFilter.toDate
-      ? `Sales transactions - ${formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`))}`
-      : `Sales transactions - ${formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`))} to ${formatDisplayDate(new Date(`${periodFilter.toDate}T00:00:00`))}`;
+      ? t("pos.salesTransactions", { value: formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`)) })
+      : t("pos.salesTransactionsTo", {
+          value: formatDisplayDate(new Date(`${periodFilter.fromDate}T00:00:00`)),
+          value2: formatDisplayDate(new Date(`${periodFilter.toDate}T00:00:00`)),
+        });
 
-  const kindLabels = { all: "All Types", sales: "Sales", transfers: "Transfers" } as const;
+  const kindLabels = { all: t("pos.allTypes"), sales: t("pos.sales"), transfers: t("pos.transfers") } as const;
   const searchTerm = transactionSearch.trim();
   const clearAllFilters = () => {
     resetFilters();
@@ -230,4 +226,14 @@ function usePOSDaybookOptionalSale({
     totalSales,
     transfersOnly,
   };
+}
+
+async function makeVoucherOptional(recordChanges: ExistingRecordChangeAccess, voucher: Voucher) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  const response = await apiRequest("PATCH", `/api/vouchers/${voucher.id}/optional`, { optional: true });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || posText("pos.couldNotMakeThis"));
+  }
+  return voucher;
 }

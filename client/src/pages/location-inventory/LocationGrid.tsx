@@ -61,8 +61,12 @@ export function LocationGrid({
             <h3 className="text-sm font-bold tracking-tight sm:text-base">{t("location-inventory.yourLocations")}</h3>
             <p className="text-xs text-muted-foreground">
               {locationsLoading
-                ? "Loading locations..."
-                : `${filteredLocations.length} of ${locations.length} location${locations.length === 1 ? "" : "s"}`}
+                ? t("location-inventory.loadingLocations")
+                : t("location-inventory.ofLocations", {
+                    count: locations.length,
+                    count2: filteredLocations.length,
+                    count3: locations.length,
+                  })}
             </p>
           </div>
         </div>
@@ -84,7 +88,9 @@ export function LocationGrid({
           ))
         ) : filteredLocations.length === 0 ? (
           <div className="col-span-full rounded-2xl border-2 border-dashed border-violet-200/90 bg-violet-50/35 py-14 text-center text-sm text-muted-foreground dark:border-violet-400/15 dark:bg-violet-400/5">
-            {locationSearchTerm ? "No locations match your search." : "No locations found."}
+            {locationSearchTerm
+              ? t("location-inventory.noLocationsMatchYour")
+              : t("location-inventory.noLocationsFound")}
           </div>
         ) : (
           filteredLocations.map((loc) => (
@@ -120,7 +126,7 @@ export function LocationGrid({
                 {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}
                 <button
                   type="button"
-                  aria-label={t("location-inventory.openInventoryFor", { name: String(loc.name) })}
+                  aria-label={t("location-inventory.openInventoryFor", { name: loc.name })}
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedLocationLocal(loc);
@@ -138,38 +144,15 @@ export function LocationGrid({
                         e.stopPropagation();
                         openRenameDialog(loc, e);
                       }}
-                      title={t("location-inventory.edit", { name: String(loc.name) })}
-                      aria-label={t("location-inventory.edit", { name: String(loc.name) })}
+                      title={t("location-inventory.edit", { name: loc.name })}
+                      aria-label={t("location-inventory.edit", { name: loc.name })}
                       data-testid={`button-rename-${loc.id}`}
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
                   )}
                   {!posUser && canManageWhatsapp && openWaGroupDialog && (
-                    <button
-                      type="button"
-                      className={cn(
-                        "rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-violet-500 hover:bg-violet-200/70 dark:hover:bg-violet-500/20",
-                        stockReportStatusClass(loc)
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openWaGroupDialog(loc, e);
-                      }}
-                      title={
-                        loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
-                          ? `WhatsApp stock reports enabled${loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : ""}`
-                          : loc.whatsappGroupChatId
-                            ? `WhatsApp group linked but stock reports disabled${loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : ""}`
-                            : "Link WhatsApp group for stock reports"
-                      }
-                      aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
-                        name: String(loc.name),
-                      })}
-                      data-testid={`button-wa-${loc.id}`}
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                    </button>
+                    <WhatsappGroupButton loc={loc} openWaGroupDialog={openWaGroupDialog} />
                   )}
                 </div>
               </div>
@@ -178,6 +161,46 @@ export function LocationGrid({
         )}
       </div>
     </section>
+  );
+}
+
+function WhatsappGroupButton({
+  loc,
+  openWaGroupDialog,
+}: {
+  loc: Location;
+  openWaGroupDialog: (loc: Location, e?: { stopPropagation: () => void }) => void;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <button
+      type="button"
+      className={cn(
+        "rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-violet-500 hover:bg-violet-200/70 dark:hover:bg-violet-500/20",
+        stockReportStatusClass(loc)
+      )}
+      onClick={(e) => {
+        e.stopPropagation();
+        openWaGroupDialog(loc, e);
+      }}
+      title={
+        loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
+          ? t("location-inventory.whatsappStockReportsEnabled", {
+              value: loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : "",
+            })
+          : loc.whatsappGroupChatId
+            ? t("location-inventory.whatsappGroupLinkedBut", {
+                value: loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : "",
+              })
+            : t("location-inventory.linkWhatsappGroupFor")
+      }
+      aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
+        name: loc.name,
+      })}
+      data-testid={`button-wa-${loc.id}`}
+    >
+      <MessageCircle className="h-4 w-4" />
+    </button>
   );
 }
 

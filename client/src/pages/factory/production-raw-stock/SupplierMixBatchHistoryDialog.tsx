@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
@@ -9,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
 interface SupplierMixBatchHistoryDialogProps {
   supplierId: number | null;
@@ -42,7 +45,7 @@ function getKindMeta(row: RawStockHistoryRow) {
       icon: Container,
       badgeClass:
         "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-      label: "Offload / Receipt",
+      label: factoryRawText("factory-raw.offloadReceipt"),
       sign: "+" as const,
     };
   }
@@ -50,7 +53,7 @@ function getKindMeta(row: RawStockHistoryRow) {
     return {
       icon: Layers,
       badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
-      label: row.batchStatus || "Mix Batch",
+      label: row.batchStatus || factoryRawText("factory-raw.mixBatch"),
       sign: "-" as const,
     };
   }
@@ -58,14 +61,17 @@ function getKindMeta(row: RawStockHistoryRow) {
     return {
       icon: PackagePlus,
       badgeClass: "bg-success-soft text-success-soft-foreground border-success-soft-border",
-      label: "Addition",
+      label: factoryRawText("factory-raw.addition"),
       sign: "+" as const,
     };
   }
   return {
     icon: MinusCircle,
     badgeClass: "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border",
-    label: row.type === "DEDUCT" ? "Deduct from Received" : "Deduction",
+    label:
+      row.type === "DEDUCT"
+        ? factoryRawText("factory-raw.deductFromReceived")
+        : factoryRawText("factory-raw.deduction"),
     sign: "-" as const,
   };
 }
@@ -78,7 +84,10 @@ function getKindMeta(row: RawStockHistoryRow) {
  */
 const historyColumns = defineLoadedTableColumns(
   ["entry", "date", "weight", "type"] as const,
-  { entry: "Entry", date: "Date", weight: "Weight (kg)", type: "Type" },
+  labelSet(
+    { entry: "factory-raw.entry", date: "factory-raw.date", weight: "factory-raw.weightKg", type: "factory-raw.type" },
+    factoryRawText
+  ),
   { entry: "text", date: "date", weight: "number", type: "text" },
   {
     entry: (row: RawStockHistoryRow) => row.ref?.trim() || null,
@@ -94,6 +103,7 @@ export function SupplierMixBatchHistoryDialog({
   open,
   onClose,
 }: SupplierMixBatchHistoryDialogProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     data: history = [],
     isLoading,
@@ -109,7 +119,7 @@ export function SupplierMixBatchHistoryDialog({
     historyColumns,
     `factory-raw-stock-history:${supplierId}`,
     "factory-raw-stock-history",
-    "Raw material history"
+    t("factory-raw.rawMaterialHistory")
   );
   const totalIn = history.filter((r) => r.kind === "receipt" || r.type === "ADD").reduce((s, r) => s + (r.kg || 0), 0);
   // Note: DEDUCT adjustments reduce receivedKg directly on the container/receipt record
@@ -126,23 +136,11 @@ export function SupplierMixBatchHistoryDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <History className="h-4 w-4 text-primary" />
-            Raw Material History — {supplierName}
+            {tNode("factory-raw.rawMaterialHistory2", { supplierName })}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
-          <span>
-            <span className="font-medium text-foreground">{history.length}</span> total entries
-          </span>
-          <span className="text-border">|</span>
-          <span className="text-success-soft-foreground">
-            In (received/added): <span className="font-medium">{formatNumber(totalIn)} kg</span>
-          </span>
-          <span className="text-border">|</span>
-          <span className="text-destructive-soft-foreground">
-            Out (used/deducted): <span className="font-medium">{formatNumber(totalOut)} kg</span>
-          </span>
-        </div>
+        <TotalEntriesSection history={history} totalIn={totalIn} totalOut={totalOut} />
 
         {historyRules.controls}
         <div className="flex-1 overflow-y-auto border rounded-md">
@@ -155,14 +153,11 @@ export function SupplierMixBatchHistoryDialog({
           ) : isError && history.length === 0 ? (
             <ErrorState
               onAction={() => void refetch()}
-              actionLabel="Try again"
+              actionLabel={t("factory-raw.tryAgain")}
               className="min-h-32 rounded-none border-0"
             />
           ) : history.length === 0 ? (
-            <EmptyState
-              title="No raw material history found for this supplier."
-              className="min-h-32 rounded-none border-0"
-            />
+            <EmptyState title={t("factory-raw.noRawMaterialHistory")} className="min-h-32 rounded-none border-0" />
           ) : (
             <Table mobileLayout="cards">
               {renderTableHeader()}
@@ -170,7 +165,7 @@ export function SupplierMixBatchHistoryDialog({
                 {historyRules.noMatches && (
                   <TableRow>
                     <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
-                      No entries match the column filters.
+                      {t("factory-raw.noEntriesMatchThe")}
                     </TableCell>
                   </TableRow>
                 )}
@@ -232,12 +227,53 @@ function renderTableHeader() {
   return (
     <TableHeader className="bg-muted sticky top-0">
       <TableRow className="hover:bg-transparent">
-        <TableHead className="py-3">Entry</TableHead>
-        <TableHead className="py-3">Date</TableHead>
-        <TableHead className="text-end py-3">Weight (kg)</TableHead>
-        <TableHead className="text-end py-3">Cost/kg</TableHead>
-        <TableHead className="py-3">Type</TableHead>
+        <TableHead className="py-3">
+          <FactoryRawMessage k="factory-raw.entry" />
+        </TableHead>
+        <TableHead className="py-3">
+          <FactoryRawMessage k="factory-raw.date" />
+        </TableHead>
+        <TableHead className="text-end py-3">
+          <FactoryRawMessage k="factory-raw.weightKg" />
+        </TableHead>
+        <TableHead className="text-end py-3">{factoryRawText("factory-raw.costKg2")}</TableHead>
+        <TableHead className="py-3">
+          <FactoryRawMessage k="factory-raw.type" />
+        </TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function TotalEntriesSection({
+  history,
+  totalIn,
+  totalOut,
+}: {
+  history: RawStockHistoryRow[];
+  totalIn: number;
+  totalOut: number;
+}) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
+      <span>
+        {tNode("factory-raw.totalEntries", {
+          count: <span className="font-medium text-foreground">{history.length}</span>,
+        })}
+      </span>
+      <span className="text-border">|</span>
+      <span className="text-success-soft-foreground">
+        {tNode("factory-raw.inReceivedAdded", {
+          span: <span className="font-medium">{tNode("factory-raw.kg17", { totalIn: formatNumber(totalIn) })}</span>,
+        })}
+      </span>
+      <span className="text-border">|</span>
+      <span className="text-destructive-soft-foreground">
+        {tNode("factory-raw.outUsedDeducted", {
+          span: <span className="font-medium">{tNode("factory-raw.kg18", { totalOut: formatNumber(totalOut) })}</span>,
+        })}
+      </span>
+    </div>
   );
 }

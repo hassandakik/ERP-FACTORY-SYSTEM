@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadJson } from "@/lib/downloadBlob";
@@ -10,28 +11,27 @@ import {
   HistoricalOtwSelectionControls,
   ParentProofInputs,
 } from "./HistoricalOtwPreviewControls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export type { HistoricalOtwCandidate } from "./HistoricalOtwPreviewTypes";
 
 type Projection = NonNullable<HistoricalOtwPreview["data"]["groupBridgeProjection"]>;
 
 function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props: HistoricalOtwPreviewProps }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   const { form, run, pageRows } = otw;
   return (
     <Table mobileLayout="cards">
       <TableHeader>
         <TableRow>
-          {[
-            "Select",
-            "Container",
-            "Original company",
-            "Scope",
-            "Original landed USD",
-            "Invoice/cost evidence",
-            "Reviewed parent journal (if needed)",
-          ].map((label) => (
-            <TableHead key={label}>{label}</TableHead>
-          ))}
+          <TableHead>{t("poimport.select")}</TableHead>
+          <TableHead>{t("poimport.containerHeading")}</TableHead>
+          <TableHead>{t("poimport.originalCompany")}</TableHead>
+          <TableHead>{t("poimport.scope")}</TableHead>
+          <TableHead>{t("poimport.originalLandedUsd")}</TableHead>
+          <TableHead>{t("poimport.invoiceCostEvidence")}</TableHead>
+          <TableHead>{t("poimport.reviewedParentJournal")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -40,7 +40,7 @@ function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props:
             <TableCell data-mobile-cell="select">
               <input
                 className="size-5 accent-primary"
-                aria-label={"Select " + (c.containerNumber ?? c.containerId)}
+                aria-label={t("poimport.selectRow", { name: c.containerNumber ?? c.containerId })}
                 type="checkbox"
                 checked={form.chosen.includes(c.containerId)}
                 disabled={run.isPending || (!form.chosen.includes(c.containerId) && form.chosen.length >= 200)}
@@ -52,10 +52,10 @@ function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props:
             </TableCell>
             <TableCell>{c.companyId ?? props.erpCompanyId}</TableCell>
             <TableCell>{c.scope}</TableCell>
-            <TableCell>{c.cost ?? "Unresolved"}</TableCell>
+            <TableCell>{c.cost ?? t("poimport.unresolved")}</TableCell>
             <TableCell data-mobile-cell="wide">
               <input
-                aria-label={"Cost evidence for " + (c.containerNumber ?? c.containerId)}
+                aria-label={t("poimport.costEvidenceFor", { name: c.containerNumber ?? c.containerId })}
                 className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
                 disabled={run.isPending || !form.chosen.includes(c.containerId)}
                 value={form.evidence[c.containerId] ?? ""}
@@ -78,110 +78,131 @@ function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props:
 }
 
 function BridgeProjectionTable({ projection }: { projection: Projection }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
-    <Table mobileLayout="cards">
-      <TableHeader>
-        <TableRow>
-          {[
-            "ERP company",
-            "Landed cost",
-            "ERP clearing",
-            "Properties clearing",
-            "Properties receivable",
-            "ERP payable",
-          ].map((s) => (
-            <TableHead key={s}>{s}</TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {projection.pairs.map((p) => (
-          <TableRow key={p.companyId}>
-            <TableCell>{p.companyId}</TableCell>
-            <TableCell>{p.landed}</TableCell>
-            <TableCell>{p.erpClearingDelta}</TableCell>
-            <TableCell>{p.propertiesClearingDelta}</TableCell>
-            <TableCell>{p.propertiesReceivableDelta}</TableCell>
-            <TableCell>{p.erpPayableDelta}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      columns={[
+        { id: "company", header: t("poimport.erpCompanyHeading"), value: (row) => row.companyId },
+        { id: "landed", header: t("poimport.landedCost"), value: (row) => row.landed },
+        { id: "erpClearing", header: t("poimport.erpClearing"), value: (row) => row.erpClearingDelta },
+        {
+          id: "propertiesClearing",
+          header: t("poimport.propertiesClearingHeading"),
+          value: (row) => row.propertiesClearingDelta,
+        },
+        { id: "receivable", header: t("poimport.propertiesReceivable"), value: (row) => row.propertiesReceivableDelta },
+        { id: "payable", header: t("poimport.erpPayable"), value: (row) => row.erpPayableDelta },
+      ]}
+      rows={projection.pairs}
+      rowKey={(row) => row.companyId}
+    />
+  );
+}
+
+type PreviewRow = HistoricalOtwPreview["data"]["rows"][number];
+
+/** How the container was booked originally, with the parent journal that may prove it. */
+function OriginalAccounting({ row }: { row: PreviewRow }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
+  return (
+    <>
+      {row.capitalization
+        ? row.capitalization.mode + " / #" + row.capitalization.purchaseVoucherId
+        : row.periodicEvidence
+          ? t("poimport.periodicVoucherSupplierFreight", {
+              purchaseVoucherId: String(row.periodicEvidence.purchaseVoucherId),
+              supplierCredit: String(row.periodicEvidence.supplierCredit),
+              freightCredit: String(row.periodicEvidence.freightCredit),
+            })
+          : t("poimport.unresolved")}
+      {row.periodicEvidence?.parentVoucherId && (
+        <p className="text-xs">
+          {tNode("poimport.parentVoucherReceivable", {
+            parentVoucherId: row.periodicEvidence.parentVoucherId,
+            parentReceivableAccountId: row.periodicEvidence.parentReceivableAccountId,
+            value: row.periodicEvidence.needsExplicitParentProof ? ` ${t("poimport.reviewRequired2")}` : "",
+            value2: row.periodicEvidence.localCorrectionVoucherIds?.length
+              ? t("poimport.existingCorrections", {
+                  ids: row.periodicEvidence.localCorrectionVoucherIds.join(", "),
+                })
+              : "",
+          })}
+        </p>
+      )}
+      {row.parentProofProposal && (
+        <p className="text-xs">
+          {tNode("poimport.evidenceCandidateAccount", {
+            voucherId: row.parentProofProposal.voucherId,
+            receivableAccountId: row.parentProofProposal.receivableAccountId,
+            value: row.parentProofProposal.localCorrectionVoucherIds?.length
+              ? t("poimport.proposedCorrections", { ids: row.parentProofProposal.localCorrectionVoucherIds.join(", ") })
+              : "",
+          })}
+        </p>
+      )}
+    </>
   );
 }
 
 function PreviewRowsTable({ preview }: { preview: HistoricalOtwPreview }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   return (
-    <Table mobileLayout="cards">
-      <TableHeader>
-        <TableRow>
-          {[
-            "Container",
-            "Original company",
-            "Original PO IDs",
-            "Original accounting",
-            "Landed cost",
-            "Stock mapping",
-            "Review",
-          ].map((s) => (
-            <TableHead key={s}>{s}</TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {preview.data.rows.map((row) => (
-          <TableRow key={row.containerId}>
-            <TableCell>{row.containerNumber ?? row.containerId}</TableCell>
-            <TableCell>{row.destinationCompanyId}</TableCell>
-            <TableCell>
+    <DataTable
+      columns={[
+        {
+          id: "container",
+          header: t("poimport.containerHeading"),
+          cell: (row) => row.containerNumber ?? row.containerId,
+        },
+        { id: "company", header: t("poimport.originalCompany"), value: (row) => row.destinationCompanyId },
+        {
+          id: "pos",
+          header: t("poimport.originalPoIds"),
+          cell: (row) => (
+            <>
               {row.originalPoIds.join(", ")}
               <p className="text-xs">
                 {row.originalPoNumber}
                 {row.sourcePoNumber !== row.originalPoNumber ? " → " + row.sourcePoNumber : ""}
               </p>
-            </TableCell>
-            <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
-              {row.capitalization
-                ? row.capitalization.mode + " / #" + row.capitalization.purchaseVoucherId
-                : row.periodicEvidence
-                  ? `Periodic voucher #${row.periodicEvidence.purchaseVoucherId}; supplier ${row.periodicEvidence.supplierCredit}; freight ${row.periodicEvidence.freightCredit} (periodic rehearsal)`
-                  : "Unresolved"}
-              {row.periodicEvidence?.parentVoucherId && (
-                <p className="text-xs">
-                  Parent voucher #{row.periodicEvidence.parentVoucherId}; receivable #
-                  {row.periodicEvidence.parentReceivableAccountId}
-                  {row.periodicEvidence.needsExplicitParentProof ? " — review required" : ""}
-                  {row.periodicEvidence.localCorrectionVoucherIds?.length
-                    ? "; existing corrections " + row.periodicEvidence.localCorrectionVoucherIds.join(", ")
-                    : ""}
-                </p>
-              )}
-              {row.parentProofProposal && (
-                <p className="text-xs">
-                  Evidence candidate #{row.parentProofProposal.voucherId} / account #
-                  {row.parentProofProposal.receivableAccountId}
-                  {row.parentProofProposal.localCorrectionVoucherIds?.length
-                    ? "; corrections " + row.parentProofProposal.localCorrectionVoucherIds.join(", ")
-                    : ""}
-                </p>
-              )}
-            </TableCell>
-            <TableCell>{row.cost?.landed ?? "—"}</TableCell>
-            <TableCell>
-              {row.stock.filter((s) => s.propertiesStockItemId === null).length} new / {row.stock.length} original lines
-              · {row.stock.filter((s) => s.historicalNameDiffers).length} historical descriptions preserved
-            </TableCell>
-            <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
-              {row.heldReasons.length ? row.heldReasons.join("; ") : "Eligible for isolated rehearsal only"}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+            </>
+          ),
+        },
+        {
+          id: "accounting",
+          header: t("poimport.originalAccounting"),
+          cell: (row) => <OriginalAccounting row={row} />,
+          phone: "wide",
+          className: "whitespace-normal [overflow-wrap:anywhere]",
+        },
+        { id: "landed", header: t("poimport.landedCost"), cell: (row) => row.cost?.landed ?? "—" },
+        {
+          id: "stock",
+          header: t("poimport.stockMapping"),
+          cell: (row) => (
+            <>
+              {row.stock.filter((s) => s.propertiesStockItemId === null).length}{" "}
+              {tNode("poimport.newOriginalLines", { count: row.stock.length })}{" "}
+              {row.stock.filter((s) => s.historicalNameDiffers).length} {t("poimport.historicalDescriptionsPreserve")}
+            </>
+          ),
+        },
+        {
+          id: "review",
+          header: t("poimport.review"),
+          cell: (row) => row.heldReasons.join("; ") || t("poimport.eligibleForIsolatedRehearsal"),
+          phone: "wide",
+          className: "whitespace-normal [overflow-wrap:anywhere]",
+        },
+      ]}
+      rows={preview.data.rows}
+      rowKey={(row) => row.containerId}
+    />
   );
 }
 
 export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const otw = useHistoricalOtwPreview(props);
   const { preview } = otw;
   return (
@@ -189,11 +210,8 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
       className="min-w-0 space-y-4 rounded-xl border bg-card p-3 sm:p-4"
       data-testid="properties-historical-otw-preview"
     >
-      <h3 className="text-lg font-semibold">Transfer existing OTW containers at cost</h3>
-      <p className="text-sm text-muted-foreground">
-        Select up to 200 canonical containers. Original cost is not editable. Offloaded and sold containers stay in the
-        original company. This is a preview, not a posting action.
-      </p>
+      <h3 className="text-lg font-semibold">{t("poimport.transferExistingOtwContainers")}</h3>
+      <p className="text-sm text-muted-foreground">{t("poimport.selectUpTo200")}</p>
       <HistoricalOtwSelectionControls otw={otw} candidateCount={props.candidates.length} />
       <div className="min-w-0 overflow-x-auto">
         <CandidateTable otw={otw} props={props} />
@@ -205,19 +223,22 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
           <HistoricalOtwPreviewSummary preview={preview} />
           {preview.data.groupBridgeProjection && (
             <div className="min-w-0 space-y-2 rounded-lg border bg-muted/20 p-3">
-              <p className="text-sm font-medium">Projected signed USD movements — eligible scope only, no postings</p>
+              <p className="text-sm font-medium">{t("poimport.projectedSignedUsdMovements")}</p>
               <p className="text-xs text-muted-foreground">
-                Supplier transfer {preview.data.groupBridgeProjection.signedTransferTotal}; ERP clearing{" "}
-                {preview.data.groupBridgeProjection.erpClearingDelta}; Properties clearing{" "}
-                {preview.data.groupBridgeProjection.propertiesClearingDelta}. Nonzero balances require separate
-                settlement review.
+                {tNode("poimport.supplierTransferErpClearing", {
+                  signedTransferTotal: preview.data.groupBridgeProjection.signedTransferTotal,
+                  erpClearingDelta: preview.data.groupBridgeProjection.erpClearingDelta,
+                  propertiesClearingDelta: preview.data.groupBridgeProjection.propertiesClearingDelta,
+                })}
               </p>
               <div className="min-w-0 overflow-x-auto">
                 <BridgeProjectionTable projection={preview.data.groupBridgeProjection} />
               </div>
             </div>
           )}
-          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">Plan SHA-256: {preview.digest}</p>
+          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+            {tNode("poimport.planSha256", { digest: preview.digest })}
+          </p>
           <div className="min-w-0 overflow-x-auto">
             <PreviewRowsTable preview={preview} />
           </div>
@@ -226,7 +247,7 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
             type="button"
             onClick={() => downloadJson(preview, "historical-otw-preview-" + props.erpCompanyId + ".json")}
           >
-            Download OTW transfer plan
+            {t("poimport.downloadOtwTransferPlan")}
           </Button>
         </>
       )}

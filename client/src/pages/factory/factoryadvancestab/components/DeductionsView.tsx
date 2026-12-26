@@ -1,3 +1,5 @@
+import type { DeductionRecord } from "@/pages/factory/factoryadvancestab/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useState } from "react";
 import { ViewUsd } from "@/components/ViewUsd";
@@ -19,13 +21,55 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useDeductionsViewState } from "./useDeductionsViewState";
 import { type DeductionState, AddDeductionDialog } from "./DeductionFormFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, FactoryPayrollMessage, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+
+const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
+  id: "worker",
+  header: uiLabel("worker"),
+  className: "font-medium",
+  cellProps: (d) => ({ "data-testid": `text-deduction-worker-${d.id}` }),
+  cell: (d) => d.workerName || "\u2014",
+};
+
+const REASON_TO_STATUS_COLUMNS: DataTableColumn<DeductionRecord>[] = [
+  {
+    id: "reason",
+    header: <FactoryPayrollMessage k="factory-payroll.reason" />,
+    className: "text-muted-foreground max-w-[200px] truncate",
+    cellProps: (d) => ({ "data-testid": `text-deduction-reason-${d.id}` }),
+    cell: (d) => d.reason || "\u2014",
+  },
+  {
+    id: "amount",
+    header: uiLabel("amount"),
+    numeric: true,
+    className: "font-mono text-destructive",
+    cellProps: (d) => ({ "data-testid": `text-deduction-amount-${d.id}` }),
+    cell: (d) => <ViewUsd value={d.amount} />,
+  },
+  {
+    id: "status",
+    header: uiLabel("status"),
+    cell: (d) => (
+      <Badge variant={d.applied ? "secondary" : "outline"} className="text-xs">
+        {d.applied ? (
+          <FactoryPayrollMessage k="factory-payroll.applied" />
+        ) : (
+          <FactoryPayrollMessage k="factory-payroll.pending3" />
+        )}
+      </Badge>
+    ),
+  },
+];
 
 export function DeductionsView() {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
     recordChanges,
     formatDate,
@@ -58,23 +102,23 @@ export function DeductionsView() {
   if (isError)
     return (
       <div role="alert" className="space-y-2 p-4">
-        <p>{error?.message ?? "Complete deductions are unavailable."}</p>
+        <p>{error?.message ?? t("factory-payroll.completeDeductionsAreUnavailab")}</p>
         <Button variant="outline" onClick={() => void refetch()}>
           {uiLabel("retry")}
         </Button>
       </div>
     );
-  if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
+  if (isLoading) return <p role="status">{t("factory-payroll.loadingCompleteWorkerDeduction")}</p>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Pending Deductions</p>
+            <p className="text-xs text-muted-foreground">{t("factory-payroll.pendingDeductions")}</p>
             <p className="text-xl font-bold font-mono text-destructive">
               <ViewUsd value={pendingTotal} />
             </p>
-            <p className="text-xs text-muted-foreground">{pendingCount} item(s) — applied at next payroll run</p>
+            <p className="text-xs text-muted-foreground">{tNode("factory-payroll.itemSAppliedAt", { pendingCount })}</p>
           </CardContent>
         </Card>
       </div>
@@ -83,15 +127,19 @@ export function DeductionsView() {
         {recordChanges.allowed && (
           <Button onClick={() => setAddOpen(true)} size="sm" data-testid="button-add-deduction">
             <Plus className="h-4 w-4 me-1" />
-            Add Deduction
+            {t("factory-payroll.addDeduction")}
           </Button>
         )}
         <Select value={filterWorker} onValueChange={setFilterWorker}>
-          <SelectTrigger className="w-48" aria-label="Worker" data-testid="select-filter-deduction-worker">
-            <SelectValue placeholder="All workers" />
+          <SelectTrigger
+            className="w-48"
+            aria-label={t("factory-payroll.worker")}
+            data-testid="select-filter-deduction-worker"
+          >
+            <SelectValue placeholder={t("factory-payroll.allWorkers2")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Workers</SelectItem>
+            <SelectItem value="all">{t("factory-payroll.allWorkers")}</SelectItem>
             {workers.map((w) => (
               <SelectItem key={w.id} value={String(w.id)}>
                 {w.fullName}
@@ -100,24 +148,31 @@ export function DeductionsView() {
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-36" aria-label="Status" data-testid="select-filter-deduction-status">
+          <SelectTrigger
+            className="w-36"
+            aria-label={t("factory-payroll.status")}
+            data-testid="select-filter-deduction-status"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="all">{t("factory-payroll.all")}</SelectItem>
             <SelectItem value="pending">{uiLabel("pending")}</SelectItem>
-            <SelectItem value="applied">Applied</SelectItem>
+            <SelectItem value="applied">{t("factory-payroll.applied")}</SelectItem>
           </SelectContent>
         </Select>
         <RowsExportMenu
-          title="Worker Deductions"
+          title={t("factory-payroll.workerDeductions")}
           rows={filtered}
           columns={[
-            { header: "Worker", value: (d) => d.workerName },
-            { header: "Date", value: (d) => formatDate(d.deductionDate) },
-            { header: "Reason", value: (d) => d.reason },
-            { header: "Amount (USD)", value: (d) => parseFloat(d.amount || "0"), type: "number" },
-            { header: "Status", value: (d) => (d.applied ? "Applied" : "Pending") },
+            { header: t("factory-payroll.worker"), value: (d) => d.workerName },
+            { header: t("factory-payroll.date"), value: (d) => formatDate(d.deductionDate) },
+            { header: t("factory-payroll.reason"), value: (d) => d.reason },
+            { header: t("factory-payroll.amountUsd"), value: (d) => parseFloat(d.amount || "0"), type: "number" },
+            {
+              header: t("factory-payroll.status"),
+              value: (d) => (d.applied ? t("factory-payroll.applied") : t("factory-payroll.pending3")),
+            },
           ]}
           resource="factory.payroll"
           className="ms-auto"
@@ -128,72 +183,48 @@ export function DeductionsView() {
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <DeductionsHeaderRow />
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                      Loading…
-                    </TableCell>
-                  </TableRow>
-                ) : filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                      No deductions found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filtered.slice((currentPage - 1) * 100, currentPage * 100).map((d) => (
-                    <TableRow key={d.id} data-testid={`row-deduction-${d.id}`}>
-                      <TableCell className="font-medium" data-testid={`text-deduction-worker-${d.id}`}>
-                        {d.workerName || "\u2014"}
-                      </TableCell>
-                      <TableCell data-testid={`text-deduction-date-${d.id}`}>{formatDate(d.deductionDate)}</TableCell>
-                      <TableCell
-                        className="text-muted-foreground max-w-[200px] truncate"
-                        data-testid={`text-deduction-reason-${d.id}`}
+            <DataTable
+              columns={[
+                WORKER_COLUMN,
+                {
+                  id: "date",
+                  header: uiLabel("date"),
+                  cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),
+                  cell: (d) => formatDate(d.deductionDate),
+                },
+                ...REASON_TO_STATUS_COLUMNS,
+                {
+                  id: "actions",
+                  header: <span className="sr-only">{uiLabel("actions")}</span>,
+                  cell: (d) =>
+                    recordChanges.allowed &&
+                    !d.applied && (
+                      <Button
+                        aria-label={t("factory-payroll.delete")}
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setDeleteTarget(d)}
+                        data-testid={`button-delete-deduction-${d.id}`}
                       >
-                        {d.reason || "\u2014"}
-                      </TableCell>
-                      <TableCell
-                        className="text-end font-mono text-destructive"
-                        data-testid={`text-deduction-amount-${d.id}`}
-                      >
-                        <ViewUsd value={d.amount} />
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={d.applied ? "secondary" : "outline"} className="text-xs">
-                          {d.applied ? "Applied" : "Pending"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {recordChanges.allowed && !d.applied && (
-                          <Button
-                            aria-label="Delete"
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setDeleteTarget(d)}
-                            data-testid={`button-delete-deduction-${d.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ),
+                },
+              ]}
+              rows={filtered.slice((currentPage - 1) * 100, currentPage * 100)}
+              rowKey={(d) => d.id}
+              loading={isLoading}
+              loadingMessage={factoryPayrollText("factory-payroll.loading2")}
+              emptyMessage={t("factory-payroll.noDeductionsFound")}
+              rowProps={(d) => ({ "data-testid": `row-deduction-${d.id}` })}
+            />
           </div>
         </CardContent>
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {filtered.length} matching deductions · Page {currentPage} / {pageCount}
+          {tNode("factory-payroll.matchingDeductionsPage", { count: filtered.length, currentPage, pageCount })}
         </span>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
@@ -216,34 +247,20 @@ export function DeductionsView() {
   );
 }
 
-function DeductionsHeaderRow() {
-  return (
-    <TableRow>
-      <TableHead>{uiLabel("worker")}</TableHead>
-      <TableHead>{uiLabel("date")}</TableHead>
-      <TableHead>Reason</TableHead>
-      <TableHead className="text-end">{uiLabel("amount")}</TableHead>
-      <TableHead>{uiLabel("status")}</TableHead>
-      <TableHead>
-        <span className="sr-only">{uiLabel("actions")}</span>
-      </TableHead>
-    </TableRow>
-  );
-}
-
 function DeleteDeductionDialog({
   deleteTarget,
   setDeleteTarget,
   deleteMutation,
 }: Pick<DeductionState, "deleteTarget" | "setDeleteTarget" | "deleteMutation">) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
       <DialogContent data-testid="dialog-confirm-delete-deduction">
         <DialogHeader>
-          <DialogTitle>Delete Deduction</DialogTitle>
+          <DialogTitle>{t("factory-payroll.deleteDeduction")}</DialogTitle>
           <DialogDescription>
-            Delete the <ViewUsd value={deleteTarget?.amount} /> deduction for {deleteTarget?.workerName}? This cannot be
-            undone.
+            {t("factory-payroll.deleteThe")} <ViewUsd value={deleteTarget?.amount} />{" "}
+            {tNode("factory-payroll.deductionForThisCannot", { workerName: deleteTarget?.workerName })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -259,7 +276,7 @@ function DeleteDeductionDialog({
             data-testid="button-confirm-delete-deduction"
           >
             {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
-            Delete
+            {t("factory-payroll.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

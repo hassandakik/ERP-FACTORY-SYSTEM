@@ -18,37 +18,68 @@ import { Switch } from "@/components/ui/switch";
 import { type ChristmasEffectKey } from "@/hooks/useChristmasMode";
 import { useChristmasModeSettingsCardState } from "./useChristmasModeSettingsCardState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
 
 const EFFECT_CONTROLS = [
   {
     key: "snowfall",
-    name: "Snowfall & snow caps",
-    description: "Falling snow and subtle winter accents on header and panels.",
+    get name() {
+      return settingsPreferencesText("settings-preferences.snowfallSnowCaps");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.fallingSnowAndSubtle");
+    },
     icon: Snowflake,
   },
   {
     key: "santa",
-    name: "Santa flyover",
-    description: "Reindeer, golden sparkles and sleigh across the top bar.",
+    get name() {
+      return settingsPreferencesText("settings-preferences.santaFlyover");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.reindeerGoldenSparklesAnd");
+    },
     icon: Sparkles,
   },
   {
     key: "garlands",
-    name: "Garland lights",
-    description: "Pine garlands, glowing lights and ornaments.",
+    get name() {
+      return settingsPreferencesText("settings-preferences.garlandLights");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.pineGarlandsGlowingLights");
+    },
     icon: TreePine,
   },
   {
     key: "countdown",
-    name: "Christmas countdown",
-    description: "Compact live countdown near the top bar.",
+    get name() {
+      return settingsPreferencesText("settings-preferences.christmasCountdown");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.compactLiveCountdownNear");
+    },
     icon: CalendarDays,
   },
-  { key: "gifts", name: "Surprise gifts", description: "Optional seasonal gift and interactive greeting.", icon: Gift },
+  {
+    key: "gifts",
+    get name() {
+      return settingsPreferencesText("settings-preferences.surpriseGifts");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.optionalSeasonalGiftAnd");
+    },
+    icon: Gift,
+  },
   {
     key: "ambient",
-    name: "Ambient Christmas corner",
-    description: "A tasteful, compact Christmas tree and warm fireplace.",
+    get name() {
+      return settingsPreferencesText("settings-preferences.ambientChristmasCorner");
+    },
+    get description() {
+      return settingsPreferencesText("settings-preferences.aTastefulCompactChristmas");
+    },
     icon: TreePine,
   },
 ] as const satisfies ReadonlyArray<{
@@ -60,6 +91,7 @@ const EFFECT_CONTROLS = [
 
 /** Accessible only from Developer Settings; the server independently enforces it. */
 export function ChristmasModeSettingsCard() {
+  const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
   const {
     configQuery,
     search,
@@ -76,55 +108,55 @@ export function ChristmasModeSettingsCard() {
     toggleUser,
     save,
   } = useChristmasModeSettingsCardState();
-  const renderShieldCheck = () => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {enabled && selectedIds.length > 0
-                    ? `Enabled for ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"} once saved.`
-                    : "No users will see Christmas effects unless the master switch is ON and they are selected."}
-                </span>
-              </div>
-              <Button
-                type="button"
-                onClick={save}
-                disabled={!changed || loading || saving}
-                data-testid="button-save-christmas-access"
-              >
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
-            </div>;
+  const renderShieldCheck = () => (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          {enabled && selectedIds.length > 0
+            ? t("settings-preferences.enabledForSelectedUsers", {
+                count: selectedIds.length,
+                count2: String(selectedIds.length),
+              })
+            : t("settings-preferences.noUsersWillSee")}
+        </span>
+      </div>
+      <Button
+        type="button"
+        onClick={save}
+        disabled={!changed || loading || saving}
+        data-testid="button-save-christmas-access"
+      >
+        {saving ? t("settings-preferences.saving") : t("settings-preferences.saveChanges")}
+      </Button>
+    </div>
+  );
   return (
     <Card className="max-w-3xl" data-testid="settings-christmas-mode-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <Snowflake className="h-5 w-5 text-sky-500" aria-hidden="true" />
-          Christmas Mode
+          {t("settings-preferences.christmasMode")}
         </CardTitle>
-        <CardDescription>
-          Select who can use Christmas Mode, then customize its six visual effects and atmosphere. The existing login
-          jingle remains unchanged.
-        </CardDescription>
+        <CardDescription>{t("settings-preferences.selectWhoCanUse")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {configQuery.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
-            Could not load Christmas Mode access settings.
+            {t("settings-preferences.couldNotLoadChristmas")}
             <Button type="button" variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
-              Retry
+              {t("settings-preferences.retry")}
             </Button>
           </div>
         ) : (
           <>
             <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">
               <div className="min-w-0 space-y-1">
-                <p className="text-sm font-semibold">Master Christmas Mode switch</p>
-                <p className="text-xs text-muted-foreground">
-                  Only the selected accounts below can see the effects while this is ON.
-                </p>
+                <p className="text-sm font-semibold">{t("settings-preferences.masterChristmasModeSwitch")}</p>
+                <p className="text-xs text-muted-foreground">{t("settings-preferences.onlyTheSelectedAccounts")}</p>
               </div>
               <Switch
-                aria-label="Enable Christmas Mode for selected users"
+                aria-label={t("settings-preferences.enableChristmasModeFor")}
                 data-testid="settings-switch-christmas-mode"
                 checked={enabled}
                 disabled={loading || saving}
@@ -137,9 +169,9 @@ export function ChristmasModeSettingsCard() {
                   <Gift className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="font-semibold text-base">Christmas Control Center</h3>
+                  <h3 className="font-semibold text-base">{t("settings-preferences.christmasControlCenter")}</h3>
                   <p className="text-xs text-muted-foreground">
-                    Personalized festive details across all company types.
+                    {t("settings-preferences.personalizedFestiveDetailsAcro")}
                   </p>
                 </div>
               </div>
@@ -160,7 +192,7 @@ export function ChristmasModeSettingsCard() {
                       <Switch
                         checked={visuals.effects[effect.key]}
                         disabled={loading || saving}
-                        aria-label={`Enable ${effect.name}`}
+                        aria-label={t("settings-preferences.enable", { name: String(effect.name) })}
                         data-testid={`christmas-effect-${effect.key}`}
                         onCheckedChange={(next) =>
                           edit({ visuals: { ...visuals, effects: { ...visuals.effects, [effect.key]: next } } })
@@ -172,9 +204,9 @@ export function ChristmasModeSettingsCard() {
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-sm font-semibold">
-                  <Layers3 className="h-4 w-4 text-muted-foreground" /> Intensity
+                  <Layers3 className="h-4 w-4 text-muted-foreground" /> {t("settings-preferences.intensity")}
                 </span>
-                <ToggleGroup aria-label="Christmas animation intensity">
+                <ToggleGroup aria-label={t("settings-preferences.christmasAnimationIntensity")}>
                   {(["subtle", "balanced", "full"] as const).map((intensity) => (
                     <ToggleGroupItem
                       pressed={visuals.intensity === intensity}
@@ -183,33 +215,29 @@ export function ChristmasModeSettingsCard() {
                       data-testid={`christmas-intensity-${intensity}`}
                       onClick={() => edit({ visuals: { ...visuals, intensity } })}
                     >
-                      {intensity === "full" ? "Full Christmas" : intensity[0].toUpperCase() + intensity.slice(1)}
+                      {intensity === "full"
+                        ? t("settings-preferences.fullChristmas")
+                        : intensity[0].toUpperCase() + intensity.slice(1)}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Balanced is the default. Scanner cameras, reduced-motion and data-saver preferences take priority over
-                animations.
-              </p>
+              <p className="mt-3 text-xs text-muted-foreground">{t("settings-preferences.balancedIsTheDefault")}</p>
             </section>
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    Users allowed to see Christmas Mode
+                    {t("settings-preferences.usersAllowedToSee")}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Select individual users. New users are not added automatically. Each selected user can turn off the
-                    effects in My Settings.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("settings-preferences.selectIndividualUsersNew")}</p>
                 </div>
                 <span
                   className="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold"
                   data-testid="christmas-selected-count"
                 >
-                  {selectedIds.length} selected
+                  {tNode("settings-preferences.selected", { count: selectedIds.length })}
                 </span>
               </div>
               <div className="relative">
@@ -218,8 +246,8 @@ export function ChristmasModeSettingsCard() {
                   aria-hidden="true"
                 />
                 <Input
-                  aria-label="Search Christmas Mode users"
-                  placeholder="Search users by username..."
+                  aria-label={t("settings-preferences.searchChristmasModeUsers")}
+                  placeholder={t("settings-preferences.searchUsersByUsername")}
                   className="ps-9"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -229,14 +257,16 @@ export function ChristmasModeSettingsCard() {
               <div
                 className="max-h-72 overflow-y-auto rounded-xl border bg-background divide-y"
                 role="group"
-                aria-label="Allowed Christmas Mode users"
+                aria-label={t("settings-preferences.allowedChristmasModeUsers")}
                 data-testid="christmas-user-list"
               >
                 {loading ? (
-                  <p className="p-4 text-sm text-muted-foreground">Loading active users...</p>
+                  <p className="p-4 text-sm text-muted-foreground">{t("settings-preferences.loadingActiveUsers")}</p>
                 ) : filteredUsers.length === 0 ? (
                   <p className="p-4 text-sm text-muted-foreground">
-                    {search ? "No matching users." : "No active users available."}
+                    {search
+                      ? t("settings-preferences.noMatchingUsers")
+                      : t("settings-preferences.noActiveUsersAvailable")}
                   </p>
                 ) : (
                   filteredUsers.map((user) => (
@@ -246,7 +276,9 @@ export function ChristmasModeSettingsCard() {
                         checked={selectedSet.has(user.id)}
                         disabled={saving}
                         onCheckedChange={(checked) => toggleUser(user.id, checked === true)}
-                        aria-label={`Allow Christmas Mode for ${user.username}`}
+                        aria-label={t("settings-preferences.allowChristmasModeFor", {
+                          username: String(user.username),
+                        })}
                       />
                       <label
                         htmlFor={`christmas-user-${user.id}`}
@@ -255,7 +287,7 @@ export function ChristmasModeSettingsCard() {
                         {user.username}
                       </label>
                       <span className="text-xs text-muted-foreground">
-                        {selectedSet.has(user.id) ? "Allowed" : "Off"}
+                        {selectedSet.has(user.id) ? t("settings-preferences.allowed") : t("settings-preferences.off")}
                       </span>
                     </div>
                   ))
@@ -265,11 +297,7 @@ export function ChristmasModeSettingsCard() {
             {renderShieldCheck()}
             <p className="flex items-start gap-2 text-xs text-muted-foreground" role="status">
               <Globe2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Access is per user across every company they can open. The master switch is OFF by default; everyone not
-                selected remains excluded, including Admin and Owner accounts. Changes to other users' sessions appear
-                on their next settings refresh.
-              </span>
+              <span>{t("settings-preferences.accessIsPerUser")}</span>
             </p>
           </>
         )}

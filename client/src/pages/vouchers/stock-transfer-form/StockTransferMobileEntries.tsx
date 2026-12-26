@@ -1,10 +1,15 @@
 import { searchAny } from "@shared/searchNormalization";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StockTransferMobileSourceInput } from "./StockTransferMobileSourceInput";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { typedTransferQuantity } from "./typedTransferQuantity";
 import { StockTransferMobileItemInput } from "./StockTransferMobileItemInput";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 function MobileRemoveRowButton({ onRemove, index }: { onRemove: () => void; index: number }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <Button
       type="button"
@@ -12,7 +17,7 @@ function MobileRemoveRowButton({ onRemove, index }: { onRemove: () => void; inde
       size="icon"
       onClick={onRemove}
       className="h-7 w-7"
-      aria-label="Remove"
+      aria-label={t("vouchers.remove2")}
       data-testid={`button-remove-transfer-mobile-${index}`}
     >
       <X className="h-3.5 w-3.5" />
@@ -21,38 +26,25 @@ function MobileRemoveRowButton({ onRemove, index }: { onRemove: () => void; inde
 }
 
 export function StockTransferMobileEntries({ model }: { model: StockTransferFormModel }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { isPOS, locations, formatAmount } = model;
+  const { transferFields, transferEntries, removeTransfer, stockTransferForm, posSelectedSourceId } = model.lines;
   const {
-    transferFields,
-    transferEntries,
     activeTransferRow,
     activeFieldType,
     transferInventory,
     transferSearchTerm,
     transferSourceSearchTerm,
-    removeTransfer,
-    isPOS,
-    setTransferSourceSearchTerm,
-    setTransferSourceHighlightedIndex,
     transferFocusIdRef,
     setActiveTransferRow,
     setActiveFieldType,
     setShowSourceSidebar,
     setShowItemSidebar,
-    stockTransferForm,
     setTransferInventorySource,
     setTransferSearchTerm,
     setTransferHighlightedIndex,
-    posSelectedSourceId,
-    locations,
     transferInventorySource,
-    transferQtyDraft,
-    setTransferQtyDraft,
-    voucherIdToEdit,
-    stockTransferToEdit,
-    formatAmount,
-    appendTransfer,
-    transferTotal,
-  } = model;
+  } = model.lookup;
 
   return (
     <div className="sm:hidden p-3 space-y-2">
@@ -78,71 +70,6 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                 .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
                 .slice(0, 8)
             : [];
-        function renderSourceLocation() {
-          return (
-            !isPOS && (
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Source</label>
-                <input
-                  type="text"
-                  value={
-                    activeTransferRow === index && activeFieldType === "source"
-                      ? transferSourceSearchTerm
-                      : entry?.sourceLocationName || ""
-                  }
-                  onChange={(e) => {
-                    setTransferSourceSearchTerm(e.target.value);
-                    setTransferSourceHighlightedIndex(0);
-                  }}
-                  onFocus={() => {
-                    transferFocusIdRef.current += 1;
-                    setActiveTransferRow(index);
-                    setActiveFieldType("source");
-                    setTransferSourceSearchTerm(entry?.sourceLocationName || "");
-                    setTransferSourceHighlightedIndex(0);
-                    setShowSourceSidebar(true);
-                    setShowItemSidebar(false);
-                  }}
-                  onBlur={() => {
-                    const focusId = transferFocusIdRef.current;
-                    setTimeout(() => {
-                      if (transferFocusIdRef.current === focusId) {
-                        setActiveTransferRow(null);
-                        setActiveFieldType(null);
-                        setTransferSourceSearchTerm("");
-                        setShowSourceSidebar(false);
-                      }
-                    }, 250);
-                  }}
-                  placeholder="Type location..."
-                  data-testid={`input-source-mobile-${index}`}
-                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring"
-                />
-                {mobileFilteredLocs.length > 0 && (
-                  <div className="border rounded-md bg-popover shadow-md max-h-36 overflow-y-auto z-20 relative">
-                    {mobileFilteredLocs.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        className="w-full text-start px-3 py-2 text-sm hover-elevate border-b last:border-b-0"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          stockTransferForm.setValue(`entries.${index}.sourceLocationId`, loc.id);
-                          stockTransferForm.setValue(`entries.${index}.sourceLocationName`, loc.name);
-                          setTransferInventorySource(loc.id);
-                          setTransferSourceSearchTerm("");
-                          setShowSourceSidebar(false);
-                        }}
-                      >
-                        {loc.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          );
-        }
         return (
           <div
             key={field.id}
@@ -158,7 +85,12 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
                 <MobileRemoveRowButton onRemove={() => removeTransfer(index)} index={index} />
               )}
             </div>
-            {renderSourceLocation()}
+            <StockTransferMobileSourceInput
+              model={model}
+              entry={entry}
+              index={index}
+              mobileFilteredLocs={mobileFilteredLocs}
+            />
             <StockTransferMobileItemInput
               activeTransferRow={activeTransferRow}
               index={index}
@@ -180,72 +112,10 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
               transferInventorySource={transferInventorySource}
               locations={locations}
             />
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Qty</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={
-                    transferQtyDraft[`m${index}`] !== undefined ? transferQtyDraft[`m${index}`] : entry?.quantity || ""
-                  }
-                  onFocus={() => setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: entry?.quantity || "" }))}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: raw }));
-                    if (!raw.startsWith("+") && !raw.startsWith("-")) {
-                      stockTransferForm.setValue(`entries.${index}.quantity`, raw);
-                    }
-                  }}
-                  onBlur={() => {
-                    const raw = (transferQtyDraft[`m${index}`] ?? "").trim();
-                    setTransferQtyDraft((prev) => {
-                      const n = { ...prev };
-                      delete n[`m${index}`];
-                      return n;
-                    });
-                    const delta = parseFloat(raw.startsWith("+") ? raw.slice(1) : raw);
-                    if (isNaN(delta)) return;
-                    if (voucherIdToEdit && stockTransferToEdit?.items) {
-                      const origItem = (
-                        stockTransferToEdit.items as {
-                          stockItemId: number;
-                          sourceLocationId: number;
-                          quantity: string;
-                        }[]
-                      ).find(
-                        (item) =>
-                          item.stockItemId === entry.stockItemId && item.sourceLocationId === entry.sourceLocationId
-                      );
-                      const origQty = origItem ? parseFloat(origItem.quantity) || 0 : 0;
-                      stockTransferForm.setValue(`entries.${index}.quantity`, Math.max(0, origQty + delta).toString());
-                    } else {
-                      stockTransferForm.setValue(`entries.${index}.quantity`, Math.max(0, delta).toString());
-                    }
-                  }}
-                  placeholder={voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}
-                  data-testid={`input-transfer-quantity-mobile-${index}`}
-                  className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
-                />
-              </div>
-              {!isPOS && (
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Rate</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={entry?.rate || ""}
-                    onChange={(e) => stockTransferForm.setValue(`entries.${index}.rate`, e.target.value)}
-                    placeholder="0.00"
-                    data-testid={`input-transfer-rate-mobile-${index}`}
-                    className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
-                  />
-                </div>
-              )}
-            </div>
+            <MobileQuantityFields model={model} entry={entry} index={index} />
             {!isPOS && (
               <div className="flex items-center justify-between px-1">
-                <span className="text-xs text-muted-foreground">Amount</span>
+                <span className="text-xs text-muted-foreground">{t("vouchers.amount")}</span>
                 <span className="text-sm font-mono font-medium">
                   {formatAmount(parseFloat(entry?.quantity || "0") * parseFloat(entry?.rate || "0"))}
                 </span>
@@ -254,29 +124,108 @@ export function StockTransferMobileEntries({ model }: { model: StockTransferForm
           </div>
         );
       })}
-      <div className="flex items-center justify-between pt-1 px-0.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            appendTransfer({
-              sourceLocationId: 0,
-              sourceLocationName: "",
-              stockItemId: 0,
-              stockItemCode: "",
-              stockItemName: "",
-              quantity: "",
-              rate: "",
-            })
-          }
-          data-testid="button-add-transfer-row-mobile"
-        >
-          <Plus className="h-4 w-4 me-2" />
-          Add Row
-        </Button>
-        {!isPOS && <div className="font-bold font-mono text-sm">Total: {formatAmount(transferTotal)}</div>}
+      <MobileTransferFooter model={model} />
+    </div>
+  );
+}
+
+function MobileQuantityFields({
+  model,
+  entry,
+  index,
+}: {
+  model: StockTransferFormModel;
+  entry: StockTransferFormModel["lines"]["transferEntries"][number];
+  index: number;
+}) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { isPOS, stockTransferToEdit, voucherIdToEdit } = model;
+  const { stockTransferForm } = model.lines;
+  const { setTransferQtyDraft, transferQtyDraft } = model.lookup;
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-1">
+        <label className="text-xs text-muted-foreground">{t("vouchers.qty")}</label>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={transferQtyDraft[`m${index}`] !== undefined ? transferQtyDraft[`m${index}`] : entry?.quantity || ""}
+          onFocus={() => setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: entry?.quantity || "" }))}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setTransferQtyDraft((prev) => ({ ...prev, [`m${index}`]: raw }));
+            if (!raw.startsWith("+") && !raw.startsWith("-")) {
+              stockTransferForm.setValue(`entries.${index}.quantity`, raw);
+            }
+          }}
+          onBlur={() => {
+            const raw = (transferQtyDraft[`m${index}`] ?? "").trim();
+            setTransferQtyDraft((prev) => {
+              const n = { ...prev };
+              delete n[`m${index}`];
+              return n;
+            });
+            const quantity = typedTransferQuantity(
+              raw,
+              entry,
+              voucherIdToEdit ? stockTransferToEdit?.items : undefined
+            );
+            if (quantity !== null) stockTransferForm.setValue(`entries.${index}.quantity`, quantity);
+          }}
+          placeholder={voucherIdToEdit ? t("vouchers.t1ToReduce2") : "0"}
+          data-testid={`input-transfer-quantity-mobile-${index}`}
+          className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
+        />
       </div>
+      {!isPOS && (
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">{t("vouchers.rate")}</label>
+          <input
+            type="number"
+            step="0.01"
+            value={entry?.rate || ""}
+            onChange={(e) => stockTransferForm.setValue(`entries.${index}.rate`, e.target.value)}
+            placeholder="0.00"
+            data-testid={`input-transfer-rate-mobile-${index}`}
+            className="w-full px-3 py-2 text-sm border rounded-md bg-background outline-hidden focus:ring-1 focus:ring-ring font-mono text-end"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MobileTransferFooter({ model }: { model: StockTransferFormModel }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
+  const { formatAmount, isPOS } = model;
+  const { appendTransfer, transferTotal } = model.lines;
+  return (
+    <div className="flex items-center justify-between pt-1 px-0.5">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() =>
+          appendTransfer({
+            sourceLocationId: 0,
+            sourceLocationName: "",
+            stockItemId: 0,
+            stockItemCode: "",
+            stockItemName: "",
+            quantity: "",
+            rate: "",
+          })
+        }
+        data-testid="button-add-transfer-row-mobile"
+      >
+        <Plus className="h-4 w-4 me-2" />
+        {t("vouchers.addRow")}
+      </Button>
+      {!isPOS && (
+        <div className="font-bold font-mono text-sm">
+          {tNode("vouchers.total3", { transferTotal: formatAmount(transferTotal) })}
+        </div>
+      )}
     </div>
   );
 }

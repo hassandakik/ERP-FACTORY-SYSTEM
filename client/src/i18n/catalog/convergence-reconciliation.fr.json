@@ -1,0 +1,22 @@
+{
+  "convergence-reconciliation.accounting": "Comptabilité",
+  "convergence-reconciliation.checkDocumentsAgainstThe": "Vérifier les documents par rapport à leurs justificatifs",
+  "convergence-reconciliation.convergenceReconciliation": "Rapprochement de convergence",
+  "convergence-reconciliation.discrepancies": "Écarts",
+  "convergence-reconciliation.domain": "Domaine",
+  "convergence-reconciliation.everyDocumentCheckedAgrees": "Chaque document contrôlé concorde avec ses justificatifs.",
+  "convergence-reconciliation.everythingAgrees": "Tout concorde",
+  "convergence-reconciliation.evidenceCouldNotBe": "Preuves non fiables",
+  "convergence-reconciliation.expected": "Attendu",
+  "convergence-reconciliation.finding": "Constat",
+  "convergence-reconciliation.inventory": "Inventaire",
+  "convergence-reconciliation.record": "Enregistrement",
+  "convergence-reconciliation.recorded": "Enregistré",
+  "convergence-reconciliation.refresh": "Actualiser",
+  "convergence-reconciliation.status": "Statut",
+  "convergence-reconciliation.stockDocumentsChecked": "Documents de stock contrôlés",
+  "convergence-reconciliation.theReconciliationStoppedInstea": "Le rapprochement s’est arrêté sans donner de résultat. Rien ci-dessous ne garantit l’absence d’anomalie.",
+  "convergence-reconciliation.thisReportNeverChanges": "Ce rapport ne modifie jamais les données.",
+  "convergence-reconciliation.toInvestigate": "À examiner",
+  "convergence-reconciliation.vouchersChecked": "Pièces contrôlées"
+}

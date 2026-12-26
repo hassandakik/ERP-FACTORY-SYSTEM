@@ -5,6 +5,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
+import { importStockItemsText as text } from "@/i18n/catalog/import-stock-items";
+import { doneToast, errorToast } from "@/lib/errorToast";
 
 // ─── New Items tab types ──────────────────────────────────────────────────────
 
@@ -41,14 +43,24 @@ export function useNewItemsTabState() {
   const downloadTemplate = async () => {
     const { utils, writeFile } = await import("@/lib/excelHelper");
     const template = [
-      { code: "ITEM001", name: "Cotton Bale Grade A", unit: "Bale", stockGroupCode: "GRP001" },
-      { code: "ITEM002", name: "Cotton Bale Grade B", unit: "Bale", stockGroupCode: "GRP001" },
+      {
+        code: "ITEM001",
+        name: "Cotton Bale Grade A",
+        unit: "Bale",
+        stockGroupCode: "GRP001",
+      },
+      {
+        code: "ITEM002",
+        name: "Cotton Bale Grade B",
+        unit: "Bale",
+        stockGroupCode: "GRP001",
+      },
     ];
     const ws = utils.json_to_sheet(template);
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Stock Items");
     await writeFile(wb, "stock_items_template.xlsx");
-    toast({ title: "Template Downloaded", description: "Use this template to prepare your stock items data" });
+    toast(doneToast(text("import-stock-items.templateDownloaded"), text("import-stock-items.useThisTemplateTo")));
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,61 +79,39 @@ export function useNewItemsTabState() {
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData = utils.sheet_to_json(worksheet);
       if (jsonData.length === 0) {
-        toast({ title: "Empty File", description: "The Excel file is empty.", variant: "destructive" });
+        toast(errorToast(text("import-stock-items.emptyFile"), text("import-stock-items.theExcelFileIs")));
         return;
       }
       const headerRow = utils.sheet_to_json<string[]>(worksheet, { header: 1 })[0] || [];
       const columns = headerRow.map((h) => String(h || "").trim());
       const missingCols = ["code", "name"].filter((c) => !columns.includes(c));
       if (missingCols.length > 0) {
-        toast({
-          title: "Missing Required Columns",
-          description: `Expected: code, name. Found: ${columns.slice(0, 5).join(", ")}. Download the template.`,
-          variant: "destructive",
-        });
+        toast(
+          errorToast(
+            text("import-stock-items.missingRequiredColumns"),
+            text("import-stock-items.expectedCodeNameFound", {
+              columns: columns.slice(0, 5).join(", "),
+            })
+          )
+        );
         return;
       }
-      const validationErrors: ValidationError[] = [];
-      const rows: ImportRow[] = [];
-      jsonData.forEach((row, index) => {
-        const rowNumber = index + 2;
-        if (!row.code || String(row.code).trim() === "")
-          validationErrors.push({ row: rowNumber, field: "code", message: "Code is required" });
-        if (!row.name || String(row.name).trim() === "")
-          validationErrors.push({ row: rowNumber, field: "name", message: "Name is required" });
-        rows.push({
-          code: String(row.code || "").trim(),
-          name: String(row.name || "").trim(),
-          unit: row.unit ? String(row.unit).trim() : "Bale",
-          stockGroupCode: row.stockGroupCode ? String(row.stockGroupCode).trim() : undefined,
-        });
-      });
+      const { rows, validationErrors } = readItemRows(jsonData);
       setPreviewData(rows);
       setErrors(validationErrors);
-      if (validationErrors.length === 0)
-        toast({ title: "File Validated", description: `${rows.length} stock items ready to import` });
-      else
-        toast({
-          title: "Validation Errors Found",
-          description: `${validationErrors.length} errors found. Please fix them.`,
-          variant: "destructive",
-        });
+      toast(validationToast(rows.length, validationErrors.length));
     } catch {
-      toast({
-        title: "Error Reading File",
-        description: "Please ensure the file is a valid Excel file (.xlsx)",
-        variant: "destructive",
-      });
+      toast(errorToast(text("import-stock-items.errorReadingFile"), text("import-stock-items.pleaseEnsureTheFile")));
     }
   };
 
   const handleImport = async () => {
     if (!selectedCompany) {
-      toast({ title: "No Company Selected", variant: "destructive" });
+      toast({ title: text("import-stock-items.noCompanySelected"), variant: "destructive" });
       return;
     }
     if (errors.length > 0) {
-      toast({ title: "Cannot Import", description: "Fix validation errors first", variant: "destructive" });
+      toast(errorToast(text("import-stock-items.cannotImport"), text("import-stock-items.fixValidationErrorsFirst")));
       return;
     }
     setIsProcessing(true);
@@ -153,13 +143,19 @@ export function useNewItemsTabState() {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setImportComplete(true);
-      toast({ title: "Import Successful", description: `Successfully imported ${itemsToImport.length} stock items` });
+      toast(
+        doneToast(
+          text("import-stock-items.importSuccessful"),
+          text("import-stock-items.successfullyImportedStockItems", { count: String(itemsToImport.length) })
+        )
+      );
     } catch (error) {
-      toast({
-        title: "Import Failed",
-        description: getErrorDetails(error).message || "Failed to import stock items",
-        variant: "destructive",
-      });
+      toast(
+        errorToast(
+          text("import-stock-items.importFailed"),
+          getErrorDetails(error).message || text("import-stock-items.failedToImportStock")
+        )
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -178,4 +174,37 @@ export function useNewItemsTabState() {
     setImportComplete,
     setPreviewData,
   };
+}
+
+/** Import rows with every missing code or name; row numbers match the spreadsheet. */
+function readItemRows(sheetRows: Record<string, unknown>[]) {
+  const validationErrors: ValidationError[] = [];
+  const cell = (value: unknown) => String(value || "").trim();
+  const rows = sheetRows.map((row, index): ImportRow => {
+    const code = cell(row.code);
+    const name = cell(row.name);
+    if (!code)
+      validationErrors.push({ row: index + 2, field: "code", message: text("import-stock-items.codeIsRequired") });
+    if (!name)
+      validationErrors.push({ row: index + 2, field: "name", message: text("import-stock-items.nameIsRequired") });
+    return {
+      code,
+      name,
+      unit: row.unit ? String(row.unit).trim() : "Bale",
+      stockGroupCode: row.stockGroupCode ? String(row.stockGroupCode).trim() : undefined,
+    };
+  });
+  return { rows, validationErrors };
+}
+
+function validationToast(rowCount: number, errorCount: number) {
+  return errorCount === 0
+    ? doneToast(
+        text("import-stock-items.fileValidated"),
+        text("import-stock-items.stockItemsReadyTo", { count: String(rowCount) })
+      )
+    : errorToast(
+        text("import-stock-items.validationErrorsFound"),
+        text("import-stock-items.errorsFoundPleaseFix", { count: String(errorCount) })
+      );
 }

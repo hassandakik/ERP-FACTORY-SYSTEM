@@ -13,12 +13,16 @@ import { FACTORY_WORKERS_HUB_TABS } from "@/pages/factory/config/navigationPrese
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 const FactoryPayrollTab = lazyRetry(() => import("@/pages/factory/workers-hub/FactoryPayrollTab"));
 const FactoryAttendance = lazyRetry(() => import("@/pages/factory/workers-hub/FactoryAttendance"));
 const FactoryAdvancesTab = lazyRetry(() => import("@/pages/factory/workers-hub/FactoryAdvancesTab"));
 const FactoryWorkerBonusesTab = lazyRetry(() => import("@/pages/factory/workers-hub/FactoryWorkerBonusesTab"));
-const FactoryWorkerAttendanceReport = lazyRetry(() => import("@/pages/factory/workers-hub/FactoryWorkerAttendanceReport"));
+const FactoryWorkerAttendanceReport = lazyRetry(
+  () => import("@/pages/factory/workers-hub/FactoryWorkerAttendanceReport")
+);
 
 type TabValue = "workers" | "payroll" | "attendance" | "report" | "advances" | "bonuses";
 
@@ -29,38 +33,55 @@ const ALL_TAB_OPTIONS: {
   settingKey?: string;
   hiddenKey?: string;
 }[] = [
-  { value: "workers", label: "Workers", icon: HardHat, hiddenKey: FACTORY_WORKERS_HUB_TABS.workers },
+  {
+    value: "workers",
+    get label() {
+      return factoryStaffText("factory-staff.workers");
+    },
+    icon: HardHat,
+    hiddenKey: FACTORY_WORKERS_HUB_TABS.workers,
+  },
   {
     value: "payroll",
-    label: "Payroll",
+    get label() {
+      return factoryStaffText("factory-staff.payroll");
+    },
     icon: DollarSign,
     settingKey: "workersTabPayrollEnabled",
     hiddenKey: FACTORY_WORKERS_HUB_TABS.payroll,
   },
   {
     value: "attendance",
-    label: "Attendance",
+    get label() {
+      return factoryStaffText("factory-staff.attendance2");
+    },
     icon: CalendarDays,
     settingKey: "workersTabAttendanceEnabled",
     hiddenKey: FACTORY_WORKERS_HUB_TABS.attendance,
   },
   {
     value: "report",
-    label: "Report",
+    get label() {
+      return factoryStaffText("factory-staff.report");
+    },
     icon: BarChart3,
     settingKey: "workersTabReportEnabled",
     hiddenKey: FACTORY_WORKERS_HUB_TABS.report,
   },
   {
     value: "advances",
-    label: "Advances",
+    get label() {
+      return factoryStaffText("factory-staff.advances");
+    },
     icon: Banknote,
     settingKey: "workersTabAdvancesEnabled",
     hiddenKey: FACTORY_WORKERS_HUB_TABS.advances,
   },
   {
     value: "bonuses",
-    label: "Bonuses",
+    get label() {
+      return factoryStaffText("factory-staff.bonuses");
+    },
     icon: Gift,
     settingKey: "workersTabBonusesEnabled",
     hiddenKey: FACTORY_WORKERS_HUB_TABS.bonuses,
@@ -85,6 +106,7 @@ function visibleWorkerTabs(
 }
 
 export default function FactoryWorkersHub() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { selectedCompany } = useCompany();
   const { data: settings, isPending: settingsPending } = useQuery<Record<string, unknown>>({
     queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
@@ -118,7 +140,7 @@ export default function FactoryWorkersHub() {
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)}>
-      <PeopleHubTabStrip tabs={visibleOptions} ariaLabel="Worker sections" testIdPrefix="workers" />
+      <PeopleHubTabStrip tabs={visibleOptions} ariaLabel={t("factory-staff.workerSections")} testIdPrefix="workers" />
 
       <Suspense fallback={<LoadingSkeleton variant="page" />}>
         {visibleValues.includes("workers") && (

@@ -42,10 +42,10 @@ export function AdminAuthDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t("panels.adminAuthorization")}
-      description={t("panels.needAdminAuthorize", { action: String(action) })}
+      description={t("panels.needAdminAuthorize", { action })}
       icon={ShieldAlert}
       tone="warning"
-      confirmText="Authorize"
+      confirmText={t("panels.authorize")}
       confirmDisabled={!canSubmit}
       onConfirm={() => {
         onAuthorized({ username: username.trim(), password });

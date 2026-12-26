@@ -10,8 +10,11 @@ import { useFactoryPriceListState } from "./useFactoryPriceListState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryPriceListTable } from "./FactoryPriceListTable";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryPriceList() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const {
     refetchProducts,
     productsError,
@@ -51,7 +54,7 @@ export default function FactoryPriceList() {
         accept=".xlsx,.xls"
         className="hidden"
         onChange={voidAsync(handleUpload)}
-        aria-label="Upload selling-price spreadsheet"
+        aria-label={t("factory-sales.uploadSellingPriceSpreadsheet")}
         data-testid="input-price-upload-file"
       />
 
@@ -70,7 +73,7 @@ export default function FactoryPriceList() {
         <SearchField
           value={search}
           onValueChange={setSearch}
-          placeholder="Search..."
+          placeholder={t("factory-sales.search2")}
           wrapperClassName="flex-1 min-w-[160px]"
           data-testid="input-search"
         />
@@ -78,12 +81,12 @@ export default function FactoryPriceList() {
           <SelectTrigger
             className="w-[150px] sm:w-[180px]"
             data-testid="select-category-filter"
-            aria-label="Filter by category"
+            aria-label={t("factory-sales.filterByCategory")}
           >
-            <SelectValue placeholder="All Categories" />
+            <SelectValue placeholder={t("factory-sales.allCategories")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">{t("factory-sales.allCategories")}</SelectItem>
             {categories.map((c) => (
               <SelectItem key={c.id} value={String(c.id)}>
                 {c.name}
@@ -98,8 +101,10 @@ export default function FactoryPriceList() {
           data-testid="button-show-zero-price-only"
         >
           <AlertCircle className="h-4 w-4" />
-          <span className="hidden sm:inline">{showZeroOnly ? "Showing unpriced" : "Show unpriced"}</span>
-          <span className="sm:hidden">Unpriced</span>
+          <span className="hidden sm:inline">
+            {showZeroOnly ? t("factory-sales.showingUnpriced") : t("factory-sales.showUnpriced")}
+          </span>
+          <span className="sm:hidden">{t("factory-sales.unpriced")}</span>
         </Button>
       </div>
 
@@ -107,7 +112,7 @@ export default function FactoryPriceList() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Tag className="h-4 w-4" />
-            Product Prices
+            {t("factory-sales.productPrices")}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -120,7 +125,7 @@ export default function FactoryPriceList() {
           ) : productsError && products.length === 0 ? (
             <ErrorState
               onAction={() => void refetchProducts()}
-              actionLabel="Try again"
+              actionLabel={t("factory-sales.tryAgain2")}
               className="rounded-none border-0"
             />
           ) : filteredProducts.length > 0 ? (
@@ -140,13 +145,13 @@ export default function FactoryPriceList() {
           ) : (
             <EmptyState
               icon={Tag}
-              title="No products found"
+              title={t("factory-sales.noProductsFound")}
               description={
                 showZeroOnly
-                  ? "All products have a selling price set."
+                  ? t("factory-sales.allProductsHaveA")
                   : search || categoryFilter !== "all"
-                    ? "Try adjusting your filters."
-                    : "Add bale products to see them here."
+                    ? t("factory-sales.tryAdjustingYourFilters")
+                    : t("factory-sales.addBaleProductsTo")
               }
               className="rounded-none border-0"
             />
@@ -154,13 +159,18 @@ export default function FactoryPriceList() {
         </CardContent>
       </Card>
 
-      <div className="rounded-md bg-muted/50 border p-4 text-sm text-muted-foreground space-y-1">
-        <p className="font-medium text-foreground">How prices work:</p>
-        <p>
-          Selling prices set here are the catalog prices used across proformas when you click "Apply Catalog Prices."
-        </p>
-        <p>On each proforma line you can lock the price — locked lines are skipped when applying catalog prices.</p>
-      </div>
+      <HowPricesWorkSection />
+    </div>
+  );
+}
+
+function HowPricesWorkSection() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="rounded-md bg-muted/50 border p-4 text-sm text-muted-foreground space-y-1">
+      <p className="font-medium text-foreground">{t("factory-sales.howPricesWork")}</p>
+      <p>{t("factory-sales.sellingPricesSetHere")}</p>
+      <p>{t("factory-sales.onEachProformaLine")}</p>
     </div>
   );
 }
@@ -185,14 +195,15 @@ function PriceListActions({
   | "fileInputRef"
   | "isUploading"
 >) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-wrap">
       <div>
-        <PageHeader title="Factory Price List" subtitle="Set selling prices for bale products." />
+        <PageHeader title={t("factory-sales.factoryPriceList")} subtitle={t("factory-sales.setSellingPricesFor")} />
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <Badge variant="secondary" data-testid="text-price-coverage">
-          {updatedCount} / {totalActive} priced
+          {tNode("factory-sales.priced", { updatedCount, totalActive })}
         </Badge>
         <Button
           variant="outline"
@@ -202,8 +213,8 @@ function PriceListActions({
           data-testid="button-download-price-template"
         >
           <Download className="h-4 w-4" />
-          <span className="hidden sm:inline">Download Template</span>
-          <span className="sm:hidden">Template</span>
+          <span className="hidden sm:inline">{t("factory-sales.downloadTemplate2")}</span>
+          <span className="sm:hidden">{t("factory-sales.template")}</span>
         </Button>
         {recordChanges.allowed && (
           <Button
@@ -214,8 +225,10 @@ function PriceListActions({
             data-testid="button-upload-price-excel"
           >
             {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            <span className="hidden sm:inline">{isUploading ? "Uploading…" : "Upload Prices"}</span>
-            <span className="sm:hidden">{isUploading ? "…" : "Upload"}</span>
+            <span className="hidden sm:inline">
+              {isUploading ? t("factory-sales.uploading") : t("factory-sales.uploadPrices")}
+            </span>
+            <span className="sm:hidden">{isUploading ? "…" : t("factory-sales.upload")}</span>
           </Button>
         )}
       </div>

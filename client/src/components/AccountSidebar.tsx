@@ -88,7 +88,7 @@ export default function AccountSidebar({
         <div className="flex items-center justify-between gap-2 mt-2">
           <p className="text-[11px] text-muted-foreground font-mono tabular-nums" data-testid="text-account-count">
             {searchValue.trim()
-              ? t("accounts.showing", { count: String(filteredAccounts.length), count2: String(_accounts.length) })
+              ? t("accounts.showing", { count: String(filteredAccounts.length), count2: _accounts.length })
               : t("accounts.accounts", { count: String(_accounts.length) })}
           </p>
           <p className="text-[11px] text-muted-foreground hidden sm:block pointer-coarse:hidden">
@@ -128,7 +128,7 @@ export default function AccountSidebar({
                   </p>
                 </div>
               ) : (
-                "No accounts found"
+                t("accounts.noAccountsFound")
               )}
             </div>
           ) : (
@@ -144,9 +144,9 @@ export default function AccountSidebar({
               const heading = !isGrouped
                 ? null
                 : idx === 0
-                  ? "In this voucher"
+                  ? t("accounts.inThisVoucher")
                   : idx === usedCount
-                    ? "All accounts"
+                    ? t("accounts.allAccounts")
                     : null;
 
               return (

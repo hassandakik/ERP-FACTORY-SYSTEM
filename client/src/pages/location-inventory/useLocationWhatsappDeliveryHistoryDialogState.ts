@@ -1,7 +1,5 @@
 // Extracted from ./LocationWhatsappDeliveryHistoryDialog.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
-import { useRef, useState } from "react";
+import { type SetStateAction, type RefObject, type Dispatch, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -13,6 +11,9 @@ import {
   type Props,
 } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
 import { API } from "@/lib/api/endpoints";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
+import { type InventoryLocation } from "@/pages/location-inventory/locationInventoryTypes";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useLocationWhatsappDeliveryHistoryDialogState({
   location,
@@ -27,16 +28,7 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
 
   const historyQuery = useQuery<DeliveryHistoryResponse>({
     queryKey: [API.locations.list.path, location.id, "whatsapp-deliveries", companyId],
-    queryFn: async () => {
-      const response = await fetch(`/api/locations/${location.id}/whatsapp-deliveries?limit=50`, {
-        credentials: "include",
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(body?.message || `Failed to load delivery history: ${response.status}`);
-      }
-      return response.json();
-    },
+    queryFn: async () => loadHistory(location),
     enabled: open && !!companyId,
     retry: false,
     refetchOnWindowFocus: false,
@@ -56,18 +48,19 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
     },
     onSuccess: (result) => {
       toast({
-        title: result.duplicate ? "Retry already processed" : "Stock report resent",
-        description: `${result.itemCount ?? 0} items sent to ${result.destinationGroupName || "the linked WhatsApp group"}.`,
+        title: result.duplicate
+          ? locationInventoryText("location-inventory.retryAlreadyProcessed")
+          : locationInventoryText("location-inventory.stockReportResent"),
+        description: locationInventoryText("location-inventory.itemsSentTo", {
+          itemCount: result.itemCount ?? 0,
+          destinationGroupName:
+            result.destinationGroupName || locationInventoryText("location-inventory.theLinkedWhatsappGroup"),
+        }),
       });
     },
-    onError: saveErrorToast(toast, { title: releaseDebtEnglish("Retry failed") }),
+    onError: saveErrorToast(toast, { title: locationInventoryText("location-inventory.retryFailed") }),
     onSettled: async () => {
-      retryLockRef.current = false;
-      setRetryingId(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-deliveries"] }),
-        queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-schedule"] }),
-      ]);
+      await finishDeliveryRetry(retryLockRef, setRetryingId, location);
     },
   });
 
@@ -75,8 +68,8 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
     if (retryLockRef.current || retryMutation.isPending) return;
     if (delivery.includeCost && !canSendWithCost) {
       toast({
-        title: releaseDebtEnglish("Cost report restricted"),
-        description: releaseDebtEnglish("Cost-price and total-value permission is required to retry this report."),
+        title: locationInventoryText("location-inventory.costReportRestricted"),
+        description: locationInventoryText("location-inventory.costPriceAndTotal2"),
         variant: "destructive",
       });
       return;
@@ -88,4 +81,30 @@ export function useLocationWhatsappDeliveryHistoryDialogState({
   const summary = historyQuery.data?.summary;
   const deliveries = historyQuery.data?.deliveries ?? [];
   return { setOpen, open, retryingId, recordChanges, historyQuery, retryMutation, handleRetry, summary, deliveries };
+}
+
+async function finishDeliveryRetry(
+  retryLockRef: RefObject<boolean>,
+  setRetryingId: Dispatch<SetStateAction<number | null>>,
+  location: InventoryLocation
+) {
+  retryLockRef.current = false;
+  setRetryingId(null);
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-deliveries"] }),
+    queryClient.invalidateQueries({ queryKey: [API.locations.list.path, location.id, "whatsapp-schedule"] }),
+  ]);
+}
+
+async function loadHistory(location: InventoryLocation) {
+  const response = await fetch(`/api/locations/${location.id}/whatsapp-deliveries?limit=50`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(
+      body?.message || locationInventoryText("location-inventory.failedToLoadDelivery", { status: response.status })
+    );
+  }
+  return response.json();
 }

@@ -1,6 +1,7 @@
 // Extracted from ./AuditLogDialogRevisionItemsTable.tsx: one item row of the revision items table.
 import { fmtBusinessValue } from "./auditBusinessValueFormat";
 import type { AuditItem } from "./AuditLogDialogRevisionItemsTable";
+import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 
 function fmtItemNumber(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -22,7 +23,12 @@ function revisionItemDelta(item: AuditItem, before: unknown, after: unknown): un
 }
 
 export function describeRevisionItem(item: AuditItem, index: number) {
-  const itemName = String(item.stockItemName ?? item.itemName ?? item.code ?? `Item ${index + 1}`);
+  const itemName = String(
+    item.stockItemName ??
+      item.itemName ??
+      item.code ??
+      settingsEditLogText("settings-edit-log.itemNumber", { number: index + 1 })
+  );
   const before = item.originalQuantity;
   const after = item.newQuantity ?? item.quantity;
   return {

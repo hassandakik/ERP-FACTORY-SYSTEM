@@ -10,6 +10,8 @@ import { API } from "@/lib/api/endpoints";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { type MetricKey, buildRenderValue, createComparisonMetricFormatter } from "./createComparisonMetricFormatter";
+import { stockInSalesReportText, stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 export { type MetricKey } from "./createComparisonMetricFormatter";
 
 export interface LocationOption {
@@ -76,14 +78,62 @@ const EMPTY_METRICS: Metrics = {
 };
 
 export const METRICS: Array<{ key: MetricKey; label: string; kind: "qty" | "money" | "rate" }> = [
-  { key: "stockInQty", label: "Stock In Qty", kind: "qty" },
-  { key: "stockInValue", label: "Stock In Value", kind: "money" },
-  { key: "stockInAvgRate", label: "Average In Rate", kind: "rate" },
-  { key: "stockOutQty", label: "Stock Out Qty", kind: "qty" },
-  { key: "totalSales", label: "Total Sales", kind: "money" },
-  { key: "costOfSales", label: "Cost of Sales", kind: "money" },
-  { key: "costProfit", label: "Cost Profit", kind: "money" },
-  { key: "avgProfitPerBale", label: "Average Profit / Bale", kind: "rate" },
+  {
+    key: "stockInQty",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.stockInQty");
+    },
+    kind: "qty",
+  },
+  {
+    key: "stockInValue",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.stockInValue");
+    },
+    kind: "money",
+  },
+  {
+    key: "stockInAvgRate",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.averageInRate");
+    },
+    kind: "rate",
+  },
+  {
+    key: "stockOutQty",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.stockOutQty");
+    },
+    kind: "qty",
+  },
+  {
+    key: "totalSales",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.totalSales");
+    },
+    kind: "money",
+  },
+  {
+    key: "costOfSales",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.costOfSales");
+    },
+    kind: "money",
+  },
+  {
+    key: "costProfit",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.costProfit");
+    },
+    kind: "money",
+  },
+  {
+    key: "avgProfitPerBale",
+    get label() {
+      return stockInSalesReportText("stock-in-sales-report.averageProfitBale");
+    },
+    kind: "rate",
+  },
 ];
 
 export const ITEM_PAGE_SIZE = 50;
@@ -107,7 +157,17 @@ function initialPeriodValue(params: URLSearchParams): PeriodFilterValue {
  */
 const comparisonItemColumns = defineLoadedTableColumns(
   ["item", "code", "group"] as const,
-  { item: "Item", code: "Code", group: "Stock Group" },
+  {
+    get item() {
+      return stockInSalesReportText("stock-in-sales-report.item");
+    },
+    get code() {
+      return stockInSalesReportText("stock-in-sales-report.code");
+    },
+    get group() {
+      return stockInSalesReportText("stock-in-sales-report.stockGroup");
+    },
+  },
   { item: "text", code: "text", group: "text" },
   {
     item: (row: ItemComparisonRow) => row.stockItemName.trim() || null,
@@ -117,6 +177,7 @@ const comparisonItemColumns = defineLoadedTableColumns(
 );
 
 export function useStockInSalesReportComparisonState() {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
   const params = useMemo(initialParams, []);
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
@@ -195,7 +256,7 @@ export function useStockInSalesReportComparisonState() {
     comparisonItemColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl, itemRowsComplete]),
     "stock-in-sales-comparison-items",
-    "Item comparison column filters",
+    t("stock-in-sales-report.itemComparisonColumnFilters"),
     () => setItemPage(1)
   );
   const itemRules = itemRowsComplete
@@ -206,12 +267,7 @@ export function useStockInSalesReportComparisonState() {
 
   const formatMetric = createComparisonMetricFormatter(formatAmount, projection);
 
-  const differenceClass = (value: number) =>
-    value > 0
-      ? "text-success-soft-foreground"
-      : value < 0
-        ? "text-destructive-soft-foreground"
-        : "text-muted-foreground";
+  const differenceClass = (value: number) => differenceTone(value);
 
   const formatPeriod = (row: ComparisonRow) => {
     if (grouping === "yearly") return row.periodKey;
@@ -291,4 +347,12 @@ export function useStockInSalesReportComparisonState() {
     summary,
     swapSides,
   };
+}
+
+function differenceTone(value: number) {
+  return value > 0
+    ? "text-success-soft-foreground"
+    : value < 0
+      ? "text-destructive-soft-foreground"
+      : "text-muted-foreground";
 }

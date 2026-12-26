@@ -8,6 +8,8 @@ import type {
   AttendanceReportData,
   WorkerReportRow,
 } from "@/pages/factory/factoryworkerattendancereport/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export interface AttendanceCellEditing {
   effectiveStatus: (worker: WorkerReportRow, date: string) => string | undefined;
@@ -109,6 +111,7 @@ export function AttendanceWorkerRow({
   dates: AttendanceReportData["dates"];
   editing: AttendanceCellEditing;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <tr
       className={cn(
@@ -136,7 +139,7 @@ export function AttendanceWorkerRow({
         </span>
         {worker.active === false && (
           <span className="mt-0.5 inline-block rounded border border-warning-soft-border bg-warning-soft px-1.5 py-0.5 text-[10px] font-medium text-warning-soft-foreground">
-            Inactive
+            {t("factory-staff.inactive")}
           </span>
         )}
       </td>
@@ -165,9 +168,7 @@ function DailyTotalCell({ ds }: { ds: { present: number; absent: number } }) {
   return (
     <td className="sticky bottom-0 z-20 w-8 border-e border-t-2 border-blue-200 bg-blue-50 px-0 py-2 text-center align-top dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
       {ds.present > 0 && (
-        <div className="text-[11px] font-semibold text-success-soft-foreground leading-tight">
-          {ds.present}
-        </div>
+        <div className="text-[11px] font-semibold text-success-soft-foreground leading-tight">{ds.present}</div>
       )}
       {ds.absent > 0 && (
         <div className="text-[11px] font-semibold text-destructive-soft-foreground leading-tight">{ds.absent}</div>
@@ -185,11 +186,12 @@ export function AttendanceDailyTotalRow({
   data: AttendanceReportData;
   overallPct: number | null;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <tr className="border-t-2 border-blue-200 bg-blue-50 font-semibold dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:bg-muted">
       <td className="sticky bottom-0 start-0 z-30 border-e border-t-2 border-blue-200 bg-blue-50 px-2 py-2 text-[11px] text-muted-foreground dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted" />
       <td className="sticky bottom-0 start-[88px] z-30 whitespace-nowrap border-e border-t-2 border-blue-200 bg-blue-50 px-3 py-2 text-[11px] text-muted-foreground dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_54%_20%)] print:static print:bg-muted">
-        Daily Total
+        {t("factory-staff.dailyTotal")}
       </td>
       {data.dates.map(({ date }) => (
         <DailyTotalCell key={date} ds={data.dailySummary[date] || { present: 0, absent: 0 }} />

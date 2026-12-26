@@ -2,6 +2,8 @@
 import { SelectContent, SelectItem } from "@/components/ui/select";
 import { Star } from "lucide-react";
 import { useContainerVerificationData } from "./useContainerVerificationData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
 
 export function VerificationProformaOptions({
   proformas,
@@ -33,11 +35,15 @@ export function VerificationSupplierOptions({
   selectedId: string;
   selected: SupplierNames | null | undefined;
 }) {
+  const { t } = useModuleTranslation(containerverificationCatalog);
   return (
     <SelectContent>
       {isMissing && (
         <SelectItem value={selectedId}>
-          {selected?.legalName || selected?.name || selected?.code || `Supplier #${selectedId}`}
+          {selected?.legalName ||
+            selected?.name ||
+            selected?.code ||
+            t("containerverification.supplier2", { selectedId })}
         </SelectItem>
       )}
       {suppliers.map((s) => (

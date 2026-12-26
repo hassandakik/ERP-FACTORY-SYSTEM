@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import type { Dispatch, SetStateAction } from "react";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { Plus, Minus, ScanLine } from "lucide-react";
@@ -11,6 +11,9 @@ import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import type { OrderDetail } from "../factoryinvoicedetail/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const PRICE = /^\d{1,12}(?:\.\d{1,6})?$/;
 const referenceSchema = z.object({
@@ -18,8 +21,13 @@ const referenceSchema = z.object({
   unitPrice: z
     .string()
     .trim()
-    .refine((value) => !value || PRICE.test(value), "Enter a price with at most 6 decimals."),
-  reason: z.string().trim().min(5, "Give a reason of at least 5 characters."),
+    .refine((value) => !value || PRICE.test(value), {
+      error: () => factorySalesText("factory-sales.enterAPriceWithAt"),
+    }),
+  reason: z
+    .string()
+    .trim()
+    .min(5, { error: () => factorySalesText("factory-sales.giveAReasonOfAt") }),
 });
 type ReferenceValues = z.infer<typeof referenceSchema>;
 const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "" };
@@ -27,6 +35,7 @@ const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "" };
 type ReferenceAction = "add" | "remove";
 
 function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAction, onSaved: () => void) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   return useRecordChangeMutation({
     mutationFn: async (values: ReferenceValues) => {
@@ -48,18 +57,22 @@ function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAct
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Unable to correct this invoice.");
+      if (!response.ok) throw new Error(data.message || t("factory-sales.unableToCorrectThis"));
       return data as { reference: string; originalTotal: string; revisedTotal: string };
     },
     onSuccess: async (result) => {
       await queryClient.invalidateQueries();
       toast({
-        title: action === "add" ? "REF added to finalized invoice" : "REF returned to stock",
-        description: result.reference + " · Invoice total: " + result.originalTotal + " → " + result.revisedTotal,
+        title: action === "add" ? t("factory-sales.refAddedToFinalized") : t("factory-sales.refReturnedToStock"),
+        description: t("factory-sales.invoiceTotal", {
+          reference: String(result.reference),
+          originalTotal: String(result.originalTotal),
+          revisedTotal: String(result.revisedTotal),
+        }),
       });
       onSaved();
     },
-    onError: saveErrorToast(toast, { title: "Correction not saved" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.correctionNotSaved") }),
   });
 }
 
@@ -72,6 +85,7 @@ function ReferenceActionToggle({
   disabled: boolean;
   onSwitch: (next: ReferenceAction) => void;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="grid grid-cols-2 gap-2">
       <Button
@@ -80,7 +94,7 @@ function ReferenceActionToggle({
         disabled={disabled}
         onClick={() => onSwitch("add")}
       >
-        <Plus className="me-2 h-4 w-4" /> Add REF
+        <Plus className="me-2 h-4 w-4" /> {t("factory-sales.addRef")}
       </Button>
       <Button
         type="button"
@@ -88,13 +102,14 @@ function ReferenceActionToggle({
         disabled={disabled}
         onClick={() => onSwitch("remove")}
       >
-        <Minus className="me-2 h-4 w-4" /> Remove REF
+        <Minus className="me-2 h-4 w-4" /> {t("factory-sales.removeRef")}
       </Button>
     </div>
   );
 }
 
 export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetail }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<ReferenceAction>("add");
   const form = useFormDialogForm(referenceSchema, EMPTY);
@@ -109,27 +124,22 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={() => {
-          setAction("add");
-          setOpen(true);
-        }}
-        data-testid="button-edit-finalized-refs"
-      >
-        <ScanLine className="me-2 h-4 w-4" /> Add / Remove REF
-      </Button>
+      <AddRemoveRefButton setAction={setAction} setOpen={setOpen} />
       <FormDialog
         open={open}
         onOpenChange={setOpen}
         form={form}
-        title="Correct finalized container"
-        description={`${order.containerNumber || order.invoiceNumber} · ${order.totalQtyBales} REFs · Total ${order.grandTotal}`}
+        title={t("factory-sales.correctFinalizedContainer")}
+        description={t("factory-sales.refsTotal", {
+          containerNumber: String(order.containerNumber || order.invoiceNumber),
+          totalQtyBales: String(order.totalQtyBales),
+          grandTotal: String(order.grandTotal),
+        })}
         resetValues={EMPTY}
         onSubmit={(values) => mutation.mutateAsync(values)}
         pending={mutation.isPending}
         submitVariant={action === "remove" ? "destructive" : "default"}
-        submitLabel={action === "add" ? "Confirm Add REF" : "Confirm Remove REF"}
+        submitLabel={action === "add" ? t("factory-sales.confirmAddRef") : t("factory-sales.confirmRemoveRef")}
         otherErrors="caller"
         contentClassName="max-w-md"
         submitTestId="button-save-finalized-ref"
@@ -138,39 +148,65 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         <FormTextField
           control={form.control}
           name="reference"
-          label="Bale reference / barcode"
-          description={matched ? `${matched.baleName} · ${matched.weight} kg · ${matched.priceUsed}` : undefined}
+          label={t("factory-sales.baleReferenceBarcode")}
+          description={
+            matched
+              ? t("factory-sales.kg8", {
+                  baleName: String(matched.baleName),
+                  weight: String(matched.weight),
+                  priceUsed: String(matched.priceUsed),
+                })
+              : undefined
+          }
           inputProps={{
             autoFocus: true,
             keepAutoFocusOnPhone: true,
             maxLength: 100,
-            placeholder: "Scan or enter exact REF",
+            placeholder: t("factory-sales.scanOrEnterExact"),
           }}
         />
         {action === "add" && (
           <FormTextField
             control={form.control}
             name="unitPrice"
-            label="Unit selling price (optional)"
-            description="Leave blank to use the existing invoice or linked proforma rate. For a new article without a rate, enter the agreed price per bale."
-            inputProps={{ inputMode: "decimal", placeholder: "Use invoice / proforma price" }}
+            label={t("factory-sales.unitSellingPriceOptional")}
+            description={t("factory-sales.leaveBlankToUse")}
+            inputProps={{ inputMode: "decimal", placeholder: t("factory-sales.useInvoiceProformaPrice") }}
           />
         )}
         <FormTextField
           control={form.control}
           name="reason"
-          label="Reason"
-          inputProps={{ maxLength: 500, placeholder: "Reason for correcting the loading" }}
+          label={t("factory-sales.reason")}
+          inputProps={{ maxLength: 500, placeholder: t("factory-sales.reasonForCorrectingThe") }}
         />
         <p className="text-sm font-medium">
-          {action === "add"
-            ? "By confirming, you attest this physical REF belongs in the container."
-            : "By confirming, you attest this physical REF is no longer in the container and is returned to stock."}
+          {action === "add" ? t("factory-sales.byConfirmingYouAttest") : t("factory-sales.byConfirmingYouAttest2")}
         </p>
-        <p className="text-xs text-muted-foreground">
-          The invoice stays finalized. Stock, accounting, totals and exports will be updated together.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("factory-sales.theInvoiceStaysFinalized")}</p>
       </FormDialog>
     </>
+  );
+}
+
+function AddRemoveRefButton({
+  setAction,
+  setOpen,
+}: {
+  setAction: Dispatch<SetStateAction<ReferenceAction>>;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        setAction("add");
+        setOpen(true);
+      }}
+      data-testid="button-edit-finalized-refs"
+    >
+      <ScanLine className="me-2 h-4 w-4" /> {t("factory-sales.addRemoveRef")}
+    </Button>
   );
 }

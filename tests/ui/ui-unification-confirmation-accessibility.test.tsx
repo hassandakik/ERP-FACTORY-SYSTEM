@@ -116,7 +116,8 @@ const entry: DaybookEntry = {
 };
 
 /** The dialogs' model with spies, and only the mutation fields the dialogs read. */
-type FactoryModelDouble = Partial<Omit<FactoryDaybookModel, "voidMutation" | "deleteMutation">> & {
+type FactoryModelDouble = Partial<Omit<FactoryDaybookModel, "voidMutation" | "deleteMutation" | "editMutation">> & {
+  editMutation: Pick<FactoryDaybookModel["editMutation"], "isPending">;
   voidMutation: Pick<FactoryDaybookModel["voidMutation"], "mutate" | "isPending">;
   deleteMutation: Pick<FactoryDaybookModel["deleteMutation"], "mutateAsync" | "isPending">;
 };
@@ -129,6 +130,7 @@ function factoryModel(overrides: Partial<FactoryModelDouble>): FactoryDaybookMod
     voidEntry: null,
     deleteEntry: null,
     costEditEntry: null,
+    editMutation: { isPending: false },
     voidMutation: { mutate: vi.fn(), isPending: false },
     deleteMutation: { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false },
     setVoidEntry: vi.fn(),

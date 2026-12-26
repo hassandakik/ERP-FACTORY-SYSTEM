@@ -5,8 +5,27 @@ import { PEOPLE_TABLE_HEAD_CLASS, PeopleEmptyRow } from "../people/PeopleRoster"
 import { WorkerRosterRow, WorkerRosterSkeletonRow } from "./FactoryWorkerRosterRow";
 import type { useFactoryWorkersRosterPanelState } from "./useFactoryWorkersRosterPanelState";
 import { workerRosterLabels, type WorkerRosterField } from "./useFactoryWorkersColumnMenus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 type PanelState = ReturnType<typeof useFactoryWorkersRosterPanelState>;
+
+type FactoryWorkersRosterPanelTableBodySectionProps = Pick<
+  PanelState,
+  | "amountDue"
+  | "canChangeExistingRecords"
+  | "docCounts"
+  | "filteredWorkers"
+  | "rosterRowNumbers"
+  | "columnMenus"
+  | "isLoading"
+  | "openEdit"
+  | "openEndContract"
+  | "reactivateMutation"
+  | "searchQuery"
+  | "setLocation"
+  | "statusFilter"
+>;
 
 export function FactoryWorkersRosterPanelTableBodySection({
   amountDue,
@@ -22,22 +41,8 @@ export function FactoryWorkersRosterPanelTableBodySection({
   searchQuery,
   setLocation,
   statusFilter,
-}: Pick<
-  PanelState,
-  | "amountDue"
-  | "canChangeExistingRecords"
-  | "docCounts"
-  | "filteredWorkers"
-  | "rosterRowNumbers"
-  | "columnMenus"
-  | "isLoading"
-  | "openEdit"
-  | "openEndContract"
-  | "reactivateMutation"
-  | "searchQuery"
-  | "setLocation"
-  | "statusFilter"
->) {
+}: FactoryWorkersRosterPanelTableBodySectionProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   if (!isLoading && filteredWorkers.length) {
     return (
       <DirectoryChunks
@@ -72,11 +77,11 @@ export function FactoryWorkersRosterPanelTableBodySection({
       ) : (
         <PeopleEmptyRow
           colSpan={11}
-          title="No workers found"
+          title={t("factory-staff.noWorkersFound2")}
           hint={
             columnMenus.active || searchQuery || statusFilter !== "All"
-              ? "Try adjusting your search or filters"
-              : "Add your first worker to get started"
+              ? t("factory-staff.tryAdjustingYourSearch")
+              : t("factory-staff.addYourFirstWorker")
           }
         />
       )}
@@ -84,11 +89,16 @@ export function FactoryWorkersRosterPanelTableBodySection({
   );
 }
 
-export function FactoryWorkersRosterPanelTableHeaderSection({ columnMenus, isPhone }: {
+export function FactoryWorkersRosterPanelTableHeaderSection({
+  columnMenus,
+  isPhone,
+}: {
   columnMenus: PanelState["columnMenus"];
   isPhone: boolean;
 }) {
-  const label = (field: WorkerRosterField) => isPhone ? workerRosterLabels[field] : columnMenus.render(field, "desktop");
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const label = (field: WorkerRosterField) =>
+    isPhone ? workerRosterLabels[field] : columnMenus.render(field, "desktop");
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
@@ -103,7 +113,7 @@ export function FactoryWorkersRosterPanelTableHeaderSection({ columnMenus, isPho
         <TableHead className={`w-[10%] text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>{label("dueToday")}</TableHead>
         <TableHead className={`w-[100px] ${PEOPLE_TABLE_HEAD_CLASS}`}>{label("status")}</TableHead>
         <TableHead className="w-[64px] py-2">
-          <span className="sr-only">Worker actions</span>
+          <span className="sr-only">{t("factory-staff.workerActions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>

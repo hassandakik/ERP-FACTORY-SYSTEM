@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./useFactoryMonthlyProductionMatrixState.tsx
 import { downloadBlob } from "@/lib/downloadBlob";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { csvCell } from "./FactoryMonthlyProductionMatrixCurrentMonth";
 import type { useFactoryMonthlyProductionMatrixRows } from "./useFactoryMonthlyProductionMatrixRows";
 import type { useFactoryMonthlyProductionMatrixCategories } from "./useFactoryMonthlyProductionMatrixCategories";
 import type { useFactoryMonthlyProductionMatrixData } from "./useFactoryMonthlyProductionMatrixData";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function useFactoryMonthlyProductionMatrixReordering({
   canReorder,
@@ -135,11 +137,7 @@ export function useFactoryMonthlyProductionMatrixReordering({
         .slice(0, 12)
     : [];
   const selectedDestination = orderedProducts.find((product) => product.id === destinationId);
-  const addMonth = () => {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(pickedMonth)) return;
-    setPickedMonths((previous) => [...new Set(mode === "all" ? [pickedMonth] : [...previous, pickedMonth])].sort());
-    setMode("selected");
-  };
+  const addMonth = createAddMonth({ pickedMonth, setPickedMonths, mode, setMode });
   const exportCsv = () => {
     const rows: (string | number)[][] = [
       [
@@ -171,12 +169,14 @@ export function useFactoryMonthlyProductionMatrixReordering({
       months: months.join(","),
     });
     for (let page = 1; ; page++) {
-      if (page > 200) throw new Error("Too many production records for a single Excel export.");
+      if (page > 200) throw new Error(factoryProductionText("factory-production.tooManyProductionRecords"));
       params.set("page", String(page));
       const batch = await loadBaleExportPage(params, page);
       bales.push(...batch.bales);
-      if (bales.length > 250_000) throw new Error("This export is too large; select fewer months or filter items.");
-      setExportProgress("Loaded " + bales.length.toLocaleString() + " bales");
+      if (bales.length > 250_000) throw new Error(factoryProductionText("factory-production.thisExportIsToo"));
+      setExportProgress(
+        factoryProductionText("factory-production.loadedBales", { count: bales.length.toLocaleString() })
+      );
       if (!batch.hasMore) break;
     }
 
@@ -185,7 +185,7 @@ export function useFactoryMonthlyProductionMatrixReordering({
   const exportExcel = async () => {
     if (exportingExcel || months.length === 0 || !data) return;
     setExportingExcel(true);
-    setExportProgress("Collecting bales");
+    setExportProgress(factoryProductionText("factory-production.collectingBales"));
     try {
       // Collect every page so the workbook works offline.
       const bales = await collectExportBales();
@@ -199,7 +199,7 @@ export function useFactoryMonthlyProductionMatrixReordering({
         categoryName: product.categoryName,
         values: months.map((month) => exportedCounts.get(product.id + "|" + month) ?? 0),
       }));
-      setExportProgress("Building Excel sheets");
+      setExportProgress(factoryProductionText("factory-production.buildingExcelSheets"));
       const { exportMonthlyProductionExcel } = await import("./monthlyProductionExcelExport");
       await exportMonthlyProductionExcel({
         rows,
@@ -210,13 +210,14 @@ export function useFactoryMonthlyProductionMatrixReordering({
         bales,
       });
       toast({
-        title: "Excel workbook exported",
-        description: "Click a count to move between the worksheets inside the file.",
+        title: factoryProductionText("factory-production.excelWorkbookExported"),
+        description: factoryProductionText("factory-production.clickACountTo"),
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: factoryProductionText("factory-production.exportFailed"),
+        description:
+          error instanceof Error ? error.message : factoryProductionText("factory-production.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -235,7 +236,7 @@ export function useFactoryMonthlyProductionMatrixReordering({
       <ExportButton
         size="sm"
         disabled={!data || months.length === 0 || exportingExcel}
-        label={exportingExcel ? exportProgress || "Exporting…" : undefined}
+        label={exportingExcel ? exportProgress || factoryProductionText("factory-production.exporting") : undefined}
         onClick={() => void exportExcel()}
         data-testid="export-monthly-production-excel"
       />
@@ -275,7 +276,7 @@ async function loadBaleExportPage(params: URLSearchParams, page: number) {
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.message || "Unable to load bale details");
+    throw new Error(payload.message || factoryProductionText("factory-production.unableToLoadBale"));
   }
   const batch: { bales: MonthlyProductionExportBale[]; hasMore: boolean; page: number } = await response.json();
   if (
@@ -284,7 +285,7 @@ async function loadBaleExportPage(params: URLSearchParams, page: number) {
     batch.page !== page ||
     (batch.hasMore && batch.bales.length === 0)
   ) {
-    throw new Error("Incomplete production details returned; Excel export cancelled.");
+    throw new Error(factoryProductionText("factory-production.incompleteProductionDetailsRet"));
   }
   return batch;
 }
@@ -296,4 +297,22 @@ function countExportedBales(bales: MonthlyProductionExportBale[]) {
     exportedCounts.set(key, (exportedCounts.get(key) ?? 0) + 1);
   }
   return exportedCounts;
+}
+
+function createAddMonth({
+  pickedMonth,
+  setPickedMonths,
+  mode,
+  setMode,
+}: {
+  pickedMonth: string;
+  setPickedMonths: Dispatch<SetStateAction<string[]>>;
+  mode: "selected" | "all";
+  setMode: Dispatch<SetStateAction<"selected" | "all">>;
+}) {
+  return () => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(pickedMonth)) return;
+    setPickedMonths((previous) => [...new Set(mode === "all" ? [pickedMonth] : [...previous, pickedMonth])].sort());
+    setMode("selected");
+  };
 }

@@ -29,6 +29,22 @@ describe("supported offline writes", () => {
     expect(Object.isFrozen(SUPPORTED_OFFLINE_WRITES)).toBe(true);
   });
 
+  it("shows a readable title for every kind in the queue", () => {
+    expect(Object.fromEntries(SUPPORTED_OFFLINE_WRITES.map((write) => [write.kind, write.title]))).toEqual({
+      "voucher.payment-receipt.v1": "Payment / Receipt",
+      "voucher.journal.v1": "Journal voucher (standard USD ledger)",
+      "customer.create.v1": "New customer (zero opening balance)",
+      "supplier.create.v1": "New supplier (zero opening balance)",
+      "properties.rent-receipt.v1": "Properties rent receipt (ordinary USD warehouse lease)",
+      "receiving.container-offload.v1": "Container offload (ordinary ERP)",
+      "factory.request.v1": "Factory production / truck scan",
+      "stock.quick-adjust.v1": "Stock adjustment",
+      "stock.transfer.v1": "Stock transfer",
+      "stock.item-create.v1": "New stock item",
+      "pos.sale.v1": "POS sale",
+    });
+  });
+
   it("finds a write by method and path regardless of the method's case, and by kind", () => {
     expect(supportedOfflineWrite("post", "/api/pos/sales")?.kind).toBe("pos.sale.v1");
     expect(supportedOfflineWrite("POST", "/api/vouchers/payment-receipt")?.kind).toBe("voucher.payment-receipt.v1");

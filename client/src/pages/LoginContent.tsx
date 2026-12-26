@@ -1,15 +1,50 @@
 // Extracted from ./Login.tsx
 import { BarChart3, ShoppingCart, Boxes, Factory } from "lucide-react";
 import { GOLD, GOLD_LIGHT } from "./LoginIsPasskeySnoozed";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { loginCatalog, loginText } from "@/i18n/catalog/login";
 
 const features = [
-  { icon: Boxes, title: "Inventory Management", description: "Real-time stock tracking across all locations" },
-  { icon: ShoppingCart, title: "Point of Sale", description: "Fast, reliable checkout for every team" },
-  { icon: Factory, title: "Factory Production", description: "Attendance, payroll, and batch output" },
-  { icon: BarChart3, title: "Business Analytics", description: "Live reports to drive smarter decisions" },
+  {
+    icon: Boxes,
+    get title() {
+      return loginText("login.inventoryManagement");
+    },
+    get description() {
+      return loginText("login.realTimeStockTracking");
+    },
+  },
+  {
+    icon: ShoppingCart,
+    get title() {
+      return loginText("login.pointOfSale");
+    },
+    get description() {
+      return loginText("login.fastReliableCheckoutFor");
+    },
+  },
+  {
+    icon: Factory,
+    get title() {
+      return loginText("login.factoryProduction");
+    },
+    get description() {
+      return loginText("login.attendancePayrollAndBatch");
+    },
+  },
+  {
+    icon: BarChart3,
+    get title() {
+      return loginText("login.businessAnalytics");
+    },
+    get description() {
+      return loginText("login.liveReportsToDrive");
+    },
+  },
 ];
 
 export function LoginContent() {
+  const { t, tNode } = useModuleTranslation(loginCatalog);
   return (
     <div
       className="hidden xl:flex xl:w-[46%] shrink-0 flex-col justify-between px-12 py-10 relative overflow-hidden"
@@ -61,7 +96,7 @@ export function LoginContent() {
           />
           <img
             src="/hmd-logo-new.jpeg"
-            alt="HMD International Group"
+            alt={t("login.hmdInternationalGroup")}
             className="relative w-44 h-auto object-contain rounded-full"
             style={{ mixBlendMode: "screen", filter: "drop-shadow(0 0 18px rgba(212,175,55,0.30))" }}
           />
@@ -79,66 +114,72 @@ export function LoginContent() {
             className="text-[2.15rem] font-extrabold leading-tight tracking-tight"
             style={{ color: GOLD_LIGHT, textShadow: "0 0 40px rgba(245,197,66,0.25)" }}
           >
-            Run your business
+            {t("login.runYourBusiness")}
             <br />
-            with confidence.
+            {t("login.withConfidence")}
           </h2>
           <div
             className="w-9 h-[2px] rounded-full"
             style={{ background: `linear-gradient(90deg, ${GOLD} 0%, transparent 100%)` }}
           />
           <p className="text-sm leading-relaxed max-w-xs" style={{ color: "rgba(245,197,66,0.52)" }}>
-            Production, inventory, payroll, invoices, and reporting — all in one unified platform.
+            {t("login.productionInventoryPayrollInvo")}
           </p>
         </div>
 
         {/* Feature cards — modern with hover */}
-        <div className="space-y-2">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="group flex items-center gap-3.5 px-3.5 py-3 rounded-xl cursor-default"
-              style={{
-                background: "rgba(255,255,255,0.02)",
-                border: "1px solid rgba(212,175,55,0.10)",
-                transition: "background 0.18s ease, border-color 0.18s ease",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "rgba(212,175,55,0.07)";
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(212,175,55,0.22)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.02)";
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(212,175,55,0.10)";
-              }}
-            >
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                style={{
-                  background: "rgba(212,175,55,0.10)",
-                  border: "1px solid rgba(212,175,55,0.22)",
-                  boxShadow: "0 0 12px rgba(212,175,55,0.08)",
-                }}
-              >
-                <f.icon className="h-[15px] w-[15px]" style={{ color: GOLD }} />
-              </div>
-              <div>
-                <p className="font-semibold text-[0.8rem] leading-tight" style={{ color: "#F2E8C0" }}>
-                  {f.title}
-                </p>
-                <p className="text-[0.71rem] leading-tight mt-0.5" style={{ color: "rgba(212,175,55,0.43)" }}>
-                  {f.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <LoginFeatureList />
       </div>
 
       {/* Copyright — readable warm gold */}
       <p className="relative z-10 text-[0.68rem]" style={{ color: "rgba(212,175,55,0.38)" }}>
-        &copy; {new Date().getFullYear()} HMD International Group. All rights reserved.
+        {tNode("login.hmdInternationalGroupAll", { getFullYear: new Date().getFullYear() })}
       </p>
+    </div>
+  );
+}
+
+function LoginFeatureList() {
+  return (
+    <div className="space-y-2">
+      {features.map((f) => (
+        <div
+          key={f.title}
+          className="group flex items-center gap-3.5 px-3.5 py-3 rounded-xl cursor-default"
+          style={{
+            background: "rgba(255,255,255,0.02)",
+            border: "1px solid rgba(212,175,55,0.10)",
+            transition: "background 0.18s ease, border-color 0.18s ease",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.background = "rgba(212,175,55,0.07)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(212,175,55,0.22)";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.02)";
+            (e.currentTarget as HTMLElement).style.borderColor = "rgba(212,175,55,0.10)";
+          }}
+        >
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+            style={{
+              background: "rgba(212,175,55,0.10)",
+              border: "1px solid rgba(212,175,55,0.22)",
+              boxShadow: "0 0 12px rgba(212,175,55,0.08)",
+            }}
+          >
+            <f.icon className="h-[15px] w-[15px]" style={{ color: GOLD }} />
+          </div>
+          <div>
+            <p className="font-semibold text-[0.8rem] leading-tight" style={{ color: "#F2E8C0" }}>
+              {f.title}
+            </p>
+            <p className="text-[0.71rem] leading-tight mt-0.5" style={{ color: "rgba(212,175,55,0.43)" }}>
+              {f.description}
+            </p>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -17,8 +17,12 @@ import { useRef, useState } from "react";
 import type { OrderDetail } from "./types";
 import { useFactoryInvoiceDetailLookups } from "./useFactoryInvoiceDetailLookups";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryInvoiceDetailState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
@@ -42,7 +46,6 @@ export function useFactoryInvoiceDetailState() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [baleRefArticle, setBaleRefArticle] = useState<{ code: string; name: string } | null>(null);
   const [exchangeBale, setExchangeBale] = useState<{ orderBaleId: number; reference: string } | null>(null);
-  const [newRefInput, setNewRefInput] = useState("");
   const [removeBaleState, setRemoveBaleState] = useState<{ orderBaleId: number; reference: string } | null>(null);
   const [showProformaDialog, setShowProformaDialog] = useState(false);
   const [selectedProformaId, setSelectedProformaId] = useState<string>("");
@@ -77,7 +80,7 @@ export function useFactoryInvoiceDetailState() {
   const deleteChargeMutation = useMutation({
     mutationFn: async (chargeId: number) => {
       assertCanChange();
-      if (!orderId) throw new Error("Invoice not found");
+      if (!orderId) throw new Error(t("factory-sales.invoiceNotFound"));
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
       return res.json();
     },
@@ -88,25 +91,19 @@ export function useFactoryInvoiceDetailState() {
         setChargeAmountInput("");
       }
       if (editingChargeLedger === chargeId) setEditingChargeLedger(null);
-      toast({ title: "Charge deleted", description: "Invoice totals and accounting updated." });
+      toast({ title: t("factory-sales.chargeDeleted"), description: t("factory-sales.invoiceTotalsAndAccounting") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
   });
 
   const updateChargeLedgerMutation = useMutation({
-    mutationFn: async ({ chargeId, ledgerAccountId }: { chargeId: number; ledgerAccountId: number | null }) => {
-      assertCanChange();
-      const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`, {
-        ledgerAccountId,
-      });
-      return res.json();
-    },
+    mutationFn: createUpdateChargeLedgerRequest({ assertCanChange, modeApiRequest, orderId }),
     onSuccess: () => {
       invalidateChargeQueries();
       setEditingChargeLedger(null);
-      toast({ title: "Ledger account updated" });
+      toast({ title: t("factory-sales.ledgerAccountUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const addChargeMutation = useMutation({
@@ -138,12 +135,12 @@ export function useFactoryInvoiceDetailState() {
       setNewChargeType("FREIGHT");
       setNewChargeLedgerId("");
       if (data?.warning) {
-        toast({ title: "Charge added — ledger entry skipped", description: data.warning, variant: "destructive" });
+        toast({ title: t("factory-sales.chargeAddedLedgerEntry"), description: data.warning, variant: "destructive" });
       } else {
-        toast({ title: "Charge added", description: "Accounting voucher posted." });
+        toast({ title: t("factory-sales.chargeAdded"), description: t("factory-sales.accountingVoucherPosted") });
       }
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
   const relinkVouchersMutation = useMutation({
@@ -154,9 +151,12 @@ export function useFactoryInvoiceDetailState() {
     },
     onSuccess: (data) => {
       invalidateChargeQueries();
-      toast({ title: data.linked > 0 ? "Ledger entries created" : "Nothing to relink", description: data.message });
+      toast({
+        title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
+        description: data.message,
+      });
     },
-    onError: saveErrorToast(toast, { title: "Linking failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.linkingFailed") }),
   });
 
   const updateChargeAmountMutation = useMutation({
@@ -171,9 +171,9 @@ export function useFactoryInvoiceDetailState() {
       invalidateChargeQueries();
       setEditingChargeAmount(null);
       setChargeAmountInput("");
-      toast({ title: "Charge amount updated" });
+      toast({ title: t("factory-sales.chargeAmountUpdated") });
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
@@ -221,7 +221,6 @@ export function useFactoryInvoiceDetailState() {
     newChargeLedgerId,
     newChargeName,
     newChargeType,
-    newRefInput,
     order,
     orderId,
     proformas,
@@ -243,7 +242,6 @@ export function useFactoryInvoiceDetailState() {
     setNewChargeLedgerId,
     setNewChargeName,
     setNewChargeType,
-    setNewRefInput,
     setRemoveBaleState,
     setRevertDialogOpen,
     setSelectedProformaId,
@@ -268,4 +266,22 @@ function useInvoiceDetails(selectedCompany: ReturnType<typeof useCompany>["selec
 
 function buildFromAnalytics() {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") === "analytics";
+}
+
+function createUpdateChargeLedgerRequest({
+  assertCanChange,
+  modeApiRequest,
+  orderId,
+}: {
+  assertCanChange: () => void;
+  modeApiRequest: RequestDelegate;
+  orderId: number | null;
+}) {
+  return async ({ chargeId, ledgerAccountId }: { chargeId: number; ledgerAccountId: number | null }) => {
+    assertCanChange();
+    const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`, {
+      ledgerAccountId,
+    });
+    return res.json();
+  };
 }

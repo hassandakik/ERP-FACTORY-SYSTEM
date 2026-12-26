@@ -7,6 +7,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedDaybook } from "./savedDaybook";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
 
 export function OfflineDaybook({
   companyId,
@@ -17,6 +19,7 @@ export function OfflineDaybook({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   const available = reads
     .map((row) => parseSavedDaybook(row, now))
     .filter((row) => row !== null)
@@ -42,41 +45,40 @@ export function OfflineDaybook({
 
   return (
     <DaybookPage className="sm:p-4 md:p-6" data-testid="offline-daybook">
-      <DaybookHeader title="Daybook" showBackButton={false} meta="Saved records · read only" />
-      <p className="text-sm text-muted-foreground">Amounts, balances, and voucher details require a connection.</p>
+      <DaybookHeader title={t("daybook.daybook")} showBackButton={false} meta={t("daybook.savedRecordsReadOnly")} />
+      <p className="text-sm text-muted-foreground">{t("daybook.amountsBalancesAndVoucher")}</p>
       {options.size > 0 && (
         <label>
-          <span className="me-2">Saved date range</span>
+          <span className="me-2">{t("daybook.savedDateRange")}</span>
           <select
             className="rounded border bg-background p-2"
             value={key ?? ""}
             onChange={(e) => setView({ key: e.target.value, page: 1 })}
           >
-            {key && !metadata && <option value={key}>Selected range unavailable</option>}
+            {key && !metadata && <option value={key}>{t("daybook.selectedRangeUnavailable")}</option>}
             {Array.from(options.values()).map((item) => (
               <option key={item.key} value={item.key}>
-                {item.startDate} to {item.endDate} · {item.sort === "asc" ? "oldest" : "newest"} first · {item.pageSize}{" "}
-                per page{item.hidden ? " · historical transfers hidden" : ""}
+                {savedRangeLabel(item)}
               </option>
             ))}
           </select>
         </label>
       )}
       {!current ? (
-        <p role="status">
-          Daybook page {view.page} wasn’t saved for this company and date range. Reconnect to open it.
-        </p>
+        <p role="status">{tNode("daybook.daybookPageWasnT", { page: view.page })}</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
+          <p className="text-sm text-muted-foreground">
+            {tNode("daybook.savedAt", { cachedAt: formatDateTime(current.cachedAt) })}
+          </p>
           {current.rows.length === 0 ? (
-            <p>No records in this saved result.</p>
+            <p>{t("daybook.noRecordsInThis")}</p>
           ) : (
             <ErpListTable
               companyId={companyId}
               pageKey="daybook"
               showDensityControl={false}
-              scrollLabel="Saved Daybook entries"
+              scrollLabel={t("daybook.savedDaybookEntries")}
             >
               <TableHeader>
                 <TableRow>
@@ -110,4 +112,14 @@ export function OfflineDaybook({
       />
     </DaybookPage>
   );
+}
+
+function savedRangeLabel(item: NonNullable<ReturnType<typeof parseSavedDaybook>>) {
+  return daybookText("daybook.toFirstPerPage", {
+    startDate: item.startDate,
+    endDate: item.endDate,
+    value: item.sort === "asc" ? daybookText("daybook.oldest") : daybookText("daybook.newest"),
+    pageSize: item.pageSize,
+    value2: item.hidden ? ` ${daybookText("daybook.historicalTransfersHidden")}` : "",
+  });
 }

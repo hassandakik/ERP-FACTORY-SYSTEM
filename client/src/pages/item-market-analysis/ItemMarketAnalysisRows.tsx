@@ -153,7 +153,7 @@ function CompanyBreakdownRows({ group, m }: { group: MarketGroup; m: ItemMarketA
 }
 
 export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarketAnalysisModel }) {
-  const { tNode } = useModuleTranslation(itemMarketAnalysisCatalog);
+  const { tNode, t } = useModuleTranslation(itemMarketAnalysisCatalog);
   const expanded = m.expandedItemCode === group.itemKey;
 
   return (
@@ -198,7 +198,7 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
                   pageKey="market-company-breakdown"
                   companyId={m.selectedCompany?.id}
                   showDensityControl={false}
-                  scrollLabel="Market company breakdown"
+                  scrollLabel={t("item-market-analysis.marketCompanyBreakdown")}
                 >
                   <CompanyBreakdownHead m={m} />
                   <TableBody>

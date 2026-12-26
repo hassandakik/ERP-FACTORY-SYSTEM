@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function FactoryDispatchReportFilterStatus({
   shown,
@@ -10,13 +12,12 @@ export function FactoryDispatchReportFilterStatus({
   total: number;
   clear: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="dispatch-print-hide flex flex-wrap items-center gap-2 text-xs" role="status">
-      <span>
-        Showing {shown} of {total}. Print and Excel still include the full report.
-      </span>
+      <span>{tNode("factory-loading.showingOfPrintAnd", { shown, total })}</span>
       <Button variant="outline" size="sm" onClick={clear}>
-        Clear column filters
+        {t("factory-loading.clearColumnFilters")}
       </Button>
     </div>
   );

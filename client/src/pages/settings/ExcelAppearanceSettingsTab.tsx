@@ -13,12 +13,33 @@ import {
 } from "@shared/universal-excel/appearanceSettings";
 import { resolveUniversalExcelAppearance } from "@shared/universal-excel/design";
 import { useExcelAppearanceSettingsTabState, type Props } from "./useExcelAppearanceSettingsTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 export function ExcelAppearanceSettingsTab({ company }: Props) {
   return <CompanyExcelAppearanceSettings key={company?.id ?? "none"} company={company} />;
 }
 
+/** Title and purpose of the Excel appearance settings. */
+function ExcelAppearanceHeading({
+  copy,
+  company,
+}: Pick<ReturnType<typeof useExcelAppearanceSettingsTabState>, "copy"> & { company: { name: string } }) {
+  return (
+    <div>
+      <h2 className="text-xl font-semibold flex items-center gap-2">
+        <FileSpreadsheet className="h-5 w-5" />
+        {copy.title}
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {copy.subtitlePrefix} {company.name}. {copy.subtitleSuffix}
+      </p>
+    </div>
+  );
+}
+
 function CompanyExcelAppearanceSettings({ company }: Props) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const {
     copy,
     draft,
@@ -43,7 +64,7 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
       <ErrorState
         title={copy.loadError}
         description={error.message}
-        actionLabel="Retry"
+        actionLabel={t("settings-preferences.retry")}
         onAction={() => void refetch()}
       />
     );
@@ -71,15 +92,7 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
 
   return (
     <div className="space-y-5 max-w-4xl" data-testid="excel-appearance-settings">
-      <div>
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          <FileSpreadsheet className="h-5 w-5" />
-          {copy.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {copy.subtitlePrefix} {company.name}. {copy.subtitleSuffix}
-        </p>
-      </div>
+      <ExcelAppearanceHeading copy={copy} company={company} />
       <fieldset disabled={isSaving} className="space-y-5 min-w-0">
         <Card>
           <CardHeader>
@@ -245,7 +258,7 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
                 className="grid grid-cols-3 px-3 py-2"
                 style={{ backgroundColor: draft.alternateRows ? cssColor(palette.alternating) : undefined }}
               >
-                <span>HMD10001</span>
+                <span>{t("settings-preferences.hmd10001")}</span>
                 <span>3</span>
                 <span>$37.50</span>
               </div>

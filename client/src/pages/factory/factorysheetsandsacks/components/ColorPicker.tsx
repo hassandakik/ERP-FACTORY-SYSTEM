@@ -6,12 +6,15 @@
 import { Check } from "lucide-react";
 
 import { COLOR_PRESETS, isLight } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export // ─── Color Picker ─────────────────────────────────────────────────────────────
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Row color choices">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("factory-stock.rowColorChoices")}>
         {COLOR_PRESETS.map((c) => (
           <button
             key={c.value}
@@ -41,9 +44,9 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
             )}
           </button>
         ))}
-        <div className="relative flex items-center" title="Custom color">
+        <div className="relative flex items-center" title={t("factory-stock.customColor")}>
           <input
-            aria-label="Choose custom row color"
+            aria-label={t("factory-stock.chooseCustomRowColor")}
             type="color"
             value={value && !COLOR_PRESETS.some((c) => c.value === value) ? value : "#888888"}
             onChange={(e) => onChange(e.target.value)}

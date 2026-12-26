@@ -68,6 +68,7 @@ export function VariantReportRows({
 }
 
 function SalesReportTable({ rows, headerState }: { rows: SalesRow[]; headerState: ServerHeaderState }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const rules = useVariantReportColumnRules(salesColumns, headerState, rows.length, "retail-variant-sales");
   return (
     <>
@@ -76,45 +77,52 @@ function SalesReportTable({ rows, headerState }: { rows: SalesRow[]; headerState
         data-testid="sales-report"
         minimumWidth="900px"
         columns={[
-          { id: "brand", label: "Brand", header: rules.header("brand"), value: (row) => row.brand },
-          { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
-          { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
-          { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
+          { id: "brand", label: t("retail.brand"), header: rules.header("brand"), value: (row) => row.brand },
+          { id: "style", label: t("retail.style"), header: rules.header("style"), value: (row) => row.style },
+          { id: "color", label: t("retail.color"), header: rules.header("color"), value: (row) => row.color },
+          { id: "size", label: t("retail.size"), header: rules.header("size"), value: (row) => row.size },
           {
             id: "barcode",
-            label: "Barcode",
+            label: t("retail.barcode"),
             header: rules.header("barcode"),
             className: "font-mono text-xs",
             value: (row) => row.barcode,
           },
-          { id: "sold", label: "Sold", header: rules.header("sold"), numeric: true, value: (row) => row.soldQuantity },
+          {
+            id: "sold",
+            label: t("retail.sold"),
+            header: rules.header("sold"),
+            numeric: true,
+            value: (row) => row.soldQuantity,
+          },
           {
             id: "returned",
-            label: "Returned",
+            label: t("retail.returned"),
             header: rules.header("returned"),
             numeric: true,
             value: (row) => row.returnedQuantity,
           },
           {
             id: "net",
-            label: "Net",
+            label: t("retail.net"),
             header: rules.header("net"),
             numeric: true,
             className: "font-semibold",
             value: (row) => row.netQuantity,
           },
-          { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
-          { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
+          { id: "revenue", header: t("retail.netRevenue"), numeric: true, cell: (row) => money(row.netRevenue) },
+          { id: "profit", header: t("retail.profit"), numeric: true, cell: (row) => money(row.profit) },
         ]}
         rows={rows}
         rowKey={(row) => row.variantId}
-        emptyMessage="No rows match the column filters."
+        emptyMessage={t("retail.noRowsMatchThe")}
       />
     </>
   );
 }
 
 function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState: ServerHeaderState }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const rules = useVariantReportColumnRules(stockColumns, headerState, rows.length, "retail-variant-stock");
   return (
     <>
@@ -123,13 +131,13 @@ function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState
         data-testid="stock-report"
         minimumWidth="900px"
         columns={[
-          { id: "brand", label: "Brand", header: rules.header("brand"), value: (row) => row.brand },
-          { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
-          { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
-          { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
+          { id: "brand", label: t("retail.brand"), header: rules.header("brand"), value: (row) => row.brand },
+          { id: "style", label: t("retail.style"), header: rules.header("style"), value: (row) => row.style },
+          { id: "color", label: t("retail.color"), header: rules.header("color"), value: (row) => row.color },
+          { id: "size", label: t("retail.size"), header: rules.header("size"), value: (row) => row.size },
           {
             id: "barcode",
-            label: "Barcode",
+            label: t("retail.barcode"),
             header: rules.header("barcode"),
             className: "font-mono text-xs",
             value: (row) => row.barcode,
@@ -137,7 +145,7 @@ function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState
           { id: "sku", label: "SKU", header: rules.header("sku"), className: "text-xs", value: (row) => row.sku },
           {
             id: "quantity",
-            label: "Quantity",
+            label: t("retail.quantity"),
             header: rules.header("quantity"),
             numeric: true,
             className: (row) =>
@@ -150,15 +158,15 @@ function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState
           },
           {
             id: "locations",
-            label: "Locations",
+            label: t("retail.locations"),
             header: rules.header("locations"),
             className: "text-xs text-muted-foreground",
             value: (row) => row.locations,
           },
-          { id: "value", header: "Stock value", numeric: true, cell: (row) => money(row.stockValue) },
+          { id: "value", header: t("retail.stockValue"), numeric: true, cell: (row) => money(row.stockValue) },
           {
             id: "lastSale",
-            label: "Last sale",
+            label: t("retail.lastSale"),
             header: rules.header("lastSale"),
             className: "text-xs",
             cell: (row) => (row.lastSaleAt ? formatDate(row.lastSaleAt) : "—"),
@@ -166,7 +174,7 @@ function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState
         ]}
         rows={rows}
         rowKey={(row) => row.variantId}
-        emptyMessage="No rows match the column filters."
+        emptyMessage={t("retail.noRowsMatchThe")}
       />
     </>
   );

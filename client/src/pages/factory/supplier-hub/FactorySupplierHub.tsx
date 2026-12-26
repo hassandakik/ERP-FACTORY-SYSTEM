@@ -12,6 +12,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 type Section = "report" | "statement" | "scores";
 const SECTIONS = ["report", "statement", "scores"] as const;
@@ -43,6 +45,7 @@ export default function FactorySupplierHub() {
 }
 
 function FactorySupplierTabs({ hidden }: { hidden: readonly string[] }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const sections: Section[] = SECTIONS.filter((section) => !hidden.includes(HIDDEN_KEYS[section]));
   const defaultSection: Section = sections[0] ?? "report";
 
@@ -67,25 +70,29 @@ function FactorySupplierTabs({ hidden }: { hidden: readonly string[] }) {
       >
         {/* Hub title: the sidebar label of /factory/intelligence/supplier-hub. */}
         <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
-          <PageHeader title="Supplier Intel" icon={<ClipboardCheck className="h-5 w-5" />} showBackButton={false} />
+          <PageHeader
+            title={t("factory-suppliers.supplierIntel")}
+            icon={<ClipboardCheck className="h-5 w-5" />}
+            showBackButton={false}
+          />
         </div>
-        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Factory supplier sections">
+        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label={t("factory-suppliers.factorySupplierSections")}>
           {sections.includes("report") && (
             <TabsTrigger value="report" data-testid="tab-supplier-hub-report">
               <FileText className="h-4 w-4 me-2" />
-              Supplier Report
+              {t("factory-suppliers.supplierReport")}
             </TabsTrigger>
           )}
           {sections.includes("statement") && (
             <TabsTrigger value="statement" data-testid="tab-supplier-hub-statement">
               <ClipboardCheck className="h-4 w-4 me-2" />
-              Supplier Statement
+              {t("factory-suppliers.supplierStatement")}
             </TabsTrigger>
           )}
           {sections.includes("scores") && (
             <TabsTrigger value="scores" data-testid="tab-supplier-hub-scores">
               <Award className="h-4 w-4 me-2" />
-              Supplier Scores
+              {t("factory-suppliers.supplierScores")}
             </TabsTrigger>
           )}
         </TabsList>

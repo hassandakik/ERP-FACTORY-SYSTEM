@@ -1,5 +1,4 @@
 // Extracted from ./useCreateProformaV5Model.ts: draft, customer and catalogue state for the V5 proforma drawer.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -7,6 +6,9 @@ import type { BaleProduct, Draft, Props } from "./types";
 import { clearDraft, saveDraft } from "./utils";
 import { useCreateProformaV5FormState } from "./useCreateProformaV5FormState";
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useCreateProformaV5DataModel({
   open,
@@ -19,6 +21,7 @@ export function useCreateProformaV5DataModel({
   articleRows: Props["articleRows"];
   onSuccess: Props["onSuccess"];
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const createProformaV5FormState = useCreateProformaV5FormState(articleRows, open);
   const {
     toast,
@@ -112,15 +115,15 @@ export function useCreateProformaV5DataModel({
       resetForm();
       void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
       toast({
-        title: "Proforma created",
+        title: t("factory-sales.proformaCreated"),
         description: sendToLoading
-          ? `Proforma + ${containerNames.length} loading container(s) created.`
-          : "Stock allocation has been refreshed.",
+          ? t("factory-sales.proformaLoadingContainerS", { count: String(containerNames.length) })
+          : t("factory-sales.stockAllocationHasBeen"),
       });
       onClose();
       onSuccess();
     },
-    onError: saveErrorToast(toast, { title: "Failed to create proforma" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.failedToCreateProforma") }),
   });
 
   const triggerAutosave = useCallback(
@@ -136,14 +139,7 @@ export function useCreateProformaV5DataModel({
     [setDraftStatus, draftTimer, draftStatusTimer]
   );
 
-  // Pending autosave timers must not fire after the drawer unmounts.
-  useEffect(
-    () => () => {
-      if (draftTimer.current) clearTimeout(draftTimer.current);
-      if (draftStatusTimer.current) clearTimeout(draftStatusTimer.current);
-    },
-    [draftTimer, draftStatusTimer]
-  );
+  useClearTimersOnUnmount(draftTimer, draftStatusTimer);
 
   return {
     toast,
@@ -195,4 +191,17 @@ export function useCreateProformaV5DataModel({
     createMutation,
     triggerAutosave,
   };
+}
+
+type TimerRef = ReturnType<typeof useCreateProformaV5FormState>["draftTimer"];
+
+/** Pending autosave timers must not fire after the drawer unmounts. */
+function useClearTimersOnUnmount(draftTimer: TimerRef, draftStatusTimer: TimerRef) {
+  useEffect(
+    () => () => {
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      if (draftStatusTimer.current) clearTimeout(draftStatusTimer.current);
+    },
+    [draftTimer, draftStatusTimer]
+  );
 }

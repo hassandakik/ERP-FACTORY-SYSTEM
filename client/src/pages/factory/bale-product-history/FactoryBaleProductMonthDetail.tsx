@@ -15,9 +15,12 @@ import { SearchField } from "@/components/ui/search-field";
 import { useFactoryBaleProductMonthDetailState } from "./useFactoryBaleProductMonthDetailState";
 import { FactoryBaleProductMonthDetailContent } from "./FactoryBaleProductMonthDetailContent";
 import { MONTH_STATUS_FILTER } from "./historyA11y";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 
 // ── Month-detail view ─────────────────────────────────────────────────────────
 export function FactoryBaleProductMonthDetail() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     navigate,
     formatAmount,
@@ -57,7 +60,7 @@ export function FactoryBaleProductMonthDetail() {
   if (isError && !responseData) {
     return (
       <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />
       </div>
     );
   }
@@ -71,12 +74,12 @@ export function FactoryBaleProductMonthDetail() {
       />
 
       <PageHeader
-        title={`Bale Details — ${monthName} ${year}`}
+        title={t("factory-production.baleDetails3", { monthName: String(monthName), year: String(year) })}
         backTarget={backPath}
         meta={
           <span data-testid="text-bale-count">
             <Package className="inline h-4 w-4 me-1" />
-            {data?.length || 0} bale(s)
+            {tNode("factory-production.baleS2", { count: data?.length || 0 })}
           </span>
         }
       >
@@ -87,29 +90,27 @@ export function FactoryBaleProductMonthDetail() {
           onClick={() => navigate(`/factory/bale-product-history/${productId}/${locationId}/${year}/all`)}
           data-testid="button-show-all-months"
         >
-          Show All Months
+          {t("factory-production.showAllMonths")}
         </Button>
         <RowsExportMenu
-          title={`Bale Details ${monthName} ${year}`}
-          sheetName="Bale Details"
+          title={t("factory-production.baleDetails4", { monthName: String(monthName), year: String(year) })}
+          sheetName={t("factory-production.baleDetails2")}
           rows={filteredData}
           columns={baleHistoryExportColumns({ hiddenCost, sellingPricePerBale, formatDateTime })}
-          filters={statusFilter === "all" ? undefined : [{ label: "Status", value: statusFilter }]}
+          filters={
+            statusFilter === "all" ? undefined : [{ label: t("factory-production.status"), value: statusFilter }]
+          }
           resource="factory.bales"
         />
       </PageHeader>
 
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg" data-testid="text-detail-title">
-            Bales for {monthName} {year}
-          </CardTitle>
-        </CardHeader>
+        <BalesForCardHeader monthName={monthName} year={year} />
         <CardContent className="space-y-3">
           {/* Filter bar */}
           <div className="flex items-center gap-2 flex-wrap">
             <SearchField
-              placeholder="Search bale code or ref #..."
+              placeholder={t("factory-production.searchBaleCodeOr")}
               value={searchTerm}
               onValueChange={setSearchTerm}
               wrapperClassName="flex-1 min-w-[180px]"
@@ -117,7 +118,7 @@ export function FactoryBaleProductMonthDetail() {
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger {...MONTH_STATUS_FILTER}>
-                <SelectValue placeholder="All Status" />
+                <SelectValue placeholder={t("factory-production.allStatus")} />
               </SelectTrigger>
               {renderSelectContent()}
             </Select>
@@ -131,16 +132,17 @@ export function FactoryBaleProductMonthDetail() {
                 }}
                 data-testid="button-clear-filters"
               >
-                Clear
+                {t("factory-production.clear")}
               </Button>
             )}
-            <span className="text-sm text-muted-foreground ms-auto">{filteredData.length} bale(s)</span>
+            <span className="text-sm text-muted-foreground ms-auto">
+              {tNode("factory-production.baleS2", { count: filteredData.length })}
+            </span>
           </div>
           {columnRules.controls}
 
           {/* Desktop table */}
           <FactoryBaleProductMonthDetailContent
-            data={data}
             filteredData={filteredData}
             noRuleMatches={columnRules.noMatches}
             formatAmount={formatAmount}
@@ -175,7 +177,7 @@ export function FactoryBaleProductMonthDetail() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <div className="text-muted-foreground flex items-center gap-1">
-                      Weight
+                      {t("factory-production.weight")}
                       <button
                         onClick={() =>
                           setWeightEditBale({
@@ -185,7 +187,7 @@ export function FactoryBaleProductMonthDetail() {
                           })
                         }
                         className="p-0.5 rounded-sm hover:bg-muted"
-                        title="Correct weight"
+                        title={t("factory-production.correctWeight")}
                         data-testid={`button-edit-weight-mobile-${bale.id}`}
                       >
                         <Pencil className="h-2.5 w-2.5 text-muted-foreground" />
@@ -196,7 +198,7 @@ export function FactoryBaleProductMonthDetail() {
 
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
-                      <div className="text-muted-foreground">Sell Price</div>
+                      <div className="text-muted-foreground">{t("factory-production.sellPrice")}</div>
                       <div className="font-mono">
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
                       </div>
@@ -206,7 +208,7 @@ export function FactoryBaleProductMonthDetail() {
                 <div className="text-xs text-muted-foreground mt-2">{formatDateTime(bale.createdAt)}</div>
               </div>
             ))}
-            {(!data || data.length === 0) && <EmptyState title="No bales found for this month" />}
+            {(!data || data.length === 0) && <EmptyState title={t("factory-production.noBalesFoundFor2")} />}
           </div>
         </CardContent>
       </Card>
@@ -214,17 +216,50 @@ export function FactoryBaleProductMonthDetail() {
   );
 }
 
+function BalesForCardHeader({
+  monthName,
+  year,
+}: {
+  monthName: ReturnType<typeof useFactoryBaleProductMonthDetailState>["monthName"];
+  year: ReturnType<typeof useFactoryBaleProductMonthDetailState>["year"];
+}) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <CardHeader className="pb-2">
+      <CardTitle className="text-lg" data-testid="text-detail-title">
+        {tNode("factory-production.balesFor", { monthName, year })}
+      </CardTitle>
+    </CardHeader>
+  );
+}
+
 function renderSelectContent() {
   return (
     <SelectContent>
-      <SelectItem value="all">All Status</SelectItem>
-      <SelectItem value="IN_STOCK">In Stock</SelectItem>
-      <SelectItem value="LOST">Lost</SelectItem>
-      <SelectItem value="LOADING">Loading</SelectItem>
-      <SelectItem value="SOLD">Sold</SelectItem>
-      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-      <SelectItem value="DELETED">Deleted</SelectItem>
+      <SelectItem value="all">
+        <FactoryProductionMessage k="factory-production.allStatus" />
+      </SelectItem>
+      <SelectItem value="IN_STOCK">
+        <FactoryProductionMessage k="factory-production.inStock" />
+      </SelectItem>
+      <SelectItem value="LOST">
+        <FactoryProductionMessage k="factory-production.lost" />
+      </SelectItem>
+      <SelectItem value="LOADING">
+        <FactoryProductionMessage k="factory-production.loading2" />
+      </SelectItem>
+      <SelectItem value="SOLD">
+        <FactoryProductionMessage k="factory-production.sold" />
+      </SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">
+        <FactoryProductionMessage k="factory-production.reservedForOrder" />
+      </SelectItem>
+      <SelectItem value="DISPATCHED">
+        <FactoryProductionMessage k="factory-production.dispatched" />
+      </SelectItem>
+      <SelectItem value="DELETED">
+        <FactoryProductionMessage k="factory-production.deleted" />
+      </SelectItem>
     </SelectContent>
   );
 }

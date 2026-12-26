@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import { monthShortName } from "@/lib/format/dates";
 /**
  * PaymentForm — extracted sub-component.
  *
@@ -8,10 +10,12 @@ import { API } from "@/lib/api/endpoints";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { CashAccount, Contract, LedgerRow } from "../types";
-import { CURRENCIES, MONTH_NAMES, buildPaymentAllocations, fmtMoneyCurrency } from "../utils";
+import { CURRENCIES, buildPaymentAllocations, fmtMoneyCurrency } from "../utils";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export type PaymentFormProps = {
   contract: Contract;
@@ -34,7 +38,7 @@ function renderCurrency(testIdPrefix: string) {
     <SelectTrigger
       className="h-9 w-full text-sm"
       data-testid={`select-${testIdPrefix}-payment-currency`}
-      aria-label="Currency"
+      aria-label={propertyRentalText("property-rental.currency")}
     >
       <SelectValue />
     </SelectTrigger>
@@ -47,20 +51,46 @@ export function AllocationSplit({
   allocations: ReturnType<typeof buildPaymentAllocations>;
   currency: string;
 }) {
+  const { tNode } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="rounded-md border border-primary/30 bg-primary/5 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-primary">Payment will be split across {allocations.length} months</p>
+      <p className="text-xs font-semibold text-primary">
+        {tNode("property-rental.paymentWillBeSplit", { count: allocations.length })}
+      </p>
       <div className="space-y-1">
         {allocations.map((a, i) => (
           <div key={i} className="flex items-center justify-between text-xs text-primary">
             <span>
-              {MONTH_NAMES[a.month]} {a.year}
+              {monthShortName(a.month)} {a.year}
             </span>
             <span className="font-medium">{fmtMoneyCurrency(a.chunk, currency)}</span>
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+/** Day the payment was made. */
+function PaymentDateField({
+  form,
+  setForm,
+  testIdPrefix,
+}: {
+  form: PaymentFormValues;
+  setForm: Dispatch<SetStateAction<PaymentFormValues>>;
+  testIdPrefix: string;
+}) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <LabelledInput
+      label={t("property-rental.paymentDate")}
+      wrapperClassName=""
+      type="date"
+      value={form.paymentDate}
+      onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
+      data-testid={`input-${testIdPrefix}-payment-date`}
+    />
   );
 }
 
@@ -89,32 +119,30 @@ export function RentalPaymentFields({
   scheduleFuturePayment: boolean;
   setScheduleFuturePayment: (value: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <AccountSearchSelect
           label={
             apiBase === API.properties.rental.path
-              ? "Received into (Properties account)"
+              ? t("property-rental.receivedIntoPropertiesAccount")
               : outgoing
-                ? "Pay from"
-                : "Account"
+                ? t("property-rental.payFrom")
+                : t("property-rental.account")
           }
           accounts={cashAccounts}
           value={form.cashAccountId}
           onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
-          placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
+          placeholder={
+            apiBase === API.properties.rental.path
+              ? t("property-rental.selectAccount")
+              : t("property-rental.chooseCashBankAccount")
+          }
           testId={`select-${testIdPrefix}-cash-box`}
         />
       </div>
-      <LabelledInput
-        label="Payment Date"
-        wrapperClassName=""
-        type="date"
-        value={form.paymentDate}
-        onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
-        data-testid={`input-${testIdPrefix}-payment-date`}
-      />
+      <PaymentDateField form={form} setForm={setForm} testIdPrefix={testIdPrefix} />
       <RentalAmountFields
         form={form}
         setForm={setForm}
@@ -123,7 +151,7 @@ export function RentalPaymentFields({
         contract={contract}
       />
       <LabelledTextarea
-        label="Notes"
+        label={t("property-rental.notes")}
         wrapperClassName="sm:col-span-2"
         rows={2}
         value={form.notes}
@@ -147,10 +175,11 @@ function RentalAmountFields({
   outgoing,
   contract,
 }: Pick<Parameters<typeof RentalPaymentFields>[0], "form" | "setForm" | "testIdPrefix" | "outgoing" | "contract">) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   return (
     <>
       <div>
-        <Label>Currency</Label>
+        <Label>{t("property-rental.currency")}</Label>
         <Select
           value={form.currency}
           onValueChange={(v) =>
@@ -174,7 +203,7 @@ function RentalAmountFields({
       <LabelledNumericInput
         label={
           <>
-            {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
+            {outgoing ? t("property-rental.amountPaid") : t("property-rental.amountReceived")} ({form.currency})
           </>
         }
         wrapperClassName=""
@@ -185,7 +214,7 @@ function RentalAmountFields({
       />
       {form.currency !== "USD" && !outgoing && (
         <LabelledNumericInput
-          label={<>Exchange Rate (1 USD = ? {form.currency})</>}
+          label={<>{tNode("property-rental.exchangeRate1Usd", { currency: form.currency })}</>}
           wrapperClassName=""
           step="0.000001"
           min="0"
@@ -207,6 +236,7 @@ function ScheduleRentalPayment({
   Parameters<typeof RentalPaymentFields>[0],
   "form" | "scheduleFuturePayment" | "setScheduleFuturePayment" | "testIdPrefix"
 >) {
+  const { tNode } = useModuleTranslation(propertyRentalCatalog);
   if (form.paymentDate <= getAppDate()) return null;
   return (
     <div className="sm:col-span-2 flex items-center gap-3">
@@ -217,8 +247,13 @@ function ScheduleRentalPayment({
         data-testid={`switch-${testIdPrefix}-schedule-future`}
       />
       <label htmlFor={`${testIdPrefix}-schedule-future`} className="text-sm cursor-pointer select-none">
-        Schedule future payment{" "}
-        <span className="text-muted-foreground text-xs">(hold as SCHEDULED until {form.paymentDate})</span>
+        {tNode("property-rental.scheduleFuturePayment", {
+          span: (
+            <span className="text-muted-foreground text-xs">
+              {tNode("property-rental.holdAsScheduledUntil", { paymentDate: form.paymentDate })}
+            </span>
+          ),
+        })}
       </label>
     </div>
   );

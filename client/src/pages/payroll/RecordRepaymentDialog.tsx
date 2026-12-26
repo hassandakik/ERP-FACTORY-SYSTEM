@@ -1,4 +1,5 @@
 // Extracted from ./AdvancesTab.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import type { Dispatch, SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
@@ -21,7 +22,12 @@ export function RecordRepaymentDialog({
   setDeductionDialogOpen: Dispatch<SetStateAction<boolean>>;
   selectedAdvance: SalaryAdvance | null;
   deductionForm: ReturnType<typeof useAdvancesTabState>["deductionForm"];
-  deductionMutation: UseMutationResult<Response, Error, { deductionAmount: string; payrollMonth: string }, unknown>;
+  deductionMutation: UseMutationResult<
+    Response,
+    ClientErrorLike,
+    { deductionAmount: string; payrollMonth: string },
+    unknown
+  >;
 }) {
   const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
@@ -37,7 +43,7 @@ export function RecordRepaymentDialog({
       })}
       onSubmit={(data) => deductionMutation.mutateAsync(data)}
       pending={deductionMutation.isPending}
-      submitLabel="Submit Repayment"
+      submitLabel={t("payroll.submitRepayment")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-save-repayment"

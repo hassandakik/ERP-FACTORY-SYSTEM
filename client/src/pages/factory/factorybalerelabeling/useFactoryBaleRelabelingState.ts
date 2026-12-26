@@ -2,9 +2,8 @@ import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { routeBaleLabelJobs, type LabelPrintJob } from "@/lib/baleLabelPrinterRouting";
 import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./FactoryBaleRelabeling.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -27,8 +26,12 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryBaleRelabelingState() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
@@ -98,10 +101,7 @@ export function useFactoryBaleRelabelingState() {
       setValidationResults(data.results);
       setStep("validate");
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Validation failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("factory-stock.validationFailed") }),
   });
 
   const applyMutation = useMutation({
@@ -119,28 +119,15 @@ export function useFactoryBaleRelabelingState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" });
       setApplyResult(data);
       setStep("done");
-      toast({ title: "Relabeling applied", description: `${data.items.length} bales recoded successfully` });
+      toast({
+        title: t("factory-stock.relabelingApplied"),
+        description: t("factory-stock.balesRecodedSuccessfully", { count: String(data.items.length) }),
+      });
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: "Apply failed", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("factory-stock.applyFailed") }),
   });
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFileName(file.name);
-    setParseError("");
-    setParsedRows([]);
-    try {
-      const rows = await parseExcelFile(file);
-      setParsedRows(rows);
-    } catch (err) {
-      setParseError(getErrorDetails(err).message);
-    }
-    if (fileRef.current) fileRef.current.value = "";
-  };
+  const handleFileSelect = createHandleFileSelect({ setFileName, setParseError, setParsedRows, fileRef });
 
   const handlePrint = async () => {
     if (!applyResult) return;
@@ -159,15 +146,23 @@ export function useFactoryBaleRelabelingState() {
         selectedCompany?.name
       );
     } catch (error) {
-      toast({ title: "Priority printing failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: t("factory-stock.priorityPrintingFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
       return;
     }
 
     prefetchBannersForPrint();
-    const jobs: LabelPrintJob[] = Array.from(printFormats, fmt => ({
+    const jobs: LabelPrintJob[] = Array.from(printFormats, (fmt) => ({
       format: fmt === "STICKER" ? "sticker" : fmt,
-      render: () => fmt === "A4" ? generateCombinedLabelsHtml(preparedLabels, designColor)
-        : fmt === "A5" ? generateA5LabelsHtml(preparedLabels, designColor) : generateStickerLabelsHtml(preparedLabels, designColor),
+      render: () =>
+        fmt === "A4"
+          ? generateCombinedLabelsHtml(preparedLabels, designColor)
+          : fmt === "A5"
+            ? generateA5LabelsHtml(preparedLabels, designColor)
+            : generateStickerLabelsHtml(preparedLabels, designColor),
     }));
     routeBaleLabelJobs(jobs, { toast });
   };
@@ -212,5 +207,32 @@ export function useFactoryBaleRelabelingState() {
     validRows,
     validateMutation,
     validationResults,
+  };
+}
+
+function createHandleFileSelect({
+  setFileName,
+  setParseError,
+  setParsedRows,
+  fileRef,
+}: {
+  setFileName: Dispatch<SetStateAction<string>>;
+  setParseError: Dispatch<SetStateAction<string>>;
+  setParsedRows: Dispatch<SetStateAction<ParsedRow[]>>;
+  fileRef: RefObject<HTMLInputElement | null>;
+}) {
+  return async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    setParseError("");
+    setParsedRows([]);
+    try {
+      const rows = await parseExcelFile(file);
+      setParsedRows(rows);
+    } catch (err) {
+      setParseError(getErrorDetails(err).message);
+    }
+    if (fileRef.current) fileRef.current.value = "";
   };
 }

@@ -32,13 +32,13 @@ export function RetailLastSaleSummary({
             <div key={payment.id} className="flex justify-between">
               <span>
                 {payment.method === "store_credit"
-                  ? "Customer account credited"
+                  ? t("pos.customerAccountCredited")
                   : payment.method === "credit"
                     ? payment.paymentType === "refund"
-                      ? "Credit reversed"
-                      : "On account (unpaid)"
+                      ? t("pos.creditReversed")
+                      : t("pos.onAccountUnpaid")
                     : payment.paymentType === "refund"
-                      ? "Refund"
+                      ? t("pos.refund")
                       : payment.method}
               </span>
               <span>{money(payment.amount)}</span>
@@ -78,12 +78,13 @@ export function RetailLastSaleSummary({
 }
 
 function SaleItemOrigin({ item }: { item: RetailSale["items"][number] }) {
+  const { t } = useModuleTranslation(posCatalog);
   const origin = item.sackOrigin;
   if (!origin) return null;
   return (
     <span className="block text-xs text-muted-foreground">
       {origin.sacks.map((s) => `${s.sackReference}: ${s.quantity}`).join(" · ")}
-      {origin.legacyQuantity ? ` · Untracked: ${origin.legacyQuantity}` : ""}
+      {origin.legacyQuantity ? ` ${t("pos.untracked", { legacyQuantity: origin.legacyQuantity })}` : ""}
     </span>
   );
 }

@@ -10,6 +10,8 @@ import { useDashboardFinancePanelState } from "./useDashboardFinancePanelState";
 import { EmptyState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { dashboardCatalog } from "@/i18n/catalog/dashboard";
+import { type Account } from "@/pages/dashboard/types";
+import { type Dispatch, type SetStateAction } from "react";
 
 export function DashboardFinancePanelSectionContent({
   addAccountMutation,
@@ -114,8 +116,9 @@ export function DashboardFinancePanelSectionContent({
                       data-testid="select-account"
                     >
                       {selectedAccountId
-                        ? availableCashAccounts.find((acc) => acc.id === selectedAccountId)?.name || "Select account..."
-                        : "Search accounts..."}
+                        ? availableCashAccounts.find((acc) => acc.id === selectedAccountId)?.name ||
+                          t("dashboard.selectAccount")
+                        : t("dashboard.searchAccounts")}
                       <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
@@ -126,22 +129,13 @@ export function DashboardFinancePanelSectionContent({
                         <CommandEmpty>{t("dashboard.noAccountFound")}</CommandEmpty>
                         <CommandGroup>
                           {availableCashAccounts.map((account) => (
-                            <CommandItem
+                            <CashAccountOption
                               key={account.id}
-                              value={account.name}
-                              onSelect={() => {
-                                setSelectedAccountId(account.id);
-                                setCashComboboxOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "me-2 h-4 w-4",
-                                  selectedAccountId === account.id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                              {account.name}
-                            </CommandItem>
+                              account={account}
+                              setSelectedAccountId={setSelectedAccountId}
+                              setCashComboboxOpen={setCashComboboxOpen}
+                              selectedAccountId={selectedAccountId}
+                            />
                           ))}
                         </CommandGroup>
                       </CommandList>
@@ -238,6 +232,31 @@ export function DashboardFinancePanelSectionContent({
         </div>
       )}
     </div>
+  );
+}
+
+function CashAccountOption({
+  account,
+  setSelectedAccountId,
+  setCashComboboxOpen,
+  selectedAccountId,
+}: {
+  account: Account;
+  setSelectedAccountId: Dispatch<SetStateAction<string>>;
+  setCashComboboxOpen: Dispatch<SetStateAction<boolean>>;
+  selectedAccountId: string;
+}) {
+  return (
+    <CommandItem
+      value={account.name}
+      onSelect={() => {
+        setSelectedAccountId(account.id);
+        setCashComboboxOpen(false);
+      }}
+    >
+      <Check className={cn("me-2 h-4 w-4", selectedAccountId === account.id ? "opacity-100" : "opacity-0")} />
+      {account.name}
+    </CommandItem>
   );
 }
 

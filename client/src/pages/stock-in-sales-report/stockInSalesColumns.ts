@@ -1,6 +1,7 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { ReportGrouping, StockInSalesRow } from "./StockInSalesReportSummaryModelModel";
 import type { GroupedSalesRow, GroupedStockInRow } from "./StockInSalesReportDetailModelHelpers";
+import { stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
 
@@ -15,7 +16,13 @@ const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
 export function stockInSalesPeriodColumns(grouping: ReportGrouping, periodLabel: string) {
   return defineLoadedTableColumns(
     ["period", "opening", "stockIn", "stockOut", "inHand"] as const,
-    { period: periodLabel, opening: "Opening", stockIn: "Stock In", stockOut: "Stock Out", inHand: "Stock in Hand" },
+    {
+      period: periodLabel,
+      opening: stockInSalesReportText("stock-in-sales-report.opening"),
+      stockIn: stockInSalesReportText("stock-in-sales-report.stockIn"),
+      stockOut: stockInSalesReportText("stock-in-sales-report.stockOut"),
+      inHand: stockInSalesReportText("stock-in-sales-report.stockInHand"),
+    },
     {
       period: grouping === "daily" ? "date" : "text",
       opening: "number",
@@ -43,7 +50,14 @@ export function stockInSalesPeriodColumns(grouping: ReportGrouping, periodLabel:
  */
 export const stockInDetailColumns = defineLoadedTableColumns(
   ["item", "qty"] as const,
-  { item: "Item", qty: "Qty" },
+  {
+    get item() {
+      return stockInSalesReportText("stock-in-sales-report.item");
+    },
+    get qty() {
+      return stockInSalesReportText("stock-in-sales-report.qty");
+    },
+  },
   { item: "text", qty: "number" },
   {
     item: (row: GroupedStockInRow) => row.stockItemName.trim() || null,
@@ -52,7 +66,17 @@ export const stockInDetailColumns = defineLoadedTableColumns(
 );
 export const salesDetailColumns = defineLoadedTableColumns(
   ["date", "item", "qty"] as const,
-  { date: "Date", item: "Item", qty: "Qty" },
+  {
+    get date() {
+      return stockInSalesReportText("stock-in-sales-report.date");
+    },
+    get item() {
+      return stockInSalesReportText("stock-in-sales-report.item");
+    },
+    get qty() {
+      return stockInSalesReportText("stock-in-sales-report.qty");
+    },
+  },
   { date: "date", item: "text", qty: "number" },
   {
     date: (row: GroupedSalesRow) =>

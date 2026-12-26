@@ -1,3 +1,4 @@
+import { payrollText } from "@/i18n/catalog/payroll";
 export function cleanTxnDesc(desc: string): string {
   if (!desc) return "-";
   return (
@@ -9,7 +10,7 @@ export function cleanTxnDesc(desc: string): string {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown error";
+  return error instanceof Error ? error.message : payrollText("payroll.unknownError");
 }
 
 /**

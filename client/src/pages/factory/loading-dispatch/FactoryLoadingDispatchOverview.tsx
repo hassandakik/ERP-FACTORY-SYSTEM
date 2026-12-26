@@ -9,11 +9,14 @@ import FactoryDispatchOrderDashboard from "./FactoryDispatchOrderDashboard";
 import { json, type Overview, type ReleaseGate } from "./FactoryDispatchOrderDashboardTypes";
 import { printNumber, tripPath } from "./FactoryLoadingDispatchTripEditor";
 import { FactoryLoadingDispatchOverviewTabs, type Tab, type State } from "./FactoryLoadingDispatchOverviewTabs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 const ALL_TABS = ["trips", "charges", "invoice"] as const;
 const TRIP_TABS = ["trips"] as const;
 
 export default function FactoryLoadingDispatchOverview({ state }: { state: State }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const {
     authReady,
@@ -67,10 +70,10 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
         readiness.data.integrity?.passed === false));
 
   const metrics = [
-    { label: "Loading bales", count: loadedQty, icon: Package },
-    { label: "Scanned on trips", count: verifiedQty, icon: ScanLine },
-    { label: "Not yet scanned", count: remainingQty, icon: ClipboardCheck },
-    { label: "Open dispatches", count: openTrips, icon: Truck },
+    { label: t("factory-loading.loadingBales"), count: loadedQty, icon: Package },
+    { label: t("factory-loading.scannedOnTrips"), count: verifiedQty, icon: ScanLine },
+    { label: t("factory-loading.notYetScanned"), count: remainingQty, icon: ClipboardCheck },
+    { label: t("factory-loading.openDispatches"), count: openTrips, icon: Truck },
   ] as const;
 
   return (
@@ -119,27 +122,22 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Overall scan progress</p>
+              <p className="text-sm font-semibold">{t("factory-loading.overallScanProgress")}</p>
               <span className="font-mono text-sm font-semibold">{completion}%</span>
             </div>
-            <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-label="Overall scan progress"
-              aria-valuenow={completion}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: completion + "%" }} />
-            </div>
+            <OverallScanProgressSection completion={completion} />
             <p className="mt-1 text-xs text-muted-foreground">
-              {printNumber(verifiedQty)} scanned / {printNumber(loadedQty)} loading bales ·{" "}
-              {printNumber(verifiedWeight, 2)} / {printNumber(loadedWeight, 2)} kg
+              {tNode("factory-loading.scannedLoadingBalesKg", {
+                printNumber: printNumber(verifiedQty),
+                printNumber2: printNumber(loadedQty),
+                printNumber3: printNumber(verifiedWeight, 2),
+                printNumber4: printNumber(loadedWeight, 2),
+              })}
             </p>
           </div>
         </div>
         <Button onClick={compare} variant="outline" data-testid="dispatch-review-verification">
-          <ClipboardCheck className="me-2 h-4 w-4" /> Review final comparison
+          <ClipboardCheck className="me-2 h-4 w-4" /> {t("factory-loading.reviewFinalComparison")}
         </Button>
       </div>
 
@@ -152,7 +150,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
             data-testid="dispatch-toggle-advanced"
             className="flex w-full items-center justify-between gap-2 p-4 text-start text-sm font-medium hover:bg-muted/30"
           >
-            <span>Advanced reports, PO exports & activity history</span>
+            <span>{t("factory-loading.advancedReportsPoExports")}</span>
             <ChevronDown className={"h-4 w-4 transition-transform " + (advancedOpen ? "rotate-180" : "")} />
           </button>
           {advancedOpen && (
@@ -170,6 +168,22 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function OverallScanProgressSection({ completion }: { completion: number }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div
+      className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+      role="progressbar"
+      aria-label={t("factory-loading.overallScanProgress")}
+      aria-valuenow={completion}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: completion + "%" }} />
     </div>
   );
 }

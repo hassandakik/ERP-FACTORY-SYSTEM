@@ -8,6 +8,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { BulkFxPreviewResult } from "@/lib/bulkFxOffline";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 interface BulkFxForm {
   fromCurrencyCode: string;
@@ -29,11 +31,12 @@ export function SupplierBulkFxDialogForm({
   setBulkFxOpen: (val: boolean) => void;
   bulkFxPreviewMutation: UseMutationResult<BulkFxPreviewResult, Error, void, unknown>;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="factory-supplier-bulkfxdialog-23">Currency</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-23">{t("factory-suppliers.currency")}</Label>
           <Input
             id="factory-supplier-bulkfxdialog-23"
             value={bulkFxForm.fromCurrencyCode}
@@ -43,7 +46,7 @@ export function SupplierBulkFxDialogForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="factory-supplier-bulkfxdialog-24">Total Amount</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-24">{t("factory-suppliers.totalAmount")}</Label>
           <NumericInput
             id="factory-supplier-bulkfxdialog-24"
             step="0.01"
@@ -56,7 +59,7 @@ export function SupplierBulkFxDialogForm({
       <div className="grid grid-cols-2 gap-3">
         <BulkFxRateField bulkFxForm={bulkFxForm} setBulkFxForm={setBulkFxForm} />
         <div className="space-y-1">
-          <Label htmlFor="factory-supplier-bulkfxdialog-26">Entry Date</Label>
+          <Label htmlFor="factory-supplier-bulkfxdialog-26">{t("factory-suppliers.entryDate")}</Label>
           <Input
             id="factory-supplier-bulkfxdialog-26"
             type="date"
@@ -67,7 +70,7 @@ export function SupplierBulkFxDialogForm({
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={() => setBulkFxOpen(false)}>
-          Cancel
+          {t("factory-suppliers.cancel")}
         </Button>
         <Button
           onClick={() => bulkFxPreviewMutation.mutate(undefined)}
@@ -78,7 +81,9 @@ export function SupplierBulkFxDialogForm({
             !bulkFxForm.fxRateToUsd
           }
         >
-          {bulkFxPreviewMutation.isPending ? "Loading preview..." : "Preview Settlement"}
+          {bulkFxPreviewMutation.isPending
+            ? t("factory-suppliers.loadingPreview")
+            : t("factory-suppliers.previewSettlement")}
         </Button>
       </DialogFooter>
     </div>
@@ -92,9 +97,12 @@ function BulkFxRateField({
   bulkFxForm: BulkFxForm;
   setBulkFxForm: Dispatch<SetStateAction<BulkFxForm>>;
 }) {
+  const { tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="space-y-1">
-      <Label htmlFor="factory-supplier-bulkfxdialog-25">1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)</Label>
+      <Label htmlFor="factory-supplier-bulkfxdialog-25">
+        {tNode("factory-suppliers.t1XUsdRate", { fromCurrencyCode: bulkFxForm.fromCurrencyCode || "CCY" })}
+      </Label>
       <NumericInput
         id="factory-supplier-bulkfxdialog-25"
         step="0.0001"

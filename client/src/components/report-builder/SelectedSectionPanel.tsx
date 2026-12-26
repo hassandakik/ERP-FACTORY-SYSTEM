@@ -7,7 +7,7 @@ import { FormulaMappingEditor } from "./FormulaMappingEditor";
 import type { MappingCatalog } from "./mappingModel";
 import { newEditorKey, type EditorCommand } from "./editorModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderCatalog, reportBuilderText } from "@/i18n/catalog/report-builder";
 
 /** A table that takes over a placeholder's key, anchor and placement. */
 function placeholderTable(section: TemplateSection, bindingKey: string) {
@@ -17,7 +17,7 @@ function placeholderTable(section: TemplateSection, bindingKey: string) {
     anchor: section.anchor,
     placement: section.placement,
     bindingKey,
-    columns: [{ field: "recordId", header: "Record ID" }],
+    columns: [{ field: "recordId", header: reportBuilderText("report-builder.recordId") }],
   };
 }
 interface SelectedProps {

@@ -1,8 +1,8 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { formatNumber } from "@/lib/formatNumber";
 import { ToastAction } from "@/components/ui/toast";
@@ -25,7 +25,19 @@ import { buildCreateMixBatchDialogSourceHandlers } from "./useCreateMixBatchDial
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { mixbatchesCatalog, mixbatchesText } from "@/i18n/catalog/mixbatches";
+import { doneToast, errorToast } from "@/lib/errorToast";
+const addedToBatchToast = (sources: ReadonlyArray<{ weightKg: number }>, batchCode: string) => {
+  const kg = formatNumber(sources.reduce((total, source) => total + source.weightKg, 0));
+  return doneToast(
+    mixbatchesText("mixbatches.addedToBatch"),
+    mixbatchesText("mixbatches.kgAddedTo", { kg, batchCode })
+  );
+};
+
 export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: CreateMixBatchDialogProps) {
+  const { t } = useModuleTranslation(mixbatchesCatalog);
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const tierText = (key: Parameters<typeof mixBatchTargetTranslation>[0], values?: Record<string, string | number>) =>
@@ -78,7 +90,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return b.status === "ACTIVE" || b.status === "OPEN" || b.status === "CARRY_FORWARD";
     }) ?? [];
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async () => {
       // Never send costPerKg for supplier sources — the server always uses the
       // supplier's locked rate; any client-supplied cost is ignored server-side.
@@ -111,12 +123,12 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Failed to create batch");
+        throw new Error(error.message || t("mixbatches.failedToCreateBatch"));
       }
 
       return await response.json();
     },
-    onSuccess: (result: FactoryMixBatch) => {
+    onSaved: (result: FactoryMixBatch) => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       onCreated?.(result);
@@ -124,35 +136,35 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       const batchId = result.id;
       const batchCode = result.batchCode || `#${batchId}`;
       toast({
-        title: "Batch created",
-        description: `${batchCode} created successfully`,
+        title: t("mixbatches.batchCreated"),
+        description: t("mixbatches.createdSuccessfully", { batchCode }),
         action: recordChanges.allowed ? (
           <ToastAction
-            altText="Undo"
+            altText={t("mixbatches.undo")}
             onClick={voidAsync(async () => {
               try {
                 const res = await fetch(`/api/factory/mix-batches/${batchId}`, { method: "DELETE" });
                 if (!res.ok) throw new Error((await res.json()).message);
                 void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
                 void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-                toast({ title: "Undone", description: `${batchCode} has been reversed` });
+                toast({ title: t("mixbatches.undone"), description: t("mixbatches.hasBeenReversed", { batchCode }) });
               } catch (e) {
-                toast({ title: "Undo failed", description: getErrorDetails(e).message, variant: "destructive" });
+                toast(errorToast(t("mixbatches.undoFailed"), getErrorDetails(e).message));
               }
             })}
           >
-            Undo
+            {t("mixbatches.undo")}
           </ToastAction>
         ) : undefined,
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("mixbatches.saveFailed"),
   });
 
-  const topUpMutation = useMutation({
+  const topUpMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!targetBatchId) throw new Error("Please select a batch to add to");
+      if (!targetBatchId) throw new Error(t("mixbatches.pleaseSelectABatch"));
 
       // Never send costPerKg for supplier sources — the server always uses the
       // supplier's locked rate; any client-supplied cost is ignored server-side.
@@ -183,22 +195,19 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Failed to add to batch");
+        throw new Error(error.message || t("mixbatches.failedToAddTo"));
       }
 
       return await response.json();
     },
-    onSuccess: (result: FactoryMixBatch) => {
+    onSaved: (result: FactoryMixBatch) => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       handleClose();
       const batchCode = result.batchCode || `#${result.id}`;
-      toast({
-        title: "Added to batch",
-        description: `${formatNumber(selectedSources.reduce((s, x) => s + x.weightKg, 0))} kg added to ${batchCode}`,
-      });
+      toast(addedToBatchToast(selectedSources, batchCode));
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: t("mixbatches.updateFailed"),
   });
 
   const { handleSourceIdChange, handleAddSource } = buildCreateMixBatchDialogSourceHandlers({

@@ -10,6 +10,7 @@ import {
   addWorkerStatementsSheet,
   addWorkerTotalsSheet,
 } from "./productionBonusHistorySheets";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 /** Pure workbook construction allows testing without browser downloads. */
 export function buildProductionBonusReportWorkbook(
@@ -22,14 +23,11 @@ export function buildProductionBonusReportWorkbook(
   const book = new WorkbookCtor();
   book.creator = "Factory Production Targets";
   book.created = new Date(checked.generatedAt);
-  const subtitle =
-    "Production dates: " +
-    checked.start +
-    " to " +
-    checked.end +
-    " | Payment status as of export: " +
-    checked.generatedAt.slice(0, 19).replace("T", " ") +
-    " UTC";
+  const subtitle = factoryProductionText("factory-production.productionDatesToPayment", {
+    start: String(checked.start),
+    end: String(checked.end),
+    generatedAt: String(checked.generatedAt.slice(0, 19).replace("T", " ")),
+  });
 
   addBonusOverviewSheet(book, checked, subtitle);
   addWorkerTotalsSheet(book, checked, subtitle);

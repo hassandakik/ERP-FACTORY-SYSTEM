@@ -1,9 +1,12 @@
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersMutations.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { changeExisting, refreshSuppliers } from "./refreshSuppliers";
 import type { MoveResult, OpeningCommissionUpdatePayload } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySupplierContainerMutations({
   recordChanges,
@@ -15,24 +18,18 @@ export function useFactorySupplierContainerMutations({
   Awaited<ReturnType<typeof useFactorySuppliersDataModel>>,
   "recordChanges" | "setAssignTarget" | "setEditObComm" | "setMoveContainerDialog" | "toast"
 >) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const moveContainerMutation = useMutation({
-    mutationFn: async ({ containerId, targetSupplierId }: { containerId: number; targetSupplierId: number }) => {
-      const response = await changeExisting(
-        recordChanges,
-        "POST",
-        `/api/factory/containers/${containerId}/move-supplier`,
-        {
-          targetSupplierId,
-        }
-      );
-      return response.json() as Promise<MoveResult>;
-    },
+    mutationFn: createMoveContainerRequest({ recordChanges }),
     onSuccess: (data) => {
       setMoveContainerDialog({ open: false, containerId: null, containerRef: "" });
       refreshSuppliers();
-      toast({ title: `Moved to ${data.toSupplierName}`, description: `Was under ${data.fromSupplierName}` });
+      toast({
+        title: t("factory-suppliers.movedTo", { toSupplierName: String(data.toSupplierName) }),
+        description: t("factory-suppliers.wasUnder", { fromSupplierName: String(data.fromSupplierName) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Move failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.moveFailed") }),
   });
 
   const assignContainersMutation = useMutation({
@@ -55,12 +52,16 @@ export function useFactorySupplierContainerMutations({
       setAssignTarget(null);
       refreshSuppliers();
       toast({
-        title: `${results.length} container${results.length !== 1 ? "s" : ""} assigned to ${results[0]?.toSupplierName}`,
+        title: t("factory-suppliers.containersAssignedTo", {
+          count: results.length,
+          count2: String(results.length),
+          toSupplierName: String(results[0]?.toSupplierName),
+        }),
       });
     },
     onError: (error: Error) => {
       refreshSuppliers();
-      toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-suppliers.assignmentFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -72,7 +73,21 @@ export function useFactorySupplierContainerMutations({
       setEditObComm(null);
       refreshSuppliers();
     },
-    onError: saveErrorToast(toast, { title: "Failed to save commission" }),
+    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToSaveCommission") }),
   });
   return { moveContainerMutation, assignContainersMutation, updateObCommissionMutation };
+}
+
+function createMoveContainerRequest({ recordChanges }: { recordChanges: ExistingRecordChangeAccess }) {
+  return async ({ containerId, targetSupplierId }: { containerId: number; targetSupplierId: number }) => {
+    const response = await changeExisting(
+      recordChanges,
+      "POST",
+      `/api/factory/containers/${containerId}/move-supplier`,
+      {
+        targetSupplierId,
+      }
+    );
+    return response.json() as Promise<MoveResult>;
+  };
 }

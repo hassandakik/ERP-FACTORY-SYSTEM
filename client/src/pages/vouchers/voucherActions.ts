@@ -2,6 +2,7 @@ import { currencyCell } from "./voucherMoney";
 import { exportFileName } from "@/lib/exportFile";
 import { format } from "date-fns";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 type VoucherExportEntry = {
   accountId: number;
@@ -30,29 +31,34 @@ interface ExportParams {
 type ExportColumns = Parameters<typeof exportOperationalWorkbook>[0]["sheets"][number]["columns"];
 
 const currencyColumn = (currency: string): ExportColumns =>
-  currency === "USD" ? [] : [{ key: "Currency", header: "Currency", width: 12 }];
+  currency === "USD" ? [] : [{ key: "Currency", header: vouchersText("vouchers.currency"), width: 12 }];
 
 const detailedColumns = (currency: string): ExportColumns => [
-  { key: "Voucher Type", header: "Voucher Type", width: 18 },
-  { key: "Date", header: "Date", width: 17 },
-  { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
-  { key: "Account", header: "Account", width: 30 },
-  { key: "Account Type", header: "Account Type", width: 20 },
-  { key: "Amount", header: "Amount", type: "money", width: 18 },
+  { key: "Voucher Type", header: vouchersText("vouchers.voucherType2"), width: 18 },
+  { key: "Date", header: vouchersText("vouchers.date"), width: 17 },
+  { key: "Pay From/Receive In", header: vouchersText("vouchers.payFromReceiveIn"), width: 26 },
+  { key: "Account", header: vouchersText("vouchers.account"), width: 30 },
+  { key: "Account Type", header: vouchersText("vouchers.accountType"), width: 20 },
+  { key: "Amount", header: vouchersText("vouchers.amount"), type: "money", width: 18 },
   ...currencyColumn(currency),
-  { key: "Notes", header: "Notes", width: 40 },
-  { key: "Optional", header: "Optional", width: 12 },
+  { key: "Notes", header: vouchersText("vouchers.notes"), width: 40 },
+  { key: "Optional", header: vouchersText("vouchers.optional"), width: 12 },
 ];
 
 const summaryColumns = (currency: string): ExportColumns => [
-  { key: "Voucher Type", header: "Voucher Type", width: 18 },
-  { key: "Date", header: "Date", width: 17 },
-  { key: "Pay From/Receive In", header: "Pay From/Receive In", width: 26 },
-  { key: "Total Amount", header: "Total Amount", type: "money", width: 18 },
+  { key: "Voucher Type", header: vouchersText("vouchers.voucherType2"), width: 18 },
+  { key: "Date", header: vouchersText("vouchers.date"), width: 17 },
+  { key: "Pay From/Receive In", header: vouchersText("vouchers.payFromReceiveIn"), width: 26 },
+  { key: "Total Amount", header: vouchersText("vouchers.totalAmount"), type: "money", width: 18 },
   ...currencyColumn(currency),
-  { key: "Number of Entries", header: "Number of Entries", type: "integer", width: 20 },
-  { key: "Notes", header: "Notes", width: 40 },
-  { key: "Optional", header: "Optional", width: 12 },
+  {
+    key: "Number of Entries",
+    header: vouchersText("vouchers.numberOfEntries"),
+    type: "integer",
+    width: 20,
+  },
+  { key: "Notes", header: vouchersText("vouchers.notes"), width: 40 },
+  { key: "Optional", header: vouchersText("vouchers.optional"), width: 12 },
 ];
 
 export async function exportVoucherHelper({ formData, activeTab, toast, detailed, currency = "USD" }: ExportParams) {
@@ -64,8 +70,8 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
 
   if (validEntries.length === 0) {
     toast({
-      title: "No data to export",
-      description: "Add at least one entry before exporting.",
+      title: vouchersText("vouchers.noDataToExport"),
+      description: vouchersText("vouchers.addAtLeastOne"),
       variant: "destructive",
     });
     return;
@@ -74,17 +80,9 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
   const total = validEntries.reduce((sum: number, e) => sum + (parseFloat(e.amount) || 0), 0);
 
   if (detailed) {
-    const exportData = validEntries.map((entry) => ({
-      "Voucher Type": voucherType,
-      Date: voucherDate,
-      "Pay From/Receive In": formData.paymentAccountName || "",
-      Account: entry.accountName || "",
-      "Account Type": entry.accountType || "",
-      Amount: parseFloat(entry.amount),
-      ...currencyCell(currency),
-      Notes: formData.notes || "",
-      Optional: formData.optional ? "Yes" : "No",
-    }));
+    const exportData = validEntries.map((entry) =>
+      voucherExportData({ voucherType, voucherDate, formData, entry, currency })
+    );
     const fileName = exportFileName(`${voucherType} voucher detailed`, "xlsx", { date: voucherDate });
     await exportOperationalWorkbook({
       title: voucherType + " Voucher — Detailed",
@@ -97,7 +95,13 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
         },
       ],
     });
-    toast({ title: "Export successful", description: `Downloaded ${fileName} with ${validEntries.length} entries.` });
+    toast({
+      title: vouchersText("vouchers.exportSuccessful"),
+      description: vouchersText("vouchers.downloadedWithEntries", {
+        fileName,
+        count: String(validEntries.length),
+      }),
+    });
   } else {
     const exportData = [
       {
@@ -108,7 +112,7 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
         ...currencyCell(currency),
         "Number of Entries": validEntries.length,
         Notes: formData.notes || "",
-        Optional: formData.optional ? "Yes" : "No",
+        Optional: formData.optional ? vouchersText("vouchers.yes") : vouchersText("vouchers.no"),
       },
     ];
     const fileName = exportFileName(`${voucherType} voucher summary`, "xlsx", { date: voucherDate });
@@ -123,6 +127,45 @@ export async function exportVoucherHelper({ formData, activeTab, toast, detailed
         },
       ],
     });
-    toast({ title: "Export successful", description: `Downloaded ${fileName}.` });
+    toast({
+      title: vouchersText("vouchers.exportSuccessful"),
+      description: vouchersText("vouchers.downloaded", { fileName }),
+    });
   }
+}
+
+function voucherExportData({
+  voucherType,
+  voucherDate,
+  formData,
+  entry,
+  currency,
+}: {
+  voucherType: string;
+  voucherDate: string;
+  formData: VoucherExportForm;
+  entry: VoucherExportEntry;
+  currency: string;
+}): {
+  Notes: string;
+  Optional: string;
+  Currency?: string;
+  "Voucher Type": string;
+  Date: string;
+  "Pay From/Receive In": string;
+  Account: string;
+  "Account Type": string;
+  Amount: number;
+} {
+  return {
+    "Voucher Type": voucherType,
+    Date: voucherDate,
+    "Pay From/Receive In": formData.paymentAccountName || "",
+    Account: entry.accountName || "",
+    "Account Type": entry.accountType || "",
+    Amount: parseFloat(entry.amount),
+    ...currencyCell(currency),
+    Notes: formData.notes || "",
+    Optional: formData.optional ? vouchersText("vouchers.yes") : vouchersText("vouchers.no"),
+  };
 }

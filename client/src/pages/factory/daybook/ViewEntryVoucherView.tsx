@@ -1,3 +1,4 @@
+import { formatTxType } from "./daybookUtils";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./ViewEntryModal.tsx: the voucher-backed view.
 import { EmptyState } from "@/components/ui/page-state";
@@ -13,6 +14,8 @@ import { formatDaybookDescription } from "./daybookUtils";
 
 import type { ViewEntryModalModel } from "./ViewEntryModalModel";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function ViewEntryVoucherView({
   m,
@@ -23,17 +26,18 @@ export function ViewEntryVoucherView({
   entry: DaybookEntry;
   formatDisplayDate: (d: string) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const { viewEntries, badgeVariant, badgeClass, displayCurrentBalance, sourceBalance, entryBalances } = m;
   const projection = useUsdReportProjection();
-  const getVoucherType = () => entry.txType === "PAYMENT"
-    ? "Payment"
-    : entry.txType === "RECEIPT"
-      ? "Receipt"
-      : entry.txType === "JOURNAL"
-        ? "Journal"
-        : entry.txType;
-  const voucherType =
-    getVoucherType();
+  const getVoucherType = () =>
+    entry.txType === "PAYMENT"
+      ? "Payment"
+      : entry.txType === "RECEIPT"
+        ? "Receipt"
+        : entry.txType === "JOURNAL"
+          ? "Journal"
+          : entry.txType;
+  const voucherType = getVoucherType();
   const isPayment = voucherType === "Payment";
   const isReceipt = voucherType === "Receipt";
   const isJournal = voucherType === "Journal";
@@ -59,25 +63,12 @@ export function ViewEntryVoucherView({
       ? viewEntries.filter((e) => apiNumber(e.creditAmount) > 0)
       : viewEntries;
 
-  const renderPaymentOrJournalDetails = () => isPaymentOrReceipt || isJournal ? (
-      <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        {uiLabel("amount")}
-      </th>
-    ) : (
-      <>
-        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          {uiLabel("debit")}
-        </th>
-        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          {uiLabel("credit")}
-        </th>
-      </>
-    );
+  const renderPaymentOrJournalDetails = createRenderPaymentOrJournalDetails({ isPaymentOrReceipt, isJournal });
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Voucher Details</DialogTitle>
-        <DialogDescription>View voucher information</DialogDescription>
+        <DialogTitle>{t("factory-books.voucherDetails")}</DialogTitle>
+        <DialogDescription>{t("factory-books.viewVoucherInformation")}</DialogDescription>
       </DialogHeader>
       <div className="space-y-4 md:space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -89,7 +80,7 @@ export function ViewEntryVoucherView({
             <p className="text-sm text-muted-foreground">{uiLabel("type")}</p>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={badgeVariant} className={badgeClass}>
-                {voucherType}
+                {formatTxType(entry.txType)}
               </Badge>
               {entry.optional && <span className="text-sm text-muted-foreground">{uiLabel("optional")}</span>}
             </div>
@@ -105,17 +96,21 @@ export function ViewEntryVoucherView({
           <div className="p-3 md:p-4 bg-muted/50 rounded-md">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">{isPayment ? "Paid From" : "Received In"}</p>
+                <p className="text-sm text-muted-foreground mb-1">
+                  {isPayment ? t("factory-books.paidFrom") : t("factory-books.receivedIn")}
+                </p>
                 <p className="font-medium text-base md:text-lg">{sourceEntry.accountName}</p>
                 <p
                   className="text-sm font-mono mt-2 text-muted-foreground"
                   data-testid="factory-voucher-source-balance"
                 >
-                  Current balance: {displayCurrentBalance(sourceBalance)}
+                  {tNode("factory-books.currentBalance", {
+                    displayCurrentBalance: displayCurrentBalance(sourceBalance),
+                  })}
                 </p>
               </div>
               <div className="sm:text-end">
-                <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
+                <p className="text-sm text-muted-foreground mb-1">{t("factory-books.totalAmount")}</p>
                 <DaybookEntryAmount entry={entry} />
               </div>
             </div>
@@ -125,7 +120,7 @@ export function ViewEntryVoucherView({
         <div>
           <h3 className="font-semibold mb-3">{uiLabel("entries")}</h3>
           {viewEntries.length === 0 ? (
-            <EmptyState title="No entries found" className="min-h-0 py-4 sm:py-4" />
+            <EmptyState title={t("factory-books.noEntriesFound")} className="min-h-0 py-4 sm:py-4" />
           ) : (
             <div className="rounded-md border overflow-x-auto">
               <MobileCardsTable className="w-full text-sm">
@@ -147,7 +142,9 @@ export function ViewEntryVoucherView({
                             className="text-xs text-muted-foreground mt-0.5"
                             data-testid={`factory-voucher-current-balance-${e.id}`}
                           >
-                            Current balance: {displayCurrentBalance(entryBalances[e.id])}
+                            {tNode("factory-books.currentBalance", {
+                              displayCurrentBalance: displayCurrentBalance(entryBalances[e.id]),
+                            })}
                           </p>
                         )}
                       </td>
@@ -194,4 +191,28 @@ export function ViewEntryVoucherView({
       </div>
     </>
   );
+}
+
+function createRenderPaymentOrJournalDetails({
+  isPaymentOrReceipt,
+  isJournal,
+}: {
+  isPaymentOrReceipt: boolean;
+  isJournal: boolean;
+}) {
+  return () =>
+    isPaymentOrReceipt || isJournal ? (
+      <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {uiLabel("amount")}
+      </th>
+    ) : (
+      <>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {uiLabel("debit")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {uiLabel("credit")}
+        </th>
+      </>
+    );
 }

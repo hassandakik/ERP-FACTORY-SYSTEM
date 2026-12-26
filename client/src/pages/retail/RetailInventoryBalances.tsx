@@ -129,22 +129,22 @@ export function LocationLedger({ control }: { control: InventoryReconciliation["
         <DataTable
           className="text-xs"
           columns={[
-            { id: "name", header: "Location", value: (l) => l.name },
+            { id: "name", header: t("retail.location"), value: (l) => l.name },
             {
               id: "ordinary",
-              header: "Ordinary stock",
+              header: t("retail.ordinaryStock"),
               value: (l) => l.ordinary,
               format: (value) => formatDisplayUsd(value as string, 2),
             },
             {
               id: "tracked",
-              header: "Sack stock",
+              header: t("retail.sackStock"),
               value: (l) => l.tracked,
               format: (value) => formatDisplayUsd(value as string, 2),
             },
             {
               id: "value",
-              header: "Total value",
+              header: t("retail.totalValue"),
               value: (l) => l.value,
               format: (value) => formatDisplayUsd(value as string, 2),
             },

@@ -22,7 +22,7 @@ import {
   type Preview,
 } from "./FxRevaluationCorrectionParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog, DaybookMessage } from "@/i18n/catalog/daybook";
+import { daybookCatalog, DaybookMessage, daybookText } from "@/i18n/catalog/daybook";
 
 function previousDay(iso: string) {
   const base = iso.slice(0, 10);
@@ -31,7 +31,7 @@ function previousDay(iso: string) {
 }
 async function responseData(res: Response) {
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "FX correction request failed.");
+  if (!res.ok) throw new Error(data.message || daybookText("daybook.fxCorrectionRequestFailed"));
   return data;
 }
 
@@ -83,7 +83,7 @@ export function FxRevaluationCorrectionDialog({
       setDraftAmounts(Object.fromEntries(result.lines.map((line) => [accountKey(line), line.adjustmentUsd])));
       setAmountsChanged(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to preview FX correction.");
+      setError(e instanceof Error ? e.message : t("daybook.unableToPreviewFx"));
     } finally {
       setBusy(false);
     }
@@ -110,10 +110,10 @@ export function FxRevaluationCorrectionDialog({
         })
       )) as { reversalVoucherNumber: string; correctedVoucherNumber: string };
       setFinished(
-        "Posted " +
-          result.correctedVoucherNumber +
-          " dated " +
-          date +
+        daybookText("daybook.postedCorrectedvouchernumberDatedDate", {
+          correctedVoucherNumber: result.correctedVoucherNumber,
+          date,
+        }) +
           ". Reversal: " +
           result.reversalVoucherNumber +
           "."
@@ -121,7 +121,7 @@ export function FxRevaluationCorrectionDialog({
       setPreview(null);
       await invalidateAfterFxCorrection();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not post the correction.");
+      setError(e instanceof Error ? e.message : t("daybook.couldNotPostThe"));
       setPreview(null);
     } finally {
       setBusy(false);

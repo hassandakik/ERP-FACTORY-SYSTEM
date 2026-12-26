@@ -9,33 +9,32 @@ import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
 
-type DashboardState = ReturnType<typeof useTicketAdminDashboardState>;
-
-function AssignedEmployeeFilter({
-  employees,
+/** One labelled choice whose first option clears the filter. */
+function TicketSelectFilter({
+  label,
+  allLabel,
   value,
   onChange,
+  options,
 }: {
-  employees: DashboardState["employees"];
+  label: string;
+  allLabel: string;
   value: string;
   onChange: (value: string) => void;
+  options: { value: string; label: string }[];
 }) {
-  const { t } = useModuleTranslation(ticketsCatalog);
   return (
     <label className="space-y-1 text-sm">
-      {t("tickets.ticketAdminDashboardContent.assignedEmployee")}
+      {label}
       <Select value={value || "__all__"} onValueChange={(v) => onChange(v === "__all__" ? "" : v)}>
-        <SelectTrigger
-          className="h-10 w-full px-2"
-          aria-label={t("tickets.ticketAdminDashboardContent.assignedEmployee")}
-        >
-          <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.allEmployees")} />
+        <SelectTrigger className="h-10 w-full px-2" aria-label={label}>
+          <SelectValue placeholder={allLabel} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.allEmployees")}</SelectItem>
-          {employees.data?.users.map((user) => (
-            <SelectItem key={user.id} value={String(user.id)}>
-              {user.username}
+          <SelectItem value="__all__">{allLabel}</SelectItem>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -90,60 +89,30 @@ export function TicketAdminDashboardContent({
               </label>
             </div>
           </BrowseRangeNavigation>
-          <label className="space-y-1 text-sm">
-            {t("tickets.ticketAdminDashboardContent.status")}
-            <Select value={filters.status || "__all__"} onValueChange={(v) => set("status", v === "__all__" ? "" : v)}>
-              <SelectTrigger className="h-10 w-full px-2" aria-label={t("tickets.ticketAdminDashboardContent.status")}>
-                <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.allStatuses")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.allStatuses")}</SelectItem>
-                {["open", "seen", "working", "finalized", "reopened"].map((x) => (
-                  <SelectItem key={x} value={x}>
-                    {x}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="space-y-1 text-sm">
-            {t("tickets.ticketAdminDashboardContent.priority")}
-            <Select
-              value={filters.priority || "__all__"}
-              onValueChange={(v) => set("priority", v === "__all__" ? "" : v)}
-            >
-              <SelectTrigger
-                className="h-10 w-full px-2"
-                aria-label={t("tickets.ticketAdminDashboardContent.priority")}
-              >
-                <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.allPriorities")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.allPriorities")}</SelectItem>
-                {["low", "normal", "high", "urgent"].map((x) => (
-                  <SelectItem key={x} value={x}>
-                    {x}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="space-y-1 text-sm">
-            {t("tickets.ticketAdminDashboardContent.source")}
-            <Select
-              value={filters.sourceMode || "__all__"}
-              onValueChange={(v) => set("sourceMode", v === "__all__" ? "" : v)}
-            >
-              <SelectTrigger className="h-10 w-full px-2" aria-label={t("tickets.ticketAdminDashboardContent.source")}>
-                <SelectValue placeholder={t("tickets.ticketAdminDashboardContent.erpFactory")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">{t("tickets.ticketAdminDashboardContent.erpFactory")}</SelectItem>
-                <SelectItem value="erp">ERP</SelectItem>
-                <SelectItem value="factory">{t("tickets.ticketAdminDashboardContent.factory")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
+          <TicketSelectFilter
+            label={t("tickets.ticketAdminDashboardContent.status")}
+            allLabel={t("tickets.ticketAdminDashboardContent.allStatuses")}
+            value={filters.status}
+            onChange={(value) => set("status", value)}
+            options={["open", "seen", "working", "finalized", "reopened"].map((x) => ({ value: x, label: x }))}
+          />
+          <TicketSelectFilter
+            label={t("tickets.ticketAdminDashboardContent.priority")}
+            allLabel={t("tickets.ticketAdminDashboardContent.allPriorities")}
+            value={filters.priority}
+            onChange={(value) => set("priority", value)}
+            options={["low", "normal", "high", "urgent"].map((x) => ({ value: x, label: x }))}
+          />
+          <TicketSelectFilter
+            label={t("tickets.ticketAdminDashboardContent.source")}
+            allLabel={t("tickets.ticketAdminDashboardContent.erpFactory")}
+            value={filters.sourceMode}
+            onChange={(value) => set("sourceMode", value)}
+            options={[
+              { value: "erp", label: "ERP" },
+              { value: "factory", label: t("tickets.ticketAdminDashboardContent.factory") },
+            ]}
+          />
           <label className="space-y-1 text-sm">
             {t("tickets.ticketAdminDashboardContent.issueCategory")}
             <Input
@@ -153,10 +122,12 @@ export function TicketAdminDashboardContent({
               placeholder={t("tickets.ticketAdminDashboardContent.exactCategory")}
             />
           </label>
-          <AssignedEmployeeFilter
-            employees={employees}
+          <TicketSelectFilter
+            label={t("tickets.ticketAdminDashboardContent.assignedEmployee")}
+            allLabel={t("tickets.ticketAdminDashboardContent.allEmployees")}
             value={filters.assignedTo}
             onChange={(value) => set("assignedTo", value)}
+            options={(employees.data?.users ?? []).map((user) => ({ value: String(user.id), label: user.username }))}
           />
         </div>
       </MobileFilters>

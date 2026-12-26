@@ -14,6 +14,8 @@ import {
   type Supplier,
 } from "./propertiesQuickCutoverModel";
 import type { PartnerProposal } from "./propertiesQuickCutoverPreview";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
 
 export interface QuickCutoverToolbarProps {
   props: Props;
@@ -44,10 +46,11 @@ export function QuickCutoverToolbar({
   setError,
   invalidate,
 }: QuickCutoverToolbarProps) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="text-sm">
-        Audit date
+        {t("poimport.auditDate")}
         <input
           type="date"
           className="block rounded border bg-background p-2"
@@ -61,7 +64,7 @@ export function QuickCutoverToolbar({
         />
       </label>
       <Button type="button" disabled={busy || !asOf} onClick={onCapture}>
-        {capturePending ? "Capturing full evidence…" : "1. Capture fresh review"}
+        {capturePending ? t("poimport.capturingFullEvidence") : t("poimport.t1CaptureFreshReview")}
       </Button>
       <Button
         type="button"
@@ -69,7 +72,7 @@ export function QuickCutoverToolbar({
         disabled={busy}
         onClick={() => saveJson("properties-review-draft.json", draft)}
       >
-        Save draft file
+        {t("poimport.saveDraftFile")}
       </Button>
       <DraftFileInput props={props} busy={busy} setDraft={setDraft} setError={setError} invalidate={invalidate} />
       <Button
@@ -82,7 +85,7 @@ export function QuickCutoverToolbar({
           setExtra([]);
         }}
       >
-        Clear draft
+        {t("poimport.clearDraft")}
       </Button>
     </div>
   );
@@ -95,11 +98,12 @@ function DraftFileInput({
   setError,
   invalidate,
 }: Pick<QuickCutoverToolbarProps, "props" | "busy" | "setDraft" | "setError" | "invalidate">) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
     <label className="text-sm">
-      Load draft file
+      {t("poimport.loadDraftFile")}
       <input
-        aria-label="Load saved cutover draft"
+        aria-label={t("poimport.loadSavedCutoverDraft")}
         type="file"
         accept=".json,application/json"
         className="block max-w-64 text-xs"
@@ -109,12 +113,12 @@ function DraftFileInput({
           e.target.value = "";
           if (!file) return;
           try {
-            if (file.size > 1000000) throw new Error("Saved draft is too large");
+            if (file.size > 1000000) throw new Error(poimportText("poimport.savedDraftIsToo"));
             const restored = parseQuickCutoverDraft(JSON.parse(await file.text()), props);
             invalidate();
             setDraft(restored);
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Invalid draft");
+            setError(err instanceof Error ? err.message : t("poimport.invalidDraft"));
           }
         })}
       />
@@ -131,22 +135,23 @@ export function QuickCutoverBaselineSummary({
   suppliers: Supplier[];
   retained: PartnerProposal[];
 }) {
+  const { tNode, t } = useModuleTranslation(poimportCatalog);
   return (
     <div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
+      <p>{tNode("poimport.unreceivedOtwContainers", { containers: <strong>{data.summary.containers}</strong> })}</p>
       <p>
-        <strong>{data.summary.containers}</strong> unreceived OTW containers
+        {tNode("poimport.atCost", {
+          landedTotal: <strong>USD {data.summary.landedTotal ?? t("poimport.unresolved")}</strong>,
+        })}
       </p>
       <p>
-        <strong>USD {data.summary.landedTotal ?? "Unresolved"}</strong> at cost
+        {tNode("poimport.separateSupplierCreates", {
+          count: <strong>{suppliers.filter((s) => s.proposedAction === "create").length}</strong>,
+        })}
       </p>
-      <p>
-        <strong>{suppliers.filter((s) => s.proposedAction === "create").length}</strong> separate supplier creates
-      </p>
-      <p>
-        <strong>{retained.length}</strong> separate partner supplier exclusions proposed
-      </p>
-      <p>Historical PO references protected: {data.summary.historicalPos}</p>
-      <p>Baseline balance/FX issues: {data.summary.issueCount}</p>
+      <p>{tNode("poimport.separatePartnerSupplierExclusi", { count: <strong>{retained.length}</strong> })}</p>
+      <p>{tNode("poimport.historicalPoReferencesProtecte", { historicalPos: data.summary.historicalPos })}</p>
+      <p>{tNode("poimport.baselineBalanceFxIssues", { issueCount: data.summary.issueCount })}</p>
     </div>
   );
 }
@@ -172,14 +177,16 @@ export function QuickCutoverGroupReview({
   busy: boolean;
   edit: (patch: Partial<Draft>) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   return (
     <div className="space-y-1 text-sm">
       <p>
-        <strong>Purchasing group:</strong> {[name(props.erpCompanyId), ...purchasing.map((c) => c.name)].join(", ")} →{" "}
-        {name(props.companyId)}
+        <strong>{t("poimport.purchasingGroup")}</strong>{" "}
+        {[name(props.erpCompanyId), ...purchasing.map((c) => c.name)].join(", ")} → {name(props.companyId)}
       </p>
       <p>
-        <strong>Keep original parent:</strong> {excluded.map((c) => c.name).join(", ") || "None"}
+        <strong>{t("poimport.keepOriginalParent2")}</strong>{" "}
+        {excluded.map((c) => c.name).join(", ") || t("poimport.none2")}
       </p>
       {partnerProposals.map((r) => (
         <label className="flex items-start gap-2" key={r.supplier.sourceSupplierId}>
@@ -189,13 +196,17 @@ export function QuickCutoverGroupReview({
             checked={draft.retained[String(r.supplier.sourceSupplierId)] !== false}
             onChange={(e) => edit({ retained: { ...draft.retained, [r.supplier.sourceSupplierId]: e.target.checked } })}
           />
-          Keep {r.supplier.sourceName} (#{r.supplier.sourceSupplierId}) with {name(r.partnerId)}; balance{" "}
-          {r.supplier.signedClosing}
+          {tNode("poimport.keepWithBalance", {
+            sourceName: r.supplier.sourceName,
+            sourceSupplierId: r.supplier.sourceSupplierId,
+            name: name(r.partnerId),
+            signedClosing: r.supplier.signedClosing,
+          })}
         </label>
       ))}
       {!!unresolvedSupplierProposals.length && (
         <p role="alert" className="text-destructive">
-          Supplier decisions need detailed review:{" "}
+          {t("poimport.supplierDecisionsNeedDetailed")}{" "}
           {unresolvedSupplierProposals.map((s) => s.sourceName + " #" + s.sourceSupplierId).join(", ")}
         </p>
       )}
@@ -222,10 +233,11 @@ export function QuickCutoverAttestation({
   previewPending: boolean;
   onVerify: () => void;
 }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
     <>
       <label className="block text-sm">
-        Cutover reason
+        {t("poimport.cutoverReason")}
         <input
           className="block w-full rounded border bg-background p-2"
           value={draft.reason}
@@ -235,13 +247,13 @@ export function QuickCutoverAttestation({
         />
       </label>
       <label className="block text-sm">
-        Original cost and accounting review reference / notes
+        {t("poimport.originalCostAndAccounting")}
         <input
           className="block w-full rounded border bg-background p-2"
           value={draft.reviewEvidence}
           disabled={busy}
           maxLength={1000}
-          placeholder="Your verified invoice and original journal review reference"
+          placeholder={t("poimport.yourVerifiedInvoiceAnd")}
           onChange={(e) => edit({ reviewEvidence: e.target.value })}
         />
       </label>
@@ -252,12 +264,10 @@ export function QuickCutoverAttestation({
           disabled={busy}
           onChange={(e) => onAttestedChange(e.target.checked)}
         />
-        I reviewed the complete original cost, supplier, parent-journal and credit evidence, approve the displayed
-        separate supplier creates and partner exclusions, full OTW group, preserved original stock/PO identities, and
-        proposed parent changes. This is a read-only review, not posting approval.
+        {t("poimport.iReviewedTheComplete")}
       </label>
       <Button type="button" disabled={!canVerify} onClick={onVerify}>
-        {previewPending ? "Checking all reviews on one baseline…" : "2. Verify all reviews"}
+        {previewPending ? t("poimport.checkingAllReviewsOn") : t("poimport.t2VerifyAllReviews")}
       </Button>
     </>
   );

@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 /**
  * MemberFormDialog — extracted from FactoryInsurance.tsx during the Phase 4
@@ -15,6 +14,9 @@ import { numberText, optionalText, requiredText } from "@/components/form-dialog
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormGrid } from "@/components/ui/form";
 import type { InsuranceMember } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const memberSchema = z.object({
   name: requiredText(),
@@ -50,34 +52,20 @@ export function MemberFormDialog({
   onClose: () => void;
   existing?: InsuranceMember | null;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const canSave = existing ? recordChanges.allowed : recordChanges.canCreate("POST", "/api/insurance/members");
   const form = useFormDialogForm(memberSchema, valuesOf(existing));
 
   const saveMutation = useMutation({
-    mutationFn: async (data: {
-      name: string;
-      nationality: string | null;
-      positionWorking: string | null;
-      insuranceNumber: string | null;
-      startDate: string;
-      amount: string;
-      dob: string | null;
-      notes: string | null;
-    }) => {
-      if (existing) {
-        if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-        return apiRequest("PATCH", `/api/insurance/members/${existing.id}`, data);
-      }
-      return apiRequest("POST", "/api/insurance/members", data);
-    },
+    mutationFn: createSaveRequest({ existing, recordChanges }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
-      toast({ title: existing ? "Member updated" : "Member added" });
+      toast({ title: existing ? t("factory-staff.memberUpdated") : t("factory-staff.memberAdded") });
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
 
   return (
@@ -85,7 +73,7 @@ export function MemberFormDialog({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       form={form}
-      title={existing ? "Edit Member" : "Add Insurance Member"}
+      title={existing ? t("factory-staff.editMember") : t("factory-staff.addInsuranceMember")}
       resetValues={() => valuesOf(existing)}
       onSubmit={(values) =>
         saveMutation.mutateAsync({
@@ -101,7 +89,7 @@ export function MemberFormDialog({
       }
       pending={saveMutation.isPending}
       hideSubmit={!canSave}
-      submitLabel={existing ? "Save" : "Add Member"}
+      submitLabel={existing ? t("factory-staff.save") : t("factory-staff.addMember")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-save-member"
@@ -110,39 +98,39 @@ export function MemberFormDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="Name"
+        label={t("factory-staff.name")}
         required
         testId="input-member-name"
-        inputProps={{ placeholder: "Full name" }}
+        inputProps={{ placeholder: t("factory-staff.fullName3") }}
       />
       <FormGrid minColumnWidth="10rem" className="gap-3">
         <FormTextField
           control={form.control}
           name="nationality"
-          label="Nationality"
+          label={t("factory-staff.nationality")}
           testId="input-member-nationality"
-          inputProps={{ placeholder: "e.g. Congolese" }}
+          inputProps={{ placeholder: t("factory-staff.eGCongolese") }}
         />
         <FormTextField
           control={form.control}
           name="positionWorking"
-          label="Position / Working"
+          label={t("factory-staff.positionWorking")}
           testId="input-member-position"
-          inputProps={{ placeholder: "e.g. Operator" }}
+          inputProps={{ placeholder: t("factory-staff.eGOperator") }}
         />
       </FormGrid>
       <FormTextField
         control={form.control}
         name="insuranceNumber"
-        label="Insurance Number"
+        label={t("factory-staff.insuranceNumber")}
         testId="input-member-insurance-number"
-        inputProps={{ placeholder: "e.g. INS-00123" }}
+        inputProps={{ placeholder: t("factory-staff.eGIns00123") }}
       />
       <FormGrid minColumnWidth="10rem" className="gap-3">
         <FormTextField
           control={form.control}
           name="startDate"
-          label="Start Date"
+          label={t("factory-staff.startDate")}
           required
           testId="input-member-startdate"
           inputProps={{ type: "date" }}
@@ -150,7 +138,7 @@ export function MemberFormDialog({
         <FormTextField
           control={form.control}
           name="dob"
-          label="Date of Birth"
+          label={t("factory-staff.dateOfBirth")}
           testId="input-member-dob"
           inputProps={{ type: "date" }}
         />
@@ -158,7 +146,7 @@ export function MemberFormDialog({
       <FormNumberField
         control={form.control}
         name="amount"
-        label="Monthly Amount"
+        label={t("factory-staff.monthlyAmount")}
         required
         testId="input-member-amount"
         inputProps={{ min: "0", step: "0.01", placeholder: "0.00" }}
@@ -166,10 +154,35 @@ export function MemberFormDialog({
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes"
+        label={t("factory-staff.notes")}
         testId="input-member-notes"
-        textareaProps={{ placeholder: "Optional notes", className: "resize-none", rows: 2 }}
+        textareaProps={{ placeholder: t("factory-staff.optionalNotes"), className: "resize-none", rows: 2 }}
       />
     </FormDialog>
   );
+}
+
+function createSaveRequest({
+  existing,
+  recordChanges,
+}: {
+  existing: InsuranceMember | null | undefined;
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+}) {
+  return async (data: {
+    name: string;
+    nationality: string | null;
+    positionWorking: string | null;
+    insuranceNumber: string | null;
+    startDate: string;
+    amount: string;
+    dob: string | null;
+    notes: string | null;
+  }) => {
+    if (existing) {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      return apiRequest("PATCH", `/api/insurance/members/${existing.id}`, data);
+    }
+    return apiRequest("POST", "/api/insurance/members", data);
+  };
 }

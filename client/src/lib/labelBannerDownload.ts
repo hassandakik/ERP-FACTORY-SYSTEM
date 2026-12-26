@@ -1,4 +1,5 @@
 import { getLabelBannerImageUrl } from "./labelHtmlHelpers";
+import { panelsText } from "@/i18n/catalog/panels";
 
 const BANNER_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -11,7 +12,7 @@ export async function fetchLabelBannerImage(
     credentials: "include",
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(`Image unavailable (${response.status})`);
+  if (!response.ok) throw new Error(panelsText("panels.imageUnavailable", { status: response.status }));
   const blob = await response.blob();
   const extension = BANNER_EXTENSIONS[blob.type];
   if (!extension || !blob.size) throw new Error("The server did not return a valid banner image.");

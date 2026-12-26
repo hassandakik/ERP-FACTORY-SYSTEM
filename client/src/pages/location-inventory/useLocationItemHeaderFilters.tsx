@@ -11,8 +11,11 @@ import {
   type LocationItemField,
 } from "./locationItemHeaders";
 import type { InventoryItem } from "./locationInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function useLocationItemHeaderFilters(rows: InventoryItem[], locationId: number, onSelectionReset: () => void) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const [query, setQuery] = useState(locationItemContract.empty);
   const instance = useId();
   const active = locationItemContract.encode(query) !== null;
@@ -31,7 +34,7 @@ export function useLocationItemHeaderFilters(rows: InventoryItem[], locationId: 
   );
 
   function save(next: typeof query) {
-    if (!locationItemContract.fits(next)) return "Too many selected values.";
+    if (!locationItemContract.fits(next)) return t("location-inventory.tooManySelectedValues");
     setQuery(next);
     onSelectionReset();
   }

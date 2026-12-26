@@ -1,3 +1,4 @@
+import type { DisplayRow } from "@/pages/factory/factoryshippingcontainers/types";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
@@ -12,10 +13,20 @@ import { EditableCellInput } from "../factoryshippingcontainers/components/Edita
 import { DateCellInput } from "../factoryshippingcontainers/components/DateCellInput";
 import type { FactoryShippingContainersModel } from "./FactoryShippingContainersModel";
 import { ShippingContainerHeadings } from "./ShippingContainerHeadings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+} from "@/i18n/catalog/factory-production";
 
-const deleteRowButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-row-${id}` });
+const deleteRowButton = (id: number) => ({
+  "aria-label": factoryProductionText("factory-production.delete"),
+  "data-testid": `button-delete-row-${id}`,
+});
 
 export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContainersModel }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Table
       mobileLayout="cards"
@@ -34,7 +45,9 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
         ) : m.tableRowCount === 0 ? (
           <TableRow>
             <TableCell colSpan={18} className="text-center py-10 text-muted-foreground">
-              {m.allDisplayRows.length === 0 ? "No active records." : "No records match the current filters."}
+              {m.allDisplayRows.length === 0
+                ? t("factory-production.noActiveRecords")
+                : t("factory-production.noRecordsMatchThe")}
             </TableCell>
           </TableRow>
         ) : (
@@ -50,7 +63,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell className={cn(stickyCellBase, "shipping-sticky")} style={{ left: m.containerLeft }}>
                   <EditableCellInput
                     value={r.containerNumber || ""}
-                    placeholder="Enter #"
+                    placeholder={t("factory-production.enter")}
                     onSave={(v) => m.syncOrderMutation.mutate({ id: r.id, patch: { containerNumber: v || null } })}
                     testId={`cell-container-${r.id}`}
                     saving={m.syncOrderMutation.isPending}
@@ -60,12 +73,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
 
               {m.colVis.destination && (
                 <TableCell>
-                  <EditableCellInput
-                    value={r.destination || ""}
-                    placeholder="Enter destination"
-                    onSave={(v) => m.syncOrderMutation.mutate({ id: r.id, patch: { destination: v || null } })}
-                    testId={`cell-destination-${r.id}`}
-                  />
+                  <EnterDestinationSection r={r} m={m} />
                 </TableCell>
               )}
 
@@ -74,7 +82,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell>
                   <EditableCellInput
                     value={r.shippingCompany || ""}
-                    placeholder="Enter company"
+                    placeholder={t("factory-production.enterCompany")}
                     onSave={(v) => m.syncOrderMutation.mutate({ id: r.id, patch: { shippingCompany: v || null } })}
                     testId={`cell-shipping-${r.id}`}
                   />
@@ -101,7 +109,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell>
                   <EditableCellInput
                     value={r.ciNumber || ""}
-                    placeholder="Enter CI #"
+                    placeholder={t("factory-production.enterCi")}
                     onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { ciNumber: v || null } })}
                     testId={`cell-ci-${r.id}`}
                   />
@@ -112,7 +120,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell>
                   <EditableCellInput
                     value={r.note || ""}
-                    placeholder="Add note"
+                    placeholder={t("factory-production.addNote")}
                     onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { note: v || null } })}
                     testId={`cell-note-${r.id}`}
                   />
@@ -123,7 +131,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 <TableCell>
                   <EditableCellInput
                     value={r.anything || ""}
-                    placeholder="Type anything"
+                    placeholder={t("factory-production.typeAnything")}
                     onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { anything: v || null } })}
                     testId={`cell-anything-${r.id}`}
                   />
@@ -184,7 +192,7 @@ function renderStatusCell(m: FactoryShippingContainersModel, r: FactoryShippingC
         <TableCell>
           <button
             className="focus:outline-hidden"
-            title="Open order"
+            title={factoryProductionText("factory-production.openOrder")}
             onClick={() => {
               if (!r.customerOrderId) return;
               if (r.status === "FINALIZED") {
@@ -215,14 +223,14 @@ function renderTransitDates(
           {r._trackedEta ? (
             <span
               className="text-xs text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap"
-              title="Auto from tracking"
+              title={factoryProductionText("factory-production.autoFromTracking")}
             >
               {formatTrackingDay(r._trackedEta)}
             </span>
           ) : (
             <DateCellInput
               value={r.eta || ""}
-              placeholder="Set ETA"
+              placeholder={factoryProductionText("factory-production.setEta")}
               onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { eta: v || null } })}
               testId={`cell-eta-${r.id}`}
             />
@@ -234,7 +242,7 @@ function renderTransitDates(
         <TableCell>
           <DateCellInput
             value={r.containerArrivedDate || ""}
-            placeholder="Not arrived"
+            placeholder={factoryProductionText("factory-production.notArrived")}
             onSave={(v) => m.patchRowMutation.mutate({ id: r.id, patch: { containerArrivedDate: v || null } })}
             testId={`cell-arrived-${r.id}`}
           />
@@ -248,7 +256,9 @@ function renderTransitDates(
               <CheckCircle2 className="me-1 h-3 w-3" /> {formatTrackingDay(r.finalizedDate)}
             </span>
           ) : (
-            <span className="shipping-date shipping-date-pending">Not finalized</span>
+            <span className="shipping-date shipping-date-pending">
+              <FactoryProductionMessage k="factory-production.notFinalized" />
+            </span>
           )}
         </TableCell>
       )}
@@ -272,7 +282,7 @@ function renderShippingActions(
             onClick={() => m.setWaRowId(r.id)}
             data-testid={`button-prepare-wa-${r.id}`}
           >
-            <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
+            <MessageCircle className="h-3.5 w-3.5 me-1" /> <FactoryProductionMessage k="factory-production.prepare" />
           </Button>
         </TableCell>
       )}
@@ -285,7 +295,7 @@ function renderShippingActions(
               onClick={() => m.setPendingDoneId(r.id)}
               data-testid={`button-mark-done-${r.id}`}
             >
-              <Check className="h-3.5 w-3.5 me-1" /> Done
+              <Check className="h-3.5 w-3.5 me-1" /> <FactoryProductionMessage k="factory-production.done" />
             </Button>
             <Button size="icon" variant="ghost" onClick={() => m.setPendingDeleteId(r.id)} {...deleteRowButton(r.id)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -294,5 +304,17 @@ function renderShippingActions(
         </TableCell>
       )}
     </>
+  );
+}
+
+function EnterDestinationSection({ r, m }: { r: DisplayRow; m: FactoryShippingContainersModel }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <EditableCellInput
+      value={r.destination || ""}
+      placeholder={t("factory-production.enterDestination")}
+      onSave={(v) => m.syncOrderMutation.mutate({ id: r.id, patch: { destination: v || null } })}
+      testId={`cell-destination-${r.id}`}
+    />
   );
 }

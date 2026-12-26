@@ -20,6 +20,8 @@ import {
   fmt,
 } from "./FactoryDocumentPriceComparisonParts";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 const restrictedFields = [
   "hide_proforma_price",
@@ -40,7 +42,8 @@ function useComparisonAccess(kind: ComparisonKind): ComparisonAccess {
   const tab = kind === "proforma" ? "hide_invoicing_proformas_tab" : "hide_invoicing_invoices_tab";
   const allowed =
     !!companyId &&
-    access.isSuccess && !access.isFetching &&
+    access.isSuccess &&
+    !access.isFetching &&
     access.data?.companyId === companyId &&
     access.data.hasFactoryAccess === true &&
     access.data.fullAccess === true &&
@@ -56,6 +59,7 @@ function comparisonUrl(kind: ComparisonKind, id?: number) {
   );
 }
 export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKind; id: number }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { allowed } = useComparisonAccess(kind);
   if (!allowed || !Number.isSafeInteger(id) || id <= 0) return null;
   return (
@@ -63,13 +67,13 @@ export function FactoryDocumentCompareButton({ kind, id }: { kind: ComparisonKin
       variant="outline"
       size="sm"
       data-testid={`button-compare-${kind}-${id}`}
-      title="Open price comparison in a new tab"
+      title={t("factory-containers.openPriceComparisonIn")}
       onClick={(event) => {
         event.stopPropagation();
         window.open(comparisonUrl(kind, id), "_blank", "noopener,noreferrer");
       }}
     >
-      <ArrowRightLeft className="me-1 h-4 w-4" /> Compare
+      <ArrowRightLeft className="me-1 h-4 w-4" /> {t("factory-containers.compare")}
     </Button>
   );
 }
@@ -82,6 +86,7 @@ function useComparisonView(
   queries: ComparisonQueries,
   filters: ReturnType<typeof defaultComparisonFilters>
 ) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { data, categoryNames } = queries;
   const visibleRows = useMemo(
     () => filterComparisonRows(data?.rows ?? [], filters, categoryNames),
@@ -89,7 +94,7 @@ function useComparisonView(
   );
   const shown = useMemo(() => summarizeComparison(visibleRows), [visibleRows]);
   const filtered = !!data && shown.rows.length !== data.rows.length;
-  const totalLabel = (filtered ? "FILTERED " : "") + (shown.complete ? "TOTAL" : "MATCHED TOTAL");
+  const totalLabel = comparisonTotalLabel(filtered, shown.complete);
   const columns = comparisonReportColumns(kind, categoryNames);
   const footer = data
     ? [
@@ -100,14 +105,32 @@ function useComparisonView(
         null,
         shown.matchedDocument,
         shown.currentTotal,
-      ].concat([shown.difference, null, null, shown.complete ? "Complete" : "Partial"])
+      ].concat([
+        shown.difference,
+        null,
+        null,
+        shown.complete
+          ? factoryContainersText("factory-containers.complete")
+          : factoryContainersText("factory-containers.partial"),
+      ])
     : undefined;
   const metadata = data
     ? [
-        { label: "Compared at (UTC)", value: data.comparedAt },
-        { label: "Basis", value: "Merchandise only; gain / shortfall = current value minus document value" },
-        { label: "Coverage", value: shown.complete ? "Complete" : `Partial: ${shown.unmatched} unresolved lines` },
-        { label: "Lines", value: `${shown.rows.length} of ${data.rows.length}` },
+        { label: t("factory-containers.comparedAtUtc"), value: data.comparedAt },
+        {
+          label: t("factory-containers.basis"),
+          value: factoryContainersText("factory-containers.merchandiseOnlyGainShortfallCurrent"),
+        },
+        {
+          label: t("factory-containers.coverage"),
+          value: shown.complete
+            ? factoryContainersText("factory-containers.complete")
+            : factoryContainersText("factory-containers.partialUnresolvedLines", { unmatched: shown.unmatched }),
+        },
+        {
+          label: t("factory-containers.lines"),
+          value: factoryContainersText("factory-containers.of2", { rows: shown.rows.length, rows2: data.rows.length }),
+        },
         ...comparisonFilterMetadata(filters, categoryNames),
       ]
     : [];
@@ -118,13 +141,18 @@ function useComparisonView(
 function comparisonStatus(q: ComparisonQueries, allowed: boolean) {
   const retry = () => void q.refresh();
   if (q.loading)
-    return <LoadingState title="Loading comparison…" description="Retrieving document and selling prices." />;
+    return (
+      <LoadingState
+        title={factoryContainersText("factory-containers.loadingComparison")}
+        description={factoryContainersText("factory-containers.retrievingDocumentAndSelling")}
+      />
+    );
   if (allowed && q.settings.isError) {
     return (
       <ErrorState
-        title="Unable to load comparison settings"
+        title={factoryContainersText("factory-containers.unableToLoadComparison")}
         description={q.settings.error.message}
-        actionLabel="Refresh prices"
+        actionLabel={factoryContainersText("factory-containers.refreshPrices")}
         onAction={retry}
       />
     );
@@ -132,17 +160,17 @@ function comparisonStatus(q: ComparisonQueries, allowed: boolean) {
   if (!q.priceVisible) {
     return (
       <ErrorState
-        title="Price comparison unavailable"
-        description="Price comparison is unavailable or restricted for this company."
+        title={factoryContainersText("factory-containers.priceComparisonUnavailable")}
+        description={factoryContainersText("factory-containers.priceComparisonIsUnavailable")}
       />
     );
   }
   if (q.report.isError) {
     return (
       <ErrorState
-        title="Unable to load comparison"
+        title={factoryContainersText("factory-containers.unableToLoadComparison2")}
         description={q.report.error.message}
-        actionLabel="Refresh prices"
+        actionLabel={factoryContainersText("factory-containers.refreshPrices")}
         onAction={retry}
       />
     );
@@ -158,18 +186,18 @@ function ComparisonBody(props: {
   onFilters: (filters: ReturnType<typeof defaultComparisonFilters>) => void;
   allowed: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const { queries: q, view, documentName } = props;
   const status = comparisonStatus(q, props.allowed);
   if (status) return status;
-  if (!q.data) return <EmptyState title="No comparison data" />;
+  if (!q.data) return <EmptyState title={t("factory-containers.noComparisonData")} />;
   const { shown } = view;
   return (
     <>
       <ComparisonSummaryCards documentName={documentName} shown={shown} />
       {shown.rows.length > 0 && !shown.complete && (
         <p className="rounded-md border border-warning-soft-border p-3 text-sm">
-          Incomplete comparison: {shown.unmatched} unresolved line(s). Totals cover matched lines only; no overall
-          winning/losing verdict.
+          {tNode("factory-containers.incompleteComparisonUnresolved", { unmatched: shown.unmatched })}
         </p>
       )}
       <FactoryComparisonFilters
@@ -181,12 +209,14 @@ function ComparisonBody(props: {
       />
       {view.filtered && (
         <p className="text-sm text-muted-foreground">
-          Filtered totals below · Full document matched gain / shortfall: {fmt(q.data.difference)} ({q.data.unmatched}{" "}
-          unresolved lines).
+          {tNode("factory-containers.filteredTotalsBelowFull", {
+            fmt: fmt(q.data.difference),
+            unmatched: q.data.unmatched,
+          })}
         </p>
       )}
       {q.categories.isError && (
-        <p className="text-xs text-muted-foreground">Category names unavailable; category IDs remain filterable.</p>
+        <p className="text-xs text-muted-foreground">{t("factory-containers.categoryNamesUnavailableCatego")}</p>
       )}
       <ComparisonTable
         rows={view.visibleRows}
@@ -200,6 +230,7 @@ function ComparisonBody(props: {
 }
 
 function RefreshPricesButton({ queries, allowed }: { queries: ComparisonQueries; allowed: boolean }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const refreshing = !!queries.data && queries.report.isFetching;
   return (
     <Button
@@ -209,7 +240,7 @@ function RefreshPricesButton({ queries, allowed }: { queries: ComparisonQueries;
       disabled={!allowed || queries.settings.isFetching || queries.report.isFetching}
     >
       <RefreshCw className={`me-1 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{" "}
-      {refreshing ? "Refreshing…" : "Refresh prices"}
+      {refreshing ? t("factory-containers.refreshing") : t("factory-containers.refreshPrices")}
     </Button>
   );
 }
@@ -219,13 +250,14 @@ function ComparisonExport(props: {
   queries: ComparisonQueries;
   view: ReturnType<typeof useComparisonView>;
 }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { data } = props.queries;
   const { view } = props;
   if (!data || !view.footer) return null;
   return (
     <RowsExportMenu
-      title={`${props.kind} ${data.label} price comparison`}
-      sheetName="Price comparison"
+      title={t("factory-containers.priceComparison", { kind: String(props.kind), label: String(data.label) })}
+      sheetName={t("factory-containers.priceComparison2")}
       rows={view.visibleRows}
       columns={view.columns}
       footer={view.footer}
@@ -238,6 +270,7 @@ function ComparisonExport(props: {
 }
 
 export default function FactoryDocumentPriceComparison({ kind, id }: { kind: ComparisonKind; id: number }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [, navigate] = useLocation();
   const access = useComparisonAccess(kind);
   const [filters, setFilters] = useState(defaultComparisonFilters);
@@ -246,12 +279,15 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
   const view = useComparisonView(kind, queries, filters);
   const { data } = queries;
   const refreshing = !!data && queries.report.isFetching;
-  const documentName = kind === "proforma" ? "Proforma" : "Invoice";
+  const documentName =
+    kind === "proforma"
+      ? factoryContainersText("factory-containers.proforma")
+      : factoryContainersText("factory-containers.invoice");
   return (
     <div className="h-full min-w-0 overflow-auto p-3 sm:p-4 space-y-4">
       <PageHeader
-        title={`Price comparison${data ? " — " + data.label : ""}`}
-        subtitle={`${documentName} value versus current factory selling prices`}
+        title={t("factory-containers.priceComparison3", { value: String(data ? " — " + data.label : "") })}
+        subtitle={t("factory-containers.valueVersusCurrentFactory", { documentName: String(documentName) })}
         onBack={() => navigate(comparisonUrl(kind))}
         showCursorNavButtons={false}
       >
@@ -268,4 +304,14 @@ export default function FactoryDocumentPriceComparison({ kind, id }: { kind: Com
       />
     </div>
   );
+}
+
+function comparisonTotalLabel(filtered: boolean, complete: boolean) {
+  if (filtered)
+    return complete
+      ? factoryContainersText("factory-containers.filteredTotal")
+      : factoryContainersText("factory-containers.filteredMatchedTotal");
+  return complete
+    ? factoryContainersText("factory-containers.total")
+    : factoryContainersText("factory-containers.matchedTotal");
 }

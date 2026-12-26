@@ -6,6 +6,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { searchAny } from "@shared/searchNormalization";
 import type { TrainingMode, TrainingTopic } from "@/training/trainingCatalog";
 import { usePublishedTrainingMedia } from "@/training/publishedVideos";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { helpTrainingCatalog, helpTrainingText } from "@/i18n/catalog/help-training";
 
 interface Props {
   mode: TrainingMode;
@@ -15,12 +17,23 @@ interface Props {
 
 const WORKSPACE: Record<TrainingMode, { label: string; home: string }> = {
   erp: { label: "ERP", home: "/tracking" },
-  factory: { label: "Factory", home: "/factory/production-report" },
-  properties: { label: "Properties", home: "/properties/rentals" },
+  factory: {
+    get label() {
+      return helpTrainingText("help-training.factory");
+    },
+    home: "/factory/production-report",
+  },
+  properties: {
+    get label() {
+      return helpTrainingText("help-training.properties");
+    },
+    home: "/properties/rentals",
+  },
   pos: { label: "POS", home: "/pos" },
 };
 
 export default function HelpTraining({ mode, topics }: Props) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(helpTrainingCatalog);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All topics");
   const {
@@ -52,17 +65,13 @@ export default function HelpTraining({ mode, topics }: Props) {
   const [failedVideo, setFailedVideo] = useState<string | null>(null);
   const videoFailed = Boolean(videoUrl) && failedVideo === videoUrl;
 
-  const renderClapperboard = () => supportedVideo && videoFailed ? (
+  const renderClapperboard = () =>
+    supportedVideo && videoFailed ? (
       <div className="flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
         <Clapperboard className="h-10 w-10 text-muted-foreground" />
-        <p className="font-semibold">This video could not be played here</p>
-        <a
-          className="text-sm font-medium text-primary underline"
-          href={videoUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open the video in a new tab
+        <p className="font-semibold">{mt("help-training.thisVideoCouldNot")}</p>
+        <a className="text-sm font-medium text-primary underline" href={videoUrl} target="_blank" rel="noreferrer">
+          {mt("help-training.openTheVideoIn")}
         </a>
       </div>
     ) : supportedVideo ? (
@@ -73,7 +82,7 @@ export default function HelpTraining({ mode, topics }: Props) {
         playsInline
         preload="metadata"
         poster={publishedTrainingScreenshots[active.id]}
-        aria-label={"Training video: " + active.title}
+        aria-label={mt("help-training.trainingVideo", { title: active.title })}
         data-testid="training-video"
         onError={() => setFailedVideo(videoUrl ?? null)}
       >
@@ -83,7 +92,7 @@ export default function HelpTraining({ mode, topics }: Props) {
             kind="captions"
             src={publishedTrainingCaptions[active.id]}
             srcLang="en"
-            label="English"
+            label={mt("help-training.english")}
             default
           />
         )}
@@ -91,26 +100,18 @@ export default function HelpTraining({ mode, topics }: Props) {
     ) : (
       <div className="flex aspect-video flex-col items-center justify-center gap-3 p-6 text-center">
         <Clapperboard className="h-10 w-10 text-muted-foreground" />
-        <p className="font-semibold">Real-system video not yet published</p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          The written guide is available now. The nightly recorder adds a narrated video of this screen the
-          next time it records this page.
-        </p>
+        <p className="font-semibold">{mt("help-training.realSystemVideoNot")}</p>
+        <p className="max-w-sm text-xs text-muted-foreground">{mt("help-training.theWrittenGuideIs")}</p>
       </div>
     );
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-7" data-testid="help-training">
       <PageHeader
-        title="Help & Training"
-        subtitle={
-          <>
-            Step-by-step guides for the {WORKSPACE[mode].label} pages you have access to. Narrated recordings of each
-            screen appear alongside the guide once the nightly recorder has captured it.
-          </>
-        }
+        title={mt("help-training.helpTraining")}
+        subtitle={<>{mtNode("help-training.stepByStepGuides", { label: WORKSPACE[mode].label })}</>}
       >
         <Link href={home} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">
-          Return to {WORKSPACE[mode].label}
+          {mtNode("help-training.returnTo", { label: WORKSPACE[mode].label })}
         </Link>
       </PageHeader>
 
@@ -118,21 +119,19 @@ export default function HelpTraining({ mode, topics }: Props) {
         <div className="rounded-xl border bg-card p-4">
           <BookOpen className="mb-2 h-5 w-5 text-primary" />
           <div className="text-2xl font-bold">{visible.length}</div>
-          <p className="text-xs text-muted-foreground">Available guides</p>
+          <p className="text-xs text-muted-foreground">{mt("help-training.availableGuides")}</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
           <Video className="mb-2 h-5 w-5 text-primary" />
           <div className="text-2xl font-bold">
             {visible.filter((t) => Boolean(publishedTrainingVideos[t.id])).length}
           </div>
-          <p className="text-xs text-muted-foreground">Published real-screen videos</p>
+          <p className="text-xs text-muted-foreground">{mt("help-training.publishedRealScreenVideos")}</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
           <ShieldCheck className="mb-2 h-5 w-5 text-primary" />
-          <div className="text-sm font-semibold">Safe demonstrations</div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Recordings use disposable training data, not live transactions.
-          </p>
+          <div className="text-sm font-semibold">{mt("help-training.safeDemonstrations")}</div>
+          <p className="mt-1 text-xs text-muted-foreground">{mt("help-training.recordingsUseDisposableTrainin")}</p>
         </div>
       </div>
 
@@ -148,25 +147,27 @@ export default function HelpTraining({ mode, topics }: Props) {
             }
             aria-pressed={category === value}
           >
-            {value}
+            {value === "All topics" ? mt("help-training.allTopics") : value}
           </button>
         ))}
       </div>
       <SearchField
-        aria-label="Search training guides"
+        aria-label={mt("help-training.searchTrainingGuides")}
         data-testid="training-search"
         value={search}
         onValueChange={setSearch}
-        placeholder="Search pages, workflows, stock, payroll, vouchers..."
+        placeholder={mt("help-training.searchPagesWorkflowsStock")}
         className="h-10 rounded-lg"
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
         <nav
-          aria-label="Training topics"
+          aria-label={mt("help-training.trainingTopics")}
           className="max-h-[620px] max-sm:max-h-none max-sm:overflow-visible space-y-2 overflow-y-auto rounded-xl border bg-card p-3"
         >
-          {filtered.length === 0 && <p className="p-4 text-sm text-muted-foreground">No guides match this search.</p>}
+          {filtered.length === 0 && (
+            <p className="p-4 text-sm text-muted-foreground">{mt("help-training.noGuidesMatchThis")}</p>
+          )}
           {filtered.map((topic) => (
             <button
               type="button"
@@ -196,13 +197,11 @@ export default function HelpTraining({ mode, topics }: Props) {
               <h2 className="mt-2 text-xl font-bold">{active.title}</h2>
               <p className="mt-2 text-sm text-muted-foreground">{active.description}</p>
             </div>
-            <div className="overflow-hidden rounded-xl border bg-muted/30">
-              {renderClapperboard()}
-            </div>
+            <div className="overflow-hidden rounded-xl border bg-muted/30">{renderClapperboard()}</div>
             <div>
               <h3 className="flex items-center gap-2 text-base font-semibold">
                 <CirclePlay className="h-4 w-4 text-primary" />
-                Step-by-step instructions
+                {mt("help-training.stepByStepInstructions")}
               </h3>
               <ol className="mt-3 space-y-3">
                 {(publishedTrainingGuides[active.id] ?? active.steps).map((step, i) => (
@@ -217,7 +216,7 @@ export default function HelpTraining({ mode, topics }: Props) {
             </div>
             {active.tabs && active.tabs.length > 0 && (
               <div className="space-y-2" data-testid="training-tabs">
-                <h3 className="text-base font-semibold">Tabs on this page you can open</h3>
+                <h3 className="text-base font-semibold">{mt("help-training.tabsOnThisPage")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {active.tabs.map((tab) => (
                     <span key={tab} className="rounded-full border bg-muted/40 px-3 py-1 text-xs">
@@ -229,10 +228,10 @@ export default function HelpTraining({ mode, topics }: Props) {
             )}
             {publishedTrainingScreenshots[active.id] && (
               <div className="space-y-2">
-                <h3 className="text-base font-semibold">Actual training-system screenshot</h3>
+                <h3 className="text-base font-semibold">{mt("help-training.actualTrainingSystemScreenshot")}</h3>
                 <img
                   src={publishedTrainingScreenshots[active.id]}
-                  alt={"Verified training screenshot: " + active.title}
+                  alt={mt("help-training.trainingScreenshot", { title: active.title })}
                   loading="lazy"
                   className="max-h-[480px] w-full rounded-lg border object-contain"
                 />
@@ -243,21 +242,18 @@ export default function HelpTraining({ mode, topics }: Props) {
                 href={active.route}
                 className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-muted"
               >
-                Open this page <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                {mt("help-training.openThisPage")} <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
               </Link>
             )}
-            <p className="text-xs text-muted-foreground">
-              Guides describe current navigation; verify your permissions and actual screen before entering data.
-            </p>
+            <p className="text-xs text-muted-foreground">{mt("help-training.guidesDescribeCurrentNavigatio")}</p>
           </article>
         ) : (
-          <div className="rounded-xl border p-8 text-sm text-muted-foreground">Select a guide to begin.</div>
+          <div className="rounded-xl border p-8 text-sm text-muted-foreground">
+            {mt("help-training.selectAGuideTo")}
+          </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Training videos are recorded automatically from a disposable training company, never from live data. No screen
-        recording is running from this page.
-      </p>
+      <p className="text-xs text-muted-foreground">{mt("help-training.trainingVideosAreRecorded")}</p>
     </main>
   );
 }

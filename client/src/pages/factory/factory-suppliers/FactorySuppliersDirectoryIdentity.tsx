@@ -4,6 +4,8 @@ import { Calendar, Package, Weight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
 import type { SupplierWithBalance } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function FactorySuppliersDirectoryIdentity({
   isBroker,
@@ -18,6 +20,7 @@ export function FactorySuppliersDirectoryIdentity({
   kgNumber: number;
   model: { model: SuppliersModel }["model"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 ps-1.5">
       <div
@@ -44,14 +47,14 @@ export function FactorySuppliersDirectoryIdentity({
               variant="secondary"
               className="border border-border bg-muted text-foreground dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)]"
             >
-              Broker
+              {t("factory-suppliers.broker")}
             </Badge>
           )}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:text-sm">
           <span className="flex items-center gap-1">
             <Package className="h-3.5 w-3.5" aria-hidden="true" />
-            {supplier.totalContainers} containers
+            {tNode("factory-suppliers.containers3", { totalContainers: supplier.totalContainers })}
           </span>
           {otwCount > 0 && (
             <Badge
@@ -69,7 +72,9 @@ export function FactorySuppliersDirectoryIdentity({
           )}
           <span className="flex items-center gap-1">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            Last: {supplier.lastContainerDate ? model.formatDate(supplier.lastContainerDate) : "—"}
+            {tNode("factory-suppliers.last2", {
+              value: supplier.lastContainerDate ? model.formatDate(supplier.lastContainerDate) : "—",
+            })}
           </span>
         </div>
       </div>

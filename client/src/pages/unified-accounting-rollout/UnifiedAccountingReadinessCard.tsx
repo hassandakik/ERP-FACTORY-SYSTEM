@@ -5,50 +5,60 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { TabsContent } from "@/components/ui/tabs";
 import type { useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedAccountingRolloutCatalog } from "@/i18n/catalog/unified-accounting-rollout";
 
 export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Source-level release readiness — not external certification</CardTitle>
+        <CardTitle>{mt("unified-accounting-rollout.sourceLevelReleaseReadiness")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <p className="text-xs text-muted-foreground">Trial balance</p>
-            <p className="font-semibold">{d.bookedTrial.balanced ? "Balanced" : "Unbalanced"}</p>
+            <p className="text-xs text-muted-foreground">{mt("unified-accounting-rollout.trialBalance")}</p>
+            <p className="font-semibold">
+              {d.bookedTrial.balanced
+                ? mt("unified-accounting-rollout.balanced")
+                : mt("unified-accounting-rollout.unbalanced")}
+            </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Unexplained USD</p>
+            <p className="text-xs text-muted-foreground">{mt("unified-accounting-rollout.unexplainedUsd")}</p>
             <p className="font-semibold">{d.bookedTrial.differenceUsd}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Missing tables</p>
+            <p className="text-xs text-muted-foreground">{mt("unified-accounting-rollout.missingTables")}</p>
             <p className="font-semibold">{d.schema.missing.length}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Unprotected / policy-less tables</p>
+            <p className="text-xs text-muted-foreground">
+              {mt("unified-accounting-rollout.unprotectedPolicyLessTables")}
+            </p>
             <p className="font-semibold">{d.schema.unprotected.length}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Historical FX missing entries</p>
+            <p className="text-xs text-muted-foreground">
+              {mt("unified-accounting-rollout.historicalFxMissingEntries")}
+            </p>
             <p className="font-semibold">{d.historicalFx.unresolvedEntryCount}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Voucher-edit / metadata FK compatibility</p>
+            <p className="text-xs text-muted-foreground">{mt("unified-accounting-rollout.voucherEditMetadataFk")}</p>
             <p className="font-semibold">
-              {d.metadataEntryReferencesCompatible ? "Source gate cleared — review required" : "Blocked"}
+              {d.metadataEntryReferencesCompatible
+                ? mt("unified-accounting-rollout.sourceGateClearedReview")
+                : mt("unified-accounting-rollout.blocked")}
             </p>
           </div>
         </div>
         {d.blockers.length === 0 ? (
-          <p className="text-sm font-medium">
-            Structural checks passed. Independent CI, financial and security evidence must still be reviewed before
-            Owner promotion.
-          </p>
+          <p className="text-sm font-medium">{mt("unified-accounting-rollout.structuralChecksPassedIndepend")}</p>
         ) : (
           <p className="text-sm text-destructive font-medium">
-            {d.blockers.length} rollout blocker(s). Pilot cannot be approved.
+            {mtNode("unified-accounting-rollout.rolloutBlockerSPilot", { count: d.blockers.length })}
           </p>
         )}
         {d.blockers.map((msg, i) => (
@@ -61,37 +71,55 @@ export function UnifiedAccountingReadinessCard({ d }: { d: Readiness }) {
             • {msg}
           </p>
         ))}
-        <h3 className="font-semibold">Scoped metadata schema verification</h3>
+        <h3 className="font-semibold">{mt("unified-accounting-rollout.scopedMetadataSchemaVerificati")}</h3>
         <div className="overflow-x-auto max-h-[420px]">
-          <MobileCardsTable className="w-full text-sm">
-            <thead>
-              <tr className="text-start border-b">
-                <th className="p-2">Table</th>
-                <th className="p-2">Exists</th>
-                <th className="p-2">RLS</th>
-                <th className="p-2">FORCE RLS</th>
-                <th className="p-2">Policy exists</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.schema.tables.map((t) => (
-                <tr key={t.name} className="border-b">
-                  <td className="p-2">{t.name}</td>
-                  <td className="p-2">{t.exists ? "Yes" : "Missing"}</td>
-                  <td className="p-2">{t.rls ? "Yes" : "No"}</td>
-                  <td className="p-2">{t.forced ? "Yes" : "No"}</td>
-                  <td className="p-2">{t.hasPolicy ? "Yes" : "No"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </MobileCardsTable>
+          <SchemaTables d={d} />
         </div>
         <p className="text-sm font-medium">
-          Perpetual inventory activation: Not available through Phase 15. Global writer-ready:{" "}
-          {d.posting.perpetualReady ? "True" : "False"}.
+          {mtNode("unified-accounting-rollout.perpetualInventoryActivationNo", {
+            value: d.posting.perpetualReady
+              ? mt("unified-accounting-rollout.true")
+              : mt("unified-accounting-rollout.false"),
+          })}
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+function SchemaTables({ d }: { d: Readiness }) {
+  const { t: mt } = useModuleTranslation(unifiedAccountingRolloutCatalog);
+  return (
+    <MobileCardsTable className="w-full text-sm">
+      <thead>
+        <tr className="text-start border-b">
+          <th className="p-2">{mt("unified-accounting-rollout.table")}</th>
+          <th className="p-2">{mt("unified-accounting-rollout.exists")}</th>
+          <th className="p-2">RLS</th>
+          <th className="p-2">{mt("unified-accounting-rollout.forceRls")}</th>
+          <th className="p-2">{mt("unified-accounting-rollout.policyExists")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {d.schema.tables.map((t) => (
+          <tr key={t.name} className="border-b">
+            <td className="p-2">{t.name}</td>
+            <td className="p-2">
+              {t.exists ? mt("unified-accounting-rollout.yes") : mt("unified-accounting-rollout.missing")}
+            </td>
+            <td className="p-2">
+              {t.rls ? mt("unified-accounting-rollout.yes") : mt("unified-accounting-rollout.no")}
+            </td>
+            <td className="p-2">
+              {t.forced ? mt("unified-accounting-rollout.yes") : mt("unified-accounting-rollout.no")}
+            </td>
+            <td className="p-2">
+              {t.hasPolicy ? mt("unified-accounting-rollout.yes") : mt("unified-accounting-rollout.no")}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </MobileCardsTable>
   );
 }
 
@@ -100,16 +128,15 @@ export function ReadinessPending({
   tab,
   readiness,
 }: Pick<ReturnType<typeof useUnifiedAccountingRolloutState>, "tab" | "readiness">) {
+  const { t: mt } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   return (
     <TabsContent value={tab}>
-      {readiness.isLoading && (
-        <LoadingState title="Loading current company trial balance, policy and metadata controls" />
-      )}
+      {readiness.isLoading && <LoadingState title={mt("unified-accounting-rollout.loadingCurrentCompanyTrial")} />}
       {readiness.isError && (
         <ErrorState
-          title="Could not load release readiness"
+          title={mt("unified-accounting-rollout.couldNotLoadRelease")}
           description={readiness.error.message}
-          actionLabel="Retry"
+          actionLabel={mt("unified-accounting-rollout.retry")}
           onAction={() => void readiness.refetch()}
         />
       )}

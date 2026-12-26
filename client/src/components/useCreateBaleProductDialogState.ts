@@ -1,22 +1,22 @@
 // Extracted from ./CreateBaleProductDialog.tsx
-import { useMutation,useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryBaleProduct,FactoryCategory } from "@shared/schema";
+import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import { productSourceOptions } from "@shared/factoryProductSource";
 import { API } from "@/lib/api/endpoints";
+import { productNamesText } from "@/i18n/catalog/product-names";
 
 const formSchema = z.object({
-  grade: z.string().min(1, "Grade is required"),
-  name: z.string().min(1, "English product name is required"),
+  grade: z.string().min(1, { error: () => productNamesText("product-names.gradeIsRequired") }),
+  name: z.string().min(1, { error: () => productNamesText("product-names.englishProductNameIsRequired") }),
   nameAr: z.string().optional(),
   categoryId: z.string().optional(),
   source: z.string().optional(),
@@ -38,7 +38,6 @@ export function useCreateBaleProductDialogState({
   onOpenChange,
   adminAuth,
 }: Pick<CreateBaleProductDialogProps, "onOpenChange" | "adminAuth">) {
-  const { toast } = useToast();
   const { colors } = useLabelDesignColors();
   const canCreateProduct = useExistingRecordChangeAccess().canCreate("POST", API.factory.baleProducts.path);
 
@@ -68,7 +67,7 @@ export function useCreateBaleProductDialogState({
     },
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
       const body: Record<string, unknown> = {
         name: data.name.trim(),
@@ -88,22 +87,22 @@ export function useCreateBaleProductDialogState({
 
       const response = await factoryApiRequest("POST", API.factory.baleProducts.path, body);
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Failed to create product");
+      if (!response.ok) throw new Error(payload.message || productNamesText("product-names.failedToCreateProduct"));
       return payload;
     },
-    onSuccess: (product: { name?: string; nameEn?: string; articleCode?: string }) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({
-        title: "Product created",
-        description: `"${product.nameEn || product.name || "Product"}" created with article code ${product.articleCode || "—"}`,
-      });
+    invalidate: [[API.factory.baleProducts.path]],
+    success: (product: { name?: string; nameEn?: string; articleCode?: string }) => ({
+      title: productNamesText("product-names.productCreated"),
+      description: productNamesText("product-names.createdWithArticleCode", {
+        nameEn: product.nameEn || product.name || productNamesText("product-names.product"),
+        articleCode: product.articleCode || "—",
+      }),
+    }),
+    onSaved: () => {
       form.reset();
       onOpenChange(false);
     },
-    onError: (error: Error) => {
-      if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    errorTitle: productNamesText("product-names.saveFailed"),
   });
   return { colors, canCreateProduct, categories, sources, form, createMutation };
 }

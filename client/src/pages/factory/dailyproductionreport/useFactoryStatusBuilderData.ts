@@ -1,7 +1,6 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -17,8 +16,12 @@ import type {
   StatusBuilderSheet,
 } from "../factorystatusbuilder/types";
 import { fromApiSheet, resolveCellValue } from "../factorystatusbuilder/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryStatusBuilderData() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   // Sheets are shared company records: read-only roles can browse, switch pages, view history and export.
   const recordChanges = useExistingRecordChangeAccess();
@@ -85,15 +88,7 @@ export function useFactoryStatusBuilderData() {
     }
   }, [hiddenColumnsBySheet]);
 
-  const setColumnHidden = (sheetId: string, columnId: string, hidden: boolean) => {
-    setHiddenColumnsBySheet((prev) => {
-      const ids = prev[sheetId] ?? [];
-      return {
-        ...prev,
-        [sheetId]: hidden ? Array.from(new Set([...ids, columnId])) : ids.filter((id) => id !== columnId),
-      };
-    });
-  };
+  const setColumnHidden = createSetColumnHidden({ setHiddenColumnsBySheet });
 
   const fmtLabel = useCallback(
     (label: string): string => {
@@ -247,7 +242,7 @@ export function useFactoryStatusBuilderData() {
       setActiveIdx(localSheets.length); // the new page is appended last
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.saveFailed") }),
   });
   return {
     apiSheets,
@@ -289,5 +284,21 @@ export function useFactoryStatusBuilderData() {
     unlinkCell,
     updateSheet,
     viewMode,
+  };
+}
+
+function createSetColumnHidden({
+  setHiddenColumnsBySheet,
+}: {
+  setHiddenColumnsBySheet: Dispatch<SetStateAction<Record<string, string[]>>>;
+}) {
+  return (sheetId: string, columnId: string, hidden: boolean) => {
+    setHiddenColumnsBySheet((prev) => {
+      const ids = prev[sheetId] ?? [];
+      return {
+        ...prev,
+        [sheetId]: hidden ? Array.from(new Set([...ids, columnId])) : ids.filter((id) => id !== columnId),
+      };
+    });
   };
 }

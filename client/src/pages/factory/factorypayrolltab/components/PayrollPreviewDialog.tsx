@@ -19,10 +19,11 @@ import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   const { t, tNode } = useModuleTranslation(factoryCatalog);
-
   const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog open={payroll.previewOpen} onOpenChange={payroll.setPreviewOpen}>
@@ -238,7 +239,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
               } catch (error) {
                 payroll.toast({
                   title: t("factory.payrollPreviewDialog.exportFailed"),
-                  description: error instanceof Error ? error.message : "Please try again.",
+                  description: error instanceof Error ? error.message : mt("factory-payroll.pleaseTryAgain"),
                   variant: "destructive",
                 });
               }
@@ -253,13 +254,16 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
 }
 
 function GeneratePayrollsButton({ payroll }: Pick<Parameters<typeof PayrollPreviewDialog>[0], "payroll">) {
+  const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Button
       onClick={() => payroll.generateMutation.mutate()}
       disabled={payroll.generateMutation.isPending || payroll.previewRows.length === 0}
       data-testid="button-confirm-payroll"
     >
-      {payroll.generateMutation.isPending ? "Generating..." : `Generate ${payroll.previewRows.length} Records`}
+      {payroll.generateMutation.isPending
+        ? mt("factory-payroll.generating")
+        : mt("factory-payroll.generateRecords", { count: String(payroll.previewRows.length) })}
     </Button>
   );
 }

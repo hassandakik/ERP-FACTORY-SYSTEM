@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function FactoryInsuranceToolbar({
   recordChanges,
@@ -22,6 +24,7 @@ export function FactoryInsuranceToolbar({
   setShowGenDialog: Dispatch<SetStateAction<boolean>>;
   setShowAddDialog: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {recordChanges.allowed && canClearInsurance && (
@@ -32,7 +35,7 @@ export function FactoryInsuranceToolbar({
           data-testid="button-clear-all-insurance"
         >
           <Trash2 className="h-4 w-4 me-1" />
-          Clear All
+          {t("factory-payroll.clearAll")}
         </Button>
       )}
       {recordChanges.allowed && (
@@ -44,7 +47,7 @@ export function FactoryInsuranceToolbar({
             data-testid="button-import-insurance"
           >
             <FileSpreadsheet className="h-4 w-4 me-1" />
-            Import Excel
+            {t("factory-payroll.importExcel")}
           </Button>
           <Button
             variant="outline"
@@ -53,7 +56,7 @@ export function FactoryInsuranceToolbar({
             data-testid="button-extra-charges"
           >
             <Receipt className="h-4 w-4 me-1" />
-            Add Extra Charges
+            {t("factory-payroll.addExtraCharges")}
           </Button>
           <Button
             className="rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/20 hover:bg-blue-800 "
@@ -61,7 +64,7 @@ export function FactoryInsuranceToolbar({
             data-testid="button-generate-entries"
           >
             <DollarSign className="h-4 w-4 me-1" />
-            Generate Entries
+            {t("factory-payroll.generateEntries")}
           </Button>
         </>
       )}
@@ -73,7 +76,7 @@ export function FactoryInsuranceToolbar({
           data-testid="button-add-member"
         >
           <Plus className="h-4 w-4 me-1" />
-          Add Member
+          {t("factory-payroll.addMember")}
         </Button>
       )}
     </div>

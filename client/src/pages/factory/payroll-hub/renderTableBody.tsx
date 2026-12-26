@@ -3,6 +3,7 @@ import { ArrowDownCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
+import { FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 
 export function renderTableBody(
   shown: import("./FactoryEmployeeWithdrawalsTabHelpers").Employee[],
@@ -34,7 +35,7 @@ export function renderTableBody(
                   }}
                   data-testid={`button-withdraw-${emp.id}`}
                 >
-                  <ArrowDownCircle className="h-3 w-3 me-1" /> Withdraw
+                  <ArrowDownCircle className="h-3 w-3 me-1" /> <FactoryPayrollMessage k="factory-payroll.withdraw" />
                 </Button>
               )}
             </TableCell>

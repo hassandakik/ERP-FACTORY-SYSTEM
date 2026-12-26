@@ -152,9 +152,9 @@ export const PrintTemplate = ({
           }}
         >
           {[
-            { label: "Prepared By", sub: "Name & Signature" },
-            { label: "Received By", sub: "Name & Signature" },
-            { label: "Authorized By", sub: "Name & Signature" },
+            { label: t("vouchers.preparedBy"), sub: t("vouchers.nameSignature") },
+            { label: t("vouchers.receivedBy"), sub: t("vouchers.nameSignature") },
+            { label: t("vouchers.authorizedBy"), sub: t("vouchers.nameSignature") },
           ].map(({ label, sub }) => (
             <div key={label} style={{ flex: 1, textAlign: "center" }}>
               <div style={{ height: "56px", borderBottom: "1px solid #000", marginBottom: "6px" }} />

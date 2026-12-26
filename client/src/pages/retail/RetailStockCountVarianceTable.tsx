@@ -108,7 +108,7 @@ export function RetailStockCountVarianceTable({
             rows={menus.filteredRows}
             rowKey={(line) => line.id}
             rowProps={(line) => ({ "data-testid": `retail-variance-row-${line.id}`, "data-no-translate": "" })}
-            emptyMessage="No count lines match these filters."
+            emptyMessage={t("retail.noCountLinesMatch")}
           />
         )}
       </CardContent>

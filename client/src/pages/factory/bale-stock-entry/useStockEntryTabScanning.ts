@@ -1,5 +1,4 @@
 // Extracted from ./useStockEntryTabCartActions.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 import { useMutation } from "@tanstack/react-query";
@@ -8,6 +7,9 @@ import type { FactoryBaleProduct } from "@shared/schema";
 import { stockEntryProductMatchesSearch } from "./stockEntryProductSearch";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** A fresh one-bale cart line for a product, at its configured default weight. */
 function newCartLine(product: FactoryBaleProduct) {
@@ -108,6 +110,7 @@ export function useStockEntryTabScanning({
   | "toast"
   | "tr"
 >) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const quickCreateMutation = useMutation({
     mutationFn: async () => {
       const body: {
@@ -129,8 +132,11 @@ export function useStockEntryTabScanning({
     onSuccess: (newProduct: FactoryBaleProduct) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
       toast({
-        title: "Product Created",
-        description: `"${newProduct.name}" created with article code ${newProduct.articleCode}`,
+        title: t("factory-production.productCreated"),
+        description: t("factory-production.createdWithArticleCode", {
+          name: String(newProduct.name),
+          articleCode: String(newProduct.articleCode),
+        }),
       });
       setQuickCreateOpen(false);
       setQuickCreateName("");
@@ -154,7 +160,7 @@ export function useStockEntryTabScanning({
         return [...prev, newCartLine(newProduct)];
       });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.saveFailed") }),
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);
@@ -183,7 +189,7 @@ export function useStockEntryTabScanning({
     );
 
     if (!product) {
-      setScanError(`Unknown product: "${value}"`);
+      setScanError(t("factory-production.unknownProduct", { value: String(value) }));
       setScanInput("");
       return;
     }
@@ -211,16 +217,26 @@ export function useStockEntryTabScanning({
     setScanInput("");
   };
 
-  const handleScanKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleScan(scanInput);
-    }
-  };
+  const handleScanKeyDown = createHandleScanKeyDown({ handleScan, scanInput });
 
   const filteredProducts = useMemo(
     () => (scanInput.trim() ? activeProducts.filter((p) => stockEntryProductMatchesSearch(p, scanInput)) : []),
     [activeProducts, scanInput]
   );
   return { quickCreateMutation, activeLocations, handleScan, handleScanKeyDown, filteredProducts };
+}
+
+function createHandleScanKeyDown({
+  handleScan,
+  scanInput,
+}: {
+  handleScan: (value: string) => void;
+  scanInput: string;
+}) {
+  return (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleScan(scanInput);
+    }
+  };
 }

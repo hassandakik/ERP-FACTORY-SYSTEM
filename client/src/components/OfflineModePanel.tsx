@@ -50,25 +50,16 @@ function currentRole(): string {
   return String(me?.currentRole ?? me?.role ?? "");
 }
 
-export function OfflineModePanel() {
-  const { isOnline, refreshCounts } = useConnectivity();
-  const language = useOptionalApplicationLanguage();
-  const t = useCallback(
-    (key: ApplicationTranslationKey) => (language?.t ? language.t(key) : applicationEnglishTranslations[key]),
-    [language]
-  );
+/** What this laptop holds for the signed-in person, read again whenever the vault or a sync changes. */
+function useOfflineOperationRecords(setNotice: (notice: string | null) => void) {
   const [actor, setActor] = useState<BrowserActor | null>(() => currentActor());
   const [records, setRecords] = useState<BrowserOperationRecord[]>([]);
   const [paused, setPaused] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
-  const reviewer = REVIEWER_ROLES.has(currentRole());
   const sequence = useRef(0);
   const invalidateRefresh = useCallback(() => {
     sequence.current++;
   }, []);
-  const working = useRef(false);
 
   const refresh = useCallback(async () => {
     const request = ++sequence.current;
@@ -96,7 +87,7 @@ export function OfflineModePanel() {
     } catch {
       setStorage(null);
     }
-  }, []);
+  }, [setNotice]);
 
   useEffect(() => {
     void refresh();
@@ -117,6 +108,22 @@ export function OfflineModePanel() {
       window.removeEventListener("erp:sync", onChange);
     };
   }, [refresh, invalidateRefresh]);
+
+  return { actor, records, paused, storage, refresh };
+}
+
+export function OfflineModePanel() {
+  const { isOnline, refreshCounts } = useConnectivity();
+  const language = useOptionalApplicationLanguage();
+  const t = useCallback(
+    (key: ApplicationTranslationKey) => (language?.t ? language.t(key) : applicationEnglishTranslations[key]),
+    [language]
+  );
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const reviewer = REVIEWER_ROLES.has(currentRole());
+  const working = useRef(false);
+  const { actor, records, paused, storage, refresh } = useOfflineOperationRecords(setNotice);
 
   const counts = useMemo(() => {
     const result: Record<BrowserOperationStatus, number> = {

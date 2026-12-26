@@ -47,7 +47,7 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
       reset();
       onConfirmed();
     } catch (err) {
-      setError(getErrorDetails(err).optionalMessage || "Incorrect password. Please try again.");
+      setError(getErrorDetails(err).optionalMessage || t("panels.incorrectPasswordPleaseTry"));
       setPassword("");
     } finally {
       setLoading(false);

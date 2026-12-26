@@ -8,21 +8,31 @@ import { ExternalLink } from "lucide-react";
 import { type SupplierPurchaseOrder } from "./supplierDisplay";
 import { useSupplierDetailDialogState } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog, SuppliersMessage, suppliersText } from "@/i18n/catalog/suppliers";
 
 const supplierPoColumns = defineLoadedTableColumns(
   ["container", "importDate", "company", "destination"] as const,
   {
-    container: "Container",
-    importDate: "Import Date",
-    company: "Company",
-    destination: "Destination",
+    get container() {
+      return suppliersText("suppliers.container");
+    },
+    get importDate() {
+      return suppliersText("suppliers.importDate");
+    },
+    get company() {
+      return suppliersText("suppliers.company");
+    },
+    get destination() {
+      return suppliersText("suppliers.destination");
+    },
   },
   { container: "text", importDate: "date", company: "text", destination: "text" },
   {
     container: (row: SupplierPurchaseOrder) => row.containerNumber || null,
     importDate: (row: SupplierPurchaseOrder) => row.importDate || null,
     company: (row: SupplierPurchaseOrder) => row.companyName || null,
-    destination: (row: SupplierPurchaseOrder) => row.destinationCompanyName || "Unassigned",
+    destination: (row: SupplierPurchaseOrder) => row.destinationCompanyName || suppliersText("suppliers.unassigned"),
   }
 );
 
@@ -51,6 +61,7 @@ export function SupplierOrderTable({
 }: Pick<OrderState, "sortedPOs" | "onPOClick" | "onContainerClick" | "formatAmount" | "grandTotal"> & {
   poHeaders: ReturnType<typeof useSupplierOrderMenus>;
 }) {
+  const { tNode, t } = useModuleTranslation(suppliersCatalog);
   const displayedPOs = poHeaders.filteredRows;
   return (
     <div className="space-y-2">
@@ -61,14 +72,12 @@ export function SupplierOrderTable({
         onRowClick={onPOClick}
         rowProps={() => ({ className: "text-sm cursor-pointer" })}
         wrapperClassName="max-h-[calc(90vh-340px)]"
-        emptyMessage="No purchase orders match these column rules."
+        emptyMessage={t("suppliers.noPurchaseOrdersMatch")}
         columns={[...orderIdentityColumns(poHeaders, onContainerClick), ...orderValueColumns(poHeaders, formatAmount)]}
       />
       <div className="flex justify-end">
         <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm">
-          <span className="text-muted-foreground">
-            {sortedPOs.length} PO{sortedPOs.length === 1 ? "" : "s"} · Grand Total
-          </span>
+          <span className="text-muted-foreground">{tNode("suppliers.posGrandTotal", { count: sortedPOs.length })}</span>
           <span className="font-mono font-semibold">{formatAmount(grandTotal)}</span>
         </div>
       </div>
@@ -76,21 +85,19 @@ export function SupplierOrderTable({
   );
 }
 function OrderFilters({ poHeaders, total }: { poHeaders: ReturnType<typeof useSupplierOrderMenus>; total: number }) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   return (
     <>
       {" "}
       {poHeaders.active && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>
-            Showing {poHeaders.filteredRows.length} of {total} purchase orders. Grand Total remains the full selected
-            supplier scope.
-          </span>
+          <span>{tNode("suppliers.showingOfPurchaseOrders", { count: poHeaders.filteredRows.length, total })}</span>
           <button type="button" className="underline" onClick={poHeaders.clear}>
-            Clear column filters
+            {t("suppliers.clearColumnFilters")}
           </button>
         </div>
       )}
-      <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
+      <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("suppliers.supplierPurchaseOrderColumn")}>
         {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
       </div>
     </>
@@ -105,7 +112,9 @@ function orderIdentityColumns(
       id: "container",
       header: (
         <>
-          <span className="sm:hidden">Container</span>
+          <span className="sm:hidden">
+            <SuppliersMessage k="suppliers.container" />
+          </span>
           <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
         </>
       ),
@@ -135,7 +144,9 @@ function orderIdentityColumns(
       id: "date",
       header: (
         <>
-          <span className="sm:hidden">Import Date</span>
+          <span className="sm:hidden">
+            <SuppliersMessage k="suppliers.importDate" />
+          </span>
           <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
         </>
       ),
@@ -154,7 +165,9 @@ function orderValueColumns(
       id: "company",
       header: (
         <>
-          <span className="sm:hidden">Company</span>
+          <span className="sm:hidden">
+            <SuppliersMessage k="suppliers.company" />
+          </span>
           <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
         </>
       ),
@@ -172,17 +185,19 @@ function orderValueColumns(
       id: "destination",
       header: (
         <>
-          <span className="sm:hidden">Destination</span>
+          <span className="sm:hidden">
+            <SuppliersMessage k="suppliers.destination" />
+          </span>
           <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
         </>
       ),
       headerClassName: "h-9 text-xs font-semibold",
       className: "py-3 text-sm",
-      cell: (po) => <>{po.destinationCompanyName || "Unassigned"}</>,
+      cell: (po) => <>{po.destinationCompanyName || <SuppliersMessage k="suppliers.unassigned" />}</>,
     },
     {
       id: "total",
-      header: "Total",
+      header: suppliersText("suppliers.total"),
       headerClassName: "h-9 text-xs font-semibold text-end",
       className: "py-3 text-end font-mono font-semibold",
       cell: (po) => <>{formatAmount(po.totalAmount)}</>,

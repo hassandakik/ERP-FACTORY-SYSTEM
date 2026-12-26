@@ -11,35 +11,44 @@ import {
   type ScannerStatus,
   type WebkitAudio,
 } from "./ContinuousPressingScannerTypes";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
+
+type UseContinuousPressingScannerCameraStateSimpleControls = Exclude<
+  {
+    assignment: PressingScannerAssignment | null;
+    active: boolean;
+    onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
+    simpleControls?: boolean;
+  }["simpleControls"],
+  undefined
+>;
+
+type UseContinuousPressingScannerCameraStateAssignment = {
+  assignment: PressingScannerAssignment | null;
+  active: boolean;
+  onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
+  simpleControls?: boolean;
+}["assignment"];
+
+type UseContinuousPressingScannerCameraStateOnBarcode = {
+  assignment: PressingScannerAssignment | null;
+  active: boolean;
+  onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
+  simpleControls?: boolean;
+}["onBarcode"];
+
+type UseContinuousPressingScannerCameraStateActive = {
+  assignment: PressingScannerAssignment | null;
+  active: boolean;
+  onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
+  simpleControls?: boolean;
+}["active"];
 
 export function useContinuousPressingScannerCameraState(
-  simpleControls: Exclude<
-    {
-      assignment: PressingScannerAssignment | null;
-      active: boolean;
-      onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
-      simpleControls?: boolean;
-    }["simpleControls"],
-    undefined
-  >,
-  assignment: {
-    assignment: PressingScannerAssignment | null;
-    active: boolean;
-    onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
-    simpleControls?: boolean;
-  }["assignment"],
-  onBarcode: {
-    assignment: PressingScannerAssignment | null;
-    active: boolean;
-    onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
-    simpleControls?: boolean;
-  }["onBarcode"],
-  active: {
-    assignment: PressingScannerAssignment | null;
-    active: boolean;
-    onBarcode: (capture: PressingScanCapture) => Promise<PressingScanOutcome>;
-    simpleControls?: boolean;
-  }["active"]
+  simpleControls: UseContinuousPressingScannerCameraStateSimpleControls,
+  assignment: UseContinuousPressingScannerCameraStateAssignment,
+  onBarcode: UseContinuousPressingScannerCameraStateOnBarcode,
+  active: UseContinuousPressingScannerCameraStateActive
 ) {
   // The worker's "Open Camera" action mounts this scanner and begins capture.
   // The parent "Close Camera" unmounts it, releasing the camera stream.
@@ -162,7 +171,7 @@ export function useContinuousPressingScannerCameraState(
           barcode,
           at: new Date().toISOString(),
           outcome: "rejected",
-          message: "Too many reads in progress. Re-present this barcode after pending captures settle.",
+          message: factoryProductionText("factory-production.tooManyReadsIn"),
           intervalSeconds: null,
         });
         feedback("rejected");
@@ -175,7 +184,13 @@ export function useContinuousPressingScannerCameraState(
       const intervalSeconds =
         lastCapturedMsRef.current === null ? null : Math.max(0, Math.round((now - lastCapturedMsRef.current) / 1000));
       lastCapturedMsRef.current = now;
-      setLast({ barcode, at: deviceCapturedAt, outcome: "processing", message: "Checking barcode…", intervalSeconds });
+      setLast({
+        barcode,
+        at: deviceCapturedAt,
+        outcome: "processing",
+        message: factoryProductionText("factory-production.checkingBarcode"),
+        intervalSeconds,
+      });
       try {
         const result = await onBarcodeRef.current({
           barcode,
@@ -205,7 +220,7 @@ export function useContinuousPressingScannerCameraState(
             barcode,
             at: deviceCapturedAt,
             outcome: "rejected",
-            message: "Unable to validate barcode. This item has NOT been confirmed.",
+            message: factoryProductionText("factory-production.unableToValidateBarcode"),
             intervalSeconds,
           });
         feedback("rejected");

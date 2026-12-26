@@ -16,13 +16,50 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 const IMPORT_TABS: { key: ImportTab; label: string; icon: typeof Users; hiddenKey: string }[] = [
-  { key: "suppliers", label: "Supplier Balances", icon: Users, hiddenKey: "hide_tab_import_suppliers" },
-  { key: "raw-stock", label: "Raw Stock", icon: Package, hiddenKey: "hide_tab_import_raw_stock" },
-  { key: "bales", label: "Bales Inventory", icon: Boxes, hiddenKey: "hide_tab_import_bales" },
-  { key: "opening-stock", label: "Opening Raw Stock", icon: Package, hiddenKey: "hide_tab_import_opening_stock" },
-  { key: "ob-edit", label: "Edit Opening Balance", icon: Users, hiddenKey: "hide_tab_import_ob_edit" },
+  {
+    key: "suppliers",
+    get label() {
+      return factoryContainersText("factory-containers.supplierBalances");
+    },
+    icon: Users,
+    hiddenKey: "hide_tab_import_suppliers",
+  },
+  {
+    key: "raw-stock",
+    get label() {
+      return factoryContainersText("factory-containers.rawStock");
+    },
+    icon: Package,
+    hiddenKey: "hide_tab_import_raw_stock",
+  },
+  {
+    key: "bales",
+    get label() {
+      return factoryContainersText("factory-containers.balesInventory");
+    },
+    icon: Boxes,
+    hiddenKey: "hide_tab_import_bales",
+  },
+  {
+    key: "opening-stock",
+    get label() {
+      return factoryContainersText("factory-containers.openingRawStock");
+    },
+    icon: Package,
+    hiddenKey: "hide_tab_import_opening_stock",
+  },
+  {
+    key: "ob-edit",
+    get label() {
+      return factoryContainersText("factory-containers.editOpeningBalance");
+    },
+    icon: Users,
+    hiddenKey: "hide_tab_import_ob_edit",
+  },
 ];
 const IMPORT_TAB_KEYS = IMPORT_TABS.map((tab) => tab.key);
 
@@ -49,6 +86,7 @@ export default function FactoryImport() {
 }
 
 function FactoryImportTabs({ tabs }: { tabs: typeof IMPORT_TABS }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const allowedTabs = tabs.map((tab) => tab.key);
   const [requestedTab, setActiveTab] = useHubQueryState({
     key: "tab",
@@ -62,8 +100,8 @@ function FactoryImportTabs({ tabs }: { tabs: typeof IMPORT_TABS }) {
   return (
     <div className="min-w-0 space-y-4" data-testid="factory-import-page">
       {/* Page title: the navigation label of /factory/import. */}
-      <PageHeader title="Import" />
-      <TabsList data-testid="factory-import-tabs" aria-label="Factory import sections">
+      <PageHeader title={t("factory-containers.import")} />
+      <TabsList data-testid="factory-import-tabs" aria-label={t("factory-containers.factoryImportSections")}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (

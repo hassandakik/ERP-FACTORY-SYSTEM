@@ -8,6 +8,11 @@ import { ErpListTable, ErpRecordAction } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompanyCustomersState } from "./useCompanyCustomersState";
 import { ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { partiesHubCatalog } from "@/i18n/catalog/parties-hub";
+import { type ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+
+import { type Customer } from "@shared/schema";
 
 type CustomerCurrencyBalances = Record<string, { debit: number; credit: number; net: number }>;
 
@@ -43,13 +48,14 @@ export function CompanyCustomersContent({
   | "selectedCompany"
   | "setStatementCustomer"
 >) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
   return (
     <div className="border rounded-xl overflow-hidden">
       <ErpListTable
         pageKey="customers"
         companyId={selectedCompany?.id}
         mobileLayout="cards"
-        scrollLabel="Customer accounts"
+        scrollLabel={t("parties-hub.customerAccounts")}
       >
         {renderTableHeader()}
         <TableBody>
@@ -71,7 +77,11 @@ export function CompanyCustomersContent({
           ) : customersError && customers.length === 0 ? (
             <TableRow>
               <TableCell colSpan={4}>
-                <ErrorState onAction={() => void refetchCustomers()} actionLabel="Try again" className="my-2" />
+                <ErrorState
+                  onAction={() => void refetchCustomers()}
+                  actionLabel={t("parties-hub.tryAgain")}
+                  className="my-2"
+                />
               </TableCell>
             </TableRow>
           ) : filteredCustomers.length === 0 ? (
@@ -83,7 +93,7 @@ export function CompanyCustomersContent({
                   </div>
                   <p className="text-sm font-medium">{uiLabel("noCustomersFound")}</p>
                   <p className="text-xs text-muted-foreground">
-                    {searchQuery ? "Try a different search term" : "Add your first customer to get started"}
+                    {searchQuery ? t("parties-hub.tryADifferentSearch") : t("parties-hub.addYourFirstCustomer")}
                   </p>
                 </div>
               </TableCell>
@@ -110,12 +120,12 @@ export function CompanyCustomersContent({
                       {formatHistoricalBaseAmount(customer.balance || 0)}
                     </span>
                     <Badge variant="secondary" className={`text-xs ${drCrClass(customer.balanceSide || "Dr")}`}>
-                      {customer.balanceSide || "Dr"}
+                      {customer.balanceSide || t("parties-hub.dr")}
                     </Badge>
                   </div>
                   {Object.keys(getCustomerCurrencyBalances(customer) ?? {}).length > 0 && (
                     <div className="mt-1 text-[11px] text-muted-foreground">
-                      Native:{" "}
+                      {t("parties-hub.native")}{" "}
                       {Object.entries(getCustomerCurrencyBalances(customer) ?? {})
                         .map(
                           ([currency, value]) =>
@@ -127,20 +137,11 @@ export function CompanyCustomersContent({
                 </TableCell>
                 <TableCell className="py-3">
                   <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">
-                    <ErpRecordAction
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (recordChanges.allowed) handleEditClick(customer);
-                      }}
-                      permitted={recordChanges.allowed}
-                      deniedReason={recordChanges.reason}
-                      aria-label={recordChanges.reason ?? "Edit customer"}
-                      data-testid={`button-edit-customer-${customer.id}`}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </ErpRecordAction>
+                    <EditCustomerSection
+                      recordChanges={recordChanges}
+                      handleEditClick={handleEditClick}
+                      customer={customer}
+                    />
                   </div>
                 </TableCell>
               </TableRow>
@@ -149,6 +150,34 @@ export function CompanyCustomersContent({
         </TableBody>
       </ErpListTable>
     </div>
+  );
+}
+
+function EditCustomerSection({
+  recordChanges,
+  handleEditClick,
+  customer,
+}: {
+  recordChanges: ExistingRecordChangeAccess;
+  handleEditClick: (customer: Customer) => void;
+  customer: Customer;
+}) {
+  const { t } = useModuleTranslation(partiesHubCatalog);
+  return (
+    <ErpRecordAction
+      variant="ghost"
+      size="icon"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (recordChanges.allowed) handleEditClick(customer);
+      }}
+      permitted={recordChanges.allowed}
+      deniedReason={recordChanges.reason}
+      aria-label={recordChanges.reason ?? t("parties-hub.editCustomer")}
+      data-testid={`button-edit-customer-${customer.id}`}
+    >
+      <Pencil className="h-4 w-4" />
+    </ErpRecordAction>
   );
 }
 

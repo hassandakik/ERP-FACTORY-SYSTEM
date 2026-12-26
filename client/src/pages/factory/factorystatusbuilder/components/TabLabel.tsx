@@ -6,15 +6,10 @@
 import { useState, useEffect, useRef } from "react";
 import { Pencil } from "lucide-react";
 import { useActiveTabVisibility } from "@/components/ui/tabs";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
-export function TabLabel({
-  name,
-  active,
-  onActivate,
-  onRename,
-  canRename = true,
-  renameRequest = 0,
-}: {
+interface TabLabelProps {
   name: string;
   active: boolean;
   onActivate: () => void;
@@ -23,7 +18,10 @@ export function TabLabel({
   canRename?: boolean;
   /** Bumped by RenamePageButton (beside the tab list) to start renaming the active tab. */
   renameRequest?: number;
-}) {
+}
+
+export function TabLabel({ name, active, onActivate, onRename, canRename = true, renameRequest = 0 }: TabLabelProps) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
   // A new request from RenamePageButton starts renaming the active tab only.
@@ -93,7 +91,7 @@ export function TabLabel({
           }}
           onClick={(e) => e.stopPropagation()}
           className="bg-transparent border-none outline-hidden w-24 text-sm font-medium"
-          aria-label="Name"
+          aria-label={t("factory-setup.name2")}
           data-testid={`sb-tab-input-${name}`}
         />
       ) : (
@@ -108,10 +106,11 @@ export function TabLabel({
  * It sits beside the tab list: a tab may not contain another interactive control.
  */
 export function RenamePageButton({ name, onRename }: { name: string; onRename: () => void }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <button
       type="button"
-      aria-label={`Rename ${name}`}
+      aria-label={t("factory-setup.rename", { name: String(name) })}
       data-testid={`sb-tab-rename-${name}`}
       data-compact-control="true"
       onClick={onRename}

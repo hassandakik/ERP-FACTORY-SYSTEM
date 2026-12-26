@@ -1,5 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -16,6 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { API, AccountSelect, type LedgerAccount } from "./AccountSelect";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export { API, type Transporter, type TransporterDetail } from "./AccountSelect";
 
 // ─────────────────────────────────────────────────────────────
@@ -30,6 +33,7 @@ export function ChargeDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
@@ -52,14 +56,14 @@ export function ChargeDialog({
         expenseAccountId: parseInt(expenseAccountId),
       }),
     onSuccess: () => {
-      toast({ title: "Charge recorded" });
+      toast({ title: t("factory-loading.chargeRecorded") });
       void queryClient.invalidateQueries({ queryKey: [API] });
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
       setAmount("");
       setDescription("");
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
   });
 
   return (
@@ -67,37 +71,31 @@ export function ChargeDialog({
       <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Record Charge</DialogTitle>
+            <DialogTitle>{t("factory-loading.recordCharge")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">Dr Expense Account / Cr Transporter Account</p>
+            <p className="text-xs text-muted-foreground">{t("factory-loading.drExpenseAccountCr")}</p>
             <div>
-              <Label>Amount ($) *</Label>
-              <NumericInput
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                aria-label="Amount ($)"
-                data-testid="input-charge-amount"
-              />
+              <Label>{t("factory-loading.amount2")}</Label>
+              <Amount3Section amount={amount} setAmount={setAmount} />
             </div>
             <div>
-              <Label>Date *</Label>
+              <Label>{t("factory-loading.date2")}</Label>
               <Input
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
-                aria-label="Date"
+                aria-label={t("factory-loading.date")}
                 data-testid="input-charge-date"
               />
             </div>
             <div>
-              <Label>Expense Account *</Label>
+              <Label>{t("factory-loading.expenseAccount")}</Label>
               <AccountSelect
                 accounts={accounts}
                 value={expenseAccountId}
                 onChange={setExpenseAccountId}
-                placeholder="Select expense account…"
+                placeholder={t("factory-loading.selectExpenseAccount")}
                 filter={(a) => ["Expense", "Direct Expense", "Indirect Expense"].includes(a.accountType)}
               />
             </div>
@@ -105,20 +103,33 @@ export function ChargeDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
-              onClick={() => wrapAdminAction(() => charge.mutate(), "Record Charge")}
+              onClick={() => wrapAdminAction(() => charge.mutate(), t("factory-loading.recordCharge"))}
               disabled={!amount || !expenseAccountId || charge.isPending}
               data-testid="button-save-charge"
             >
-              {charge.isPending ? "Saving…" : "Record Charge"}
+              {charge.isPending ? t("factory-loading.saving") : t("factory-loading.recordCharge")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       {AdminDialog}
     </>
+  );
+}
+
+function Amount3Section({ amount, setAmount }: { amount: string; setAmount: Dispatch<SetStateAction<string>> }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <NumericInput
+      step="0.01"
+      value={amount}
+      onChange={(e) => setAmount(e.target.value)}
+      aria-label={t("factory-loading.amount3")}
+      data-testid="input-charge-amount"
+    />
   );
 }
 
@@ -134,6 +145,7 @@ export function PaymentDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
@@ -156,14 +168,14 @@ export function PaymentDialog({
         cashAccountId: parseInt(cashAccountId),
       }),
     onSuccess: () => {
-      toast({ title: "Payment recorded" });
+      toast({ title: t("factory-loading.paymentRecorded") });
       void queryClient.invalidateQueries({ queryKey: [API] });
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
       setAmount("");
       setDescription("");
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
   });
 
   return (
@@ -171,37 +183,31 @@ export function PaymentDialog({
       <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
+            <DialogTitle>{t("factory-loading.recordPayment")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">Dr Transporter Account / Cr Cash</p>
+            <p className="text-xs text-muted-foreground">{t("factory-loading.drTransporterAccountCr")}</p>
             <div>
-              <Label>Amount ($) *</Label>
-              <NumericInput
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                aria-label="Amount ($)"
-                data-testid="input-payment-amount"
-              />
+              <Label>{t("factory-loading.amount2")}</Label>
+              <PaymentDialogSection amount={amount} setAmount={setAmount} />
             </div>
             <div>
-              <Label>Date *</Label>
+              <Label>{t("factory-loading.date2")}</Label>
               <Input
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
-                aria-label="Date"
+                aria-label={t("factory-loading.date")}
                 data-testid="input-payment-date"
               />
             </div>
             <div>
-              <Label>Cash / Bank Account *</Label>
+              <Label>{t("factory-loading.cashBankAccount")}</Label>
               <AccountSelect
                 accounts={accounts}
                 value={cashAccountId}
                 onChange={setCashAccountId}
-                placeholder="Select cash account…"
+                placeholder={t("factory-loading.selectCashAccount")}
                 filter={(a) => ["Cash", "Bank"].includes(a.accountType)}
               />
             </div>
@@ -209,20 +215,33 @@ export function PaymentDialog({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
-              onClick={() => wrapAdminAction(() => pay.mutate(), "Record Payment")}
+              onClick={() => wrapAdminAction(() => pay.mutate(), t("factory-loading.recordPayment"))}
               disabled={!amount || !cashAccountId || pay.isPending}
               data-testid="button-save-payment"
             >
-              {pay.isPending ? "Saving…" : "Record Payment"}
+              {pay.isPending ? t("factory-loading.saving") : t("factory-loading.recordPayment")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       {AdminDialog}
     </>
+  );
+}
+
+function PaymentDialogSection({ amount, setAmount }: { amount: string; setAmount: Dispatch<SetStateAction<string>> }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <NumericInput
+      step="0.01"
+      value={amount}
+      onChange={(e) => setAmount(e.target.value)}
+      aria-label={t("factory-loading.amount3")}
+      data-testid="input-payment-amount"
+    />
   );
 }
 
@@ -233,15 +252,16 @@ function DescriptionField({
   description: string;
   setDescription: (value: string) => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div>
-      <Label>Description</Label>
+      <Label>{t("factory-loading.description")}</Label>
       <Textarea
         rows={2}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="e.g. Container offload BL#12345"
-        aria-label="Description"
+        placeholder={t("factory-loading.eGContainerOffload")}
+        aria-label={t("factory-loading.description")}
         data-testid="input-charge-desc"
       />
     </div>
@@ -255,15 +275,16 @@ function PaymentDescriptionField({
   description: string;
   setDescription: (value: string) => void;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div>
-      <Label>Description</Label>
+      <Label>{t("factory-loading.description")}</Label>
       <Textarea
         rows={2}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="e.g. Payment for April services"
-        aria-label="Description"
+        placeholder={t("factory-loading.eGPaymentFor")}
+        aria-label={t("factory-loading.description")}
         data-testid="input-payment-desc"
       />
     </div>

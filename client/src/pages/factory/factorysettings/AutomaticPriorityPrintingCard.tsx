@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -10,6 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { NonBalePriorityManager } from "./NonBalePriorityManager";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const URL = "/api/factory/automatic-priority-mode";
 
@@ -24,6 +26,7 @@ type ModeResponse = {
  * "Save Settings" controls. Existing allocations survive switching it OFF.
  */
 export function AutomaticPriorityPrintingCard() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -52,10 +55,12 @@ export function AutomaticPriorityPrintingCard() {
       void queryClient.invalidateQueries({ queryKey: [URL] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       toast({
-        title: updated.enabled ? "Automatic Priority Printing enabled" : "Automatic Priority Printing disabled",
+        title: updated.enabled
+          ? t("factory-setup.automaticPriorityPrintingEnabl")
+          : t("factory-setup.automaticPriorityPrintingDisab"),
       });
     },
-    onError: saveErrorToast(toast, { title: "Could not change automatic printing" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.couldNotChangeAutomatic") }),
   });
 
   const canEdit = data?.canEdit === true;
@@ -64,44 +69,36 @@ export function AutomaticPriorityPrintingCard() {
   const renderButton = () =>
     isError ? (
       <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
-        <span>Unable to read the current setting. No changes are allowed until it loads.</span>
+        <span>{t("factory-setup.unableToReadThe")}</span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
-          Retry
+          {t("factory-setup.retry")}
         </Button>
       </div>
     ) : isPending || !companyId ? (
-      <p className="text-xs text-muted-foreground">Loading company setting…</p>
+      <p className="text-xs text-muted-foreground">{t("factory-setup.loadingCompanySetting")}</p>
     ) : !canEdit ? (
-      <p className="text-xs text-muted-foreground">
-        Only Admin or Developer users can change this company-wide setting.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("factory-setup.onlyAdminOrDeveloper")}</p>
     ) : (
       <p className="text-xs text-muted-foreground" data-testid="automatic-priority-mode-status">
-        {enabled
-          ? "ON — future eligible prints use automatic loading."
-          : "OFF — current printing and manual Priority Scan remain unchanged."}
+        {enabled ? t("factory-setup.onFutureEligiblePrints") : t("factory-setup.offCurrentPrintingAnd")}
       </p>
     );
   return (
     <Card data-testid="automatic-priority-mode-card">
       <CardHeader>
-        <CardTitle>Automatic Priority Printing &amp; Loading</CardTitle>
-        <CardDescription>
-          When ON, eligible new and reprinted bales are automatically allocated to their highest-priority loading. When
-          OFF, future prints follow the original workflow. Existing allocations and their original colors are never
-          reversed by this switch.
-        </CardDescription>
+        <CardTitle>{t("factory-setup.automaticPriorityPrintingLoadi")}</CardTitle>
+        <CardDescription>{t("factory-setup.whenOnEligibleNew")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <NonBalePriorityManager />
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="automatic-priority-mode" className="cursor-pointer">
-            Automatic loading on printing
+            {t("factory-setup.automaticLoadingOnPrinting")}
           </Label>
           <Switch
             id="automatic-priority-mode"
             data-testid="switch-automatic-priority-mode"
-            aria-label="Automatic Priority Printing and Loading"
+            aria-label={t("factory-setup.automaticPriorityPrintingAnd")}
             checked={enabled}
             disabled={isDisabled}
             onCheckedChange={(nextEnabled) => mutation.mutate(nextEnabled)}

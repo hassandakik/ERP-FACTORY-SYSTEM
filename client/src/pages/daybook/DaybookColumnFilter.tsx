@@ -7,6 +7,8 @@ import {
   daybookColumnLabels,
   type DaybookColumnField,
 } from "@shared/daybookColumnHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function DaybookColumnFilter({
   field,
@@ -21,14 +23,15 @@ export function DaybookColumnFilter({
   onChange: (query: string) => void;
   surface: "desktop" | "mobile";
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   const filters = daybookColumnContract.parse(query || undefined) ?? daybookColumnContract.empty;
   const save = (next: typeof filters) => {
-    if (!daybookColumnContract.fits(next)) return "Too many selected values.";
+    if (!daybookColumnContract.fits(next)) return t("daybook.tooManySelectedValues");
     onChange(daybookColumnContract.encode(next) ?? "");
   };
   return (
     <ColumnFilterMenu
-      label={daybookColumnLabels[field]}
+      label={field === "amount" ? t("daybook.postedRowAmount") : daybookColumnLabels[field]}
       testId={`daybook-column-${surface}-${field}`}
       selection={filters.filters[field]}
       condition={{
@@ -63,7 +66,7 @@ export function DaybookColumnFilter({
         params.set("headerOffset", String(offset));
         return fetchContinuousJson<{ values: HeaderValue[]; nextOffset: number | null }>(`${path}?${params}`, {
           signal,
-          fallbackError: "Could not load Daybook column values",
+          fallbackError: t("daybook.couldNotLoadDaybook"),
         });
       }}
     />

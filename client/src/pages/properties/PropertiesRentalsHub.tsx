@@ -15,6 +15,8 @@ import { LoadingState } from "@/components/ui/page-state";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { RentalsHub } from "./RentalsHub";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog, propertiesText } from "@/i18n/catalog/properties";
 // Each rentals tab owns independent data, calendars and report components.
 const PropertiesRentalWarehouses = lazy(() => import("./PropertiesRentalWarehouses"));
 const PropertiesRentalShops = lazy(() => import("./PropertiesRentalShops"));
@@ -23,12 +25,19 @@ const PropertiesRentalPayments = lazy(() => import("./PropertiesRentalPayments")
 type HubTab = PropertiesRentalTab;
 const RENTAL_TABS: HubTab[] = PROPERTIES_RENTAL_TABS.map((item) => item.value);
 const TAB_LOADING_TITLES: Record<HubTab, string> = {
-  warehouses: "Loading warehouses…",
-  shops: "Loading shops…",
-  payments: "Loading rental payments…",
+  get warehouses() {
+    return propertiesText("properties.loadingWarehouses");
+  },
+  get shops() {
+    return propertiesText("properties.loadingShops");
+  },
+  get payments() {
+    return propertiesText("properties.loadingRentalPayments");
+  },
 };
 
 export default function PropertiesRentalsHub() {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { selectedCompany } = useCompany();
   // Visibility only; the server continues to authorize transfer writes.
@@ -47,11 +56,11 @@ export default function PropertiesRentalsHub() {
       onValueChange={setTab}
       tools={
         isDeveloper ? (
-          <nav aria-label="Rental management tools">
+          <nav aria-label={t("properties.rentalManagementTools")}>
             <Button asChild variant="outline" size="sm">
               <Link href="/properties/transfer" data-testid="link-properties-rentals-transfer">
                 <ArrowLeftRight className="me-2 h-4 w-4" aria-hidden="true" />
-                Cash Transfer
+                {t("properties.cashTransfer")}
               </Link>
             </Button>
           </nav>

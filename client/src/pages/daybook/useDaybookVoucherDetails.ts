@@ -5,9 +5,10 @@ import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
-import type { DaybookViewEntriesResponse, ViewVoucherEntry } from "./types";
+import type { DaybookViewEntriesResponse, ViewVoucherEntry, Voucher } from "./types";
 import { entryBalanceUrl, selectBalanceDisplayEntries, selectCashAccountId } from "./voucherBalanceSelection";
 import type { useDaybookFiltersState } from "./useDaybookFiltersState";
+import { daybookText } from "@/i18n/catalog/daybook";
 
 function entriesOf(raw: DaybookViewEntriesResponse | undefined): ViewVoucherEntry[] {
   if (!raw) return [];
@@ -120,15 +121,7 @@ export function useDaybookVoucherDetails({
             "daybook-transfer-revisions"
           )
         : [],
-    queryFn: async () => {
-      const response = await apiRequest(
-        "GET",
-        `/api/stock-transfers/by-voucher/${defined(selectedVoucher, "selected voucher").id}/revisions`
-      );
-      if (!response.ok) throw new Error("Could not load revision history");
-      const data = await response.json();
-      return Array.isArray(data) ? data : (data?.revisions ?? []);
-    },
+    queryFn: async () => loadVoucherRevisions(selectedVoucher),
     enabled: !!selectedVoucher && isStockTransferVoucher && viewDialogOpen,
     retry: 1,
   });
@@ -156,9 +149,10 @@ export function useDaybookVoucherDetails({
 
   useEffect(() => {
     if (!cashAccountId || !viewDialogOpen) return;
-    const sourceBalance = selectedVoucher?.sourceModule === "GC_OFFLOAD_CHARGE_VIEW"
-      ? viewVoucherEntries.find((entry) => Number(entry.creditAmount) > 0)?.bookBalance
-      : undefined;
+    const sourceBalance =
+      selectedVoucher?.sourceModule === "GC_OFFLOAD_CHARGE_VIEW"
+        ? viewVoucherEntries.find((entry) => Number(entry.creditAmount) > 0)?.bookBalance
+        : undefined;
     if (sourceBalance != null) {
       setCashAccountBalance(sourceBalance);
       return;
@@ -204,4 +198,14 @@ export function useDaybookVoucherDetails({
     cashAccountBalance,
     entryBalances,
   };
+}
+
+async function loadVoucherRevisions(selectedVoucher: Voucher | null) {
+  const response = await apiRequest(
+    "GET",
+    `/api/stock-transfers/by-voucher/${defined(selectedVoucher, "selected voucher").id}/revisions`
+  );
+  if (!response.ok) throw new Error(daybookText("daybook.couldNotLoadRevision"));
+  const data = await response.json();
+  return Array.isArray(data) ? data : (data?.revisions ?? []);
 }

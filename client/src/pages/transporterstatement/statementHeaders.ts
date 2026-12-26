@@ -1,18 +1,35 @@
 import { parseHeaderOperand, type HeaderKind } from "@shared/columnHeaderConditions";
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import type { StatementRow } from "./types";
+import { transporterstatementText } from "@/i18n/catalog/transporterstatement";
 
 export const statementFields = ["date", "description", "plate", "debit", "credit", "balance", "due", "status"] as const;
 type Field = (typeof statementFields)[number];
 export const statementLabels: Readonly<Record<Field, string>> = {
-  date: "Date",
-  description: "Description",
-  plate: "Number Plate",
-  debit: "Debit",
-  credit: "Credit",
-  balance: "Balance",
-  due: "Date to be Paid",
-  status: "Status",
+  get date() {
+    return transporterstatementText("transporterstatement.date");
+  },
+  get description() {
+    return transporterstatementText("transporterstatement.description");
+  },
+  get plate() {
+    return transporterstatementText("transporterstatement.numberPlate");
+  },
+  get debit() {
+    return transporterstatementText("transporterstatement.debit");
+  },
+  get credit() {
+    return transporterstatementText("transporterstatement.credit");
+  },
+  get balance() {
+    return transporterstatementText("transporterstatement.balance");
+  },
+  get due() {
+    return transporterstatementText("transporterstatement.dateToBePaid");
+  },
+  get status() {
+    return transporterstatementText("transporterstatement.status");
+  },
 };
 export const statementKinds: Readonly<Record<Field, HeaderKind>> = {
   date: "date",
@@ -40,5 +57,11 @@ export const statementValues: ColumnValues<StatementRow, Field> = {
   balance: (r) => number(r.runningBalance),
   due: (r) => date(r.dateToBePaid),
   status: (r) =>
-    r.status === "paid" ? "Paid" : r.status === "partial" ? "Partial" : r.status === "unpaid" ? "Unpaid" : null,
+    r.status === "paid"
+      ? transporterstatementText("transporterstatement.paid")
+      : r.status === "partial"
+        ? transporterstatementText("transporterstatement.partial")
+        : r.status === "unpaid"
+          ? transporterstatementText("transporterstatement.unpaid")
+          : null,
 };

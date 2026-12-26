@@ -85,7 +85,7 @@ export default function Containers() {
     <ErrorState
       title={t("containers.cannotLoadContainers")}
       description={hasLoadedSources ? t("containers.showingLastLoaded") : loadError.message}
-      actionLabel="Retry loading containers"
+      actionLabel={t("containers.retryLoadingContainers")}
       onAction={() => {
         if (containersError) void refetchContainers();
         if (isSupplierPartner && spContainersQuery.isError) void spContainersQuery.refetch();
@@ -152,7 +152,7 @@ export default function Containers() {
     <div className="space-y-4 sm:space-y-6">
       <PageHeader
         title={isProperties ? t("containers.containers") : t("containers.containerTracking")}
-        subtitle="Track containers and manage offloading"
+        subtitle={t("containers.trackContainersAndManage")}
       >
         <ContainerToolbar
           onExportExcel={voidAsync(importExport.exportToExcel)}

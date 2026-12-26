@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 /**
  * Pure helpers and lookup tables for the FactoryShippingContainers page.
  *
@@ -6,19 +7,23 @@
 
 import type { ShippingColId } from "./types";
 import { StatusBadge } from "@/components/StatusBadge";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export const LIST_KEY = "/api/factory/shipping-container-rows";
 
 // ─── Status helpers ────────────────────────────────────────────────────────────
 
-export const STATUS_LABEL: Record<string, string> = {
-  LOADING: "Loading",
-  PENDING_VERIFICATION: "Verified",
-  VERIFIED: "Verified",
-  FINALIZED: "Finalized",
-  DRAFT: "Draft",
-  CANCELLED: "Cancelled",
-};
+export const STATUS_LABEL: Record<string, string> = labelSet(
+  {
+    LOADING: "factory-loading.loading2",
+    PENDING_VERIFICATION: "factory-loading.verified",
+    VERIFIED: "factory-loading.verified",
+    FINALIZED: "factory-loading.finalized",
+    DRAFT: "factory-loading.draft",
+    CANCELLED: "factory-loading.cancelled",
+  },
+  factoryLoadingText
+);
 
 export function statusLabel(s: string) {
   return STATUS_LABEL[s] ?? s.replace(/_/g, " ").toLowerCase();
@@ -54,23 +59,103 @@ export const STATUS_ORDER: Record<string, number> = {
 
 export // ─── Column visibility config ──────────────────────────────────────────────────
 const SHIPPING_COLS = [
-  { id: "orderDate", label: "Order Date" },
-  { id: "invoiceNumber", label: "Invoice #" },
-  { id: "clientName", label: "Client" },
-  { id: "status", label: "Status" },
-  { id: "containerNumber", label: "Container #" },
-  { id: "destination", label: "Destination" },
+  {
+    id: "orderDate",
+    get label() {
+      return factoryLoadingText("factory-loading.orderDate");
+    },
+  },
+  {
+    id: "invoiceNumber",
+    get label() {
+      return factoryLoadingText("factory-loading.invoice2");
+    },
+  },
+  {
+    id: "clientName",
+    get label() {
+      return factoryLoadingText("factory-loading.client");
+    },
+  },
+  {
+    id: "status",
+    get label() {
+      return factoryLoadingText("factory-loading.status");
+    },
+  },
+  {
+    id: "containerNumber",
+    get label() {
+      return factoryLoadingText("factory-loading.container3");
+    },
+  },
+  {
+    id: "destination",
+    get label() {
+      return factoryLoadingText("factory-loading.destination");
+    },
+  },
   { id: "eta", label: "ETA" },
-  { id: "arrived", label: "Arrived" },
-  { id: "finalized", label: "Finalized" },
-  { id: "shippingCo", label: "Shipping Co." },
-  { id: "documents", label: "Documents" },
-  { id: "containerCost", label: "Container Cost" },
-  { id: "ciNumber", label: "CI No." },
-  { id: "note", label: "Note" },
-  { id: "anything", label: "Anything" },
-  { id: "whatsapp", label: "WhatsApp" },
-  { id: "done", label: "Done" },
+  {
+    id: "arrived",
+    get label() {
+      return factoryLoadingText("factory-loading.arrived");
+    },
+  },
+  {
+    id: "finalized",
+    get label() {
+      return factoryLoadingText("factory-loading.finalized");
+    },
+  },
+  {
+    id: "shippingCo",
+    get label() {
+      return factoryLoadingText("factory-loading.shippingCo");
+    },
+  },
+  {
+    id: "documents",
+    get label() {
+      return factoryLoadingText("factory-loading.documents2");
+    },
+  },
+  {
+    id: "containerCost",
+    get label() {
+      return factoryLoadingText("factory-loading.containerCost");
+    },
+  },
+  {
+    id: "ciNumber",
+    get label() {
+      return factoryLoadingText("factory-loading.ciNo");
+    },
+  },
+  {
+    id: "note",
+    get label() {
+      return factoryLoadingText("factory-loading.note");
+    },
+  },
+  {
+    id: "anything",
+    get label() {
+      return factoryLoadingText("factory-loading.anything");
+    },
+  },
+  {
+    id: "whatsapp",
+    get label() {
+      return factoryLoadingText("factory-loading.whatsapp");
+    },
+  },
+  {
+    id: "done",
+    get label() {
+      return factoryLoadingText("factory-loading.done");
+    },
+  },
 ] as const;
 
 export const DEFAULT_COL_VIS: Record<ShippingColId, boolean> = Object.fromEntries(

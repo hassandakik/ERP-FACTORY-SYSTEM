@@ -4,13 +4,15 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
+import type { DataTableColumn } from "@/components/ui/data-table";
 import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Download, Upload, AlertCircle } from "lucide-react";
 import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -18,6 +20,44 @@ import type { Customer } from "../../factoryproformas/types";
 import { EXCEL_FILE_INPUT } from "@/pages/factory/shared/proformaA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+
+type ImportProformaExcelRow = {
+  articleCode: string;
+  productName: string;
+  quantity: string;
+  pricePerBale: string;
+};
+
+const IMPORT_PROFORMA_EXCEL_DIALOG_COLUMNS: DataTableColumn<ImportProformaExcelRow>[] = [
+  {
+    id: "articleCode",
+    header: <FactorySalesMessage k="factory-sales.articleCode" />,
+    className: "font-mono text-xs py-1.5",
+    cell: (row) => row.articleCode,
+  },
+  {
+    id: "productName",
+    header: <FactorySalesMessage k="factory-sales.productName" />,
+    className: "text-xs py-1.5",
+    cell: (row) => row.productName,
+  },
+  {
+    id: "qty",
+    header: <FactorySalesMessage k="factory-sales.qty" />,
+    numeric: true,
+    className: "font-mono text-xs py-1.5",
+    cell: (row) => row.quantity,
+  },
+  {
+    id: "priceBale",
+    header: <FactorySalesMessage k="factory-sales.priceBale2" />,
+    numeric: true,
+    className: "font-mono text-xs py-1.5",
+    cell: (row) => (parseFloat(row.pricePerBale) > 0 ? parseFloat(row.pricePerBale).toFixed(2) : "—"),
+  },
+];
 
 export function ImportProformaExcelDialog({
   bulkImportMutation,
@@ -58,6 +98,7 @@ export function ImportProformaExcelDialog({
   setExcelImportName: React.Dispatch<React.SetStateAction<string>>;
   setIsExcelImportOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <Dialog
       open={isExcelImportOpen}
@@ -72,11 +113,14 @@ export function ImportProformaExcelDialog({
     >
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Import Proforma from Excel</DialogTitle>
+          <DialogTitle>{t("factory-sales.importProformaFromExcel")}</DialogTitle>
           <DialogDescription>
-            Upload an Excel file (.xlsx) with columns: <strong>Article Code</strong>, <strong>Product Name</strong>,{" "}
-            <strong>Quantity</strong>, <strong>Price Per Bale</strong>. Column names are flexible — any common variation
-            is detected automatically.
+            {tNode("factory-sales.uploadAnExcelFile", {
+              strong: <strong>{t("factory-sales.articleCode")}</strong>,
+              strong2: <strong>{t("factory-sales.productName")}</strong>,
+              strong3: <strong>{t("factory-sales.quantity")}</strong>,
+              strong4: <strong>{t("factory-sales.pricePerBale2")}</strong>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -84,7 +128,7 @@ export function ImportProformaExcelDialog({
           {/* Customer info */}
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted">
             <div>
-              <p className="text-xs text-muted-foreground">Customer</p>
+              <p className="text-xs text-muted-foreground">{t("factory-sales.customer")}</p>
               <p className="text-sm font-medium">
                 {customers.find((c: Customer) => c.id === customerId)?.legalName ?? "—"}
               </p>
@@ -93,9 +137,9 @@ export function ImportProformaExcelDialog({
 
           {/* Proforma name */}
           <div>
-            <Label className="text-sm font-medium mb-1 block">Proforma Name</Label>
+            <Label className="text-sm font-medium mb-1 block">{t("factory-sales.proformaName")}</Label>
             <Input
-              placeholder="e.g. Summer 2024 Pricing"
+              placeholder={t("factory-sales.eGSummer2024")}
               value={excelImportName}
               onChange={(e) => setExcelImportName(e.target.value)}
               data-testid="input-excel-import-name"
@@ -104,12 +148,12 @@ export function ImportProformaExcelDialog({
 
           <div>
             <Label className="text-sm font-medium mb-1 block">
-              Destination <span className="text-destructive">*</span>
+              {t("factory-sales.destination2")} <span className="text-destructive">*</span>
             </Label>
             <Input
               value={excelImportDestination}
               onChange={(e) => setExcelImportDestination(e.target.value)}
-              placeholder="e.g. L'SHI, MALI, KINSHASA"
+              placeholder={t("factory-sales.eGLShi")}
               list="excel-proforma-destinations"
               data-testid="input-excel-import-destination"
             />
@@ -122,7 +166,7 @@ export function ImportProformaExcelDialog({
           {/* File upload */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <Label className="text-sm font-medium">Excel File (.xlsx)</Label>
+              <Label className="text-sm font-medium">{t("factory-sales.excelFileXlsx")}</Label>
               <button
                 type="button"
                 onClick={voidAsync(downloadProformaTemplate)}
@@ -130,7 +174,7 @@ export function ImportProformaExcelDialog({
                 data-testid="button-download-template"
               >
                 <Download className="h-3 w-3" />
-                Download template
+                {t("factory-sales.downloadTemplate")}
               </button>
             </div>
             <div
@@ -146,9 +190,9 @@ export function ImportProformaExcelDialog({
             >
               <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                {excelImportLoading ? "Reading file…" : "Click or drag & drop an Excel file here"}
+                {excelImportLoading ? t("factory-sales.readingFile") : t("factory-sales.clickOrDragDrop")}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Supports .xlsx format</p>
+              <p className="text-xs text-muted-foreground mt-1">{t("factory-sales.supportsXlsxFormat")}</p>
             </div>
             <input
               ref={excelFileInputRef as React.RefObject<HTMLInputElement>}
@@ -170,7 +214,9 @@ export function ImportProformaExcelDialog({
               <div className="flex items-center gap-2 mb-1">
                 <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
                 <p className="text-sm font-medium text-destructive">
-                  {excelImportLines.length > 0 ? "Some rows were skipped:" : "Could not parse file:"}
+                  {excelImportLines.length > 0
+                    ? t("factory-sales.someRowsWereSkipped")
+                    : t("factory-sales.couldNotParseFile")}
                 </p>
               </div>
               {excelImportErrors.map((err: React.ReactNode, i: React.Key | null | undefined) => (
@@ -185,32 +231,16 @@ export function ImportProformaExcelDialog({
           {excelImportLines.length > 0 && (
             <div>
               <p className="text-sm font-medium mb-2">
-                Preview — {excelImportLines.length} row{excelImportLines.length !== 1 ? "s" : ""} ready to import
+                {tNode("factory-sales.previewRowsReadyTo", { count: excelImportLines.length })}
               </p>
               <div className="border rounded-md overflow-hidden">
                 <div className="overflow-x-auto max-h-64 overflow-y-auto">
-                  <Table mobileLayout="cards">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead className="text-xs">Article Code</TableHead>
-                        <TableHead className="text-xs">Product Name</TableHead>
-                        <TableHead className="text-xs text-end">Qty</TableHead>
-                        <TableHead className="text-xs text-end">Price/Bale</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {excelImportLines.map((row, i: React.Key | null | undefined) => (
-                        <TableRow key={i} data-testid={`row-excel-preview-${i}`}>
-                          <TableCell className="font-mono text-xs py-1.5">{row.articleCode}</TableCell>
-                          <TableCell className="text-xs py-1.5">{row.productName}</TableCell>
-                          <TableCell className="text-end font-mono text-xs py-1.5">{row.quantity}</TableCell>
-                          <TableCell className="text-end font-mono text-xs py-1.5">
-                            {parseFloat(row.pricePerBale) > 0 ? parseFloat(row.pricePerBale).toFixed(2) : "—"}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable
+                    columns={IMPORT_PROFORMA_EXCEL_DIALOG_COLUMNS}
+                    rows={excelImportLines}
+                    rowKey={(_row, i) => i}
+                    rowProps={(_row, i) => ({ "data-testid": `row-excel-preview-${i}` })}
+                  />
                 </div>
               </div>
             </div>
@@ -228,7 +258,7 @@ export function ImportProformaExcelDialog({
             }}
             data-testid="button-cancel-excel-import"
           >
-            Cancel
+            {t("factory-sales.cancel")}
           </Button>
           <Button
             onClick={() => {
@@ -255,7 +285,9 @@ export function ImportProformaExcelDialog({
             }
             data-testid="button-confirm-excel-import"
           >
-            {bulkImportMutation.isPending ? "Creating…" : `Create Proforma (${excelImportLines.length} lines)`}
+            {bulkImportMutation.isPending
+              ? t("factory-sales.creating2")
+              : t("factory-sales.createProformaLines", { count: String(excelImportLines.length) })}
           </Button>
         </DialogFooter>
       </DialogContent>

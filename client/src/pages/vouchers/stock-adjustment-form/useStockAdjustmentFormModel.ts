@@ -1,18 +1,20 @@
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
-import { exportFileName } from "@/lib/exportFile";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
 import { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
 import { useStockAdjustmentItemPicker } from "./useStockAdjustmentItemPicker";
 import { useStockAdjustmentItemFilter } from "./useStockAdjustmentItemFilter";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { exportStockAdjustment } from "./exportStockAdjustment";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 // Save sends only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const adjustmentFormData = useStockAdjustmentFormData(voucherIdToEdit);
   const {
     toast,
@@ -98,7 +100,7 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
     }
   }, [stockAdjustmentToEdit, voucherToEdit, stockItems, stockAdjustmentForm, hydratedVoucherIdRef, voucherIdToEdit]);
 
-  const stockAdjustmentMutation = useMutation({
+  const stockAdjustmentMutation = useSaveAction({
     mutationFn: async (data: StockAdjustmentFormData) => {
       const isEditMode = !!voucherIdToEdit;
       const hasConsumption = data.entries.some((e) => e.type === "CONSUME");
@@ -155,11 +157,11 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       const created = await adjustmentRes.json();
       return created.voucher;
     },
-    onSuccess: () => {
+    onSaved: () => {
       const isEditMode = !!voucherIdToEdit;
       toast({
-        title: "Saved",
-        description: `Production/Consumption voucher ${isEditMode ? "updated" : "created"} successfully`,
+        title: t("vouchers.saved"),
+        description: t(isEditMode ? "vouchers.productionVoucherUpdated" : "vouchers.productionVoucherCreated"),
       });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
@@ -179,83 +181,21 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
         });
       }
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message || `Failed to ${voucherIdToEdit ? "update" : "create"} stock adjustment`,
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("vouchers.saveFailed"),
+    errorFallback: t(voucherIdToEdit ? "vouchers.updateAdjustmentFailed" : "vouchers.createAdjustmentFailed"),
   });
 
-  const handleExportProductionConsumptionVoucher = async (detailed: boolean) => {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const formData = stockAdjustmentForm.getValues();
-    const voucherDate = formData.voucherDate
-      ? format(formData.voucherDate, "yyyy-MM-dd")
-      : format(new Date(), "yyyy-MM-dd");
-    const validEntries = formData.entries.filter((e) => e.stockItemId > 0 && parseFloat(e.quantity) > 0);
-    if (validEntries.length === 0) {
-      toast({
-        title: "No data to export",
-        description: "Add at least one entry before exporting.",
-        variant: "destructive",
-      });
-      return;
-    }
-    const locationName = locations.find((l) => l.id === formData.locationId)?.name || "";
-    if (detailed) {
-      const exportData = validEntries.map((entry) => ({
-        "Entry Type": entry.type?.toUpperCase() === "CONSUME" ? "Consumption" : "Production",
-        Date: voucherDate,
-        Location: locationName,
-        "Item Code": entry.stockItemCode || "",
-        "Item Name": entry.stockItemName || "",
-        Quantity: parseFloat(entry.quantity).toFixed(2),
-        Rate: parseFloat(entry.rate || "0").toFixed(2),
-        Amount: (parseFloat(entry.quantity) * parseFloat(entry.rate || "0")).toFixed(2),
-        Notes: formData.notes || "",
-        Optional: formData.optional ? "Yes" : "No",
-      }));
-      const worksheet = utils.json_to_sheet(exportData);
-      const workbook = utils.book_new();
-      utils.book_append_sheet(workbook, worksheet, "Production-Consumption Detailed");
-      const fileName = exportFileName("production consumption detailed", "xlsx", { date: voucherDate });
-      await writeFile(workbook, fileName);
-      toast({ title: "Export successful", description: `Downloaded ${fileName} with ${validEntries.length} items.` });
-    } else {
-      const consumeTotal = validEntries
-        .filter((e) => e.type?.toUpperCase() === "CONSUME")
-        .reduce((sum: number, e) => sum + parseFloat(e.quantity) * parseFloat(e.rate || "0"), 0);
-      const produceTotal = validEntries
-        .filter((e) => e.type?.toUpperCase() === "PRODUCE")
-        .reduce((sum: number, e) => sum + parseFloat(e.quantity) * parseFloat(e.rate || "0"), 0);
-      const exportData = [
-        {
-          "Voucher Type": "Production/Consumption",
-          Date: voucherDate,
-          Location: locationName,
-          "Consumption Total": consumeTotal.toFixed(2),
-          "Production Total": produceTotal.toFixed(2),
-          "Number of Items": validEntries.length,
-          Notes: formData.notes || "",
-          Optional: formData.optional ? "Yes" : "No",
-        },
-      ];
-      const worksheet = utils.json_to_sheet(exportData);
-      const workbook = utils.book_new();
-      utils.book_append_sheet(workbook, worksheet, "Production-Consumption Summary");
-      const fileName = exportFileName("production consumption summary", "xlsx", { date: voucherDate });
-      await writeFile(workbook, fileName);
-      toast({ title: "Export successful", description: `Downloaded ${fileName}.` });
-    }
-  };
+  const handleExportProductionConsumptionVoucher = (detailed: boolean) =>
+    exportStockAdjustment({ detailed, formData: stockAdjustmentForm.getValues(), locations, toast });
 
   const onStockAdjustmentSubmit = async (data: StockAdjustmentFormData) => {
     const validEntries = data.entries.filter((e) => e.stockItemId > 0 && parseFloat(e.quantity) > 0);
     if (validEntries.length === 0) {
-      toast({ title: "Validation Error", description: "Please add at least one valid entry", variant: "destructive" });
+      toast({
+        title: t("vouchers.validationError"),
+        description: t("vouchers.pleaseAddAtLeast"),
+        variant: "destructive",
+      });
       return;
     }
     stockAdjustmentMutation.mutate({ ...data, entries: validEntries });

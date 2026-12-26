@@ -14,6 +14,7 @@ import {
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { machineStatus } from "./machineAttendanceExport";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export type MachineAttendanceFilters = { from: string; to: string; search: string; status: string; locationId: string };
 type ActionResult = { created?: number; replaced?: number; approved?: number; alreadyApproved?: number };
@@ -31,6 +32,7 @@ function isValidPeriod(from: string, to: string): boolean {
 
 /** The live report of the chosen period, refreshed every 30 seconds while the card is open. */
 export function useMachineAttendanceReport(companyId: number, open: boolean, from: string, to: string) {
+  const { t: mt } = useModuleTranslation(factoryStaffCatalog);
   const validDates = isValidPeriod(from, to);
   const query = useQuery<MachineAttendanceReport>({
     queryKey: companyQueryKey(PATH, companyId, from, to),
@@ -41,7 +43,7 @@ export function useMachineAttendanceReport(companyId: number, open: boolean, fro
       );
       const data: MachineAttendanceReport = await response.json();
       if (data.companyId !== companyId || data.from !== from || data.to !== to)
-        throw new Error("Attendance scope changed");
+        throw new Error(mt("factory-staff.attendanceScopeChanged"));
       return data;
     },
     enabled: open && validDates,

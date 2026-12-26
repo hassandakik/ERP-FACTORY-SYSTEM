@@ -12,6 +12,8 @@ import {
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollRepairLedgerDialog({
   repairOpen,
@@ -29,6 +31,7 @@ export function PayrollRepairLedgerDialog({
     unknown
   >;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Dialog
       open={repairOpen}
@@ -37,37 +40,36 @@ export function PayrollRepairLedgerDialog({
       }}
     >
       <DialogContent data-testid="dialog-repair-ledger">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-            Repair Ledger
-          </DialogTitle>
-          <DialogDescription>
-            This scans for payment vouchers that were left behind when payrolls were undone or advances were deleted —
-            the ones making your cash account balance incorrect. It will permanently remove them from the ledger.
-          </DialogDescription>
-        </DialogHeader>
+        <RepairLedgerDialogHeader />
 
         {repairResult && (
           <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-1">
-            <p className="font-medium text-foreground">Repair complete</p>
+            <p className="font-medium text-foreground">{t("factory-payroll.repairComplete")}</p>
             <p className="text-muted-foreground">
-              Payroll payment vouchers removed:{" "}
-              <span className="font-semibold text-foreground">{repairResult.deletedPayrollVouchers}</span>
+              {tNode("factory-payroll.payrollPaymentVouchersRemoved", {
+                deletedPayrollVouchers: (
+                  <span className="font-semibold text-foreground">{repairResult.deletedPayrollVouchers}</span>
+                ),
+              })}
             </p>
             <p className="text-muted-foreground">
-              Advance payment vouchers removed:{" "}
-              <span className="font-semibold text-foreground">{repairResult.deletedAdvanceVouchers}</span>
+              {tNode("factory-payroll.advancePaymentVouchersRemoved", {
+                deletedAdvanceVouchers: (
+                  <span className="font-semibold text-foreground">{repairResult.deletedAdvanceVouchers}</span>
+                ),
+              })}
             </p>
             <p className="text-muted-foreground">
-              Total removed: <span className="font-semibold text-foreground">{repairResult.total}</span>
+              {tNode("factory-payroll.totalRemoved", {
+                total: <span className="font-semibold text-foreground">{repairResult.total}</span>,
+              })}
             </p>
           </div>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setRepairOpen(false)}>
-            {repairResult ? "Close" : "Cancel"}
+            {repairResult ? t("factory-payroll.close") : t("factory-payroll.cancel")}
           </Button>
           {!repairResult && (
             <Button
@@ -75,11 +77,24 @@ export function PayrollRepairLedgerDialog({
               disabled={repairMutation.isPending}
               data-testid="button-confirm-repair"
             >
-              {repairMutation.isPending ? "Scanning & repairing..." : "Run Repair"}
+              {repairMutation.isPending ? t("factory-payroll.scanningRepairing") : t("factory-payroll.runRepair")}
             </Button>
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RepairLedgerDialogHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
+        {t("factory-payroll.repairLedger")}
+      </DialogTitle>
+      <DialogDescription>{t("factory-payroll.thisScansForPayment")}</DialogDescription>
+    </DialogHeader>
   );
 }

@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2 } from "lucide-react";
 import { MODULES, MODULE_LABELS, useCompanyTransferState } from "./useCompanyTransferState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { companyTransferCatalog } from "@/i18n/catalog/company-transfer";
 
 export function CompanyTransferSectionCardContent({
   accountOptions,
@@ -77,6 +79,7 @@ export function CompanyTransferSectionCardContent({
   | "setRuleEnabled"
   | "toggleCashAccount"
 >) {
+  const { t } = useModuleTranslation(companyTransferCatalog);
   return (
     <CardContent className="space-y-4">
       {MODULES.map((module, index) => {
@@ -89,7 +92,9 @@ export function CompanyTransferSectionCardContent({
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">{MODULE_LABELS[module]}</span>
                 <Badge variant={rules.length > 0 ? "default" : "outline"} className="text-xs">
-                  {rules.length === 0 ? "No rules" : `${rules.length} rule${rules.length > 1 ? "s" : ""}`}
+                  {rules.length === 0
+                    ? t("company-transfer.noRules")
+                    : t("company-transfer.ruleCount", { count: rules.length })}
                 </Badge>
               </div>
               {!isAdding ? (
@@ -100,11 +105,11 @@ export function CompanyTransferSectionCardContent({
                   data-testid={`button-add-rule-${module}`}
                 >
                   <Plus className="me-1 h-3.5 w-3.5" />
-                  Add Rule
+                  {t("company-transfer.addRule")}
                 </Button>
               ) : (
                 <Button size="sm" variant="ghost" onClick={() => setAddingModule(null)}>
-                  Cancel
+                  {t("company-transfer.cancel")}
                 </Button>
               )}
             </div>
@@ -120,26 +125,28 @@ export function CompanyTransferSectionCardContent({
                     <div className="min-w-0 space-y-0.5 text-sm">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant={rule.enabled ? "default" : "secondary"} className="text-xs">
-                          {rule.enabled ? "Active" : "Paused"}
+                          {rule.enabled ? t("company-transfer.active") : t("company-transfer.paused")}
                         </Badge>
                         <span className="text-muted-foreground">→</span>
-                        <span className="font-medium">{rule.destCompanyName ?? `Company #${rule.destCompanyId}`}</span>
+                        <span className="font-medium">
+                          {rule.destCompanyName ?? t("company-transfer.company", { destCompanyId: rule.destCompanyId })}
+                        </span>
                         {rule.destAccountName && (
                           <span className="text-muted-foreground">/ {rule.destAccountName}</span>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Triggers on:{" "}
+                        {t("company-transfer.triggersOn")}{" "}
                         {(rule.sourceCashAccountIds ?? []).length > 0 ? (
                           (rule.sourceAccountNames ?? []).map((account) => account.name).join(", ") ||
-                          `${rule.sourceCashAccountIds.length} account(s)`
+                          t("company-transfer.accountS", { count: String(rule.sourceCashAccountIds.length) })
                         ) : (
-                          <em>all cash accounts</em>
+                          <em>{t("company-transfer.allCashAccounts")}</em>
                         )}
                       </p>
                     </div>
                     <Button
-                      aria-label="Delete"
+                      aria-label={t("company-transfer.delete")}
                       size="icon"
                       variant="ghost"
                       onClick={() => setDeleteConfirmRuleId({ id: rule.id, module })}
@@ -154,10 +161,10 @@ export function CompanyTransferSectionCardContent({
 
             {isAdding && (
               <div className="mt-2 space-y-3 border-t pt-2">
-                <p className="text-xs font-medium text-muted-foreground">New rule</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("company-transfer.newRule")}</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Destination Company</Label>
+                    <Label className="text-xs">{t("company-transfer.destinationCompany")}</Label>
                     <Select
                       value={ruleDestCompanyId}
                       onValueChange={(value) => {
@@ -167,7 +174,7 @@ export function CompanyTransferSectionCardContent({
                       data-testid={`select-rule-dest-company-${module}`}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select company" />
+                        <SelectValue placeholder={t("company-transfer.selectCompany")} />
                       </SelectTrigger>
                       <SelectContent>
                         {otherCompanies.map((company) => (
@@ -179,7 +186,7 @@ export function CompanyTransferSectionCardContent({
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Destination Account</Label>
+                    <Label className="text-xs">{t("company-transfer.destinationAccount")}</Label>
                     <UnifiedAccountPicker
                       options={accountOptions(ruleDestAccounts).map((account) => ({
                         value: String(account.id),
@@ -187,49 +194,22 @@ export function CompanyTransferSectionCardContent({
                       }))}
                       value={ruleDestAccountId}
                       onChange={setRuleDestAccountId}
-                      placeholder={ruleDestCompanyId ? "Select account" : "Select company first"}
+                      placeholder={
+                        ruleDestCompanyId
+                          ? t("company-transfer.selectAccount")
+                          : t("company-transfer.selectCompanyFirst")
+                      }
                       disabled={!ruleDestCompanyId}
                       testId={`select-rule-dest-account-${module}`}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs">
-                    Trigger on cash accounts
-                    <span className="ms-1 font-normal text-muted-foreground">
-                      (leave all unchecked = every cash account)
-                    </span>
-                  </Label>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-md border p-2">
-                    {accountOptions(fromAccounts).map((account) => (
-                      <label
-                        key={account.id}
-                        className="flex cursor-pointer select-none items-center gap-1.5 text-sm"
-                        data-testid={`checkbox-cash-account-${account.id}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={ruleCashAccountIds.includes(account.id)}
-                          onChange={() => toggleCashAccount(account.id)}
-                          className="accent-primary"
-                        />
-                        {account.name}
-                      </label>
-                    ))}
-                    {accountOptions(fromAccounts).length === 0 && (
-                      <span className="text-xs text-muted-foreground">No accounts found</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {ruleCashAccountIds.length === 0
-                      ? "All cash accounts will trigger this rule."
-                      : `Only when payment uses: ${accountOptions(fromAccounts)
-                          .filter((account) => ruleCashAccountIds.includes(account.id))
-                          .map((account) => account.name)
-                          .join(", ")}`}
-                  </p>
-                </div>
+                <CashAccountTriggers
+                  accounts={accountOptions(fromAccounts)}
+                  selectedIds={ruleCashAccountIds}
+                  onToggle={toggleCashAccount}
+                />
 
                 <div className="flex items-center gap-2">
                   <Switch
@@ -237,7 +217,9 @@ export function CompanyTransferSectionCardContent({
                     onCheckedChange={setRuleEnabled}
                     data-testid={`switch-rule-enabled-${module}`}
                   />
-                  <Label className="text-sm">{ruleEnabled ? "Enabled" : "Paused"}</Label>
+                  <Label className="text-sm">
+                    {ruleEnabled ? t("company-transfer.enabled") : t("company-transfer.paused")}
+                  </Label>
                 </div>
                 <Button
                   size="sm"
@@ -245,7 +227,7 @@ export function CompanyTransferSectionCardContent({
                   disabled={saveRuleMutation.isPending}
                   data-testid={`button-save-rule-${module}`}
                 >
-                  {saveRuleMutation.isPending ? "Saving…" : "Add Rule"}
+                  {saveRuleMutation.isPending ? t("company-transfer.saving") : t("company-transfer.addRule")}
                 </Button>
               </div>
             )}
@@ -253,5 +235,55 @@ export function CompanyTransferSectionCardContent({
         );
       })}
     </CardContent>
+  );
+}
+
+function CashAccountTriggers({
+  accounts,
+  selectedIds,
+  onToggle,
+}: {
+  accounts: { id: number; name: string }[];
+  selectedIds: number[];
+  onToggle: (id: number) => void;
+}) {
+  const { t } = useModuleTranslation(companyTransferCatalog);
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs">
+        {t("company-transfer.triggerOnCashAccounts")}
+        <span className="ms-1 font-normal text-muted-foreground">{t("company-transfer.leaveAllUncheckedEvery")}</span>
+      </Label>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-md border p-2">
+        {accounts.map((account) => (
+          <label
+            key={account.id}
+            className="flex cursor-pointer select-none items-center gap-1.5 text-sm"
+            data-testid={`checkbox-cash-account-${account.id}`}
+          >
+            <input
+              type="checkbox"
+              checked={selectedIds.includes(account.id)}
+              onChange={() => onToggle(account.id)}
+              className="accent-primary"
+            />
+            {account.name}
+          </label>
+        ))}
+        {accounts.length === 0 && (
+          <span className="text-xs text-muted-foreground">{t("company-transfer.noAccountsFound")}</span>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {selectedIds.length === 0
+          ? t("company-transfer.allCashAccountsWill")
+          : t("company-transfer.onlyWhenPaymentUses", {
+              accounts: accounts
+                .filter((account) => selectedIds.includes(account.id))
+                .map((account) => account.name)
+                .join(", "),
+            })}
+      </p>
+    </div>
   );
 }

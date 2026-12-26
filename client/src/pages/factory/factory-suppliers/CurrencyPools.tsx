@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ArrowRightLeft } from "lucide-react";
 import { StatementResponse } from "./factorySupplierTypes";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 type FxConversionForm = SuppliersModel["fxConversionForm"];
@@ -44,45 +46,21 @@ export function CurrencyPools({
   openFxConversionDialog,
   canRecordFxTransfer = true,
 }: CurrencyPoolsProps) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b bg-muted/20">
-        <button
-          type="button"
-          className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1 text-start"
-          onClick={() => toggleStmtSection("currencyPools")}
-        >
-          <span className="text-sm font-semibold">Currency Pools</span>
-        </button>
+        <CurrencyPoolsSection toggleStmtSection={toggleStmtSection} />
         {canRecordFxTransfer &&
           statementData.currencyGroups.some(
             (g) => g.currencyCode !== "USD" && (parseFloat(g.netPayable) > 0 || parseFloat(g.totalCommission) > 0)
           ) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const firstNonUsd = statementData.currencyGroups.find(
-                  (g) => g.currencyCode !== "USD" && (parseFloat(g.netPayable) > 0 || parseFloat(g.totalCommission) > 0)
-                );
-                if (firstNonUsd && statementSupplierId) {
-                  const hasBalance = parseFloat(firstNonUsd.netPayable) > 0;
-                  setFxSourceType(hasBalance ? "supplier" : "commission");
-                  const toId = statementData.supplier.parentId || statementSupplierId;
-                  openFxConversionDialog(
-                    statementSupplierId,
-                    toId,
-                    firstNonUsd.currencyCode,
-                    hasBalance ? firstNonUsd.netPayable : "0",
-                    firstNonUsd.totalCommission
-                  );
-                }
-              }}
-              data-testid="button-fx-convert"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5 me-1.5" />
-              {statementData.supplier.parentId ? "Settle FX to Broker" : "Settle FX to EUR"}
-            </Button>
+            <SettleFxToBrokerButton
+              statementData={statementData}
+              statementSupplierId={statementSupplierId}
+              setFxSourceType={setFxSourceType}
+              openFxConversionDialog={openFxConversionDialog}
+            />
           )}
       </div>
       {!collapsedStmtSections.has("currencyPools") && (
@@ -100,12 +78,18 @@ export function CurrencyPools({
                   const renderTableCell = () => (
                     <TableCell className="font-semibold">
                       <Badge variant="outline">{group.currencyCode}</Badge>
-                      {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
+                      {isCommissionOnly && (
+                        <span className="ms-2 text-xs text-muted-foreground">{t("factory-suppliers.commission")}</span>
+                      )}
                       {isCrossFreightPool && hasCommission && !isAutoSettled && (
-                        <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
+                        <span className="ms-2 text-xs text-muted-foreground">
+                          {t("factory-suppliers.freightCommission")}
+                        </span>
                       )}
                       {isAutoSettled && (
-                        <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
+                        <span className="ms-2 text-xs text-muted-foreground">
+                          {t("factory-suppliers.freightInBrokerPool")}
+                        </span>
                       )}
                     </TableCell>
                   );
@@ -159,7 +143,9 @@ export function CurrencyPools({
                       </TableCell>
                       <TableCell className="text-end text-sm tabular-nums font-bold">
                         {isAutoSettled ? (
-                          <span className="text-muted-foreground text-sm font-normal">In broker pool</span>
+                          <span className="text-muted-foreground text-sm font-normal">
+                            {t("factory-suppliers.inBrokerPool")}
+                          </span>
                         ) : isOverpaid ? (
                           <span className="text-success-soft-foreground">
                             {ccPrefix}
@@ -224,7 +210,9 @@ export function CurrencyPools({
                               data-testid={`button-convert-${group.currencyCode}`}
                             >
                               <ArrowRightLeft className="h-3 w-3 me-1" />
-                              {group.currencyCode === "USD" ? "Transfer" : "Settle"}
+                              {group.currencyCode === "USD"
+                                ? t("factory-suppliers.transfer")
+                                : t("factory-suppliers.settle")}
                             </Button>
                           )}
                       </TableCell>
@@ -240,27 +228,82 @@ export function CurrencyPools({
   );
 }
 
+function CurrencyPoolsSection({ toggleStmtSection }: { toggleStmtSection: CurrencyPoolsProps["toggleStmtSection"] }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <button
+      type="button"
+      className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1 text-start"
+      onClick={() => toggleStmtSection("currencyPools")}
+    >
+      <span className="text-sm font-semibold">{t("factory-suppliers.currencyPools")}</span>
+    </button>
+  );
+}
+
+function SettleFxToBrokerButton({
+  statementData,
+  statementSupplierId,
+  setFxSourceType,
+  openFxConversionDialog,
+}: {
+  statementData: CurrencyPoolsProps["statementData"];
+  statementSupplierId: CurrencyPoolsProps["statementSupplierId"];
+  setFxSourceType: CurrencyPoolsProps["setFxSourceType"];
+  openFxConversionDialog: CurrencyPoolsProps["openFxConversionDialog"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        const firstNonUsd = statementData.currencyGroups.find(
+          (g) => g.currencyCode !== "USD" && (parseFloat(g.netPayable) > 0 || parseFloat(g.totalCommission) > 0)
+        );
+        if (firstNonUsd && statementSupplierId) {
+          const hasBalance = parseFloat(firstNonUsd.netPayable) > 0;
+          setFxSourceType(hasBalance ? "supplier" : "commission");
+          const toId = statementData.supplier.parentId || statementSupplierId;
+          openFxConversionDialog(
+            statementSupplierId,
+            toId,
+            firstNonUsd.currencyCode,
+            hasBalance ? firstNonUsd.netPayable : "0",
+            firstNonUsd.totalCommission
+          );
+        }
+      }}
+      data-testid="button-fx-convert"
+    >
+      <ArrowRightLeft className="h-3.5 w-3.5 me-1.5" />
+      {statementData.supplier.parentId ? t("factory-suppliers.settleFxToBroker") : t("factory-suppliers.settleFxToEur")}
+    </Button>
+  );
+}
+
 function CurrencyPoolsTableHeader() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Currency
+          {t("factory-suppliers.currency")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Containers
+          {t("factory-suppliers.containers2")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Total Weight
+          {t("factory-suppliers.totalWeight")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Gross Value
+          {t("factory-suppliers.grossValue")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Commission
+          {t("factory-suppliers.commission")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Net Payable
+          {t("factory-suppliers.netPayable")}
         </TableHead>
       </TableRow>
     </TableHeader>

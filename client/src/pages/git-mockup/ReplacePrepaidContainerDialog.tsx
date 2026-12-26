@@ -15,6 +15,8 @@ import type { SetStateAction } from "react";
 import type { ApiPreviewRow } from "@/pages/git-mockup/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 export function ReplacePrepaidContainerDialog({
   replaceTarget,
@@ -38,6 +40,7 @@ export function ReplacePrepaidContainerDialog({
     unknown
   >;
 }) {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   return (
     <Dialog
       open={replaceTarget !== null}
@@ -50,19 +53,18 @@ export function ReplacePrepaidContainerDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Replace Prepaid Container</DialogTitle>
+          <DialogTitle>{t("git-mockup.replacePrepaidContainer")}</DialogTitle>
           <DialogDescription>
-            Select an in-transit container to swap in place of{" "}
-            <span className="font-mono font-semibold">{replaceTarget?.containerNumber}</span> (
-            <ViewUsd value={replaceTarget?.dutyFee ?? 0} precision={0} /> duty).
+            {tNode("git-mockup.selectAnInTransit", {
+              containerNumber: <span className="font-mono font-semibold">{replaceTarget?.containerNumber}</span>,
+              duty: <ViewUsd value={replaceTarget?.dutyFee ?? 0} precision={0} />,
+            })}
           </DialogDescription>
         </DialogHeader>
         {replaceAmountWarning && <ReplacementDutyWarning warning={replaceAmountWarning} />}
         <div className="max-h-64 overflow-y-auto rounded-md border divide-y text-xs">
           {remainingTransitRows.length === 0 ? (
-            <p className="py-4 px-3 text-center text-muted-foreground italic">
-              No other in-transit containers available.
-            </p>
+            <p className="py-4 px-3 text-center text-muted-foreground italic">{t("git-mockup.noOtherInTransit")}</p>
           ) : (
             remainingTransitRows.map((r) => {
               const amountsDiffer = Math.abs(r.dutyFee - (replaceTarget?.dutyFee ?? 0)) > 0.01;
@@ -113,7 +115,7 @@ export function ReplacePrepaidContainerDialog({
               setReplaceAmountWarning(null);
             }}
           >
-            Cancel
+            {t("git-mockup.cancel")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -126,20 +128,25 @@ function ReplacementDutyWarning({
 }: {
   warning: NonNullable<Parameters<typeof ReplacePrepaidContainerDialog>[0]["replaceAmountWarning"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground flex items-start gap-2">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning-soft-foreground" />
       <div className="flex-1">
-        <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
+        <p className="font-semibold mb-1">{t("git-mockup.dutyAmountsDifferClick")}</p>
         <p>
-          Old:{" "}
-          <span className="font-mono font-semibold">
-            <ViewUsd value={warning.oldAmount} precision={0} />
-          </span>{" "}
-          → New:{" "}
-          <span className="font-mono font-semibold">
-            <ViewUsd value={warning.newAmount} precision={0} />
-          </span>
+          {tNode("git-mockup.oldNew", {
+            span: (
+              <span className="font-mono font-semibold">
+                <ViewUsd value={warning.oldAmount} precision={0} />
+              </span>
+            ),
+            span2: (
+              <span className="font-mono font-semibold">
+                <ViewUsd value={warning.newAmount} precision={0} />
+              </span>
+            ),
+          })}
         </p>
       </div>
     </div>

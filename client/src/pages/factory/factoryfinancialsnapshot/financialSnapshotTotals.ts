@@ -1,6 +1,8 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./useFactoryFinancialSnapshotModel.ts: the snapshot card totals and lists, computed from the net position.
 import type { PinnedRow } from "./types";
 import type { useFactoryFinancialSnapshotData } from "./useFactoryFinancialSnapshotData";
+import { factoryBooksText } from "@/i18n/catalog/factory-books";
 
 type SnapshotData = ReturnType<typeof useFactoryFinancialSnapshotData>;
 type NetPosition = NonNullable<SnapshotData["netPosition"]>;
@@ -109,12 +111,15 @@ export function computeSnapshotTotals({
   };
 }
 
-const PICKER_LABELS: Record<string, string> = {
-  agent: "Agent",
-  freight: "Freight / Embassy",
-  cashbank: "Cash & Bank",
-  advance: "Advance",
-};
+const PICKER_LABELS: Record<string, string> = labelSet(
+  {
+    agent: "factory-books.agent",
+    freight: "factory-books.freightEmbassy",
+    cashbank: "factory-books.cashBank",
+    advance: "factory-books.advance",
+  },
+  factoryBooksText
+);
 
 /** The card the account picker is open for, its label and the accounts already pinned there. */
 export function pickerCard(

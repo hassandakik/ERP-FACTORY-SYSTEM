@@ -43,13 +43,14 @@ interface VariantActionProps {
 }
 
 function VariantArchiveButton({ product, variant, onVariantAction, changeDisabledReason }: VariantActionProps) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <Button
       size="icon"
       variant="ghost"
       className="h-8 w-8"
-      aria-label={changeDisabledReason ?? (variant.active ? "Archive variant" : "Restore variant")}
-      title={changeDisabledReason ?? (variant.active ? "Archive variant" : "Restore variant")}
+      aria-label={changeDisabledReason ?? (variant.active ? t("retail.archiveVariant") : t("retail.restoreVariant"))}
+      title={changeDisabledReason ?? (variant.active ? t("retail.archiveVariant") : t("retail.restoreVariant"))}
       disabled={!!changeDisabledReason}
       onClick={() => onVariantAction(variant.active ? "archive" : "restore", product, variant)}
     >
@@ -79,11 +80,11 @@ export function RetailVariantRow({
   const deleteDisabledReason =
     changeDisabledReason ??
     (!["Admin", "Owner", "Developer"].includes(role ?? "")
-      ? "Only an administrator, owner or developer can delete supplier stock."
+      ? t("retail.onlyAnAdministratorOwner")
       : !variant.active
-        ? "Restore this archived variant before deleting supplier stock."
+        ? t("retail.restoreThisArchivedVariant")
         : variant.quantity <= 0
-          ? "No stock available to remove and credit the supplier."
+          ? t("retail.noStockAvailableTo")
           : null);
   // Exact-variant photos come first; generic style photos follow.
   // Never add photos from other color/size variants here.
@@ -140,7 +141,7 @@ export function RetailVariantRow({
           variant="outline"
           className="h-8 gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
           aria-label={t("retail.retailCatalogVariantRow.deleteItemAndCreditSupplier")}
-          title={deleteDisabledReason ?? "Delete item and deduct its purchase cost from supplier balance"}
+          title={deleteDisabledReason ?? t("retail.deleteItemAndDeduct")}
           disabled={!!deleteDisabledReason}
           data-testid="retail-delete-variant"
           onClick={() => onVariantAction("delete", product, variant)}

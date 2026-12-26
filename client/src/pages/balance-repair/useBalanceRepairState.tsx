@@ -1,9 +1,13 @@
+import { balanceRepairText } from "@/i18n/catalog/balance-repair";
 // Extracted from ./BalanceRepair.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { errorToast } from "@/lib/errorToast";
 import { apiRequest } from "@/lib/queryClient";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { balanceRepairCatalog } from "@/i18n/catalog/balance-repair";
 
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -47,7 +51,7 @@ interface OrphanedTransfer {
   issue: "SOFT_DELETED" | "EMPTY_ENTRIES";
 }
 
-interface DepositFlagMismatch {
+export interface DepositFlagMismatch {
   contractId: number;
   tenantName: string;
   unitLabel: string;
@@ -70,24 +74,32 @@ interface ScanResult {
 type Phase = "idle" | "scanning" | "scanned" | "applying" | "applied" | "undoing";
 
 export function ModuleBadge({ module }: { module: string }) {
-  const label = module === "ERP" ? "ERP Shops" : module === "FACTORY" ? "Factory" : "Properties";
+  const { t } = useModuleTranslation(balanceRepairCatalog);
+  const label =
+    module === "ERP"
+      ? t("balance-repair.erpShops")
+      : module === "FACTORY"
+        ? t("balance-repair.factory")
+        : t("balance-repair.properties");
   return <Badge variant="secondary">{label}</Badge>;
 }
 
 export function IssueBadge({ issue }: { issue: string }) {
+  const { t } = useModuleTranslation(balanceRepairCatalog);
   const labels: Record<string, string> = {
-    STALE_FLAG: "No ledger entry",
-    MISSING_FLAG: "Flag not set",
-    AMOUNT_MISMATCH: "Amount mismatch",
-    EMPTY_VOUCHER: "Voucher has no entries",
-    SOFT_DELETED_VOUCHER: "Voucher was deleted",
-    SOFT_DELETED: "Voucher soft-deleted",
-    EMPTY_ENTRIES: "Voucher has no entries",
+    STALE_FLAG: t("balance-repair.noLedgerEntry2"),
+    MISSING_FLAG: t("balance-repair.flagNotSet"),
+    AMOUNT_MISMATCH: t("balance-repair.amountMismatch"),
+    EMPTY_VOUCHER: t("balance-repair.voucherHasNoEntries"),
+    SOFT_DELETED_VOUCHER: t("balance-repair.voucherWasDeleted"),
+    SOFT_DELETED: t("balance-repair.voucherSoftDeleted"),
+    EMPTY_ENTRIES: t("balance-repair.voucherHasNoEntries"),
   };
   return <Badge variant="destructive">{labels[issue] ?? issue}</Badge>;
 }
 
 export function useBalanceRepairState() {
+  const { t } = useModuleTranslation(balanceRepairCatalog);
   const { toast } = useToast();
   const [phase, setPhase] = useState<Phase>("idle");
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -115,14 +127,11 @@ export function useBalanceRepairState() {
       setScan(data);
       setPhase("scanned");
       toast({
-        title: "Scan complete",
-        description:
-          data.totalDiscrepancies === 0
-            ? "No discrepancies found — everything looks good."
-            : `Found ${data.totalDiscrepancies} issue${data.totalDiscrepancies !== 1 ? "s" : ""}.`,
+        title: t("balance-repair.scanComplete"),
+        description: scanSummary(data),
       });
     } catch (e) {
-      toast({ title: "Scan failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({ title: t("balance-repair.scanFailed"), description: getErrorDetails(e).message, variant: "destructive" });
       setPhase("idle");
     }
   }
@@ -146,13 +155,27 @@ export function useBalanceRepairState() {
       setScan(null);
       setPhase("applied");
       toast({
-        title: "Fixes applied",
-        description: `${data.ledgerFixed} ledger row(s), ${data.voucherEntriesFixed} voucher(s), ${data.orphansFixed} orphaned transfer(s), ${data.depositsFixed} deposit flag(s).`,
+        title: t("balance-repair.fixesApplied"),
+        description: t("balance-repair.ledgerRowSVoucher", {
+          ledgerFixed: data.ledgerFixed,
+          voucherEntriesFixed: data.voucherEntriesFixed,
+          orphansFixed: data.orphansFixed,
+          depositsFixed: data.depositsFixed,
+        }),
       });
     } catch (e) {
-      toast({ title: "Repair failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast(errorToast(t("balance-repair.repairFailed"), getErrorDetails(e).message));
       setPhase("scanned");
     }
   }
   return { applied, applyFixes, phase, runScan, scan, setApplied, setPhase, setScan, setUndoRun, undoRun, toast };
+}
+
+function scanSummary(data: { totalDiscrepancies: number }): string {
+  return data.totalDiscrepancies === 0
+    ? balanceRepairText("balance-repair.noDiscrepanciesFoundEverything")
+    : balanceRepairText("balance-repair.foundIssues", {
+        count: Number(data.totalDiscrepancies),
+        totalDiscrepancies: data.totalDiscrepancies,
+      });
 }

@@ -79,13 +79,18 @@ function DesktopLines({ shown, totals, formatAmount, formatDisplayDate, describe
         columns={[
           {
             id: "date",
-            header: "Date",
+            header: t("payroll.date"),
             className: "font-mono text-sm whitespace-nowrap",
             cell: (txn) => dateOf(txn, formatDisplayDate),
           },
-          { id: "description", header: "Description", className: "text-sm text-muted-foreground", cell: describe },
-          amountColumn("debit", "Debit", true),
-          amountColumn("credit", "Credit", false),
+          {
+            id: "description",
+            header: t("payroll.description"),
+            className: "text-sm text-muted-foreground",
+            cell: describe,
+          },
+          amountColumn("debit", t("payroll.debit"), true),
+          amountColumn("credit", t("payroll.credit"), false),
         ]}
         headerRows={
           <TableRow className="bg-muted/20 font-medium">
@@ -195,7 +200,7 @@ export function EmployeeStatementLedger(props: EmployeeStatementLedgerProps) {
     employeeStatementColumns,
     scope,
     "employee-statement",
-    "Employee statement filters"
+    t("payroll.employeeStatementFilters")
   );
   const lines: LinesProps = {
     shown: complete ? rules.filteredRows : sorted,

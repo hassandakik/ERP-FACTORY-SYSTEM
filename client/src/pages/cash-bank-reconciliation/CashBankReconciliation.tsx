@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { exact } from "./CashBankReconciliationTypes";
+import { type Detail, exact } from "./CashBankReconciliationTypes";
 import { CashBankReconciliationSection, useCashBankReconciliationState } from "./useCashBankReconciliationState";
 import { CashBankReconciliationHeader } from "./CashBankReconciliationHeader";
 import { CashBankReconciliationAccountCard } from "./CashBankReconciliationAccountCard";
@@ -13,6 +13,8 @@ import { DataTable } from "@/components/ui/data-table";
 import { CashBankReconciliationBalanceGrid } from "./CashBankReconciliationBalanceGrid";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
+
+import { type DefinedQueryObserverResult, type QueryObserverPlaceholderResult } from "@tanstack/react-query";
 
 export default function CashBankReconciliation() {
   const { t, tNode } = useModuleTranslation(cashBankReconciliationCatalog);
@@ -95,24 +97,7 @@ export default function CashBankReconciliation() {
       )}
       {detail.data && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {tNode("cash-bank-reconciliation.n4StatementVsBook", { currency: detail.data.statement.currency })}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <CashBankReconciliationBalanceGrid balances={detail.data.balances} />
-              <p className="text-sm">
-                {detail.data.balances.reconcilable
-                  ? t("cash-bank-reconciliation.allListedStatement")
-                  : t("cash-bank-reconciliation.outstandingUnmatched")}
-              </p>
-              {(!detail.data.balances.openingVerified ||
-                detail.data.balances.unverifiedEntries > 0 ||
-                detail.data.balances.otherCurrencyEntries > 0) && <LedgerClosingBalanceNote data={detail.data} />}
-            </CardContent>
-          </Card>
+          <AllListedStatementCard detail={detail} />
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
@@ -128,7 +113,7 @@ export default function CashBankReconciliation() {
                   columns={[
                     {
                       id: "date",
-                      header: "Date / reference",
+                      header: t("cash-bank-reconciliation.dateReference"),
                       phone: "title",
                       cell: (line) => (
                         <>
@@ -137,10 +122,15 @@ export default function CashBankReconciliation() {
                         </>
                       ),
                     },
-                    { id: "amount", header: "Amount", numeric: true, cell: (line) => line.amount },
+                    {
+                      id: "amount",
+                      header: t("cash-bank-reconciliation.amount"),
+                      numeric: true,
+                      cell: (line) => line.amount,
+                    },
                     {
                       id: "status",
-                      header: "Status",
+                      header: t("cash-bank-reconciliation.status"),
                       cell: (line) => (
                         <>
                           {line.status}
@@ -159,7 +149,7 @@ export default function CashBankReconciliation() {
                     },
                     {
                       id: "action",
-                      header: "Action",
+                      header: t("cash-bank-reconciliation.action"),
                       phone: "actions",
                       cell: (line) =>
                         line.matchId !== null ? (
@@ -221,7 +211,7 @@ export default function CashBankReconciliation() {
                   columns={[
                     {
                       id: "voucher",
-                      header: "Voucher / date",
+                      header: t("cash-bank-reconciliation.voucherDate"),
                       phone: "title",
                       cell: (item) => (
                         <>
@@ -236,7 +226,7 @@ export default function CashBankReconciliation() {
                     },
                     {
                       id: "amount",
-                      header: "Amount",
+                      header: t("cash-bank-reconciliation.amount"),
                       numeric: true,
                       cell: (item) => (
                         <>
@@ -244,10 +234,14 @@ export default function CashBankReconciliation() {
                         </>
                       ),
                     },
-                    { id: "status", header: "Status", cell: (item) => bookEntryStatus(item) },
+                    {
+                      id: "status",
+                      header: t("cash-bank-reconciliation.status"),
+                      cell: (item) => bookEntryStatus(item),
+                    },
                     {
                       id: "action",
-                      header: "Action",
+                      header: t("cash-bank-reconciliation.action"),
                       phone: "actions",
                       cell: (item) => (
                         <Button
@@ -285,6 +279,34 @@ export default function CashBankReconciliation() {
         </>
       )}
     </div>
+  );
+}
+
+function AllListedStatementCard({
+  detail,
+}: {
+  detail: DefinedQueryObserverResult<Detail, Error> | QueryObserverPlaceholderResult<Detail, Error>;
+}) {
+  const { tNode, t } = useModuleTranslation(cashBankReconciliationCatalog);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          {tNode("cash-bank-reconciliation.n4StatementVsBook", { currency: detail.data.statement.currency })}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <CashBankReconciliationBalanceGrid balances={detail.data.balances} />
+        <p className="text-sm">
+          {detail.data.balances.reconcilable
+            ? t("cash-bank-reconciliation.allListedStatement")
+            : t("cash-bank-reconciliation.outstandingUnmatched")}
+        </p>
+        {(!detail.data.balances.openingVerified ||
+          detail.data.balances.unverifiedEntries > 0 ||
+          detail.data.balances.otherCurrencyEntries > 0) && <LedgerClosingBalanceNote data={detail.data} />}
+      </CardContent>
+    </Card>
   );
 }
 

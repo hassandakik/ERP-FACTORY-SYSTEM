@@ -7,6 +7,8 @@ import {
   RefSacSackRow,
   useRefSacGenerationForm,
 } from "./RefSacGenerationParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type Props = {
   companyId: number;
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, onGenerate }: Props) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const form = useRefSacGenerationForm(companyId, remainingWeightKg, pending, onGenerate);
   const { drafts, setDrafts, attempt, allValid, exceeds } = form;
   const change = (key: number, field: keyof RefSacDraft, value: string) =>
@@ -30,10 +33,8 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
       data-testid="ref-sac-generation-form"
     >
       <div>
-        <h3 className="font-semibold">Add REF SACs</h3>
-        <p className="text-sm text-muted-foreground">
-          Enter the actual weight and selling price for each sack. All inherit the master bale product and location.
-        </p>
+        <h3 className="font-semibold">{t("factory-stock.addRefSacs")}</h3>
+        <p className="text-sm text-muted-foreground">{t("factory-stock.enterTheActualWeight")}</p>
       </div>
       <fieldset disabled={pending || !!attempt} className="space-y-3">
         {drafts.map((draft, index) => (
@@ -53,7 +54,7 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
           disabled={drafts.length >= MAX_REF_SAC_BATCH}
           onClick={() => setDrafts((old) => [...old, form.blank()])}
         >
-          Add Sack
+          {t("factory-stock.addSack")}
         </Button>
       </fieldset>
       <RefSacBatchTotals
@@ -73,9 +74,7 @@ export function RefSacGenerationForm({ companyId, remainingWeightKg, pending, on
         submitDisabled={pending || (!attempt && (!allValid || exceeds))}
         onStartNew={form.startNew}
       />
-      <p className="text-xs text-muted-foreground">
-        Up to {MAX_REF_SAC_BATCH} sacks per batch; create more batches whenever weight remains.
-      </p>
+      <p className="text-xs text-muted-foreground">{tNode("factory-stock.upToSacksPer", { MAX_REF_SAC_BATCH })}</p>
     </form>
   );
 }

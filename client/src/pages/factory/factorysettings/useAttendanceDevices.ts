@@ -10,10 +10,24 @@ import {
 } from "@shared/factoryAttendanceDeviceContract";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 type ActionResult = { deviceId?: number; credential?: string; added?: number; existing?: number };
 
 /** The company's terminals, the chosen terminal's mappings, and the one place that changes them. */
+async function fetchDeviceView(companyId: number, deviceId: number, search: string, offset: number) {
+  const params = new URLSearchParams({
+    companyId: String(companyId),
+    deviceId: String(deviceId),
+    q: search,
+    offset: String(offset),
+  });
+  const response = await factoryApiRequest("GET", PATH + "?" + params);
+  const data: AttendanceDeviceView = await response.json();
+  if (data.companyId !== companyId) throw new Error(factorySetupText("factory-setup.companyChangedReloadThe"));
+  return data;
+}
+
 export function useAttendanceDevices(companyId: number, open: boolean) {
   const { t } = useModuleTranslation(factoryCatalog);
   const queryClient = useQueryClient();
@@ -26,18 +40,7 @@ export function useAttendanceDevices(companyId: number, open: boolean) {
 
   const query = useQuery<AttendanceDeviceView>({
     queryKey: companyQueryKey(PATH, companyId, deviceId, search, offset),
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        companyId: String(companyId),
-        deviceId: String(deviceId),
-        q: search,
-        offset: String(offset),
-      });
-      const response = await factoryApiRequest("GET", PATH + "?" + params);
-      const data: AttendanceDeviceView = await response.json();
-      if (data.companyId !== companyId) throw new Error("Company changed; reload the page.");
-      return data;
-    },
+    queryFn: () => fetchDeviceView(companyId, deviceId, search, offset),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === companyId && previousQuery.queryKey[2] === deviceId ? previous : undefined,
     enabled: open,

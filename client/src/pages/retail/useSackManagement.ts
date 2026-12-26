@@ -10,6 +10,7 @@ import { useExternalSackDraft } from "./ExternalSackReceiptFields";
 import { base, useSackIntakeQueries } from "./useSackIntakeQueries";
 import { useSackIntakePosting } from "./useSackIntakePosting";
 import { validSackInvoiceBatch, type SackInvoiceBatch } from "./retailSackCommercialInvoice";
+import { retailText } from "@/i18n/catalog/retail";
 type Access = ReturnType<typeof useSackOperatorAccess>;
 type Queries = ReturnType<typeof useSackIntakeQueries>;
 const freshKey = () => `sack-intake-${crypto.randomUUID()}`;
@@ -28,7 +29,7 @@ function useSackDraft(
   const [importNotice, setImportNotice] = useState("");
   const save = useMutation<{ operationId: number; count?: number }>({
     mutationFn: async () => {
-      if (!active) throw new Error("Company changed; reopen Sack Management");
+      if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       const payload =
         source === "factory"
           ? { sourceType: source, idempotencyKey: key, reservationId: Number(reservation) }
@@ -51,9 +52,7 @@ function useSackDraft(
     onSuccess: (result) => {
       setError("");
       if (result.count) {
-        setImportNotice(
-          `${result.count} sacks saved. New invoice imports record the supplier payable and pending inventory. Add each sack’s products separately.`
-        );
+        setImportNotice(retailText("retail.sacksSavedNewInvoice", { count: String(result.count) }));
         void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
         void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
         void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);

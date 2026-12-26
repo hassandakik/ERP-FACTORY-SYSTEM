@@ -16,6 +16,8 @@ import { V5ArticleSummaryRow } from "./components/V5ArticleSummaryRow";
 import { V5TotalsRow } from "./components/V5TotalsRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -33,6 +35,7 @@ export function FactoryStockAllocationV5Table({
   /** Products behind the server totals row (every row after the toolbar, before column rules). */
   totalProductCount?: number;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   // Mount only the layout on screen; both used to be built and one hidden by CSS.
   const cardLayout = useCardLayout();
   return (
@@ -40,16 +43,10 @@ export function FactoryStockAllocationV5Table({
       {model.query.isLoading ? (
         <LoadingState className="m-3 sm:m-4" />
       ) : model.query.isError ? (
-        <div className="p-6 flex flex-col items-center gap-4">
-          <p className="text-muted-foreground text-sm">{(model.query.error as Error)?.message || "Failed to load."}</p>
-          <Button variant="outline" onClick={voidAsync(() => model.query.refetch())}>
-            <RefreshCw className="h-4 w-4 me-2" />
-            Try Again
-          </Button>
-        </div>
+        <FailedToLoadSection model={model} />
       ) : model.rows.length === 0 ? (
         <div className="p-3 sm:p-4">
-          <EmptyState title="No data found. Create a proforma with containers to use V5 stock allocation." />
+          <EmptyState title={t("factory-sales.noDataFoundCreate")} />
         </div>
       ) : (
         <>
@@ -131,27 +128,46 @@ export function FactoryStockAllocationV5Table({
   );
 }
 
+function FailedToLoadSection({ model }: { model: ReturnType<typeof useFactoryStockAllocationV5Model> }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="p-6 flex flex-col items-center gap-4">
+      <p className="text-muted-foreground text-sm">
+        {(model.query.error as Error)?.message || t("factory-sales.failedToLoad")}
+      </p>
+      <Button variant="outline" onClick={voidAsync(() => model.query.refetch())}>
+        <RefreshCw className="h-4 w-4 me-2" />
+        {t("factory-sales.tryAgain")}
+      </Button>
+    </div>
+  );
+}
+
 function renderThead() {
   return (
     <thead>
       <tr className="sticky top-0 z-30 bg-muted text-foreground">
         <th className="sticky start-0 z-20 border-b border-e bg-muted px-4 py-3 text-start text-xs font-semibold">
-          Product
+          <FactorySalesMessage k="factory-sales.product" />
         </th>
-        <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+        <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">
+          <FactorySalesMessage k="factory-sales.code" />
+        </th>
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-success-soft-foreground">
-          Stock Available
+          <FactorySalesMessage k="factory-sales.stockAvailable" />
         </th>
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-warning-soft-foreground">
-          Expected to Load
+          <FactorySalesMessage k="factory-sales.expectedToLoad" />
         </th>
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-blue-600 dark:text-blue-400">
-          Total Loaded
+          <FactorySalesMessage k="factory-sales.totalLoaded" />
         </th>
         <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap">
-          Available Balance
+          <FactorySalesMessage k="factory-sales.availableBalance" />
         </th>
-        <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Action</th>
+        <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+          <FactorySalesMessage k="factory-sales.action" />
+        </th>
       </tr>
     </thead>
   );

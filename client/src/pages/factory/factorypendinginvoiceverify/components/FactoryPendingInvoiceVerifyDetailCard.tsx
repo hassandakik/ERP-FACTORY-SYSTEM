@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { ComparisonItem } from "../types";
 import { fmtNum } from "../utils";
 import {
@@ -7,6 +7,7 @@ import {
   type Model,
 } from "./FactoryPendingInvoiceVerifyComparisonSection";
 import { FactoryPendingInvoiceVerifyLoadedBales } from "./FactoryPendingInvoiceVerifyLoadedBales";
+import { FactorySalesMessage, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model }) {
   const { statusFilter, setStatusFilter, verification } = model;
@@ -86,6 +87,32 @@ function renderMismatchDetails({
       return s ? statusFilter.has(s) : false;
     });
 
+  const mismatchRow = (row: LeftRow): MismatchRow => {
+    if (row.kind === "extra") {
+      const { cmp } = row;
+      return {
+        extra: true,
+        articleCode: cmp.articleCode,
+        productName: cmp.productName,
+        expected: 0,
+        loaded: cmp.loadedQty,
+        status: cmp.status,
+        stockQty: cmp.stockQty ?? loadedStockMap.get(cmp.articleCode) ?? 0,
+      };
+    }
+    const { line } = row;
+    const cmp = comparisonMap.get(line.articleCode);
+    return {
+      extra: false,
+      articleCode: line.articleCode,
+      productName: line.productName,
+      expected: line.expectedQty,
+      loaded: cmp?.loadedQty ?? 0,
+      status: cmp?.status,
+      stockQty: line.stockQty ?? 0,
+    };
+  };
+
   const getProformaRowClass = (articleCode: string) => {
     const cmp = comparisonMap.get(articleCode);
     if (!cmp) return "";
@@ -98,124 +125,25 @@ function renderMismatchDetails({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div>
         <h3 className="font-semibold text-sm mb-3" data-testid="text-proforma-header">
-          Container Expected{" "}
+          <FactorySalesMessage k="factory-sales.containerExpected" />{" "}
           <span className="text-muted-foreground font-normal">
-            (including container-only additions · mismatches only)
+            <FactorySalesMessage k="factory-sales.includingContainerOnlyAddition" />
           </span>
         </h3>
         {allLeftRows.length > 0 ? (
-          <Table
-            mobileLayout="cards"
+          <DataTable
             wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto max-sm:max-h-none max-sm:overflow-visible"
-          >
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Article</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-end">Expected</TableHead>
-                <TableHead className="text-end">Loaded</TableHead>
-                <TableHead className="text-end">Remaining</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-end">Stock</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allLeftRows.map((row, i) => {
-                if (row.kind === "extra") {
-                  const { cmp } = row;
-                  const stockQty = cmp.stockQty ?? loadedStockMap.get(cmp.articleCode) ?? 0;
-                  return (
-                    <TableRow
-                      key={`extra-${cmp.articleCode}`}
-                      className="bg-warning-soft"
-                      data-testid={`row-proforma-${cmp.articleCode}`}
-                    >
-                      <TableCell className="font-mono text-sm">{cmp.articleCode}</TableCell>
-                      <TableCell className="text-sm">{cmp.productName}</TableCell>
-                      <TableCell className="text-end font-mono text-muted-foreground">0</TableCell>
-                      <TableCell className="text-end font-mono">{cmp.loadedQty}</TableCell>
-                      <TableCell className="text-end font-mono">
-                        <span className="text-warning-soft-foreground font-medium">+{fmtNum(cmp.loadedQty)}</span>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(cmp.status)}</TableCell>
-                      <TableCell className="text-end font-mono" data-testid={`text-stock-${cmp.articleCode}`}>
-                        {stockQty > 0 ? (
-                          <button
-                            className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"
-                            onClick={() => {
-                              const p = new URLSearchParams({
-                                articleCode: cmp.articleCode,
-                                productName: cmp.productName,
-                                back: window.location.pathname + window.location.search,
-                              });
-                              navigate(`/factory/stock-bale-list?${p}`);
-                            }}
-                            data-testid={`button-stock-detail-${cmp.articleCode}`}
-                          >
-                            {stockQty}
-                          </button>
-                        ) : (
-                          <span className="text-muted-foreground">0</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                }
-
-                const { line } = row;
-                const cmp = comparisonMap.get(line.articleCode);
-                const loaded = cmp?.loadedQty ?? 0;
-                const remaining = line.expectedQty - loaded;
-                return (
-                  <TableRow
-                    key={i}
-                    className={getProformaRowClass(line.articleCode)}
-                    data-testid={`row-proforma-${line.articleCode}`}
-                  >
-                    <TableCell className="font-mono text-sm" data-testid={`text-proforma-article-${line.articleCode}`}>
-                      {line.articleCode}
-                    </TableCell>
-                    <TableCell className="text-sm">{line.productName}</TableCell>
-                    <TableCell className="text-end font-mono">{fmtNum(Number(line.expectedQty))}</TableCell>
-                    <TableCell className="text-end font-mono">{loaded}</TableCell>
-                    <TableCell className="text-end font-mono">
-                      {remaining > 0 ? (
-                        <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>
-                      ) : remaining < 0 ? (
-                        <span className="text-success-soft-foreground font-medium">+{fmtNum(Math.abs(remaining))}</span>
-                      ) : (
-                        <span className="text-muted-foreground">0</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{cmp ? getStatusBadge(cmp.status) : null}</TableCell>
-                    <TableCell className="text-end font-mono" data-testid={`text-stock-${line.articleCode}`}>
-                      {(line.stockQty ?? 0) > 0 ? (
-                        <button
-                          className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"
-                          onClick={() => {
-                            const p = new URLSearchParams({
-                              articleCode: line.articleCode,
-                              productName: line.productName,
-                              back: window.location.pathname + window.location.search,
-                            });
-                            navigate(`/factory/stock-bale-list?${p}`);
-                          }}
-                          data-testid={`button-stock-detail-${line.articleCode}`}
-                        >
-                          {line.stockQty}
-                        </button>
-                      ) : (
-                        <span className="text-muted-foreground">0</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+            columns={mismatchColumns(getStatusBadge, navigate)}
+            rows={allLeftRows.map(mismatchRow)}
+            rowKey={(row, index) => (row.extra ? `extra-${row.articleCode}` : index)}
+            rowProps={(row) => ({
+              className: row.extra ? "bg-warning-soft" : getProformaRowClass(row.articleCode),
+              "data-testid": `row-proforma-${row.articleCode}`,
+            })}
+          />
         ) : (
           <p className="text-sm text-muted-foreground" data-testid="text-no-proforma-mismatches">
-            All expected container items matched - no mismatches
+            <FactorySalesMessage k="factory-sales.allExpectedContainerItems" />
           </p>
         )}
       </div>
@@ -226,5 +154,100 @@ function renderMismatchDetails({
         navigate={navigate}
       />
     </div>
+  );
+}
+
+interface MismatchRow {
+  /** Loaded without being on the proforma. */
+  extra: boolean;
+  articleCode: string;
+  productName: string;
+  expected: number;
+  loaded: number;
+  status: ComparisonItem["status"] | undefined;
+  stockQty: number;
+}
+
+function mismatchColumns(
+  getStatusBadge: Model["getStatusBadge"],
+  navigate: Model["navigate"]
+): DataTableColumn<MismatchRow>[] {
+  return [
+    {
+      id: "article",
+      header: factorySalesText("factory-sales.article"),
+      className: "font-mono text-sm",
+      cellProps: (row) => (row.extra ? {} : { "data-testid": `text-proforma-article-${row.articleCode}` }),
+      cell: (row) => row.articleCode,
+    },
+    {
+      id: "product",
+      header: factorySalesText("factory-sales.product"),
+      className: "text-sm",
+      cell: (row) => row.productName,
+    },
+    {
+      id: "expected",
+      header: factorySalesText("factory-sales.expected"),
+      numeric: true,
+      className: (row) => `font-mono ${row.extra ? "text-muted-foreground" : ""}`,
+      cell: (row) => (row.extra ? "0" : fmtNum(Number(row.expected))),
+    },
+    {
+      id: "loaded",
+      header: factorySalesText("factory-sales.loaded"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => row.loaded,
+    },
+    {
+      id: "remaining",
+      header: factorySalesText("factory-sales.remaining2"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => <RemainingQuantity row={row} />,
+    },
+    {
+      id: "status",
+      header: factorySalesText("factory-sales.status"),
+      cell: (row) => (row.status ? getStatusBadge(row.status) : null),
+    },
+    {
+      id: "stock",
+      header: factorySalesText("factory-sales.stock"),
+      numeric: true,
+      className: "font-mono",
+      cellProps: (row) => ({ "data-testid": `text-stock-${row.articleCode}` }),
+      cell: (row) => <StockQuantity row={row} navigate={navigate} />,
+    },
+  ];
+}
+
+function RemainingQuantity({ row }: { row: MismatchRow }) {
+  if (row.extra) return <span className="text-warning-soft-foreground font-medium">+{fmtNum(row.loaded)}</span>;
+  const remaining = row.expected - row.loaded;
+  if (remaining > 0) return <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>;
+  if (remaining < 0)
+    return <span className="text-success-soft-foreground font-medium">+{fmtNum(Math.abs(remaining))}</span>;
+  return <span className="text-muted-foreground">0</span>;
+}
+
+function StockQuantity({ row, navigate }: { row: MismatchRow; navigate: Model["navigate"] }) {
+  if (row.stockQty <= 0) return <span className="text-muted-foreground">0</span>;
+  return (
+    <button
+      className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-foreground font-medium"
+      onClick={() => {
+        const p = new URLSearchParams({
+          articleCode: row.articleCode,
+          productName: row.productName,
+          back: window.location.pathname + window.location.search,
+        });
+        navigate(`/factory/stock-bale-list?${p}`);
+      }}
+      data-testid={`button-stock-detail-${row.articleCode}`}
+    >
+      {row.stockQty}
+    </button>
   );
 }

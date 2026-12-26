@@ -1,5 +1,6 @@
 import type { RentalModule } from "./config/rentalModulePolicy";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { propertiesText } from "@/i18n/catalog/properties";
 
 export function resolvePaymentLogVisibility(
   isPropertiesRental: boolean,
@@ -14,6 +15,6 @@ export function resolvePaymentLogVisibility(
 
 export function includeHistoricalPayments(showHistoricalPaid: boolean, usesRentExpensePaidBasis: boolean) {
   return showHistoricalPaid || usesRentExpensePaidBasis
-    ? "Unavailable"
-    : "Non-USD or unverified currencies — see contracts";
+    ? propertiesText("properties.unavailable")
+    : propertiesText("properties.nonUsdOrUnverified");
 }

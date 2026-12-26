@@ -7,6 +7,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { WhatsAppGroupCard } from "./WhatsAppGroupCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 const { attendanceSettings, weeklyReportWhatsApp, whatsappChats, posWhatsappChats } = erpEndpoints;
 
@@ -17,6 +19,7 @@ const saveTo = (method: "PUT" | "PATCH", path: string, field: string) => async (
 };
 
 export function FactorySettingsWaGroupCards() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const scoped = (path: string) => ({
@@ -36,34 +39,34 @@ export function FactorySettingsWaGroupCards() {
         key={`prod-${companyId}`}
         name="prod"
         companyId={companyId}
-        title="Production WhatsApp Group"
-        description="Select the WhatsApp group that receives the Worker Matrix PDF when production is ended. This group is also used for manual sends from Stock Entry History."
+        title={t("factory-setup.productionWhatsappGroup")}
+        description={t("factory-setup.selectTheWhatsappGroup")}
         savedGroupId={production.data?.productionWorkerMatrixWhatsappGroupId ?? ""}
         chatsPath={posWhatsappChats}
-        savedMessage="Production WhatsApp group updated."
+        savedMessage={factorySetupText("factory-setup.productionWhatsappGroupUpdated")}
         save={saveTo("PUT", API.factory.settings.path, "productionWorkerMatrixWhatsappGroupId")}
       />
       <WhatsAppGroupCard
         key={`attendance-${companyId}`}
         name="attendance"
         companyId={companyId}
-        title="Attendance WhatsApp Group"
-        description='Select the WhatsApp group used by the Attendance page when you press "Send WhatsApp Image".'
+        title={t("factory-setup.attendanceWhatsappGroup")}
+        description={t("factory-setup.selectTheWhatsappGroup2")}
         savedGroupId={attendance.data?.attendanceWhatsappGroupId ?? ""}
         chatsPath={whatsappChats}
         groupsOnly
-        savedMessage="Attendance WhatsApp group updated."
+        savedMessage={factorySetupText("factory-setup.attendanceWhatsappGroupUpdated")}
         save={saveTo("PUT", attendanceSettings, "attendanceWhatsappGroupId")}
       />
       <WhatsAppGroupCard
         key={`weekly-${companyId}`}
         name="weekly"
         companyId={companyId}
-        title="Weekly Report WhatsApp Group"
-        description='Select the WhatsApp group that receives the Weekly Production Report Excel file when you press "Send" on the report panel.'
+        title={t("factory-setup.weeklyReportWhatsappGroup")}
+        description={t("factory-setup.selectTheWhatsappGroup3")}
         savedGroupId={weekly.data?.groupChatId ?? ""}
         chatsPath={whatsappChats}
-        savedMessage="Weekly report WhatsApp group updated."
+        savedMessage={factorySetupText("factory-setup.weeklyReportWhatsappGroupUpdated")}
         save={saveTo("PATCH", weeklyReportWhatsApp, "groupChatId")}
       />
     </>

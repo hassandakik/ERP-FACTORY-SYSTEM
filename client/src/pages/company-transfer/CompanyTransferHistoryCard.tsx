@@ -8,7 +8,7 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { useCompany } from "@/contexts/CompanyContext";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { companyTransferCatalog } from "@/i18n/catalog/company-transfer";
+import { companyTransferCatalog, companyTransferText } from "@/i18n/catalog/company-transfer";
 import { Undo2 } from "lucide-react";
 import { formatUsdBase, type useCompanyTransferState } from "./useCompanyTransferState";
 
@@ -18,7 +18,26 @@ type Transfer = State["transfers"][number];
 /** The company's complete transfer list. Amount is money and is never a filter option. */
 const transferColumns = defineLoadedTableColumns(
   ["date", "from", "fromAccount", "to", "toAccount", "note"] as const,
-  { date: "Date", from: "From", fromAccount: "From Account", to: "To", toAccount: "To Account", note: "Note" },
+  {
+    get date() {
+      return companyTransferText("company-transfer.date");
+    },
+    get from() {
+      return companyTransferText("company-transfer.from");
+    },
+    get fromAccount() {
+      return companyTransferText("company-transfer.fromAccount");
+    },
+    get to() {
+      return companyTransferText("company-transfer.to");
+    },
+    get toAccount() {
+      return companyTransferText("company-transfer.toAccount");
+    },
+    get note() {
+      return companyTransferText("company-transfer.note");
+    },
+  },
   { date: "date", from: "text", fromAccount: "text", to: "text", toAccount: "text", note: "text" },
   {
     date: (t: Transfer) => t.transferDate || null,
@@ -39,42 +58,42 @@ function TransferHistoryTable({ rows, setUndoTarget }: { rows: Transfer[] } & Pi
       rowKey={(transfer) => transfer.id}
       rowProps={(transfer) => ({ "data-testid": `row-transfer-${transfer.id}` })}
       columns={[
-        { id: "date", header: "Date", className: "text-sm", cell: (t) => t.transferDate },
+        { id: "date", header: mt("company-transfer.date"), className: "text-sm", cell: (t) => t.transferDate },
         {
           id: "from",
-          header: "From",
+          header: mt("company-transfer.from"),
           phone: "title",
           className: "text-sm font-medium",
           cell: (t) => t.fromCompanyName,
         },
         {
           id: "fromAccount",
-          header: "From Account",
+          header: mt("company-transfer.fromAccount"),
           className: "text-sm text-muted-foreground",
           cell: (t) => t.fromAccountName,
         },
-        { id: "to", header: "To", className: "text-sm font-medium", cell: (t) => t.toCompanyName },
+        { id: "to", header: mt("company-transfer.to"), className: "text-sm font-medium", cell: (t) => t.toCompanyName },
         {
           id: "toAccount",
-          header: "To Account",
+          header: mt("company-transfer.toAccount"),
           className: "text-sm text-muted-foreground",
           cell: (t) => t.toAccountName,
         },
         {
           id: "amount",
-          header: "Amount",
+          header: mt("company-transfer.amount"),
           className: "font-mono text-sm font-semibold",
           cell: (t) => formatUsdBase(t.amount),
         },
         {
           id: "note",
-          header: "Note",
+          header: mt("company-transfer.note"),
           className: "text-sm text-muted-foreground",
           value: (t) => t.description,
         },
         {
           id: "undo",
-          header: "Undo",
+          header: mt("company-transfer.undo"),
           phone: "actions",
           align: "end",
           cell: (t) => (
@@ -108,7 +127,7 @@ export function CompanyTransferHistoryCard({
     transferColumns,
     String(selectedCompany?.id ?? ""),
     "company-transfer-history",
-    "Transfer column filters"
+    mt("company-transfer.transferColumnFilters")
   );
   return (
     <Card>
@@ -116,16 +135,16 @@ export function CompanyTransferHistoryCard({
         <CardTitle className="text-base">{mt("company-transfer.transferHistory")}</CardTitle>
         <RowsExportMenu
           title={mt("company-transfer.companyTransferHistory")}
-          sheetName="Transfer History"
+          sheetName={mt("company-transfer.transferHistory")}
           rows={rules.filteredRows}
           columns={[
-            { header: "Date", value: (transfer) => transfer.transferDate },
-            { header: "From", value: (transfer) => transfer.fromCompanyName },
-            { header: "From Account", value: (transfer) => transfer.fromAccountName },
-            { header: "To", value: (transfer) => transfer.toCompanyName },
-            { header: "To Account", value: (transfer) => transfer.toAccountName },
-            { header: "Amount (USD)", value: (transfer) => transfer.amount, type: "number" },
-            { header: "Note", value: (transfer) => transfer.description ?? "—" },
+            { header: mt("company-transfer.date"), value: (transfer) => transfer.transferDate },
+            { header: mt("company-transfer.from"), value: (transfer) => transfer.fromCompanyName },
+            { header: mt("company-transfer.fromAccount"), value: (transfer) => transfer.fromAccountName },
+            { header: mt("company-transfer.to"), value: (transfer) => transfer.toCompanyName },
+            { header: mt("company-transfer.toAccount"), value: (transfer) => transfer.toAccountName },
+            { header: mt("company-transfer.amountUsd"), value: (transfer) => transfer.amount, type: "number" },
+            { header: mt("company-transfer.note"), value: (transfer) => transfer.description ?? "—" },
           ]}
           resource="erp.accounts"
         />
@@ -134,7 +153,11 @@ export function CompanyTransferHistoryCard({
         {isLoading ? (
           <LoadingState className="m-4" />
         ) : transfersError && transfers.length === 0 ? (
-          <ErrorState onAction={() => void refetchTransfers()} actionLabel="Try again" className="m-4" />
+          <ErrorState
+            onAction={() => void refetchTransfers()}
+            actionLabel={mt("company-transfer.tryAgain")}
+            className="m-4"
+          />
         ) : transfers.length === 0 ? (
           <EmptyState title={mt("company-transfer.noTransfersYet")} className="m-4" />
         ) : (

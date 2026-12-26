@@ -15,6 +15,8 @@ import PressingHourlyTargets from "./PressingHourlyTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePressingUiText } from "@/i18n/pressingUiTranslations";
 import { PressingMachineScanControls, type Assignment } from "./PressingMachineScanControls";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const ROOT = "/api/factory/pressing-machines";
 type MyAccess = {
@@ -24,9 +26,11 @@ type MyAccess = {
   canScan: boolean;
   assignment: Assignment | null;
 };
-const problem = (error: unknown) => (error instanceof Error ? error.message : "Unable to open pressing scan");
+const problem = (error: unknown) =>
+  error instanceof Error ? error.message : factoryProductionText("factory-production.unableToOpenPressing");
 
 export default function PressingMachineManagement({ active }: { active: boolean }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
@@ -44,7 +48,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
     queryKey: [ROOT, "me", selectedCompany?.id ?? null],
     queryFn: async () => {
       const response = await fetch(ROOT + "/me", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Pressing access is not available for this user");
+      if (!response.ok) throw new Error(mt("factory-production.pressingAccessIsNot"));
       return response.json() as Promise<MyAccess>;
     },
     enabled: active && selectedCompany !== null,
@@ -110,9 +114,16 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       });
       setLast({ barcode: value, outcome });
       if (outcome.kind === "confirmed") {
-        toast({ title: "Item scanned", description: value + " — pressing recorded" });
+        toast({
+          title: mt("factory-production.itemScanned"),
+          description: mt("factory-production.pressingRecorded", { value: String(value) }),
+        });
       } else if (outcome.kind === "duplicate" || outcome.kind === "rejected") {
-        toast({ title: "Scan not accepted", description: outcome.message, variant: "destructive" });
+        toast({
+          title: mt("factory-production.scanNotAccepted"),
+          description: outcome.message,
+          variant: "destructive",
+        });
       }
     } finally {
       setSubmitting(false);
@@ -139,7 +150,11 @@ export default function PressingMachineManagement({ active }: { active: boolean 
         <PressingHourlyTargets active={active} companyId={companyId} />
       </div>
     ) : null);
-  const renderButton = () => canScan && !assignment && !access.isLoading && !access.isError && (
+  const renderButton = () =>
+    canScan &&
+    !assignment &&
+    !access.isLoading &&
+    !access.isError && (
       <div className="rounded-md border p-3 text-sm">
         {activationError ? (
           <>
@@ -155,7 +170,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
                 void activate();
               }}
             >
-              Retry access setup
+              {mt("factory-production.retryAccessSetup")}
             </Button>
           </>
         ) : (
@@ -165,18 +180,8 @@ export default function PressingMachineManagement({ active }: { active: boolean 
     );
   return (
     <div className="min-w-0 space-y-5" data-testid="pressing-machine-management">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-xl border border-success-soft-border bg-success-soft p-2.5 text-success-soft-foreground">
-          <ScanLine className="h-5 w-5" />
-        </span>
-        <h2 className="text-lg font-bold tracking-tight">Pressing Scan</h2>
-        {fullControls && (
-          <Badge variant="secondary" className="rounded-lg bg-muted/70 px-2.5 py-1 font-medium">
-            Recorded by logged-in user
-          </Badge>
-        )}
-      </div>
-      {access.isLoading && <p className="text-sm">Checking pressing access…</p>}
+      <PressingScanSection fullControls={fullControls} />
+      {access.isLoading && <p className="text-sm">{mt("factory-production.checkingPressingAccess")}</p>}
       {access.isError && (
         <p className="text-sm text-destructive" role="alert">
           {problem(access.error)}
@@ -184,16 +189,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       )}
       {renderButton()}
 
-      {viewOnly && (
-        <div
-          role="status"
-          data-testid="pressing-view-only-notice"
-          className="rounded-xl border bg-muted/30 p-3 text-sm text-muted-foreground"
-        >
-          View Only access — scanning and changes are disabled. You can review pressing results and hourly targets
-          below.
-        </div>
-      )}
+      {viewOnly && <ViewOnlyAccessScanningSection />}
 
       {canScan && (
         <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-3 shadow-[0_14px_38px_-28px_hsl(var(--factory-hue)_89%_48%_/_0.55)] sm:p-4">
@@ -254,4 +250,34 @@ function renderScanControls(
   userId: string | undefined
 ) {
   return active && validCompany && canScan && companyId !== undefined && userId ? { companyId, userId } : null;
+}
+
+function PressingScanSection({ fullControls }: { fullControls: boolean }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="rounded-xl border border-success-soft-border bg-success-soft p-2.5 text-success-soft-foreground">
+        <ScanLine className="h-5 w-5" />
+      </span>
+      <h2 className="text-lg font-bold tracking-tight">{mt("factory-production.pressingScan")}</h2>
+      {fullControls && (
+        <Badge variant="secondary" className="rounded-lg bg-muted/70 px-2.5 py-1 font-medium">
+          {mt("factory-production.recordedByLoggedIn")}
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+function ViewOnlyAccessScanningSection() {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div
+      role="status"
+      data-testid="pressing-view-only-notice"
+      className="rounded-xl border bg-muted/30 p-3 text-sm text-muted-foreground"
+    >
+      {mt("factory-production.viewOnlyAccessScanning")}
+    </div>
+  );
 }

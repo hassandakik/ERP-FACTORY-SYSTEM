@@ -17,8 +17,8 @@ type RowActions = Pick<
 // 32px on touch (p-2.5 around the 12px icon) instead of the global 44px button floor:
 // the whole row is already the tap target, and 44px squeezed the account name.
 const editAccountButtonProps = (account: Account) => ({
-  title: "Edit account",
-  "aria-label": `Edit ${account.name}`,
+  title: accountsText("accounts.editAccount"),
+  "aria-label": accountsText("accounts.edit", { name: account.name }),
   "data-compact-control": "true",
   "data-testid": `button-edit-account-${account.accountId}`,
 });

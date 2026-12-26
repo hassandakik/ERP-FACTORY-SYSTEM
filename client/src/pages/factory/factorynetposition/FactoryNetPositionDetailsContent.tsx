@@ -6,6 +6,8 @@ import { RefreshCw, CalendarDays } from "lucide-react";
 import { formatDateLabel } from "./utils";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { labelled } from "../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function FactoryNetPositionDetailsContent({
   companyToday,
@@ -19,15 +21,16 @@ export function FactoryNetPositionDetailsContent({
   ReturnType<typeof useFactoryNetPositionDetailsState>,
   "companyToday" | "displayAsOf" | "isFetching" | "isToday" | "queryClient" | "refetch" | "setAsOf"
 >) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div>
         <PageHeader
-          title="Factory Net Position"
+          title={t("factory-books.factoryNetPosition")}
           subtitle={
             isToday
-              ? "Current factory financial standing — what we have vs what we owe"
-              : `Historical snapshot — as of ${formatDateLabel(displayAsOf)}`
+              ? t("factory-books.currentFactoryFinancialStandin")
+              : t("factory-books.historicalSnapshotAsOf", { displayAsOf: String(formatDateLabel(displayAsOf)) })
           }
         />
       </div>
@@ -49,13 +52,13 @@ export function FactoryNetPositionDetailsContent({
               max={companyToday}
               onChange={(e) => e.target.value && setAsOf(e.target.value >= companyToday ? "" : e.target.value)}
               className="text-sm bg-transparent border-none outline-hidden cursor-pointer w-[120px]"
-              {...labelled("As of date", "input-as-of-date")}
+              {...labelled(t("factory-books.asOfDate"), "input-as-of-date")}
             />
           </div>
         </BrowseDateNavigation>
         {!isToday && (
           <Button variant="outline" size="sm" onClick={() => setAsOf("")} data-testid="button-date-today">
-            Today
+            {t("factory-books.today")}
           </Button>
         )}
         <Button
@@ -70,7 +73,7 @@ export function FactoryNetPositionDetailsContent({
           data-testid="button-refresh"
         >
           <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh
+          {t("factory-books.refresh")}
         </Button>
       </div>
     </div>

@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { formatMoney, formatNumber } from "../shared/customerLoadingFormat";
 import type { SelectedLine, SelectedTotals } from "./customerLoadingTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 interface CustomerLoadingProformaDialogProps {
   open: boolean;
@@ -41,24 +43,22 @@ export function CustomerLoadingProformaDialog({
   isPending,
   onCreate,
 }: CustomerLoadingProformaDialogProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] max-w-5xl overflow-hidden p-0">
         <DialogHeader className="border-b px-6 py-4">
-          <DialogTitle>Review Proforma</DialogTitle>
-          <DialogDescription>
-            Creating this proforma does not mark any bale as loaded. Loading history only changes when bales are scanned
-            into a loading session.
-          </DialogDescription>
+          <DialogTitle>{t("factory-stock.reviewProforma")}</DialogTitle>
+          <DialogDescription>{t("factory-stock.creatingThisProformaDoes")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 overflow-auto px-6 py-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <Label>Customer</Label>
+              <Label>{t("factory-stock.customer")}</Label>
               <div className="mt-1 rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium">{customerName}</div>
             </div>
             <div>
-              <Label htmlFor="customer-loading-proforma-name">Proforma Name</Label>
+              <Label htmlFor="customer-loading-proforma-name">{t("factory-stock.proformaName")}</Label>
               <Input
                 id="customer-loading-proforma-name"
                 value={proformaName}
@@ -68,13 +68,13 @@ export function CustomerLoadingProformaDialog({
           </div>
           <div>
             <Label htmlFor="customer-loading-proforma-destination">
-              Destination <span className="text-destructive">*</span>
+              {t("factory-stock.destination")} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="customer-loading-proforma-destination"
               value={destination}
               onChange={(event) => onDestinationChange(event.target.value)}
-              placeholder="e.g. L'SHI, MALI, KINSHASA"
+              placeholder={t("factory-stock.eGLShi")}
               list="customer-loading-destinations"
             />
             <datalist id="customer-loading-destinations">
@@ -87,11 +87,11 @@ export function CustomerLoadingProformaDialog({
             <MobileCardsTable className="w-full min-w-[720px] text-sm">
               <thead className="bg-muted">
                 <tr>
-                  <th className="px-3 py-2 text-start">Product</th>
-                  <th className="px-3 py-2 text-end">Qty</th>
+                  <th className="px-3 py-2 text-start">{t("factory-stock.product")}</th>
+                  <th className="px-3 py-2 text-end">{t("factory-stock.qty")}</th>
                   <th className="px-3 py-2 text-end">KG</th>
-                  <th className="px-3 py-2 text-end">Price</th>
-                  <th className="px-3 py-2 text-end">Total</th>
+                  <th className="px-3 py-2 text-end">{t("factory-stock.price")}</th>
+                  <th className="px-3 py-2 text-end">{t("factory-stock.total2")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -112,7 +112,7 @@ export function CustomerLoadingProformaDialog({
               </tbody>
               <tfoot>
                 <tr className="border-t bg-muted/40 font-semibold">
-                  <td className="px-3 py-2">Grand Total</td>
+                  <td className="px-3 py-2">{t("factory-stock.grandTotal")}</td>
                   <td className="px-3 py-2 text-end">{formatNumber(totals.quantity)}</td>
                   <td className="px-3 py-2 text-end">{formatNumber(totals.kg, 1)}</td>
                   <td></td>
@@ -124,10 +124,11 @@ export function CustomerLoadingProformaDialog({
         </div>
         <DialogFooter className="border-t px-6 py-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
-            Back
+            {t("factory-stock.back")}
           </Button>
           <Button onClick={onCreate} disabled={isPending || !proformaName.trim() || !destination.trim()}>
-            {isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}Create Proforma
+            {isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {t("factory-stock.createProforma")}
           </Button>
         </DialogFooter>
       </DialogContent>

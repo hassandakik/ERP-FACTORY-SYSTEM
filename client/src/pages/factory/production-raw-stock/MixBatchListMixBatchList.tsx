@@ -18,6 +18,8 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { mixBatchColumns } from "./mixBatchColumns";
 import { renderButtonToggleShowAllBatchesMobile, renderTableHeader } from "./mobileBatchToggle";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function MixBatchList({
   mixBatches,
@@ -37,6 +39,7 @@ export function MixBatchList({
   reportLoading,
   formatDisplayDate,
 }: MixBatchListProps) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const mixBatchListExport = useMixBatchListExport(mixBatches);
   const {
     recordChanges,
@@ -60,7 +63,7 @@ export function MixBatchList({
     mixBatchColumns,
     `factory-mix-batches:${companyId ?? "none"}`,
     "factory-mix-batches",
-    "Mix batches"
+    t("factory-raw.mixBatches")
   );
   // Rules run before the preview cut, so "Show all" counts the matching batches.
   const matchingBatches = columnRules.filteredRows;
@@ -112,29 +115,41 @@ export function MixBatchList({
           <>
             {columnRules.controls}
             {columnRules.noMatches && (
-              <p className="py-6 text-center text-sm text-muted-foreground">No batches match the column filters.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{t("factory-raw.noBatchesMatchThe")}</p>
             )}
             <div className="space-y-3 md:hidden phone-land:block" data-testid="mix-batch-mobile-list">
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-muted/25 p-3">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Total Weight</div>
+                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    {t("factory-raw.totalWeight")}
+                  </div>
                   <div className="mt-0.5 font-mono text-sm font-bold" data-testid="text-mix-mobile-summary-total">
-                    {formatQuantity(sumTotal)} kg
+                    {tNode("factory-raw.kg3", { sumTotal: formatQuantity(sumTotal) })}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Blended Cost</div>
+                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    {t("factory-raw.blendedCost")}
+                  </div>
                   <div className="mt-0.5 font-mono text-sm font-bold" data-testid="text-mix-mobile-summary-cost">
                     ${blendedCost.toFixed(4)}/kg
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Used</div>
-                  <div className="mt-0.5 font-mono text-xs font-medium">{formatQuantity(sumUsed)} kg</div>
+                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    {t("factory-raw.used")}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-medium">
+                    {tNode("factory-raw.kg4", { sumUsed: formatQuantity(sumUsed) })}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Remaining</div>
-                  <div className="mt-0.5 font-mono text-xs font-medium">{formatQuantity(sumRemaining)} kg</div>
+                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    {t("factory-raw.remaining")}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs font-medium">
+                    {tNode("factory-raw.kg5", { sumRemaining: formatQuantity(sumRemaining) })}
+                  </div>
                 </div>
               </div>
 
@@ -158,24 +173,7 @@ export function MixBatchList({
                       recordChangeReason={recordChangeReason}
                       onDelete={onDelete}
                     />
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-muted/40 p-2">
-                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Total</div>
-                        <div className="mt-0.5 font-mono font-semibold">{formatNumber(total)} kg</div>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-2">
-                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Cost / kg</div>
-                        <div className="mt-0.5 font-mono font-semibold">${cost.toFixed(4)}</div>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-2">
-                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Used</div>
-                        <div className="mt-0.5 font-mono font-medium">{formatQuantity(used)} kg</div>
-                      </div>
-                      <div className="rounded-lg bg-muted/40 p-2">
-                        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Remaining</div>
-                        <div className="mt-0.5 font-mono font-medium">{formatQuantity(remaining)} kg</div>
-                      </div>
-                    </div>
+                    <TotalSection total={total} cost={cost} used={used} remaining={remaining} />
                   </div>
                 );
               })}
@@ -244,8 +242,11 @@ export function MixBatchList({
                           className="text-xs text-muted-foreground"
                         >
                           {showAllMixBatches
-                            ? "Show less"
-                            : `Show all ${matchingBatches.length} batches (${matchingBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
+                            ? t("factory-raw.showLess")
+                            : t("factory-raw.showAllBatchesHidden", {
+                                count: String(matchingBatches.length),
+                                value: String(matchingBatches.length - BATCH_PREVIEW_COUNT),
+                              })}
                         </Button>
                       </td>
                     </tr>
@@ -254,11 +255,13 @@ export function MixBatchList({
                 <tfoot className="border-t-2 border-border bg-slate-100/60 dark:bg-slate-800/50">
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={3} className="px-4 py-3 text-sm font-semibold text-foreground">
-                      Combined Total
+                      {t("factory-raw.combinedTotal")}
                       <div className="text-xs text-muted-foreground font-normal mt-0.5">
-                        {mixBatches.length} batch{mixBatches.length !== 1 ? "es" : ""}
-                        {" · "}Used: {formatQuantity(sumUsed)}
-                        {" · "}Remaining: {formatQuantity(sumRemaining)}
+                        {tNode("factory-raw.batchesUsedRemaining", {
+                          count: mixBatches.length,
+                          sumUsed: formatQuantity(sumUsed),
+                          sumRemaining: formatQuantity(sumRemaining),
+                        })}
                       </div>
                     </TableCell>
                     <TableCell
@@ -280,14 +283,57 @@ export function MixBatchList({
             </div>
           </>
         ) : (
-          <EmptyState
-            icon={Layers}
-            title="No mix batches"
-            description="No mix batches yet. Create one to get started."
-            className="py-10"
-          />
+          <NoMixBatchesSection />
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function NoMixBatchesSection() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <EmptyState
+      icon={Layers}
+      title={t("factory-raw.noMixBatches")}
+      description={t("factory-raw.noMixBatchesYet")}
+      className="py-10"
+    />
+  );
+}
+
+function TotalSection({
+  total,
+  cost,
+  used,
+  remaining,
+}: {
+  total: number;
+  cost: number;
+  used: number;
+  remaining: number;
+}) {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+      <div className="rounded-lg bg-muted/40 p-2">
+        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.total")}</div>
+        <div className="mt-0.5 font-mono font-semibold">{tNode("factory-raw.kg6", { total: formatNumber(total) })}</div>
+      </div>
+      <div className="rounded-lg bg-muted/40 p-2">
+        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.costKg")}</div>
+        <div className="mt-0.5 font-mono font-semibold">${cost.toFixed(4)}</div>
+      </div>
+      <div className="rounded-lg bg-muted/40 p-2">
+        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.used")}</div>
+        <div className="mt-0.5 font-mono font-medium">{tNode("factory-raw.kg7", { used: formatQuantity(used) })}</div>
+      </div>
+      <div className="rounded-lg bg-muted/40 p-2">
+        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{t("factory-raw.remaining")}</div>
+        <div className="mt-0.5 font-mono font-medium">
+          {tNode("factory-raw.kg8", { remaining: formatQuantity(remaining) })}
+        </div>
+      </div>
+    </div>
   );
 }

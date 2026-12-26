@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 /** An option is either a plain string (value === label) or an explicit value/label pair. */
 export type MultiSelectOption = string | { value: string; label: string };
@@ -32,6 +34,7 @@ export function MultiSelectFilter({
   contentClassName?: string;
   testId?: string;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [open, setOpen] = useState(false);
 
   const normalized = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
@@ -49,7 +52,7 @@ export function MultiSelectFilter({
       ? allLabel
       : selected.length === 1
         ? (normalized.find((o) => o.value === selected[0])?.label ?? selected[0])
-        : `${selected.length} selected`;
+        : factoryProductionText("factory-production.selected3", { selected: selected.length });
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -72,22 +75,15 @@ export function MultiSelectFilter({
             </div>
           </button>
         </PopoverTrigger>
-        {selected.length > 0 && (
-          <button
-            type="button"
-            aria-label={`Clear ${placeholder.toLowerCase()}`}
-            className="absolute end-[30px] top-1/2 -translate-y-1/2 rounded-full hover:bg-muted p-0.5"
-            onClick={() => onChange([])}
-          >
-            <X className="h-3 w-3 text-muted-foreground" />
-          </button>
-        )}
+        {selected.length > 0 && <Clear2Section placeholder={placeholder} onChange={onChange} />}
       </div>
       <PopoverContent className={cn("w-52 p-0", contentClassName)} align="start" aria-label={placeholder}>
         <Command>
-          <CommandInput placeholder={`Search ${placeholder.toLowerCase()}…`} />
+          <CommandInput
+            placeholder={t("factory-production.search2", { placeholder: String(placeholder.toLowerCase()) })}
+          />
           <CommandList>
-            <CommandEmpty>No results.</CommandEmpty>
+            <CommandEmpty>{t("factory-production.noResults")}</CommandEmpty>
             <CommandGroup>
               {normalized.map((opt) => {
                 const checked = selected.includes(opt.value);
@@ -115,6 +111,20 @@ export function MultiSelectFilter({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function Clear2Section({ placeholder, onChange }: { placeholder: string; onChange: (next: string[]) => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <button
+      type="button"
+      aria-label={t("factory-production.clear2", { placeholder: String(placeholder.toLowerCase()) })}
+      className="absolute end-[30px] top-1/2 -translate-y-1/2 rounded-full hover:bg-muted p-0.5"
+      onClick={() => onChange([])}
+    >
+      <X className="h-3 w-3 text-muted-foreground" />
+    </button>
   );
 }
 

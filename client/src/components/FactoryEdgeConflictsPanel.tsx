@@ -1,9 +1,16 @@
+import type { ApplicationMessageKey } from "@/i18n/applicationTranslations";
+import type { MessageParams } from "@shared/i18n/messageFormat";
+import type { Dispatch } from "react";
+import type { SetStateAction } from "react";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
+import { DataTable } from "@/components/ui/data-table";
 import { FactoryEdgeOperatorConfirmDialog, operatorErrorCode } from "@/components/FactoryEdgeOperatorConfirmDialog";
+import { panelsText } from "@/i18n/catalog/panels";
 
 interface HeldRecord {
   stream: string;
@@ -43,6 +50,64 @@ function parseHeld(value: unknown): HeldRecord[] | null {
 }
 
 type Pending = { record: HeldRecord; decision: "approve-override" | "reject-event" };
+
+function edgeConflictsPanelColumns({
+  t,
+  setPending,
+}: {
+  t: (key: ApplicationMessageKey, params?: MessageParams) => string;
+  setPending: Dispatch<SetStateAction<Pending | null>>;
+}): DataTableColumn<HeldRecord>[] {
+  return [
+    {
+      id: "edgeConflictsStream",
+      header: t("edge.conflicts.stream"),
+      className: "font-mono",
+      cell: (record) => record.stream,
+    },
+    {
+      id: "edgeConflictsSequence",
+      header: t("edge.conflicts.sequence"),
+      className: "font-mono",
+      cell: (record) => record.sequence,
+    },
+    {
+      id: "edgeConflictsCode",
+      header: t("edge.conflicts.code"),
+      className: "font-mono",
+      cell: (record) => record.code,
+    },
+    {
+      id: "actions",
+      header: "",
+      label: panelsText("panels.actions"),
+      align: "end",
+      className: "space-x-1",
+      cell: (record) => (
+        <>
+          {record.canApprove && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPending({ record, decision: "approve-override" })}
+              data-testid={`button-edge-approve-${record.stream}-${record.sequence}`}
+            >
+              {t("edge.conflicts.approve")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPending({ record, decision: "reject-event" })}
+            data-testid={`button-edge-reject-${record.stream}-${record.sequence}`}
+          >
+            {t("edge.conflicts.reject")}
+          </Button>
+        </>
+      ),
+    },
+  ];
+}
 
 /**
  * Phase 10 cloud operator console: offline records held by the cloud apply,
@@ -112,48 +177,13 @@ export function FactoryEdgeConflictsPanel() {
           {t("edge.conflicts.empty")}
         </p>
       ) : (
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-start text-muted-foreground">
-              <th className="font-medium">{t("edge.conflicts.stream")}</th>
-              <th className="font-medium">{t("edge.conflicts.sequence")}</th>
-              <th className="font-medium">{t("edge.conflicts.code")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {held.map((record) => (
-              <tr
-                key={`${record.stream}-${record.sequence}`}
-                data-testid={`row-edge-conflict-${record.stream}-${record.sequence}`}
-              >
-                <td className="font-mono">{record.stream}</td>
-                <td className="font-mono">{record.sequence}</td>
-                <td className="font-mono">{record.code}</td>
-                <td className="space-x-1 text-end">
-                  {record.canApprove && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setPending({ record, decision: "approve-override" })}
-                      data-testid={`button-edge-approve-${record.stream}-${record.sequence}`}
-                    >
-                      {t("edge.conflicts.approve")}
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setPending({ record, decision: "reject-event" })}
-                    data-testid={`button-edge-reject-${record.stream}-${record.sequence}`}
-                  >
-                    {t("edge.conflicts.reject")}
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          columns={edgeConflictsPanelColumns({ t, setPending })}
+          rows={held}
+          rowKey={(record) => `${record.stream}-${record.sequence}`}
+          rowProps={(record) => ({ "data-testid": `row-edge-conflict-${record.stream}-${record.sequence}` })}
+          mobileLayout="scroll"
+        />
       )}
       <FactoryEdgeOperatorConfirmDialog
         open={pending !== null}

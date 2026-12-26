@@ -1,4 +1,5 @@
-import { describeScrolling, stickyColumnClasses, resolveOverflow } from "./tableScrollPolicy";
+import { shellText, ShellMessage, shellCatalog } from "@/i18n/catalog/shell";
+import { stickyColumnClasses, resolveOverflow } from "./tableScrollPolicy";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -7,6 +8,7 @@ import type { TableDensity } from "@/hooks/use-table-prefs";
 import { useMobileCardTable } from "./mobile-card-table";
 import { usePhoneSheet } from "./phone-sheet";
 import { resolveTableScrollMode, type TableScrollMode } from "./table-scroll-layout";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   wrapperClassName?: string;
@@ -47,7 +49,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     {
       className,
       wrapperClassName,
-      scrollLabel = "Scrollable data table",
+      scrollLabel = shellText("shell.scrollableDataTable"),
       historyScrollKey,
       scrollDescription,
       minimumWidth,
@@ -61,6 +63,8 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     },
     ref
   ) => {
+    // Subscribes so the default texts above follow the language.
+    useModuleTranslation(shellCatalog);
     const descriptionId = React.useId();
     const { cards, ref: setCardTable } = useMobileCardTable(mobileLayout === "cards");
     const setTableRef = React.useCallback(
@@ -149,9 +153,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         )}
         style={{ maxHeight: cards ? undefined : maxHeight }}
       >
-        <span id={descriptionId} className="sr-only">
-          {describeScrolling(scrollDescription, unclipped)}
-        </span>
+        <ScrollHint descriptionId={descriptionId} scrollDescription={scrollDescription} unclipped={unclipped} />
         <table
           ref={setTableRef}
           data-responsive-table="true"
@@ -258,6 +260,24 @@ const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttribu
 TableCaption.displayName = "TableCaption";
 
 export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableRowHeader, TableCaption };
+
+function ScrollHint({
+  descriptionId,
+  scrollDescription,
+  unclipped,
+}: {
+  descriptionId: string;
+  scrollDescription: string | undefined;
+  unclipped: boolean;
+}) {
+  return (
+    <span id={descriptionId} className="sr-only">
+      {scrollDescription ?? (
+        <ShellMessage k={unclipped ? "shell.table.scrollColumns" : "shell.table.scrollRowsColumns"} />
+      )}
+    </span>
+  );
+}
 
 function scrollRegionProps(cards: boolean, label: string | undefined, descriptionId: string) {
   if (cards) return {};

@@ -8,6 +8,7 @@ import {
   type PosContainerRow,
   type PosContainerTrackingResponse,
 } from "./usePOSContainerTrackingStateHelpers";
+import { posText } from "@/i18n/catalog/pos";
 
 export const posTrackingKinds = {
   container: "text",
@@ -48,7 +49,7 @@ export function posTrackingHeaderValues(todayISO: string): ColumnValues<PosConta
     location: (row) => row.trackingLocation || null,
     agent: (row) => row.agent || null,
     transporter: (row) => row.transporter || null,
-    docs: (row) => (row.docReceived ? "Received" : "Pending"),
+    docs: (row) => (row.docReceived ? posText("pos.received") : posText("pos.pending")),
     docsSent: (row) => dateValue(row.docsSentDate),
   };
 }
@@ -78,7 +79,7 @@ export function assertCompletePosContainerData(
     locationId <= 0 ||
     (expectedLocationId !== null && locationId !== expectedLocationId)
   ) {
-    throw new Error("Container results do not match your assigned location");
+    throw new Error(posText("pos.containerResultsDoNot"));
   }
   if (
     !candidate ||
@@ -87,7 +88,7 @@ export function assertCompletePosContainerData(
     candidate.containers.some((row) => !row || !Number.isSafeInteger(row.id)) ||
     new Set(candidate.containers.map((row) => row.id)).size !== candidate.containers.length
   ) {
-    throw new Error("Could not load the complete container list");
+    throw new Error(posText("pos.couldNotLoadThe"));
   }
   return candidate;
 }

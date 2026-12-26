@@ -1,3 +1,5 @@
+import { labelSet } from "@/i18n/labelSet";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
@@ -8,22 +10,25 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { useMemo } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getQueryFn } from "@/lib/queryClient";
-import { DirectoryChunks } from "@/components/DirectoryChunks";
+
 import { useQuery } from "@tanstack/react-query";
 import { Shield, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { InsuranceMember, LedgerEntry } from "../types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
 
 const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const entryColumns = defineLoadedTableColumns(
   ["date", "voucher"] as const,
-  { date: "Date", voucher: "Voucher" },
+  labelSet({ date: "factory-staff.date2", voucher: "factory-staff.voucher2" }, factoryStaffText),
   { date: "date", voucher: "text" },
   { date: (r: LedgerEntry) => day(r.voucherDate), voucher: (r: LedgerEntry) => r.voucherNumber }
 );
@@ -43,7 +48,23 @@ function useMemberEntries(memberId: number) {
   });
 }
 
+const VOUCHER_TO_DESCRIPTION_COLUMNS: DataTableColumn<LedgerEntry>[] = [
+  {
+    id: "voucher",
+    header: <FactoryStaffMessage k="factory-staff.voucher2" />,
+    className: "font-mono text-xs",
+    cell: (e) => e.voucherNumber,
+  },
+  {
+    id: "description",
+    header: <FactoryStaffMessage k="factory-staff.description" />,
+    className: "text-muted-foreground text-sm max-w-xs truncate",
+    cell: (e) => e.narration || e.description || "—",
+  },
+];
+
 export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMember; onClose: () => void }) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const { formatDisplayDate } = useDateFormat();
   const { data: entries = [], isLoading, isError, refetch } = useMemberEntries(member.id);
@@ -53,7 +74,7 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
     entryColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, member.id, isLoading, isError]),
     "insurance-statement",
-    "Insurance statement filters"
+    t("factory-staff.insuranceStatementFilters")
   );
   const shown = isError ? entries : rules.filteredRows;
   const { totalDebit, totalCredit } = useMemo(() => {
@@ -72,12 +93,12 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
         <SheetHeader className="px-6 pt-6 pb-4 border-b">
           <SheetTitle className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
-            {member.name} — Insurance Statement
+            {tNode("factory-staff.insuranceStatement", { name: member.name })}
           </SheetTitle>
           <p className="text-sm text-muted-foreground">
             {member.nationality && <span>{member.nationality} · </span>}
             {member.positionWorking && <span>{member.positionWorking} · </span>}
-            <span>Started {formatDisplayDate(member.startDate)}</span>
+            <span>{tNode("factory-staff.started", { startDate: formatDisplayDate(member.startDate) })}</span>
           </p>
           <InsuranceStatementExportMenu member={member} entries={entries} />
         </SheetHeader>
@@ -86,54 +107,52 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
           {isLoading ? (
             <LoadingState className="py-12" />
           ) : isError && entries.length === 0 ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+            <ErrorState onAction={() => void refetch()} actionLabel={t("factory-staff.tryAgain")} className="py-12" />
           ) : entries.length === 0 ? (
-            <EmptyState icon={FileText} title="No entries posted yet for this member." className="py-12" />
+            <EmptyState icon={FileText} title={t("factory-staff.noEntriesPostedYet")} className="py-12" />
           ) : (
             <div className="space-y-4">
               <InsuranceStatementTotals {...{ totalCredit, totalDebit }} />
 
               {rules.controls}
               {rules.noMatches && (
-                <p className="text-sm text-muted-foreground">No statement entries match the column filters.</p>
+                <p className="text-sm text-muted-foreground">{t("factory-staff.noStatementEntriesMatch")}</p>
               )}
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Voucher</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-end">Credit</TableHead>
-                    <TableHead className="text-end">Debit</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <DirectoryChunks
-                  table
-                  columns={5}
-                  count={shown.length}
-                  render={(start, end) =>
-                    shown.slice(start, end).map((e) => (
-                      <TableRow key={e.id} data-testid={`row-entry-${e.id}`}>
-                        <TableCell className="whitespace-nowrap">{formatDisplayDate(e.voucherDate)}</TableCell>
-                        <TableCell className="font-mono text-xs">{e.voucherNumber}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm max-w-xs truncate">
-                          {e.narration || e.description || "—"}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {parseFloat(e.creditAmount || "0") > 0
-                            ? formatDisplayUsd(parseFloat(e.creditAmount || "0"), 2)
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {parseFloat(e.debitAmount || "0") > 0
-                            ? formatDisplayUsd(parseFloat(e.debitAmount || "0"), 2)
-                            : "—"}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  }
-                />
-              </Table>
+              <DataTable
+                columns={[
+                  {
+                    id: "date",
+                    header: t("factory-staff.date2"),
+                    className: "whitespace-nowrap",
+                    cell: (e) => formatDisplayDate(e.voucherDate),
+                  },
+                  ...VOUCHER_TO_DESCRIPTION_COLUMNS,
+                  {
+                    id: "credit",
+                    header: t("factory-staff.credit"),
+                    numeric: true,
+                    className: "font-mono",
+                    cell: (e) =>
+                      parseFloat(e.creditAmount || "0") > 0
+                        ? formatDisplayUsd(parseFloat(e.creditAmount || "0"), 2)
+                        : "—",
+                  },
+                  {
+                    id: "debit",
+                    header: t("factory-staff.debit"),
+                    numeric: true,
+                    className: "font-mono",
+                    cell: (e) =>
+                      parseFloat(e.debitAmount || "0") > 0
+                        ? formatDisplayUsd(parseFloat(e.debitAmount || "0"), 2)
+                        : "—",
+                  },
+                ]}
+                rows={shown}
+                rowKey={(e) => e.id}
+                chunked
+                rowProps={(e) => ({ "data-testid": `row-entry-${e.id}` })}
+              />
             </div>
           )}
         </div>
@@ -145,24 +164,25 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 function InsuranceStatementTotals({ totalCredit, totalDebit }: { totalCredit: number; totalDebit: number }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3">
       <Card>
         <CardContent className="pt-3 pb-3">
-          <p className="text-xs text-muted-foreground">Total Credited</p>
+          <p className="text-xs text-muted-foreground">{t("factory-staff.totalCredited")}</p>
           <p className="text-lg font-bold">{formatDisplayUsd(totalCredit, 2)}</p>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="pt-3 pb-3">
-          <p className="text-xs text-muted-foreground">Total Debited</p>
+          <p className="text-xs text-muted-foreground">{t("factory-staff.totalDebited")}</p>
           <p className="text-lg font-bold">{formatDisplayUsd(totalDebit, 2)}</p>
         </CardContent>
       </Card>
       <Card>
         <CardContent className="pt-3 pb-3">
-          <p className="text-xs text-muted-foreground">Net Balance</p>
+          <p className="text-xs text-muted-foreground">{t("factory-staff.netBalance")}</p>
           <p className="text-lg font-bold">{formatDisplayUsd(totalCredit - totalDebit, 2)}</p>
         </CardContent>
       </Card>
@@ -171,23 +191,24 @@ function InsuranceStatementTotals({ totalCredit, totalDebit }: { totalCredit: nu
 }
 
 function InsuranceStatementExportMenu({ member, entries }: { member: InsuranceMember; entries: LedgerEntry[] }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { formatDisplayDate } = useDateFormat();
   return (
     <RowsExportMenu
-      title="Insurance Statement"
-      filters={[{ label: "Member", value: member.name }]}
+      title={t("factory-staff.insuranceStatement2")}
+      filters={[{ label: t("factory-staff.member"), value: member.name }]}
       rows={entries}
       columns={[
-        { header: "Date", value: (e) => formatDisplayDate(e.voucherDate) },
-        { header: "Voucher", value: (e) => e.voucherNumber },
-        { header: "Description", value: (e) => e.narration || e.description },
+        { header: t("factory-staff.date2"), value: (e) => formatDisplayDate(e.voucherDate) },
+        { header: t("factory-staff.voucher2"), value: (e) => e.voucherNumber },
+        { header: t("factory-staff.description"), value: (e) => e.narration || e.description },
         {
-          header: "Credit (USD)",
+          header: t("factory-staff.creditUsd"),
           value: (e) => (parseFloat(e.creditAmount || "0") > 0 ? parseFloat(e.creditAmount || "0") : null),
           type: "number",
         },
         {
-          header: "Debit (USD)",
+          header: t("factory-staff.debitUsd"),
           value: (e) => (parseFloat(e.debitAmount || "0") > 0 ? parseFloat(e.debitAmount || "0") : null),
           type: "number",
         },

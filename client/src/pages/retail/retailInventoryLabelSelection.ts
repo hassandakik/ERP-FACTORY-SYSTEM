@@ -59,10 +59,8 @@ export function createRetailLabelSelection(ctx: RetailLabelSelectionContext) {
     if (catalogPending) return;
     const matches = visibleVariants(product, catalogFilters);
     if (!matches.length || matches.length > 500) {
-      toast({
-        title: matches.length ? "Narrow the filters to 500 variants or fewer" : "No matching barcode variants",
-        variant: "destructive",
-      });
+      const reason = matches.length ? "retail.narrowTheFiltersTo" : "retail.noMatchingBarcodeVariants";
+      toast({ title: retailText(reason), variant: "destructive" });
       return;
     }
     setLabelItems(matches.map((variant) => labelItemFor(product, variant)));

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./LabelBannersSettings.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,8 @@ import { Loader2, Plus, X } from "lucide-react";
 import { LabelBannersAddColorFileField } from "./LabelBannersAddColorFileField";
 import { useLabelBannersSettingsData, type ColorRow } from "./useLabelBannersSettingsData";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function slugify(label: string): string {
   return label
@@ -55,13 +58,14 @@ export function LabelBannersSettingsCardAddColorForm({
   | "setAddOpen"
   | "slugPreview"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <Card data-testid="card-add-color-form">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center justify-between flex-wrap gap-1">
-          Add New Color
+          {t("factory-stock.addNewColor")}
           <Button
-            aria-label="Cancel"
+            aria-label={t("factory-stock.cancel")}
             size="icon"
             variant="ghost"
             className="h-7 w-7"
@@ -78,18 +82,12 @@ export function LabelBannersSettingsCardAddColorForm({
       <CardContent className="space-y-3">
         <div className="space-y-1">
           <Label htmlFor="add-color-name" className="text-xs">
-            Name
+            {t("factory-stock.name")}
           </Label>
-          <Input
-            id="add-color-name"
-            placeholder="e.g. Blue Ocean"
-            value={addLabel}
-            onChange={(e) => setAddLabel(e.target.value)}
-            data-testid="input-add-color-label"
-          />
+          <EGBlueOceanSection addLabel={addLabel} setAddLabel={setAddLabel} />
           {addLabel && (
             <p className="text-xs text-muted-foreground">
-              Slug: <span className="font-mono">{slugPreview || "…"}</span>
+              {tNode("factory-stock.slug", { slugPreview: <span className="font-mono">{slugPreview || "…"}</span> })}
             </p>
           )}
         </div>
@@ -110,7 +108,7 @@ export function LabelBannersSettingsCardAddColorForm({
           ) : (
             <Plus className="h-3.5 w-3.5 me-1.5" />
           )}
-          {addingColor ? "Adding…" : "Add Color"}
+          {addingColor ? t("factory-stock.adding") : t("factory-stock.addColor")}
         </Button>
       </CardContent>
     </Card>
@@ -124,10 +122,11 @@ function DotColorField({
   addColorHex: string;
   setAddColorHex: (value: string) => void;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="space-y-1">
       <Label htmlFor="add-color-dot" className="text-xs">
-        Dot Color
+        {t("factory-stock.dotColor")}
       </Label>
       <div className="flex items-center gap-2">
         <input
@@ -141,5 +140,24 @@ function DotColorField({
         <span className="text-xs text-muted-foreground font-mono">{addColorHex}</span>
       </div>
     </div>
+  );
+}
+
+function EGBlueOceanSection({
+  addLabel,
+  setAddLabel,
+}: {
+  addLabel: string;
+  setAddLabel: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Input
+      id="add-color-name"
+      placeholder={t("factory-stock.eGBlueOcean")}
+      value={addLabel}
+      onChange={(e) => setAddLabel(e.target.value)}
+      data-testid="input-add-color-label"
+    />
   );
 }

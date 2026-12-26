@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
 import {
   CheckCircle2,
@@ -16,6 +17,8 @@ import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryStatusLabel } from "@shared/factoryStatusPresentation";
 import { errorMessage, fmt, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, FactoryLoadingMessage, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   canClose,
@@ -58,29 +61,23 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   | "showHistory"
   | "status"
 > & { compact?: boolean }) {
-  const renderHistory = () => <Button
-    size="sm"
-    variant="outline"
-    className={compact ? "w-full justify-start" : undefined}
-    onClick={() => setShowHistory((v) => !v)}
-    data-testid="button-dispatch-audit-history"
-  >
-    <History className="me-1.5 h-4 w-4" />{" "}
-    {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
-  </Button>;
-  const renderLockKeyhole = () => <Button
-    size="sm"
-    className={compact ? "w-full justify-start" : undefined}
-    variant={compact ? "outline" : "default"}
-    onClick={() => {
-      setDiscrepancyReason("");
-      setCloseOpen(true);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
-    }}
-    data-testid="button-end-dispatch"
-  >
-    <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
-  </Button>;
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
+  const renderHistory = createRenderHistory({ compact, setShowHistory, showHistory, t });
+  const renderLockKeyhole = () => (
+    <Button
+      size="sm"
+      className={compact ? "w-full justify-start" : undefined}
+      variant={compact ? "outline" : "default"}
+      onClick={() => {
+        setDiscrepancyReason("");
+        setCloseOpen(true);
+        void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
+      }}
+      data-testid="button-end-dispatch"
+    >
+      <LockKeyhole className="me-1.5 h-4 w-4" /> {t("factory-loading.endDispatch")}
+    </Button>
+  );
   return (
     <Card
       className={
@@ -94,21 +91,9 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
         {renderDispatchStatus(compact, status)}
         {renderClosureSummary(compact, status, latest, formatDisplayDateTime)}
         <div className={compact ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-2"}>
-          {canClose && (
-            renderLockKeyhole()
-          )}
+          {canClose && renderLockKeyhole()}
           {status === "CLOSED" && capabilities["dispatch.reopen"] && (
-            <Button
-              size="sm"
-              variant="outline"
-              className={compact ? "w-full justify-start" : undefined}
-              onClick={() => {
-                setReopenOpen(true);
-              }}
-              data-testid="button-reopen-dispatch"
-            >
-              <UnlockKeyhole className="me-1.5 h-4 w-4" /> Reopen
-            </Button>
+            <ReopenButton compact={compact} setReopenOpen={setReopenOpen} />
           )}
           {renderHistory()}
         </div>
@@ -116,36 +101,49 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
           <div className="space-y-3 border-t pt-3 dark:border-slate-700">
             {history.isLoading && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
+                <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingHistory")}
               </p>
             )}
             {history.isError && (
               <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
             )}
             {!history.isLoading && closures.length === 0 && (
-              <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>
+              <p className="text-xs text-muted-foreground">{t("factory-loading.noClosuresYetThis")}</p>
             )}
             {closures.map((closure) => (
               <div key={String(closure.id)} className="space-y-2 rounded-lg border p-3 text-xs dark:border-slate-700">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">
-                    Closure #{closure.revision} · {closure.closedByUsername}
+                    {tNode("factory-loading.closure2", {
+                      revision: closure.revision,
+                      closedByUsername: closure.closedByUsername,
+                    })}
                   </span>
-                  <Badge variant="outline">{closure.reopenedAt ? "Reopened" : "Finalized"}</Badge>
+                  <Badge variant="outline">
+                    {closure.reopenedAt ? t("factory-loading.reopened") : t("factory-loading.finalized")}
+                  </Badge>
                 </div>
                 <p className="text-muted-foreground">
-                  {formatDisplayDateTime(closure.closedAt)} · {fmt(closure.summary?.verifiedBales)} bales ·{" "}
-                  {fmt(closure.summary?.verifiedWeightKg, 3)} kg
+                  {tNode("factory-loading.balesKg3", {
+                    closedAt: formatDisplayDateTime(closure.closedAt),
+                    fmt: fmt(closure.summary?.verifiedBales),
+                    fmt2: fmt(closure.summary?.verifiedWeightKg, 3),
+                  })}
                 </p>
                 {closure.approvedWithDiscrepancies && (
                   <p className="text-warning-soft-foreground">
-                    Approved with discrepancies: {closure.discrepancyReason}
+                    {tNode("factory-loading.approvedWithDiscrepancies", {
+                      discrepancyReason: closure.discrepancyReason,
+                    })}
                   </p>
                 )}
                 {closure.reopenedAt && (
                   <p className="text-blue-700 dark:text-sky-300">
-                    Reopened by {closure.reopenedByUsername} on {formatDisplayDateTime(closure.reopenedAt)} —{" "}
-                    {closure.reopenReason}
+                    {tNode("factory-loading.reopenedByOn", {
+                      reopenedByUsername: closure.reopenedByUsername,
+                      reopenedAt: formatDisplayDateTime(closure.reopenedAt),
+                      reopenReason: closure.reopenReason,
+                    })}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
@@ -156,7 +154,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                     onClick={() => setFrozenClosureId(String(closure.id))}
                     data-testid={"button-view-closure-" + closure.id}
                   >
-                    <FileSearch className="me-1 h-3.5 w-3.5" /> View saved comparison
+                    <FileSearch className="me-1 h-3.5 w-3.5" /> {t("factory-loading.viewSavedComparison")}
                   </Button>
                   <Button
                     size="sm"
@@ -174,14 +172,14 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                     }
                     data-testid={"button-print-closure-" + closure.id}
                   >
-                    <FileClock className="me-1 h-3.5 w-3.5" /> Print saved manifest
+                    <FileClock className="me-1 h-3.5 w-3.5" /> {t("factory-loading.printSavedManifest")}
                   </Button>
                 </div>
               </div>
             ))}
             {(history.data?.events?.length ?? 0) > 0 ? (
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold">Recent dispatch activity</h4>
+                <h4 className="text-xs font-semibold">{t("factory-loading.recentDispatchActivity")}</h4>
                 <div className="max-h-[250px] space-y-1.5 overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                   {history.data?.events?.slice(0, 40).map((event) => (
                     <div
@@ -195,9 +193,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Showing recent activity. Closure revisions remain available permanently.
-                </p>
+                <p className="text-[11px] text-muted-foreground">{t("factory-loading.showingRecentActivityClosure")}</p>
               </div>
             ) : null}
           </div>
@@ -219,16 +215,31 @@ function renderClosureSummary(
     latest && (
       <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
         <p className="flex items-center gap-1.5 font-semibold">
-          <CheckCircle2 className="h-4 w-4" /> Completed by {latest.closedByUsername}
+          <CheckCircle2 className="h-4 w-4" />{" "}
+          <FactoryLoadingMessage
+            k="factory-loading.completedBy"
+            params={{ closedByUsername: latest.closedByUsername }}
+          />
         </p>
         <p>
-          {formatDisplayDateTime(latest.closedAt)} · Closure #{latest.revision}
+          <FactoryLoadingMessage
+            k="factory-loading.closure3"
+            params={{ closedAt: formatDisplayDateTime(latest.closedAt), revision: latest.revision }}
+          />
         </p>
         <p>
-          {fmt(latest.summary?.verifiedBales)} verified bales · {fmt(latest.summary?.verifiedWeightKg, 3)} kg
+          <FactoryLoadingMessage
+            k="factory-loading.verifiedBalesKg"
+            params={{ fmt: fmt(latest.summary?.verifiedBales), fmt2: fmt(latest.summary?.verifiedWeightKg, 3) }}
+          />
         </p>
         {latest.approvedWithDiscrepancies && (
-          <p className="font-semibold">Discrepancy approval: {latest.discrepancyReason}</p>
+          <p className="font-semibold">
+            <FactoryLoadingMessage
+              k="factory-loading.discrepancyApproval"
+              params={{ discrepancyReason: latest.discrepancyReason }}
+            />
+          </p>
         )}
       </div>
     )
@@ -247,15 +258,73 @@ function renderDispatchStatus(compact: boolean, status: string) {
           )}
           <div>
             <h3 className="text-sm font-semibold">
-              {status === "CLOSED" ? "Dispatch completed" : "Dispatch finalization"}
+              {status === "CLOSED" ? (
+                <FactoryLoadingMessage k="factory-loading.dispatchCompleted" />
+              ) : (
+                <FactoryLoadingMessage k="factory-loading.dispatchFinalization" />
+              )}
             </h3>
             {status !== "CLOSED" && (
-              <p className="mt-1 text-xs text-muted-foreground">Scan bales, then End Dispatch.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                <FactoryLoadingMessage k="factory-loading.scanBalesThenEnd" />
+              </p>
             )}
           </div>
         </div>
         {status !== "CLOSED" && <Badge variant="outline">{factoryStatusLabel("dispatch", status)}</Badge>}
       </div>
     )
+  );
+}
+
+function createRenderHistory({
+  compact,
+  setShowHistory,
+  showHistory,
+  t,
+}: {
+  compact: boolean;
+  setShowHistory: Dispatch<SetStateAction<boolean>>;
+  showHistory: boolean;
+  t: typeof factoryLoadingText;
+}) {
+  return () => (
+    <Button
+      size="sm"
+      variant="outline"
+      className={compact ? "w-full justify-start" : undefined}
+      onClick={() => setShowHistory((v) => !v)}
+      data-testid="button-dispatch-audit-history"
+    >
+      <History className="me-1.5 h-4 w-4" />{" "}
+      {showHistory
+        ? t("factory-loading.hideHistory")
+        : compact
+          ? t("factory-loading.tripHistory")
+          : t("factory-loading.closureAuditHistory")}
+    </Button>
+  );
+}
+
+function ReopenButton({
+  compact,
+  setReopenOpen,
+}: {
+  compact: boolean;
+  setReopenOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className={compact ? "w-full justify-start" : undefined}
+      onClick={() => {
+        setReopenOpen(true);
+      }}
+      data-testid="button-reopen-dispatch"
+    >
+      <UnlockKeyhole className="me-1.5 h-4 w-4" /> {t("factory-loading.reopen")}
+    </Button>
   );
 }

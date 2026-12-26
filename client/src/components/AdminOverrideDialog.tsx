@@ -8,6 +8,8 @@ import { ShieldAlert } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AlertPanel } from "@/components/AlertPanel";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface AdminOverrideDialogProps {
   open: boolean;
@@ -22,6 +24,7 @@ interface AdminOverrideDialogProps {
  * the canonical {@link ConfirmDialog} primitive.
  */
 export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: AdminOverrideDialogProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -50,8 +53,8 @@ export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: 
   const handleConfirm = async () => {
     setErrorMsg("");
     if (!username.trim() || !password) {
-      setErrorMsg("Please enter both username and password.");
-      throw new Error("validation");
+      setErrorMsg(t("panels.pleaseEnterBothUsername"));
+      throw new Error(t("panels.validation"));
     }
     try {
       await verifyMutation.mutateAsync();
@@ -71,15 +74,13 @@ export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: 
     <ConfirmDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Admin Authorization Required"
+      title={t("panels.adminAuthorizationRequired")}
       description={
-        actionLabel
-          ? `"${actionLabel}" requires admin access. Please enter admin credentials to proceed.`
-          : "This action requires admin access. Please enter admin credentials to proceed."
+        actionLabel ? t("panels.requiresAdminAccessPlease", { actionLabel }) : t("panels.thisActionRequiresAdmin")
       }
       icon={ShieldAlert}
       tone="warning"
-      confirmText={verifyMutation.isPending ? "Verifying..." : "Confirm"}
+      confirmText={verifyMutation.isPending ? t("panels.verifying2") : t("panels.confirm")}
       confirmDisabled={!recordChanges.allowed || !username.trim() || !password}
       loading={verifyMutation.isPending}
       onConfirm={handleConfirm}
@@ -88,26 +89,26 @@ export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: 
     >
       <div className="space-y-3">
         <div className="space-y-2">
-          <Label htmlFor="admin-override-username">Admin Username</Label>
+          <Label htmlFor="admin-override-username">{t("panels.adminUsername")}</Label>
           <Input
             id="admin-override-username"
             data-testid="input-admin-username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Username"
+            placeholder={t("panels.username")}
             autoComplete="off"
             disabled={verifyMutation.isPending}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="admin-override-password">Admin Password</Label>
+          <Label htmlFor="admin-override-password">{t("panels.adminPassword")}</Label>
           <Input
             id="admin-override-password"
             data-testid="input-admin-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
+            placeholder={t("panels.password")}
             autoComplete="current-password"
             disabled={verifyMutation.isPending}
           />

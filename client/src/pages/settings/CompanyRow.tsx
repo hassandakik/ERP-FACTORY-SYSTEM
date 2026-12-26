@@ -3,6 +3,8 @@ import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Users } from "lucide-react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 interface GreenChat {
   id: string;
@@ -35,35 +37,38 @@ export function CompanyRow({
   onSave,
   isSaving,
 }: CompanyRowProps) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const [groupChatId, setGroupChatId] = useState(company.groupChatId);
   const [showGroupPicker, setShowGroupPicker] = useState(false);
 
   const selectedChat = chats.find((c) => c.id === groupChatId);
   const isDirty = groupChatId !== company.groupChatId;
 
-  const renderLoader2 = () => <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              onLoadChats();
-              setShowGroupPicker(true);
-            }}
-            disabled={chatsLoading || !hasCredentials}
-            aria-busy={chatsLoading}
-            data-testid={`button-load-transfer-wa-chats-${company.companyId}`}
-          >
-            {chatsLoading ? (
-              <>
-                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />
-                Loading groups…
-              </>
-            ) : (
-              <>
-                <Users aria-hidden="true" className="h-3.5 w-3.5 me-1.5" />
-                {groupChatId ? "Change Group" : "Select Group"}
-              </>
-            )}
-          </Button>;
+  const renderLoader2 = () => (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        onLoadChats();
+        setShowGroupPicker(true);
+      }}
+      disabled={chatsLoading || !hasCredentials}
+      aria-busy={chatsLoading}
+      data-testid={`button-load-transfer-wa-chats-${company.companyId}`}
+    >
+      {chatsLoading ? (
+        <>
+          <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />
+          {t("settings-system.loadingGroups")}
+        </>
+      ) : (
+        <>
+          <Users aria-hidden="true" className="h-3.5 w-3.5 me-1.5" />
+          {groupChatId ? t("settings-system.changeGroup") : t("settings-system.selectGroup")}
+        </>
+      )}
+    </Button>
+  );
   return (
     <div className="rounded-md border p-3 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -77,7 +82,7 @@ export function CompanyRow({
           </Badge>
         ) : (
           <Badge variant="outline" className="text-xs">
-            Not set
+            {t("settings-system.notSet")}
           </Badge>
         )}
       </div>
@@ -95,13 +100,11 @@ export function CompanyRow({
               }}
               data-testid={`button-clear-transfer-wa-group-${company.companyId}`}
             >
-              Clear group
+              {t("settings-system.clearGroup")}
             </Button>
           </div>
         ) : null}
-        {!showGroupPicker && (
-          renderLoader2()
-        )}
+        {!showGroupPicker && renderLoader2()}
 
         {showGroupPicker && chats.length > 0 && (
           <div className="space-y-1 max-h-40 overflow-y-auto rounded-md border p-1">
@@ -126,9 +129,7 @@ export function CompanyRow({
         )}
 
         {showGroupPicker && chats.length === 0 && !chatsLoading && (
-          <p className="text-xs text-muted-foreground">
-            No groups found. Make sure your WhatsApp instance is connected.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("settings-system.noGroupsFoundMake")}</p>
         )}
       </div>
 
@@ -141,7 +142,7 @@ export function CompanyRow({
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
           {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
-          Save
+          {t("settings-system.save")}
         </Button>
       )}
 
@@ -155,7 +156,7 @@ export function CompanyRow({
           data-testid={`button-save-transfer-wa-${company.companyId}`}
         >
           {isSaving && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin me-1.5" />}
-          Save
+          {t("settings-system.save")}
         </Button>
       )}
     </div>

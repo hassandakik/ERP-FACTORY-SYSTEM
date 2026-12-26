@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { formatFixed } from "@/lib/format";
 import { renderTableBody } from "./renderTableBody";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
@@ -25,11 +26,13 @@ import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 import { FactoryEmployeeWithdrawalsTabDialog } from "./FactoryEmployeeWithdrawalsTabDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 type EmployeeRow = ReturnType<typeof useFactoryEmployeeWithdrawalsTabState>["employees"][number];
 const employeeColumns = defineLoadedTableColumns(
   ["employee", "code"] as const,
-  { employee: "Employee", code: "Code" },
+  labelSet({ employee: "factory-payroll.employee", code: "factory-payroll.code" }, factoryPayrollText),
   { employee: "text", code: "text" },
   {
     employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
@@ -38,6 +41,7 @@ const employeeColumns = defineLoadedTableColumns(
 );
 
 export default function FactoryEmployeeWithdrawalsTab() {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
     wrapAdminAction,
     AdminDialog,
@@ -61,7 +65,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
     singleMutation,
     bulkMutation,
     bulkTotal,
-    selectedEmp,
   } = useFactoryEmployeeWithdrawalsTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !singleOpen && !bulkOpen;
@@ -70,18 +73,18 @@ export default function FactoryEmployeeWithdrawalsTab() {
     employeeColumns,
     JSON.stringify([company?.id, company?.role, ready]),
     "employee-balances",
-    "Employee column filters"
+    t("factory-payroll.employeeColumnFilters")
   );
   const shown = ready ? rules.filteredRows : employees;
 
   const renderLoader2 = () => (
     <Button
-      onClick={() => wrapAdminAction(() => bulkMutation.mutate(), "Record Bulk Withdrawal")}
+      onClick={() => wrapAdminAction(() => bulkMutation.mutate(), t("factory-payroll.recordBulkWithdrawal"))}
       disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
       data-testid="button-confirm-bulk-withdraw"
     >
       {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-      Record {formatFixed(bulkTotal)} Withdrawal
+      {tNode("factory-payroll.recordWithdrawal", { bulkTotal: formatFixed(bulkTotal) })}
     </Button>
   );
   return (
@@ -92,11 +95,11 @@ export default function FactoryEmployeeWithdrawalsTab() {
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setSingleOpen(true)} data-testid="button-withdraw-single">
               <ArrowDownCircle className="h-4 w-4 me-2" />
-              Withdraw (Single)
+              {t("factory-payroll.withdrawSingle")}
             </Button>
             <Button onClick={() => setBulkOpen(true)} data-testid="button-withdraw-bulk">
               <Users className="h-4 w-4 me-2" />
-              Withdraw All (Bulk)
+              {t("factory-payroll.withdrawAllBulk")}
             </Button>
           </div>
         )}
@@ -105,23 +108,21 @@ export default function FactoryEmployeeWithdrawalsTab() {
       {listComplete
         ? rules.controls
         : employeesData && (
-            <p className="text-xs text-muted-foreground">
-              The complete employee directory is not confirmed. Column filters are unavailable.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("factory-payroll.theCompleteEmployeeDirectory")}</p>
           )}
       {ready && rules.active && !shown.length && (
-        <p className="text-sm text-muted-foreground">No matching employees.</p>
+        <p className="text-sm text-muted-foreground">{t("factory-payroll.noMatchingEmployees")}</p>
       )}
       {isError && !employeesData ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-payroll.tryAgain")} />
       ) : employees.length === 0 ? (
-        <EmptyState icon={Users} title="No active employees found." />
+        <EmptyState icon={Users} title={t("factory-payroll.noActiveEmployeesFound")} />
       ) : (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm text-muted-foreground font-normal flex items-center gap-2">
               <Banknote className="h-4 w-4" />
-              Current Balances
+              {t("factory-payroll.currentBalances")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -156,7 +157,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                             setSingleOpen(true);
                           }}
                         >
-                          <ArrowDownCircle className="h-3 w-3 me-1" /> Withdraw
+                          <ArrowDownCircle className="h-3 w-3 me-1" /> {t("factory-payroll.withdraw")}
                         </Button>
                       )}
                     </CardContent>
@@ -172,8 +173,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
       <FactoryEmployeeWithdrawalsTabDialog
         cashAccounts={cashAccounts}
         employees={employees}
-        selectedEmp={selectedEmp}
-        setSingleForm={setSingleForm}
         setSingleOpen={setSingleOpen}
         singleForm={singleForm}
         singleMutation={singleMutation}
@@ -189,13 +188,13 @@ export default function FactoryEmployeeWithdrawalsTab() {
       >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Bulk Withdrawal — All Employees</DialogTitle>
-            <DialogDescription>Enter withdrawal amounts for each employee. Leave blank to skip.</DialogDescription>
+            <DialogTitle>{t("factory-payroll.bulkWithdrawalAllEmployees")}</DialogTitle>
+            <DialogDescription>{t("factory-payroll.enterWithdrawalAmountsFor")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="input-bulk-date">Date</Label>
+                <Label htmlFor="input-bulk-date">{t("factory-payroll.date")}</Label>
                 <Input
                   id="input-bulk-date"
                   type="date"
@@ -205,21 +204,21 @@ export default function FactoryEmployeeWithdrawalsTab() {
                 />
               </div>
               <div>
-                <Label>Cash Account</Label>
+                <Label>{t("factory-payroll.cashAccount")}</Label>
                 <UnifiedAccountPicker
                   options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                   value={bulkForm.cashAccountId}
                   onChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}
-                  placeholder="Select account"
+                  placeholder={t("factory-payroll.selectAccount")}
                   testId="select-bulk-cash-account"
                 />
               </div>
             </div>
             <div>
-              <Label htmlFor="input-bulk-notes">Notes (optional)</Label>
+              <Label htmlFor="input-bulk-notes">{t("factory-payroll.notesOptional")}</Label>
               <Textarea
                 id="input-bulk-notes"
-                placeholder="Optional notes for all entries…"
+                placeholder={t("factory-payroll.optionalNotesForAll")}
                 rows={2}
                 value={bulkForm.notes}
                 onChange={(e) => setBulkForm((f) => ({ ...f, notes: e.target.value }))}
@@ -229,8 +228,10 @@ export default function FactoryEmployeeWithdrawalsTab() {
             <Separator />
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">Employee Amounts</p>
-                <Badge variant="outline">Total: {formatFixed(bulkTotal)}</Badge>
+                <p className="text-sm font-medium">{t("factory-payroll.employeeAmounts")}</p>
+                <Badge variant="outline">
+                  {tNode("factory-payroll.total2", { bulkTotal: formatFixed(bulkTotal) })}
+                </Badge>
               </div>
               {employees.map((emp) => (
                 <div key={emp.id} className="flex items-center gap-3">
@@ -238,7 +239,9 @@ export default function FactoryEmployeeWithdrawalsTab() {
                     <p className="text-sm font-medium truncate">
                       {emp.firstName} {emp.lastName}
                     </p>
-                    <p className="text-xs text-muted-foreground">Balance: {formatFixed(emp.currentBalance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {tNode("factory-payroll.balance2", { currentBalance: formatFixed(emp.currentBalance) })}
+                    </p>
                   </div>
                   <NumericInput
                     placeholder="0.00"
@@ -255,7 +258,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
           </div>
           <DialogFooter className="mt-4">
             <Button variant="outline" onClick={() => setBulkOpen(false)}>
-              Cancel
+              {t("factory-payroll.cancel")}
             </Button>
             {renderLoader2()}
           </DialogFooter>
@@ -267,14 +270,15 @@ export default function FactoryEmployeeWithdrawalsTab() {
 }
 
 function EmployeeBalancesHeader() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
-        <TableHead>Employee</TableHead>
-        <TableHead>Code</TableHead>
-        <TableHead className="text-end">Balance</TableHead>
+        <TableHead>{t("factory-payroll.employee")}</TableHead>
+        <TableHead>{t("factory-payroll.code")}</TableHead>
+        <TableHead className="text-end">{t("factory-payroll.balance")}</TableHead>
         <TableHead>
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{t("factory-payroll.actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { OrderDetail } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type ProformaPriceLine = { articleCode: string; pricePerBale: string };
 type ProformaSummary = { id: number; name: string; lineCount: number; lines?: ProformaPriceLine[] };
@@ -26,6 +28,7 @@ export function useFactoryInvoiceDetailLookups({
   showProformaDialog: boolean;
   selectedProformaId: string;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
 
   const { data: proformas = [] } = useQuery<ProformaSummary[]>({
@@ -35,7 +38,7 @@ export function useFactoryInvoiceDetailLookups({
       const res = await fetch(`/api/factory/customer-proformas?customerId=${order.customerId}&profile=summary`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
+      if (!res.ok) throw new Error(t("factory-sales.failedToFetchProformas"));
       return res.json();
     },
     enabled: !!order?.customerId && showProformaDialog && Boolean(selectedCompany?.id),

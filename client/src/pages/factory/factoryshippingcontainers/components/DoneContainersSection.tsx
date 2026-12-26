@@ -1,15 +1,19 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
-import { ActionsHead } from "./ActionsHead";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+import { DataTable } from "@/components/ui/data-table";
+
 import { ChevronDown, ChevronRight, Eye, RotateCcw, Trash2 } from "lucide-react";
 
 import type { ShippingRow } from "../types";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { completedShippingColumns } from "../shippingColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 interface DoneContainersSectionProps {
   expanded: boolean;
@@ -29,9 +33,53 @@ interface DoneContainersSectionProps {
 }
 
 /** Collapsible "Done / Hidden Containers" list with its own server-side pagination. */
-const deleteDoneButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-done-${id}` });
+const deleteDoneButton = (id: number) => ({
+  "aria-label": factoryLoadingText("factory-loading.delete"),
+  "data-testid": `button-delete-done-${id}`,
+});
+
+const INVOICE_NUMBER_TO_DONE_BY_COLUMNS: DataTableColumn<ShippingRow>[] = [
+  {
+    id: "invoiceNumber",
+    header: <FactoryLoadingMessage k="factory-loading.invoice2" />,
+    className: "font-mono",
+    cell: (r) => r.invoiceNumber,
+  },
+  { id: "client", header: <FactoryLoadingMessage k="factory-loading.client" />, cell: (r) => r.clientName || "—" },
+  {
+    id: "containerNumber",
+    header: <FactoryLoadingMessage k="factory-loading.container3" />,
+    className: "font-mono",
+    cell: (r) => r.containerNumber || "—",
+  },
+  {
+    id: "destination",
+    header: <FactoryLoadingMessage k="factory-loading.destination" />,
+    cell: (r) => r.destination || "—",
+  },
+  {
+    id: "doneDate",
+    header: <FactoryLoadingMessage k="factory-loading.doneDate" />,
+    className: "whitespace-nowrap",
+    cell: (r) => formatTrackingDay(r.doneAt),
+  },
+  {
+    id: "waSent",
+    header: <FactoryLoadingMessage k="factory-loading.waSent" />,
+    className: "whitespace-nowrap",
+    cell: (r) => {
+      return r.whatsappSentAt ? (
+        <span className="text-success-soft-foreground">{formatTrackingDay(r.whatsappSentAt)}</span>
+      ) : (
+        <span className="text-muted-foreground italic">—</span>
+      );
+    },
+  },
+  { id: "doneBy", header: <FactoryLoadingMessage k="factory-loading.doneBy" />, cell: (r) => r.doneBy || "—" },
+];
 
 export function DoneContainersSection(props: DoneContainersSectionProps) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { loading = false, loadError = false } = props;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const rules = useToolbarColumnRules(
@@ -39,7 +87,7 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
     completedShippingColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, !!props.completeRows]),
     "shipping-done",
-    "Completed container filters",
+    t("factory-loading.completedContainerFilters"),
     () => props.onDonePage(() => 1)
   );
   const total = props.completeRows ? rules.filteredRows.length : props.doneTotal;
@@ -50,92 +98,67 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
     return (
       props.expanded &&
       (loading ? (
-        <p className="p-4 text-sm text-muted-foreground">Loading completed containers…</p>
+        <p className="p-4 text-sm text-muted-foreground">{t("factory-loading.loadingCompletedContainers")}</p>
       ) : loadError ? (
         <p role="alert" className="p-4 text-sm text-destructive">
-          Completed containers could not be loaded.
+          {t("factory-loading.completedContainersCouldNot")}
         </p>
       ) : shown.length === 0 ? (
         <EmptyState
-          title={rules.active ? "No completed containers match the filters." : "No done containers yet."}
+          title={
+            rules.active ? t("factory-loading.noCompletedContainersMatch") : t("factory-loading.noDoneContainersYet")
+          }
           className="min-h-0 rounded-none border-0 px-4 py-6"
         />
       ) : (
         <div>
           <div className="overflow-x-auto">
-            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-              {renderTableHeader()}
-              <TableBody>
-                {shown.map((r) => (
-                  <TableRow key={r.id} className="opacity-70" data-testid={`row-done-${r.id}`}>
-                    <TableCell className="font-mono">{r.invoiceNumber}</TableCell>
-                    <TableCell>{r.clientName || "—"}</TableCell>
-                    <TableCell className="font-mono">{r.containerNumber || "—"}</TableCell>
-                    <TableCell>{r.destination || "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatTrackingDay(r.doneAt)}</TableCell>
-                    {renderTableCell(r)}
-                    <TableCell>{r.doneBy || "—"}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => props.onView(r.id)}
-                          data-testid={`button-view-done-${r.id}`}
-                        >
-                          <Eye className="h-3.5 w-3.5 me-1" /> View
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={props.restorePending}
-                          onClick={() => props.onRestore(r.id)}
-                          data-testid={`button-restore-${r.id}`}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => props.onDelete(r.id)}
-                          {...deleteDoneButton(r.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                ...INVOICE_NUMBER_TO_DONE_BY_COLUMNS,
+                {
+                  id: "actions",
+                  header: "",
+                  label: t("factory-loading.actions"),
+                  headerClassName: "w-28",
+                  phone: "actions",
+                  cell: (r) => (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => props.onView(r.id)}
+                        data-testid={`button-view-done-${r.id}`}
+                      >
+                        <Eye className="h-3.5 w-3.5 me-1" /> {t("factory-loading.view")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={props.restorePending}
+                        onClick={() => props.onRestore(r.id)}
+                        data-testid={`button-restore-${r.id}`}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5 me-1" /> {t("factory-loading.restore")}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => props.onDelete(r.id)}
+                        {...deleteDoneButton(r.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+              rows={shown}
+              rowKey={(r) => r.id}
+              rowProps={(r) => ({ className: "opacity-70", "data-testid": `row-done-${r.id}` })}
+            />
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between border-t px-4 py-2 text-xs text-muted-foreground">
-              <span>
-                Page {page} of {pages} · {total} completed containers
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => props.onDonePage(() => Math.max(1, page - 1))}
-                  data-testid="button-done-prev-page"
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page >= pages}
-                  onClick={() => props.onDonePage(() => Math.min(pages, page + 1))}
-                  data-testid="button-done-next-page"
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
+          {pages > 1 && <DoneContainersPager page={page} pages={pages} total={total} onDonePage={props.onDonePage} />}
         </div>
       ))
     );
@@ -149,18 +172,16 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
       >
         <span className="flex items-center gap-2">
           {props.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-          Done / Hidden Containers
+          {t("factory-loading.doneHiddenContainers")}
           <Badge variant="outline" className="text-xs">
             {props.doneTotal}
           </Badge>
         </span>
-        <span className="text-xs">Collapse to keep workspace clean</span>
+        <span className="text-xs">{t("factory-loading.collapseToKeepWorkspace")}</span>
       </button>
 
       {props.expanded && !loading && !props.completeRows && !loadError && (
-        <p className="px-4 py-2 text-xs text-muted-foreground">
-          Full history not confirmed; using server pages without column filters.
-        </p>
+        <p className="px-4 py-2 text-xs text-muted-foreground">{t("factory-loading.fullHistoryNotConfirmed")}</p>
       )}
       {props.expanded && rules.controls}
       {renderCompletedContainers()}
@@ -168,31 +189,41 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
   );
 }
 
-function renderTableCell(r: ShippingRow) {
+function DoneContainersPager({
+  page,
+  pages,
+  total,
+  onDonePage,
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  onDonePage: DoneContainersSectionProps["onDonePage"];
+}) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <TableCell className="whitespace-nowrap">
-      {r.whatsappSentAt ? (
-        <span className="text-success-soft-foreground">{formatTrackingDay(r.whatsappSentAt)}</span>
-      ) : (
-        <span className="text-muted-foreground italic">—</span>
-      )}
-    </TableCell>
-  );
-}
-
-function renderTableHeader() {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="text-xs">Invoice #</TableHead>
-        <TableHead className="text-xs">Client</TableHead>
-        <TableHead className="text-xs">Container #</TableHead>
-        <TableHead className="text-xs">Destination</TableHead>
-        <TableHead className="text-xs">Done Date</TableHead>
-        <TableHead className="text-xs">WA Sent</TableHead>
-        <TableHead className="text-xs">Done By</TableHead>
-        <ActionsHead className="w-28" />
-      </TableRow>
-    </TableHeader>
+    <div className="flex items-center justify-between border-t px-4 py-2 text-xs text-muted-foreground">
+      <span>{tNode("factory-loading.pageOfCompletedContainers", { page, pages, total })}</span>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={page <= 1}
+          onClick={() => onDonePage(() => Math.max(1, page - 1))}
+          data-testid="button-done-prev-page"
+        >
+          {t("factory-loading.previous")}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={page >= pages}
+          onClick={() => onDonePage(() => Math.min(pages, page + 1))}
+          data-testid="button-done-next-page"
+        >
+          {t("factory-loading.next")}
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -178,8 +178,8 @@ function SaleGridInput({ grid, row, rowIndex, col, colIndex, numericDraft }: Sal
       }}
       readOnly={isAmount}
       className={saleGridInputClass(isNumeric, isAmount, col.key === "quantity" && Boolean(getStockWarning(row)))}
-      placeholder={isItem ? "Type to search..." : ""}
-      aria-label={t("pos.saleGrid.line", { label: String(col.label), value: String(rowIndex + 1) })}
+      placeholder={isItem ? t("pos.typeToSearch") : ""}
+      aria-label={t("pos.saleGrid.line", { label: col.label, value: String(rowIndex + 1) })}
       data-testid={`input-${col.key}-${rowIndex}`}
     />
   );

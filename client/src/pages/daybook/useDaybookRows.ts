@@ -8,6 +8,7 @@ import { usePaginatedDaybookVouchers } from "./usePaginatedDaybookVouchers";
 import { filterDaybookVouchers } from "./daybookRowOrdering";
 import { useDaybookFiltersModel } from "./DaybookFiltersModel";
 import { API } from "@/lib/api/endpoints";
+import { daybookText } from "@/i18n/catalog/daybook";
 
 type FiltersModel = ReturnType<typeof useDaybookFiltersModel>;
 
@@ -51,7 +52,7 @@ function useDaybookOverviewStats(
       value: voucherSummary?.totalAmount ?? loadedValue,
       active: voucherSummary?.active ?? filteredVouchers.filter((voucher) => !voucher.optional).length,
       optional: voucherSummary?.optional ?? filteredVouchers.filter((voucher) => voucher.optional).length,
-      scope: voucherSummary ? "Selected filters" : "Loaded page",
+      scope: voucherSummary ? daybookText("daybook.selectedFilters") : daybookText("daybook.loadedPage"),
     };
   }, [filteredVouchers, voucherSummary]);
 }
@@ -101,7 +102,7 @@ export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user
   const daybookErrorMessage = isBlockingQueryError(isError ? error : null, vouchers.length > 0)
     ? error instanceof Error
       ? error.message
-      : "Failed to load transactions"
+      : daybookText("daybook.failedToLoadTransactions")
     : null;
 
   useDaybookPageReset(f);

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
+import { poimportText } from "@/i18n/catalog/poimport";
 
 export const currency = (amount: number | string) => formatUsd(Number(amount));
 
@@ -15,22 +16,22 @@ export function renderDataTable(container: WorkbookPreview["containers"][number]
     <DataTable
       maxHeight="480px"
       columns={[
-        { id: "po", header: "PO Number", cell: (item) => item.poNumber },
+        { id: "po", header: poimportText("poimport.poNumber"), cell: (item) => item.poNumber },
         {
           id: "item",
-          header: "Item Name",
-          cell: (item) => item.itemName || item.barcode || "Unmatched item",
+          header: poimportText("poimport.itemName"),
+          cell: (item) => item.itemName || item.barcode || poimportText("poimport.unmatchedItem"),
         },
         {
           id: "quantity",
-          header: "Quantity",
+          header: poimportText("poimport.quantity"),
           align: "end",
           cell: (item) => formatQuantity(Number(item.quantity)),
         },
-        { id: "rate", header: "Rate", align: "end", cell: (item) => currency(item.rate) },
+        { id: "rate", header: poimportText("poimport.rate"), align: "end", cell: (item) => currency(item.rate) },
         {
           id: "total",
-          header: "Line Total",
+          header: poimportText("poimport.lineTotal"),
           align: "end",
           className: "font-medium",
           cell: (item) => currency(item.lineTotal),

@@ -15,6 +15,35 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getEmpAvatarColor, getEmpInitials } from "./payrollSchemas";
 import type { EmployeeActions, EmployeesTabProps } from "./EmployeesTabTypes";
 import type { PayrollEmployee } from "./payrollContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
+
+/** Button that opens the actions of one employee. */
+function EmployeeActionsTrigger({ employee }: { employee: PayrollEmployee }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button size="sm" variant="outline" className="h-8" data-testid={`button-actions-${employee.id}`}>
+        {t("payroll.actions")} <ChevronDown className="ms-1 h-3.5 w-3.5" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+}
+
+/** Column headings of the employees list. */
+function EmployeesTableHeading() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="hidden grid-cols-[minmax(260px,1.5fr)_130px_150px_140px_140px_150px] items-center gap-3 border-b bg-muted/25 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
+      <div>{t("payroll.employee2")}</div>
+      <div>{t("payroll.salary")}</div>
+      <div>{t("payroll.balance")}</div>
+      <div>{t("payroll.deposits")}</div>
+      <div>{t("payroll.withdrawals")}</div>
+      <div className="text-end">{t("payroll.actions")}</div>
+    </div>
+  );
+}
 
 export function EmployeesTabContent({
   canChangeExistingRecords,
@@ -28,17 +57,11 @@ export function EmployeesTabContent({
     "openStatement" | "openDeposit" | "openBonus" | "openWithdrawal" | "openEditEmployee" | "deleteEmployee"
   >;
 } & Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="overflow-x-auto" data-testid="employee-list">
       <div className="sm:min-w-[980px]">
-        <div className="hidden grid-cols-[minmax(260px,1.5fr)_130px_150px_140px_140px_150px] items-center gap-3 border-b bg-muted/25 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
-          <div>Employee</div>
-          <div>Salary</div>
-          <div>Balance</div>
-          <div>Deposits</div>
-          <div>Withdrawals</div>
-          <div className="text-end">Actions</div>
-        </div>
+        <EmployeesTableHeading />
 
         {filteredEmployeeStaff.map((employee) => {
           const balance = parseFloat(employee.calculatedBalance || "0");
@@ -65,18 +88,18 @@ export function EmployeesTabContent({
                       {employee.firstName} {employee.lastName}
                     </button>
                     <Badge variant={employee.active ? "outline" : "secondary"} className="shrink-0 text-[11px]">
-                      {employee.active ? "Active" : "Inactive"}
+                      {employee.active ? t("payroll.active") : t("payroll.inactive")}
                     </Badge>
                   </div>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {[employee.code, employee.department].filter(Boolean).join(" · ") || "No department"}
+                    {[employee.code, employee.department].filter(Boolean).join(" · ") || t("payroll.noDepartment")}
                   </p>
                 </div>
               </div>
 
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  Salary
+                  {t("payroll.salary")}
                 </p>
                 <p className="font-mono text-sm font-medium">
                   {employee.monthlySalaryZmw != null ? (
@@ -88,7 +111,7 @@ export function EmployeesTabContent({
               </div>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  Balance
+                  {t("payroll.balance")}
                 </p>
                 <p
                   className={`font-mono text-sm font-semibold ${balance >= 0 ? "text-success-soft-foreground" : "text-destructive"}`}
@@ -98,7 +121,7 @@ export function EmployeesTabContent({
               </div>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  Deposits
+                  {t("payroll.deposits")}
                 </p>
                 <p className="font-mono text-sm text-muted-foreground">
                   {formatAmount(parseFloat(employee.totalDeposits || "0"))}
@@ -106,7 +129,7 @@ export function EmployeesTabContent({
               </div>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  Withdrawals
+                  {t("payroll.withdrawals")}
                 </p>
                 <p className="font-mono text-sm text-muted-foreground">
                   {formatAmount(parseFloat(employee.totalWithdrawals || "0"))}
@@ -117,34 +140,25 @@ export function EmployeesTabContent({
                 {canChangeExistingRecords && (
                   <>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8"
-                          data-testid={`button-actions-${employee.id}`}
-                        >
-                          Actions <ChevronDown className="ms-1 h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <EmployeeActionsTrigger employee={employee} />
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           onClick={() => actions.openDeposit(employee)}
                           data-testid={`button-deposit-${employee.id}`}
                         >
-                          <TrendingUp className="me-2 h-4 w-4" /> Deposit
+                          <TrendingUp className="me-2 h-4 w-4" /> {t("payroll.deposit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => actions.openBonus(employee)}
                           data-testid={`button-bonus-${employee.id}`}
                         >
-                          <DollarSign className="me-2 h-4 w-4" /> Bonus
+                          <DollarSign className="me-2 h-4 w-4" /> {t("payroll.bonus")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => actions.openWithdrawal(employee)}
                           data-testid={`button-withdraw-${employee.id}`}
                         >
-                          <TrendingDown className="me-2 h-4 w-4" /> Withdraw
+                          <TrendingDown className="me-2 h-4 w-4" /> {t("payroll.withdraw")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -156,7 +170,10 @@ export function EmployeesTabContent({
                       onClick={() => {
                         actions.openEditEmployee(employee);
                       }}
-                      aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
+                      aria-label={t("payroll.edit", {
+                        firstName: String(employee.firstName),
+                        lastName: String(employee.lastName),
+                      })}
                       data-testid={`button-edit-${employee.id}`}
                     >
                       <Pencil className="h-4 w-4" />
@@ -168,17 +185,20 @@ export function EmployeesTabContent({
                           size="icon"
                           variant="ghost"
                           className="h-8 w-8 text-destructive hover:text-destructive"
-                          aria-label={`Delete ${employee.firstName} ${employee.lastName}`}
+                          aria-label={t("payroll.delete2", {
+                            firstName: String(employee.firstName),
+                            lastName: String(employee.lastName),
+                          })}
                           data-testid={`button-delete-${employee.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       }
-                      title="Delete Employee"
-                      description={`Are you sure you want to delete ${[employee.firstName, employee.lastName]
-                        .filter(Boolean)
-                        .join(" ")}? This action cannot be undone.`}
-                      confirmText="Delete"
+                      title={t("payroll.deleteEmployee")}
+                      description={t("payroll.areYouSureYou", {
+                        filter: String([employee.firstName, employee.lastName].filter(Boolean).join(" ")),
+                      })}
+                      confirmText={t("payroll.delete")}
                       tone="destructive"
                       onConfirm={() => actions.deleteEmployee(employee)}
                     />

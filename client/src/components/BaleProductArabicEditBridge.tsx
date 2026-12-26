@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type SetStateAction, type RefObject, type Dispatch, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,8 @@ import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
 
 interface ProductTranslation {
   id: number;
@@ -46,6 +48,7 @@ function findSaveButton(dialog: HTMLElement): HTMLButtonElement | null {
 }
 
 export function BaleProductArabicEditBridge() {
+  const { t } = useModuleTranslation(productNamesCatalog);
   const [dialog, setDialog] = useState<HTMLElement | null>(null);
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
   const [productId, setProductId] = useState<number | null>(null);
@@ -173,7 +176,7 @@ export function BaleProductArabicEditBridge() {
           }),
         });
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.message || "Unable to update Arabic translation");
+        if (!response.ok) throw new Error(payload.message || productNamesText("product-names.unableToUpdateArabic"));
         await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
         await loadProducts().catch(() => undefined);
         dirtyRef.current = false;
@@ -182,8 +185,8 @@ export function BaleProductArabicEditBridge() {
         button.click();
       } catch (error) {
         toast({
-          title: "Arabic translation update failed",
-          description: error instanceof Error ? error.message : "Unable to save Arabic fields",
+          title: productNamesText("product-names.arabicTranslationUpdateFailed"),
+          description: error instanceof Error ? error.message : productNamesText("product-names.unableToSaveArabic"),
           variant: "destructive",
         });
       } finally {
@@ -198,21 +201,9 @@ export function BaleProductArabicEditBridge() {
   if (!mountNode || !canChangeExistingRecords) return null;
   return createPortal(
     <div className="grid gap-4 border-t pt-4 mt-4" dir="ltr">
+      <ProductNameArabicSection nameAr={nameAr} dirtyRef={dirtyRef} setNameAr={setNameAr} />
       <div className="grid gap-2">
-        <Label htmlFor="edit-product-name-ar">Product Name — Arabic</Label>
-        <Input
-          id="edit-product-name-ar"
-          dir="rtl"
-          value={nameAr}
-          onChange={(event) => {
-            dirtyRef.current = true;
-            setNameAr(event.target.value);
-          }}
-          placeholder="اسم المنتج بالعربية"
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="edit-product-description-ar">Description — Arabic</Label>
+        <Label htmlFor="edit-product-description-ar">{t("product-names.descriptionArabic")}</Label>
         <Textarea
           id="edit-product-description-ar"
           dir="rtl"
@@ -226,6 +217,33 @@ export function BaleProductArabicEditBridge() {
       </div>
     </div>,
     mountNode
+  );
+}
+
+function ProductNameArabicSection({
+  nameAr,
+  dirtyRef,
+  setNameAr,
+}: {
+  nameAr: string;
+  dirtyRef: RefObject<boolean>;
+  setNameAr: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="edit-product-name-ar">{t("product-names.productNameArabic")}</Label>
+      <Input
+        id="edit-product-name-ar"
+        dir="rtl"
+        value={nameAr}
+        onChange={(event) => {
+          dirtyRef.current = true;
+          setNameAr(event.target.value);
+        }}
+        placeholder="اسم المنتج بالعربية"
+      />
+    </div>
   );
 }
 

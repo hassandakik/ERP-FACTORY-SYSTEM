@@ -1,6 +1,10 @@
 import { LabelledInput } from "@/components/ui/labelled-input";
-import type { UseQueryResult } from "@tanstack/react-query";
-import type { Mode, Readiness, Kind } from "./UnifiedAccountingRolloutTypes";
+import type {
+  QueryObserverRefetchErrorResult,
+  QueryObserverLoadingErrorResult,
+  UseQueryResult,
+} from "@tanstack/react-query";
+import type { Mode, Readiness, Kind, Policy } from "./UnifiedAccountingRolloutTypes";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -9,6 +13,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { UnifiedAccountingRolloutSection, useUnifiedAccountingRolloutState } from "./useUnifiedAccountingRolloutState";
 import { UnifiedAccountingRolloutCardSection } from "./UnifiedAccountingRolloutCardSection";
 import { ReadinessPending, UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  unifiedAccountingRolloutCatalog,
+  unifiedAccountingRolloutText,
+} from "@/i18n/catalog/unified-accounting-rollout";
+
+import { type Dispatch, type SetStateAction } from "react";
 
 type RolloutState = ReturnType<typeof useUnifiedAccountingRolloutState>;
 
@@ -21,21 +32,22 @@ function PhaseCatalogCard({
   pageForPhase: RolloutState["pageForPhase"];
   go: RolloutState["go"];
 }) {
+  const { t, tNode } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Unified accounting project — phases 1–15</CardTitle>
+        <CardTitle>{t("unified-accounting-rollout.unifiedAccountingProjectPhases")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Every phase has source code committed to the feature branch but requires Claude's independent compilation, CI
-          and accounting certification. This list does not claim passing tests.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("unified-accounting-rollout.everyPhaseHasSource")}</p>
         {phaseCatalog.map((entry) => (
           <div key={entry.phase} className="flex flex-wrap gap-2 items-center justify-between border-b py-2 text-sm">
             <div>
-              <span className="font-semibold">Phase {entry.phase}</span> · {entry.title}
-              <p className="text-xs text-muted-foreground">Source committed · pending verification</p>
+              <span className="font-semibold">{tNode("unified-accounting-rollout.phase", { phase: entry.phase })}</span>{" "}
+              · {entry.title}
+              <p className="text-xs text-muted-foreground">
+                {t("unified-accounting-rollout.sourceCommittedPendingVerifica")}
+              </p>
             </div>
             {pageForPhase(entry.phase, entry.erpPath) ? (
               <Button
@@ -46,10 +58,12 @@ function PhaseCatalogCard({
                   if (page) go(page);
                 }}
               >
-                Open page
+                {t("unified-accounting-rollout.openPage")}
               </Button>
             ) : (
-              <span className="text-xs text-muted-foreground">Available in ERP accounting</span>
+              <span className="text-xs text-muted-foreground">
+                {t("unified-accounting-rollout.availableInErpAccounting")}
+              </span>
             )}
           </div>
         ))}
@@ -59,6 +73,7 @@ function PhaseCatalogCard({
 }
 
 export default function UnifiedAccountingRollout() {
+  const { t, tNode } = useModuleTranslation(unifiedAccountingRolloutCatalog);
   const {
     addReview,
     changeMode,
@@ -95,14 +110,9 @@ export default function UnifiedAccountingRollout() {
     d && (
       <TabsContent value="release">
         {policy.isLoading ? (
-          <LoadingState title="Loading release policy" />
+          <LoadingState title={t("unified-accounting-rollout.loadingReleasePolicy")} />
         ) : policy.isError ? (
-          <ErrorState
-            title="Could not load release policy"
-            description={policy.error.message}
-            actionLabel="Retry"
-            onAction={() => void policy.refetch()}
-          />
+          <ReleaseLoadError policy={policy} />
         ) : selectedPolicy ? (
           <UnifiedAccountingRolloutCardSection
             changeMode={changeMode}
@@ -116,8 +126,8 @@ export default function UnifiedAccountingRollout() {
           />
         ) : (
           <ErrorState
-            title="Release policy unavailable for this company"
-            actionLabel="Retry"
+            title={t("unified-accounting-rollout.releasePolicyUnavailableFor")}
+            actionLabel={t("unified-accounting-rollout.retry")}
             onAction={() => void policy.refetch()}
           />
         )}
@@ -131,43 +141,53 @@ export default function UnifiedAccountingRollout() {
       data-testid="unified-accounting-rollout"
     >
       <PageHeader
-        title="Unified Accounting — Integration & Rollout"
-        meta={<>{selectedCompany?.name ?? "Selected company"} · Phase 15</>}
-        subtitle="Company-specific read-only certification and Owner-governed metadata pilot"
+        title={t("unified-accounting-rollout.unifiedAccountingIntegrationRo")}
+        meta={
+          <>
+            {tNode("unified-accounting-rollout.phase15", {
+              name: selectedCompany?.name ?? t("unified-accounting-rollout.selectedCompany"),
+            })}
+          </>
+        }
+        subtitle={t("unified-accounting-rollout.companySpecificReadOnly")}
       />
       <Card>
         <CardContent className="pt-5 space-y-3">
           <div className="flex flex-wrap gap-3 items-center justify-between">
-            <p className="font-semibold">Release mode: {selectedModeLabel(selectedMode, d)}</p>
+            <p className="font-semibold">
+              {tNode("unified-accounting-rollout.releaseMode", {
+                selectedModeLabel: selectedModeLabel(selectedMode, d),
+              })}
+            </p>
             <Button variant="outline" disabled={readiness.isFetching} onClick={() => void refresh()}>
-              Refresh release readiness
+              {t("unified-accounting-rollout.refreshReleaseReadiness")}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
             {d?.pilotOperational
-              ? "Current metadata write eligibility passed (not an accounting or security certification)"
-              : "New unified accounting metadata writes remain locked. Stored pilot settings and review references alone do not authorize an operation."}
+              ? t("unified-accounting-rollout.currentMetadataWriteEligibilit")
+              : t("unified-accounting-rollout.newUnifiedAccountingMetadata")}
           </p>
           <p className="text-xs text-muted-foreground break-all">
-            Deployed revision: {d?.deployedSha ?? "Not available — source signoff cannot be granted"}
+            {tNode("unified-accounting-rollout.deployedRevision", {
+              deployedSha: d?.deployedSha ?? t("unified-accounting-rollout.notAvailableSourceSignoff"),
+            })}
           </p>
           <p className="text-xs font-medium text-destructive">
-            Uncertified source implementation. Claude has not supplied verified CI, accounting reconciliation, or
-            multi-company security evidence in this rollout record. Recording a reference does not validate the
-            referenced work.
+            {t("unified-accounting-rollout.uncertifiedSourceImplementatio")}
           </p>
         </CardContent>
       </Card>
-      <TabsList aria-label="Accounting rollout">
+      <TabsList aria-label={t("unified-accounting-rollout.accountingRollout")}>
         {(["readiness", "reviews", "release", "phases"] as const).map((k) => (
           <TabsTrigger key={k} value={k}>
             {
               (
                 {
-                  readiness: "Safety & readiness",
-                  reviews: "Review evidence",
-                  release: "Owner rollout controls",
-                  phases: "All 15 phases",
+                  readiness: t("unified-accounting-rollout.safetyReadiness"),
+                  reviews: t("unified-accounting-rollout.reviewEvidence"),
+                  release: t("unified-accounting-rollout.ownerRolloutControls"),
+                  phases: t("unified-accounting-rollout.all15Phases"),
                 } as const
               )[k]
             }
@@ -180,13 +200,11 @@ export default function UnifiedAccountingRollout() {
         <TabsContent value="reviews">
           <Card>
             <CardHeader>
-              <CardTitle>Manual, release-pinned certification evidence</CardTitle>
+              <CardTitle>{t("unified-accounting-rollout.manualReleasePinnedCertificati")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Independent technical and security reviewers must have Admin/Developer access. Finance reviewers use
-                Admin/Owner access. An Owner cannot promote a pilot using their own technical signoff. Evidence
-                references must point to external real verification results.
+                {t("unified-accounting-rollout.independentTechnicalAndSecurit")}
               </p>
               <UnifiedAccountingRolloutSection
                 evidenceReference={evidenceReference}
@@ -203,22 +221,17 @@ export default function UnifiedAccountingRollout() {
                 }
                 onClick={() => addReview.mutate()}
               >
-                Record external evidence review
+                {t("unified-accounting-rollout.recordExternalEvidenceReview")}
               </Button>
-              <LabelledInput
-                wrapperClassName="border-t pt-3"
-                label="Owner reason to revoke an existing review"
-                value={revokeReason}
-                onChange={(e) => setRevokeReason(e.target.value)}
-                placeholder="At least ten characters — why this evidence is withdrawn"
-              />
+              <RevokeReasonField revokeReason={revokeReason} setRevokeReason={setRevokeReason} />
               {d.releaseReviews.length === 0 && (
-                <EmptyState title="No reviews are recorded for the current deployed revision" />
+                <EmptyState title={t("unified-accounting-rollout.noReviewsAreRecorded")} />
               )}
               {d.releaseReviews.map((v) => (
                 <div key={v.id} className="border-b py-3 text-sm space-y-1">
                   <p className="font-semibold">
-                    {v.kind} · {v.reviewerName} · {v.revoked ? "Revoked" : "Current"}
+                    {v.kind} · {v.reviewerName} ·{" "}
+                    {v.revoked ? t("unified-accounting-rollout.revoked") : t("unified-accounting-rollout.current")}
                   </p>
                   <p>
                     {v.reviewedAt} · {v.evidenceReference}
@@ -231,7 +244,7 @@ export default function UnifiedAccountingRollout() {
                       disabled={revokeReason.trim().length < 10 || revoke.isPending}
                       onClick={() => revoke.mutate(v.id)}
                     >
-                      Owner: revoke review
+                      {t("unified-accounting-rollout.ownerRevokeReview")}
                     </Button>
                   )}
                 </div>
@@ -249,6 +262,41 @@ export default function UnifiedAccountingRollout() {
     </Tabs>
   );
 }
+function RevokeReasonField({
+  revokeReason,
+  setRevokeReason,
+}: {
+  revokeReason: string;
+  setRevokeReason: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(unifiedAccountingRolloutCatalog);
+  return (
+    <LabelledInput
+      wrapperClassName="border-t pt-3"
+      label={t("unified-accounting-rollout.ownerReasonToRevoke")}
+      value={revokeReason}
+      onChange={(e) => setRevokeReason(e.target.value)}
+      placeholder={t("unified-accounting-rollout.atLeastTenCharacters")}
+    />
+  );
+}
+
+function ReleaseLoadError({
+  policy,
+}: {
+  policy: QueryObserverRefetchErrorResult<Policy, Error> | QueryObserverLoadingErrorResult<Policy, Error>;
+}) {
+  const { t } = useModuleTranslation(unifiedAccountingRolloutCatalog);
+  return (
+    <ErrorState
+      title={t("unified-accounting-rollout.couldNotLoadRelease2")}
+      description={policy.error.message}
+      actionLabel={t("unified-accounting-rollout.retry")}
+      onAction={() => void policy.refetch()}
+    />
+  );
+}
+
 function missingRolloutEvidence(
   d: Readiness,
   hasReview: (kind: Kind) => boolean | undefined,
@@ -279,8 +327,8 @@ function renderReadiness(
 
 function selectedModeLabel(selectedMode: Mode, d: Readiness | undefined) {
   return selectedMode === "READ_ONLY"
-    ? "Read-only (new financial writers locked)"
+    ? unifiedAccountingRolloutText("unified-accounting-rollout.readOnlyNewFinancial")
     : d?.pilotOperational
-      ? "Metadata-only pilot active"
-      : "Metadata pilot configured — writers locked";
+      ? unifiedAccountingRolloutText("unified-accounting-rollout.metadataOnlyPilotActive")
+      : unifiedAccountingRolloutText("unified-accounting-rollout.metadataPilotConfiguredWriters");
 }

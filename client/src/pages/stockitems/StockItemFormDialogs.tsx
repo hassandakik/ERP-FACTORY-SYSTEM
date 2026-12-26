@@ -3,17 +3,17 @@
 // the full item list it offers (read when the dialog is opened).
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MinusCircle, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -23,10 +23,14 @@ import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Location, StockItem } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+
 export { useAssignCategoryDialog, AssignCategoryDialog } from "./AssignCategoryDialog";
 type AdjustType = "add" | "subtract";
 
 export function useAdjustStockDialog(locations: Location[]) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [stockItemId, setStockItemId] = useState("");
@@ -53,7 +57,7 @@ export function useAdjustStockDialog(locations: Location[]) {
       setLocationId("");
       setQuantity("");
       setType("add");
-      toast({ title: "Updated", description: "Stock adjusted successfully" });
+      toast({ title: t("stock-items.updated"), description: t("stock-items.stockAdjustedSuccessfully") });
     },
     onError: (error: ClientErrorLike) => {
       if (error.name === "OfflineQueued") {
@@ -65,20 +69,28 @@ export function useAdjustStockDialog(locations: Location[]) {
         return;
       }
       if (error._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message || "Failed to adjust stock", variant: "destructive" });
+      toast({
+        title: t("stock-items.updateFailed2"),
+        description: error.message || t("stock-items.failedToAdjustStock"),
+        variant: "destructive",
+      });
     },
   });
 
   const submit = () => {
     if (!stockItemId || !locationId || !quantity) {
-      toast({ title: "Missing information", description: "Please fill in all fields", variant: "destructive" });
+      toast({
+        title: t("stock-items.missingInformation"),
+        description: t("stock-items.pleaseFillInAll"),
+        variant: "destructive",
+      });
       return;
     }
     const parsed = parseFloat(quantity);
     if (isNaN(parsed) || parsed <= 0) {
       toast({
-        title: "Validation failed",
-        description: "Please enter a valid quantity greater than 0",
+        title: t("stock-items.validationFailed"),
+        description: t("stock-items.pleaseEnterAValid"),
         variant: "destructive",
       });
       return;
@@ -125,19 +137,20 @@ export function AdjustStockDialog({
   saving,
   submit,
 }: ReturnType<typeof useAdjustStockDialog>["dialogProps"]) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="dialog-adjust-stock">
         <DialogHeader>
-          <DialogTitle>Adjust Stock Manually</DialogTitle>
-          <DialogDescription>Add or subtract quantity from a stock item at a specific location</DialogDescription>
+          <DialogTitle>{t("stock-items.adjustStockManually")}</DialogTitle>
+          <DialogDescription>{t("stock-items.addOrSubtractQuantity")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>Stock Item</Label>
+            <Label>{t("stock-items.stockItem")}</Label>
             <Select value={form.stockItemId} onValueChange={setStockItemId}>
-              <SelectTrigger aria-label="Stock Item" data-testid="select-adjust-stock-item">
-                <SelectValue placeholder="Select stock item..." />
+              <SelectTrigger aria-label={t("stock-items.stockItem")} data-testid="select-adjust-stock-item">
+                <SelectValue placeholder={t("stock-items.selectStockItem")} />
               </SelectTrigger>
               <SelectContent>
                 {allStockItems.map((item) => (
@@ -149,10 +162,10 @@ export function AdjustStockDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Location</Label>
+            <Label>{t("stock-items.location2")}</Label>
             <Select value={form.locationId} onValueChange={setLocationId}>
-              <SelectTrigger aria-label="Location" data-testid="select-adjust-location">
-                <SelectValue placeholder="Select location..." />
+              <SelectTrigger aria-label={t("stock-items.location2")} data-testid="select-adjust-location">
+                <SelectValue placeholder={t("stock-items.selectLocation2")} />
               </SelectTrigger>
               <SelectContent>
                 {locations.map((location) => (
@@ -164,49 +177,64 @@ export function AdjustStockDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Adjustment Type</Label>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant={form.type === "add" ? "default" : "outline"}
-                className="flex-1 gap-2"
-                onClick={() => setType("add")}
-                data-testid="button-adjust-add"
-              >
-                <PlusCircle className="h-4 w-4" /> Add (+)
-              </Button>
-              <Button
-                type="button"
-                variant={form.type === "subtract" ? "destructive" : "outline"}
-                className="flex-1 gap-2"
-                onClick={() => setType("subtract")}
-                data-testid="button-adjust-subtract"
-              >
-                <MinusCircle className="h-4 w-4" /> Subtract (-)
-              </Button>
-            </div>
+            <Label>{t("stock-items.adjustmentType")}</Label>
+            <AdjustmentTypeButtons form={form} setType={setType} />
           </div>
           <div className="space-y-2">
-            <Label>Quantity</Label>
+            <Label>{t("stock-items.quantity")}</Label>
             <NumericInput
               min="0"
               step="0.01"
               value={form.quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              placeholder="Enter quantity..."
+              placeholder={t("stock-items.enterQuantity")}
               data-testid="input-adjust-quantity"
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-adjust-cancel">
-            Cancel
+            {t("stock-items.cancel")}
           </Button>
           <Button onClick={submit} disabled={saving} data-testid="button-adjust-confirm">
-            {saving ? "Adjusting..." : `${form.type === "add" ? "Add" : "Subtract"} Stock`}
+            {saving
+              ? t("stock-items.adjusting")
+              : t(form.type === "add" ? "stock-items.addStock" : "stock-items.subtractStock")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AdjustmentTypeButtons({
+  form,
+  setType,
+}: {
+  form: { stockItemId: string; locationId: string; quantity: string; type: AdjustType };
+  setType: Dispatch<SetStateAction<AdjustType>>;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="flex gap-2">
+      <Button
+        type="button"
+        variant={form.type === "add" ? "default" : "outline"}
+        className="flex-1 gap-2"
+        onClick={() => setType("add")}
+        data-testid="button-adjust-add"
+      >
+        <PlusCircle className="h-4 w-4" /> {t("stock-items.add2")}
+      </Button>
+      <Button
+        type="button"
+        variant={form.type === "subtract" ? "destructive" : "outline"}
+        className="flex-1 gap-2"
+        onClick={() => setType("subtract")}
+        data-testid="button-adjust-subtract"
+      >
+        <MinusCircle className="h-4 w-4" /> {t("stock-items.subtract")}
+      </Button>
+    </div>
   );
 }

@@ -1,0 +1,22 @@
+{
+  "convergence-reconciliation.accounting": "Accounting",
+  "convergence-reconciliation.checkDocumentsAgainstThe": "Check documents against the evidence behind them",
+  "convergence-reconciliation.convergenceReconciliation": "Convergence Reconciliation",
+  "convergence-reconciliation.discrepancies": "Discrepancies",
+  "convergence-reconciliation.domain": "Domain",
+  "convergence-reconciliation.everyDocumentCheckedAgrees": "Every document checked agrees with its evidence.",
+  "convergence-reconciliation.everythingAgrees": "Everything agrees",
+  "convergence-reconciliation.evidenceCouldNotBe": "Evidence could not be trusted",
+  "convergence-reconciliation.expected": "Expected",
+  "convergence-reconciliation.finding": "Finding",
+  "convergence-reconciliation.inventory": "Inventory",
+  "convergence-reconciliation.record": "Record",
+  "convergence-reconciliation.recorded": "Recorded",
+  "convergence-reconciliation.refresh": "Refresh",
+  "convergence-reconciliation.status": "Status",
+  "convergence-reconciliation.stockDocumentsChecked": "Stock documents checked",
+  "convergence-reconciliation.theReconciliationStoppedInstea": "The reconciliation stopped instead of reporting a result. Nothing below is a clean bill of health.",
+  "convergence-reconciliation.thisReportNeverChanges": "This report never changes data.",
+  "convergence-reconciliation.toInvestigate": "To investigate",
+  "convergence-reconciliation.vouchersChecked": "Vouchers checked"
+}

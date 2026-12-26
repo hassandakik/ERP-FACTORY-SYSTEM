@@ -6,6 +6,7 @@ import { getErrorDetails } from "@shared/errorUtils";
  */
 import type { ApplyItem, ParsedRow } from "./types";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export const POSSIBLE_COLUMNS = [
   "current_reference_code",
@@ -45,7 +46,7 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
         if (rows.length === 0) {
-          reject(new Error("No rows found in file"));
+          reject(new Error(factoryStockText("factory-stock.noRowsFoundIn")));
           return;
         }
         const headers = Object.keys(rows[0]);
@@ -53,7 +54,9 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
         if (!refCol) {
           reject(
             new Error(
-              `Could not find a reference code column. Expected one of: ${POSSIBLE_COLUMNS.slice(0, 6).join(", ")}`
+              factoryStockText("factory-stock.couldNotFindA", {
+                POSSIBLE_COLUMNS: String(POSSIBLE_COLUMNS.slice(0, 6).join(", ")),
+              })
             )
           );
           return;
@@ -63,10 +66,10 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
           .filter((r) => r.currentRef);
         resolve(parsed);
       } catch (err) {
-        reject(new Error(getErrorDetails(err).message || "Failed to parse file"));
+        reject(new Error(getErrorDetails(err).message || factoryStockText("factory-stock.failedToParseFile")));
       }
     };
-    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.onerror = () => reject(new Error(factoryStockText("factory-stock.failedToReadFile")));
     reader.readAsBinaryString(file);
   });
 }

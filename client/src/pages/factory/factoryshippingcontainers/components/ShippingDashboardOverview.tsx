@@ -6,6 +6,8 @@ import type { DisplayRow } from "../types";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
   const eta = (row._trackedEta || row.eta || "").slice(0, 10);
@@ -88,6 +90,7 @@ export function ShippingDashboardOverview({
   allowNewOrder,
   showOrderValue,
 }: ShippingDashboardOverviewProps) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const loading = rows.filter((row) => row.status === "LOADING").length;
   const notFinalized = rows.filter((row) => !row.finalizedDate && row.status !== "CANCELLED").length;
   const delayed = rows.filter((row) => isShippingEtaOverdue(row, today)).length;
@@ -106,12 +109,7 @@ export function ShippingDashboardOverview({
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20">
               <Truck className="h-6 w-6" />
             </div>
-            <div className="min-w-0">
-              <SectionHeading>Shipping</SectionHeading>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Track orders, containers and deliveries from factory to destination
-              </p>
-            </div>
+            <ShippingSection />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -133,7 +131,7 @@ export function ShippingDashboardOverview({
                     onDateTo("");
                   }}
                 >
-                  Clear
+                  {t("factory-loading.clear")}
                 </Button>
               )}
             </div>
@@ -143,7 +141,7 @@ export function ShippingDashboardOverview({
                 onClick={onOpenInvoicing}
                 data-testid="button-shipping-open-invoicing"
               >
-                <ClipboardList className="me-1.5 h-4 w-4" /> Add Order
+                <ClipboardList className="me-1.5 h-4 w-4" /> {t("factory-loading.addOrder")}
               </Button>
             )}
           </div>
@@ -151,37 +149,37 @@ export function ShippingDashboardOverview({
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Metric
-          label="Active orders"
+          label={t("factory-loading.activeOrders")}
           value={rows.length}
-          caption="Open shipping records"
+          caption={t("factory-loading.openShippingRecords")}
           icon={<ClipboardList className="h-5 w-5" />}
           tone="blue"
         />
         <Metric
-          label="Loading"
+          label={t("factory-loading.loading2")}
           value={loading}
-          caption="Currently loading"
+          caption={t("factory-loading.currentlyLoading")}
           icon={<Truck className="h-5 w-5" />}
           tone="emerald"
         />
         <Metric
-          label="Not finalized"
+          label={t("factory-loading.notFinalized")}
           value={notFinalized}
-          caption="Order status pending"
+          caption={t("factory-loading.orderStatusPending")}
           icon={<PackageCheck className="h-5 w-5" />}
           tone="amber"
         />
         <Metric
-          label="Overdue ETA"
+          label={t("factory-loading.overdueEta")}
           value={delayed}
-          caption="ETA passed, not arrived"
+          caption={t("factory-loading.etaPassedNotArrived")}
           icon={<CircleAlert className="h-5 w-5" />}
           tone="rose"
         />
         <Metric
-          label="With documents"
+          label={t("factory-loading.withDocuments")}
           value={withDocs}
-          caption="At least one uploaded"
+          caption={t("factory-loading.atLeastOneUploaded")}
           icon={<FileCheck2 className="h-5 w-5" />}
           tone="violet"
         />
@@ -191,13 +189,24 @@ export function ShippingDashboardOverview({
   );
 }
 
+function ShippingSection() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="min-w-0">
+      <SectionHeading>{t("factory-loading.shipping")}</SectionHeading>
+      <p className="text-xs text-muted-foreground sm:text-sm">{t("factory-loading.trackOrdersContainersAnd")}</p>
+    </div>
+  );
+}
+
 function ShippingOrderValue({ total }: { total: number }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const projection = useUsdReportProjection();
   return (
     <Metric
-      label="Total order value"
+      label={t("factory-loading.totalOrderValue")}
       value={formatProjectedUsd(projection, total, 0)}
-      caption={`Sum of listed order totals (${projection.currencyCode})`}
+      caption={t("factory-loading.sumOfListedOrder", { currencyCode: String(projection.currencyCode) })}
       icon={<DollarSign className="h-5 w-5" />}
       tone="cyan"
     />

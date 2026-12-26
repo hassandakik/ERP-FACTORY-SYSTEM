@@ -1,6 +1,7 @@
 import type { DailySummary, SalesReportItem } from "@/pages/salesreportlegacy/types";
 import { queryClient } from "./queryClient";
 import { forcedRefreshRequestInit, forcedRefreshRequestInput } from "./forcedApiRefresh";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export interface SalesReportSummaryTotals {
   itemCount: number;
@@ -35,7 +36,7 @@ export const EMPTY_SALES_REPORT_TOTALS: SalesReportSummaryTotals = {
 
 export async function fetchSalesReportSummary(url: string): Promise<SalesReportSummaryResponse> {
   const response = await fetch(url, { credentials: "include" });
-  if (!response.ok) throw new Error(`Sales report summary failed: ${response.status}`);
+  if (!response.ok) throw new Error(panelsText("panels.salesReportSummaryFailed", { status: response.status }));
   const data = await response.json();
   if (!data || !Array.isArray(data.groups) || !data.totals) {
     throw new Error("Invalid sales report summary response");
@@ -50,7 +51,7 @@ export async function fetchSalesReportRows(url: string): Promise<SalesReportItem
     forcedRefreshRequestInput(url),
     forcedRefreshRequestInit(url, { credentials: "include" })
   );
-  if (!response.ok) throw new Error(`Sales report export failed: ${response.status}`);
+  if (!response.ok) throw new Error(panelsText("panels.salesReportExportFailed", { status: response.status }));
   const data = await response.json();
   if (!Array.isArray(data)) throw new Error("Invalid sales report export response");
   return data as SalesReportItem[];

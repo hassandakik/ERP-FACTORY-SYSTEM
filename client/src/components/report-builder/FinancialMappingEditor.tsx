@@ -9,14 +9,44 @@ import {
   PresentationSelect,
 } from "./FinancialMappingSections";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderCatalog, reportBuilderText } from "@/i18n/catalog/report-builder";
 const defaults: FinancialConfig["columns"] = [
-  { field: "label", header: "Account / group" },
-  { field: "companyId", header: "Company ID" },
-  { field: "rowType", header: "Row type" },
-  { field: "currency", header: "Currency" },
-  { field: "sign", header: "Sign convention" },
-  { field: "closing", header: "Closing balance" },
+  {
+    field: "label",
+    get header() {
+      return reportBuilderText("report-builder.accountGroup");
+    },
+  },
+  {
+    field: "companyId",
+    get header() {
+      return reportBuilderText("report-builder.companyId");
+    },
+  },
+  {
+    field: "rowType",
+    get header() {
+      return reportBuilderText("report-builder.rowType");
+    },
+  },
+  {
+    field: "currency",
+    get header() {
+      return reportBuilderText("report-builder.currency");
+    },
+  },
+  {
+    field: "sign",
+    get header() {
+      return reportBuilderText("report-builder.signConvention");
+    },
+  },
+  {
+    field: "closing",
+    get header() {
+      return reportBuilderText("report-builder.closingBalance");
+    },
+  },
 ];
 interface Props {
   definition: TemplateDefinition;
@@ -46,7 +76,7 @@ export function FinancialMappingEditor({ definition, section, disabled, onApply 
       });
       if (onApply(config)) setError("");
     } catch {
-      setError("Invalid groups, columns, sign convention or consolidation configuration.");
+      setError(t("report-builder.invalidGroupsColumnsSign"));
     }
   }
   return (

@@ -38,7 +38,7 @@ function DateJumpHint({
   if (displayDate) return <span className="text-foreground font-medium">{displayDate}</span>;
   if (value.trim())
     return <span className="text-destructive">{tNode("panels.unrecognisedDateTry", { preference })}</span>;
-  return "Type a date and press Enter";
+  return t("panels.typeADateAnd");
 }
 
 function DateJumpActions({

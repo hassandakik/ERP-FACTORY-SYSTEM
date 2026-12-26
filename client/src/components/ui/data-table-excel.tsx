@@ -16,7 +16,7 @@ import {
   type ScopedHeaderState,
 } from "./data-table-excel-model";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
+import { PanelsMessage, panelsCatalog } from "@/i18n/catalog/panels";
 
 export type {
   ExcelColumn,
@@ -115,6 +115,7 @@ function FilteredPresentation<Row>({
 }
 
 function LoadedExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const config = table.filtering as Extract<ExcelFilterConfig, { mode: "loaded" }>;
   const columns = defineLoadedTableColumns(schema.fields, schema.labels, schema.kinds, schema.values, true);
   const menus = useLoadedTableColumnMenus(table.rows, columns, config.scope, "excel-column");
@@ -125,12 +126,16 @@ function LoadedExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
       rows={menus.filteredRows}
       controls={menus}
       pending={Boolean(table.loading)}
-      countLabel={`Showing ${menus.filteredRows.length} of ${table.rows.length} records`}
+      countLabel={mt("panels.showingOfRecords", {
+        count: String(menus.filteredRows.length),
+        count2: table.rows.length,
+      })}
     />
   );
 }
 
 function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const config = table.filtering as Extract<ExcelFilterConfig, { mode: "server" }>;
   const instance = useId();
   // Existing server contracts retain their supported operators unless the endpoint opts in.
@@ -153,15 +158,14 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
           rows={[]}
           columns={schema.visible.map((c) => ({ ...c, sortable: false }))}
           sort={null}
-          emptyMessage="Reload required"
+          emptyMessage={mt("panels.reloadRequired")}
         />
       </div>
     );
   }
   function save(next: ColumnHeaderFilters<string>) {
     const value = contract.encode(next);
-    if (!contract.fits(next) || !contract.parse(value ?? undefined))
-      return "Invalid filter or too many selected values.";
+    if (!contract.fits(next) || !contract.parse(value ?? undefined)) return mt("panels.invalidFilterOrToo");
     config.onChange({ scope: config.scope, encoded: value ?? "" });
   }
   const controls: Controls = {
@@ -200,8 +204,8 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
       pending={!table.error && (!matched || Boolean(table.loading))}
       countLabel={
         config.total == null
-          ? `Showing ${rows.length} records on this page`
-          : `Showing ${rows.length} of ${config.total} matching records`
+          ? mt("panels.showingRecordsOnThis", { count: String(rows.length) })
+          : mt("panels.showingOfMatchingRecords", { count: String(rows.length), total: config.total })
       }
     />
   );
@@ -213,6 +217,7 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
  * Never enable this on a posting editor. The owner must preserve totals, exports, row identity and scope.
  */
 export function ExcelDataTable<Row>(table: ExcelDataTableProps<Row>) {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const { filtering, columns, ...props } = table;
   const schema = excelColumnSchema(columns, filtering.mode);
   if (!schema.valid || (filtering.mode === "loaded" && !filtering.complete)) {
@@ -224,8 +229,8 @@ export function ExcelDataTable<Row>(table: ExcelDataTableProps<Row>) {
         sort={null}
         loading={schema.valid && !props.error && Boolean(props.loading)}
         error={!schema.valid || props.error}
-        errorMessage={!schema.valid ? "Invalid column filter configuration" : props.errorMessage}
-        emptyMessage="Waiting for the complete authorized dataset."
+        errorMessage={!schema.valid ? mt("panels.invalidColumnFilterConfigurati") : props.errorMessage}
+        emptyMessage={mt("panels.waitingForTheComplete")}
       />
     );
   }

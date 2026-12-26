@@ -1,12 +1,11 @@
 // Extracted from ./useERPRunPayrollModel.ts: state, queries and mutations for useERPRunPayrollModel.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { currentEmployeeSalaryUsd } from "@shared/nativeEmployeeSalary";
 import { useZmwVoucherRate } from "@/hooks/useZmwVoucherRate";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Employee } from "./types";
+import type { Employee, PreviewItem } from "./types";
 import {
   advanceBalancesByEmployee,
   buildPayrollPreviewItems,
@@ -15,6 +14,8 @@ import {
   workerGroupMemberships,
 } from "./erpRunPayrollPreviewItems";
 import { useERPRunPayrollWorkflowState } from "./useERPRunPayrollWorkflowState";
+import { payrollText } from "@/i18n/catalog/payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useERPRunPayrollStateModel() {
   const erpRunPayrollWorkflowState = useERPRunPayrollWorkflowState();
@@ -130,8 +131,8 @@ export function useERPRunPayrollStateModel() {
   function enterPreview() {
     if (workers.some((w) => selectedWorkers.has(w.id) && w.monthlySalaryZmw != null) && salaryFx.rate == null) {
       toast({
-        title: "Rate required",
-        description: "An approved USD/ZMW rate is required for this payroll date.",
+        title: payrollText("payroll.rateRequired"),
+        description: payrollText("payroll.anApprovedUsdZmw"),
         variant: "destructive",
       });
       return;
@@ -160,29 +161,21 @@ export function useERPRunPayrollStateModel() {
       const res = await apiRequest("POST", "/api/payroll/runs", {
         date: previewDate,
         notes: previewNotes || undefined,
-        items: previewItems.map((it) => ({
-          employeeId: it.employeeId,
-          employeeName: it.employeeName,
-          groupName: it.groupName,
-          baseSalary: it.baseSalary.toFixed(2),
-          deduction: it.deduction.toFixed(2),
-          payrollDeduction: it.pendingDeductions.toFixed(2),
-          netPay: it.netPay.toFixed(2),
-        })),
+        items: previewItems.map((it) => draftPayrollItem(it)),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to save draft");
+      if (!res.ok) throw new Error(data.message || payrollText("payroll.failedToSaveDraft"));
       return data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      toast({ title: "Draft saved", description: "Payroll saved as draft. Go to History to pay it." });
+      toast({ title: payrollText("payroll.draftSaved"), description: payrollText("payroll.payrollSavedAsDraft") });
       setStep(1);
       setSelectedWorkers(new Set());
       setPreviewItems([]);
       setActiveTab("history");
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: payrollText("payroll.saveFailed") }),
   });
 
   return {
@@ -231,5 +224,25 @@ export function useERPRunPayrollStateModel() {
     enterPreview,
     updateDeduction,
     saveDraftMutation,
+  };
+}
+
+function draftPayrollItem(it: PreviewItem): {
+  employeeId: number;
+  employeeName: string;
+  groupName: string;
+  baseSalary: string;
+  deduction: string;
+  payrollDeduction: string;
+  netPay: string;
+} {
+  return {
+    employeeId: it.employeeId,
+    employeeName: it.employeeName,
+    groupName: it.groupName,
+    baseSalary: it.baseSalary.toFixed(2),
+    deduction: it.deduction.toFixed(2),
+    payrollDeduction: it.pendingDeductions.toFixed(2),
+    netPay: it.netPay.toFixed(2),
   };
 }

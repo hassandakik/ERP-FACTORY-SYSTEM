@@ -7,30 +7,45 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { LINE_STATUS_LABELS, STATUS_LABELS, statusClass } from "./useRetailStockCountState";
 import { RetailStockCountSection } from "./RetailStockCountCardSection";
-import type { RetailStockCountSession } from "@/pages/pos/retailTypes";
+import type { RetailStockCountSession, RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 import type { UseMutationResult } from "@tanstack/react-query";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { RefObject } from "react";
-import type { RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
+import type { Dispatch, SetStateAction, RefObject } from "react";
 import { countLineColumns, type CountLineDisplay } from "./RetailStockCountLineColumns";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 
 const readOnlyLineColumns = defineLoadedTableColumns(
   ["product", "color", "size", "barcode", "expected", "counted", "difference", "status", "notes"] as const,
   {
-    product: "Product",
-    color: "Color",
-    size: "Size",
-    barcode: "Barcode",
-    expected: "Expected",
-    counted: "Counted",
-    difference: "Difference",
-    status: "Status",
-    notes: "Notes",
+    get product() {
+      return retailText("retail.product");
+    },
+    get color() {
+      return retailText("retail.color");
+    },
+    get size() {
+      return retailText("retail.size");
+    },
+    get barcode() {
+      return retailText("retail.barcode");
+    },
+    get expected() {
+      return retailText("retail.expected");
+    },
+    get counted() {
+      return retailText("retail.counted");
+    },
+    get difference() {
+      return retailText("retail.difference");
+    },
+    get status() {
+      return retailText("retail.status");
+    },
+    get notes() {
+      return retailText("retail.notes");
+    },
   },
   {
     product: "text",
@@ -107,58 +122,51 @@ export function RetailStockCountSessionCard({
     "retail-stock-count-lines"
   );
   const displayedLines = readOnly ? lineHeaders.filteredRows : displaySource;
-  const renderCardContent = () => <CardContent className="space-y-3">
-        {readOnly && (
-          <>
-            {lineHeaders.active && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  {tNode("retail.retailStockCountSessionCard.showingOfFinalizedCountLinesSession", {
-                    count: displayedLines.length,
-                    count2: displaySource.length,
-                  })}
-                </span>
-                <button type="button" className="underline" onClick={lineHeaders.clear}>
-                  {t("retail.retailStockCountSessionCard.clearColumnFilters")}
-                </button>
-              </div>
-            )}
-            <div
-              className="flex flex-wrap gap-1 md:hidden"
-              aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
-            >
-              {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
+  const renderCardContent = () => (
+    <CardContent className="space-y-3">
+      {readOnly && (
+        <>
+          {lineHeaders.active && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                {tNode("retail.retailStockCountSessionCard.showingOfFinalizedCountLinesSession", {
+                  count: displayedLines.length,
+                  count2: displaySource.length,
+                })}
+              </span>
+              <button type="button" className="underline" onClick={lineHeaders.clear}>
+                {t("retail.retailStockCountSessionCard.clearColumnFilters")}
+              </button>
             </div>
-          </>
-        )}
-        <DataTable
-          columns={countLineColumns({
-            header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
-            canCount,
-            canChangeRecount: canRecount(canChangeCounts, session),
-            lineMutation,
-          })}
-          rows={displayedLines}
-          rowKey={(line) => line.id}
-          rowProps={() => ({ "data-testid": "stock-count-line" })}
-          emptyMessage={isReadOnly(readOnly)}
-        />
-        {readOnly && !lines.length && (
-          <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("retail.retailStockCountSessionCard.noLinesYetSendTheDraft")}
+          )}
+          <div
+            className="flex flex-wrap gap-1 md:hidden"
+            aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
+          >
+            {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
           </div>
-        )}
-        {session.status === "finalized" && (
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
-            {t("retail.retailStockCountSessionCard.finalized")}{" "}
-            {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
-            {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
-              movementCount: session.movementCount ?? session.countedLineCount,
-            })}
-            {session.varianceLineCount ? ` · ${session.varianceLineCount} variance lines` : ""}.
-          </div>
-        )}
-      </CardContent>;
+        </>
+      )}
+      <DataTable
+        columns={countLineColumns({
+          header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
+          canCount,
+          canChangeRecount: canRecount(canChangeCounts, session),
+          lineMutation,
+        })}
+        rows={displayedLines}
+        rowKey={(line) => line.id}
+        rowProps={() => ({ "data-testid": "stock-count-line" })}
+        emptyMessage={isReadOnly(readOnly)}
+      />
+      {readOnly && !lines.length && (
+        <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          {t("retail.retailStockCountSessionCard.noLinesYetSendTheDraft")}
+        </div>
+      )}
+      {session.status === "finalized" && <FinalizedCountNotice session={session} />}
+    </CardContent>
+  );
   return (
     <Card>
       <CardHeader className="space-y-3 pb-3">
@@ -212,7 +220,7 @@ export function RetailStockCountSessionCard({
                   size="sm"
                   variant="ghost"
                   onClick={voidAsync(async () => {
-                    if (await confirmDestructive("Confirm")) transitionMutation.mutate({ action: "cancel" });
+                    if (await confirmDestructive(t("retail.confirm"))) transitionMutation.mutate({ action: "cancel" });
                   })}
                   disabled={transitionMutation.isPending}
                   data-testid="stock-count-cancel"
@@ -272,11 +280,26 @@ function canReviewCounts(canChangeCounts: boolean, session: RetailStockCountSess
 }
 
 function isReadOnly(readOnly: boolean) {
-  return readOnly
-    ? "No finalized count lines match these column rules."
-    : "No lines yet — send the draft into counting to snapshot expected quantities.";
+  return readOnly ? retailText("retail.noFinalizedCountLines") : retailText("retail.noLinesYetSend");
 }
 
 function getUncountedLines(session: RetailStockCountSession) {
   return session.uncountedLineCount > 0 ? ` · ${session.uncountedLineCount} uncounted` : "";
+}
+
+function FinalizedCountNotice({ session }: { session: RetailStockCountSession }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
+      {t("retail.retailStockCountSessionCard.finalized")}{" "}
+      {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
+      {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
+        movementCount: session.movementCount ?? session.countedLineCount,
+      })}
+      {session.varianceLineCount
+        ? ` ${t("retail.varianceLines", { varianceLineCount: session.varianceLineCount })}`
+        : ""}
+      .
+    </div>
+  );
 }

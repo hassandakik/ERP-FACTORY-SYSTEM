@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./UnifiedRentalAccounting.tsx to keep that module under the source-size cap.
@@ -14,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import type { Mod, Contracts, Detail, Category } from "./useUnifiedRentalAccountingStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedRentalCatalog, unifiedRentalText } from "@/i18n/catalog/unified-rental";
 export type { Payment, Guarantee, Expense } from "./useUnifiedRentalAccountingStateTypes";
 
 const CATEGORIES: Category[] = [
@@ -28,11 +29,37 @@ const CATEGORIES: Category[] = [
 async function get<T>(u: string): Promise<T> {
   const res = await fetch(u, { credentials: "include" });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message ?? "Rental accounting unavailable");
+  if (!res.ok) throw new Error(data.message ?? unifiedRentalText("unified-rental.rentalAccountingUnavailable"));
   return data as T;
 }
 
 export const name = (v: string) => v.replaceAll("_", " ").replace(/\b\w/g, (x) => x.toUpperCase());
+
+/** Why the link was not cancelled. */
+const cannotCancelMessage = (e: Error) => ({
+  title: unifiedRentalText("unified-rental.cannotCancelLink"),
+  description: e.message,
+  variant: "destructive" as const,
+});
+
+/** Why the expense was not attributed. */
+const allocationRefusedMessage = (e: Error) => ({
+  title: unifiedRentalText("unified-rental.allocationRefused"),
+  description: e.message,
+  variant: "destructive" as const,
+});
+
+/** The expense now counts against the contract. */
+const expenseAttributedMessage = () => ({
+  title: unifiedRentalText("unified-rental.expenseAttributed"),
+  description: unifiedRentalText("unified-rental.voucherAndItsLedger"),
+});
+
+/** The voucher itself stays. */
+const linkCancelledMessage = () => ({
+  title: unifiedRentalText("unified-rental.expenseLinkCancelled"),
+  description: unifiedRentalText("unified-rental.originalFinancialVoucherPreser"),
+});
 
 export function useUnifiedRentalAccountingState() {
   const [path] = useLocation();
@@ -66,7 +93,7 @@ export function useUnifiedRentalAccountingState() {
   });
   const post = useMutation({
     mutationFn: async () => {
-      if (!active) throw new Error("Choose a contract");
+      if (!active) throw new Error(unifiedRentalText("unified-rental.chooseAContract"));
       const r = await apiRequest("POST", "/api/accounting/rentals/expense-links", {
         module: mod,
         contractId: selectedId,
@@ -79,14 +106,14 @@ export function useUnifiedRentalAccountingState() {
       return r.json();
     },
     onSuccess: async () => {
-      toast({ title: "Expense attributed", description: "Voucher and its ledger amounts remain unchanged" });
+      toast(expenseAttributedMessage());
       setVoucher("");
       setAmount("");
       setNote("");
       setRequestId(crypto.randomUUID());
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
-    onError: saveErrorToast(toast, { title: "Allocation refused" }),
+    onError: (e: Error) => toast(allocationRefusedMessage(e)),
   });
   const voidLink = useMutation({
     mutationFn: async (linkId: number) => {
@@ -96,10 +123,10 @@ export function useUnifiedRentalAccountingState() {
       return r.json();
     },
     onSuccess: async () => {
-      toast({ title: "Expense link cancelled", description: "Original financial voucher preserved" });
+      toast(linkCancelledMessage());
       await client.invalidateQueries({ queryKey: ["/api/accounting/rentals/contracts"] });
     },
-    onError: saveErrorToast(toast, { title: "Cannot cancel link" }),
+    onError: (e: Error) => toast(cannotCancelMessage(e)),
   });
   const voucherLink = (n: number) =>
     mod === "FACTORY"
@@ -147,22 +174,23 @@ export function UnifiedRentalAccountingSection({
   ReturnType<typeof useUnifiedRentalAccountingState>,
   "amount" | "category" | "note" | "setAmount" | "setCategory" | "setNote" | "setRequestId" | "setVoucher" | "voucher"
 >) {
+  const { t } = useModuleTranslation(unifiedRentalCatalog);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <LabelledNumericInput
         wrapperClassName=""
-        label="Posted voucher ID"
+        label={t("unified-rental.postedVoucherId")}
         min="1"
         value={voucher}
         onChange={(e) => {
           setVoucher(e.target.value);
           setRequestId(crypto.randomUUID());
         }}
-        placeholder="Voucher ID"
+        placeholder={t("unified-rental.voucherId")}
       />
       <LabelledInput
         wrapperClassName=""
-        label="Allocated USD base amount"
+        label={t("unified-rental.allocatedUsdBaseAmount")}
         value={amount}
         onChange={(e) => {
           setAmount(e.target.value);
@@ -171,7 +199,7 @@ export function UnifiedRentalAccountingSection({
         placeholder="e.g. 125.00"
       />
       <div>
-        <Label>Expense category</Label>
+        <Label>{t("unified-rental.expenseCategory")}</Label>
         <Select
           value={category}
           onValueChange={(value) => {
@@ -179,7 +207,7 @@ export function UnifiedRentalAccountingSection({
             setRequestId(crypto.randomUUID());
           }}
         >
-          <SelectTrigger className="h-10 w-full text-sm" aria-label="Expense category">
+          <SelectTrigger className="h-10 w-full text-sm" aria-label={t("unified-rental.expenseCategory")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -193,13 +221,13 @@ export function UnifiedRentalAccountingSection({
       </div>
       <LabelledInput
         wrapperClassName="sm:col-span-3"
-        label="Explanation / property work details"
+        label={t("unified-rental.explanationPropertyWorkDetails")}
         value={note}
         onChange={(e) => {
           setNote(e.target.value);
           setRequestId(crypto.randomUUID());
         }}
-        placeholder="Optional expense attribution note"
+        placeholder={t("unified-rental.optionalExpenseAttributionNote")}
       />
     </div>
   );
@@ -213,31 +241,32 @@ export function UnifiedRentalAccountingCardSection({
   setAsOf,
   setId,
 }: Pick<ReturnType<typeof useUnifiedRentalAccountingState>, "asOf" | "detail" | "id" | "list" | "setAsOf" | "setId">) {
+  const { t } = useModuleTranslation(unifiedRentalCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Rental contract</CardTitle>
+        <CardTitle>{t("unified-rental.rentalContract")}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1 sm:col-span-2">
-          <Label htmlFor="rent-accounting-contract">Unit / tenant</Label>
+          <Label htmlFor="rent-accounting-contract">{t("unified-rental.unitTenant")}</Label>
           <Select value={id || "__none__"} onValueChange={(value) => setId(value === "__none__" ? "" : value)}>
             <SelectTrigger id="rent-accounting-contract" className="h-10 w-full text-sm">
-              <SelectValue placeholder="Select contract..." />
+              <SelectValue placeholder={t("unified-rental.selectContract")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Select contract...</SelectItem>
+              <SelectItem value="__none__">{t("unified-rental.selectContract")}</SelectItem>
               {(list.data?.contracts ?? []).map((c) => (
                 <SelectItem value={String(c.id)} key={c.id}>
                   #{c.id} · {c.locationGroup}/{c.unitNumber} · {c.tenantName} ({c.currency}, {c.status},{" "}
-                  {c.perspective ?? "lease"})
+                  {c.perspective ?? t("unified-rental.lease")})
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="rent-accounting-date">As-of date</Label>
+          <Label htmlFor="rent-accounting-date">{t("unified-rental.asOfDate")}</Label>
           <BrowseDateNavigation value={asOf} onChange={setAsOf} scopeKey={`rental-accounting:${id}`}>
             <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </BrowseDateNavigation>
@@ -252,7 +281,7 @@ export function UnifiedRentalAccountingCardSection({
             }}
             disabled={detail.isFetching}
           >
-            Refresh rental accounts
+            {t("unified-rental.refreshRentalAccounts")}
           </Button>
         </div>
       </CardContent>

@@ -13,36 +13,49 @@ import {
 } from "@shared/schema";
 import type { AccountingFormValues, EntityType } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { accountingcreateText } from "@/i18n/catalog/accountingcreate";
 
 export const entityConfig = {
   location: {
-    label: "Location",
+    get label() {
+      return accountingcreateText("accountingcreate.location2");
+    },
     endpoint: API.locations.list.path,
     schema: insertLocationSchema.omit({ companyId: true }),
   },
   ledger: {
-    label: "Ledger Account",
+    get label() {
+      return accountingcreateText("accountingcreate.ledgerAccount");
+    },
     endpoint: API.ledgerAccounts.list.path,
     schema: insertLedgerAccountSchema.omit({ companyId: true }),
   },
   employee: {
-    label: "Employee",
+    get label() {
+      return accountingcreateText("accountingcreate.employee");
+    },
     endpoint: API.employees.list.path,
     schema: insertEmployeeSchema.omit({ companyId: true }),
   },
   supplier: {
-    label: "Supplier",
+    get label() {
+      return accountingcreateText("accountingcreate.supplier");
+    },
     endpoint: API.suppliers.list.path,
     schema: insertSupplierSchema,
   },
   stockGroup: {
-    label: "Stock Group",
+    get label() {
+      return accountingcreateText("accountingcreate.stockGroup");
+    },
     endpoint: API.stockGroups.list.path,
     // Code is derived from the entered name on submit; it is not a second user input.
     schema: insertStockGroupSchema.omit({ companyId: true, code: true }),
   },
   stockItem: {
-    label: "Stock Item",
+    get label() {
+      return accountingcreateText("accountingcreate.stockItem");
+    },
     endpoint: API.stockItems.list.path,
     schema: insertStockItemSchema.omit({ companyId: true }),
   },
@@ -61,9 +74,7 @@ export function buildMasterDataCreatePayload(entityType: EntityType, data: Accou
     ...(entityType === "stockGroup"
       ? { name: String(data.name || "").trim(), code: String(data.name || "").trim() }
       : {}),
-    ...(entityType === "stockItem"
-      ? { openingQty: "0", openingRate: "0", openingValue: "0", reorderLevel: "0" }
-      : {}),
+    ...(entityType === "stockItem" ? { openingQty: "0", openingRate: "0", openingValue: "0", reorderLevel: "0" } : {}),
   };
 }
 

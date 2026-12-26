@@ -1,4 +1,5 @@
 import type { FxWalletSummary } from "./FxWalletPayment";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export function invalidDraftRate(fxOptionalDraft: boolean, fxWallet: FxWalletSummary | undefined) {
   return (
@@ -21,7 +22,7 @@ export function actionAvailability(
   paymentAccountId: number,
   hasAnyEntry: boolean,
   hasExport: boolean,
-  accountLabel: "Pay From" | "Receive Into"
+  accountLabel: string
 ) {
   const canRunActions = paymentAccountId !== 0;
   const canPrint = canRunActions && hasAnyEntry;
@@ -29,21 +30,21 @@ export function actionAvailability(
 
   // Tooltip reason for disabled print/export
   const printDisabledReason = !canRunActions
-    ? `Select ${accountLabel} account first`
-    : "Add at least one entry with an amount";
+    ? vouchersText("vouchers.selectAccountFirst", { accountLabel })
+    : vouchersText("vouchers.addAtLeastOne4");
   return { canPrint, canExport, printDisabledReason };
 }
 
 export function paymentLabels(isPayment: boolean, payFromActive: boolean, activeRowIndex: number | null) {
-  const accountLabel: "Pay From" | "Receive Into" = isPayment ? "Pay From" : "Receive Into";
-  const accountPlaceholder: "Pay from..." | "Receive into..." = isPayment ? "Pay from..." : "Receive into...";
+  const accountLabel = isPayment ? vouchersText("vouchers.payFrom") : vouchersText("vouchers.receiveInto");
+  const accountPlaceholder = vouchersText(isPayment ? "vouchers.payFromHint" : "vouchers.receiveIntoHint");
   const accountTestId: "input-pay-from" | "input-receive-in" = isPayment ? "input-pay-from" : "input-receive-in";
 
   // Active target label shown in the account sidebar / drawer
   const activeTargetLabel: string | undefined = payFromActive
     ? accountLabel
     : activeRowIndex !== null
-      ? `Row ${activeRowIndex + 1}`
+      ? vouchersText("vouchers.row", { value: String(activeRowIndex + 1) })
       : undefined;
   return { accountLabel, accountPlaceholder, accountTestId, activeTargetLabel };
 }

@@ -10,6 +10,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 
@@ -30,6 +32,7 @@ export function CreatePendingLoadingDialog({
   setCreateLoadingLocationId: FactoryProformasModel["setCreateLoadingLocationId"];
   setCreateLoadingProforma: FactoryProformasModel["setCreateLoadingProforma"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(loadingSchema, { locationId: "" });
   const open = !!createLoadingProforma;
   // The page preselects the only location once the list loads.
@@ -48,12 +51,9 @@ export function CreatePendingLoadingDialog({
         }
       }}
       form={form}
-      title="Create Pending Loading"
+      title={t("factory-sales.createPendingLoading")}
       description={
-        <>
-          A new loading will be created from <strong>{createLoadingProforma?.name}</strong>. Bales matching each
-          proforma line will be automatically reserved from the selected location.
-        </>
+        <>{tNode("factory-sales.aNewLoadingWill", { name: <strong>{createLoadingProforma?.name}</strong> })}</>
       }
       resetValues={() => ({ locationId: createLoadingLocationId })}
       onSubmit={async (values) => {
@@ -64,8 +64,8 @@ export function CreatePendingLoadingDialog({
         });
       }}
       pending={createLoadingMutation.isPending}
-      pendingLabel="Creating..."
-      submitLabel="Create Loading"
+      pendingLabel={t("factory-sales.creating")}
+      submitLabel={t("factory-sales.createLoading")}
       submitDisabled={!locations.some((loc) => String(loc.id) === locationId)}
       otherErrors="caller"
       contentClassName="max-w-md"
@@ -75,10 +75,10 @@ export function CreatePendingLoadingDialog({
       <FormSelectField
         control={form.control}
         name="locationId"
-        label="Warehouse Location"
+        label={t("factory-sales.warehouseLocation")}
         required
         testId="select-loading-location"
-        placeholder="Select a location..."
+        placeholder={t("factory-sales.selectALocation")}
         disabled={locations.length <= 1}
         options={locations.map((loc) => ({
           value: loc.id.toString(),

@@ -1,13 +1,20 @@
+import { monthShortName } from "@/lib/format/dates";
 /** One row of the classic Rental Payments Log table (ERP and Factory rentals). */
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MoneyAmount } from "@/components/MoneyAmount";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
-import { MONTH_NAMES, type PaymentRow } from "./RentalPaymentsLogModel";
+import {
+  rentalPaymentDateLabel,
+  mayOfferRentalPaymentDelete,
+} from "@/pages/properties/config/rentalPaymentPresentation";
+import { type PaymentRow } from "./RentalPaymentsLogModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog } from "@/i18n/catalog/properties";
 
 function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   return (
     <td className="px-3 py-2">
       {voucherId ? (
@@ -15,10 +22,10 @@ function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
       ) : (
         <span
           className="inline-flex items-center gap-1 text-xs text-warning-soft-foreground"
-          title="No accounting entry — payment was recorded without a cash account"
+          title={t("properties.noAccountingEntryPayment")}
         >
           <AlertTriangle className="h-3 w-3" />
-          No entry
+          {t("properties.noEntry")}
         </span>
       )}
     </td>
@@ -36,13 +43,11 @@ function PaymentRowAction({
   canChange: boolean;
   onDelete: (payment: PaymentRow) => void;
 }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   if (!mayOfferRentalPaymentDelete(p.sourceModule, p.readOnly, rentalModule)) {
     return (
-      <span
-        className="text-xs text-muted-foreground"
-        title="Original posted guarantee voucher; no editable payment record exists."
-      >
-        Read-only
+      <span className="text-xs text-muted-foreground" title={t("properties.originalPostedGuaranteeVoucher")}>
+        {t("properties.readOnly")}
       </span>
     );
   }
@@ -52,7 +57,7 @@ function PaymentRowAction({
       size="icon"
       variant="ghost"
       onClick={() => onDelete(p)}
-      aria-label="Delete payment"
+      aria-label={t("properties.deletePayment")}
       data-testid={`button-delete-payment-${p.id}`}
     >
       <Trash2 className="h-4 w-4 text-destructive" />
@@ -73,6 +78,7 @@ export function RentalPaymentsLogRow({
   canChange: boolean;
   onDelete: (payment: PaymentRow) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(propertiesCatalog);
   return (
     <tr className={`border-t ${striped ? "bg-muted/20" : ""}`} data-testid={`row-payment-${p.id}`}>
       <td className="px-3 py-2 tabular-nums text-sm">{rentalPaymentDateLabel(p.paymentDate)}</td>
@@ -89,17 +95,19 @@ export function RentalPaymentsLogRow({
         {p.currency?.trim() ? (
           <MoneyAmount amount={p.amount} currency={p.currency} />
         ) : (
-          <span title="Recorded currency not verified">{p.amount} (currency unverified)</span>
+          <span title={t("properties.recordedCurrencyNotVerified")}>
+            {tNode("properties.currencyUnverified", { amount: p.amount })}
+          </span>
         )}
       </td>
 
       <td className="px-3 py-2 text-xs text-muted-foreground">
-        {MONTH_NAMES[p.forMonth]} {p.forYear}
+        {monthShortName(p.forMonth)} {p.forYear}
       </td>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {p.readOnly && (
           <Badge variant="outline" className="me-2 text-[11px]">
-            Voucher-only guarantee receipt
+            {t("properties.voucherOnlyGuaranteeReceipt")}
           </Badge>
         )}
         {p.notes ?? ""}

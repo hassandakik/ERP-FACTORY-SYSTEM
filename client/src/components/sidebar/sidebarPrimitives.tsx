@@ -20,6 +20,9 @@ import {
   type NavItem,
   type NavSection,
 } from "./SidebarSectionGroup";
+import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 export { SidebarFlatLink, SidebarNavLink, SidebarSectionGroup } from "./SidebarSectionGroup";
 export type { NavIcon, NavItem, NavSection } from "./SidebarSectionGroup";
 
@@ -101,6 +104,8 @@ interface PinnedNavListProps {
 }
 
 export function PinnedNavList({ items, color, onReorder, isVisible, testIdFor, trailingFor }: PinnedNavListProps) {
+  const { t } = useModuleTranslation(shellCatalog);
+  const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
   const dragRef = useRef<string | null>(null);
 
@@ -135,7 +140,7 @@ export function PinnedNavList({ items, color, onReorder, isVisible, testIdFor, t
               // Mouse-only reordering: touch browsers cannot start HTML drag-and-drop, so the handle
               // is dropped there rather than left as an invisible control that does nothing.
               className="flex items-center justify-center w-5 py-1.5 cursor-grab opacity-0 group-hover:opacity-40 shrink-0 pointer-coarse:hidden"
-              title="Drag to reorder"
+              title={t("shell.dragToReorder")}
             >
               <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
             </span>
@@ -156,7 +161,7 @@ export function PinnedNavList({ items, color, onReorder, isVisible, testIdFor, t
               ) : (
                 <Icon className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span className="min-w-0 flex-1 wrap-break-word leading-tight">{item.title}</span>
+              <span className="min-w-0 flex-1 wrap-break-word leading-tight">{navigationLabel(item.title)}</span>
               {trailingFor?.(item)}
             </Link>
           </div>
@@ -202,6 +207,7 @@ interface ModuleFooterProps {
 }
 
 export function ModuleFooter({ user, avatarClassName, accent, onLogout }: ModuleFooterProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const initials = user?.username ? user.username.substring(0, 2).toUpperCase() : "AD";
   const { isOnline } = useConnectivity();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -249,15 +255,15 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
           />
         </div>
         <div className="flex flex-col flex-1 min-w-0">
-          <span className="text-sm font-medium leading-tight truncate">{user?.username || "User"}</span>
-          <span className="text-xs text-muted-foreground leading-tight">{user?.role || "Role"}</span>
+          <span className="text-sm font-medium leading-tight truncate">{user?.username || t("shell.user")}</span>
+          <span className="text-xs text-muted-foreground leading-tight">{user?.role || t("shell.role")}</span>
         </div>
         <Button
           variant="ghost"
           size="icon"
           onClick={() => void handleLogout()}
           disabled={isLoggingOut}
-          title={isLoggingOut ? "Logging out…" : "Log out"}
+          title={isLoggingOut ? t("shell.loggingOut") : t("shell.logOut")}
           data-testid="button-sidebar-logout"
           className="shrink-0 text-muted-foreground"
         >
@@ -266,7 +272,7 @@ export function ModuleFooter({ user, avatarClassName, accent, onLogout }: Module
       </div>
       <div className="mt-2 flex items-center justify-between">
         <ReleaseInformation />
-        <span className="text-[11px] text-muted-foreground select-none">© Dakzo Systems.</span>
+        <span className="text-[11px] text-muted-foreground select-none">{t("shell.dakzoSystems2")}</span>
       </div>
     </SidebarFooter>
   );

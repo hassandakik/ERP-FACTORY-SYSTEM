@@ -23,13 +23,13 @@ import {
   type Account,
 } from "./CostCenterAutomationRuleDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog } from "@/i18n/catalog/financial";
+import { financialCatalog, financialText } from "@/i18n/catalog/financial";
 
 function idFor(rule: Rule): string {
   return [rule.sourceKind, rule.ledgerAccountId ?? "", rule.sourceModule ?? "", rule.factoryTxType ?? ""].join("|");
 }
 function requestError(error: unknown) {
-  return error instanceof Error ? error.message : "Could not save automatic allocation rule";
+  return error instanceof Error ? error.message : financialText("financial.couldNotSaveAutomatic");
 }
 
 export function CostCenterAutomationRules({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {

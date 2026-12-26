@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { hasAnyOpenDialog, useEscapeBack } from "@/hooks/use-escape-back";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 /**
  * The one keyboard shortcut set of every voucher form (the set the Payment / Receipt form and the
@@ -73,5 +74,5 @@ export function useVoucherShortcuts({ onSave, onCancel }: VoucherShortcutHandler
 /** Key names shown on the buttons. */
 export function voucherShortcutLabels(): { save: string; cancel: string } {
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || "");
-  return { save: isMac ? "⌘ Enter" : "Ctrl+Enter", cancel: "Esc" };
+  return { save: isMac ? "⌘ Enter" : "Ctrl+Enter", cancel: vouchersText("vouchers.esc") };
 }

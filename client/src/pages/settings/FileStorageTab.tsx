@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -11,9 +12,27 @@ import { useDialogRequester } from "./useDialogRequest";
 import { useFilePreview } from "./useFilePreview";
 import { useFileDownload, useFileStorageFiles, useFileUpload, type FolderSelection } from "./useFileStorageLibrary";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog, settingsExportsText } from "@/i18n/catalog/settings-exports";
+
+/** Finds files by name. */
+function FileSearchField({ search, setSearch }: { search: string; setSearch: Dispatch<SetStateAction<string>> }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
+  return (
+    <SearchField
+      placeholder={t("settings-exports.searchFiles")}
+      value={search}
+      onValueChange={setSearch}
+      wrapperClassName="max-sm:flex-1 max-sm:basis-full sm:w-44"
+      className="h-8 text-sm"
+      data-testid="input-file-search"
+    />
+  );
+}
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export function FileStorageTab() {
+  const { t, tNode } = useModuleTranslation(settingsExportsCatalog);
   const [selectedFolderId, setSelectedFolderId] = useState<FolderSelection>("unfiled");
   const [search, setSearch] = useState("");
   const { folders, foldersLoading, allFiles, filesLoading, folderFiles } = useFileStorageFiles(
@@ -27,13 +46,15 @@ export function FileStorageTab() {
   const [fileRequest, requestFileDialog] = useDialogRequester<FileDialogRequest>();
 
   const currentFolderName =
-    selectedFolderId === "unfiled" ? "Unfiled" : (folders.find((f) => f.id === selectedFolderId)?.name ?? "Files");
+    selectedFolderId === "unfiled"
+      ? settingsExportsText("settings-exports.unfiled")
+      : (folders.find((f) => f.id === selectedFolderId)?.name ?? settingsExportsText("settings-exports.files"));
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Upload className="h-5 w-5" />
-        <SectionHeading>File Storage</SectionHeading>
+        <SectionHeading>{t("settings-exports.fileStorage")}</SectionHeading>
       </div>
 
       <div className="flex flex-col gap-4 sm:min-h-[600px] sm:flex-row">
@@ -56,16 +77,11 @@ export function FileStorageTab() {
             <div className="flex items-center gap-1.5 text-sm font-medium flex-1">
               <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
               {currentFolderName}
-              <span className="text-muted-foreground font-normal text-xs">({folderFiles.length} files)</span>
+              <span className="text-muted-foreground font-normal text-xs">
+                {tNode("settings-exports.files", { count: folderFiles.length })}
+              </span>
             </div>
-            <SearchField
-              placeholder="Search files..."
-              value={search}
-              onValueChange={setSearch}
-              wrapperClassName="max-sm:flex-1 max-sm:basis-full sm:w-44"
-              className="h-8 text-sm"
-              data-testid="input-file-search"
-            />
+            <FileSearchField search={search} setSearch={setSearch} />
             <Button
               size="sm"
               onClick={() => fileInputRef.current?.click()}
@@ -75,12 +91,12 @@ export function FileStorageTab() {
               {isUploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin me-2" />
-                  Uploading...
+                  {t("settings-exports.uploading")}
                 </>
               ) : (
                 <>
                   <Upload className="h-4 w-4 me-2" />
-                  Upload
+                  {t("settings-exports.upload")}
                 </>
               )}
             </Button>
@@ -120,6 +136,7 @@ function HiddenFileInput({
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   upload: (file: File) => void;
 }) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   return (
     <input
       ref={fileInputRef}
@@ -130,7 +147,7 @@ function HiddenFileInput({
         const file = e.target.files?.[0];
         if (file) upload(file);
       }}
-      aria-label="Upload"
+      aria-label={t("settings-exports.upload")}
       data-testid="input-file-picker"
     />
   );

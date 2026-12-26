@@ -1,13 +1,50 @@
 // Extracted from ./WhatsAppExportSection.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { WaSettings, Recipient, GreenChat, InstanceState } from "./WhatsAppExportSectionTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
+
+/** Saves the main instance and its master switch. */
+function useWhatsAppCredentials({
+  settings,
+  instanceId,
+  apiToken,
+}: {
+  settings: WaSettings | undefined;
+  instanceId: string;
+  apiToken: string;
+}) {
+  const { t } = useModuleTranslation(settingsExportsCatalog);
+  const saveSettings = useSaveAction({
+    mutationFn: () =>
+      apiRequest("PUT", "/api/whatsapp/settings", {
+        instanceId: instanceId || settings?.instanceId || "", // the ID the field shows
+        apiToken,
+        enabled: settings?.enabled ?? false,
+      }),
+    invalidate: [["/api/whatsapp/settings"]],
+    success: t("settings-exports.whatsappCredentialsSaved"),
+    errorTitle: t("settings-exports.saveFailed"),
+  });
+
+  const toggleEnabled = useSaveAction({
+    mutationFn: (value: boolean) =>
+      apiRequest("PUT", "/api/whatsapp/settings", {
+        instanceId: settings?.instanceId ?? "",
+        apiToken: "••••••",
+        enabled: value,
+      }),
+    invalidate: [["/api/whatsapp/settings"]],
+    errorTitle: t("settings-exports.updateFailed"),
+  });
+  return { saveSettings, toggleEnabled };
+}
 
 export function useWhatsAppExportSectionState() {
-  const { toast } = useToast();
+  const { t } = useModuleTranslation(settingsExportsCatalog);
   const [expanded, setExpanded] = useState(false);
   const [instanceId, setInstanceId] = useState("");
   const [apiToken, setApiToken] = useState("");
@@ -51,66 +88,39 @@ export function useWhatsAppExportSectionState() {
     enabled: false,
   });
 
-  const saveSettings = useMutation({
-    mutationFn: () =>
-      apiRequest("PUT", "/api/whatsapp/settings", {
-        instanceId: instanceId || settings?.instanceId || "", // the ID the field shows
-        apiToken,
-        enabled: settings?.enabled ?? false,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] });
-      toast({ title: "WhatsApp credentials saved" });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
-  });
+  const { saveSettings, toggleEnabled } = useWhatsAppCredentials({ settings, instanceId, apiToken });
 
-  const toggleEnabled = useMutation({
-    mutationFn: (value: boolean) =>
-      apiRequest("PUT", "/api/whatsapp/settings", {
-        instanceId: settings?.instanceId ?? "",
-        apiToken: "••••••",
-        enabled: value,
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings"] }),
-    onError: saveErrorToast(toast, { title: "Update failed" }),
-  });
-
-  const addRecipient = useMutation({
+  const addRecipient = useSaveAction({
     mutationFn: () => apiRequest("POST", "/api/whatsapp/recipients", { chatId: newChatId, name: newName }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
+    invalidate: [["/api/whatsapp/recipients"]],
+    success: t("settings-exports.recipientAdded"),
+    onSaved: () => {
       setNewChatId("");
       setNewName("");
-      toast({ title: "Recipient added" });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    errorTitle: t("settings-exports.saveFailed"),
   });
 
-  const addFromChat = useMutation({
+  const addFromChat = useSaveAction({
     mutationFn: (chat: GreenChat) =>
       apiRequest("POST", "/api/whatsapp/recipients", { chatId: chat.id, name: chat.name }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
-      toast({ title: "Added from group list" });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [["/api/whatsapp/recipients"]],
+    success: t("settings-exports.addedFromGroupList"),
+    errorTitle: t("settings-exports.saveFailed"),
   });
 
-  const toggleActive = useMutation({
+  const toggleActive = useSaveAction({
     mutationFn: ({ id, active }: { id: number; active: boolean }) =>
       apiRequest("PUT", `/api/whatsapp/recipients/${id}`, { active }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] }),
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [["/api/whatsapp/recipients"]],
+    errorTitle: t("settings-exports.updateFailed"),
   });
 
-  const deleteRecipient = useMutation({
+  const deleteRecipient = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/whatsapp/recipients/${id}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
-      toast({ title: "Recipient removed" });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [["/api/whatsapp/recipients"]],
+    success: t("settings-exports.recipientRemoved"),
+    errorTitle: t("settings-exports.deleteFailed"),
   });
 
   const handleFetchChats = async () => {

@@ -7,6 +7,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import type { MarketRow } from "@/pages/item-market-analysis/itemMarketAnalysisParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 
 export function ItemMarketAnalysisCompanyRow({
   m,
@@ -39,11 +41,11 @@ export function ItemMarketAnalysisCompanyRow({
             <span className="font-medium">{row.companyName}</span>
           </Button>
         </TableCell>
-        <TableCell className="text-end tabular-nums">{formatNumber(row.importCount)}</TableCell>
+        <SaleValueCell row={row} />
         <TableCell className="text-end tabular-nums">{formatNumber(row.importedQty)}</TableCell>
         <TableCell className="text-end tabular-nums">
           {rowMixedCurrency ? (
-            <span className="text-xs text-muted-foreground">Mixed currencies</span>
+            <MixedCurrencies />
           ) : (
             formatNativePurchase(
               m.includeOffloadingCost ? row.purchaseValueWithOffloading : row.purchaseValue,
@@ -86,4 +88,13 @@ export function ItemMarketAnalysisCompanyRow({
       )}
     </Fragment>
   );
+}
+
+function SaleValueCell({ row }: { row: MarketRow }) {
+  return <TableCell className="text-end tabular-nums">{formatNumber(row.importCount)}</TableCell>;
+}
+
+function MixedCurrencies() {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
+  return <span className="text-xs text-muted-foreground">{t("item-market-analysis.mixedCurrencies")}</span>;
 }

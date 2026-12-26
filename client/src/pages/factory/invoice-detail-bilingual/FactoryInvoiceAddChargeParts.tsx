@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FactoryInvoiceDetailPageModel } from "./FactoryInvoiceDetailPageModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 /** Name, amount, type and ledger inputs of the add-charge form. */
 export function FactoryInvoiceAddChargeFields({
@@ -14,18 +16,19 @@ export function FactoryInvoiceAddChargeFields({
   m: FactoryInvoiceDetailPageModel;
   postingAccounts: Array<{ id: number; name: string }>;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <>
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
         <Input
-          placeholder="Charge name"
+          placeholder={t("factory-sales.chargeName2")}
           value={m.newChargeName}
           onChange={(e) => m.setNewChargeName(e.target.value)}
           className="text-sm"
           data-testid="input-new-charge-name"
         />
         <NumericInput
-          placeholder="Amount"
+          placeholder={t("factory-sales.amount")}
           value={m.newChargeAmount}
           onChange={(e) => m.setNewChargeAmount(e.target.value)}
           className="text-sm font-mono"
@@ -34,20 +37,20 @@ export function FactoryInvoiceAddChargeFields({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Select value={m.newChargeType} onValueChange={m.setNewChargeType}>
-          <SelectTrigger className="text-sm" aria-label="Type" data-testid="select-new-charge-type">
+          <SelectTrigger className="text-sm" aria-label={t("factory-sales.type")} data-testid="select-new-charge-type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="FREIGHT">Freight</SelectItem>
-            <SelectItem value="CLEARANCE">Clearance</SelectItem>
-            <SelectItem value="OTHER">Other</SelectItem>
+            <SelectItem value="FREIGHT">{t("factory-sales.freight")}</SelectItem>
+            <SelectItem value="CLEARANCE">{t("factory-sales.clearance")}</SelectItem>
+            <SelectItem value="OTHER">{t("factory-sales.other")}</SelectItem>
           </SelectContent>
         </Select>
         <UnifiedAccountPicker
           options={postingAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
           value={m.newChargeLedgerId}
           onChange={m.setNewChargeLedgerId}
-          placeholder={"Ledger account..."}
+          placeholder={t("factory-sales.ledgerAccount")}
           testId={"select-new-charge-ledger"}
           className="text-sm"
         />
@@ -58,6 +61,7 @@ export function FactoryInvoiceAddChargeFields({
 
 /** Save and cancel buttons of the add-charge form. */
 export function FactoryInvoiceAddChargeActions({ m }: { m: FactoryInvoiceDetailPageModel }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center gap-2">
       <Button
@@ -78,7 +82,7 @@ export function FactoryInvoiceAddChargeActions({ m }: { m: FactoryInvoiceDetailP
         }}
         data-testid="button-save-new-charge"
       >
-        {m.addChargeMutation.isPending ? "Saving..." : "Save Charge"}
+        {m.addChargeMutation.isPending ? t("factory-sales.saving2") : t("factory-sales.saveCharge")}
       </Button>
       <Button
         size="sm"
@@ -92,7 +96,7 @@ export function FactoryInvoiceAddChargeActions({ m }: { m: FactoryInvoiceDetailP
         }}
         data-testid="button-cancel-new-charge"
       >
-        Cancel
+        {t("factory-sales.cancel")}
       </Button>
     </div>
   );

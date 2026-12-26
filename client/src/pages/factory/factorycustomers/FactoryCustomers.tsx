@@ -1,7 +1,13 @@
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { ClientErrorLike } from "@/lib/clientError";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import type { Customer } from "@/pages/factory/factorycustomers/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Plus, RotateCcw, History, Eye, EyeOff } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -12,8 +18,50 @@ import { useFactoryCustomersState } from "./useFactoryCustomersState";
 import { FactoryCustomersSection, FactoryCustomersSection2 } from "./FactoryCustomersSection";
 import { FactoryCustomersContent } from "./FactoryCustomersContent";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+
+const NAME_COLUMN: DataTableColumn<Customer> = {
+  id: "name",
+  header: <FactorySalesMessage k="factory-sales.name" />,
+  className: "font-medium text-muted-foreground",
+  cell: (customer) => customer.legalName,
+};
+
+function customersColumns({
+  restoreMutation,
+  recordChanges,
+}: {
+  restoreMutation: UseMutationResult<Response, ClientErrorLike, number, unknown>;
+  recordChanges: ExistingRecordChangeAccess;
+}): DataTableColumn<Customer>[] {
+  return [
+    NAME_COLUMN,
+    {
+      id: "actions",
+      header: "",
+      label: factorySalesText("factory-sales.actions"),
+      headerClassName: "w-[80px]",
+      phone: "actions",
+      cell: (customer) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => restoreMutation.mutate(customer.id)}
+          disabled={restoreMutation.isPending || !recordChanges.allowed}
+          title={recordChanges.reason ?? undefined}
+          data-testid={`button-restore-customer-${customer.id}`}
+        >
+          <RotateCcw className="h-3 w-3 me-1" />
+          <FactorySalesMessage k="factory-sales.restore" />
+        </Button>
+      ),
+    },
+  ];
+}
 
 export default function FactoryCustomers() {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
     balanceFilter,
     createMutation,
@@ -82,9 +130,9 @@ export default function FactoryCustomers() {
     return (
       <div className="flex flex-col h-full p-6 gap-4">
         <ErrorState
-          title="Customers could not be loaded"
-          description={error?.message || "Please try again."}
-          actionLabel="Retry"
+          title={t("factory-sales.customersCouldNotBe")}
+          description={error?.message || t("factory-sales.pleaseTryAgain")}
+          actionLabel={t("factory-sales.retry")}
           onAction={() => {
             void refetchCustomers();
           }}
@@ -105,7 +153,9 @@ export default function FactoryCustomers() {
 
       {/* Parties hub "Customers" tab: the hub PageHeader titles the page, so no second page title here. */}
       <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">{customers.length} total customers</p>
+        <p className="text-sm text-muted-foreground">
+          {tNode("factory-sales.totalCustomers", { count: customers.length })}
+        </p>
         <div className="flex items-center gap-2 flex-wrap">
           {zeroBalanceCount > 0 && (
             <Button
@@ -120,13 +170,15 @@ export default function FactoryCustomers() {
               className="h-9 gap-2 rounded-lg px-4"
             >
               {showZeroBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {showZeroBalance ? "Hide 0 Balance" : `Show 0 Balance (${zeroBalanceCount})`}
+              {showZeroBalance
+                ? t("factory-sales.hide0Balance")
+                : t("factory-sales.show0Balance", { zeroBalanceCount: String(zeroBalanceCount) })}
             </Button>
           )}
           {recordChanges.canCreate("POST", API.factory.customers.path) && (
             <Button onClick={openCreate} data-testid="button-add-customer" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
-              Add Customer
+              {t("factory-sales.addCustomer")}
             </Button>
           )}
         </div>
@@ -138,7 +190,7 @@ export default function FactoryCustomers() {
           setSearch(value);
           setPage(1);
         }}
-        searchPlaceholder="Search by name, code, or phone..."
+        searchPlaceholder={t("factory-sales.searchByNameCode")}
         searchTestId="input-search-customers"
         className="mb-0"
         actions={
@@ -167,7 +219,6 @@ export default function FactoryCustomers() {
         setDeletingCustomer={setDeletingCustomer}
         showActionsColumn={showActionsColumn}
         showBalanceColumn={showBalanceColumn}
-        visibleCustomers={shownCustomers}
         noRuleMatches={columnRules.noMatches}
         zeroBalanceCount={zeroBalanceCount}
       />
@@ -177,7 +228,7 @@ export default function FactoryCustomers() {
         total={shownCustomers.length}
         pageSize={pageSize}
         onPageChange={setPage}
-        noun="customers"
+        noun={t("factory-sales.customers")}
         onPageSizeChange={(size) => {
           setPrefs({ pageSize: size });
           setPage(1);
@@ -188,7 +239,7 @@ export default function FactoryCustomers() {
         <div className="rounded-xl border overflow-hidden mt-6">
           <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
             <History className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">Deleted Customers</span>
+            <span className="text-sm font-semibold">{t("factory-sales.deletedCustomers")}</span>
             {deletedCustomers.length > 0 && (
               <Badge variant="secondary" className="no-default-hover-elevate no-default-active-elevate text-xs">
                 {deletedCustomers.length}
@@ -196,32 +247,15 @@ export default function FactoryCustomers() {
             )}
           </div>
           {deletedCustomers.length === 0 ? (
-            <EmptyState title="No deleted customers found" className="m-4" />
+            <EmptyState title={t("factory-sales.noDeletedCustomersFound")} className="m-4" />
           ) : (
             <div className="table-responsive">
-              <Table mobileLayout="cards">
-                {renderTableHeader()}
-                <TableBody>
-                  {deletedCustomers.map((customer) => (
-                    <TableRow key={customer.id} data-testid={`row-deleted-customer-${customer.id}`}>
-                      <TableCell className="font-medium text-muted-foreground">{customer.legalName}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => restoreMutation.mutate(customer.id)}
-                          disabled={restoreMutation.isPending || !recordChanges.allowed}
-                          title={recordChanges.reason ?? undefined}
-                          data-testid={`button-restore-customer-${customer.id}`}
-                        >
-                          <RotateCcw className="h-3 w-3 me-1" />
-                          Restore
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={customersColumns({ restoreMutation, recordChanges })}
+                rows={deletedCustomers}
+                rowKey={(customer) => customer.id}
+                rowProps={(customer) => ({ "data-testid": `row-deleted-customer-${customer.id}` })}
+              />
             </div>
           )}
         </div>
@@ -252,31 +286,19 @@ export default function FactoryCustomers() {
         onOpenChange={(open) => {
           if (!open) setDeletingCustomer(null);
         }}
-        title="Delete Customer"
+        title={t("factory-sales.deleteCustomer")}
         tone="destructive"
-        confirmText={deleteMutation.isPending ? "Deleting..." : "Delete"}
+        confirmText={deleteMutation.isPending ? t("factory-sales.deleting") : t("factory-sales.delete")}
         loading={deleteMutation.isPending}
         onConfirm={async () => {
           if (deletingCustomer) await deleteMutation.mutateAsync(deletingCustomer.id);
         }}
         description={
           <span>
-            Are you sure you want to delete <strong>{deletingCustomer?.legalName}</strong>? They will be hidden from the
-            customers list. You can restore them later from the "Deleted Customers" section.
+            {tNode("factory-sales.areYouSureYou2", { legalName: <strong>{deletingCustomer?.legalName}</strong> })}
           </span>
         }
       />
     </div>
-  );
-}
-
-function renderTableHeader() {
-  return (
-    <TableHeader className="sticky top-0 z-30">
-      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Name</TableHead>
-        <TableHead className="w-[80px] py-2"></TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

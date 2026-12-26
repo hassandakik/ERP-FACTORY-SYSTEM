@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { liveSheetsCatalog } from "@/i18n/catalog/live-sheets";
 
 export interface LiveSpreadsheet {
   id: number;
@@ -27,6 +29,7 @@ export function LiveSheetsSheetList({
   openEdit: (s: LiveSpreadsheet) => void;
   setDeleteTarget: Dispatch<SetStateAction<LiveSpreadsheet | null>>;
 }) {
+  const { t } = useModuleTranslation(liveSheetsCatalog);
   return (
     <div className="space-y-3">
       {sheets.map((sheet) => (
@@ -40,7 +43,7 @@ export function LiveSheetsSheetList({
                   </span>
                   {isAdmin && !sheet.isActive && (
                     <Badge variant="secondary" className="text-xs">
-                      Inactive
+                      {t("live-sheets.inactive")}
                     </Badge>
                   )}
                 </div>
@@ -54,7 +57,7 @@ export function LiveSheetsSheetList({
                 {isAdmin && (
                   <>
                     <Button
-                      aria-label="Edit"
+                      aria-label={t("live-sheets.edit")}
                       size="icon"
                       variant="ghost"
                       onClick={() => openEdit(sheet)}
@@ -63,7 +66,7 @@ export function LiveSheetsSheetList({
                       <Pencil className="w-4 h-4" />
                     </Button>
                     <Button
-                      aria-label="Delete"
+                      aria-label={t("live-sheets.delete")}
                       size="icon"
                       variant="ghost"
                       onClick={() => setDeleteTarget(sheet)}
@@ -73,22 +76,24 @@ export function LiveSheetsSheetList({
                     </Button>
                   </>
                 )}
-                <a
-                  href={sheet.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid={`link-open-sheet-${sheet.id}`}
-                >
-                  <Button size="sm" className="gap-2">
-                    <ExternalLink className="w-4 h-4" />
-                    Open
-                  </Button>
-                </a>
+                <OpenSheetLink sheet={sheet} />
               </div>
             </div>
           </CardContent>
         </Card>
       ))}
     </div>
+  );
+}
+
+function OpenSheetLink({ sheet }: { sheet: LiveSpreadsheet }) {
+  const { t } = useModuleTranslation(liveSheetsCatalog);
+  return (
+    <a href={sheet.url} target="_blank" rel="noopener noreferrer" data-testid={`link-open-sheet-${sheet.id}`}>
+      <Button size="sm" className="gap-2">
+        <ExternalLink className="w-4 h-4" />
+        {t("live-sheets.open")}
+      </Button>
+    </a>
   );
 }

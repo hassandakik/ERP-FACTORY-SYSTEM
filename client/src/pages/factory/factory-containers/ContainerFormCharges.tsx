@@ -10,15 +10,17 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/formatNumber";
 import type { OtherChargeLine, ContainerFormBodyProps } from "./ContainerFormBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 /** Accessible name and test id of a charge line's currency select and remove button. */
 const otherChargeCurrencyTrigger = (idx: number) => ({
   className: "w-20",
-  "aria-label": "Other charge currency",
+  "aria-label": factoryContainersText("factory-containers.otherChargeCurrency"),
   "data-testid": `select-other-charge-currency-${idx}`,
 });
 const removeOtherChargeButton = (idx: number) => ({
-  "aria-label": "Remove other charge",
+  "aria-label": factoryContainersText("factory-containers.removeOtherCharge"),
   "data-testid": `button-remove-other-charge-${idx}`,
 });
 
@@ -41,16 +43,18 @@ export function ContainerFormCharges({
   currency: ContainerFormBodyProps["currency"];
   otherChargeLines: ContainerFormBodyProps["otherChargeLines"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <p className="text-sm font-semibold">Freight &amp; Other Charges</p>
+        <p className="text-sm font-semibold">{t("factory-containers.freightOtherCharges")}</p>
         <Separator className="flex-1" />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-[1fr_0.85fr_1.25fr] gap-3 items-end">
         <div>
           <Label className="whitespace-nowrap">
-            Freight Amount <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            {t("factory-containers.freightAmount")}{" "}
+            <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
           </Label>
           <NumericInput
             value={formData.freight}
@@ -60,12 +64,12 @@ export function ContainerFormCharges({
           />
         </div>
         <div>
-          <Label className="whitespace-nowrap">Freight Currency</Label>
+          <Label className="whitespace-nowrap">{t("factory-containers.freightCurrency")}</Label>
           <Select
             value={formData.freightCurrencyCode}
             onValueChange={(val) => setFormData((f) => ({ ...f, freightCurrencyCode: val }))}
           >
-            <SelectTrigger aria-label="Freight Currency" data-testid="select-freight-currency">
+            <SelectTrigger aria-label={t("factory-containers.freightCurrency")} data-testid="select-freight-currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -79,7 +83,8 @@ export function ContainerFormCharges({
         </div>
         <div>
           <Label className="whitespace-nowrap">
-            Freight Expense Account <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            {t("factory-containers.freightExpenseAccount")}{" "}
+            <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
           </Label>
           <UnifiedAccountPicker
             options={ledgerAccounts
@@ -87,7 +92,7 @@ export function ContainerFormCharges({
               .map((account) => ({ value: String(account.id), name: String(account.name ?? "") }))}
             value={formData.freightAccountId || ""}
             onChange={(val) => setFormData((f) => ({ ...f, freightAccountId: val }))}
-            placeholder={"None"}
+            placeholder={t("factory-containers.none")}
             testId={"select-freight-account"}
             allowClear
           />
@@ -95,7 +100,7 @@ export function ContainerFormCharges({
       </div>
       {parseFloat(formData.freight || "0") > 0 && (
         <div className="space-y-2">
-          <Label>Freight Paid By</Label>
+          <Label>{t("factory-containers.freightPaidBy")}</Label>
           <div className="flex gap-2">
             <Button
               type="button"
@@ -105,7 +110,7 @@ export function ContainerFormCharges({
               data-testid="button-freight-by-supplier"
               className="flex-1"
             >
-              By Supplier
+              {t("factory-containers.bySupplier")}
             </Button>
             <Button
               type="button"
@@ -115,12 +120,12 @@ export function ContainerFormCharges({
               data-testid="button-freight-by-own"
               className="flex-1"
             >
-              Own Account
+              {t("factory-containers.ownAccount")}
             </Button>
           </div>
           {formData.freightPaidBy === "supplier" && (
             <div>
-              <Label>Freight Supplier (required)</Label>
+              <Label>{t("factory-containers.freightSupplierRequired")}</Label>
               <Select
                 value={formData.freightSupplierId || "__none__"}
                 onValueChange={(value) =>
@@ -130,11 +135,14 @@ export function ContainerFormCharges({
                   }))
                 }
               >
-                <SelectTrigger aria-label="Freight Supplier (required)" data-testid="select-container-freight-supplier">
-                  <SelectValue placeholder="Select freight supplier..." />
+                <SelectTrigger
+                  aria-label={t("factory-containers.freightSupplierRequired")}
+                  data-testid="select-container-freight-supplier"
+                >
+                  <SelectValue placeholder={t("factory-containers.selectFreightSupplier")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Select freight supplier...</SelectItem>
+                  <SelectItem value="__none__">{t("factory-containers.selectFreightSupplier")}</SelectItem>
                   {activeSuppliers.map((supplier) => (
                     <SelectItem key={supplier.id} value={String(supplier.id)}>
                       {supplier.name}
@@ -142,38 +150,34 @@ export function ContainerFormCharges({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground mt-1">
-                Freight can be payable to a different supplier than the goods purchase.
-              </p>
+              <p className="text-xs text-muted-foreground mt-1">{t("factory-containers.freightCanBePayable")}</p>
             </div>
           )}
           {formData.freightPaidBy === "own" && (
             <div>
-              <Label>
-                Credit Account{" "}
-                <span className="text-xs text-muted-foreground font-normal">(account that paid the freight)</span>
-              </Label>
+              <CreditAccountSection />
               <UnifiedAccountPicker
                 options={ledgerAccounts
                   .filter((account) => account.isPostingLeaf !== false)
                   .map((account) => ({ value: String(account.id), name: String(account.name ?? "") }))}
                 value={formData.freightOwnAccountId || ""}
                 onChange={(val) => setFormData((f) => ({ ...f, freightOwnAccountId: val }))}
-                placeholder={"Select account..."}
+                placeholder={t("factory-containers.selectAccount")}
                 testId={"select-freight-own-account"}
                 allowClear
               />
             </div>
           )}
           {formData.freightPaidBy === "supplier" && (
-            <p className="text-xs text-muted-foreground">Freight will be added to the supplier's payable balance.</p>
+            <p className="text-xs text-muted-foreground">{t("factory-containers.freightWillBeAdded")}</p>
           )}
         </div>
       )}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Label>
-            Other Charges <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            {t("factory-containers.otherCharges")}{" "}
+            <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
           </Label>
           <Button
             type="button"
@@ -188,18 +192,18 @@ export function ContainerFormCharges({
             }
             data-testid="button-add-other-charge"
           >
-            <Plus className="h-3 w-3 me-1" /> Add Line
+            <Plus className="h-3 w-3 me-1" /> {t("factory-containers.addLine")}
           </Button>
         </div>
         {otherChargeLines.length === 0 && (
-          <p className="text-xs text-muted-foreground py-1">No other charges. Click "Add Line" to add one.</p>
+          <p className="text-xs text-muted-foreground py-1">{t("factory-containers.noOtherChargesClick")}</p>
         )}
         {otherChargeLines.length > 0 && (
           <div className="grid grid-cols-[1fr_auto_2fr_2fr_auto] gap-x-2 gap-y-1 items-center">
-            <div className="text-xs text-muted-foreground font-medium">Amount</div>
+            <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.amount")}</div>
             <div className="text-xs text-muted-foreground font-medium">CCY</div>
-            <div className="text-xs text-muted-foreground font-medium">Account</div>
-            <div className="text-xs text-muted-foreground font-medium">Narration</div>
+            <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.account2")}</div>
+            <div className="text-xs text-muted-foreground font-medium">{t("factory-containers.narration")}</div>
             <div />
             {otherChargeLines.map((line, idx) => (
               <Fragment key={`line-${idx}`}>
@@ -233,7 +237,7 @@ export function ContainerFormCharges({
                     .map((account) => ({ value: String(account.id), name: String(account.name ?? "") }))}
                   value={line.ledgerAccountId || ""}
                   onChange={(val) => updateOtherChargeLine(idx, "ledgerAccountId", val)}
-                  placeholder={"No account"}
+                  placeholder={t("factory-containers.noAccount")}
                   testId={`select-other-charge-account-${idx}`}
                   allowClear
                 />
@@ -241,7 +245,7 @@ export function ContainerFormCharges({
                   key={`nar-${idx}`}
                   value={line.narration}
                   onChange={(e) => updateOtherChargeLine(idx, "narration", e.target.value)}
-                  placeholder="Narration (optional)"
+                  placeholder={t("factory-containers.narrationOptional")}
                   data-testid={`input-other-charge-narration-${idx}`}
                 />
                 <Button
@@ -268,14 +272,22 @@ export function ContainerFormCharges({
                 if (v > 0) totals[cc] = (totals[cc] || 0) + v;
               }
               return Object.entries(totals).map(([cc, amt]) => (
-                <div key={cc}>
-                  Additional {cc} {formatNumber(amt)}
-                </div>
+                <div key={cc}>{tNode("factory-containers.additional", { cc, amt: formatNumber(amt) })}</div>
               ));
             })()}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function CreditAccountSection() {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <Label>
+      {t("factory-containers.creditAccount")}{" "}
+      <span className="text-xs text-muted-foreground font-normal">{t("factory-containers.accountThatPaidThe")}</span>
+    </Label>
   );
 }

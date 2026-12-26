@@ -3,6 +3,8 @@ import { StatCard } from "@/components/StatCard";
 import { formatCount } from "@/lib/format";
 import type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 import type { createFactoryLocationProductMetrics } from "./productMetrics";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 interface InventoryValueCardsProps {
   inventory: FactoryLocationInventoryModel;
@@ -11,6 +13,7 @@ interface InventoryValueCardsProps {
 
 /** Lost bales, categories, and the cost and sell value of one location's stock. */
 export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsProps) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <>
       {!inventory.proformaMode && (
@@ -18,9 +21,9 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
           compact
           className="inventory-stat-card"
           icon={AlertTriangle}
-          title="Lost Bales"
+          title={t("factory-stock.lostBales")}
           value={formatCount(inventory.activeInventoryData.reduce((sum, product) => sum + (product.lostCount ?? 0), 0))}
-          hint="Included in total bales and values; not available for loading"
+          hint={t("factory-stock.includedInTotalBales")}
           tone="warning"
         />
       )}
@@ -28,9 +31,9 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
         compact
         className="inventory-stat-card inventory-kpi-categories"
         icon={Layers}
-        title="Categories"
+        title={t("factory-stock.categories2")}
         value={String(inventory.categoryGroups.length)}
-        hint={`${inventory.activeInventoryData.length} products total`}
+        hint={t("factory-stock.productsTotal", { count: String(inventory.activeInventoryData.length) })}
         tone="chart-3"
       />
       {!inventory.hideAvgCost && (
@@ -38,9 +41,9 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
           compact
           className="inventory-stat-card inventory-kpi-cost"
           icon={DollarSign}
-          title="Cost Value"
+          title={t("factory-stock.costValue")}
           value={inventory.formatAmount(metrics.statsCostValue)}
-          hint="production price basis"
+          hint={t("factory-stock.productionPriceBasis")}
           tone="warning"
         />
       )}
@@ -49,9 +52,9 @@ export function InventoryValueCards({ inventory, metrics }: InventoryValueCardsP
           compact
           className="inventory-stat-card inventory-kpi-selling"
           icon={TrendingUp}
-          title="Sell Value"
+          title={t("factory-stock.sellValue2")}
           value={inventory.formatAmount(metrics.statsSellValue)}
-          hint="at current selling price"
+          hint={t("factory-stock.atCurrentSellingPrice")}
           tone="success"
         />
       )}

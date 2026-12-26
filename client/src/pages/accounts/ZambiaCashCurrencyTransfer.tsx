@@ -23,7 +23,8 @@ import {
   type RateRow,
 } from "./zambiaTransferValidation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function ZambiaCashCurrencyTransfer() {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
@@ -49,7 +50,7 @@ export function ZambiaCashCurrencyTransfer() {
     queryKey: ["/api/exchange-rates/check-today", companyId, "currency-transfer"],
     queryFn: async () => {
       const result = await fetch("/api/exchange-rates/check-today?companyId=" + companyId, { credentials: "include" });
-      if (!result.ok) throw new Error("Cannot load Zambia's business date");
+      if (!result.ok) throw new Error(t("accounts.cannotLoadZambiaS"));
       return result.json();
     },
     enabled,
@@ -69,7 +70,7 @@ export function ZambiaCashCurrencyTransfer() {
     queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation", companyId, "zambia-transfer"],
     queryFn: async () => {
       const res = await fetch("/api/accounts/multi-currency/cash-bank-revaluation", { credentials: "include" });
-      if (!res.ok) throw new Error("Unable to load cash and bank balances");
+      if (!res.ok) throw new Error(t("accounts.unableToLoadCash"));
       return res.json();
     },
     enabled: enabled && canPost,
@@ -85,7 +86,7 @@ export function ZambiaCashCurrencyTransfer() {
         asOf: transferDate,
       });
       const res = await fetch("/api/exchange-rates/latest?" + args, { credentials: "include" });
-      if (!res.ok) throw new Error("Cannot fetch historical company rate");
+      if (!res.ok) throw new Error(t("accounts.cannotFetchHistoricalCompany"));
       return res.json();
     },
     enabled: enabled && !!transferDate,
@@ -109,7 +110,7 @@ export function ZambiaCashCurrencyTransfer() {
 
   const mutate = useMutation({
     mutationFn: async () => {
-      if (!valid || !fromAccount || !toAccount || !historicalRate) throw new Error("Transfer details are not valid.");
+      if (!valid || !fromAccount || !toAccount || !historicalRate) throw new Error(t("accounts.transferDetailsAreNot"));
       if (!requestId.current) requestId.current = crypto.randomUUID();
       const res = await apiRequest("POST", "/api/accounts/multi-currency/zambia-transfer", {
         from: { kind: fromAccount.accountKind, id: fromAccount.id },
@@ -127,7 +128,7 @@ export function ZambiaCashCurrencyTransfer() {
     onSuccess: (posted) => {
       toast({
         title: posted.replayed ? t("accounts.previouslyPosted") : t("accounts.currencyTransfer"),
-        description: "Voucher " + posted.voucherNumber,
+        description: accountsText("accounts.voucherVouchernumber", { voucherNumber: posted.voucherNumber }),
       });
       requestId.current = null;
       setAmount("");
@@ -138,11 +139,7 @@ export function ZambiaCashCurrencyTransfer() {
       void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
-    onError: (error: Error) => {
-      toast({ title: t("accounts.transferNotPosted"), description: error.message, variant: "destructive" });
-      // Preserve the same clientRequestId on retry to prevent double posting
-      // when a network failure follows a successful database commit.
-    },
+    onError: saveErrorToast(toast, { title: t("accounts.transferNotPosted") }),
   });
 
   if (!enabled || !canPost) return null;
@@ -173,7 +170,7 @@ export function ZambiaCashCurrencyTransfer() {
                 requestId.current = null;
               }}
               placeholder={t("accounts.sourceCashBank")}
-              ariaLabel="Source cash or bank account"
+              ariaLabel={t("accounts.sourceCashOrBank")}
             />
             {source && (
               <p className="text-xs text-muted-foreground" data-testid="zambia-transfer-source-balance">
@@ -194,7 +191,7 @@ export function ZambiaCashCurrencyTransfer() {
                 requestId.current = null;
               }}
               placeholder={t("accounts.destinationCashBank")}
-              ariaLabel="Destination cash or bank account"
+              ariaLabel={t("accounts.destinationCashOrBank")}
             />
           </div>
           <SourceCurrencySelect
@@ -281,8 +278,12 @@ function transferPreview(
   toCurrency: Currency
 ) {
   return rateLoading
-    ? "Loading approved rate…"
+    ? accountsText("accounts.loadingApprovedRate")
     : historicalRate?.rate
-      ? `1 USD = ${historicalRate.rate} ZMW · Destination receives ${toAmount ?? "—"} ${toCurrency}`
-      : "No approved USD/ZMW rate for the selected date. Transfer is blocked.";
+      ? accountsText("accounts.t1UsdZmwDestination", {
+          rate: historicalRate.rate,
+          toAmount: toAmount ?? "—",
+          toCurrency,
+        })
+      : accountsText("accounts.noApprovedUsdZmw");
 }

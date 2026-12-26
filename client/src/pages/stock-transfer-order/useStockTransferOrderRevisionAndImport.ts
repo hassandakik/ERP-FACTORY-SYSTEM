@@ -3,6 +3,8 @@ import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import type { ImportPreviewRow, Location, LocationSummaryResponse, OrderItem } from "../stocktransferorder/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 type StockItemOption = {
   id: number;
@@ -59,6 +61,7 @@ export function useStockTransferOrderRevisionAndImport({
   UseStockTransferOrderWorkflowsInput,
   "existingTransfer" | "locations" | "stockItems" | "orderItems" | "summaryData"
 >) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
@@ -133,19 +136,7 @@ export function useStockTransferOrderRevisionAndImport({
   };
 
   const downloadImportTemplate = async () => {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const workbook = utils.book_new();
-    const worksheet = workbook.addWorksheet("Transfer Import");
-    worksheet.addRow(["Code", "Name", "Qty Change"]);
-    worksheet.getRow(1).font = { bold: true };
-    worksheet.getColumn(1).width = 16;
-    worksheet.getColumn(2).width = 36;
-    worksheet.getColumn(3).width = 14;
-    worksheet.addRow(["ABC123", "Example Item", 10]);
-    worksheet.addRow(["XYZ456", "Another Item", -5]);
-    worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
-    worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
-    await writeFile(workbook, "transfer_import_template.xlsx");
+    await saveImportTemplate();
   };
 
   const handleImportFile = async (file: File) => {
@@ -156,8 +147,8 @@ export function useStockTransferOrderRevisionAndImport({
       const worksheet = workbook.getWorksheet(1);
       if (!worksheet) {
         toast({
-          title: "Import failed",
-          description: "Could not read worksheet",
+          title: t("stock-transfer-order.importFailed"),
+          description: t("stock-transfer-order.couldNotReadWorksheet"),
           variant: "destructive",
         });
         return;
@@ -216,8 +207,9 @@ export function useStockTransferOrderRevisionAndImport({
 
       setImportPreview(preview);
     } catch (error) {
-      const description = error instanceof Error ? error.message : "Failed to read file";
-      toast({ title: "Parse Error", description, variant: "destructive" });
+      const description =
+        error instanceof Error ? error.message : stockTransferOrderText("stock-transfer-order.failedToReadFile");
+      toast({ title: t("stock-transfer-order.parseError"), description, variant: "destructive" });
     } finally {
       setImportLoading(false);
     }
@@ -241,6 +233,22 @@ export function useStockTransferOrderRevisionAndImport({
     downloadImportTemplate,
     handleImportFile,
   };
+}
+
+async function saveImportTemplate() {
+  const { utils, writeFile } = await import("@/lib/excelHelper");
+  const workbook = utils.book_new();
+  const worksheet = workbook.addWorksheet("Transfer Import");
+  worksheet.addRow(["Code", "Name", "Qty Change"]);
+  worksheet.getRow(1).font = { bold: true };
+  worksheet.getColumn(1).width = 16;
+  worksheet.getColumn(2).width = 36;
+  worksheet.getColumn(3).width = 14;
+  worksheet.addRow(["ABC123", "Example Item", 10]);
+  worksheet.addRow(["XYZ456", "Another Item", -5]);
+  worksheet.getRow(2).font = { italic: true, color: { argb: "FF999999" } };
+  worksheet.getRow(3).font = { italic: true, color: { argb: "FF999999" } };
+  await writeFile(workbook, "transfer_import_template.xlsx");
 }
 
 function readSpreadsheetRow(row: ImportSheetRow) {

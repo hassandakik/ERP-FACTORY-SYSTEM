@@ -1,11 +1,14 @@
 import { EmptyState } from "@/components/ui/page-state";
-import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
 import { SearchField } from "@/components/ui/search-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useGroupConsolidationAccountingState } from "./useGroupConsolidationAccountingState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { groupConsolidationCatalog, groupConsolidationText } from "@/i18n/catalog/group-consolidation";
 
 type TrialRow = ReturnType<typeof useGroupConsolidationAccountingState>["financialRows"][number];
 
@@ -16,7 +19,17 @@ type TrialRow = ReturnType<typeof useGroupConsolidationAccountingState>["financi
  */
 export const memberTrialBalanceColumns = defineLoadedTableColumns(
   ["company", "account", "financialClass"] as const,
-  { company: "Company", account: "Account", financialClass: "Class" },
+  {
+    get company() {
+      return groupConsolidationText("group-consolidation.company");
+    },
+    get account() {
+      return groupConsolidationText("group-consolidation.account");
+    },
+    get financialClass() {
+      return groupConsolidationText("group-consolidation.class");
+    },
+  },
   { company: "text", account: "text", financialClass: "text" },
   {
     company: (r: TrialRow) => r.companyName || null,
@@ -25,44 +38,85 @@ export const memberTrialBalanceColumns = defineLoadedTableColumns(
   }
 );
 
+function trialBalanceColumns(): DataTableColumn<TrialRow>[] {
+  return [
+    {
+      id: "company",
+      header: groupConsolidationText("group-consolidation.company"),
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.companyName,
+    },
+    {
+      id: "account",
+      header: groupConsolidationText("group-consolidation.account"),
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => (
+        <>
+          {r.code ?? r.accountKind}: {r.name}
+          {r.openingSideAssumed && (
+            <div className="text-xs text-muted-foreground">
+              {groupConsolidationText("group-consolidation.openingBalanceSideWas")}
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "class",
+      header: groupConsolidationText("group-consolidation.class"),
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.financialClass,
+    },
+    {
+      id: "bookedUsd",
+      header: groupConsolidationText("group-consolidation.bookedUsd"),
+      numeric: true,
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.bookedUsd,
+    },
+    {
+      id: "periodMovement",
+      header: groupConsolidationText("group-consolidation.periodMovement"),
+      numeric: true,
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.periodMovementUsd,
+    },
+    {
+      id: "elimination",
+      header: groupConsolidationText("group-consolidation.elimination"),
+      numeric: true,
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.eliminationUsd,
+    },
+    {
+      id: "adjustedUsd",
+      header: groupConsolidationText("group-consolidation.adjustedUsd"),
+      numeric: true,
+      headerClassName: "p-2",
+      className: "p-2",
+      cell: (r) => r.adjustedUsd,
+    },
+  ];
+}
+
 function MemberTrialBalanceTable({ rows }: { rows: TrialRow[] }) {
   return (
     <div className="max-h-[650px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-      <Table mobileLayout="cards" className="w-full text-sm">
-        <TableHeader>
-          <TableRow className="border-b text-start">
-            <TableHead className="p-2">Company</TableHead>
-            <TableHead className="p-2">Account</TableHead>
-            <TableHead className="p-2">Class</TableHead>
-            <TableHead className="p-2 text-end">Booked USD</TableHead>
-            <TableHead className="p-2 text-end">Period movement</TableHead>
-            <TableHead className="p-2 text-end">Elimination</TableHead>
-            <TableHead className="p-2 text-end">Adjusted USD</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r, i) => (
-            <TableRow
-              className="border-b align-top"
-              data-testid={"row-consolidation-trial-" + r.companyId + "-" + r.accountKind + "-" + r.accountId}
-              key={r.companyId + ":" + r.accountKind + ":" + r.accountId + ":" + i}
-            >
-              <TableCell className="p-2">{r.companyName}</TableCell>
-              <TableCell className="p-2">
-                {r.code ?? r.accountKind}: {r.name}
-                {r.openingSideAssumed && (
-                  <div className="text-xs text-muted-foreground">Opening balance side was inferred</div>
-                )}
-              </TableCell>
-              <TableCell className="p-2">{r.financialClass}</TableCell>
-              <TableCell className="p-2 text-end tabular-nums">{r.bookedUsd}</TableCell>
-              <TableCell className="p-2 text-end tabular-nums">{r.periodMovementUsd}</TableCell>
-              <TableCell className="p-2 text-end tabular-nums">{r.eliminationUsd}</TableCell>
-              <TableCell className="p-2 text-end tabular-nums">{r.adjustedUsd}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <DataTable
+        columns={trialBalanceColumns()}
+        rows={rows}
+        rowKey={(r, i) => r.companyId + ":" + r.accountKind + ":" + r.accountId + ":" + i}
+        rowProps={(r) => ({
+          className: "border-b align-top",
+          "data-testid": "row-consolidation-trial-" + r.companyId + "-" + r.accountKind + "-" + r.accountId,
+        })}
+      />
     </div>
   );
 }
@@ -81,34 +135,37 @@ export function GroupConsolidationMemberTrialBalanceCard({
   /** Changes with the chosen companies and period, so a new dataset starts with no rules. */
   scope: string;
 }) {
+  const { t } = useModuleTranslation(groupConsolidationCatalog);
   const rules = useToolbarColumnRules(
     financialRows,
     memberTrialBalanceColumns,
     scope,
     "consolidation-trial",
-    "Member trial balance column filters"
+    t("group-consolidation.memberTrialBalanceColumn")
   );
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Member GL trial balance at historical USD</CardTitle>
+        <CardTitle>{t("group-consolidation.memberGlTrialBalance")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-3 items-center">
           <SearchField
             wrapperClassName="w-full sm:max-w-xs"
-            placeholder="Search company, account, code or class"
+            placeholder={t("group-consolidation.searchCompanyAccountCode")}
             value={filter}
             onValueChange={setFilter}
           />
           <label className="flex gap-2 items-center text-sm">
-            <input type="checkbox" checked={includeZero} onChange={(e) => setIncludeZero(e.target.checked)} /> Show
-            zero-balance lines
+            <input type="checkbox" checked={includeZero} onChange={(e) => setIncludeZero(e.target.checked)} />{" "}
+            {t("group-consolidation.showZeroBalanceLines")}
           </label>
         </div>
         {rules.controls}
         <MemberTrialBalanceTable rows={rules.filteredRows} />
-        {(financialRows.length === 0 || rules.noMatches) && <EmptyState title="No matching account balances" />}
+        {(financialRows.length === 0 || rules.noMatches) && (
+          <EmptyState title={t("group-consolidation.noMatchingAccountBalances")} />
+        )}
       </CardContent>
     </Card>
   );

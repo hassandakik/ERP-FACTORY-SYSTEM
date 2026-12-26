@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { FactoryMobileScannerPanel, FactoryMobileStatus } from "@/components/ui/factory-mobile";
 import type { FactoryBaleProduct } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 interface StockEntryScannerProps {
   scanRef: React.RefObject<HTMLInputElement | null>;
@@ -71,6 +73,7 @@ export function StockEntryScanner({
   filteredProducts,
   onSelectProduct,
 }: StockEntryScannerProps) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const [selection, setSelection] = useState<{ query: string; productId: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = "factory-stock-entry-product-results";
@@ -119,7 +122,7 @@ export function StockEntryScanner({
       const exactCode = filteredProducts.find(
         (p) => p.articleCode?.toLowerCase() === code || p.code?.toLowerCase() === code
       );
-      const target = activeIndex >= 0 ? filteredProducts[activeIndex] : exactCode ?? filteredProducts[0];
+      const target = activeIndex >= 0 ? filteredProducts[activeIndex] : (exactCode ?? filteredProducts[0]);
       if (target) {
         e.preventDefault();
         setSelection(null);
@@ -144,13 +147,9 @@ export function StockEntryScanner({
           htmlFor="factory-stock-entry-scan"
           className="stock-entry-scanner-label mb-3 flex items-center gap-2 text-sm font-bold"
         >
-          <span
-            className="stock-entry-label-icon inline-flex h-8 w-8 items-center justify-center rounded-lg"
-            aria-hidden="true"
-          >
-            <ScanLine className="h-4 w-4" />
-          </span>
-          Scan article code or search product
+          {tNode("factory-production.scanArticleCodeOr", {
+            span: <ScanLineSection />,
+          })}
         </label>
         <MobileBarcodeScanner onScan={onCameraScan} className="stock-entry-camera mb-3" />
         <div className="relative group">
@@ -172,7 +171,7 @@ export function StockEntryScanner({
             autoComplete="off"
             autoCapitalize="none"
             enterKeyHint="done"
-            placeholder="Scan code or type product name..."
+            placeholder={t("factory-production.scanCodeOrType")}
             value={scanInput}
             onChange={(e) => {
               setSelection(null);
@@ -198,7 +197,7 @@ export function StockEntryScanner({
               id={listId}
               ref={listRef}
               role="listbox"
-              aria-label="Matching bale products"
+              aria-label={t("factory-production.matchingBaleProducts")}
               className="stock-entry-results relative z-10 mt-2 max-h-72 w-full overflow-y-auto overscroll-contain rounded-xl border bg-background shadow-xl max-sm:max-h-[min(20rem,45dvh)]"
               style={{ scrollBehavior: "auto" }}
             >
@@ -210,5 +209,16 @@ export function StockEntryScanner({
         </div>
       </FactoryMobileScannerPanel>
     </div>
+  );
+}
+
+function ScanLineSection() {
+  return (
+    <span
+      className="stock-entry-label-icon inline-flex h-8 w-8 items-center justify-center rounded-lg"
+      aria-hidden="true"
+    >
+      <ScanLine className="h-4 w-4" />
+    </span>
   );
 }

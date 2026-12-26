@@ -3,7 +3,7 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
 import { printLabelSheets } from "@/lib/labelPrintWindows";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
@@ -14,8 +14,10 @@ import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { prefetchBannersForPrint, type A4DesignColor, type LabelData } from "@/lib/labelHtml";
 
 import type { FactoryBaleProduct, Location } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
-interface ReprintBaleRow {
+export interface ReprintBaleRow {
   bale: {
     id: number;
     referenceNumber?: string;
@@ -34,10 +36,11 @@ interface ReprintBaleRow {
 }
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unknown error";
+  return error instanceof Error ? error.message : factoryStockText("factory-stock.unknownError");
 }
 
 export function useFactoryLocationReprint(selectedLocation: Location | null) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const { toast } = useToast();
@@ -51,17 +54,12 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
   const [reprintPendingLabels, setReprintPendingLabels] = useState<LabelData[]>([]);
 
   const companyName = useOptionalCompany()?.selectedCompany?.name;
-  const openBrowserReprintLabels = (entries: LabelData[], designColor?: A4DesignColor) => {
-    const labels = withGermanGoodsBaleBrand(entries, companyName);
-    prefetchBannersForPrint();
-    const format = getPaperFormat();
-    if (needsFactoryBaleBannerPicker(format, designColor, labels)) {
-      setReprintPendingLabels(labels);
-      setReprintDesignPickerOpen(true);
-      return;
-    }
-    printLabelSheets(labels, designColor, { toast });
-  };
+  const openBrowserReprintLabels = createOpenBrowserReprintLabels({
+    companyName,
+    setReprintPendingLabels,
+    setReprintDesignPickerOpen,
+    toast,
+  });
 
   const handleReprintProduct = async (product: FactoryBaleProduct) => {
     if (!selectedLocation || !recordChanges.allowed) return;
@@ -74,10 +72,10 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
         `/api/factory/bales?locationId=${selectedLocation.id}&productId=${product.productId}&status=IN_STOCK`,
         { credentials: "include" }
       );
-      if (!response.ok) throw new Error("Failed to fetch bales");
+      if (!response.ok) throw new Error(t("factory-stock.failedToFetchBales"));
       setReprintBales(await response.json());
     } catch (error: unknown) {
-      toast({ title: "Load failed", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-stock.loadFailed"), description: errorMessage(error), variant: "destructive" });
       setReprintDialogOpen(false);
     } finally {
       setReprintLoading(false);
@@ -106,7 +104,11 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
         await assertReprintMatchesPrepared(response, labels[index]);
       }
     } catch (error) {
-      toast({ title: "Reprint preparation failed", description: errorMessage(error), variant: "destructive" });
+      toast({
+        title: t("factory-stock.reprintPreparationFailed"),
+        description: errorMessage(error),
+        variant: "destructive",
+      });
       return;
     }
 
@@ -115,10 +117,10 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
     if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
       try {
         await printRawZpl(buildZplBatch(labels, true));
-        toast({ title: `${labels.length} label(s) sent to Zebra printer` });
+        toast({ title: t("factory-stock.labelSSentTo", { count: String(labels.length) }) });
       } catch (error: unknown) {
         toast({
-          title: "Zebra print failed — falling back to browser",
+          title: t("factory-stock.zebraPrintFailedFalling"),
           description: errorMessage(error),
           variant: "destructive",
         });
@@ -127,8 +129,8 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
     } else {
       if (isZebraMode())
         toast({
-          title: "Color labels use browser printing",
-          description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+          title: t("factory-stock.colorLabelsUseBrowser"),
+          description: t("factory-stock.zebraRawIsMonochrome"),
         });
       openBrowserReprintLabels(labels);
     }
@@ -149,5 +151,29 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
     openBrowserReprintLabels,
     handleReprintProduct,
     handleDoPrint,
+  };
+}
+
+function createOpenBrowserReprintLabels({
+  companyName,
+  setReprintPendingLabels,
+  setReprintDesignPickerOpen,
+  toast,
+}: {
+  companyName: string | undefined;
+  setReprintPendingLabels: Dispatch<SetStateAction<LabelData[]>>;
+  setReprintDesignPickerOpen: Dispatch<SetStateAction<boolean>>;
+  toast: ReturnType<typeof useToast>["toast"];
+}) {
+  return (entries: LabelData[], designColor?: A4DesignColor) => {
+    const labels = withGermanGoodsBaleBrand(entries, companyName);
+    prefetchBannersForPrint();
+    const format = getPaperFormat();
+    if (needsFactoryBaleBannerPicker(format, designColor, labels)) {
+      setReprintPendingLabels(labels);
+      setReprintDesignPickerOpen(true);
+      return;
+    }
+    printLabelSheets(labels, designColor, { toast });
   };
 }

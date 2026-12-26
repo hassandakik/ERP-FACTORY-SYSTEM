@@ -11,12 +11,39 @@ import { SettingsPopover } from "./components/SettingsPopover";
 import { useTransporterStatementModel } from "./TransporterStatementModel";
 import { TransporterStatementTable } from "./TransporterStatementTable";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog } from "@/i18n/catalog/transporterstatement";
+/** First and last day of the statement. */
+function StatementPeriodFilter({ m }: { m: ReturnType<typeof useTransporterStatementModel> }) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
+  return (
+    <div className="flex w-full flex-col gap-1 sm:w-auto">
+      <Label className="text-xs text-muted-foreground">{t("transporterstatement.period")}</Label>
+      <ReportPeriodFilter
+        scopeKey={String(m.selectedAccountId)}
+        value={{
+          fromDate: m.dateFrom,
+          toDate: m.dateTo,
+          preset: m.dateFrom || m.dateTo ? "custom" : "all_time",
+        }}
+        onChange={(v) => {
+          m.setDateFrom(v.fromDate);
+          m.setDateTo(v.toDate);
+        }}
+        data-testid="transporter-statement-period"
+      />
+    </div>
+  );
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export default function TransporterStatement({ embedded }: { embedded?: boolean }) {
+  const { t, tNode } = useModuleTranslation(transporterstatementCatalog);
   const m = useTransporterStatementModel();
 
-  const renderMessageCircle = () => m.selectedAccountId && (
+  const renderMessageCircle = () =>
+    m.selectedAccountId && (
       <>
         {!m.isViewer && (
           <Button
@@ -26,7 +53,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
             data-testid="btn-reallocate"
           >
             <RefreshCw className={cn("h-4 w-4 me-2", m.reallocateMutation.isPending && "animate-spin")} />
-            {m.reallocateMutation.isPending ? "Running…" : "Reallocate"}
+            {m.reallocateMutation.isPending ? t("transporterstatement.running") : t("transporterstatement.reallocate")}
           </Button>
         )}
         {!m.isViewer && (
@@ -37,11 +64,11 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
             data-testid="btn-send-whatsapp"
           >
             <MessageCircle className={cn("h-4 w-4 me-2", m.waSending && "animate-pulse")} />
-            {m.waSending ? "Sending…" : "Send WhatsApp"}
+            {m.waSending ? t("transporterstatement.sending") : t("transporterstatement.sendWhatsapp")}
           </Button>
         )}
         <ExportButton
-          label="Export Image"
+          label={t("transporterstatement.exportImage")}
           busy={m.pdfExporting}
           onClick={voidAsync(m.handleExportPDF)}
           disabled={!m.statement}
@@ -118,14 +145,18 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
       <div id="transporter-print-area" className={cn("flex flex-col h-full overflow-hidden", embedded ? "" : "p-4")}>
         {/* ── Print header (only visible when printing) ─── */}
         <div className="print-header hidden print:block">
-          <h1>{m.selectedTransporter?.name ?? "Transporter"}</h1>
-          <p>Statement of Accounts &nbsp;·&nbsp; Printed on {new Date().toLocaleDateString()}</p>
+          <h1>{m.selectedTransporter?.name ?? t("transporterstatement.transporter")}</h1>
+          <p>
+            {tNode("transporterstatement.statementOfAccountsPrinted", {
+              toLocaleDateString: new Date().toLocaleDateString(),
+            })}
+          </p>
         </div>
 
         {/* ── Toolbar (hidden when printing) ──────────── */}
         <div className="flex flex-wrap items-end gap-3 mb-4 shrink-0 print:hidden">
           <ErpMobileFilters
-            label="Transporter statement filters"
+            label={t("transporterstatement.transporterStatementFilters")}
             primary={m.transporterControl}
             activeCount={m.customPeriodCount}
             onClear={m.resetPeriod}
@@ -135,22 +166,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
             {(layout) => (
               <>
                 {layout === "inline" && m.transporterControl}
-                <div className="flex w-full flex-col gap-1 sm:w-auto">
-                  <Label className="text-xs text-muted-foreground">Period</Label>
-                  <ReportPeriodFilter
-                    scopeKey={String(m.selectedAccountId)}
-                    value={{
-                      fromDate: m.dateFrom,
-                      toDate: m.dateTo,
-                      preset: m.dateFrom || m.dateTo ? "custom" : "all_time",
-                    }}
-                    onChange={(v) => {
-                      m.setDateFrom(v.fromDate);
-                      m.setDateTo(v.toDate);
-                    }}
-                    data-testid="transporter-statement-period"
-                  />
-                </div>
+                <StatementPeriodFilter m={m} />
               </>
             )}
           </ErpMobileFilters>
@@ -174,11 +190,16 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
 
         {/* Print footer */}
         <div className="print-footer hidden print:block">
-          Printed on {new Date().toLocaleString()} &nbsp;·&nbsp; {m.selectedTransporter?.name}
+          {tNode("transporterstatement.printedOn", {
+            value: new Date().toLocaleString(),
+            name: m.selectedTransporter?.name,
+          })}
         </div>
 
         {m.isFetching && !m.loadingStatement && (
-          <p className="text-xs text-muted-foreground mt-1 shrink-0 print:hidden">Refreshing…</p>
+          <p className="text-xs text-muted-foreground mt-1 shrink-0 print:hidden">
+            {t("transporterstatement.refreshing")}
+          </p>
         )}
       </div>
     </>
@@ -186,23 +207,24 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
 }
 
 function TransporterStatementSummary({ m }: { m: ReturnType<typeof useTransporterStatementModel> }) {
+  const { t, tNode } = useModuleTranslation(transporterstatementCatalog);
   const fmtNum = useDisplayUsdNumberFormatter();
   if (!m.selectedAccountId || !m.statement || !m.stats) return null;
   return (
     <div className="flex flex-wrap gap-3 mb-4 shrink-0 print:hidden">
       <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
         <TrendingDown className="h-4 w-4 text-destructive" />
-        <span className="text-muted-foreground">Total Paid:</span>
+        <span className="text-muted-foreground">{t("transporterstatement.totalPaid")}</span>
         <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalDebit))}</span>
       </div>
       <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
         <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
-        <span className="text-muted-foreground">Total Charged:</span>
+        <span className="text-muted-foreground">{t("transporterstatement.totalCharged")}</span>
         <span className="font-medium tabular-nums">{fmtNum(String(m.stats.totalCredit))}</span>
       </div>
       <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm">
         <Minus className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">Outstanding:</span>
+        <span className="text-muted-foreground">{t("transporterstatement.outstanding")}</span>
         <span
           className={cn(
             "font-medium tabular-nums",
@@ -210,13 +232,15 @@ function TransporterStatementSummary({ m }: { m: ReturnType<typeof useTransporte
           )}
         >
           {fmtNum(m.statement.closingBalance)}
-          {m.closingBal > 0 && <span className="ms-1 text-xs">Cr</span>}
-          {m.closingBal < 0 && <span className="ms-1 text-xs">Dr</span>}
+          {m.closingBal > 0 && <span className="ms-1 text-xs">{t("transporterstatement.cr")}</span>}
+          {m.closingBal < 0 && <span className="ms-1 text-xs">{t("transporterstatement.dr")}</span>}
         </span>
       </div>
       {m.stats.overdueCount > 0 && (
         <div className="flex items-center gap-2 rounded-md border bg-destructive/10 px-3 py-2 text-sm">
-          <span className="text-destructive font-medium">{m.stats.overdueCount} overdue</span>
+          <span className="text-destructive font-medium">
+            {tNode("transporterstatement.overdue", { overdueCount: m.stats.overdueCount })}
+          </span>
         </div>
       )}
     </div>

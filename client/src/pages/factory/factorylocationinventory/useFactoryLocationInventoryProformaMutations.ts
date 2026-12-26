@@ -1,10 +1,13 @@
 // Extracted from ./useFactoryLocationInventoryActions.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } from "./types";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidateAfterBaleRemoval(locationId: number | undefined) {
   void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${locationId}`] });
@@ -24,10 +27,6 @@ export function useFactoryLocationInventoryProformaMutations({
   selectedLocation,
   setDeleteDialogOpen,
   setDeleteProduct,
-  setDeleteQty,
-  setDeleteReason,
-  setDeleteSupervisorPass,
-  setDeleteSupervisorUser,
   setRenameDialogOpen,
   setSavedProformaId,
   setSelectedLocation,
@@ -41,16 +40,13 @@ export function useFactoryLocationInventoryProformaMutations({
   | "selectedLocation"
   | "setDeleteDialogOpen"
   | "setDeleteProduct"
-  | "setDeleteQty"
-  | "setDeleteReason"
-  | "setDeleteSupervisorPass"
-  | "setDeleteSupervisorUser"
   | "setRenameDialogOpen"
   | "setSavedProformaId"
   | "setSelectedLocation"
   | "toast"
 >) {
-  const bulkCreateMutation = useMutation({
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  const bulkCreateMutation = useSaveAction({
     mutationFn: async (data: {
       customerId: number;
       name: string;
@@ -61,12 +57,9 @@ export function useFactoryLocationInventoryProformaMutations({
       const res = await modeApiRequest("POST", "/api/factory/customer-proformas/bulk", data);
       return await res.json();
     },
-    onSuccess: (result: ProformaMutationResult) => {
-      setSavedProformaId(result.id);
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [{ predicate: keyStartsWith("/api/factory/customer-proformas") }, ["/api/factory/location-inventory"]],
+    onSaved: (result: ProformaMutationResult) => setSavedProformaId(result.id),
+    errorTitle: t("factory-stock.saveFailed"),
   });
 
   const replaceLinesMutation = useMutation({
@@ -84,20 +77,20 @@ export function useFactoryLocationInventoryProformaMutations({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       setSavedProformaId(result.id);
       if (silent) {
-        toast({ title: "Auto-saved", description: "Proforma saved automatically" });
+        toast({ title: t("factory-stock.autoSaved"), description: t("factory-stock.proformaSavedAutomatically") });
       } else {
-        toast({ title: "Proforma updated", description: "Lines saved successfully" });
+        toast({ title: t("factory-stock.proformaUpdated"), description: t("factory-stock.linesSavedSuccessfully") });
         setTimeout(() => navigate("/factory/invoicing?tab=proformas"), 800);
       }
     },
     onError: (error: Error) => {
       isSilentAutoSaveRef.current = false;
       if (error?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      toast({ title: t("factory-stock.updateFailed"), description: error.message, variant: "destructive" });
     },
   });
 
-  const removeBalesMutation = useMutation({
+  const removeBalesMutation = useSaveAction({
     mutationFn: async (data: {
       productId: number;
       locationId: number;
@@ -109,20 +102,19 @@ export function useFactoryLocationInventoryProformaMutations({
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("POST", "/api/factory/stock-entry/remove-by-product", data);
       const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed to remove bales");
+      if (!res.ok) throw new Error(json.message || t("factory-stock.failedToRemoveBales"));
       return json;
     },
-    onSuccess: (result: RemoveBalesResult) => {
-      toast({ title: "Removed", description: `${result.removed} bale(s) removed from stock.` });
+    success: (result: RemoveBalesResult) => ({
+      title: t("factory-stock.removed"),
+      description: t("factory-stock.baleSRemovedFrom2", { removed: String(result.removed) }),
+    }),
+    onSaved: () => {
       invalidateAfterBaleRemoval(selectedLocation?.id);
       setDeleteDialogOpen(false);
       setDeleteProduct(null);
-      setDeleteQty(1);
-      setDeleteSupervisorUser("");
-      setDeleteSupervisorPass("");
-      setDeleteReason("");
     },
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    errorTitle: t("factory-stock.removeFailed"),
   });
 
   const renameLocationMutation = useMutation({
@@ -132,7 +124,10 @@ export function useFactoryLocationInventoryProformaMutations({
       return res.json();
     },
     onSuccess: (updated) => {
-      toast({ title: "Location renamed", description: `Renamed to "${updated.name}".` });
+      toast({
+        title: t("factory-stock.locationRenamed"),
+        description: t("factory-stock.renamedTo", { name: String(updated.name) }),
+      });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       if (selectedLocation?.id === updated.id) {
@@ -140,7 +135,7 @@ export function useFactoryLocationInventoryProformaMutations({
       }
       setRenameDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Rename failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.renameFailed") }),
   });
   return { bulkCreateMutation, replaceLinesMutation, removeBalesMutation, renameLocationMutation };
 }

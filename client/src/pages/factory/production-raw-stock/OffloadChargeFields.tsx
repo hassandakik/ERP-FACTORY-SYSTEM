@@ -17,12 +17,33 @@ import { Switch } from "@/components/ui/switch";
 import { ChargeRateNote } from "./ChargeRateNote";
 import { AccountCombobox } from "./ProductionRawStockHelpers";
 import type { OffloadFormFields, OffloadLedgerAccount, OffloadSupplierOption } from "./offloadDialogTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 const CURRENCY_OPTIONS = ["USD", "EUR", "AUD", "GBP", "LBP"] as const;
-const CURRENCY_TRIGGER = { className: "w-24", "aria-label": "Currency" };
-const DUTY_INPUT = { type: "number", "aria-label": "Duty Amount (USD)" };
-const DUTY_PENDING = { "aria-label": "Duty Payment Pending" };
-const REMOVE_CHARGE = { className: "h-8 w-8 text-muted-foreground hover:text-destructive", "aria-label": "Remove" };
+const CURRENCY_TRIGGER = {
+  className: "w-24",
+  get "aria-label"() {
+    return factoryRawText("factory-raw.currency");
+  },
+};
+const DUTY_INPUT = {
+  type: "number",
+  get "aria-label"() {
+    return factoryRawText("factory-raw.dutyAmountUsd");
+  },
+};
+const DUTY_PENDING = {
+  get "aria-label"() {
+    return factoryRawText("factory-raw.dutyPaymentPending");
+  },
+};
+const REMOVE_CHARGE = {
+  className: "h-8 w-8 text-muted-foreground hover:text-destructive",
+  get "aria-label"() {
+    return factoryRawText("factory-raw.remove");
+  },
+};
 
 function CurrencySelect(props: { value: string; onChange: (currency: string) => void; disabled?: boolean }) {
   return (
@@ -41,8 +62,7 @@ function CurrencySelect(props: { value: string; onChange: (currency: string) => 
   );
 }
 
-interface OffloadChargeFieldsProps {
-  fields: OffloadFormFields;
+interface OffloadChargeActions {
   setFreight: (value: string) => void;
   setFreightAccountId: (value: string) => void;
   setFreightCurrencyCode: (value: string) => void;
@@ -56,37 +76,41 @@ interface OffloadChargeFieldsProps {
   handleAddAdditionalCharge: () => void;
   handleRemoveAdditionalCharge: (id: string) => void;
   handleUpdateAdditionalCharge: (id: string, field: string, value: string) => void;
+}
+
+interface OffloadChargeFieldsProps {
+  fields: OffloadFormFields;
+  actions: OffloadChargeActions;
   ledgerAccounts: OffloadLedgerAccount[];
   factorySuppliers: OffloadSupplierOption[];
 }
 
-export function OffloadChargeFields({
-  fields,
-  setFreight,
-  setFreightAccountId,
-  setFreightCurrencyCode,
-  setFreightFxRate,
-  setOtherCharges,
-  setOtherChargesAccountId,
-  setOtherChargesCurrencyCode,
-  setOtherChargesFxRate,
-  setDutyAmount,
-  setDutyPending,
-  handleAddAdditionalCharge,
-  handleRemoveAdditionalCharge,
-  handleUpdateAdditionalCharge,
-  ledgerAccounts,
-  factorySuppliers,
-}: OffloadChargeFieldsProps) {
+export function OffloadChargeFields({ fields, actions, ledgerAccounts, factorySuppliers }: OffloadChargeFieldsProps) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  const {
+    setFreight,
+    setFreightAccountId,
+    setFreightCurrencyCode,
+    setFreightFxRate,
+    setOtherCharges,
+    setOtherChargesAccountId,
+    setOtherChargesCurrencyCode,
+    setOtherChargesFxRate,
+    setDutyAmount,
+    setDutyPending,
+    handleAddAdditionalCharge,
+    handleRemoveAdditionalCharge,
+    handleUpdateAdditionalCharge,
+  } = actions;
   return (
     <>
       <Separator />
       <div className="grid grid-cols-2 gap-6">
         <div className="space-y-4">
-          <h3 className="font-semibold text-sm">Freight & Other Charges</h3>
+          <h3 className="font-semibold text-sm">{t("factory-raw.freightOtherCharges")}</h3>
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <div className="space-y-2">
-              <Label>Freight Cost</Label>
+              <Label>{t("factory-raw.freightCost")}</Label>
               <NumericInput
                 step="0.01"
                 value={fields.freight}
@@ -96,7 +120,7 @@ export function OffloadChargeFields({
               />
             </div>
             <div className="space-y-2">
-              <Label>Currency</Label>
+              <Label>{t("factory-raw.currency")}</Label>
               <CurrencySelect
                 value={fields.freightCurrencyCode}
                 onChange={setFreightCurrencyCode}
@@ -110,11 +134,11 @@ export function OffloadChargeFields({
             loading={fields.freightFxRateLoading}
             manual={fields.freightFxRateManual}
             onRateChange={setFreightFxRate}
-            label="Freight exchange rate"
-            posting=" — freight will be posted to the ledger in USD."
+            label={t("factory-raw.freightExchangeRate")}
+            posting={` ${t("factory-raw.freightWillBePostedTo")}`}
           />
           <div className="space-y-2">
-            <Label>Freight Account</Label>
+            <Label>{t("factory-raw.freightAccount")}</Label>
             <AccountCombobox
               value={fields.freightAccountId}
               onValueChange={setFreightAccountId}
@@ -127,7 +151,7 @@ export function OffloadChargeFields({
 
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <div className="space-y-2">
-              <Label>Other Charges</Label>
+              <Label>{t("factory-raw.otherCharges")}</Label>
               <NumericInput
                 step="0.01"
                 value={fields.otherCharges}
@@ -137,7 +161,7 @@ export function OffloadChargeFields({
               />
             </div>
             <div className="space-y-2">
-              <Label>Currency</Label>
+              <Label>{t("factory-raw.currency")}</Label>
               <CurrencySelect
                 value={fields.otherChargesCurrencyCode}
                 onChange={setOtherChargesCurrencyCode}
@@ -151,11 +175,11 @@ export function OffloadChargeFields({
             loading={fields.otherChargesFxRateLoading}
             manual={fields.otherChargesFxRateManual}
             onRateChange={setOtherChargesFxRate}
-            label="Other charges exchange rate"
-            posting=" — other charges will be posted to the ledger in USD."
+            label={t("factory-raw.otherChargesExchangeRate")}
+            posting={` ${t("factory-raw.otherChargesWillBePosted")}`}
           />
           <div className="space-y-2">
-            <Label>Other Charges Account</Label>
+            <Label>{t("factory-raw.otherChargesAccount")}</Label>
             <AccountCombobox
               value={fields.otherChargesAccountId}
               onValueChange={setOtherChargesAccountId}
@@ -170,7 +194,7 @@ export function OffloadChargeFields({
           {/* ── Extra Charges (multiple rows) ── */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-sm text-muted-foreground">Extra Charges</Label>
+              <Label className="text-sm text-muted-foreground">{t("factory-raw.extraCharges")}</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -179,7 +203,7 @@ export function OffloadChargeFields({
                 onClick={handleAddAdditionalCharge}
               >
                 <Plus className="h-3 w-3" />
-                Add
+                {t("factory-raw.add")}
               </Button>
             </div>
             {fields.additionalCharges.length > 0 && (
@@ -188,7 +212,7 @@ export function OffloadChargeFields({
                   <div key={charge.id} className="rounded-md border p-3 space-y-2 bg-muted/20">
                     <div className="grid grid-cols-[1fr_auto_auto] gap-2 items-center">
                       <Input
-                        placeholder="Description"
+                        placeholder={t("factory-raw.description")}
                         value={charge.description}
                         onChange={(e) => handleUpdateAdditionalCharge(charge.id, "description", e.target.value)}
                       />
@@ -208,7 +232,7 @@ export function OffloadChargeFields({
                     </div>
                     <NumericInput
                       step="0.01"
-                      placeholder="Amount"
+                      placeholder={t("factory-raw.amount")}
                       value={charge.amount}
                       onChange={(e) => handleUpdateAdditionalCharge(charge.id, "amount", e.target.value)}
                     />
@@ -218,14 +242,14 @@ export function OffloadChargeFields({
                       loading={charge.fxRateLoading}
                       manual={charge.fxRateManual}
                       onRateChange={(value) => handleUpdateAdditionalCharge(charge.id, "fxRate", value)}
-                      label="Extra charge exchange rate"
+                      label={t("factory-raw.extraChargeExchangeRate")}
                     />
                     <AccountCombobox
                       value={charge.ledgerAccountId}
                       onValueChange={(v) => handleUpdateAdditionalCharge(charge.id, "ledgerAccountId", v)}
                       accounts={ledgerAccounts}
                       suppliers={factorySuppliers}
-                      placeholder="Select account"
+                      placeholder={t("factory-raw.selectAccount")}
                     />
                   </div>
                 ))}
@@ -235,9 +259,9 @@ export function OffloadChargeFields({
         </div>
 
         <div className="space-y-4">
-          <h3 className="font-semibold text-sm">Duty Details</h3>
+          <h3 className="font-semibold text-sm">{t("factory-raw.dutyDetails")}</h3>
           <div className="space-y-2">
-            <Label>Duty Amount (USD)</Label>
+            <Label>{t("factory-raw.dutyAmountUsd")}</Label>
             <Input
               {...DUTY_INPUT}
               step="0.01"
@@ -247,7 +271,7 @@ export function OffloadChargeFields({
           </div>
           <div className="flex items-center space-x-2">
             <Switch {...DUTY_PENDING} checked={fields.dutyPending} onCheckedChange={setDutyPending} />
-            <Label>Duty Payment Pending</Label>
+            <Label>{t("factory-raw.dutyPaymentPending")}</Label>
           </div>
         </div>
       </div>

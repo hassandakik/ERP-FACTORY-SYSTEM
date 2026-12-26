@@ -1,3 +1,4 @@
+import { cashBankReconciliationText } from "@/i18n/catalog/cash-bank-reconciliation";
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
 
 type Kind = "bank" | "ledger";
@@ -84,19 +85,23 @@ export type Preview = {
 export async function json<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include" });
   const content = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(content.message ?? "Could not load reconciliation");
+  if (!res.ok)
+    throw new Error(
+      content.message ?? cashBankReconciliationText("cash-bank-reconciliation.couldNotLoadReconciliation")
+    );
   return content as T;
 }
 
 export async function upload(path: string, body: FormData) {
   const response = await fetch(path, { method: "POST", body, credentials: "include" });
   const output = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(output.message ?? "Statement upload failed");
+  if (!response.ok)
+    throw new Error(output.message ?? cashBankReconciliationText("cash-bank-reconciliation.statementUploadFailed"));
   return output;
 }
 
 export function fmt(value: string | null) {
-  return value === null ? "Unverified" : value;
+  return value === null ? cashBankReconciliationText("cash-bank-reconciliation.unverified") : value;
 }
 
 export function exact(a: string, b: string): boolean {

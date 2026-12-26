@@ -1,4 +1,4 @@
-import { isVoucherPayment, voucherValue, paymentDisplay } from "./supplierPaymentDisplay";
+import { isVoucherPayment, voucherValue, paymentDisplay, type PaymentFormatters } from "./supplierPaymentDisplay";
 import { useSupplierSystemRates } from "./useSupplierSystemRates";
 import { Badge } from "@/components/ui/badge";
 import { SupplierStatement } from "./SupplierStatement";
@@ -7,7 +7,15 @@ import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import type { StatementDisplayRow } from "./factorySupplierTypes";
 
 import { formatMoney, toIsoLocalDate } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
+
+const PAYMENT_LABELS: PaymentFormatters["labels"] = {
+  rateUnavailable: (currency) => factorySuppliersText("factory-suppliers.unavailable", { currency }),
+  usdUnresolved: () => factorySuppliersText("factory-suppliers.usdUnresolved"),
+  systemRate: (parts) => factorySuppliersText("factory-suppliers.systemRate", parts),
+};
 
 /** A system USD-per-unit quote, e.g. "$1.1555". */
 function formatUsdRate(rate: number, fractionDigits: number) {
@@ -43,7 +51,29 @@ function deleteStatementSupplier(model: SuppliersModel, id: number) {
   });
 }
 
+/** The balance after each row, oldest first; purchases and commissions raise it, payments and FX lower it. */
+function runningBalances(rows: StatementDisplayRow[]) {
+  let runningBalance = 0;
+  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
+  for (const row of rows) {
+    if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
+    else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
+    balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
+  }
+  return { runningBalance, balanceByKey };
+}
+
+function matchesDateFilter(rowDate: string | undefined, filter: string, today: string): boolean {
+  const date = rowDate?.slice(0, 10) ?? "";
+  if (filter === "today") return date === today;
+  if (filter === "yesterday") return date === previousIsoDate(today);
+  if (filter === "this_month") return date.slice(0, 7) === today.slice(0, 7);
+  if (filter === "this_year") return date.slice(0, 4) === today.slice(0, 4);
+  return true;
+}
+
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const rows = model.statementData?.statement || [];
   const payments = model.statementData?.payments || [];
   const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
@@ -59,7 +89,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   const confirmDelete = (action: () => void, title: string) =>
     model.setPendingDelete(() => () => model.wrapAdminAction(action, title));
   const allRows: StatementDisplayRow[] = [];
-  const formatters = { format: model.formatNum, formatUsdRate };
+  const formatters = { format: model.formatNum, formatUsdRate, labels: PAYMENT_LABELS };
 
   for (const row of rows) {
     allRows.push({
@@ -86,7 +116,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       key: `f-${transfer.id}`,
       date: transfer.date,
       type: "fx",
-      ref: "FX Settlement",
+      ref: t("factory-suppliers.fxSettlementRow"),
       detail: transfer.notes || undefined,
       amount: model.formatNum(transfer.toAmountUsd),
       amountVal: parseFloat(transfer.toAmountUsd),
@@ -99,25 +129,13 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   const sortedForBalance = [...allRows].sort(
     (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
   );
-  let runningBalance = 0;
-  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
-
-  calculateRunningBalances();
+  const { runningBalance, balanceByKey } = runningBalances(sortedForBalance);
 
   const totalPurchases = allRows.filter((row) => row.type === "purchase").reduce((sum, row) => sum + row.amountVal, 0);
   const totalPayments = allRows.filter((row) => row.type === "payment").reduce((sum, row) => sum + row.amountVal, 0);
   const purchaseCount = allRows.filter((row) => row.type === "purchase").length;
-  const yesterday = previousIsoDate(model.today);
   const filteredRows = allRows
-    .filter((row) => {
-      if (model.statDateFilter === "all") return true;
-      const date = row.date?.slice(0, 10) ?? "";
-      if (model.statDateFilter === "today") return date === model.today;
-      if (model.statDateFilter === "yesterday") return date === yesterday;
-      if (model.statDateFilter === "this_month") return date.slice(0, 7) === model.today.slice(0, 7);
-      if (model.statDateFilter === "this_year") return date.slice(0, 4) === model.today.slice(0, 4);
-      return true;
-    })
+    .filter((row) => matchesDateFilter(row.date, model.statDateFilter, model.today))
     .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime());
 
   return (
@@ -169,7 +187,9 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         onEditPayment={() => {
           // Payments are not editable from this statement view; only deletion is offered.
         }}
-        onDeletePayment={(id) => confirmDelete(() => model.deletePaymentMutation.mutate(id), "Delete Payment")}
+        onDeletePayment={(id) =>
+          confirmDelete(() => model.deletePaymentMutation.mutate(id), t("factory-suppliers.deletePayment"))
+        }
         setEditObComm={model.setEditObComm}
         statusDisplayLabel={model.statusDisplayLabel}
         typeBadge={typeBadge}
@@ -186,7 +206,8 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         }
         onDeleteSupplier={
           model.canChangeExistingRecords
-            ? (id) => model.wrapAdminAction(() => deleteStatementSupplier(model, id), "Delete Supplier")
+            ? (id) =>
+                model.wrapAdminAction(() => deleteStatementSupplier(model, id), t("factory-suppliers.deleteSupplier"))
             : undefined
         }
         canRecordFxTransfer={model.canRecordFxTransfer}
@@ -195,14 +216,6 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       <FactorySuppliersDialogBundle model={model} includeDeleteConfirm />
     </>
   );
-
-  function calculateRunningBalances() {
-    for (const row of sortedForBalance) {
-      if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
-      else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
-      balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
-    }
-  }
 
   function appendOpeningCommissions() {
     for (const commission of openingCommissions) {
@@ -229,7 +242,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
           : () =>
               confirmDelete(
                 () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
-                "Delete OB Commission"
+                t("factory-suppliers.deleteObCommission")
               ),
       });
     }
@@ -256,12 +269,19 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         key: `p-${payment.id}`,
         date: payment.date,
         type: "payment",
-        ...paymentDisplay(`Payment #${payment.id}`, payment.currencyCode, Number(payment.amountUsd), rates, formatters),
+        ...paymentDisplay(
+          t("factory-suppliers.paymentNumber", { id: payment.id }),
+          payment.currencyCode,
+          Number(payment.amountUsd),
+          rates,
+          formatters
+        ),
         detail: payment.notes || undefined,
         amountVal: parseFloat(payment.amountUsd),
         rowCc: "USD",
         onDelete: model.canChangeExistingRecords
-          ? () => confirmDelete(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
+          ? () =>
+              confirmDelete(() => model.deletePaymentMutation.mutate(payment.id), t("factory-suppliers.deletePayment"))
           : undefined,
       });
     }

@@ -26,7 +26,7 @@ export function RetailSupplierReceiptDetail({
       <div className="flex flex-wrap justify-between gap-2">
         <div>
           <h3 className="font-medium">
-            {receipt.sackCode ?? `Receipt #${receipt.operationId}`}
+            {receipt.sackCode ?? t("retail.receipt2", { operationId: receipt.operationId })}
             {receipt.sackReference ? ` · ${receipt.sackReference}` : ""}
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -63,7 +63,7 @@ export function RetailSupplierReceiptDetail({
           )}
           <Button type="button" variant="outline" disabled={!receipt.reprintAllowed} onClick={onReprint}>
             <Printer className="me-2 h-4 w-4" />
-            {receipt.sackCode ? "Print sack labels" : "Reprint received labels"}
+            {receipt.sackCode ? t("retail.printSackLabels") : t("retail.reprintReceivedLabels")}
           </Button>
         </div>
       </div>
@@ -88,6 +88,7 @@ export function RetailSupplierReceiptDetail({
 }
 
 function RetailReceiptLines({ receipt }: { receipt: RetailSupplierPurchaseDetail }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
   return (
     <DataTable
@@ -95,14 +96,14 @@ function RetailReceiptLines({ receipt }: { receipt: RetailSupplierPurchaseDetail
       minimumWidth="790px"
       maxHeight="16rem"
       columns={[
-        { id: "row", header: "Excel row", cell: (item) => item.rowNumber },
+        { id: "row", header: t("retail.excelRow"), cell: (item) => item.rowNumber },
         {
           id: "product",
-          header: "Product / Variant",
+          header: t("retail.productVariant"),
           cell: (item) => (
             <>
               <strong>
-                {item.brand} · {item.name || `Variant #${item.variantId}`}
+                {item.brand} · {item.name || t("retail.variant2", { variantId: item.variantId })}
               </strong>
               <div>
                 {item.color} / {item.size}
@@ -110,23 +111,23 @@ function RetailReceiptLines({ receipt }: { receipt: RetailSupplierPurchaseDetail
             </>
           ),
         },
-        { id: "barcode", header: "Barcode", className: "font-mono", cell: (item) => item.barcode },
-        { id: "received", header: "Received", className: "tabular-nums", cell: (item) => item.quantity },
+        { id: "barcode", header: t("retail.barcode"), className: "font-mono", cell: (item) => item.barcode },
+        { id: "received", header: t("retail.received"), className: "tabular-nums", cell: (item) => item.quantity },
         {
           id: "stock",
-          header: "Current variant stock",
+          header: t("retail.currentVariantStock"),
           className: "tabular-nums",
           cell: (item) => item.currentStockUnits ?? "—",
         },
         {
           id: "unitCost",
-          header: "Unit cost",
+          header: t("retail.unitCost"),
           className: "tabular-nums",
           cell: (item) => `${receipt.currency} ${item.unitCost ?? "—"}`,
         },
         {
           id: "sellingPrice",
-          header: "Selling price",
+          header: t("retail.sellingPrice"),
           className: "tabular-nums",
           cell: (item) => (item.sellingPrice == null ? "—" : formatDisplayUsd(item.sellingPrice, 2)),
         },

@@ -11,7 +11,7 @@ import { money, retailItemBrandCategory, type CartLine, type RetailPosItem, type
 import { retailUnitsRemaining } from "./useRetailCartState";
 import type { RetailPricedLinePreview } from "./retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 import { RetailPickerResults } from "./RetailPosItemRows";
 
 interface RetailErpPosSaleGridProps {
@@ -27,11 +27,45 @@ interface RetailErpPosSaleGridProps {
 }
 
 const RETAIL_CART_COLUMNS: PosCartColumn[] = [
-  { key: "item", label: "Item", width: "flex-1 min-w-[220px]" },
-  { key: "quantity", label: "Qty", width: "w-[98px] shrink-0", headerClassName: "justify-center" },
-  { key: "rate", label: "Rate", width: "w-[85px] shrink-0", headerClassName: "justify-end" },
-  { key: "amount", label: "Amt", width: "w-[100px] shrink-0", headerClassName: "justify-end" },
-  { key: "actions", label: "Actions", width: "w-[82px] shrink-0", headerClassName: "justify-center" },
+  {
+    key: "item",
+    get label() {
+      return posText("pos.item2");
+    },
+    width: "flex-1 min-w-[220px]",
+  },
+  {
+    key: "quantity",
+    get label() {
+      return posText("pos.qty");
+    },
+    width: "w-[98px] shrink-0",
+    headerClassName: "justify-center",
+  },
+  {
+    key: "rate",
+    get label() {
+      return posText("pos.rate");
+    },
+    width: "w-[85px] shrink-0",
+    headerClassName: "justify-end",
+  },
+  {
+    key: "amount",
+    get label() {
+      return posText("pos.amt");
+    },
+    width: "w-[100px] shrink-0",
+    headerClassName: "justify-end",
+  },
+  {
+    key: "actions",
+    get label() {
+      return posText("pos.actions");
+    },
+    width: "w-[82px] shrink-0",
+    headerClassName: "justify-center",
+  },
 ];
 
 /** The shared POS cart grid, with exact retail variant IDs and a photo viewer. */
@@ -53,7 +87,7 @@ export function RetailErpPosSaleGrid({
       id="retail-pos-cart"
       columns={RETAIL_CART_COLUMNS}
       minWidthClassName="min-w-[600px]"
-      emptyMessage="Type to search or scan an item from the sidebar…"
+      emptyMessage={t("pos.typeToSearchOr")}
       summary={<PosCartSummary itemCount={cart.length} quantity={units} total={money(total)} />}
     >
       {cart.map((line, rowIndex) => {
@@ -92,7 +126,7 @@ export function RetailErpPosSaleGrid({
                 variant="ghost"
                 className="h-7 w-7"
                 onClick={() => onDecrease(line.variantId)}
-                aria-label={t("pos.retailErpPosWorkspace.decreaseQuantity", { name: String(line.name) })}
+                aria-label={t("pos.retailErpPosWorkspace.decreaseQuantity", { name: line.name })}
               >
                 <Minus className="h-3.5 w-3.5" />
               </Button>
@@ -106,7 +140,7 @@ export function RetailErpPosSaleGrid({
                 className="h-7 w-7"
                 disabled={retailUnitsRemaining(line, line.cartQuantity) === 0}
                 onClick={() => onIncrease(line)}
-                aria-label={t("pos.retailErpPosWorkspace.increaseQuantity", { name: String(line.name) })}
+                aria-label={t("pos.retailErpPosWorkspace.increaseQuantity", { name: line.name })}
               >
                 <Plus className="h-3.5 w-3.5" />
               </Button>
@@ -120,8 +154,8 @@ export function RetailErpPosSaleGrid({
                 type="button"
                 className="min-h-9 w-full rounded border border-border px-1 text-end font-mono hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => onRateAdjust(line)}
-                aria-label={`Edit rate for ${line.name}`}
-                title="Price override"
+                aria-label={t("pos.editRateFor", { name: line.name })}
+                title={t("pos.priceOverride")}
                 data-testid={`retail-grid-rate-${line.variantId}`}
               >
                 {money(rate)}
@@ -154,7 +188,7 @@ export function RetailErpPosSaleGrid({
                 className="h-8 w-8"
                 onClick={() => onRemove(line.variantId)}
                 title={t("pos.retailErpPosWorkspace.removeItem")}
-                aria-label={t("pos.retailErpPosWorkspace.removeFromSale", { name: String(line.name) })}
+                aria-label={t("pos.retailErpPosWorkspace.removeFromSale", { name: line.name })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

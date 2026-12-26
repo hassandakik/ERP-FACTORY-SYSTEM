@@ -8,76 +8,80 @@
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 function RefNumberPreview({ refNumbers }: { refNumbers: string[] }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        Each bale will be looked up by its ref number or bale code and added individually.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("factory-loading.eachBaleWillBe")}</p>
       <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
-        <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 bg-background">
-            <TableRow>
-              <TableHead>#</TableHead>
-              <TableHead>Ref / Code</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {refNumbers.map((ref, i) => (
-              <TableRow key={i} data-testid={`row-import-ref-${i}`}>
-                <TableCell className="text-muted-foreground text-sm">{i + 1}</TableCell>
-                <TableCell className="font-mono text-sm">{ref}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          columns={[
+            {
+              id: "number",
+              header: "#",
+              className: "text-muted-foreground text-sm",
+              phone: "hidden",
+              cell: (_ref, i) => i + 1,
+            },
+            { id: "refCode", header: t("factory-loading.refCode"), className: "font-mono text-sm", cell: (ref) => ref },
+          ]}
+          rows={refNumbers}
+          rowKey={(_ref, i) => i}
+          rowProps={(_ref, i) => ({ "data-testid": `row-import-ref-${i}` })}
+        />
       </div>
       <p className="text-xs text-muted-foreground">
-        {refNumbers.length} bale{refNumbers.length !== 1 ? "s" : ""} by ref / bale code
+        {tNode("factory-loading.balesByRefBale", { count: refNumbers.length })}
       </p>
     </>
   );
 }
 
 function ArticleCodePreview({ rows }: { rows: Array<{ articleCode: string; qty: number }> }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        Bales will be added oldest-first (by production date) for each article code.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("factory-loading.balesWillBeAdded")}</p>
       {rows.length > 0 && (
         <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 bg-background">
-              <TableRow>
-                <TableHead>Article Code</TableHead>
-                <TableHead className="text-end">Qty</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, i) => (
-                <TableRow key={i} data-testid={`row-import-preview-${i}`}>
-                  <TableCell className="font-mono text-sm">{row.articleCode}</TableCell>
-                  <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              {
+                id: "articleCode",
+                header: t("factory-loading.articleCode"),
+                className: "font-mono text-sm",
+                cell: (row) => row.articleCode,
+              },
+              {
+                id: "qty",
+                header: t("factory-loading.qty"),
+                numeric: true,
+                className: "font-mono text-sm",
+                cell: (row) => row.qty,
+              },
+            ]}
+            rows={rows}
+            rowKey={(_row, i) => i}
+            rowProps={(_row, i) => ({ "data-testid": `row-import-preview-${i}` })}
+          />
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        {rows.reduce((s, r) => s + r.qty, 0)} total bales across {rows.length} article code
-        {rows.length !== 1 ? "s" : ""}
+        {rows.reduce((s, r) => s + r.qty, 0)} {tNode("factory-loading.totalBalesAcrossArticle", { count: rows.length })}
       </p>
     </>
   );
 }
 
 export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingScanModel }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { importMode, importPreview, importRefNumbers, bulkImportMutation } = model;
   const isRefMode = importMode === "refNumber";
   const nothingToImport = isRefMode ? importRefNumbers.length === 0 : importPreview.length === 0;
@@ -91,11 +95,11 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Import Bales from Excel</DialogTitle>
+          <DialogTitle>{t("factory-loading.importBalesFromExcel")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground">Download template:</span>
+            <span className="text-xs text-muted-foreground">{t("factory-loading.downloadTemplate")}</span>
             <Button
               size="sm"
               variant="outline"
@@ -103,7 +107,7 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
               data-testid="button-download-ref-template"
             >
               <Download className="h-3 w-3 me-1" />
-              Ref Number
+              {t("factory-loading.refNumber")}
             </Button>
             <Button
               size="sm"
@@ -112,14 +116,14 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
               data-testid="button-download-article-template"
             >
               <Download className="h-3 w-3 me-1" />
-              Article Code
+              {t("factory-loading.articleCode")}
             </Button>
           </div>
           {isRefMode ? <RefNumberPreview refNumbers={importRefNumbers} /> : <ArticleCodePreview rows={importPreview} />}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={model.closeImportDialog} data-testid="button-cancel-import">
-            Cancel
+            {t("factory-loading.cancel")}
           </Button>
           <Button
             onClick={model.submitImport}

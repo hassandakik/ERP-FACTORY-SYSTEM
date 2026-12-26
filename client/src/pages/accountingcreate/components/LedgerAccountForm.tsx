@@ -24,15 +24,14 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { subTypesFor } from "./subTypesFor";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
+import { accountingcreateCatalog, accountingcreateText } from "@/i18n/catalog/accountingcreate";
 
-const LEDGER_ACCOUNT_FORM_DESCRIPTION =
-  "Create an account with the correct type, grouping, and optional opening balance.";
+const ledgerAccountFormDescription = () => accountingcreateText("accountingcreate.createAnAccountWithThe");
 
 async function fetchLedgerAccountOptions(companyId: number | undefined): Promise<LedgerAccountOption[]> {
   const url = companyId ? `/api/ledger-accounts?companyId=${companyId}` : API.ledgerAccounts.list.path;
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error("Failed to fetch accounts");
+  if (!res.ok) throw new Error(accountingcreateText("accountingcreate.failedToFetchAccounts"));
   return res.json();
 }
 
@@ -68,7 +67,7 @@ function LedgerAccountForm({
     <CreateFormShell
       icon={BookOpen}
       title={t("accountingcreate.newLedgerAccount")}
-      description={LEDGER_ACCOUNT_FORM_DESCRIPTION}
+      description={ledgerAccountFormDescription()}
     >
       <Form {...form}>
         <form
@@ -277,7 +276,7 @@ function LedgerAccountForm({
             />
           </div>
 
-          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create account" />
+          <FormButtons onCancel={onCancel} isPending={isPending} submitLabel={t("accountingcreate.createAccount")} />
         </form>
       </Form>
     </CreateFormShell>

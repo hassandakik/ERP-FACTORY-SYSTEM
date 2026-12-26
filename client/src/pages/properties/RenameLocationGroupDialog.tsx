@@ -8,6 +8,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog } from "@/i18n/catalog/properties";
 
 const groupSchema = z.object({ name: requiredText() });
 
@@ -22,6 +24,7 @@ export function RenameLocationGroupDialog({
   testIdPrefix: string;
   renameGroup: { name: string; unitId: number; count: number };
 }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const form = useFormDialogForm(groupSchema, { name: renameGroup.name });
   const name = form.watch("name");
   return (
@@ -29,14 +32,14 @@ export function RenameLocationGroupDialog({
       open
       onOpenChange={(open) => !open && setRenameGroup(null)}
       form={form}
-      title="Rename location group"
+      title={t("properties.renameLocationGroup")}
       resetValues={{ name: renameGroup.name }}
       onSubmit={async (values) => {
         await renameLocationGroup.mutateAsync({ unitId: renameGroup.unitId, locationGroup: values.name });
       }}
       pending={renameLocationGroup.isPending}
       submitDisabled={name.trim().toUpperCase() === renameGroup.name.toUpperCase()}
-      submitLabel={`Rename ${renameGroup.count} units`}
+      submitLabel={t("properties.renameUnits", { count: String(renameGroup.count) })}
       otherErrors="caller"
       contentTestId={`dialog-${testIdPrefix}-rename-group`}
       submitTestId={`button-${testIdPrefix}-save-group`}
@@ -44,9 +47,9 @@ export function RenameLocationGroupDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="Group name"
+        label={t("properties.groupName")}
         testId={`input-${testIdPrefix}-rename-group`}
-        description="Renames this location for all its warehouses or shops in this company. Contracts, payments, and accounting records are unchanged."
+        description={t("properties.renamesThisLocationFor")}
         inputProps={{ maxLength: 120 }}
       />
     </FormDialog>

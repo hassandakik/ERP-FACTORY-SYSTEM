@@ -1,6 +1,6 @@
 // Extracted from ./FactoryPendingInvoices.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useQuery } from "@tanstack/react-query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -8,14 +8,16 @@ import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { downloadFromUrl } from "@/lib/exportFile";
-import { queryClient, keyStartsWith } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 import { usePendingInvoiceColumnRules } from "./usePendingInvoiceColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { downloadOrReport } from "@/lib/downloadOrReport";
 
 /** One status's complete order summary directory; the URL is also its cache-key prefix. */
 function orderSummaryQuery(status: string, companyId: number | undefined, role: string | null) {
@@ -28,7 +30,7 @@ function orderSummaryQuery(status: string, companyId: number | undefined, role: 
   };
 }
 
-interface CustomerOrder {
+export interface CustomerOrder {
   id: number;
   companyId: number;
   customerId: number;
@@ -48,6 +50,7 @@ interface CustomerOrder {
 }
 
 export function useFactoryPendingInvoicesState() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const { formatDisplayDate } = useDateFormat();
@@ -55,17 +58,11 @@ export function useFactoryPendingInvoicesState() {
   const modeApiRequest = getApiRequest(appMode);
   const [statusFilter, setStatusFilter] = useState<string>("PENDING_VERIFIED");
   const { toast } = useToast();
-  const downloadExport = async (url: string, fileName: string) => {
-    try {
-      await downloadFromUrl(url, { fileName });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
+  const downloadExport = (url: string, fileName: string) =>
+    downloadOrReport(url, fileName, toast, {
+      title: t("factory-sales.exportFailed"),
+      fallback: t("factory-sales.pleaseTryAgain"),
+    });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
@@ -99,16 +96,14 @@ export function useFactoryPendingInvoicesState() {
     refetch: refetchFinalized,
   } = useQuery<CompleteOrderList<CustomerOrder>>(orderSummaryQuery("FINALIZED", selectedCompany?.id, companyRole));
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (orderId: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}`);
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: "Deleted", description: "Invoice deleted successfully." });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: { title: t("factory-sales.deleted"), description: t("factory-sales.invoiceDeletedSuccessfully") },
+    errorTitle: t("factory-sales.deleteFailed"),
   });
 
   const pendingOrders = pendingList?.rows ?? [];
@@ -133,15 +128,19 @@ export function useFactoryPendingInvoicesState() {
   const getStatusBadge = (status: string) => (
     <StatusBadge
       status={status === "PENDING_VERIFICATION" ? "pending" : status}
-      label={status === "PENDING_VERIFICATION" ? "Pending" : undefined}
+      label={status === "PENDING_VERIFICATION" ? t("factory-sales.pending") : undefined}
       showIcon={false}
     />
   );
 
   const filters: { key: string; label: string; count: number }[] = [
-    { key: "PENDING_VERIFIED", label: "Pending + Verified", count: pendingOrders.length + verifiedOrders.length },
-    { key: "FINALIZED", label: "Finalized", count: finalizedOrders.length },
-    { key: "ALL", label: "All", count: allOrders.length },
+    {
+      key: "PENDING_VERIFIED",
+      label: t("factory-sales.pendingVerified"),
+      count: pendingOrders.length + verifiedOrders.length,
+    },
+    { key: "FINALIZED", label: t("factory-sales.finalized"), count: finalizedOrders.length },
+    { key: "ALL", label: t("factory-sales.all2"), count: allOrders.length },
   ];
   return {
     navigate,

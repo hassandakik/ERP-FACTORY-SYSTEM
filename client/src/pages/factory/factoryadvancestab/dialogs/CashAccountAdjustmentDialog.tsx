@@ -1,188 +1,145 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * CashAccountAdjustmentDialog — extracted from AdvancesView.tsx during the Phase 4 split.
- *
- * Props are the parent-scope bindings the block referenced; they were
- * discovered from compiler errors rather than guessed.
+ * The page keeps the starting values in `cashAdjForm`.
  */
+import { z } from "zod";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormSelectField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 
 type AdvancesModel = ReturnType<typeof useAdvancesModel>;
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ViewUsd } from "@/components/ViewUsd";
+
+const cashAdjustmentSchema = z.object({
+  cashAccountId: requiredChoice(),
+  amount: numberText({ positive: true }),
+  direction: z.string(),
+  date: requiredText(),
+  narration: z.string(),
+});
+
+const DIRECTIONS = [
+  {
+    value: "credit",
+    label: (
+      <>
+        <FactoryPayrollMessage k="factory-payroll.creditReduceBalance" />
+      </>
+    ),
+  },
+  {
+    value: "debit",
+    label: (
+      <>
+        <FactoryPayrollMessage k="factory-payroll.debitIncreaseBalance" />
+      </>
+    ),
+  },
+];
 
 export function CashAccountAdjustmentDialog({
   cashAccounts,
-  cashAdjForm,
+  cashAdjForm: startValues,
   cashAdjMutation,
   cashAdjOpen,
-  setCashAdjForm,
   setCashAdjOpen,
-}: {
-  cashAccounts: AdvancesModel["cashAccounts"];
-  cashAdjForm: AdvancesModel["cashAdjForm"];
-  cashAdjMutation: AdvancesModel["cashAdjMutation"];
-  cashAdjOpen: AdvancesModel["cashAdjOpen"];
-  setCashAdjForm: AdvancesModel["setCashAdjForm"];
-  setCashAdjOpen: AdvancesModel["setCashAdjOpen"];
-}) {
+}: Pick<AdvancesModel, "cashAccounts" | "cashAdjForm" | "cashAdjMutation" | "cashAdjOpen" | "setCashAdjOpen">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  const form = useFormDialogForm(cashAdjustmentSchema, startValues);
+  const values = form.watch();
   return (
-    <Dialog
+    <FormDialog
       open={cashAdjOpen}
-      onOpenChange={(open) => {
-        setCashAdjOpen(open);
-      }}
+      onOpenChange={setCashAdjOpen}
+      form={form}
+      title={t("factory-payroll.cashAccountBalanceAdjustment")}
+      description={t("factory-payroll.postsACorrectingJournal")}
+      resetValues={() => ({ ...startValues })}
+      onSubmit={(submitted) => cashAdjMutation.mutateAsync(submitted)}
+      pending={cashAdjMutation.isPending}
+      submitLabel={
+        <ViewUsd
+          prefix={`${t(values.direction === "credit" ? "factory-payroll.postCredit" : "factory-payroll.postDebit")} `}
+          value={values.amount}
+        />
+      }
+      pendingLabel={t("factory-payroll.posting")}
+      otherErrors="caller"
+      contentClassName="max-w-lg"
+      cancelTestId="button-cadj-cancel"
+      submitTestId="button-cadj-confirm"
     >
-      <DialogContent className="max-w-lg">
-        <CashAdjustmentHeader />
-
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>
-              Cash Account <span className="text-destructive">*</span>
-            </Label>
-            <UnifiedAccountPicker
-              options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
-              value={cashAdjForm.cashAccountId}
-              onChange={(v) => setCashAdjForm((p) => ({ ...p, cashAccountId: v }))}
-              placeholder={"Select cash account"}
-              testId={"select-cadj-account"}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="cash-adjustment-amount">
-                Adjustment Amount <span className="text-destructive">*</span>
-              </Label>
-              <NumericInput
-                id="cash-adjustment-amount"
-                min="0.01"
-                step="0.01"
-                placeholder="0.00"
-                value={cashAdjForm.amount}
-                onChange={(e) => setCashAdjForm((p) => ({ ...p, amount: e.target.value }))}
-                data-testid="input-cadj-amount"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Direction</Label>
-              <Select
-                value={cashAdjForm.direction}
-                onValueChange={(v) => setCashAdjForm((p) => ({ ...p, direction: v }))}
-              >
-                <SelectTrigger aria-label="Direction" data-testid="select-cadj-direction">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="credit">Credit — reduce balance ↓</SelectItem>
-                  <SelectItem value="debit">Debit — increase balance ↑</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cash-adjustment-date">
-              Date <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="cash-adjustment-date"
-              type="date"
-              value={cashAdjForm.date}
-              onChange={(e) => setCashAdjForm((p) => ({ ...p, date: e.target.value }))}
-              data-testid="input-cadj-date"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cash-adjustment-narration">Narration</Label>
-            <Input
-              id="cash-adjustment-narration"
-              value={cashAdjForm.narration}
-              onChange={(e) => setCashAdjForm((p) => ({ ...p, narration: e.target.value }))}
-              data-testid="input-cadj-narration"
-            />
-          </div>
-
-          {/* Journal preview */}
-          {cashAdjForm.cashAccountId && cashAdjForm.amount && parseFloat(cashAdjForm.amount) > 0 && (
-            <CashAdjustmentJournalPreview cashAccounts={cashAccounts} cashAdjForm={cashAdjForm} />
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setCashAdjOpen(false)} data-testid="button-cadj-cancel">
-            Cancel
-          </Button>
-          <Button
-            onClick={() => cashAdjMutation.mutate(cashAdjForm)}
-            disabled={
-              !cashAdjForm.cashAccountId ||
-              !cashAdjForm.amount ||
-              !cashAdjForm.date ||
-              parseFloat(cashAdjForm.amount) <= 0 ||
-              cashAdjMutation.isPending
-            }
-            data-testid="button-cadj-confirm"
-          >
-            {cashAdjMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Posting…
-              </>
-            ) : (
-              <ViewUsd
-                prefix={`Post ${cashAdjForm.direction === "credit" ? "Credit" : "Debit"} — `}
-                value={cashAdjForm.amount}
-              />
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CashAdjustmentHeader() {
-  return (
-    <DialogHeader>
-      <DialogTitle>Cash Account Balance Adjustment</DialogTitle>
-      <DialogDescription>
-        Posts a correcting journal entry against the cash account without modifying any existing records.
-      </DialogDescription>
-    </DialogHeader>
+      <FormAccountField
+        control={form.control}
+        name="cashAccountId"
+        label={t("factory-payroll.cashAccount")}
+        required
+        options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
+        placeholder={t("factory-payroll.selectCashAccount2")}
+        testId="select-cadj-account"
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormNumberField
+          control={form.control}
+          name="amount"
+          label={t("factory-payroll.adjustmentAmount")}
+          required
+          testId="input-cadj-amount"
+          inputProps={{ min: "0.01", step: "0.01", placeholder: "0.00" }}
+        />
+        <FormSelectField
+          control={form.control}
+          name="direction"
+          label={t("factory-payroll.direction")}
+          testId="select-cadj-direction"
+          options={DIRECTIONS}
+        />
+      </div>
+      <FormTextField
+        control={form.control}
+        name="date"
+        label={t("factory-payroll.date")}
+        required
+        testId="input-cadj-date"
+        inputProps={{ type: "date" }}
+      />
+      <FormTextField
+        control={form.control}
+        name="narration"
+        label={t("factory-payroll.narration")}
+        testId="input-cadj-narration"
+      />
+      {values.cashAccountId && values.amount && parseFloat(values.amount) > 0 && (
+        <CashAdjustmentJournalPreview cashAccounts={cashAccounts} cashAdjForm={values} />
+      )}
+    </FormDialog>
   );
 }
 
 function CashAdjustmentJournalPreview({
   cashAccounts,
   cashAdjForm,
-}: Pick<AdvancesModel, "cashAccounts" | "cashAdjForm">) {
+}: {
+  cashAccounts: AdvancesModel["cashAccounts"];
+  cashAdjForm: z.infer<typeof cashAdjustmentSchema>;
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const acct = (cashAccounts || []).find((a) => String(a.id) === cashAdjForm.cashAccountId);
   const isCredit = cashAdjForm.direction === "credit";
   return (
     <div className="rounded-md border overflow-hidden text-sm">
       <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-1.5 bg-muted/20 text-xs font-medium text-muted-foreground">
-        <span>Account</span>
+        <span>{t("factory-payroll.account")}</span>
         <span className="text-end text-blue-600 dark:text-blue-400">DR</span>
         <span className="text-end text-warning-soft-foreground">CR</span>
       </div>
       <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
-        <span className="text-muted-foreground">Advance Adjustments</span>
+        <span className="text-muted-foreground">{t("factory-payroll.advanceAdjustments")}</span>
         <span className="text-end font-mono text-blue-700 dark:text-blue-400">
           {isCredit ? <ViewUsd value={cashAdjForm.amount} /> : "—"}
         </span>
@@ -191,7 +148,7 @@ function CashAdjustmentJournalPreview({
         </span>
       </div>
       <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
-        <span className="text-muted-foreground">{acct?.name ?? "Cash Account"}</span>
+        <span className="text-muted-foreground">{acct?.name ?? t("factory-payroll.cashAccount")}</span>
         <span className="text-end font-mono text-blue-700 dark:text-blue-400">
           {isCredit ? "—" : <ViewUsd value={cashAdjForm.amount} />}
         </span>

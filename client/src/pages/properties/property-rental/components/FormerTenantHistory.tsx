@@ -10,18 +10,21 @@ import { formerStatementTables, type FormerRentalStatement, type StatementTable 
 import type { Contract } from "../types";
 import { formerLedgerView } from "../formerLedgerView";
 import { LedgerView } from "./LedgerView";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 const display = (value: string | number) =>
   typeof value === "number" ? formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : value;
 
 function StatementSection({ table }: { table: StatementTable }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return (
     <section className="space-y-2">
       <h3 className="font-semibold">{table.title}</h3>
       <DataTable
         rows={table.rows}
         rowKey={(_, i) => i}
-        emptyMessage="No recorded activity."
+        emptyMessage={t("property-rental.noRecordedActivity")}
         columns={table.headers.map((header, index) => ({
           id: String(index),
           header,
@@ -42,6 +45,7 @@ export function FormerTenantHistory({
   companyId: number;
   contracts: Contract[] | undefined;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const ended = (contracts ?? []).filter(
     (c) => c.unitId === unitId && c.status === "ENDED" && (c.companyId == null || c.companyId === companyId)
@@ -60,13 +64,13 @@ export function FormerTenantHistory({
   if (!contracts)
     return (
       <p role="alert" className="p-3 text-sm">
-        Unable to load tenant history. Close and reopen the unit to retry.
+        {t("property-rental.unableToLoadTenant")}
       </p>
     );
   return (
     <div className="space-y-2 pt-3">
-      <h3 className="font-semibold">Former Tenants</h3>
-      {!ended.length && <p className="text-sm text-muted-foreground">No ended contracts for this unit.</p>}
+      <h3 className="font-semibold">{t("property-rental.formerTenants")}</h3>
+      {!ended.length && <p className="text-sm text-muted-foreground">{t("property-rental.noEndedContractsFor")}</p>}
       {ended.map((c) => (
         <button
           type="button"
@@ -77,10 +81,14 @@ export function FormerTenantHistory({
           <span>
             <span className="font-semibold">{c.tenantName}</span>
             <span className="block text-xs text-muted-foreground">
-              {c.startDate} — {c.endDate ?? "End date not recorded"} · Contract #{c.id}
+              {tNode("property-rental.contract3", {
+                startDate: c.startDate,
+                endDate: c.endDate ?? t("property-rental.endDateNotRecorded"),
+                id: c.id,
+              })}
             </span>
           </span>
-          <span className="text-sm text-primary">View statement</span>
+          <span className="text-sm text-primary">{t("property-rental.viewStatement")}</span>
         </button>
       ))}
     </div>
@@ -98,6 +106,7 @@ function FormerStatement({
   unitId: number;
   onBack: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const { data, isLoading, isError, refetch } = useQuery<FormerRentalStatement>({
     queryKey: ["former-rental-statement", companyId, unitId, contract.id],
     queryFn: async ({ signal }) => {
@@ -110,40 +119,42 @@ function FormerStatement({
         statement.tenant.unitId !== unitId ||
         statement.tenant.contractId !== contract.id
       )
-        throw new Error("Statement scope changed");
+        throw new Error(propertyRentalText("property-rental.statementScopeChanged"));
       return statement;
     },
   });
   return (
     <div className="space-y-3 pt-3">
       <Button variant="outline" size="sm" onClick={onBack}>
-        Back to Former Tenants
+        {t("property-rental.backToFormerTenants")}
       </Button>
       {isLoading ? (
-        <LoadingState title="Loading statement…" />
+        <LoadingState title={t("property-rental.loadingStatement")} />
       ) : isError || !data ? (
         <div role="alert">
-          <p>Unable to load this historical statement.</p>
+          <p>{t("property-rental.unableToLoadThis")}</p>
           <button className="underline" onClick={() => void refetch()}>
-            Retry
+            {t("property-rental.retry")}
           </button>
         </div>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Ended contract #{contract.id} · {data.tenant.startDate} — {data.tenant.endDate ?? "End date not recorded"} ·
-            Read-only
+            {tNode("property-rental.endedContractReadOnly", {
+              id: contract.id,
+              startDate: data.tenant.startDate,
+              endDate: data.tenant.endDate ?? t("property-rental.endDateNotRecorded"),
+            })}
           </p>
           {data.allocationMismatch && (
             <p role="alert" className="text-sm text-warning-soft-foreground">
-              Stored paid amounts differ from payment evidence. Review the historical ledger and payment activity
-              separately.
+              {t("property-rental.storedPaidAmountsDiffer")}
             </p>
           )}
           <LedgerView {...formerLedgerView(data, contract)} unitId={unitId} readOnly formerStatement={data} />
           <details className="rounded-md border p-3 space-y-3">
             <summary className="cursor-pointer font-semibold">
-              Historical accounting evidence and guarantee vouchers
+              {t("property-rental.historicalAccountingEvidenceAn")}
             </summary>
             {formerStatementTables(data)
               .filter((_, i) => i !== 1)

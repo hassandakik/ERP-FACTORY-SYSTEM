@@ -3,6 +3,8 @@ import { StickyNote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { OTW_NOTES_KEY, otwFmtCcy, otwCcySymbol, getContainerStatusLabel } from "./otwHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function OtwCurrencyInline({ amounts }: { amounts: Record<string, number> }) {
   const entries = Object.entries(amounts).filter(([, v]) => v > 0);
@@ -19,6 +21,7 @@ export function OtwCurrencyInline({ amounts }: { amounts: Record<string, number>
 }
 
 export function OtwNotes() {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [value, setValue] = useState(() => localStorage.getItem(OTW_NOTES_KEY) ?? "");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,21 +43,21 @@ export function OtwNotes() {
   return (
     <section
       className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/55"
-      aria-label="Container notes"
+      aria-label={t("factory-containers.containerNotes")}
     >
       <div className="flex items-center gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-3 sm:px-5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
           <StickyNote className="h-4 w-4" />
         </span>
-        <span className="text-sm font-semibold tracking-tight">Notes</span>
-        <span className="ms-auto text-xs text-muted-foreground">Auto-saved</span>
+        <span className="text-sm font-semibold tracking-tight">{t("factory-containers.notes")}</span>
+        <span className="ms-auto text-xs text-muted-foreground">{t("factory-containers.autoSaved")}</span>
       </div>
       <div className="p-3 sm:p-4">
         <Textarea
           value={value}
           onChange={handleChange}
-          placeholder="Write anything here…"
-          aria-label="Container notes"
+          placeholder={t("factory-containers.writeAnythingHere")}
+          aria-label={t("factory-containers.containerNotes")}
           className="min-h-[96px] resize-y rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm shadow-inner focus-visible:border-blue-500/40 focus-visible:ring-2 focus-visible:ring-blue-500/20 dark:bg-slate-950/40"
           data-testid="textarea-otw-notes"
         />

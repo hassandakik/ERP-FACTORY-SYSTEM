@@ -1,9 +1,11 @@
 // Extracted from ./useCustomerLoadingState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { apiRequest } from "@/lib/queryClient";
 import type { ColumnKey, CustomerLoadingProduct } from "./customerLoadingTypes";
 import { useCustomerLoadingData } from "./useCustomerLoadingData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useCustomerLoadingActions({
   customerId,
@@ -61,29 +63,16 @@ export function useCustomerLoadingActions({
   | "visibleColumns"
   | "visibleProducts"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const createProformaMutation = useRecordChangeMutation({
-    mutationFn: async () => {
-      if (!customerId || validSelectedLines.length === 0 || hasInvalidSelectedLine)
-        throw new Error("Every selected product needs a quantity and a valid non-negative price.");
-      const name = proformaName.trim();
-      if (!name) throw new Error("Proforma name is required.");
-      if (!proformaDestination.trim()) throw new Error("Proforma destination is required.");
-      const response = await apiRequest("POST", "/api/factory/customer-proformas/bulk", {
-        customerId: Number(customerId),
-        name,
-        destination: proformaDestination.trim(),
-        isActive: true,
-        lines: validSelectedLines.map(({ product, quantity, pricePerBale }) => ({
-          articleCode: product.articleCode || product.code,
-          productName: product.name,
-          quantity,
-          pricePerBale: String(pricePerBale),
-          productionPricePerBale: String(product.productionPrice ?? "0"),
-          pricingMode: "per_bale",
-        })),
-      });
-      return response.json();
-    },
+    mutationFn: createProformaRequest({
+      customerId,
+      validSelectedLines,
+      hasInvalidSelectedLine,
+      t,
+      proformaName,
+      proformaDestination,
+    }),
     onSuccess: (created) => {
       setPreviewOpen(false);
       resetSelection();
@@ -92,13 +81,13 @@ export function useCustomerLoadingActions({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
       toast({
-        title: "Proforma created",
+        title: t("factory-stock.proformaCreated"),
         description: created?.name
-          ? `${created.name} was created successfully.`
-          : "The proforma was created successfully.",
+          ? t("factory-stock.wasCreatedSuccessfully", { name: String(created.name) })
+          : t("factory-stock.theProformaWasCreated"),
       });
     },
-    onError: saveErrorToast(toast, { title: "Failed to create proforma" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.failedToCreateProforma") }),
   });
 
   const summary = loadingQuery.data?.summary;
@@ -152,5 +141,52 @@ export function useCustomerLoadingActions({
     summary,
     toggleColumn,
     toggleProduct,
+  };
+}
+
+function createProformaRequest({
+  customerId,
+  validSelectedLines,
+  hasInvalidSelectedLine,
+  t,
+  proformaName,
+  proformaDestination,
+}: {
+  customerId: string;
+  validSelectedLines: {
+    product: CustomerLoadingProduct;
+    quantity: number;
+    rawPrice: string;
+    pricePerBale: number;
+    priceValid: boolean;
+    totalKg: number;
+    lineTotal: number;
+  }[];
+  hasInvalidSelectedLine: boolean;
+  t: typeof factoryStockText;
+  proformaName: string;
+  proformaDestination: string;
+}) {
+  return async () => {
+    if (!customerId || validSelectedLines.length === 0 || hasInvalidSelectedLine)
+      throw new Error(t("factory-stock.everySelectedProductNeeds"));
+    const name = proformaName.trim();
+    if (!name) throw new Error(t("factory-stock.proformaNameIsRequired"));
+    if (!proformaDestination.trim()) throw new Error(t("factory-stock.proformaDestinationIsRequired"));
+    const response = await apiRequest("POST", "/api/factory/customer-proformas/bulk", {
+      customerId: Number(customerId),
+      name,
+      destination: proformaDestination.trim(),
+      isActive: true,
+      lines: validSelectedLines.map(({ product, quantity, pricePerBale }) => ({
+        articleCode: product.articleCode || product.code,
+        productName: product.name,
+        quantity,
+        pricePerBale: String(pricePerBale),
+        productionPricePerBale: String(product.productionPrice ?? "0"),
+        pricingMode: "per_bale",
+      })),
+    });
+    return response.json();
   };
 }

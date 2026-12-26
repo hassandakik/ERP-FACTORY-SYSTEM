@@ -4,11 +4,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
-import { makeKey, money, readJson, type RetailSale } from "./retailPosTypes";
+import { makeKey, money, readJson, type SaleItem, type RetailSale } from "./retailPosTypes";
 import { paymentFromAccount, type RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { RetailReturnDialogContent, type Destination, type ReturnLine } from "./RetailReturnDialogContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export function RetailReturnDialog({
   open,
@@ -109,19 +109,7 @@ export function RetailReturnDialog({
   const updateLine = (id: number, patch: Partial<ReturnLine>) =>
     setLines((current) => ({ ...current, [id]: { ...(current[id] ?? { quantity: 0, restock: true }), ...patch } }));
 
-  const returned =
-    sale?.items.flatMap((line) => {
-      const chosen = lines[line.id];
-      return chosen?.quantity > 0
-        ? [
-            {
-              saleItemId: line.id,
-              quantity: chosen.quantity,
-              restock: chosen.restock,
-            },
-          ]
-        : [];
-    }) ?? [];
+  const returned = sale?.items.flatMap((line) => returnedLine(lines, line)) ?? [];
   const estimatedRefund =
     sale?.items.reduce((sum, line) => {
       const quantity = lines[line.id]?.quantity ?? 0;
@@ -169,11 +157,15 @@ export function RetailReturnDialog({
         refundBankAccountId: chosenAccount?.bankAccountId,
         notes: reason.trim() || undefined,
       });
-      const response = await apiRequest("POST", `/api/pos/retail/sales/${sale.id}/returns`, buildApiRequestInput(attempt.current));
+      const response = await apiRequest(
+        "POST",
+        `/api/pos/retail/sales/${sale.id}/returns`,
+        buildApiRequestInput(attempt.current)
+      );
       const data = (await response.json()) as { replayed: boolean; refundAmount: number; sale: RetailSale };
       const outcome = getOutcome(destination);
       toast({
-        title: data.replayed ? "Return already recorded" : "Return completed",
+        title: data.replayed ? t("pos.returnAlreadyRecorded") : t("pos.returnCompleted"),
         description: `${outcome}: ${money(data.refundAmount)}`,
       });
       attempt.current = null;
@@ -229,10 +221,23 @@ export function RetailReturnDialog({
   );
 }
 
+function returnedLine(lines: Record<number, ReturnLine>, line: SaleItem) {
+  const chosen = lines[line.id];
+  return chosen?.quantity > 0
+    ? [
+        {
+          saleItemId: line.id,
+          quantity: chosen.quantity,
+          restock: chosen.restock,
+        },
+      ]
+    : [];
+}
+
 function getOutcome(destination: Destination) {
   return destination === "customer_credit"
-    ? "Credited to customer account"
+    ? posText("pos.creditedToCustomerAccount")
     : destination === "account"
-      ? "Refunded through selected account"
-      : "Reversed / refunded against original tenders";
+      ? posText("pos.refundedThroughSelectedAccount")
+      : posText("pos.reversedRefundedAgainstOrigina");
 }

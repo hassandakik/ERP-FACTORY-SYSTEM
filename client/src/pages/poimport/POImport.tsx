@@ -14,8 +14,35 @@ import { ErpPOImportSection, useErpPOImportState } from "./useErpPOImportState";
 import { ErpPOImportCardSection } from "./ErpPOImportCardSection";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 import { POPreviewHeader } from "./POPreviewHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
+
+/** Items read from the file. */
+function ImportPreviewRows({ container, priceSymbol }: { container: POImportContainer; priceSymbol: string }) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  return (
+    <TableBody>
+      {container.items.map((item: POImportItem, itemIdx: number) => (
+        <TableRow key={itemIdx}>
+          <TableCell>{item.poNumber}</TableCell>
+          <TableCell>{item.itemName || item.barcode || t("poimport.unmatchedItem")}</TableCell>
+          <TableCell className="text-end">{formatNumber(Number(item.quantity))}</TableCell>
+          <TableCell className="text-end">
+            {priceSymbol}
+            {formatNumber(Number(item.rate))}
+          </TableCell>
+          <TableCell className="text-end font-medium">
+            {priceSymbol}
+            {formatNumber(Number(item.lineTotal))}
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  );
+}
 
 function ErpPOImport() {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const {
     containerNumber,
     file,
@@ -59,11 +86,11 @@ function ErpPOImport() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="PO Import (Excel)">
+      <PageHeader title={t("poimport.poImportExcel")}>
         <Button variant="outline" asChild data-testid="button-download-template">
           <a href="/api/po-import/template" download="po-import-template.xlsx">
             <Download className="w-4 h-4 me-2" />
-            Download Template
+            {t("poimport.downloadTemplate")}
           </a>
         </Button>
       </PageHeader>
@@ -117,7 +144,7 @@ function ErpPOImport() {
                 <div className="flex items-start gap-2">
                   <XCircle className="w-5 h-5 text-destructive mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-destructive">Validation Errors Found</h3>
+                    <h3 className="font-semibold text-destructive">{t("poimport.validationErrorsFound")}</h3>
                     <ul className="mt-2 space-y-1 text-sm text-destructive">
                       {validationResult.errors.map((error: React.ReactNode, idx: number) => (
                         <li key={idx}>• {error}</li>
@@ -133,9 +160,9 @@ function ErpPOImport() {
                 <div className="flex items-start gap-2">
                   <CheckCircle className="w-5 h-5 text-success-soft-foreground mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-success-soft-foreground">Validation Passed</h3>
+                    <h3 className="font-semibold text-success-soft-foreground">{t("poimport.validationPassed")}</h3>
                     <p className="mt-1 text-sm text-success-soft-foreground">
-                      All items validated successfully. Ready to import.
+                      {t("poimport.allItemsValidatedSuccessfully")}
                     </p>
                   </div>
                 </div>
@@ -145,10 +172,16 @@ function ErpPOImport() {
             {preview.preview.map((container: POImportContainer, idx: number) => (
               <div key={idx} className="space-y-4 mb-6">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">Container: {container.containerNumber}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {tNode("poimport.container", { containerNumber: container.containerNumber })}
+                  </h3>
                   <div className="flex gap-4 text-sm">
-                    <span className="text-muted-foreground">{container.itemsCount} items</span>
-                    <span className="text-muted-foreground">{container.posCount} PO(s)</span>
+                    <span className="text-muted-foreground">
+                      {tNode("poimport.items", { itemsCount: container.itemsCount })}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {tNode("poimport.poS", { posCount: container.posCount })}
+                    </span>
                   </div>
                 </div>
                 <div className="rounded-md border">
@@ -156,40 +189,24 @@ function ErpPOImport() {
                     pageKey="po-import-preview"
                     companyId={selectedCompany?.id}
                     showDensityControl={false}
-                    scrollLabel="PO import preview"
+                    scrollLabel={t("poimport.poImportPreview")}
                   >
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
-                        <TableHead>PO Number</TableHead>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead className="text-end">Quantity</TableHead>
-                        <TableHead className="text-end">Rate</TableHead>
-                        <TableHead className="text-end">Line Total</TableHead>
+                        <TableHead>{t("poimport.poNumber")}</TableHead>
+                        <TableHead>{t("poimport.itemName")}</TableHead>
+                        <TableHead className="text-end">{t("poimport.quantity")}</TableHead>
+                        <TableHead className="text-end">{t("poimport.rate")}</TableHead>
+                        <TableHead className="text-end">{t("poimport.lineTotal")}</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
-                      {container.items.map((item: POImportItem, itemIdx: number) => (
-                        <TableRow key={itemIdx}>
-                          <TableCell>{item.poNumber}</TableCell>
-                          <TableCell>{item.itemName || item.barcode || "Unmatched item"}</TableCell>
-                          <TableCell className="text-end">{formatNumber(Number(item.quantity))}</TableCell>
-                          <TableCell className="text-end">
-                            {priceSymbol}
-                            {formatNumber(Number(item.rate))}
-                          </TableCell>
-                          <TableCell className="text-end font-medium">
-                            {priceSymbol}
-                            {formatNumber(Number(item.lineTotal))}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
+                    <ImportPreviewRows container={container} priceSymbol={priceSymbol} />
                   </ErpListTable>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-muted rounded-md">
                   <div>
-                    <p className="text-sm text-muted-foreground">Items Total</p>
+                    <p className="text-sm text-muted-foreground">{t("poimport.itemsTotal")}</p>
                     <p className="text-lg font-semibold">
                       {priceSymbol}
                       {formatNumber(Number(container.itemsTotal))}
@@ -197,7 +214,7 @@ function ErpPOImport() {
                   </div>
                   {Number(container.charges.freight) > 0 && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Freight</p>
+                      <p className="text-sm text-muted-foreground">{t("poimport.freight")}</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
                         {formatNumber(Number(container.charges.freight))}
@@ -206,7 +223,7 @@ function ErpPOImport() {
                   )}
                   {Number(container.charges.surcharge) > 0 && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Surcharge</p>
+                      <p className="text-sm text-muted-foreground">{t("poimport.surcharge")}</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
                         {formatNumber(Number(container.charges.surcharge))}
@@ -215,7 +232,7 @@ function ErpPOImport() {
                   )}
                   {Number(container.charges.fumigation) > 0 && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Fumigation</p>
+                      <p className="text-sm text-muted-foreground">{t("poimport.fumigation")}</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
                         {formatNumber(Number(container.charges.fumigation))}
@@ -224,7 +241,7 @@ function ErpPOImport() {
                   )}
                   {Number(container.charges.discount) > 0 && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Discount</p>
+                      <p className="text-sm text-muted-foreground">{t("poimport.discount")}</p>
                       <p className="text-lg font-semibold text-destructive-soft-foreground">
                         -{priceSymbol}
                         {formatNumber(Number(container.charges.discount))}
@@ -233,7 +250,7 @@ function ErpPOImport() {
                   )}
                   {Number(container.charges.documentCharges) > 0 && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Document Charges</p>
+                      <p className="text-sm text-muted-foreground">{t("poimport.documentCharges")}</p>
                       <p className="text-lg font-semibold">
                         {priceSymbol}
                         {formatNumber(Number(container.charges.documentCharges))}
@@ -241,7 +258,7 @@ function ErpPOImport() {
                     </div>
                   )}
                   <div className="col-span-full border-t pt-2">
-                    <p className="text-sm text-muted-foreground">Grand Total</p>
+                    <p className="text-sm text-muted-foreground">{t("poimport.grandTotal")}</p>
                     <p className="text-xl font-bold">
                       {priceSymbol}
                       {formatNumber(Number(container.grandTotal))}

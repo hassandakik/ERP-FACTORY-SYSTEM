@@ -14,6 +14,8 @@ import type {
   FactoryDispatchBatchDetailModel,
   FactoryDispatchBatchDetailView,
 } from "./FactoryDispatchBatchDetailModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 export function FactoryDispatchBatchDetailBody({
   bd,
@@ -24,6 +26,7 @@ export function FactoryDispatchBatchDetailBody({
   view: FactoryDispatchBatchDetailView;
   batchId: NonNullable<FactoryDispatchBatchDetailModel["batchId"]>;
 }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, bd.me?.role, batchId, view.batch.status]);
   const progress = useToolbarColumnRules(
@@ -31,7 +34,7 @@ export function FactoryDispatchBatchDetailBody({
     batchProgressColumns,
     scope,
     "dispatch-batch-progress",
-    "Proforma progress column filters"
+    t("factory-loading.proformaProgressColumnFilters")
   );
   // Active scan/reopen candidates stay visible. Only a closed read-only batch may filter truck rides.
   const rides = useToolbarColumnRules(
@@ -39,7 +42,7 @@ export function FactoryDispatchBatchDetailBody({
     closedBatchRideColumns,
     scope,
     "dispatch-batch-rides",
-    "Truck ride column filters"
+    t("factory-loading.truckRideColumnFilters")
   );
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
@@ -58,7 +61,7 @@ export function FactoryDispatchBatchDetailBody({
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <Package className="w-4 h-4" /> Proforma Progress
+                  <Package className="w-4 h-4" /> {t("factory-loading.proformaProgress")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
@@ -69,19 +72,19 @@ export function FactoryDispatchBatchDetailBody({
                   rows={progress.filteredRows}
                   rowKey={(p) => p.articleCode}
                   rowProps={(p) => ({ "data-testid": `row-progress-${p.articleCode}` })}
-                  emptyMessage="No rows match the column filters."
+                  emptyMessage={t("factory-loading.noRowsMatchThe2")}
                   columns={[
                     {
                       id: "article",
-                      header: "Article",
+                      header: t("factory-loading.article"),
                       phone: "title",
                       className: "font-mono",
                       cell: (p) => p.articleCode,
                     },
-                    { id: "target", header: "Target", numeric: true, cell: (p) => p.proformaQty },
+                    { id: "target", header: t("factory-loading.target"), numeric: true, cell: (p) => p.proformaQty },
                     {
                       id: "scanned",
-                      header: "Scanned",
+                      header: t("factory-loading.scanned"),
                       numeric: true,
                       cell: (p) => (
                         <span
@@ -93,7 +96,7 @@ export function FactoryDispatchBatchDetailBody({
                     },
                     {
                       id: "remaining",
-                      header: "Rem.",
+                      header: t("factory-loading.rem"),
                       numeric: true,
                       cell: (p) => (
                         <span
@@ -118,36 +121,16 @@ export function FactoryDispatchBatchDetailBody({
 
         <div className="md:col-span-2">
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-1.5">
-                <Truck className="w-4 h-4" /> Truck Rides
-                {view.canChangeBatch && (
-                  <Button size="sm" variant="outline" className="ms-auto" onClick={() => bd.setAddRideOpen(true)}>
-                    <Plus className="w-3.5 h-3.5 me-1" /> Add
-                  </Button>
-                )}
-              </CardTitle>
-            </CardHeader>
+            <TruckRidesCardHeader view={view} bd={bd} />
             <CardContent className="p-0">
               {view.isReadOnly && rides.controls}
               {view.rides.length === 0 ? (
-                <EmptyState
-                  icon={Truck}
-                  title="No truck rides yet"
-                  className="border-0"
-                  action={
-                    view.canChangeBatch ? (
-                      <Button size="sm" variant="outline" onClick={() => bd.setAddRideOpen(true)}>
-                        <Plus className="w-4 h-4 me-1" /> Add first ride
-                      </Button>
-                    ) : undefined
-                  }
-                />
+                <NoTruckRidesYetSection view={view} bd={bd} />
               ) : (
                 <DataTable
                   wrapperClassName="rounded-none border-0"
                   rows={view.isReadOnly ? rides.filteredRows : view.rides}
-                  emptyMessage="No truck rides match the column filters."
+                  emptyMessage={t("factory-loading.noTruckRidesMatch")}
                   rowKey={(ride) => ride.id}
                   rowProps={(ride) => ({ "data-testid": `row-ride-${ride.id}` })}
                   columns={[
@@ -160,23 +143,42 @@ export function FactoryDispatchBatchDetailBody({
                     },
                     {
                       id: "truck",
-                      header: "Truck",
+                      header: t("factory-loading.truck"),
                       phone: "title",
                       cell: (ride) => ride.truckPlate || <span className="text-muted-foreground">—</span>,
                     },
                     {
                       id: "driver",
-                      header: "Driver",
+                      header: t("factory-loading.driver"),
                       cell: (ride) => ride.driverName || <span className="text-muted-foreground">—</span>,
                     },
-                    { id: "bales", header: "Bales", numeric: true, cell: (ride) => fmt(ride.baleCount, 0) },
-                    { id: "weight", header: "Weight", numeric: true, cell: (ride) => fmt(ride.totalWeightKg) },
-                    { id: "amount", header: "Amount", numeric: true, cell: (ride) => fmt(ride.totalAmount) },
-                    { id: "status", header: "Status", cell: (ride) => <RideStatusBadge status={ride.status} /> },
+                    {
+                      id: "bales",
+                      header: t("factory-loading.bales3"),
+                      numeric: true,
+                      cell: (ride) => fmt(ride.baleCount, 0),
+                    },
+                    {
+                      id: "weight",
+                      header: t("factory-loading.weight"),
+                      numeric: true,
+                      cell: (ride) => fmt(ride.totalWeightKg),
+                    },
+                    {
+                      id: "amount",
+                      header: t("factory-loading.amount"),
+                      numeric: true,
+                      cell: (ride) => fmt(ride.totalAmount),
+                    },
+                    {
+                      id: "status",
+                      header: t("factory-loading.status"),
+                      cell: (ride) => <RideStatusBadge status={ride.status} />,
+                    },
                     {
                       id: "actions",
                       header: "",
-                      label: "Actions",
+                      label: t("factory-loading.actions"),
                       phone: "actions",
                       cell: (ride) => (
                         <div className="flex gap-1.5 justify-end">
@@ -187,7 +189,7 @@ export function FactoryDispatchBatchDetailBody({
                               onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
                               data-testid={`button-open-scanner-${ride.id}`}
                             >
-                              <ScanLine className="w-3.5 h-3.5 me-1" /> Scan
+                              <ScanLine className="w-3.5 h-3.5 me-1" /> {t("factory-loading.scan")}
                             </Button>
                           )}
                           {ride.status === "DISPATCHED" && view.canChangeBatch && (
@@ -200,7 +202,7 @@ export function FactoryDispatchBatchDetailBody({
                               }}
                               data-testid={`button-reopen-ride-${ride.id}`}
                             >
-                              <RotateCcw className="w-3.5 h-3.5 me-1" /> Reopen
+                              <RotateCcw className="w-3.5 h-3.5 me-1" /> {t("factory-loading.reopen")}
                             </Button>
                           )}
                           {ride.status === "DISPATCHED" && (
@@ -210,7 +212,7 @@ export function FactoryDispatchBatchDetailBody({
                               onClick={() => bd.navigate(`/factory/dispatch-batches/${batchId}/rides/${ride.id}/scan`)}
                               data-testid={`button-view-scan-${ride.id}`}
                             >
-                              <Eye className="w-3.5 h-3.5 me-1" /> View
+                              <Eye className="w-3.5 h-3.5 me-1" /> {t("factory-loading.view")}
                             </Button>
                           )}
                         </div>
@@ -233,13 +235,16 @@ function renderTotalRides(view: FactoryDispatchBatchDetailView) {
       <CardContent className="pt-4">
         <div className="flex items-center gap-2 text-muted-foreground mb-1">
           <Truck className="w-4 h-4" />
-          <span className="text-xs">Rides</span>
+          <span className="text-xs">
+            <FactoryLoadingMessage k="factory-loading.rides" />
+          </span>
         </div>
         <p className="text-2xl font-bold" data-testid="text-total-rides">
           {view.rides.length}
         </p>
         <p className="text-xs text-muted-foreground">
-          {view.rides.filter((r) => r.status === "DISPATCHED").length} dispatched
+          {view.rides.filter((r) => r.status === "DISPATCHED").length}{" "}
+          <FactoryLoadingMessage k="factory-loading.dispatched" />
         </p>
       </CardContent>
     </Card>
@@ -254,7 +259,9 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
         <CardContent className="pt-4">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <Package className="w-4 h-4" />
-            <span className="text-xs">Bales</span>
+            <span className="text-xs">
+              <FactoryLoadingMessage k="factory-loading.bales3" />
+            </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-bales">
             {fmt(view.totalBales, 0)}
@@ -265,7 +272,9 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
         <CardContent className="pt-4">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <Scale className="w-4 h-4" />
-            <span className="text-xs">Weight (kg)</span>
+            <span className="text-xs">
+              <FactoryLoadingMessage k="factory-loading.weightKg" />
+            </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-weight">
             {fmt(view.totalWeight)}
@@ -276,7 +285,9 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
         <CardContent className="pt-4">
           <div className="flex items-center gap-2 text-muted-foreground mb-1">
             <DollarSign className="w-4 h-4" />
-            <span className="text-xs">Total Value</span>
+            <span className="text-xs">
+              <FactoryLoadingMessage k="factory-loading.totalValue" />
+            </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-value">
             {view.batch.currency} {fmt(view.totalValue)}
@@ -284,5 +295,51 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function NoTruckRidesYetSection({
+  view,
+  bd,
+}: {
+  view: FactoryDispatchBatchDetailView;
+  bd: FactoryDispatchBatchDetailModel;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <EmptyState
+      icon={Truck}
+      title={t("factory-loading.noTruckRidesYet")}
+      className="border-0"
+      action={
+        view.canChangeBatch ? (
+          <Button size="sm" variant="outline" onClick={() => bd.setAddRideOpen(true)}>
+            <Plus className="w-4 h-4 me-1" /> {t("factory-loading.addFirstRide")}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
+function TruckRidesCardHeader({
+  view,
+  bd,
+}: {
+  view: FactoryDispatchBatchDetailView;
+  bd: FactoryDispatchBatchDetailModel;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <CardHeader className="pb-2">
+      <CardTitle className="text-sm flex items-center gap-1.5">
+        <Truck className="w-4 h-4" /> {t("factory-loading.truckRides")}
+        {view.canChangeBatch && (
+          <Button size="sm" variant="outline" className="ms-auto" onClick={() => bd.setAddRideOpen(true)}>
+            <Plus className="w-3.5 h-3.5 me-1" /> {t("factory-loading.add")}
+          </Button>
+        )}
+      </CardTitle>
+    </CardHeader>
   );
 }

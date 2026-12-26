@@ -18,8 +18,11 @@ import { BatchRow } from "./BatchRow";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { ViewUsd } from "@/components/ViewUsd";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 
 export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
     formatDisplayDate,
     setRunOpen,
@@ -53,85 +56,89 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
     completedGroups,
   } = payroll;
   const recordChanges = useExistingRecordChangeAccess();
-  const renderShieldCheck = () => <div className="flex items-center justify-between flex-wrap gap-3 rounded-xl px-0.5">
-    <p className="text-xs text-muted-foreground">
-      {payrolls?.length || 0} record{payrolls?.length !== 1 ? "s" : ""} · {payrollGroups.length} batch
-      {payrollGroups.length !== 1 ? "es" : ""}
-    </p>
-    <div className="flex gap-2 flex-wrap">
-      {selectedIds.size > 0 && recordChanges.allowed && (
-        <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
-          <DollarSign className="h-4 w-4 me-2" />
-          Pay {selectedIds.size} Selected
-        </Button>
-      )}
-      {isDeveloper && recordChanges.allowed && (
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => {
-            setRepairResult(null);
-            setRepairOpen(true);
-          }}
-          data-testid="button-repair-ledger"
-          title="Repair Ledger — remove stale entries from undone payrolls"
-        >
-          <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-        </Button>
-      )}
-      {!recordChanges.isCreateOnly && (
-        <Button
-          className="rounded-xl bg-blue-600 px-5 font-semibold shadow-sm shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-          onClick={() => setRunOpen(true)}
-          data-testid="button-run-payroll"
-        >
-          <Play className="h-4 w-4 me-2" />
-          Run Payroll
-        </Button>
+  const renderShieldCheck = () => (
+    <div className="flex items-center justify-between flex-wrap gap-3 rounded-xl px-0.5">
+      <p className="text-xs text-muted-foreground">
+        {factoryPayrollText("factory-payroll.recordCount", { count: payrolls?.length ?? 0 })} ·{" "}
+        {factoryPayrollText("factory-payroll.batchCount", { count: payrollGroups.length })}
+      </p>
+      <div className="flex gap-2 flex-wrap">
+        {selectedIds.size > 0 && recordChanges.allowed && (
+          <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
+            <DollarSign className="h-4 w-4 me-2" />
+            {tNode("factory-payroll.paySelected", { size: selectedIds.size })}
+          </Button>
+        )}
+        {isDeveloper && recordChanges.allowed && (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => {
+              setRepairResult(null);
+              setRepairOpen(true);
+            }}
+            data-testid="button-repair-ledger"
+            title={t("factory-payroll.repairLedgerRemoveStale")}
+          >
+            <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        )}
+        {!recordChanges.isCreateOnly && (
+          <Button
+            className="rounded-xl bg-blue-600 px-5 font-semibold shadow-sm shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+            onClick={() => setRunOpen(true)}
+            data-testid="button-run-payroll"
+          >
+            <Play className="h-4 w-4 me-2" />
+            {t("factory-payroll.runPayroll")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+  const renderChevronRight = () => (
+    <div className={activeGroups.length > 0 ? "border-t border-border/60" : ""}>
+      <button
+        className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+        onClick={() => setShowCompletedBatches((v) => !v)}
+        data-testid="toggle-completed-batches"
+      >
+        {showCompletedBatches ? (
+          <ChevronDown className="h-3.5 w-3.5" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+        )}
+        <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
+        {tNode("factory-payroll.completedBatches", { count: completedGroups.length })}
+      </button>
+      {showCompletedBatches && (
+        <div className="divide-y divide-border/60 bg-muted/15">
+          {completedGroups.map((group) => (
+            <BatchRow
+              key={group.key}
+              group={group}
+              expanded={expandedGroups}
+              toggleGroup={toggleGroup}
+              selectedIds={selectedIds}
+              setSelectedIds={setSelectedIds}
+              setPayTargetId={setPayTargetId}
+              setPayCashAccountId={setPayCashAccountId}
+              setPayOpen={setPayOpen}
+              setFixAcctTargetId={setFixAcctTargetId}
+              setFixAcctCashId={setFixAcctCashId}
+              setFixAcctOpen={setFixAcctOpen}
+              setUndoTargetId={setUndoTargetId}
+              setDeleteTargetId={setDeleteTargetId}
+              setDeleteBatchGroup={setDeleteBatchGroup}
+              formatDisplayDate={formatDisplayDate}
+              condensed
+              isDeveloper={isDeveloper}
+            />
+          ))}
+        </div>
       )}
     </div>
-  </div>;
-  const renderChevronRight = () => <div className={activeGroups.length > 0 ? "border-t border-border/60" : ""}>
-    <button
-      className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-      onClick={() => setShowCompletedBatches((v) => !v)}
-      data-testid="toggle-completed-batches"
-    >
-      {showCompletedBatches ? (
-        <ChevronDown className="h-3.5 w-3.5" />
-      ) : (
-        <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-      )}
-      <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
-      {completedGroups.length} completed batch{completedGroups.length !== 1 ? "es" : ""}
-    </button>
-    {showCompletedBatches && (
-      <div className="divide-y divide-border/60 bg-muted/15">
-        {completedGroups.map((group) => (
-          <BatchRow
-            key={group.key}
-            group={group}
-            expanded={expandedGroups}
-            toggleGroup={toggleGroup}
-            selectedIds={selectedIds}
-            setSelectedIds={setSelectedIds}
-            setPayTargetId={setPayTargetId}
-            setPayCashAccountId={setPayCashAccountId}
-            setPayOpen={setPayOpen}
-            setFixAcctTargetId={setFixAcctTargetId}
-            setFixAcctCashId={setFixAcctCashId}
-            setFixAcctOpen={setFixAcctOpen}
-            setUndoTargetId={setUndoTargetId}
-            setDeleteTargetId={setDeleteTargetId}
-            setDeleteBatchGroup={setDeleteBatchGroup}
-            formatDisplayDate={formatDisplayDate}
-            condensed
-            isDeveloper={isDeveloper}
-          />
-        ))}
-      </div>
-    )}
-  </div>;
+  );
   return (
     <>
       {/* Presentation-only metrics: all values still come from the existing payroll model. */}
@@ -145,7 +152,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 <Users className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Workers on Payroll</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("factory-payroll.workersOnPayroll")}</p>
                 <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums" data-testid="stat-workers">
                   {stats.uniqueWorkers}
                 </p>
@@ -157,7 +164,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 <Layers className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Batches</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("factory-payroll.batches")}</p>
                 <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{payrollGroups.length}</p>
               </div>
             </div>
@@ -167,7 +174,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 <Clock className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Pending</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("factory-payroll.pending3")}</p>
                 <p
                   className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-warning-soft-foreground"
                   data-testid="stat-pending"
@@ -182,7 +189,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 <CheckCircle2 className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Total Paid</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("factory-payroll.totalPaid")}</p>
                 <p
                   className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-success-soft-foreground"
                   data-testid="stat-paid"
@@ -205,18 +212,18 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   <SelectTrigger
                     className="h-8 min-w-0 w-auto max-w-full gap-2 rounded-lg border-border/60 bg-background/70 px-2 text-xs font-semibold shadow-none focus:ring-1"
                     data-testid="select-projection-period"
-                    aria-label="Payroll projection period"
+                    aria-label={t("factory-payroll.payrollProjectionPeriod")}
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="biweekly">Bi-weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="daily">{t("factory-payroll.daily")}</SelectItem>
+                    <SelectItem value="weekly">{t("factory-payroll.weekly")}</SelectItem>
+                    <SelectItem value="biweekly">{t("factory-payroll.biWeekly")}</SelectItem>
+                    <SelectItem value="monthly">{t("factory-payroll.monthly")}</SelectItem>
                   </SelectContent>
                 </Select>
-                <span className="ms-auto text-xs text-muted-foreground">Total</span>
+                <span className="ms-auto text-xs text-muted-foreground">{t("factory-payroll.total")}</span>
               </div>
               {/* Keep the previous valid amount visible during refetches, never replace it with flashing dots. */}
               <p
@@ -242,18 +249,13 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
             ))}
           </div>
         ) : payrollGroups.length === 0 ? (
-          <EmptyState
-            icon={DollarSign}
-            title="No payroll records yet"
-            description='Click "Run Payroll" to generate records for your workers'
-            className="rounded-none border-0 bg-transparent py-14"
-          />
+          <NoPayrollRecordsYetSection />
         ) : (
           <div>
             {/* ── Active batches (any pending records) ── */}
             {activeGroups.length === 0 && completedGroups.length > 0 && (
               <div className="text-center py-10 text-muted-foreground text-sm">
-                All batches are fully paid — see completed batches below.
+                {t("factory-payroll.allBatchesAreFully")}
               </div>
             )}
             <div className="divide-y divide-border/60">
@@ -280,12 +282,22 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               ))}
             </div>
             {/* ── Completed batches (all paid) ── */}
-            {completedGroups.length > 0 && (
-              renderChevronRight()
-            )}
+            {completedGroups.length > 0 && renderChevronRight()}
           </div>
         )}
       </div>
     </>
+  );
+}
+
+function NoPayrollRecordsYetSection() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <EmptyState
+      icon={DollarSign}
+      title={t("factory-payroll.noPayrollRecordsYet")}
+      description={t("factory-payroll.clickRunPayrollTo")}
+      className="rounded-none border-0 bg-transparent py-14"
+    />
   );
 }

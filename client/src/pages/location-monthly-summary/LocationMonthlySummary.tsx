@@ -17,6 +17,8 @@ import { ErrorState } from "@/components/ui/page-state";
 import { LocationMonthlySummaryTotals } from "./LocationMonthlySummaryTotals";
 import { LocationMonthlySummaryTransactionsDialog } from "./LocationMonthlySummaryTransactionsDialog";
 import { StockMovementMonthlyFilters } from "./StockMovementMonthlyFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monthlySummaryCatalog, monthlySummaryText } from "@/i18n/catalog/monthly-summary";
 
 const blankZero = (value: unknown) => toSafeNumber(value) || null;
 const exportGroups = [
@@ -28,10 +30,10 @@ const exportGroups = [
 
 export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportColumn<MonthlyData>[] {
   return [
-    { header: "Month", value: (month) => month.monthName },
+    { header: monthlySummaryText("monthly-summary.month"), value: (month) => month.monthName },
     ...exportGroups.flatMap(([label, key]): RowsExportColumn<MonthlyData>[] => [
       {
-        header: key === "outward" ? "Stock Out Sold Qty" : `${label} Qty`,
+        header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSoldQty") : `${label} Qty`,
         value: (month) => blankZero(month[`${key}Qty`]),
         type: "number",
       },
@@ -39,12 +41,12 @@ export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportC
         ? []
         : [
             {
-              header: key === "outward" ? "Stock Out Selling Price" : `${label} Rate`,
+              header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSellingPrice") : `${label} Rate`,
               value: (month: MonthlyData) => blankZero(month[`${key}Rate`]),
               type: "number" as const,
             },
             {
-              header: key === "outward" ? "Stock Out Sales Value" : `${label} Value`,
+              header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSalesValue") : `${label} Value`,
               value: (month: MonthlyData) => blankZero(month[`${key}Value`]),
               type: "number" as const,
             },
@@ -54,6 +56,7 @@ export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportC
 }
 
 export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
+  const { t, tNode } = useModuleTranslation(monthlySummaryCatalog);
   const {
     refetch,
     isError,
@@ -103,7 +106,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
   if (isError && !data) {
     return (
       <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("monthly-summary.tryAgain")} />
       </div>
     );
   }
@@ -121,28 +124,9 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
     : undefined;
   const renderRowsExportMenu = () => (
     <PageHeader
-      title={isAllLocationsMode ? "Item Monthly Summary" : "Stock Movement"}
+      title={isAllLocationsMode ? t("monthly-summary.itemMonthlySummary") : t("monthly-summary.stockMovement")}
       onBack={handleBack}
-      meta={
-        data?.stockItem && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="text-item-location">
-            <span className="font-medium">{data.stockItem.name}</span>
-            <span className="text-muted-foreground/50">({data.stockItem.code})</span>
-            <span>•</span>
-            {isAllLocationsMode ? (
-              <>
-                <Globe className="h-3.5 w-3.5" />
-                <span>All Locations</span>
-              </>
-            ) : (
-              <>
-                <MapPin className="h-3.5 w-3.5" />
-                <span>{data.location?.name || "Unknown"}</span>
-              </>
-            )}
-          </div>
-        )
-      }
+      meta={data?.stockItem && <ItemAndLocation data={data} isAllLocationsMode={isAllLocationsMode} />}
     >
       <Button
         variant={showAllMonths ? "default" : "outline"}
@@ -173,12 +157,15 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         data-testid="button-show-all-months"
       >
         <Eye className="h-4 w-4 me-1.5" />
-        {showAllMonths ? "Hide empty months" : "Show all months"}
+        {showAllMonths ? t("monthly-summary.hideEmptyMonths") : t("monthly-summary.showAllMonths")}
       </Button>
       <ReportPeriodFilter jumpMode="day" value={periodFilter} onChange={setPeriodFilter} data-testid="period-filter" />
       <RowsExportMenu
-        title={`${data?.stockItem?.name ?? "Stock Item"} ${isAllLocationsMode ? "All Locations" : (data?.location?.name ?? "")} Monthly Summary`}
-        sheetName="Monthly Summary"
+        title={t("monthly-summary.monthlySummary", {
+          name: data?.stockItem?.name ?? t("monthly-summary.stockItem"),
+          value: isAllLocationsMode ? t("monthly-summary.allLocations") : (data?.location?.name ?? ""),
+        })}
+        sheetName={t("monthly-summary.monthlySummary2")}
         rows={visibleRows}
         columns={exportColumns}
         footer={exportFooter}
@@ -208,8 +195,9 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
       <Card className="overflow-hidden flex flex-col">
         <CardHeader className="pb-2 shrink-0">
           <CardTitle className="text-base">
-            Monthly Stock Movement
-            <span className="ms-2 text-sm font-normal text-muted-foreground">({uom})</span>
+            {tNode("monthly-summary.monthlyStockMovement", {
+              uom: <span className="ms-2 text-sm font-normal text-muted-foreground">({uom})</span>,
+            })}
           </CardTitle>
           <StockMovementMonthlyFilters
             rows={visibleRows}
@@ -242,9 +230,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
 
       {/* Legend */}
       {!isAllLocationsMode && (
-        <p className="text-xs text-muted-foreground text-center">
-          Click any month row to see voucher detail · Click Qty In/Out to drill into transactions
-        </p>
+        <p className="text-xs text-muted-foreground text-center">{t("monthly-summary.clickAnyMonthRow")}</p>
       )}
 
       {/* ── Drill-down detail dialog ── */}
@@ -259,6 +245,34 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         mobileCardsSecondary={mobileCardsSecondary}
         formatAmount={formatAmount}
       />
+    </div>
+  );
+}
+
+function ItemAndLocation({
+  data,
+  isAllLocationsMode,
+}: {
+  data: NonNullable<ReturnType<typeof useLocationMonthlySummaryState>["data"]>;
+  isAllLocationsMode: boolean;
+}) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
+  return (
+    <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="text-item-location">
+      <span className="font-medium">{data.stockItem.name}</span>
+      <span className="text-muted-foreground/50">({data.stockItem.code})</span>
+      <span>•</span>
+      {isAllLocationsMode ? (
+        <>
+          <Globe className="h-3.5 w-3.5" />
+          <span>{t("monthly-summary.allLocations")}</span>
+        </>
+      ) : (
+        <>
+          <MapPin className="h-3.5 w-3.5" />
+          <span>{data.location?.name || t("monthly-summary.unknown")}</span>
+        </>
+      )}
     </div>
   );
 }

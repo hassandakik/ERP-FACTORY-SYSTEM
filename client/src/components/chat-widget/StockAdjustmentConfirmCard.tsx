@@ -7,6 +7,7 @@ import { StockAdjustmentDraft } from "./chatWidgetTypes";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatCatalog } from "@/i18n/catalog/chat";
+
 export { VoucherSearchResultsCard } from "./VoucherSearchResultsCard";
 
 // ── Stock Adjustment Confirmation Card ───────────────────────────────
@@ -31,7 +32,11 @@ export function StockAdjustmentConfirmCard({
   const produces = draft.items.filter((i) => i.type === "PRODUCE");
   const consumes = draft.items.filter((i) => i.type === "CONSUME");
   const adjType =
-    produces.length > 0 && consumes.length > 0 ? "Mixed" : produces.length > 0 ? "Production" : "Consumption";
+    produces.length > 0 && consumes.length > 0
+      ? t("chat.mixed")
+      : produces.length > 0
+        ? t("chat.production")
+        : t("chat.consumption");
 
   const locCandidates = draft.locationCandidates ?? [];
   const hasLocChoice = locCandidates.length > 1;
@@ -205,17 +210,28 @@ export function StockAdjustmentConfirmCard({
           <p className="text-[11px] text-destructive border-t pt-1">{t("chat.warningStockWouldGo")}</p>
         )}
       </div>
-      <div className="px-3 py-2 border-t flex gap-2 justify-end">
-        <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
-        <Button size="sm" onClick={handleConfirm} disabled={isSubmitting} data-testid="button-confirm-stock-adj">
-          {isSubmitting ? (
-            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
-          ) : (
-            <Check className="h-3.5 w-3.5 me-1" />
-          )}
-          {t("chat.confirmCreate")}
-        </Button>
-      </div>
+      <ConfirmActions onDismiss={onDismiss} isSubmitting={isSubmitting} handleConfirm={handleConfirm} />
+    </div>
+  );
+}
+
+function ConfirmActions({
+  onDismiss,
+  isSubmitting,
+  handleConfirm,
+}: {
+  onDismiss: () => void;
+  isSubmitting: boolean;
+  handleConfirm: () => void;
+}) {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div className="px-3 py-2 border-t flex gap-2 justify-end">
+      <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
+      <Button size="sm" onClick={handleConfirm} disabled={isSubmitting} data-testid="button-confirm-stock-adj">
+        {isSubmitting ? <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" /> : <Check className="h-3.5 w-3.5 me-1" />}
+        {t("chat.confirmCreate")}
+      </Button>
     </div>
   );
 }

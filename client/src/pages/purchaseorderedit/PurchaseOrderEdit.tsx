@@ -10,8 +10,33 @@ import { PurchaseOrderEditSection } from "./PurchaseOrderEditSection";
 import { PurchaseOrderEditCharges } from "./PurchaseOrderEditCharges";
 import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
 import { OrderItemSearchResults } from "./OrderItemSearchResults";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { purchaseordereditCatalog } from "@/i18n/catalog/purchaseorderedit";
+
+/** Says why the order did not load. */
+function PurchaseOrderLoadError({
+  model,
+}: {
+  model: Pick<ReturnType<typeof usePurchaseOrderEditState>, "error" | "navigate">;
+}) {
+  const { tNode, t } = useModuleTranslation(purchaseordereditCatalog);
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <p className="text-destructive">
+          {tNode("purchaseorderedit.failedToLoadPurchase", { message: model.error?.message })}
+        </p>
+        <Button variant="outline" onClick={() => model.navigate("/daybook")} className="mt-4">
+          <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
+          {t("purchaseorderedit.backToDaybook")}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function PurchaseOrderEdit() {
+  const { t, tNode } = useModuleTranslation(purchaseordereditCatalog);
   const model = usePurchaseOrderEditState();
 
   if (model.isLoading) {
@@ -25,47 +50,45 @@ export default function PurchaseOrderEdit() {
   if (model.error || !model.po) {
     return (
       <div className="p-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-destructive">Failed to load purchase order. {model.error?.message}</p>
-            <Button variant="outline" onClick={() => model.navigate("/daybook")} className="mt-4">
-              <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
-              Back to Daybook
-            </Button>
-          </CardContent>
-        </Card>
+        <PurchaseOrderLoadError model={model} />
       </div>
     );
   }
 
   const linked = model.po.linkedEdit;
   const historical = linked?.originKind === "historical-po";
-  const renderOrderActions = () => <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
-    {!linked && (
-      <Button
-        variant="outline"
-        onClick={() => model.syncParentJvMutation.mutate()}
-        disabled={model.syncParentJvMutation.isPending}
-        data-testid="button-sync-parent-jv"
-      >
-        {model.syncParentJvMutation.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin me-2" />
-        ) : (
-          <RefreshCw className="h-4 w-4 me-2" />
-        )}
-        Sync PO &amp; Parent JV
-      </Button>
-    )}
-    <OrderActions model={model} />
-  </CardFooter>;
+  const renderOrderActions = () => (
+    <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
+      {!linked && (
+        <Button
+          variant="outline"
+          onClick={() => model.syncParentJvMutation.mutate()}
+          disabled={model.syncParentJvMutation.isPending}
+          data-testid="button-sync-parent-jv"
+        >
+          {model.syncParentJvMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
+          ) : (
+            <RefreshCw className="h-4 w-4 me-2" />
+          )}
+          {t("purchaseorderedit.syncPoParentJv")}
+        </Button>
+      )}
+      <OrderActions model={model} />
+    </CardFooter>
+  );
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
-        title="Edit Purchase Order"
+        title={t("purchaseorderedit.editPurchaseOrder")}
         onBack={model.handleBack}
         meta={
           <span className="wrap-break-word">
-            {model.po.supplierName} ({model.po.supplierCode}) | Container: {model.po.containerNumber}
+            {tNode("purchaseorderedit.container", {
+              supplierName: model.po.supplierName,
+              supplierCode: model.po.supplierCode,
+              containerNumber: model.po.containerNumber,
+            })}
           </span>
         }
       />
@@ -73,7 +96,7 @@ export default function PurchaseOrderEdit() {
         <Card className={`flex-1 transition-all ${model.showItemSidebar ? "sm:me-[340px]" : ""}`}>
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
-              <span>PO Details</span>
+              <span>{t("purchaseorderedit.poDetails")}</span>
               <Badge variant={model.po.status === "Closed" ? "secondary" : "default"}>{model.po.status}</Badge>
             </CardTitle>
           </CardHeader>
@@ -81,9 +104,9 @@ export default function PurchaseOrderEdit() {
             <CurrencyNote po={model.po} />
             {linked && (
               <p className="text-sm text-muted-foreground">
-                Saving quantities, rates and supported charges updates both companies together. Replacing a product
-                requires an exact verified match in both companies. Original invoice history and line references remain
-                protected.{!linked.editable ? " This PO is closed, received or not the complete linked order." : ""}
+                {tNode("purchaseorderedit.savingQuantitiesRatesAnd", {
+                  value: !linked.editable ? ` ${t("purchaseorderedit.thisPoIsClosed")}` : "",
+                })}
               </p>
             )}
             <fieldset disabled={!!linked}>
@@ -165,7 +188,7 @@ export default function PurchaseOrderEdit() {
             {linked && historical && (
               <div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
                 <label>
-                  Adjustment document reference
+                  {t("purchaseorderedit.adjustmentDocumentReference")}
                   <Input
                     value={model.adjustmentReference}
                     onChange={(e) => model.setAdjustmentReference(e.target.value)}
@@ -173,7 +196,7 @@ export default function PurchaseOrderEdit() {
                   />
                 </label>
                 <label className="sm:col-span-2">
-                  Reason / reviewed document evidence
+                  {t("purchaseorderedit.reasonReviewedDocumentEvidence")}
                   <Input
                     value={model.adjustmentReason}
                     onChange={(e) => model.setAdjustmentReason(e.target.value)}
@@ -186,7 +209,7 @@ export default function PurchaseOrderEdit() {
                     checked={model.adjustmentConfirmed}
                     onChange={(e) => model.setAdjustmentConfirmed(e.target.checked)}
                   />
-                  I reviewed the actual adjustment document and approve the mirrored accounting correction.
+                  {t("purchaseorderedit.iReviewedTheActual")}
                 </label>
               </div>
             )}
@@ -202,7 +225,7 @@ export default function PurchaseOrderEdit() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
                 <Search className="h-4 w-4" />
-                Search Items
+                {t("purchaseorderedit.searchItems")}
               </CardTitle>
             </CardHeader>
             <OrderItemSearchResults
@@ -220,13 +243,18 @@ export default function PurchaseOrderEdit() {
 }
 
 function CurrencyNote({ po }: { po: NonNullable<ReturnType<typeof usePurchaseOrderEditState>["po"]> }) {
+  const { t, tNode } = useModuleTranslation(purchaseordereditCatalog);
   if (po.currency !== "ZMW") return null;
   return (
     <p className="text-sm text-muted-foreground rounded-md border p-3">
-      Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company costs are
-      fixed using {po.historicalExchangeRate ? `K${po.historicalExchangeRate} per USD` : "an unresolved rate"}
-      {po.historicalRateDate ? ` as of ${po.historicalRateDate}` : ""}. To change currency or the rate, reverse and
-      rebook.
+      {tNode("purchaseorderedit.originalPurchasePricesAnd", {
+        value: po.historicalExchangeRate
+          ? t("purchaseorderedit.kPerUsd", { historicalExchangeRate: String(po.historicalExchangeRate) })
+          : t("purchaseorderedit.anUnresolvedRate"),
+        value2: po.historicalRateDate
+          ? ` ${t("purchaseorderedit.asOf", { historicalRateDate: String(po.historicalRateDate) })}`
+          : "",
+      })}
     </p>
   );
 }

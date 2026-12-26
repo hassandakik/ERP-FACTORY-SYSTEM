@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { searchAny } from "@shared/searchNormalization";
@@ -10,6 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { WaChat } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Props = {
   title: string;
@@ -29,6 +31,7 @@ const isGroup = (chat: WaChat) => chat.id.endsWith("@g.us") || Boolean(chat.type
 
 /** Shows which WhatsApp group receives something, and lets it be changed. Nothing changes until Save. */
 export function WhatsAppGroupCard({ title, description, name, savedGroupId, savedMessage, save, ...source }: Props) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { companyId, chatsPath, groupsOnly = false } = source;
   const { toast } = useToast();
   /** The group picked while the picker is open; null when it is closed. */
@@ -49,9 +52,9 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
     mutationFn: save,
     onSuccess: () => {
       close();
-      toast({ title: "Saved", description: savedMessage });
+      toast({ title: t("factory-setup.saved"), description: savedMessage });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-setup.saveFailed") }),
   });
   const nameOf = (id: string) => chats.data?.find((chat) => chat.id === id)?.name || id;
   const shown = (chats.data ?? []).filter(
@@ -84,13 +87,13 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
             />
             {picked && (
               <p className="text-xs text-muted-foreground">
-                Selected: <span className="font-medium">{nameOf(picked)}</span>
+                {tNode("factory-setup.selected2", { nameOf: <span className="font-medium">{nameOf(picked)}</span> })}
               </p>
             )}
             <div className="flex gap-2">
               <SaveGroupButton mutation={mutation} picked={picked} name={name} />
               <Button variant="outline" size="sm" onClick={close} data-testid={`button-cancel-${name}-wa-group`}>
-                Cancel
+                {t("factory-setup.cancel")}
               </Button>
             </div>
           </div>
@@ -115,12 +118,13 @@ function ChatChoices({
   name: string;
   groupsOnly: boolean;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
       {chats.isLoading && (
         <p className="text-muted-foreground text-center py-4">
           <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
-          Loading chats…
+          {t("factory-setup.loadingChats")}
         </p>
       )}
       {chats.error && (
@@ -128,7 +132,9 @@ function ChatChoices({
           {chats.error.message}
         </p>
       )}
-      {chats.data && shown.length === 0 && <p className="text-muted-foreground text-center py-4">No chats found</p>}
+      {chats.data && shown.length === 0 && (
+        <p className="text-muted-foreground text-center py-4">{t("factory-setup.noChatsFound")}</p>
+      )}
       {shown.map((chat) => (
         <button
           key={chat.id}
@@ -169,6 +175,7 @@ function SaveGroupButton({
   picked: string | null;
   name: string;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <Button
       size="sm"
@@ -181,7 +188,7 @@ function SaveGroupButton({
       ) : (
         <CheckCircle className="h-3 w-3 me-1" />
       )}
-      Save
+      {t("factory-setup.save")}
     </Button>
   );
 }
@@ -195,6 +202,7 @@ function ChangeGroupButton({
   savedGroupId: Props["savedGroupId"];
   name: string;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <Button
       variant="outline"
@@ -202,7 +210,7 @@ function ChangeGroupButton({
       onClick={() => setPicked(savedGroupId)}
       data-testid={`button-${savedGroupId ? "change" : "select"}-${name}-wa-group`}
     >
-      {savedGroupId ? "Change" : "Select WhatsApp Group"}
+      {savedGroupId ? t("factory-setup.change") : t("factory-setup.selectWhatsappGroup")}
     </Button>
   );
 }
@@ -216,10 +224,11 @@ function ChatSearchField({
   setSearch: (value: string) => void;
   name: string;
 }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <Input
-      placeholder="Search chats…"
-      aria-label="Search chats…"
+      placeholder={t("factory-setup.searchChats")}
+      aria-label={t("factory-setup.searchChats")}
       value={search}
       onChange={(event) => setSearch(event.target.value)}
       data-testid={`input-${name}-wa-search`}

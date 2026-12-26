@@ -8,8 +8,15 @@ import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
 import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog, barcodelookupText } from "@/i18n/catalog/barcodelookup";
+import { doneToast, errorToast } from "@/lib/errorToast";
+
+const requestFailure = (error: unknown) =>
+  error instanceof Error ? error.message : barcodelookupText("barcodelookup.requestFailed");
 
 export function useBarcodeLookupModel() {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const successfulReference = useRef<string | null>(null);
   const lookupState = useBarcodeLookupState();
   const {
@@ -54,7 +61,7 @@ export function useBarcodeLookupModel() {
   const referenceLookup = useMutation({
     mutationFn: async (refNum: string): Promise<ReferenceLookupResult> => {
       const response = await modeApiRequest("GET", `/api/lookup/reference/${encodeURIComponent(refNum)}`);
-      if (!response.ok) throw await readError(response, "Lookup failed");
+      if (!response.ok) throw await readError(response, t("barcodelookup.lookupFailed2"));
       return (await response.json()) as ReferenceLookupResult;
     },
     onSuccess: (data, referenceNumber) => {
@@ -64,11 +71,7 @@ export function useBarcodeLookupModel() {
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Not Found",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(t("barcodelookup.notFound"), requestFailure(error)));
       successfulReference.current = null;
       setReferenceResult(null);
     },
@@ -115,7 +118,7 @@ export function useBarcodeLookupModel() {
       // container assignment instead of using the legacy reserved/sold endpoint.
       const endpoint = isOpenLoading ? "release-from-loading" : "return-to-stock";
       const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/${endpoint}`, {});
-      if (!response.ok) throw await readError(response, "Failed to return bale to stock");
+      if (!response.ok) throw await readError(response, t("barcodelookup.failedToReturnBale"));
       return (await response.json()) as ReturnToStockResult;
     },
     onSuccess: (data, baleId) => {
@@ -126,17 +129,15 @@ export function useBarcodeLookupModel() {
       const referenceNumber = referenceResult?.baleInfo?.id === baleId ? successfulReference.current : null;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` ${t("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal: formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}`
         : "";
-      toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMessage}` });
+      toast(
+        doneToast(t("barcodelookup.baleReturnedToStock"), t("barcodelookup.baleRemovedFromOrder", { invoiceMessage }))
+      );
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Update failed",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(t("barcodelookup.updateFailed"), requestFailure(error)));
     },
   });
 
@@ -153,7 +154,7 @@ export function useBarcodeLookupModel() {
     }): Promise<SwapResult> => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", "/api/factory/bales/swap", { currentBaleRef, replacementBaleRef });
-      if (!response.ok) throw await readError(response, "Swap failed");
+      if (!response.ok) throw await readError(response, t("barcodelookup.swapFailed2"));
       return (await response.json()) as SwapResult;
     },
     onSuccess: (data) => {
@@ -163,20 +164,22 @@ export function useBarcodeLookupModel() {
       const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` ${t("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal: formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}`
         : "";
-      toast({
-        title: "Bale swapped",
-        description: `${data.replacedRef} → ${data.replacementRef} in the order.${invoiceMessage}`,
-      });
+      toast(
+        doneToast(
+          t("barcodelookup.baleSwapped"),
+          t("barcodelookup.inTheOrder", {
+            replacedRef: data.replacedRef,
+            replacementRef: data.replacementRef,
+            invoiceMessage,
+          })
+        )
+      );
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Swap Failed",
-        description: error instanceof Error ? error.message : "Request failed",
-        variant: "destructive",
-      });
+      toast(errorToast(t("barcodelookup.swapFailed"), requestFailure(error)));
     },
   });
 

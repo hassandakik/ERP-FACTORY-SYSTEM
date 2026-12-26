@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog, settingsSystemText } from "@/i18n/catalog/settings-system";
 interface GroupLineItem {
   label: string;
   value: number;
@@ -54,7 +56,7 @@ export function todayStr() {
 
 function groupByCategory(lines: GroupLineItem[]) {
   return lines.reduce<Record<string, GroupLineItem[]>>((groups, line) => {
-    const key = line.category || "Other";
+    const key = line.category || settingsSystemText("settings-system.other");
     if (!groups[key]) groups[key] = [];
     groups[key].push(line);
     return groups;
@@ -74,6 +76,7 @@ function CompanySide({
   side: "have" | "owe";
   formatAmount: (amount: number) => string;
 }) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const grouped = useMemo(() => groupByCategory(lines), [lines]);
   const entries = Object.entries(grouped).sort(
     ([, a], [, b]) =>
@@ -96,7 +99,7 @@ function CompanySide({
       </div>
       <div className="p-3 space-y-3">
         {entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">No balances on this side.</p>
+          <p className="text-sm text-muted-foreground py-4 text-center">{t("settings-system.noBalancesOnThis")}</p>
         ) : (
           entries.map(([category, categoryLines]) => (
             <div key={category} className="rounded-lg border border-border/60 overflow-hidden">
@@ -129,6 +132,26 @@ function CompanySide({
   );
 }
 
+/** Name and type of the company. */
+function CompanyCardHeading({ company }: { company: GroupCompanyPosition }) {
+  return (
+    <div className="flex items-center gap-3 min-w-0">
+      <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <Building2 className="h-4 w-4" />
+      </div>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className="font-semibold truncate">{company.companyName}</h3>
+          <Badge variant="outline" className="text-[11px]">
+            {company.companyCode}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground mt-0.5">{company.companyType.replace(/_/g, " ")}</p>
+      </div>
+    </div>
+  );
+}
+
 export function CompanyCard({
   company,
   formatAmount,
@@ -136,6 +159,7 @@ export function CompanyCard({
   company: GroupCompanyPosition;
   formatAmount: (amount: number) => string;
 }) {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const [open, setOpen] = useState(true);
   const positive = company.netPosition >= 0;
 
@@ -147,36 +171,29 @@ export function CompanyCard({
         className="w-full text-start px-4 sm:px-5 py-4 hover:bg-muted/20 transition-colors"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Building2 className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-semibold truncate">{company.companyName}</h3>
-                <Badge variant="outline" className="text-[11px]">
-                  {company.companyCode}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">{company.companyType.replace(/_/g, " ")}</p>
-            </div>
-          </div>
+          <CompanyCardHeading company={company} />
           <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3 sm:gap-6 text-end lg:min-w-[500px]">
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">What We Have</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                {t("settings-system.whatWeHave")}
+              </div>
               <div className="font-mono tabular-nums text-sm font-semibold text-success-soft-foreground">
                 {formatAmount(company.forUsTotal)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">What We Owe</div>
+              <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                {t("settings-system.whatWeOwe")}
+              </div>
               <div className="font-mono tabular-nums text-sm font-semibold text-destructive-soft-foreground">
                 {formatAmount(company.onUsTotal)}
               </div>
             </div>
             <div className="flex items-start justify-end gap-2">
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Net Position</div>
+                <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                  {t("settings-system.netPosition")}
+                </div>
                 <div
                   className={`font-mono tabular-nums text-sm font-bold ${positive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                 >
@@ -197,14 +214,14 @@ export function CompanyCard({
         <CardContent className="pt-0 pb-5 px-4 sm:px-5">
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <CompanySide
-              title="What We Have"
+              title={t("settings-system.whatWeHave")}
               lines={company.forUsLines}
               total={company.forUsTotal}
               side="have"
               formatAmount={formatAmount}
             />
             <CompanySide
-              title="What We Owe"
+              title={t("settings-system.whatWeOwe")}
               lines={company.onUsLines}
               total={company.onUsTotal}
               side="owe"

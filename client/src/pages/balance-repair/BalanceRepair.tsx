@@ -13,7 +13,7 @@ import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCa
 import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { balanceRepairCatalog, BalanceRepairMessage } from "@/i18n/catalog/balance-repair";
+import { balanceRepairCatalog, BalanceRepairMessage, balanceRepairText } from "@/i18n/catalog/balance-repair";
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function BalanceRepair() {
@@ -73,10 +73,7 @@ export default function BalanceRepair() {
   );
   return (
     <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
-      <PageHeader
-        title={t("balance-repair.balanceRepairTool")}
-        subtitle="Scans rent ledger amounts, voucher entries, inter-company transfer integrity, and deposit flags. Fixes drift with full undo support."
-      />
+      <PageHeader title={t("balance-repair.balanceRepairTool")} subtitle={t("balance-repair.scansRentLedgerAmounts")} />
 
       <Alert>
         <AlertTriangle className="h-4 w-4" />
@@ -127,27 +124,37 @@ export default function BalanceRepair() {
           <CardContent>
             <DataTable
               columns={[
-                { id: "module", header: "Module", cell: (d) => <ModuleBadge module={d.module} /> },
-                { id: "tenant", header: "Tenant", className: "font-medium", cell: (d) => d.tenantName },
-                { id: "unit", header: "Unit", className: "text-muted-foreground", cell: (d) => d.unitLabel },
-                { id: "period", header: "Period", cell: (d) => `${MONTHS[d.month - 1]} ${d.year}` },
+                { id: "module", header: t("balance-repair.module"), cell: (d) => <ModuleBadge module={d.module} /> },
+                {
+                  id: "tenant",
+                  header: t("balance-repair.tenant"),
+                  className: "font-medium",
+                  cell: (d) => d.tenantName,
+                },
+                {
+                  id: "unit",
+                  header: t("balance-repair.unit"),
+                  className: "text-muted-foreground",
+                  cell: (d) => d.unitLabel,
+                },
+                { id: "period", header: t("balance-repair.period"), cell: (d) => `${MONTHS[d.month - 1]} ${d.year}` },
                 {
                   id: "stored",
-                  header: "Stored Paid",
+                  header: t("balance-repair.storedPaid"),
                   align: "end",
                   className: "text-muted-foreground font-mono",
                   cell: (d) => formatFixed(d.storedPaid),
                 },
                 {
                   id: "actual",
-                  header: "Actual Paid",
+                  header: t("balance-repair.actualPaid"),
                   align: "end",
                   className: "font-mono",
                   cell: (d) => formatFixed(d.computedPaid),
                 },
                 {
                   id: "drift",
-                  header: "Drift",
+                  header: t("balance-repair.drift"),
                   align: "end",
                   cell: (d) => <Badge variant="destructive">{formatFixed(d.diff)}</Badge>,
                 },
@@ -164,55 +171,7 @@ export default function BalanceRepair() {
       {renderMissingVoucherEntries(phase, scan)}
 
       {/* Section 3: Orphaned transfer sides */}
-      {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Link2Off className="h-5 w-5" />
-              {t("balance-repair.orphanedTransfer")}
-              <Badge variant="destructive" className="ms-1">
-                {scan.orphanedTransfers.length}
-              </Badge>
-            </CardTitle>
-            <CardDescription>{t("balance-repair.theseInterCompany")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DataTable
-              columns={[
-                { id: "from", header: "From", className: "font-medium", cell: (d) => d.fromCompanyName },
-                { id: "to", header: "To", className: "font-medium", cell: (d) => d.toCompanyName },
-                {
-                  id: "description",
-                  header: "Description",
-                  className: "text-muted-foreground text-sm max-w-xs truncate",
-                  cell: (d) => d.description || "—",
-                },
-                { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.transferDate },
-                {
-                  id: "amount",
-                  header: "Amount",
-                  align: "end",
-                  className: "font-mono",
-                  cell: (d) => formatFixed(d.amount),
-                },
-                {
-                  id: "side",
-                  header: "Broken Side",
-                  cell: (d) => (
-                    <Badge variant="outline">
-                      {d.orphanedSide === "FROM" ? t("balance-repair.sourceSide") : t("balance-repair.destinationSide")}
-                    </Badge>
-                  ),
-                },
-                { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
-              ]}
-              rows={scan.orphanedTransfers}
-              rowKey={(d) => d.transferId}
-              rowProps={(d) => ({ "data-testid": `row-orphan-${d.transferId}` })}
-            />
-          </CardContent>
-        </Card>
-      )}
+      {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && <BrokenTransfersCard scan={scan} />}
 
       {/* Section 4: Deposit flag mismatches */}
       {renderDepositMismatches(phase, scan)}
@@ -246,6 +205,7 @@ function renderRepairSummary(
   phase: ReturnType<typeof useBalanceRepairState>["phase"],
   applied: ReturnType<typeof useBalanceRepairState>["applied"]
 ) {
+  const t = balanceRepairText;
   return (
     phase === "applied" &&
     applied && (
@@ -256,17 +216,83 @@ function renderRepairSummary(
             <BalanceRepairMessage k="balance-repair.repairApplied" />
           </CardTitle>
           <CardDescription>
-            {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
-            {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
-            {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
-            {applied.deposits !== 1 ? "s" : ""} fixed. Click{" "}
-            <strong>
-              <BalanceRepairMessage k="balance-repair.undoRepair" />
-            </strong>{" "}
-            to revert all changes.
+            {[
+              t("balance-repair.ledgerRows", { count: applied.ledger }),
+              t("balance-repair.vouchersReposted", { count: applied.vouchers }),
+              t("balance-repair.orphansCleaned", { count: applied.orphans }),
+              t("balance-repair.depositFlagsFixed", { count: applied.deposits }),
+            ].join(" · ")}
+            .{" "}
+            <BalanceRepairMessage
+              k="balance-repair.undoToRevertAll"
+              params={{ undo: <strong>{t("balance-repair.undoRepair")}</strong> }}
+            />
           </CardDescription>
         </CardHeader>
       </Card>
     )
+  );
+}
+
+function BrokenTransfersCard({ scan }: { scan: NonNullable<ReturnType<typeof useBalanceRepairState>["scan"]> }) {
+  const { t } = useModuleTranslation(balanceRepairCatalog);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Link2Off className="h-5 w-5" />
+          {t("balance-repair.orphanedTransfer")}
+          <Badge variant="destructive" className="ms-1">
+            {scan.orphanedTransfers.length}
+          </Badge>
+        </CardTitle>
+        <CardDescription>{t("balance-repair.theseInterCompany")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <DataTable
+          columns={[
+            {
+              id: "from",
+              header: t("balance-repair.from"),
+              className: "font-medium",
+              cell: (d) => d.fromCompanyName,
+            },
+            { id: "to", header: t("balance-repair.to"), className: "font-medium", cell: (d) => d.toCompanyName },
+            {
+              id: "description",
+              header: t("balance-repair.description"),
+              className: "text-muted-foreground text-sm max-w-xs truncate",
+              cell: (d) => d.description || "—",
+            },
+            {
+              id: "date",
+              header: t("balance-repair.date"),
+              className: "text-muted-foreground",
+              cell: (d) => d.transferDate,
+            },
+            {
+              id: "amount",
+              header: t("balance-repair.amount"),
+              align: "end",
+              className: "font-mono",
+              cell: (d) => formatFixed(d.amount),
+            },
+            {
+              id: "side",
+              header: t("balance-repair.brokenSide"),
+              cell: (d) => (
+                <Badge variant="outline">
+                  {d.orphanedSide === "FROM" ? t("balance-repair.sourceSide") : t("balance-repair.destinationSide")}
+                </Badge>
+              ),
+            },
+            { id: "issue", header: t("balance-repair.issue"), cell: (d) => <IssueBadge issue={d.issue} /> },
+          ]}
+          rows={scan.orphanedTransfers}
+          rowKey={(d) => d.transferId}
+          rowProps={(d) => ({ "data-testid": `row-orphan-${d.transferId}` })}
+        />
+      </CardContent>
+    </Card>
   );
 }

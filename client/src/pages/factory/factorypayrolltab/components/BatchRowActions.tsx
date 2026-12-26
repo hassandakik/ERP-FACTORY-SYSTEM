@@ -6,6 +6,8 @@ import type { PayrollRecord } from "../types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function BatchRowActions({
   hasProductionBonusActivity,
@@ -40,6 +42,7 @@ export function BatchRowActions({
   setUndoTargetId: (id: number) => void;
   setDeleteTargetId: (id: number) => void;
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <TableCell>
       <div className="flex items-center gap-1">
@@ -49,9 +52,11 @@ export function BatchRowActions({
             variant="ghost"
             onClick={() => setBonusPayrollId(payroll.id)}
             data-testid={`button-review-production-bonus-${payroll.id}`}
-            title="Review production bonus"
+            title={t("factory-payroll.reviewProductionBonus")}
           >
-            <Target className={`h-4 w-4 ${pendingBonus > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"}`} />
+            <Target
+              className={`h-4 w-4 ${pendingBonus > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"}`}
+            />
           </Button>
         )}
         {canPay && (
@@ -65,7 +70,7 @@ export function BatchRowActions({
             }}
             data-testid={`button-pay-${payroll.id}`}
           >
-            Pay
+            {t("factory-payroll.pay")}
           </Button>
         )}
         {isDeveloper &&
@@ -81,29 +86,21 @@ export function BatchRowActions({
                 setFixAcctOpen(true);
               }}
               data-testid={`button-fix-acct-${payroll.id}`}
-              title="Generate missing accounting entry"
+              title={t("factory-payroll.generateMissingAccountingEntry")}
             >
               <Wrench className="h-4 w-4 text-warning-soft-foreground" />
             </Button>
           )}
         {recordChanges.allowed && (
           <>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setUndoTargetId(payroll.id)}
-              data-testid={`button-undo-payroll-${payroll.id}`}
-              title="Undo — reverses all accounting entries"
-            >
-              <RotateCcw className="h-4 w-4 text-muted-foreground" />
-            </Button>
+            <UndoReversesAllAccountingButton setUndoTargetId={setUndoTargetId} payroll={payroll} />
             <Button
               size="icon"
               variant="ghost"
               onClick={() => setDeleteTargetId(payroll.id)}
               data-testid={`button-delete-payroll-${payroll.id}`}
-              title="Delete payroll — reverse payment and journal entries, then remove the record"
-              aria-label="Delete payroll and reverse accounting"
+              title={t("factory-payroll.deletePayrollReversePayment")}
+              aria-label={t("factory-payroll.deletePayrollAndReverse")}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
@@ -111,5 +108,26 @@ export function BatchRowActions({
         )}
       </div>
     </TableCell>
+  );
+}
+
+function UndoReversesAllAccountingButton({
+  setUndoTargetId,
+  payroll,
+}: {
+  setUndoTargetId: (id: number) => void;
+  payroll: PayrollRecord;
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => setUndoTargetId(payroll.id)}
+      data-testid={`button-undo-payroll-${payroll.id}`}
+      title={t("factory-payroll.undoReversesAllAccounting")}
+    >
+      <RotateCcw className="h-4 w-4 text-muted-foreground" />
+    </Button>
   );
 }

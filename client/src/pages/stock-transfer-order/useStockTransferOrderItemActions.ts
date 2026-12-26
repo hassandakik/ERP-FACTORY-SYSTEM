@@ -4,7 +4,10 @@ import type { OrderItem } from "../stocktransferorder/types";
 import { exportStockTransferOrderWorkbook } from "./exportStockTransferOrderWorkbook";
 import { useMobileOrderItemAdder } from "./useMobileOrderItemAdder";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
+import { transferOrderErrors } from "./transferOrderErrors";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function useStockTransferOrderItemActions({
   destinationLocationId,
@@ -78,12 +81,13 @@ export function useStockTransferOrderItemActions({
   | "toast"
   | "transferDate"
 >) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const handleAddToOrder = async () => {
     const quantity = parseFloat(pickerQuantity);
     if (isNaN(quantity) || quantity === 0) {
       toast({
-        title: "Invalid Quantity",
-        description: "Please enter a non-zero quantity",
+        title: t("stock-transfer-order.invalidQuantity"),
+        description: t("stock-transfer-order.pleaseEnterANon"),
         variant: "destructive",
       });
       return;
@@ -98,21 +102,9 @@ export function useStockTransferOrderItemActions({
     const currentAllocated = existingIndex >= 0 ? orderItems[existingIndex].quantity : 0;
     const totalAfterAdd = currentAllocated + quantity;
 
-    if (totalAfterAdd < 0) {
-      toast({
-        title: "Invalid Quantity",
-        description: `Cannot reduce below 0. Current order quantity is ${formatNumber(currentAllocated, 0)}.`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (quantity > 0 && totalAfterAdd > availableQty) {
-      toast({
-        title: "Exceeds Available Stock",
-        description: `You can only add up to ${formatNumber(availableQty - currentAllocated, 0)} more units. Available: ${formatNumber(availableQty, 0)}, Already in order: ${formatNumber(currentAllocated, 0)}`,
-        variant: "destructive",
-      });
+    const refusal = quantityRefusal(quantity, currentAllocated, availableQty);
+    if (refusal) {
+      toast({ ...refusal, variant: "destructive" });
       return;
     }
 
@@ -141,8 +133,12 @@ export function useStockTransferOrderItemActions({
     setOrderItems(sortOrderItems(updatedItems));
     setQuantityPicker({ ...quantityPicker, open: false });
     toast({
-      title: "Added to Order",
-      description: `${formatNumber(quantity, 0)} ${stockItem.uom} of ${stockItem.name} added`,
+      title: t("stock-transfer-order.addedToOrder"),
+      description: t("stock-transfer-order.ofAdded", {
+        quantity: formatNumber(quantity, 0),
+        uom: stockItem.uom,
+        name: stockItem.name,
+      }),
     });
   };
 
@@ -164,33 +160,20 @@ export function useStockTransferOrderItemActions({
     setMobileSheetOpen,
   });
 
-  const validateOrder = (): string[] => {
-    const errors: string[] = [];
-    if (!destinationLocationId) errors.push("Please select a destination location");
-    if (orderItems.length === 0) errors.push("Order is empty. Please add items to transfer");
-
-    for (const item of orderItems) {
-      if (item.quantity > item.availableQty) {
-        errors.push(
-          `${item.stockItemName} from ${item.sourceLocationName}: Requested ${formatNumber(item.quantity, 0)} but only ${formatNumber(item.availableQty, 0)} available`
-        );
-      }
-      if (item.sourceLocationId === destinationLocationId) {
-        errors.push(`${item.stockItemName}: Source and destination cannot be the same location`);
-      }
-    }
-    return errors;
-  };
+  const validateOrder = () => transferOrderErrors(orderItems, destinationLocationId);
 
   const handleValidate = async () => {
     const errors = validateOrder();
     setValidationErrors(errors);
     toast(
       errors.length === 0
-        ? { title: "Validation Passed", description: "Order is ready to process" }
+        ? {
+            title: stockTransferOrderText("stock-transfer-order.validationPassed"),
+            description: t("stock-transfer-order.orderIsReadyTo"),
+          }
         : {
-            title: "Validation Failed",
-            description: `Found ${errors.length} issue(s) that need to be fixed`,
+            title: t("stock-transfer-order.validationFailed"),
+            description: t("stock-transfer-order.foundIssueSThat", { count: String(errors.length) }),
             variant: "destructive",
           }
     );
@@ -199,8 +182,8 @@ export function useStockTransferOrderItemActions({
   const handleExportOrder = async (includeCost: boolean) => {
     if (orderItems.length === 0) {
       toast({
-        title: "No data to export",
-        description: "Add items to the order before exporting.",
+        title: t("stock-transfer-order.noDataToExport"),
+        description: t("stock-transfer-order.addItemsToThe"),
         variant: "destructive",
       });
       return;
@@ -215,9 +198,34 @@ export function useStockTransferOrderItemActions({
       includeCost,
     });
     toast({
-      title: "Export successful",
-      description: `Downloaded ${result.fileName} with ${result.itemCount} items.`,
+      title: t("stock-transfer-order.exportSuccessful"),
+      description: t("stock-transfer-order.downloadedWithItems", {
+        fileName: result.fileName,
+        itemCount: result.itemCount,
+      }),
     });
   };
   return { handleAddToOrder, removeFromOrder, handleMobileAddItem, validateOrder, handleValidate, handleExportOrder };
+}
+
+/** Why this quantity cannot join the order, or null when it can. */
+function quantityRefusal(quantity: number, currentAllocated: number, availableQty: number) {
+  const totalAfterAdd = currentAllocated + quantity;
+  if (totalAfterAdd < 0)
+    return {
+      title: stockTransferOrderText("stock-transfer-order.invalidQuantity"),
+      description: stockTransferOrderText("stock-transfer-order.cannotReduceBelow0", {
+        currentAllocated: formatNumber(currentAllocated, 0),
+      }),
+    };
+  if (quantity > 0 && totalAfterAdd > availableQty)
+    return {
+      title: stockTransferOrderText("stock-transfer-order.exceedsAvailableStock2"),
+      description: stockTransferOrderText("stock-transfer-order.youCanOnlyAdd", {
+        value: formatNumber(availableQty - currentAllocated, 0),
+        availableQty: formatNumber(availableQty, 0),
+        currentAllocated: formatNumber(currentAllocated, 0),
+      }),
+    };
+  return null;
 }

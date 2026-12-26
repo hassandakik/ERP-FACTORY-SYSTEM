@@ -213,23 +213,21 @@ export async function importContainerPriceFile({
         if (barcode) rows.push({ barcode, price });
       });
       if (rows.length === 0) {
-        setPriceImportError(
-          'Could not detect columns. Use headers "barcode" and "price", or put barcodes in column A and prices in column B.'
-        );
+        setPriceImportError(containersText("containers.couldNotDetectColumns"));
         setPriceImportParsing(false);
         return;
       }
     }
 
     if (rows.length === 0) {
-      setPriceImportError("No data rows found in the Excel file.");
+      setPriceImportError(containersText("containers.noDataRowsFound"));
       setPriceImportParsing(false);
       return;
     }
 
     pricePreviewMutation.mutate(rows);
   } catch (err) {
-    setPriceImportError("Could not read Excel file: " + getErrorDetails(err).message);
+    setPriceImportError(containersText("containers.couldNotReadExcelFile", { message: getErrorDetails(err).message }));
   } finally {
     setPriceImportParsing(false);
   }

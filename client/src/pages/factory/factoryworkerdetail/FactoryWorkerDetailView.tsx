@@ -20,13 +20,20 @@ import {
   type FactoryWorkerDetailModelProps,
 } from "./FactoryWorkerDeleteDocumentDialog";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDeleteDocumentDialog";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const tabs = useFactoryWorkerDetailViewTabs(model);
 
   if (!model.workerId)
-    return <div className="flex items-center justify-center py-20 text-muted-foreground">Invalid worker ID</div>;
+    return (
+      <div className="flex items-center justify-center py-20 text-muted-foreground">
+        {t("factory-staff.invalidWorkerId")}
+      </div>
+    );
 
   if (model.workerLoading) {
     return <WorkerDetailSkeleton />;
@@ -36,7 +43,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
     return (
       <div className="space-y-4">
         <Button
-          aria-label="Back"
+          aria-label={t("factory-staff.back")}
           variant="ghost"
           size="icon"
           onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
@@ -44,7 +51,9 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
         >
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
-        <div className="flex items-center justify-center py-20 text-muted-foreground">Worker not found</div>
+        <div className="flex items-center justify-center py-20 text-muted-foreground">
+          {t("factory-staff.workerNotFound")}
+        </div>
       </div>
     );
   }
@@ -55,19 +64,12 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
 
   const avatarColor = getAvatarColor(model.worker.fullName);
 
-  const renderDollarSign = (activeModelWorker: NonNullable<typeof model.worker>) => (
+  const renderDollarSign = (activeModelWorker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>) => (
     <div className="border-t pt-3 space-y-2">
-      {activeModelWorker.employeeCode && (
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground text-xs">Code</span>
-          <span className="font-mono text-xs ms-auto" data-testid="text-worker-code">
-            {activeModelWorker.employeeCode}
-          </span>
-        </div>
-      )}
+      {activeModelWorker.employeeCode && <CodeSection activeModelWorker={activeModelWorker} />}
       {activeModelWorker.nationality && (
         <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground text-xs">Nationality</span>
+          <span className="text-muted-foreground text-xs">{t("factory-staff.nationality")}</span>
           <span className="text-xs ms-auto">{activeModelWorker.nationality}</span>
         </div>
       )}
@@ -82,7 +84,9 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
       {activeModelWorker.dateJoined && (
         <div className="flex items-center gap-2 text-sm">
           <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-          <span className="text-xs ms-auto">Joined {model.formatDate(activeModelWorker.dateJoined)}</span>
+          <span className="text-xs ms-auto">
+            {tNode("factory-staff.joined", { dateJoined: model.formatDate(activeModelWorker.dateJoined) })}
+          </span>
         </div>
       )}
       {activeModelWorker.salaryType && (
@@ -98,7 +102,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
   return (
     <div className="space-y-4">
       <Button
-        aria-label="Back"
+        aria-label={t("factory-staff.back")}
         variant="ghost"
         size="icon"
         onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
@@ -126,19 +130,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     </AvatarFallback>
                   </Avatar>
                 </div>
-                <div>
-                  <h2 className="font-bold text-lg leading-tight" data-testid="text-worker-name">
-                    {model.worker.fullName}
-                  </h2>
-                  {model.worker.position && (
-                    <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-worker-position">
-                      {model.worker.position}
-                    </p>
-                  )}
-                  {model.worker.department && (
-                    <p className="text-xs text-muted-foreground">{model.worker.department}</p>
-                  )}
-                </div>
+                <WorkerNameSection worker={model.worker} />
                 <PersonStatusBadge active={model.worker.active} data-testid="badge-worker-status" />
               </div>
               {renderDollarSign(model.worker)}
@@ -151,7 +143,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     ref={model.fileInputRef}
                     className="hidden"
                     onChange={voidAsync(model.handlePhotoUpload)}
-                    aria-label="Upload Photo"
+                    aria-label={t("factory-staff.uploadPhoto")}
                     data-testid="input-photo-upload"
                   />
                   <Button
@@ -161,7 +153,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     data-testid="button-upload-photo"
                   >
                     <Upload className="h-3.5 w-3.5 me-2" />
-                    Upload Photo
+                    {t("factory-staff.uploadPhoto")}
                   </Button>
                   {model.worker.active ? (
                     <Button
@@ -171,20 +163,25 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                       data-testid="button-end-contract"
                     >
                       <UserX className="h-3.5 w-3.5 me-2" />
-                      End Contract
+                      {t("factory-staff.endContract2")}
                     </Button>
                   ) : (
                     <Button
                       variant="outline"
                       className="w-full text-success-soft-foreground border-success"
                       onClick={() =>
-                        model.wrapAdminAction(() => model.reactivateMutation.mutate(), "Reactivate Worker")
+                        model.wrapAdminAction(
+                          () => model.reactivateMutation.mutate(),
+                          t("factory-staff.reactivateWorker")
+                        )
                       }
                       disabled={model.reactivateMutation.isPending}
                       data-testid="button-reactivate-worker"
                     >
                       <UserCheck className="h-3.5 w-3.5 me-2" />
-                      {model.reactivateMutation.isPending ? "Reactivating..." : "Reactivate Worker"}
+                      {model.reactivateMutation.isPending
+                        ? t("factory-staff.reactivating")
+                        : t("factory-staff.reactivateWorker")}
                     </Button>
                   )}
                 </div>
@@ -195,14 +192,14 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
           {!model.statsLoading && model.stats && (
             <Card>
               <CardHeader className="pb-2 pt-4 px-5">
-                <CardTitle className="text-sm text-muted-foreground">Production Stats</CardTitle>
+                <CardTitle className="text-sm text-muted-foreground">{t("factory-staff.productionStats")}</CardTitle>
               </CardHeader>
               <CardContent className="px-5 pb-4 space-y-3">
                 <div className="text-center">
                   <p className="text-2xl font-bold" data-testid="text-stat-bales">
                     {model.stats.totalBales}
                   </p>
-                  <p className="text-xs text-muted-foreground">Total Bales</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-staff.totalBales")}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-center">
                   <div>
@@ -215,7 +212,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                     <p className="font-semibold text-sm" data-testid="text-stat-paid">
                       <ViewUsd value={model.stats.totalPaid} />
                     </p>
-                    <p className="text-xs text-muted-foreground">Paid</p>
+                    <p className="text-xs text-muted-foreground">{t("factory-staff.paid")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -297,6 +294,38 @@ function WorkerDetailSkeleton() {
     <div className="flex gap-6">
       <Skeleton className="w-72 h-96 shrink-0 rounded-md" />
       <Skeleton className="flex-1 h-96 rounded-md" />
+    </div>
+  );
+}
+
+function WorkerNameSection({ worker }: { worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]> }) {
+  return (
+    <div>
+      <h2 className="font-bold text-lg leading-tight" data-testid="text-worker-name">
+        {worker.fullName}
+      </h2>
+      {worker.position && (
+        <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-worker-position">
+          {worker.position}
+        </p>
+      )}
+      {worker.department && <p className="text-xs text-muted-foreground">{worker.department}</p>}
+    </div>
+  );
+}
+
+function CodeSection({
+  activeModelWorker,
+}: {
+  activeModelWorker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="text-muted-foreground text-xs">{t("factory-staff.code")}</span>
+      <span className="font-mono text-xs ms-auto" data-testid="text-worker-code">
+        {activeModelWorker.employeeCode}
+      </span>
     </div>
   );
 }

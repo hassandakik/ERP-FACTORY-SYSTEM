@@ -12,6 +12,8 @@ import type { SetStateAction } from "react";
 import type { useGroupConsolidationAccountingState } from "./useGroupConsolidationAccountingState";
 import type { Consolidation } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
 import type { TransferReport } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { groupConsolidationCatalog } from "@/i18n/catalog/group-consolidation";
 
 export function GroupConsolidationScopeCard({
   companies,
@@ -40,29 +42,32 @@ export function GroupConsolidationScopeCard({
   tab: "pairs" | "trial" | "transfers" | "workpaper";
   transfers: UseQueryResult<TransferReport, Error>;
 }) {
+  const { t, tNode } = useModuleTranslation(groupConsolidationCatalog);
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(from || asOf ? "custom" : "all_time");
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Group scope and dates</CardTitle>
+        <CardTitle>{t("group-consolidation.groupScopeAndDates")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {companies.isPending && <LoadingState title="Loading accessible companies" />}
+        {companies.isPending && <LoadingState title={t("group-consolidation.loadingAccessibleCompanies")} />}
         {companies.isError && (
           <ErrorState
-            title="Could not load accessible companies"
+            title={t("group-consolidation.couldNotLoadAccessible")}
             description={companies.error.message}
-            actionLabel="Retry"
+            actionLabel={t("group-consolidation.retry")}
             onAction={() => void companies.refetch()}
           />
         )}
-        {companies.isSuccess && available.length === 0 && <EmptyState title="No accessible companies" />}
+        {companies.isSuccess && available.length === 0 && (
+          <EmptyState title={t("group-consolidation.noAccessibleCompanies")} />
+        )}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setChosen(available.map((c) => c.id))}>
-            Select all accessible
+            {t("group-consolidation.selectAllAccessible")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setChosen([])}>
-            Clear selection
+            {t("group-consolidation.clearSelection")}
           </Button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-[220px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
@@ -80,7 +85,12 @@ export function GroupConsolidationScopeCard({
               <span>
                 {c.name}
                 <span className="text-xs block text-muted-foreground">
-                  {c.code} · {c.companyType} · {c.baseCurrency} · parent {c.parentCompanyId ?? "none"}
+                  {tNode("group-consolidation.parent", {
+                    code: c.code,
+                    companyType: c.companyType,
+                    baseCurrency: c.baseCurrency,
+                    parentCompanyId: c.parentCompanyId ?? t("group-consolidation.none"),
+                  })}
                 </span>
               </span>
             </label>
@@ -89,7 +99,7 @@ export function GroupConsolidationScopeCard({
         <div className="flex flex-wrap gap-3 items-end">
           <ReportPeriodFilter
             scopeKey={JSON.stringify([chosen, tab])}
-            allTimeLabel="Default period"
+            allTimeLabel={t("group-consolidation.defaultPeriod")}
             value={{ fromDate: from, toDate: asOf, preset: periodPreset }}
             onChange={(value) => {
               setPeriodPreset(value.preset);
@@ -97,26 +107,39 @@ export function GroupConsolidationScopeCard({
               setAsOf(value.toDate);
             }}
           />
-          <div className="flex min-w-0 items-end max-sm:w-full">
-            <Button
-              className="w-full min-w-0 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal"
-              variant="outline"
-              disabled={!ready}
-              onClick={() => {
-                void report.refetch();
-                if (tab === "transfers") void transfers.refetch();
-              }}
-            >
-              Refresh financial workpaper
-            </Button>
-          </div>
+          <RefreshFinancialWorkpaperSection ready={ready} report={report} tab={tab} transfers={transfers} />
         </div>
-        <p className="text-xs text-muted-foreground">
-          The statement starts January 1 of the selected as-of year by default. Companies are never added beyond your
-          authorized selection. This report includes selected company types; existing Group Net Position may exclude
-          some.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("group-consolidation.theStatementStartsJanuary")}</p>
       </CardContent>
     </Card>
+  );
+}
+
+function RefreshFinancialWorkpaperSection({
+  ready,
+  report,
+  tab,
+  transfers,
+}: {
+  ready: boolean;
+  report: UseQueryResult<Consolidation, Error>;
+  tab: string;
+  transfers: UseQueryResult<TransferReport, Error>;
+}) {
+  const { t } = useModuleTranslation(groupConsolidationCatalog);
+  return (
+    <div className="flex min-w-0 items-end max-sm:w-full">
+      <Button
+        className="w-full min-w-0 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal"
+        variant="outline"
+        disabled={!ready}
+        onClick={() => {
+          void report.refetch();
+          if (tab === "transfers") void transfers.refetch();
+        }}
+      >
+        {t("group-consolidation.refreshFinancialWorkpaper")}
+      </Button>
+    </div>
   );
 }

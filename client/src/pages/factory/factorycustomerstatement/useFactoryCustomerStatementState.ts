@@ -8,6 +8,8 @@ import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { factoryCustomerStatementColumns } from "./factoryCustomerStatementColumns";
 import { useToolbarHistory } from "./useToolbarHistory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryCustomerStatementState() {
   const {
@@ -170,6 +172,7 @@ function useFactoryCustomerStatementActions({
   | "statement"
   | "toast"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const saveRowNote = async (entryId: number | string, note: string) => {
     // Voucher-entry rows have string IDs ("ve-N") — they have no customerBalances record to update
     if (typeof entryId === "string" || !recordChanges.allowed) return;
@@ -180,7 +183,7 @@ function useFactoryCustomerStatementActions({
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/balance/${entryId}/note`, { rowNote: note });
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
     } catch {
-      toast({ title: "Failed to save row note", variant: "destructive" });
+      toast({ title: t("factory-sales.failedToSaveRow"), variant: "destructive" });
     } finally {
       setSavingRowNote(null);
     }
@@ -193,23 +196,11 @@ function useFactoryCustomerStatementActions({
     factoryCustomerStatementColumns,
     `factory-customer-statement:${companyId ?? "none"}:${customerId ?? "none"}`,
     "factory-customer-statement",
-    "Statement"
+    t("factory-sales.statement")
   );
   const filteredHistory = statementRules.filteredRows;
 
-  const totals = useMemo(() => {
-    let totalBales = 0;
-    let totalAmountDebit = 0;
-    let totalAmountCredit = 0;
-    let totalKg = 0;
-    for (const entry of filteredHistory) {
-      totalAmountDebit += parseFloat(entry.debitAmount || "0");
-      totalAmountCredit += parseFloat(entry.creditAmount || "0");
-      if (entry.totalQtyBales != null) totalBales += entry.totalQtyBales;
-      if (entry.totalWeightKg != null) totalKg += entry.totalWeightKg;
-    }
-    return { totalBales, totalAmountDebit, totalAmountCredit, totalKg };
-  }, [filteredHistory]);
+  const totals = useMemo(() => statementTotals(filteredHistory), [filteredHistory]);
 
   const hasFilters = filterDestination || filterDateFrom || filterDateTo;
 
@@ -217,7 +208,7 @@ function useFactoryCustomerStatementActions({
     try {
       await downloadPriceListTemplate();
     } catch {
-      toast({ title: "Failed to download price-list template", variant: "destructive" });
+      toast({ title: t("factory-sales.failedToDownloadPrice"), variant: "destructive" });
     }
   };
 
@@ -237,15 +228,15 @@ function useFactoryCustomerStatementActions({
         const lines = parsePriceListRows(rows);
         if (lines.length === 0) {
           toast({
-            title: "No valid rows found",
-            description: "Excel must have columns: article_code, price",
+            title: t("factory-sales.noValidRowsFound"),
+            description: t("factory-sales.excelMustHaveColumns"),
             variant: "destructive",
           });
           return;
         }
         savePricesMutation.mutate({ destination, lines });
       } catch {
-        toast({ title: "Failed to read file", variant: "destructive" });
+        toast({ title: t("factory-sales.failedToReadFile"), variant: "destructive" });
       }
     };
     reader.readAsArrayBuffer(file);
@@ -260,7 +251,10 @@ function useFactoryCustomerStatementActions({
     for (const [articleCode, value] of Object.entries(priceEdits)) {
       const price = Number(value);
       if (!Number.isFinite(price) || price <= 0) {
-        toast({ title: `Enter a valid positive price for ${articleCode}`, variant: "destructive" });
+        toast({
+          title: t("factory-sales.enterAValidPositive", { articleCode: String(articleCode) }),
+          variant: "destructive",
+        });
         return;
       }
       lines.push({ articleCode, pricePerBale: price });
@@ -268,13 +262,13 @@ function useFactoryCustomerStatementActions({
     if (newCode.trim() && newPrice) {
       const price = Number(newPrice);
       if (!Number.isFinite(price) || price <= 0) {
-        toast({ title: "Enter a valid positive new price", variant: "destructive" });
+        toast({ title: t("factory-sales.enterAValidPositive2"), variant: "destructive" });
         return;
       }
       lines.push({ articleCode: newCode.trim(), pricePerBale: price });
     }
     if (lines.length === 0) {
-      toast({ title: "No valid prices to save", variant: "destructive" });
+      toast({ title: t("factory-sales.noValidPricesTo"), variant: "destructive" });
       return;
     }
     savePricesMutation.mutate({ destination: priceDestination, lines });
@@ -292,4 +286,19 @@ function useFactoryCustomerStatementActions({
     statementRules,
     totals,
   };
+}
+
+/** Totals of the rows shown. */
+function statementTotals(rows: ReturnType<typeof useToolbarHistory>) {
+  let totalBales = 0;
+  let totalAmountDebit = 0;
+  let totalAmountCredit = 0;
+  let totalKg = 0;
+  for (const entry of rows) {
+    totalAmountDebit += parseFloat(entry.debitAmount || "0");
+    totalAmountCredit += parseFloat(entry.creditAmount || "0");
+    if (entry.totalQtyBales != null) totalBales += entry.totalQtyBales;
+    if (entry.totalWeightKg != null) totalKg += entry.totalWeightKg;
+  }
+  return { totalBales, totalAmountDebit, totalAmountCredit, totalKg };
 }

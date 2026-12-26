@@ -32,6 +32,8 @@ import {
   type Phase11Readiness,
 } from "./contracts";
 import { ReadinessState, errorMessage, makeRequestId, money, readJson, useReadinessInvalidation } from "./shared";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog } from "@/i18n/catalog/sp";
 
 function monthLabel(periodMonth: string): string {
   const [year, month] = periodMonth.split("-").map(Number);
@@ -43,7 +45,17 @@ function monthLabel(periodMonth: string): string {
   });
 }
 
+/** Which date to choose. */
+function CloseDateHint() {
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="sp-quick-close-date-hint">
+      {releaseDebtEnglish("Choose a valid From and To date to enable the monthly split.")}
+    </p>
+  );
+}
+
 export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: string; companyKey: CompanyKey }) {
+  const { t, tNode } = useModuleTranslation(spCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const queryClient = useQueryClient();
@@ -110,11 +122,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   });
 
   if (!validMonth) {
-    return (
-      <p className="text-sm text-muted-foreground" data-testid="sp-quick-close-date-hint">
-        {releaseDebtEnglish("Choose a valid From and To date to enable the monthly split.")}
-      </p>
-    );
+    return <CloseDateHint />;
   }
 
   return (
@@ -167,15 +175,17 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
             className="text-sm font-medium underline underline-offset-2"
             data-testid="link-sp-monthly-close-journal"
           >
-            Journal voucher{" "}
-            {postedVoucher?.voucherNumber ||
-              phase11?.voucher?.voucherNumber ||
-              `#${postedVoucher?.id || phase11?.voucher?.id}`}
+            {tNode("sp.journalVoucher", {
+              voucherNumber:
+                postedVoucher?.voucherNumber ||
+                phase11?.voucher?.voucherNumber ||
+                `#${postedVoucher?.id || phase11?.voucher?.id}`,
+            })}
           </Link>
         ) : null}
         {phase11?.alreadyClosed && phase11.journalVerified === false ? (
           <p className="text-sm text-destructive" data-testid="sp-close-missing-journal">
-            Existing monthly split has no verified Journal voucher; contact a developer before further accounting.
+            {t("sp.existingMonthlySplitHas")}
           </p>
         ) : null}
 
@@ -202,9 +212,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
             </DialogDescription>
           </DialogHeader>
           {reviewedPlan && <MonthlyClosePlan plan={reviewedPlan} />}
-          {!reviewCurrent && !closeMutation.isPending && (
-            <p role="alert">Close this dialog and review the latest amounts before posting.</p>
-          )}
+          {!reviewCurrent && !closeMutation.isPending && <p role="alert">{t("sp.closeThisDialogAnd")}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReviewedPlan(undefined)} disabled={closeMutation.isPending}>
               {releaseDebtEnglish("Cancel")}
@@ -227,6 +235,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
 }
 
 function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]> }) {
+  const { tNode } = useModuleTranslation(spCatalog);
   const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
@@ -235,7 +244,7 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
         <p className="font-semibold tabular-nums">
           {money(plan.netProfitLossUsd)}
           <span className="block text-xs text-muted-foreground">
-            Display: {displayAmount(Number(plan.netProfitLossUsd))}
+            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.netProfitLossUsd)) })}
           </span>
         </p>
       </div>
@@ -244,7 +253,7 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
         <p className="font-semibold tabular-nums">
           {money(plan.freshStartShareUsd)}
           <span className="block text-xs text-muted-foreground">
-            Display: {displayAmount(Number(plan.freshStartShareUsd))}
+            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.freshStartShareUsd)) })}
           </span>
         </p>
       </div>
@@ -253,7 +262,7 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
         <p className="font-semibold tabular-nums">
           {money(plan.hassanShareUsd)}
           <span className="block text-xs text-muted-foreground">
-            Display: {displayAmount(Number(plan.hassanShareUsd))}
+            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.hassanShareUsd)) })}
           </span>
         </p>
       </div>

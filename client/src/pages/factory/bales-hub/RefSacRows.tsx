@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { formatKg, formatQuantity } from "@/lib/formatNumber";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import {
@@ -16,11 +17,13 @@ import {
   type RefSacRow,
   type RefSacVoid,
 } from "@shared/factoryRefSacContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 /** A refused field explains itself; a ZodError's own message is raw JSON. */
 function refSacErrorText(err: unknown): string {
   const refused = err instanceof ZodError ? err.issues[0]?.message : undefined;
-  return refused ?? (err instanceof Error ? err.message : "Unable to update REF SAC.");
+  return refused ?? (err instanceof Error ? err.message : factoryStockText("factory-stock.unableToUpdateRef"));
 }
 
 type Props = {
@@ -46,6 +49,7 @@ export function RefSacRows({
   onPrice,
   onVoid,
 }: Props) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const [action, setAction] = useState<{ row: RefSacRow; mode: "price" | "void" } | null>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -77,22 +81,24 @@ export function RefSacRows({
   }
 
   return (
-    <section className="space-y-3" aria-label="Generated REF SACs">
-      <h3 className="font-semibold">Generated sacks</h3>
+    <section className="space-y-3" aria-label={t("factory-stock.generatedRefSacs")}>
+      <h3 className="font-semibold">{t("factory-stock.generatedSacks")}</h3>
       {canManage && action && (
         <form onSubmit={(event) => void submit(event)} className="space-y-3 rounded-lg border p-3">
           <h4 className="font-medium">
-            {action.mode === "price" ? "Edit selling price" : "Void sack"} — {action.row.referenceNumber}
+            {action.mode === "price" ? t("factory-stock.editSellingPrice") : t("factory-stock.voidSack")} —{" "}
+            {action.row.referenceNumber}
           </h4>
           {action.mode === "void" && (
             <p className="text-sm text-muted-foreground">
-              This returns {formatKg(action.row.weightKg, 3, 3)} to the master bale. The reference stays in history and
-              cannot be reused.
+              {tNode("factory-stock.thisReturnsToThe", { weightKg: formatKg(action.row.weightKg, 3, 3) })}
             </p>
           )}
           <div className="space-y-1">
             <Label htmlFor="ref-sac-action-value">
-              {action.mode === "price" ? "New selling price (" + action.row.currencyCode + ")" : "Reason for voiding"}
+              {action.mode === "price"
+                ? t("factory-stock.newSellingPrice", { currencyCode: String(action.row.currencyCode) })
+                : t("factory-stock.reasonForVoiding")}
             </Label>
             <Input
               id="ref-sac-action-value"
@@ -117,7 +123,7 @@ export function RefSacRows({
               variant={action.mode === "void" ? "destructive" : "default"}
               disabled={pending}
             >
-              {action.mode === "price" ? "Save price" : "Confirm void and restore kg"}
+              {action.mode === "price" ? t("factory-stock.savePrice") : t("factory-stock.confirmVoidAndRestore")}
             </Button>
             <Button
               type="button"
@@ -126,99 +132,90 @@ export function RefSacRows({
               disabled={pending}
               onClick={() => setAction(null)}
             >
-              Cancel
+              {t("factory-stock.cancel")}
             </Button>
           </div>
         </form>
       )}
-      <Table mobileLayout="cards" scrollLabel="REF SAC stock and history">
-        <TableHeader>
-          <TableRow>
-            {canManage && <TableHead>Select</TableHead>}
-            <TableHead>Reference</TableHead>
-            <TableHead className="text-end">KG</TableHead>
-            <TableHead className="text-end">Selling price</TableHead>
-            <TableHead>Status</TableHead>
-            {canManage && <TableHead>Actions</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.rows.map((row) => (
-            <TableRow key={row.id}>
-              {canManage && (
-                <TableCell>
-                  <Checkbox
-                    aria-label={"Select " + row.referenceNumber}
-                    disabled={pending || !!row.voidedAt || row.soldSaleId != null}
-                    checked={
-                      !row.voidedAt && row.soldSaleId == null && selectedReferences.includes(row.referenceNumber)
-                    }
-                    onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)}
-                  />
-                </TableCell>
-              )}
-              <TableCell className="font-medium">{row.referenceNumber}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatQuantity(row.weightKg, 3, 3)}</TableCell>
-              <TableCell className="text-end tabular-nums">
-                {formatMoneyDisplay(row.sellingPrice, {
-                  currency: row.currencyCode,
-                  showCurrencyCode: row.currencyCode !== "USD",
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </TableCell>
-              <TableCell>
-                {row.voidedAt ? (
-                  <StatusBadge status="cancelled" label="Voided" />
-                ) : row.soldSaleId != null ? (
-                  <StatusBadge status="sold" label={"Sold (POS #" + row.soldSaleId + ")"} />
-                ) : (
-                  <StatusBadge status="available" />
-                )}
-              </TableCell>
-              {canManage && (
-                <TableCell>
-                  {!row.voidedAt && row.soldSaleId == null && (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        className="min-h-11"
-                        disabled={pending}
-                        onClick={() => onPrint(row.referenceNumber)}
-                      >
-                        Print label
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="min-h-11"
-                        disabled={pending}
-                        onClick={() => start(row, "price")}
-                      >
-                        Edit price
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="min-h-11"
-                        disabled={pending}
-                        onClick={() => start(row, "void")}
-                      >
-                        Void
-                      </Button>
-                    </div>
-                  )}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-          {data.rows.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={canManage ? 6 : 4} className="py-8 text-center text-muted-foreground">
-                No REF SACs generated yet.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+      <DataTable
+        columns={[
+          canManage && {
+            id: "select",
+            header: t("factory-stock.select2"),
+            phone: "field",
+            cell: (row) => (
+              <Checkbox
+                aria-label={t("factory-stock.select3", { referenceNumber: String(row.referenceNumber) })}
+                disabled={pending || !!row.voidedAt || row.soldSaleId != null}
+                checked={!row.voidedAt && row.soldSaleId == null && selectedReferences.includes(row.referenceNumber)}
+                onCheckedChange={(checked) => onSelectReference(row.referenceNumber, checked === true)}
+              />
+            ),
+          },
+          {
+            id: "reference",
+            header: t("factory-stock.reference"),
+            className: "font-medium",
+            phone: "title",
+            cell: (row) => row.referenceNumber,
+          },
+          { id: "kg", header: "KG", numeric: true, cell: (row) => formatQuantity(row.weightKg, 3, 3) },
+          {
+            id: "sellingPrice",
+            header: t("factory-stock.sellingPrice"),
+            numeric: true,
+            cell: (row) =>
+              formatMoneyDisplay(row.sellingPrice, {
+                currency: row.currencyCode,
+                showCurrencyCode: row.currencyCode !== "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+          },
+          {
+            id: "status",
+            header: t("factory-stock.status"),
+            cell: (row) => {
+              return row.voidedAt ? (
+                <StatusBadge status="cancelled" label={t("factory-stock.voided")} />
+              ) : row.soldSaleId != null ? (
+                <StatusBadge status="sold" label={t("factory-stock.soldPos", { soldSaleId: String(row.soldSaleId) })} />
+              ) : (
+                <StatusBadge status="available" />
+              );
+            },
+          },
+          canManage && {
+            id: "actions",
+            header: t("factory-stock.actions"),
+            phone: "actions",
+            cell: (row) =>
+              !row.voidedAt &&
+              row.soldSaleId == null && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={pending}
+                    onClick={() => onPrint(row.referenceNumber)}
+                  >
+                    {t("factory-stock.printLabel")}
+                  </Button>
+                  <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "price")}>
+                    {t("factory-stock.editPrice")}
+                  </Button>
+                  <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => start(row, "void")}>
+                    {t("factory-stock.void")}
+                  </Button>
+                </div>
+              ),
+          },
+        ]}
+        rows={data.rows}
+        rowKey={(row) => row.id}
+        emptyMessage={t("factory-stock.noRefSacsGenerated")}
+        scrollLabel={t("factory-stock.refSacStockAnd")}
+      />
     </section>
   );
 }

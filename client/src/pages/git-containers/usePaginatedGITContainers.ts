@@ -11,6 +11,7 @@ import {
 } from "@/lib/frontendDataArchitecture";
 import { ContinuousListHttpError, fetchContinuousJson, withContinuousCursor } from "@/lib/continuousListClient";
 import type { EnrichedContainerRow, EtaFilterValue, GitContainersResponse } from "./gitContainerTypes";
+import { gitContainersText } from "@/i18n/catalog/git-containers";
 
 interface PaginatedContainerFilters {
   companyIdentity: CompanyIdentity;
@@ -69,10 +70,12 @@ const loadContainerDetail = async (
   const detailUrl = canonicalApiUrl(`/api/git/containers/${id}`, allCompanies ? { allCompanies: true } : { companyId });
   const response = await fetch(detailUrl, { credentials: "include" });
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({ message: "Failed to load container details" }))) as {
+    const body = (await response
+      .json()
+      .catch(() => ({ message: gitContainersText("git-containers.failedToLoadContainer") }))) as {
       message?: string;
     };
-    throw new Error(body.message || "Failed to load container details");
+    throw new Error(body.message || gitContainersText("git-containers.failedToLoadContainer"));
   }
   return response.json() as Promise<EnrichedContainerRow>;
 };
@@ -145,7 +148,7 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
     queryFn: ({ pageParam, signal }) =>
       fetchContinuousJson<GitContinuousResponse>(
         withContinuousCursor(queryUrl, { cursor: pageParam, limit: filters.pageSize }),
-        { signal, fallbackError: "Failed to load containers" }
+        { signal, fallbackError: gitContainersText("git-containers.failedToLoadContainers") }
       ),
     getNextPageParam: (lastPage) => (lastPage.hasMore && lastPage.nextCursor ? lastPage.nextCursor : undefined),
     enabled: filters.enabled,

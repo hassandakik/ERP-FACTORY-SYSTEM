@@ -23,6 +23,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { V5Data } from "@/pages/factory/factorystockallocationv5/types";
 import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function CustomerLoadingProductList({
   availableNegativeFilter,
@@ -101,6 +103,7 @@ export function CustomerLoadingProductList({
   pageCount: number;
   safePage: number;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <Card className="overflow-hidden rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
       <CustomerLoadingProductToolbar
@@ -138,16 +141,22 @@ export function CustomerLoadingProductList({
               const selected = selectedProductIds.has(product.id);
               const rawPrice = draftPrices[product.id] ?? product.sellingPrice ?? "0";
               const availableStock = resolveAvailableStock(product, availableStockByCode);
-              const resolveColumnVisibleProductTd = () => isColumnVisible("product") && (
+              const resolveColumnVisibleProductTd = () =>
+                isColumnVisible("product") && (
                   <td className="px-4 py-3 font-semibold text-foreground">
                     {mhd.nameFor(product.articleCode || product.code, product.name)}
                   </td>
                 );
-              const resolveColumnVisibleWeightTd = () => isColumnVisible("weight") && (
-                    <td className="px-4 py-3 text-end tabular-nums">
-                      {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
-                    </td>
-                  );
+              const resolveColumnVisibleWeightTd = () =>
+                isColumnVisible("weight") && (
+                  <td className="px-4 py-3 text-end tabular-nums">
+                    {product.weightPerBaleKg
+                      ? t("factory-stock.kg2", {
+                          weightPerBaleKg: String(formatNumber(Number(product.weightPerBaleKg), 2)),
+                        })
+                      : "—"}
+                  </td>
+                );
               return (
                 <tr
                   key={product.id}
@@ -158,7 +167,7 @@ export function CustomerLoadingProductList({
                     <Checkbox
                       checked={selected}
                       onCheckedChange={(checked) => toggleProduct(product, Boolean(checked))}
-                      aria-label={`Select ${product.name}`}
+                      aria-label={t("factory-stock.select", { name: String(product.name) })}
                     />
                   </td>
                   {renderArticleCode(isColumnVisible, product)}
@@ -180,7 +189,7 @@ export function CustomerLoadingProductList({
                           onChange={(e) => setDraftPrices((current) => ({ ...current, [product.id]: e.target.value }))}
                           inputMode="decimal"
                           className="ms-auto h-8 w-24 text-end tabular-nums"
-                          aria-label={`Price for ${product.name}`}
+                          aria-label={t("factory-stock.priceFor", { name: String(product.name) })}
                         />
                       ) : (
                         <span className="tabular-nums">{formatMoney(product.sellingPrice)}</span>
@@ -190,25 +199,7 @@ export function CustomerLoadingProductList({
                   {isColumnVisible("availableStock") && renderQuantity(availableStock, stockAllocationQuery)}
                   {isColumnVisible("status") && (
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        className="text-start"
-                        onClick={() => product.loadingStatus === "LOADED" && setHistoryProduct(product)}
-                        disabled={product.loadingStatus !== "LOADED"}
-                      >
-                        {product.loadingStatus === "LOADED" ? (
-                          <Badge
-                            variant="success"
-                            className="cursor-pointer border font-semibold hover:bg-success-soft"
-                          >
-                            Loaded · {product.loadingCount}
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="border-border bg-muted text-muted-foreground">
-                            Never loaded
-                          </Badge>
-                        )}
-                      </button>
+                      <LoadedButton product={product} setHistoryProduct={setHistoryProduct} />
                     </td>
                   )}
                   {isColumnVisible("totalLoaded") && (
@@ -249,7 +240,7 @@ export function CustomerLoadingProductList({
                         }}
                         placeholder="0"
                         className="ms-auto h-8 w-20 text-end tabular-nums"
-                        aria-label={`Quantity for ${product.name}`}
+                        aria-label={t("factory-stock.quantityFor", { name: String(product.name) })}
                       />
                     </td>
                   )}
@@ -259,7 +250,7 @@ export function CustomerLoadingProductList({
           </tbody>
         </MobileCardsTable>
         {filteredProducts.length === 0 && (
-          <div className="p-10 text-center text-sm text-muted-foreground">No products match the current filters.</div>
+          <div className="p-10 text-center text-sm text-muted-foreground">{t("factory-stock.noProductsMatchThe")}</div>
         )}
       </div>
       <CustomerLoadingPagination
@@ -269,5 +260,33 @@ export function CustomerLoadingProductList({
         setPage={setPage}
       />
     </Card>
+  );
+}
+
+function LoadedButton({
+  product,
+  setHistoryProduct,
+}: {
+  product: CustomerLoadingProduct;
+  setHistoryProduct: Dispatch<SetStateAction<CustomerLoadingProduct | null>>;
+}) {
+  const { tNode, t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <button
+      type="button"
+      className="text-start"
+      onClick={() => product.loadingStatus === "LOADED" && setHistoryProduct(product)}
+      disabled={product.loadingStatus !== "LOADED"}
+    >
+      {product.loadingStatus === "LOADED" ? (
+        <Badge variant="success" className="cursor-pointer border font-semibold hover:bg-success-soft">
+          {tNode("factory-stock.loaded", { loadingCount: product.loadingCount })}
+        </Badge>
+      ) : (
+        <Badge variant="outline" className="border-border bg-muted text-muted-foreground">
+          {t("factory-stock.neverLoaded")}
+        </Badge>
+      )}
+    </button>
   );
 }

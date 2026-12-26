@@ -4,6 +4,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 type Statement = {
   accountId: number;
@@ -43,6 +45,7 @@ export function PropertiesFreightHistoryPanel({
   accountId: number;
   hideBalances: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const enabled =
@@ -63,7 +66,7 @@ export function PropertiesFreightHistoryPanel({
       );
       const value = (await response.json()) as Statement | null;
       if (value && (value.accountId !== accountId || value.companyId !== companyId || value.displayOnly !== true))
-        throw new Error("Freight statement scope changed");
+        throw new Error(t("accounts.freightStatementScopeChanged"));
       return value;
     },
   });
@@ -72,37 +75,33 @@ export function PropertiesFreightHistoryPanel({
   return (
     <section className="rounded-md border p-3 space-y-2 print:hidden">
       <button type="button" className="text-sm font-medium underline" onClick={() => setOpen(!open)}>
-        {open ? "Hide original freight statement" : "View original freight statement"}
+        {open ? t("accounts.hideOriginalFreightStatement") : t("accounts.viewOriginalFreightStatement")}
       </button>
-      {open && query.isLoading && <p>Loading original freight statement…</p>}
-      {open && query.isError && (
-        <p role="alert">Freight history could not be reconciled. The posted ledger is unchanged.</p>
-      )}
-      {open && statement === null && <p>No verified freight handover for this account.</p>}
+      {open && query.isLoading && <p>{t("accounts.loadingOriginalFreightStatemen")}</p>}
+      {open && query.isError && <p role="alert">{t("accounts.freightHistoryCouldNot")}</p>}
+      {open && statement === null && <p>{t("accounts.noVerifiedFreightHandover")}</p>}
       {open && statement && (
         <>
           <p className="text-sm">
-            {statement.originalName} · Opening {balance(statement.opening)} · Closing {balance(statement.closing)}
+            {tNode("accounts.openingClosing", {
+              originalName: statement.originalName,
+              balance: balance(statement.opening),
+              balance2: balance(statement.closing),
+            })}
           </p>
-          <p className="text-xs text-muted-foreground">
-            Original and Properties movements combined for display. The handover journal is counted only once.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("accounts.originalAndPropertiesMovements")}</p>
           <div className="max-h-96 overflow-auto">
             <MobileCardsTable className="w-full text-sm">
               <thead>
-                <tr>
-                  {["Date", "Source", "Voucher", "Particulars", "Debit", "Credit", "Balance"].map((x) => (
-                    <th key={x} scope="col" className="p-2 text-start">
-                      {x}
-                    </th>
-                  ))}
-                </tr>
+                <FreightHistoryHeaderRow />
               </thead>
               <tbody>
                 {statement.rows.map((row) => (
                   <tr key={row.id} className="border-t">
                     <td className="p-2">{row.date}</td>
-                    <td className="p-2">{row.origin === "original" ? "Original" : "Properties"}</td>
+                    <td className="p-2">
+                      {row.origin === "original" ? t("accounts.original") : t("accounts.properties")}
+                    </td>
                     <td className="p-2">
                       {row.number} · {row.type}
                     </td>
@@ -118,5 +117,26 @@ export function PropertiesFreightHistoryPanel({
         </>
       )}
     </section>
+  );
+}
+
+function FreightHistoryHeaderRow() {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <tr>
+      {[
+        t("accounts.date"),
+        t("accounts.source"),
+        t("accounts.voucher"),
+        t("accounts.particulars"),
+        t("accounts.debit"),
+        t("accounts.credit"),
+        t("accounts.balance"),
+      ].map((x) => (
+        <th key={x} scope="col" className="p-2 text-start">
+          {x}
+        </th>
+      ))}
+    </tr>
   );
 }

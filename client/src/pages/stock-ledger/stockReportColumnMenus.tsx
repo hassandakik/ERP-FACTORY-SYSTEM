@@ -9,7 +9,7 @@ import {
 import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockLedgerCatalog } from "@/i18n/catalog/stock-ledger";
+import { stockLedgerText, stockLedgerCatalog } from "@/i18n/catalog/stock-ledger";
 
 /** Explicit field definitions for an existing complete, authorized report projection. */
 export type StockReportColumn<Row> = {
@@ -57,7 +57,7 @@ type MenuControls = {
 export function StockReportColumnControls({
   menus,
   allSurfaces = false,
-  note = "Table filters only; original report totals and exports are unchanged.",
+  note = stockLedgerText("stock-ledger.tableFiltersOnlyOriginal"),
 }: {
   menus: MenuControls;
   allSurfaces?: boolean;

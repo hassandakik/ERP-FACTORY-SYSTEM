@@ -8,6 +8,7 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { Package, Search } from "lucide-react";
 import { formatStockBalance } from "@/lib/format/numbers";
+import type { StockGroupItemsData } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -17,8 +18,12 @@ import { useParams } from "wouter";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockSummaryCatalog, stockSummaryText } from "@/i18n/catalog/stock-summary";
+import { type Currency } from "@/contexts/CurrencyContextValueProvider";
 
 export default function OpeningStockDetail() {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
   const {
     navigate,
     selectedCompany,
@@ -48,7 +53,7 @@ export default function OpeningStockDetail() {
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">{uiLabel("noRowsMatchFilters")}</p>;
-  const emptyItems = filteredOut ? noMatches : <EmptyState title="No items in this stock group." />;
+  const emptyItems = filteredOut ? noMatches : <EmptyState title={t("stock-summary.noItemsInThis")} />;
   const renderStockRows = () =>
     isLoading ? (
       <div className="p-4 space-y-3">
@@ -57,7 +62,7 @@ export default function OpeningStockDetail() {
         ))}
       </div>
     ) : isError && !data ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+      <ErrorState onAction={() => void refetch()} actionLabel={t("stock-summary.tryAgain")} className="m-4" />
     ) : filteredOut ? (
       noMatches
     ) : allItems.length > 0 ? (
@@ -91,17 +96,17 @@ export default function OpeningStockDetail() {
         ))}
       </>
     ) : (
-      <EmptyState title="No items in this stock group." className="m-4" />
+      <EmptyState title={t("stock-summary.noItemsInThis")} className="m-4" />
     );
   const renderErpMobileSummaryGrid = () => (
     <div className="space-y-3" data-testid="opening-stock-detail-phone">
       {data?.grandTotal && (
         <ErpMobileSummaryGrid
           items={[
-            { label: "Opening qty", value: `${formatFixed(data.grandTotal.opening.quantity)} BL` },
-            { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
-            { label: "Closing qty", value: `${formatFixed(data.grandTotal.closing.quantity)} BL` },
-            { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
+            { label: t("stock-summary.openingQty"), value: `${formatFixed(data.grandTotal.opening.quantity)} BL` },
+            { label: t("stock-summary.openingValue2"), value: formatAmount(data.grandTotal.opening.value) },
+            { label: t("stock-summary.closingQty"), value: `${formatFixed(data.grandTotal.closing.quantity)} BL` },
+            { label: t("stock-summary.closingValue2"), value: formatAmount(data.grandTotal.closing.value) },
           ]}
         />
       )}
@@ -112,7 +117,7 @@ export default function OpeningStockDetail() {
           ))}
         </div>
       ) : isError && !data ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("stock-summary.tryAgain")} />
       ) : (
         <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
           {items.filteredRows.map((item) => (
@@ -124,17 +129,25 @@ export default function OpeningStockDetail() {
               onOpen={() => handleItemClick(item.id)}
               openLabel={item.name}
               fields={[
-                { label: "Opening qty", value: formatStockBalance(item.opening.quantity, item.uom), numeric: true },
-                { label: "Closing qty", value: formatStockBalance(item.closing.quantity, item.uom), numeric: true },
-                { label: "Opening rate", value: formatFixed(item.opening.rate), numeric: true },
-                { label: "Closing rate", value: formatFixed(item.closing.rate), numeric: true },
                 {
-                  label: "Opening value",
+                  label: t("stock-summary.openingQty"),
+                  value: formatStockBalance(item.opening.quantity, item.uom),
+                  numeric: true,
+                },
+                {
+                  label: t("stock-summary.closingQty"),
+                  value: formatStockBalance(item.closing.quantity, item.uom),
+                  numeric: true,
+                },
+                { label: t("stock-summary.openingRate2"), value: formatFixed(item.opening.rate), numeric: true },
+                { label: t("stock-summary.closingRate2"), value: formatFixed(item.closing.rate), numeric: true },
+                {
+                  label: t("stock-summary.openingValue2"),
                   value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
                   numeric: true,
                 },
                 {
-                  label: "Closing value",
+                  label: t("stock-summary.closingValue2"),
                   value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
                   numeric: true,
                 },
@@ -148,7 +161,7 @@ export default function OpeningStockDetail() {
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
-        title="Stock Group Summary"
+        title={t("stock-summary.stockGroupSummary")}
         icon={<Package className="h-5 w-5" />}
         onBack={() => navigate("/opening-stock")}
         meta={
@@ -161,7 +174,7 @@ export default function OpeningStockDetail() {
       </PageHeader>
 
       {allItems.length > 0 && (
-        <ColumnFilterToolbar testId="opening-stock-items-filters" label="Opening stock item column filters">
+        <ColumnFilterToolbar testId="opening-stock-items-filters" label={t("stock-summary.openingStockItemColumn")}>
           {openingClosingColumns.fields.map((field) => (
             <span key={field}>{items.render(field, "desktop")}</span>
           ))}
@@ -188,21 +201,12 @@ export default function OpeningStockDetail() {
 
             {/* Grand Total */}
             {data?.grandTotal && (
-              <div className="bg-muted/50 border-t-2 border-primary min-w-[560px]">
-                <div className="grid grid-cols-7 p-3 font-bold">
-                  <div>{uiLabel("grandTotal")}</div>
-                  {/* Opening Total */}
-                  <div className="text-end font-mono">{formatFixed(data.grandTotal.opening.quantity)} BL</div>
-                  <div className="text-end font-mono">{formatFixed(openingRate)}</div>
-                  <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
-                  {/* Closing Total */}
-                  <div className="text-end font-mono border-s ps-2">
-                    {formatFixed(data.grandTotal.closing.quantity)} BL
-                  </div>
-                  <div className="text-end font-mono">{formatFixed(closingRate)}</div>
-                  <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
-                </div>
-              </div>
+              <GrandTotals
+                data={data}
+                openingRate={openingRate}
+                formatAmount={formatAmount}
+                closingRate={closingRate}
+              />
             )}
           </div>
         </Card>
@@ -221,6 +225,34 @@ export default function OpeningStockDetail() {
   );
 }
 
+function GrandTotals({
+  data,
+  openingRate,
+  formatAmount,
+  closingRate,
+}: {
+  data: StockGroupItemsData;
+  openingRate: number;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+  closingRate: number;
+}) {
+  return (
+    <div className="bg-muted/50 border-t-2 border-primary min-w-[560px]">
+      <div className="grid grid-cols-7 p-3 font-bold">
+        <div>{uiLabel("grandTotal")}</div>
+        {/* Opening Total */}
+        <div className="text-end font-mono">{formatFixed(data.grandTotal.opening.quantity)} BL</div>
+        <div className="text-end font-mono">{formatFixed(openingRate)}</div>
+        <div className="text-end font-mono">{formatAmount(data.grandTotal.opening.value)}</div>
+        {/* Closing Total */}
+        <div className="text-end font-mono border-s ps-2">{formatFixed(data.grandTotal.closing.quantity)} BL</div>
+        <div className="text-end font-mono">{formatFixed(closingRate)}</div>
+        <div className="text-end font-mono">{formatAmount(data.grandTotal.closing.value)}</div>
+      </div>
+    </div>
+  );
+}
+
 function renderRowsExportMenu(
   data: ReturnType<typeof useOpeningStockDetailState>["data"],
   groupName: string,
@@ -229,18 +261,34 @@ function renderRowsExportMenu(
 ) {
   return (
     <RowsExportMenu
-      title={`Opening Stock ${data?.stockGroup?.name || groupName}`}
-      sheetName="Opening Stock"
+      title={stockSummaryText("stock-summary.openingStock", { name: data?.stockGroup?.name || groupName })}
+      sheetName={stockSummaryText("stock-summary.openingStock2")}
       rows={data?.items ?? []}
       columns={[
-        { header: "Particulars", value: (item) => item.name },
-        { header: "Unit", value: (item) => item.uom },
-        { header: "Opening Quantity", value: (item) => item.opening.quantity || null, type: "number" },
-        { header: "Opening Rate", value: (item) => item.opening.rate, type: "number" },
-        { header: "Opening Value", value: (item) => item.opening.value || null, type: "number" },
-        { header: "Closing Quantity", value: (item) => item.closing.quantity || null, type: "number" },
-        { header: "Closing Rate", value: (item) => item.closing.rate, type: "number" },
-        { header: "Closing Value", value: (item) => item.closing.value || null, type: "number" },
+        { header: stockSummaryText("stock-summary.particulars"), value: (item) => item.name },
+        { header: stockSummaryText("stock-summary.unit"), value: (item) => item.uom },
+        {
+          header: stockSummaryText("stock-summary.openingQuantity"),
+          value: (item) => item.opening.quantity || null,
+          type: "number",
+        },
+        { header: stockSummaryText("stock-summary.openingRate"), value: (item) => item.opening.rate, type: "number" },
+        {
+          header: stockSummaryText("stock-summary.openingValue"),
+          value: (item) => item.opening.value || null,
+          type: "number",
+        },
+        {
+          header: stockSummaryText("stock-summary.closingQuantity"),
+          value: (item) => item.closing.quantity || null,
+          type: "number",
+        },
+        { header: stockSummaryText("stock-summary.closingRate"), value: (item) => item.closing.rate, type: "number" },
+        {
+          header: stockSummaryText("stock-summary.closingValue"),
+          value: (item) => item.closing.value || null,
+          type: "number",
+        },
       ]}
       footer={
         data?.grandTotal

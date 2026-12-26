@@ -14,7 +14,7 @@ import {
 import { drCrClass, formatCount } from "@/lib/formatNumber";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { agentsCatalog, AgentsMessage } from "@/i18n/catalog/agents";
+import { agentsCatalog, AgentsMessage, agentsText } from "@/i18n/catalog/agents";
 
 interface Props {
   companies: LedgerCompany[];
@@ -34,6 +34,7 @@ interface Props {
 
 /** Adds one account at a time and keeps the picker open to add several quickly. */
 function useAccountAdder(onAdd: Props["onAdd"], busy: boolean) {
+  const { t } = useModuleTranslation(agentsCatalog);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const saving = busy || savingId !== null;
@@ -44,7 +45,7 @@ function useAccountAdder(onAdd: Props["onAdd"], busy: boolean) {
     try {
       await onAdd(account);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to add account.");
+      setError(err instanceof Error ? err.message : t("agents.unableToAddAccount"));
     } finally {
       setSavingId(null);
     }
@@ -60,7 +61,7 @@ function CompanyMenu({
 }: Pick<Props, "companies" | "companyId" | "onCompanyChange"> & { disabled: boolean }) {
   const { t } = useModuleTranslation(agentsCatalog);
 
-  const companyName = companies.find((company) => company.id === companyId)?.name ?? "Select company";
+  const companyName = companies.find((company) => company.id === companyId)?.name ?? t("agents.selectCompany");
   return (
     <div className="min-w-0 space-y-1 text-sm font-medium">
       <span id="global-ledger-company-label">{t("agents.company")}</span>
@@ -104,16 +105,21 @@ function accountColumns(
   return [
     {
       id: "name",
-      header: "Account name ↑",
+      header: agentsText("agents.accountName"),
       phone: "title",
       cell: (a) => a.name,
       className: "max-w-sm break-words font-medium",
     },
-    { id: "code", header: "Code", cell: (a) => a.code, className: "font-mono text-xs" },
-    { id: "type", header: "Type", cell: (a) => a.type, className: "capitalize text-muted-foreground" },
+    { id: "code", header: agentsText("agents.code"), cell: (a) => a.code, className: "font-mono text-xs" },
+    {
+      id: "type",
+      header: agentsText("agents.type"),
+      cell: (a) => a.type,
+      className: "capitalize text-muted-foreground",
+    },
     {
       id: "balance",
-      header: "Balance",
+      header: agentsText("agents.balance"),
       numeric: true,
       cell: (a) => (
         <>
@@ -129,7 +135,7 @@ function accountColumns(
           <AgentsMessage k="agents.add" />
         </span>
       ),
-      label: "Add",
+      label: agentsText("agents.add"),
       align: "end",
       phone: "actions",
       cell: (a) => (
@@ -141,7 +147,7 @@ function accountColumns(
           data-testid={"button-add-account-" + a.id}
           onClick={() => void adder.add(a)}
         >
-          {adder.savingId === a.id ? "Adding…" : "Add"}
+          {adder.savingId === a.id ? <AgentsMessage k="agents.adding" /> : <AgentsMessage k="agents.add" />}
         </Button>
       ),
     },
@@ -187,7 +193,7 @@ export function AddGlobalLedgerDialog(props: Props) {
               rows={availableAccounts}
               rowKey={(account) => account.id}
               loading={loading}
-              emptyMessage="No accounts found"
+              emptyMessage={t("agents.noAccountsFound")}
             />
           </div>
           <p className="text-xs text-muted-foreground">

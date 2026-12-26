@@ -11,7 +11,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog, FinancialMessage } from "@/i18n/catalog/financial";
+import { financialCatalog, FinancialMessage, financialText } from "@/i18n/catalog/financial";
 
 type CostCenterMode = "erp" | "factory" | "properties";
 type Center = BudgetSummary["centers"][number];
@@ -174,15 +174,19 @@ function renderBudgetPeriodSummary({
               columns={[
                 {
                   id: "month",
-                  header: "Month",
+                  header: financialText("financial.month"),
                   rowHeader: true,
                   className: "font-normal",
                   cell: (month) => month.month,
                 },
-                money<Month>("expense", "Allocated expense USD", (month) => month.expense),
-                money<Month>("unallocated", "Unallocated expense USD", (month) => month.unallocated),
-                money<Month>("budget", "Budget USD", (month) => month.budget),
-                money<Month>("variance", "Variance USD", (month) => month.variance),
+                money<Month>("expense", financialText("financial.allocatedExpenseUsd2"), (month) => month.expense),
+                money<Month>(
+                  "unallocated",
+                  financialText("financial.unallocatedExpenseUsd2"),
+                  (month) => month.unallocated
+                ),
+                money<Month>("budget", financialText("financial.budgetUsd"), (month) => month.budget),
+                money<Month>("variance", financialText("financial.varianceUsd"), (month) => month.variance),
               ]}
               rows={data.months}
               rowKey={(month) => month.month}
@@ -217,24 +221,24 @@ function CostCenterAllocationTable({ centers }: { centers: Center[] }) {
     <div className="overflow-x-auto">
       <p className="text-start text-xs text-muted-foreground pb-2">{t("financial.costCenterAllocation")}</p>
       <DataTable
-        caption="Cost-center allocation, not a reconciliation of all company GL expenses"
-        emptyMessage="No cost centers have been configured for this company."
+        caption={t("financial.costCenterAllocationNot")}
+        emptyMessage={t("financial.noCostCentersHave")}
         columns={[
           {
             id: "center",
-            header: "Cost center",
+            header: t("financial.costCenter2"),
             rowHeader: true,
             className: "font-normal",
             cell: (center) => `${center.code} · ${center.name}`,
           },
-          money<Center>("expense", "Expense USD", (center) => center.expense),
-          money<Center>("budget", "Budget USD", (center) => center.budget),
-          money<Center>("variance", "Variance USD", (center) => center.variance),
+          money<Center>("expense", t("financial.expenseUsd"), (center) => center.expense),
+          money<Center>("budget", t("financial.budgetUsd"), (center) => center.budget),
+          money<Center>("variance", t("financial.varianceUsd"), (center) => center.variance),
           {
             id: "utilization",
-            header: "Utilization",
+            header: t("financial.utilization"),
             numeric: true,
-            cell: (center) => (center.utilization === null ? "No budget" : center.utilization + "%"),
+            cell: (center) => (center.utilization === null ? t("financial.noBudget") : center.utilization + "%"),
           },
         ]}
         rows={centers.slice(0, 12)}

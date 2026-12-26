@@ -8,9 +8,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { GroundScanItem, ScannedBale, StockLocation } from "../groundscan/types";
 import { loadLocalBales, LOCATION_KEY, deriveGroundScanList } from "../groundscan/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** The selected location's Ground Scan list, derived once per response. */
 function useGroundScanList(selectedLocationId: string) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { data: rawServerItems = [], isLoading } = useQuery<GroundScanItem[]>({
     queryKey: ["/api/factory/ground-scan-items", selectedLocationId],
     queryFn: async () => {
@@ -21,7 +24,7 @@ function useGroundScanList(selectedLocationId: string) {
           cache: "no-store",
         }
       );
-      if (!response.ok) throw new Error("Failed to load the selected Ground Scan list");
+      if (!response.ok) throw new Error(mt("factory-production.failedToLoadThe"));
       return response.json();
     },
     staleTime: 10_000,
@@ -43,6 +46,7 @@ function useGroundScanList(selectedLocationId: string) {
 }
 
 export function useGroundScanState() {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const [scanInput, setScanInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -80,16 +84,12 @@ export function useGroundScanState() {
   // A location disappearing from the available-stock list must never redirect
   // a scanner into the independent All locations list.
 
-  const invalidate = () =>
-    queryClient.invalidateQueries(
-      { queryKey: ["/api/factory/ground-scan-items", selectedLocationId], exact: true, refetchType: "active" },
-      { cancelRefetch: false }
-    );
+  const invalidate = createInvalidate({ selectedLocationId });
 
   const removeMutation = useMutation({
     mutationFn: (id: number) =>
       apiRequest("DELETE", `/api/factory/ground-scan-items/${id}`).then((r) => {
-        if (!r.ok) throw new Error("Remove failed");
+        if (!r.ok) throw new Error(mt("factory-production.removeFailed"));
       }),
     onSuccess: invalidate,
   });
@@ -97,7 +97,7 @@ export function useGroundScanState() {
   const clearMutation = useMutation({
     mutationFn: () =>
       apiRequest("DELETE", `/api/factory/ground-scan-items?locationId=${selectedLocationId}`).then((r) => {
-        if (!r.ok) throw new Error("Clear failed");
+        if (!r.ok) throw new Error(mt("factory-production.clearFailed"));
       }),
     onSuccess: () => {
       void invalidate();
@@ -144,11 +144,12 @@ export function GroundScanSection({
 }: Pick<ReturnType<typeof useGroundScanState>, "selectedLocationId" | "setSelectedLocationId" | "stockLocations"> & {
   busy?: boolean;
 }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="ground-scan-location flex items-center gap-2 text-sm flex-wrap">
       <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
       <span id="ground-scan-location-label" className="text-muted-foreground shrink-0">
-        Scanning location:
+        {mt("factory-production.scanningLocation")}
       </span>
       <Select
         value={selectedLocationId}
@@ -161,16 +162,18 @@ export function GroundScanSection({
           aria-labelledby="ground-scan-location-label"
           data-testid="trigger-ground-scan-location"
         >
-          <SelectValue placeholder="All locations" />
+          <SelectValue placeholder={mt("factory-production.allLocations")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All locations</SelectItem>
+          <SelectItem value="all">{mt("factory-production.allLocations")}</SelectItem>
           {selectedLocationId !== "all" && !stockLocations?.some((loc) => String(loc.id) === selectedLocationId) && (
-            <SelectItem value={selectedLocationId}>Location {selectedLocationId}</SelectItem>
+            <SelectItem value={selectedLocationId}>
+              {mtNode("factory-production.location2", { selectedLocationId })}
+            </SelectItem>
           )}
           {(stockLocations ?? []).map((loc) => (
             <SelectItem key={loc.id} value={String(loc.id)}>
-              {loc.name} ({loc.count} bales)
+              {mtNode("factory-production.bales2", { name: loc.name, count: loc.count })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -181,10 +184,21 @@ export function GroundScanSection({
           const loc = stockLocations.find((l) => String(l.id) === selectedLocationId);
           return loc ? (
             <span className="text-xs text-muted-foreground">
-              — verifying against <strong>{loc.name}</strong> ({loc.count} system bales)
+              {mtNode("factory-production.verifyingAgainstSystemBales", {
+                name: <strong>{loc.name}</strong>,
+                count: loc.count,
+              })}
             </span>
           ) : null;
         })()}
     </div>
   );
+}
+
+function createInvalidate({ selectedLocationId }: { selectedLocationId: string }) {
+  return () =>
+    queryClient.invalidateQueries(
+      { queryKey: ["/api/factory/ground-scan-items", selectedLocationId], exact: true, refetchType: "active" },
+      { cancelRefetch: false }
+    );
 }

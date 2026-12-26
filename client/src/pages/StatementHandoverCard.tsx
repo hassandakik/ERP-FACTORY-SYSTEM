@@ -15,6 +15,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { LedgerAccount } from "@shared/schema";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 type CurrencyTotal = { native: string; base: string; lines: number };
 type HandoverPreview = {
@@ -55,6 +57,7 @@ export function StatementHandoverCard({
   destCompanyId: string;
   accounts: LedgerAccount[];
 }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { toast } = useToast();
   const [accountId, setAccountId] = useState("");
   const [preview, setPreview] = useState<HandoverPreview | null>(null);
@@ -78,7 +81,7 @@ export function StatementHandoverCard({
       setPreview(data);
       setReceipt(null);
     },
-    onError: fail("Handover preview failed"),
+    onError: fail(t("accounts.handoverPreviewFailed")),
   });
   const executeMutation = useMutation({
     mutationFn: async () =>
@@ -92,28 +95,24 @@ export function StatementHandoverCard({
       setReceipt(data);
       setConfirmOpen(false);
       setPreview(null);
-      toast({ title: "Handover receipt recorded", description: String(data.handoverId) });
+      toast({ title: t("accounts.handoverReceiptRecorded"), description: String(data.handoverId) });
     },
-    onError: fail("Handover failed"),
+    onError: fail(t("accounts.handoverFailed")),
   });
   const ready = Boolean(srcCompanyId && destCompanyId && accountId && srcCompanyId !== destCompanyId);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Statement handover (protected history)</CardTitle>
-        <CardDescription>
-          For an account whose vouchers are protected cutover history. Original vouchers stay untouched in the source
-          company; the destination receives the complete statement on a successor account (same dates, narration,
-          currencies and rates), and future activity goes to the successor.
-        </CardDescription>
+        <CardTitle>{t("accounts.statementHandoverProtectedHist")}</CardTitle>
+        <CardDescription>{t("accounts.forAnAccountWhose")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <UnifiedAccountPicker
             className="w-full sm:w-96"
             testId="select-handover-account"
-            placeholder="Choose one account"
+            placeholder={t("accounts.chooseOneAccount")}
             options={accounts.map((account) => ({ value: String(account.id), name: account.name }))}
             value={accountId}
             onChange={(value) => {
@@ -126,77 +125,121 @@ export function StatementHandoverCard({
             onClick={() => previewMutation.mutate()}
             data-testid="button-handover-preview"
           >
-            Preview handover
+            {t("accounts.previewHandover")}
           </Button>
         </div>
-        {preview && (
-          <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="handover-preview">
-            <div>
-              <b>
-                #{preview.original.id} {preview.original.code}
-              </b>{" "}
-              {preview.original.name} → {preview.destinationCompanyName} as <b>{preview.successor.code}</b>{" "}
-              {preview.successor.name}
-            </div>
-            {preview.customer && (
-              <div>
-                Customer {preview.customer.code} {preview.customer.legalName} → {preview.customer.successorCode}
-              </div>
-            )}
-            <div>
-              Opening {preview.balance.masterOpening} (carried once, dated {preview.firstDate}) · Closing{" "}
-              {preview.balance.closing} (debit positive)
-            </div>
-            <div>
-              {preview.lineCount} statement lines in {preview.liveVoucherIds.length} vouchers ·{" "}
-              {preview.protectedVoucherCount} protected · {preview.skippedVoucherIds.length} deleted/optional skipped
-            </div>
-            <div>
-              Per currency:{" "}
-              {Object.entries(preview.perCurrency)
-                .map(([currency, row]) => `${currency} ${row.native} (USD ${row.base}, ${row.lines} lines)`)
-                .join(" · ")}
-            </div>
-            {(preview.freight.tradeIds.length > 0 || preview.freight.legacyPoCount > 0) && (
-              <div>
-                Freight links: {preview.freight.tradeIds.length} converted trades · {preview.freight.legacyPoCount}{" "}
-                legacy POs
-              </div>
-            )}
-            <div className="font-mono text-xs text-muted-foreground">Review digest {preview.digest}</div>
-            <Button variant="destructive" onClick={() => setConfirmOpen(true)} data-testid="button-handover-execute">
-              Post handover
-            </Button>
-          </div>
-        )}
-        {receipt && (
-          <div className="text-sm" data-testid="handover-receipt">
-            Receipt #{receipt.handoverId}: successor account #{receipt.successorAccountId}
-            {receipt.successorCustomerId ? `, successor customer #${receipt.successorCustomerId}` : ""},{" "}
-            {receipt.pairs.length} journal pairs.
-          </div>
-        )}
+        {preview && <HandoverPreviewPanel preview={preview} setConfirmOpen={setConfirmOpen} />}
+        {receipt && <HandoverReceiptLine receipt={receipt} />}
       </CardContent>
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Post the reviewed handover?</DialogTitle>
+            <DialogTitle>{t("accounts.postTheReviewedHandover")}</DialogTitle>
             <DialogDescription>
-              Posts the mirrored statement in {preview?.destinationCompanyName} and the matching reversals in{" "}
-              {preview?.sourceCompanyName}, then deactivates the original. This cannot be repeated; if the request times
-              out, check the receipts before trying again.
+              {tNode("accounts.postsTheMirroredStatement", {
+                destinationCompanyName: preview?.destinationCompanyName,
+                sourceCompanyName: preview?.sourceCompanyName,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
+              {t("accounts.cancel")}
             </Button>
             <Button variant="destructive" disabled={executeMutation.isPending} onClick={() => executeMutation.mutate()}>
-              Post handover
+              {t("accounts.postHandover")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>
+  );
+}
+
+function HandoverReceiptLine({ receipt }: { receipt: HandoverReceipt }) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="text-sm" data-testid="handover-receipt">
+      {tNode("accounts.receiptSuccessorAccountJournal", {
+        handoverId: receipt.handoverId,
+        successorAccountId: receipt.successorAccountId,
+        value: receipt.successorCustomerId
+          ? t("accounts.successorCustomer", { successorCustomerId: receipt.successorCustomerId })
+          : "",
+        count: receipt.pairs.length,
+      })}
+    </div>
+  );
+}
+
+function HandoverPreviewPanel({
+  preview,
+  setConfirmOpen,
+}: {
+  preview: HandoverPreview;
+  setConfirmOpen: (open: boolean) => void;
+}) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
+  return (
+    <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="handover-preview">
+      <div>
+        <b>
+          #{preview.original.id} {preview.original.code}
+        </b>{" "}
+        {preview.original.name} → {preview.destinationCompanyName} as <b>{preview.successor.code}</b>{" "}
+        {preview.successor.name}
+      </div>
+      {preview.customer && (
+        <div>
+          {tNode("accounts.customer", {
+            code: preview.customer.code,
+            legalName: preview.customer.legalName,
+            successorCode: preview.customer.successorCode,
+          })}
+        </div>
+      )}
+      <div>
+        {tNode("accounts.openingCarriedOnceDated", {
+          masterOpening: preview.balance.masterOpening,
+          firstDate: preview.firstDate,
+          closing: preview.balance.closing,
+        })}
+      </div>
+      <div>
+        {tNode("accounts.statementLinesInVouchers", {
+          lineCount: preview.lineCount,
+          count: preview.liveVoucherIds.length,
+          protectedVoucherCount: preview.protectedVoucherCount,
+          count2: preview.skippedVoucherIds.length,
+        })}
+      </div>
+      <div>
+        {t("accounts.perCurrency")}{" "}
+        {Object.entries(preview.perCurrency)
+          .map(([currency, row]) =>
+            t("accounts.currencyHandoverRow", {
+              currency,
+              native: String(row.native),
+              base: String(row.base),
+              lines: String(row.lines),
+            })
+          )
+          .join(" · ")}
+      </div>
+      {(preview.freight.tradeIds.length > 0 || preview.freight.legacyPoCount > 0) && (
+        <div>
+          {tNode("accounts.freightLinksConvertedTrades", {
+            count: preview.freight.tradeIds.length,
+            legacyPoCount: preview.freight.legacyPoCount,
+          })}
+        </div>
+      )}
+      <div className="font-mono text-xs text-muted-foreground">
+        {tNode("accounts.reviewDigest", { digest: preview.digest })}
+      </div>
+      <Button variant="destructive" onClick={() => setConfirmOpen(true)} data-testid="button-handover-execute">
+        {t("accounts.postHandover")}
+      </Button>
+    </div>
   );
 }

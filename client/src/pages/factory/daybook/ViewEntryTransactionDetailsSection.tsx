@@ -6,6 +6,8 @@ import type { DaybookEntry } from "./types";
 import { formatDaybookDescription, formatTxType } from "./daybookUtils";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function ViewEntryTransactionDetailsSection({
   badgeVariant,
@@ -28,11 +30,12 @@ export function ViewEntryTransactionDetailsSection({
   onClose: () => void;
   onNavigate: (path: string) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   return (
     <>
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Transaction Details</DialogTitle>
+          <DialogTitle>{t("factory-books.transactionDetails")}</DialogTitle>
           <Badge variant={badgeVariant} className={badgeClass}>
             {formatTxType(entry.txType)}
           </Badge>
@@ -41,24 +44,19 @@ export function ViewEntryTransactionDetailsSection({
       </DialogHeader>
       <div className="space-y-4">
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Description</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{t("factory-books.description")}</p>
           <p className="text-sm font-medium">{formatDaybookDescription(entry)}</p>
         </div>
-        <div className="rounded-md border px-4 py-3 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground">Amount</p>
-            <DaybookEntryAmount entry={entry} />
-          </div>
-        </div>
+        <Amount2Section entry={entry} />
         {isBaleRemoval && bales.length === 0 && (
           <div className="rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-            Bale details were not recorded for this entry (created before bale tracking was enabled).
+            {t("factory-books.baleDetailsWereNot")}
           </div>
         )}
         {hasBalesMeta && bales.length > 0 && (
           <div>
             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
-              {isBaleRemoval ? "Removed Bales" : "Bales"} ({bales.length})
+              {isBaleRemoval ? t("factory-books.removedBales") : t("factory-books.bales2")} ({bales.length})
             </p>
             <div className="max-h-64 overflow-y-auto space-y-1">
               {bales.map((bale) => (
@@ -76,7 +74,9 @@ export function ViewEntryTransactionDetailsSection({
                     <span className="text-muted-foreground ms-2 text-xs">{bale.productName}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground text-xs">{parseFloat(bale.weightKg).toFixed(1)} kg</span>
+                    <span className="text-muted-foreground text-xs">
+                      {tNode("factory-books.kg2", { weightKg: parseFloat(bale.weightKg).toFixed(1) })}
+                    </span>
                     <Badge variant={bale.status === "IN_STOCK" ? "secondary" : "outline"} className="text-xs">
                       {bale.status}
                     </Badge>
@@ -88,5 +88,17 @@ export function ViewEntryTransactionDetailsSection({
         )}
       </div>
     </>
+  );
+}
+
+function Amount2Section({ entry }: { entry: DaybookEntry }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div className="rounded-md border px-4 py-3 flex items-center justify-between gap-4">
+      <div>
+        <p className="text-xs text-muted-foreground">{t("factory-books.amount2")}</p>
+        <DaybookEntryAmount entry={entry} />
+      </div>
+    </div>
   );
 }

@@ -8,6 +8,9 @@ import {
   posTrackingKinds,
 } from "./posTrackingHeaderFilters";
 import { COLUMN_DEFS, type ColumnKey, type PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
+import { type ColumnHeaderFilters, type HeaderValue } from "@shared/columnHeaderFilters";
 
 export function usePosTrackingHeaderFilters(
   rows: PosContainerRow[],
@@ -15,6 +18,7 @@ export function usePosTrackingHeaderFilters(
   scope: string,
   todayISO: string
 ) {
+  const { t } = useModuleTranslation(posCatalog);
   const [saved, setSaved] = useState({ scope, query: contract.empty });
   const instance = useId();
   const query = useMemo(
@@ -26,19 +30,10 @@ export function usePosTrackingHeaderFilters(
     () => applyLoadedColumnHeaders(rows, query, values, posTrackingKinds),
     [rows, query, values]
   );
-  const facets = useMemo(
-    () =>
-      Object.fromEntries(
-        COLUMN_DEFS.filter((column) => visible.has(column.key)).map(({ key }) => [
-          key,
-          loadedColumnFacet(rows, query, values, key, posTrackingKinds),
-        ])
-      ) as Partial<Record<ColumnKey, (string | null)[]>>,
-    [rows, query, values, visible]
-  );
+  const facets = useMemo(() => buildFacets(visible, rows, query, values), [rows, query, values, visible]);
 
   function save(next: typeof query) {
-    if (!contract.fits(next)) return "Too many selected values.";
+    if (!contract.fits(next)) return t("pos.tooManySelectedValues");
     setSaved({ scope, query: next });
   }
 
@@ -88,4 +83,18 @@ export function usePosTrackingHeaderFilters(
       save(onlyVisiblePosTrackingHeaders(query, remaining));
     },
   };
+}
+
+function buildFacets(
+  visible: Set<ColumnKey>,
+  rows: PosContainerRow[],
+  query: ColumnHeaderFilters<ColumnKey>,
+  values: Readonly<Record<ColumnKey, (row: PosContainerRow) => HeaderValue>>
+): Partial<Record<ColumnKey, (string | null)[]>> {
+  return Object.fromEntries(
+    COLUMN_DEFS.filter((column) => visible.has(column.key)).map(({ key }) => [
+      key,
+      loadedColumnFacet(rows, query, values, key, posTrackingKinds),
+    ])
+  ) as Partial<Record<ColumnKey, (string | null)[]>>;
 }

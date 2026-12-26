@@ -8,14 +8,17 @@ import CreateProformaV5Drawer from "./CreateProformaV5Drawer";
 import { toFactoryProformaAllocationArticles } from "@/lib/factoryAllocationReadModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { useCreateProformaAllocation } from "./useProformaPageAllocation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 function CreateProformaBackHeader({ back }: { back: () => void }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex items-center gap-3">
       <Button variant="outline" size="sm" onClick={back}>
-        <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
+        <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {t("factory-sales.backToStockAllocation")}
       </Button>
-      <PageHeader title="Create Proforma" />
+      <PageHeader title={t("factory-sales.createProforma")} />
     </div>
   );
 }
@@ -25,6 +28,7 @@ function CreateProformaBackHeader({ back }: { back: () => void }) {
  * regardless of the filters selected on the listing page.
  */
 export default function FactoryStockAllocationV5CreateProforma() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const [, navigate] = useLocation();
   const back = () => navigate("/factory/stock-allocation-v5");
   // Create Only roles may add bale batches and customer-order drafts, not proformas.
@@ -39,7 +43,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
         <CreateProformaBackHeader back={back} />
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <AlertTriangle className="h-4 w-4" />
-          Your role can create bale batches and customer order drafts, but not proformas.
+          {t("factory-sales.yourRoleCanCreate")}
         </p>
       </div>
     );
@@ -67,7 +71,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
           disabled={query.isFetching}
           className="w-fit"
         >
-          <RefreshCw className="me-2 h-4 w-4" /> Retry
+          <RefreshCw className="me-2 h-4 w-4" /> {t("factory-sales.retry")}
         </Button>
       </div>
     );
@@ -83,7 +87,7 @@ export default function FactoryStockAllocationV5CreateProforma() {
           onClick={back}
           data-testid="button-v5-create-back"
         >
-          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Stock Allocation
+          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {t("factory-sales.stockAllocation")}
         </Button>
       </div>
       <div className="min-w-0 flex-1">

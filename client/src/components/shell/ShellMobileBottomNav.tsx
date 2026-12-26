@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useBottomNavHeight } from "@/hooks/use-bottom-nav-height";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { cn } from "@/lib/utils";
+import { useNavigationLabel } from "@/components/sidebar/navigationLabel";
 
 export interface ShellMobileTab {
   id: string;
@@ -36,6 +37,7 @@ export function ShellMobileBottomNav({
   const navRef = useBottomNavHeight<HTMLElement>();
   const [currentLocation, navigate] = useLocation();
   const { t } = useApplicationLanguage();
+  const navigationLabel = useNavigationLabel();
   const currentPath = currentLocation.split(/[?#]/)[0] || "/";
   const visible = tabs.slice(0, 4);
   const hasPrimaryMatch = visible.some((tab) => tab.isActive(currentPath));
@@ -65,12 +67,12 @@ export function ShellMobileBottomNav({
               type="button"
               onClick={() => navigate(tab.href)}
               aria-current={active ? "page" : undefined}
-              aria-label={tab.label}
+              aria-label={navigationLabel(tab.label)}
               data-testid={`${testIdPrefix}-mobile-nav-${tab.id}`}
               className={cn(buttonClassName, active ? activeClassName : idleClassName)}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="max-w-full truncate">{tab.label}</span>
+              <span className="max-w-full truncate">{navigationLabel(tab.label)}</span>
             </button>
           );
         })}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import {
 } from "./bulkStockCorrectionInput";
 import { StockCorrectionHeadings, CorrectionFilePicker } from "./StockCorrectionHeadings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
+import { bulkStockCorrectionText, bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
 
 type Match = {
   voucherId: number;
@@ -34,7 +34,12 @@ export default function BulkStockCorrection() {
   const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   const { selectedCompany } = useCompany();
   if (!selectedCompany || selectedCompany.companyType !== "erp")
-    return <PageHeader title={t("bulk-stock-correction.bulkStockCorrection")} meta="Select an ERP company." />;
+    return (
+      <PageHeader
+        title={t("bulk-stock-correction.bulkStockCorrection")}
+        meta={t("bulk-stock-correction.selectAnErpCompany")}
+      />
+    );
   return (
     <CorrectionWorkspace key={selectedCompany.id} companyId={selectedCompany.id} companyName={selectedCompany.name} />
   );
@@ -69,7 +74,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
     try {
       const wb = await read(file);
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      if (!sheet) throw new Error("The workbook has no worksheet.");
+      if (!sheet) throw new Error(t("bulk-stock-correction.theWorkbookHasNo"));
       reset(parseCorrectionRows(utils.sheet_to_json<unknown[]>(sheet, { header: 1 })));
     } catch (e) {
       setError(errorText(e));
@@ -87,7 +92,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
         rows: rows.map(({ date, location, name, produced }) => ({ date, location, name, produced })),
       });
       const result = (await response.json()) as { rows: Preview[] };
-      if (result.rows.length !== rows.length) throw new Error("Incomplete preview. Try again.");
+      if (result.rows.length !== rows.length) throw new Error(t("bulk-stock-correction.incompletePreviewTryAgain"));
       setPreview(result.rows);
     } catch (e) {
       setError(errorText(e));
@@ -126,7 +131,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       setPreview([]);
       await queryClient.invalidateQueries();
     } catch (e) {
-      setError(errorText(e) + " Run a fresh preview before retrying.");
+      setError(bulkStockCorrectionText("bulk-stock-correction.eRunAFreshPreview", { e: errorText(e) }));
       setPreview([]);
     } finally {
       setBusy(false);
@@ -148,23 +153,13 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       <PageHeader
         title={t("bulk-stock-correction.bulkStockCorrection")}
         meta={companyName}
-        subtitle="Reduce historical production quantities without opening vouchers one at a time."
+        subtitle={t("bulk-stock-correction.reduceHistoricalProductionQuan")}
       />
       <Card className="space-y-3 p-4">
         <label htmlFor="correction-paste" className="text-sm font-medium">
           {t("bulk-stock-correction.pasteStockHistory")}
         </label>
-        <Textarea
-          id="correction-paste"
-          rows={5}
-          value={paste}
-          disabled={busy}
-          placeholder={t("bulk-stock-correction.dateStockLocation")}
-          onChange={(e) => {
-            setPaste(e.target.value);
-            reset([]);
-          }}
-        />
+        <CorrectionPasteInput paste={paste} busy={busy} setPaste={setPaste} reset={reset} />
         {renderCorrectionFilePicker()}
         <p className="text-sm text-muted-foreground">{t("bulk-stock-correction.useMmDdYyyy")}</p>
       </Card>
@@ -212,7 +207,9 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
                         max={r.produced}
                         step="0.001"
                         className="w-28"
-                        aria-label={"Quantity to remove row " + (i + 1)}
+                        aria-label={bulkStockCorrectionText("bulk-stock-correction.quantityToRemoveRowNumber", {
+                          number: i + 1,
+                        })}
                         value={r.remove}
                         disabled={busy || !!receipt}
                         onChange={(e) => {
@@ -256,6 +253,33 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
         </Card>
       )}
     </div>
+  );
+}
+
+function CorrectionPasteInput({
+  paste,
+  busy,
+  setPaste,
+  reset,
+}: {
+  paste: string;
+  busy: boolean;
+  setPaste: Dispatch<SetStateAction<string>>;
+  reset: (next: CorrectionInput[]) => void;
+}) {
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
+  return (
+    <Textarea
+      id="correction-paste"
+      rows={5}
+      value={paste}
+      disabled={busy}
+      placeholder={t("bulk-stock-correction.dateStockLocation")}
+      onChange={(e) => {
+        setPaste(e.target.value);
+        reset([]);
+      }}
+    />
   );
 }
 

@@ -91,7 +91,8 @@ export function AllItemsView({
     setSelectedRowIndex(0);
   };
 
-  const renderInventoryResults = () => isLoading ? (
+  const renderInventoryResults = () =>
+    isLoading ? (
       <p role="status" className="py-8 text-center text-sm text-muted-foreground">
         {t("location-inventory.loadingInventory")}
       </p>
@@ -129,15 +130,10 @@ export function AllItemsView({
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField
-          value={itemSearchTerm}
-          onValueChange={(value) => {
-            setItemSearchTerm(value);
-            setSelectedRowIndex(0);
-          }}
-          placeholder={t("location-inventory.searchItemsByName")}
-          wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
-          data-testid="input-all-item-search"
+        <SearchItemsByNameSection
+          itemSearchTerm={itemSearchTerm}
+          setItemSearchTerm={setItemSearchTerm}
+          setSelectedRowIndex={setSelectedRowIndex}
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -159,7 +155,7 @@ export function AllItemsView({
                 onCheckedChange={(checked) => changeQuantity(option, checked)}
                 onSelect={(event) => event.preventDefault()}
               >
-                {option === "negative" ? "Show negative" : option}
+                {option === "negative" ? t("location-inventory.showNegative") : option}
               </DropdownMenuCheckboxItem>
             ))}
             <DropdownMenuSeparator />
@@ -182,7 +178,7 @@ export function AllItemsView({
         {useHeaders && (
           <RowsExportMenu
             title={t("location-inventory.allItemsView.displayedInventoryNoCost", {
-              locationName: String(locationName),
+              locationName,
             })}
             resource="erp.inventory"
             {...exportSheet}
@@ -193,6 +189,30 @@ export function AllItemsView({
       </div>
       {renderInventoryResults()}
     </>
+  );
+}
+
+function SearchItemsByNameSection({
+  itemSearchTerm,
+  setItemSearchTerm,
+  setSelectedRowIndex,
+}: {
+  itemSearchTerm: string;
+  setItemSearchTerm: (v: string) => void;
+  setSelectedRowIndex: (v: number) => void;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <SearchField
+      value={itemSearchTerm}
+      onValueChange={(value) => {
+        setItemSearchTerm(value);
+        setSelectedRowIndex(0);
+      }}
+      placeholder={t("location-inventory.searchItemsByName")}
+      wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
+      data-testid="input-all-item-search"
+    />
   );
 }
 

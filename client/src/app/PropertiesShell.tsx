@@ -32,6 +32,8 @@ import "@/styles/properties-unified-pages.css";
 import "@/styles/erp-unified-theme.css";
 // Same phone rules as the ERP (touch targets, controls, sticky voucher actions...).
 import "@/styles/mobile/erp-mobile-operations.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 // Defer the route registry and its page preload metadata to the existing route boundary.
 const PropertiesRoutes = lazy(() =>
@@ -46,6 +48,7 @@ interface PropertiesShellProps {
 }
 
 export function PropertiesShell({ user, currentLocation, handleLogout, leaveConfirmDialog }: PropertiesShellProps) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNavLoaded, setMobileNavLoaded] = useState(false);
@@ -86,25 +89,10 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
               <main
                 id="main-content"
                 tabIndex={-1}
-                aria-label="Properties workspace"
+                aria-label={mt("shell.propertiesWorkspace")}
                 className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none"
               >
-                <WorkspaceRouteBoundary
-                  resetKey={currentLocation}
-                  loadingTitle="Loading properties workspace"
-                  loadingDescription="Preparing the latest property and rental information."
-                >
-                  {/* data-erp-route: the shared ERP phone rules key off this wrapper. */}
-                  <div
-                    data-workspace-route={routePath}
-                    data-erp-route={routePath}
-                    className="w-full min-w-0 max-w-full p-3 sm:p-6"
-                  >
-                    <WorkspacePermissionRouteGate role={user.role}>
-                      <PropertiesRoutes user={user} />
-                    </WorkspacePermissionRouteGate>
-                  </div>
-                </WorkspaceRouteBoundary>
+                <PropertiesRouteContent currentLocation={currentLocation} routePath={routePath} user={user} />
               </main>
               <PropertiesMobileBottomNav
                 user={user}
@@ -140,5 +128,31 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
         {leaveConfirmDialog}
       </AppModeProvider>
     </PhoneSheetDialogs>
+  );
+}
+
+function PropertiesRouteContent({
+  currentLocation,
+  routePath,
+  user,
+}: {
+  currentLocation: string;
+  routePath: string;
+  user: ShellUser;
+}) {
+  const { t: mt } = useModuleTranslation(shellCatalog);
+  return (
+    <WorkspaceRouteBoundary
+      resetKey={currentLocation}
+      loadingTitle={mt("shell.loadingPropertiesWorkspace")}
+      loadingDescription={mt("shell.preparingTheLatestProperty")}
+    >
+      {/* data-erp-route: the shared ERP phone rules key off this wrapper. */}
+      <div data-workspace-route={routePath} data-erp-route={routePath} className="w-full min-w-0 max-w-full p-3 sm:p-6">
+        <WorkspacePermissionRouteGate role={user.role}>
+          <PropertiesRoutes user={user} />
+        </WorkspacePermissionRouteGate>
+      </div>
+    </WorkspaceRouteBoundary>
   );
 }

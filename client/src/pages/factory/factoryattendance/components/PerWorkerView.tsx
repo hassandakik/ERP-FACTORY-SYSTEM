@@ -17,89 +17,58 @@ import { PerWorkerViewCard } from "./PerWorkerViewCard";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function PerWorkerView() {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
+  const state = usePerWorkerViewState();
   const {
     approvalRequired,
-    recordChanges,
-    setSelectedWorkerId,
-    selectedWorkerId,
-    workerComboOpen,
-    setWorkerComboOpen,
     startDate,
-    setStartDate,
     endDate,
-    setEndDate,
     checkedDates,
     approvalOpen,
     setApprovalOpen,
     approvalDates,
-    loadingWorkers,
-    workersList,
     workerIdNum,
     loadingAttendance,
     attendanceError,
     attendanceRecords,
-    attendanceLoaded,
     refetchAttendance,
     dates,
     presentCount,
     absentCount,
     toggleDate,
-    selectAll,
-    deselectAll,
     saveMutation,
-    handleSave,
     approveAttendanceSave,
     selectedWorker,
-  } = usePerWorkerViewState();
+  } = state;
 
   const renderCardHeader = () => (
     <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-4 py-4 sm:px-5">
       <CardTitle className="flex items-center gap-2 text-base">
         <User className="h-4 w-4" />
-        {selectedWorker ? selectedWorker.fullName : "Select a worker"}
+        {selectedWorker ? selectedWorker.fullName : t("factory-staff.selectAWorker")}
         {selectedWorker?.employeeCode && <Badge variant="secondary">{selectedWorker.employeeCode}</Badge>}
       </CardTitle>
       {workerIdNum && dates.length > 0 && (
-        <span className="text-sm text-muted-foreground">
-          {startDate} to {endDate}
-        </span>
+        <span className="text-sm text-muted-foreground">{tNode("factory-staff.to", { startDate, endDate })}</span>
       )}
     </CardHeader>
   );
   return (
     <div className="space-y-4">
       {/* Controls */}
-      {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
-      <PerWorkerViewCard
-        attendanceLoaded={attendanceLoaded}
-        dates={dates}
-        deselectAll={deselectAll}
-        endDate={endDate}
-        handleSave={handleSave}
-        loadingWorkers={loadingWorkers}
-        recordChanges={recordChanges}
-        saveMutation={saveMutation}
-        selectAll={selectAll}
-        selectedWorker={selectedWorker}
-        selectedWorkerId={selectedWorkerId}
-        setEndDate={setEndDate}
-        setSelectedWorkerId={setSelectedWorkerId}
-        setStartDate={setStartDate}
-        setWorkerComboOpen={setWorkerComboOpen}
-        startDate={startDate}
-        workerComboOpen={workerComboOpen}
-        workerIdNum={workerIdNum}
-        workersList={workersList}
-      />
+      {approvalRequired && <Badge variant="secondary">{t("factory-staff.earlierDatesRequireAdmin")}</Badge>}
+      <PerWorkerViewCard state={state} />
 
       {/* Summary */}
       {workerIdNum && dates.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <SummaryCard
             icon={<CalendarDays className="h-4 w-4" />}
-            label="Days in Range"
+            label={t("factory-staff.daysInRange")}
             value={dates.length}
             color="text-foreground"
             testId="stat-pw-total"
@@ -107,7 +76,7 @@ export function PerWorkerView() {
           />
           <SummaryCard
             icon={<CheckCircle className="h-4 w-4" />}
-            label="Present"
+            label={t("factory-staff.present")}
             value={presentCount}
             color="text-success-soft-foreground"
             testId="stat-pw-present"
@@ -115,7 +84,7 @@ export function PerWorkerView() {
           />
           <SummaryCard
             icon={<XCircle className="h-4 w-4" />}
-            label="Absent"
+            label={t("factory-staff.absent")}
             value={absentCount}
             color="text-destructive-soft-foreground"
             testId="stat-pw-absent"
@@ -129,7 +98,7 @@ export function PerWorkerView() {
         <CardContent className="p-0">
           {!workerIdNum ? (
             <div className="text-center text-muted-foreground py-12 text-sm">
-              Select a worker above to mark their attendance.
+              {t("factory-staff.selectAWorkerAbove")}
             </div>
           ) : loadingAttendance ? (
             <div className="p-4 space-y-2">
@@ -140,11 +109,11 @@ export function PerWorkerView() {
           ) : attendanceError && !attendanceRecords ? (
             <ErrorState
               onAction={() => void refetchAttendance()}
-              actionLabel="Try again"
+              actionLabel={t("factory-staff.tryAgain")}
               className="rounded-none border-0 py-12"
             />
           ) : dates.length === 0 ? (
-            <div className="text-center text-muted-foreground py-12 text-sm">No dates in the selected range.</div>
+            <div className="text-center text-muted-foreground py-12 text-sm">{t("factory-staff.noDatesInThe")}</div>
           ) : (
             <div className="table-responsive">
               <MobileCardsTable className="w-full text-sm">
@@ -188,7 +157,7 @@ export function PerWorkerView() {
                             <span
                               className={`text-xs font-medium ${isChecked ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                             >
-                              {isChecked ? "Present" : "Absent"}
+                              {isChecked ? t("factory-staff.present") : t("factory-staff.absent")}
                             </span>
                           </div>
                         </StopRowActivation>
@@ -213,13 +182,14 @@ export function PerWorkerView() {
 }
 
 function WorkerDaysHeader() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <thead className="sticky top-0 z-30 bg-muted">
       <tr className="border-b border-border/60">
         <th className="text-start px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Date</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">Day</th>
-        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-28">Present</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground">{t("factory-staff.date2")}</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-24">{t("factory-staff.day")}</th>
+        <th className="text-start px-4 py-2 font-medium text-muted-foreground w-28">{t("factory-staff.present")}</th>
       </tr>
     </thead>
   );

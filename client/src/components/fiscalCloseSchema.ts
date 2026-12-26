@@ -1,11 +1,14 @@
 // Extracted from ./useFiscalPeriodTabState.tsx
 import { z } from "zod";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export const fiscalCloseSchema = z
   .object({
-    periodStartDate: z.string().min(1, "Start date is required"),
-    periodEndDate: z.string().min(1, "End date is required"),
-    retainedEarningsAccountId: z.string().min(1, "Retained earnings account is required"),
+    periodStartDate: z.string().min(1, { error: () => panelsText("panels.startDateIsRequired") }),
+    periodEndDate: z.string().min(1, { error: () => panelsText("panels.endDateIsRequired") }),
+    retainedEarningsAccountId: z
+      .string()
+      .min(1, { error: () => panelsText("panels.retainedEarningsAccountIsRequired") }),
     notes: z.string().optional(),
   })
   .refine(

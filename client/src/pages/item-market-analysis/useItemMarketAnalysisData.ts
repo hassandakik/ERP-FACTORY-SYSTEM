@@ -14,10 +14,14 @@ import {
   matchesProfitDirection,
   type MarketResponse,
   type ProfitDirectionFilter,
+  type MarketRow,
 } from "./itemMarketAnalysisParts";
 import { valueMarketRow } from "./itemMarketAnalysisValuation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 
 export function useItemMarketAnalysisData() {
+  const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
   const { selectedCompany, companies } = useCompany();
   const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
@@ -110,17 +114,7 @@ export function useItemMarketAnalysisData() {
   const rawRows = useMemo(() => data?.rows ?? [], [data?.rows]);
   const stockGroups = data?.stockGroups ?? [];
 
-  const baseRows = useMemo(
-    () =>
-      rawRows
-        .map((row) => valueMarketRow(row, includeOffloadingCost))
-        .sort(
-          (left, right) =>
-            normalizeItemCode(left.code).localeCompare(normalizeItemCode(right.code)) ||
-            left.companyName.localeCompare(right.companyName)
-        ),
-    [rawRows, includeOffloadingCost]
-  );
+  const baseRows = useMemo(() => buildBaseRows(rawRows, includeOffloadingCost), [rawRows, includeOffloadingCost]);
 
   // In multi-company mode, filter by the combined profit for the item code so
   // expanding a kept item still shows every selected company's contribution.
@@ -151,7 +145,7 @@ export function useItemMarketAnalysisData() {
     marketColumns,
     `item-market:${selectedCompany?.id ?? "none"}:${queryUrl}`,
     "item-market",
-    "Market analysis column filters",
+    t("item-market-analysis.marketAnalysisColumnFilters"),
     () => setVisibleRowCount(250)
   );
   const rows = isLoading ? toolbarRows : columnRules.filteredRows;
@@ -197,6 +191,19 @@ export function useItemMarketAnalysisData() {
     stockGroups,
     rows,
   };
+}
+
+function buildBaseRows(
+  rawRows: MarketRow[],
+  includeOffloadingCost: boolean
+): import("./itemMarketAnalysisParts").MarketRow[] {
+  return rawRows
+    .map((row) => valueMarketRow(row, includeOffloadingCost))
+    .sort(
+      (left, right) =>
+        normalizeItemCode(left.code).localeCompare(normalizeItemCode(right.code)) ||
+        left.companyName.localeCompare(right.companyName)
+    );
 }
 
 function buildToggleStockGroup(

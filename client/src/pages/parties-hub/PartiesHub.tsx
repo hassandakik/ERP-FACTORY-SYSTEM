@@ -12,16 +12,37 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { PageHeader } from "@/components/PageHeader";
 import { partiesHubTabImports } from "./partiesHubTabImports";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { partiesHubCatalog } from "@/i18n/catalog/parties-hub";
+import { partiesHubCatalog, partiesHubText } from "@/i18n/catalog/parties-hub";
 
 const Suppliers = lazy(partiesHubTabImports.suppliers);
 const Customers = lazy(partiesHubTabImports.customers);
 const SupplierProfitCheck = lazy(partiesHubTabImports["profit-check"]);
 
 const TABS = [
-  { key: "suppliers", label: "Suppliers", icon: Truck, featureKey: "suppliers" as const },
-  { key: "customers", label: "Customers", icon: Users, featureKey: "customers" as const },
-  { key: "profit-check", label: "Profit Check", icon: Calculator, featureKey: "suppliers" as const },
+  {
+    key: "suppliers",
+    get label() {
+      return partiesHubText("parties-hub.suppliers");
+    },
+    icon: Truck,
+    featureKey: "suppliers" as const,
+  },
+  {
+    key: "customers",
+    get label() {
+      return partiesHubText("parties-hub.customers");
+    },
+    icon: Users,
+    featureKey: "customers" as const,
+  },
+  {
+    key: "profit-check",
+    get label() {
+      return partiesHubText("parties-hub.profitCheck");
+    },
+    icon: Calculator,
+    featureKey: "suppliers" as const,
+  },
 ] as const;
 
 const TAB_KEYS = TABS.map((tab) => tab.key);
@@ -52,7 +73,11 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
   return (
     <div className="flex min-w-0 flex-col h-full">
       <div className="px-3 pt-3 sm:px-4">
-        <PageHeader title={mt("parties-hub.parties")} subtitle="Suppliers and customers" showBackButton={false} />
+        <PageHeader
+          title={mt("parties-hub.parties")}
+          subtitle={mt("parties-hub.suppliersAndCustomers")}
+          showBackButton={false}
+        />
       </div>
       <Tabs
         value={activeTab}

@@ -6,6 +6,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ProductionTargetBonusReport, ProductionTargetBonusStatus } from "@shared/productionTargetBonusReporting";
 import { labelled } from "../shared/factoryA11yProps";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+  type FactoryProductionMessageKey,
+} from "@/i18n/catalog/factory-production";
 
 type Report = ProductionTargetBonusReport;
 const statuses: ProductionTargetBonusStatus[] = ["DRAFT", "PENDING", "APPROVED", "POSTED", "REJECTED", "VOIDED"];
@@ -70,6 +77,7 @@ type FiltersProps = {
   setStatus: (value: string) => void;
 };
 export function ProductionBonusHistoryFilters(props: FiltersProps) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <BrowseRangeNavigation
@@ -84,13 +92,13 @@ export function ProductionBonusHistoryFilters(props: FiltersProps) {
       >
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
           <HistoryDateFilter
-            label="Production from"
+            label={t("factory-production.productionFrom")}
             value={props.start}
             onChange={props.setStart}
             testId="bonus-report-from"
           />
           <HistoryDateFilter
-            label="Production through"
+            label={t("factory-production.productionThrough")}
             value={props.end}
             onChange={props.setEnd}
             testId="bonus-report-to"
@@ -98,19 +106,19 @@ export function ProductionBonusHistoryFilters(props: FiltersProps) {
         </div>
       </BrowseRangeNavigation>
       <HistorySelectFilter
-        label="Worker statement"
+        label={t("factory-production.workerStatement")}
         testId="bonus-report-worker"
         value={props.worker}
         onChange={props.setWorker}
-        allLabel="All workers"
+        allLabel={t("factory-production.allWorkers")}
         options={workerOptions(props.rows)}
       />
       <HistorySelectFilter
-        label="Review/payment status"
+        label={t("factory-production.reviewPaymentStatus")}
         testId="bonus-report-status"
         value={props.status}
         onChange={props.setStatus}
-        allLabel="All statuses"
+        allLabel={t("factory-production.allStatuses")}
         options={statuses.map((item) => [item, item])}
       />
     </div>
@@ -118,10 +126,30 @@ export function ProductionBonusHistoryFilters(props: FiltersProps) {
 }
 
 const summaryCards = (summary: Report["currencies"][number]) => [
-  { key: "accepted", title: "Accepted", value: summary.accepted, currency: summary.currency },
-  { key: "unpaid", title: "Approved · unpaid", value: summary.approvedUnpaid, currency: summary.currency },
-  { key: "paid", title: "Posted · paid", value: summary.paid, currency: summary.currency },
-  { key: "pending", title: "Pending proposal", value: summary.pendingProposed, currency: summary.currency },
+  {
+    key: "accepted",
+    title: factoryProductionText("factory-production.accepted"),
+    value: summary.accepted,
+    currency: summary.currency,
+  },
+  {
+    key: "unpaid",
+    title: factoryProductionText("factory-production.approvedUnpaid"),
+    value: summary.approvedUnpaid,
+    currency: summary.currency,
+  },
+  {
+    key: "paid",
+    title: factoryProductionText("factory-production.postedPaid"),
+    value: summary.paid,
+    currency: summary.currency,
+  },
+  {
+    key: "pending",
+    title: factoryProductionText("factory-production.pendingProposal"),
+    value: summary.pendingProposed,
+    currency: summary.currency,
+  },
 ];
 
 export function ProductionBonusHistorySummary({ currencies }: { currencies: Report["currencies"] }) {
@@ -141,12 +169,14 @@ export function ProductionBonusHistorySummary({ currencies }: { currencies: Repo
   );
 }
 
-function HistoryHead({ columns }: { columns: string[] }) {
+function HistoryHead({ columns }: { columns: readonly FactoryProductionMessageKey[] }) {
   return (
     <TableHeader>
       <TableRow>
         {columns.map((column) => (
-          <TableHead key={column}>{column}</TableHead>
+          <TableHead key={column}>
+            <FactoryProductionMessage k={column} />
+          </TableHead>
         ))}
       </TableRow>
     </TableHeader>
@@ -154,17 +184,17 @@ function HistoryHead({ columns }: { columns: string[] }) {
 }
 
 const awardColumns = [
-  "Date",
-  "Worker",
-  "Target",
-  "Credited",
-  "Extra",
-  "Rate",
-  "Bonus",
-  "Status",
-  "Paid from",
-  "Voucher",
-];
+  "factory-production.date",
+  "factory-production.worker",
+  "factory-production.target",
+  "factory-production.credited",
+  "factory-production.extra",
+  "factory-production.rate",
+  "factory-production.bonus",
+  "factory-production.status",
+  "factory-production.paidFrom",
+  "factory-production.voucher3",
+] as const;
 const postedOnly = (row: Report["rows"][number], value: string | number | null | undefined) =>
   row.status === "POSTED" ? value : "—";
 
@@ -188,6 +218,7 @@ function HistoryAwardRow({ row }: { row: Report["rows"][number] }) {
 }
 
 export function ProductionBonusHistoryAwards({ rows }: { rows: Report["rows"] }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table mobileLayout="cards">
@@ -199,7 +230,7 @@ export function ProductionBonusHistoryAwards({ rows }: { rows: Report["rows"] })
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
-                No production bonus awards match these dates and filters.
+                {t("factory-production.noProductionBonusAwards")}
               </TableCell>
             </TableRow>
           )}
@@ -209,7 +240,14 @@ export function ProductionBonusHistoryAwards({ rows }: { rows: Report["rows"] })
   );
 }
 
-const workerColumns = ["Worker statement", "Currency", "Accepted", "Unpaid", "Paid", "Pending proposal"];
+const workerColumns = [
+  "factory-production.workerStatement",
+  "factory-production.currency",
+  "factory-production.accepted",
+  "factory-production.unpaid",
+  "factory-production.paid",
+  "factory-production.pendingProposal",
+] as const;
 
 export function ProductionBonusHistoryWorkers({ workers }: { workers: Report["workers"] }) {
   return (

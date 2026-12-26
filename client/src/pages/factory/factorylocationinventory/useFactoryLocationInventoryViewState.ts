@@ -84,10 +84,6 @@ export function useFactoryLocationInventoryViewState() {
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteProduct, setDeleteProduct] = useState<FactoryBaleProduct | null>(null);
-  const [deleteQty, setDeleteQty] = useState(1);
-  const [deleteSupervisorUser, setDeleteSupervisorUser] = useState("");
-  const [deleteSupervisorPass, setDeleteSupervisorPass] = useState("");
-  const [deleteReason, setDeleteReason] = useState("");
 
   const {
     reprintDialogOpen,
@@ -201,14 +197,6 @@ export function useFactoryLocationInventoryViewState() {
     setDeleteDialogOpen,
     deleteProduct,
     setDeleteProduct,
-    deleteQty,
-    setDeleteQty,
-    deleteSupervisorUser,
-    setDeleteSupervisorUser,
-    deleteSupervisorPass,
-    setDeleteSupervisorPass,
-    deleteReason,
-    setDeleteReason,
     reprintDialogOpen,
     setReprintDialogOpen,
     reprintProduct,

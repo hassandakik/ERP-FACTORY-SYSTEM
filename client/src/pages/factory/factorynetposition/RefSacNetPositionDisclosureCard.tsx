@@ -1,21 +1,49 @@
 import type { RefSacNetPositionDisclosure } from "@shared/factoryRefSacReports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
-export function RefSacNetPositionDisclosureCard({stock}:{stock?:RefSacNetPositionDisclosure}) {
-  if(!stock)return null;
-  if(stock.basis==="historical-unavailable")return <div role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-    Independent master bale / REF SAC historical inventory valuation is unavailable for this date. No current stock values were substituted.
-  </div>;
-  return <section className="space-y-2 rounded-lg border bg-card p-4" aria-label="Independent stock valuation">
-    <h3 className="font-semibold">Independent master bale / REF SAC stock</h3>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <div><p className="text-xs text-muted-foreground">Remaining master kg</p><strong>{stock.remainingKg}</strong></div>
-      <div><p className="text-xs text-muted-foreground">Available sack kg</p><strong>{stock.availableKg}</strong></div>
-      <div><p className="text-xs text-muted-foreground">Physical stock kg</p><strong>{stock.physicalKg}</strong></div>
-      <div><p className="text-xs text-muted-foreground">Known selling value (USD)</p><strong>${stock.availableSellingUsd}</strong></div>
-    </div>
-    <p className="text-sm text-muted-foreground">
-      {stock.includedSellingUsd!=="0.00"?"$"+stock.includedSellingUsd+" is already included in Stock in Hand (selling mode). Do not add it again.":"No independent stock value is added in cost mode or when no USD selling value is available."}
-      {" "}Master remainder and all independent stock costs are unvalued. {stock.nonUsdAvailableCount>0&&"Non-USD prices are excluded."}
-    </p>
-  </section>;
+export function RefSacNetPositionDisclosureCard({ stock }: { stock?: RefSacNetPositionDisclosure }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
+  if (!stock) return null;
+  if (stock.basis === "historical-unavailable")
+    return (
+      <div role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
+        {t("factory-books.independentMasterBaleRef")}
+      </div>
+    );
+  return (
+    <section
+      className="space-y-2 rounded-lg border bg-card p-4"
+      aria-label={t("factory-books.independentStockValuation")}
+    >
+      <h3 className="font-semibold">{t("factory-books.independentMasterBaleRef2")}</h3>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div>
+          <p className="text-xs text-muted-foreground">{t("factory-books.remainingMasterKg")}</p>
+          <strong>{stock.remainingKg}</strong>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">{t("factory-books.availableSackKg")}</p>
+          <strong>{stock.availableKg}</strong>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">{t("factory-books.physicalStockKg")}</p>
+          <strong>{stock.physicalKg}</strong>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">{t("factory-books.knownSellingValueUsd")}</p>
+          <strong>${stock.availableSellingUsd}</strong>
+        </div>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {tNode("factory-books.masterRemainderAndAll", {
+          value:
+            stock.includedSellingUsd !== "0.00"
+              ? t("factory-books.isAlreadyIncludedIn", { includedSellingUsd: String(stock.includedSellingUsd) })
+              : t("factory-books.noIndependentStockValue"),
+          value2: stock.nonUsdAvailableCount > 0 && t("factory-books.nonUsdPricesAre"),
+        })}
+      </p>
+    </section>
+  );
 }

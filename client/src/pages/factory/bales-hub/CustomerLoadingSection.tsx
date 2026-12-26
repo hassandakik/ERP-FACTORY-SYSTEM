@@ -1,6 +1,8 @@
 // Extracted from ./CustomerLoadingProductToolbar.tsx
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function CustomerLoadingSection({
   allVisibleSelected,
@@ -12,6 +14,7 @@ export function CustomerLoadingSection({
   ReturnType<typeof useCustomerLoadingState>,
   "allVisibleSelected" | "isColumnVisible" | "setDraftQuantities" | "setSelectedProductIds" | "visibleProducts"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <thead className="sticky top-0 z-30 bg-muted shadow-[0_1px_0_hsl(var(--border))] dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
       <tr className="text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -33,30 +36,43 @@ export function CustomerLoadingSection({
                   return next;
                 });
             }}
-            aria-label="Select visible products"
+            aria-label={t("factory-stock.selectVisibleProducts")}
           />
         </th>
         <ProductHeadings isColumnVisible={isColumnVisible} />
-        {isColumnVisible("weight") && <th className="px-4 py-3 text-end font-medium">Wt/Bale</th>}
-        {isColumnVisible("sellPrice") && <th className="px-4 py-3 text-end font-medium">Sell Price</th>}
-        {isColumnVisible("availableStock") && <th className="px-4 py-3 text-end font-medium">Available Stock</th>}
-        {isColumnVisible("status") && <th className="px-4 py-3 font-medium">Status</th>}
-        {isColumnVisible("totalLoaded") && <th className="px-4 py-3 text-end font-medium">Total Loaded</th>}
-        {isColumnVisible("totalKg") && <th className="px-4 py-3 text-end font-medium">Total KG</th>}
-        {isColumnVisible("lastLoaded") && <th className="px-4 py-3 font-medium">Last Loaded</th>}
-        {isColumnVisible("qty") && <th className="px-4 py-3 text-end font-medium">Qty</th>}
+        {isColumnVisible("weight") && <th className="px-4 py-3 text-end font-medium">{t("factory-stock.wtBale")}</th>}
+        {isColumnVisible("sellPrice") && (
+          <th className="px-4 py-3 text-end font-medium">{t("factory-stock.sellPrice")}</th>
+        )}
+        {isColumnVisible("availableStock") && (
+          <th className="px-4 py-3 text-end font-medium">{t("factory-stock.availableStock")}</th>
+        )}
+        {isColumnVisible("status") && <th className="px-4 py-3 font-medium">{t("factory-stock.status")}</th>}
+        {isColumnVisible("totalLoaded") && (
+          <th className="px-4 py-3 text-end font-medium">{t("factory-stock.totalLoaded")}</th>
+        )}
+        {isColumnVisible("totalKg") && <th className="px-4 py-3 text-end font-medium">{t("factory-stock.totalKg")}</th>}
+        {isColumnVisible("lastLoaded") && <th className="px-4 py-3 font-medium">{t("factory-stock.lastLoaded")}</th>}
+        {isColumnVisible("qty") && <th className="px-4 py-3 text-end font-medium">{t("factory-stock.qty")}</th>}
       </tr>
     </thead>
   );
 }
 
 function ProductHeadings({ isColumnVisible }: Pick<ReturnType<typeof useCustomerLoadingState>, "isColumnVisible">) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <>
-      {isColumnVisible("articleCode") && <th className="min-w-[130px] px-4 py-3 font-medium">Article Code</th>}
-      {isColumnVisible("product") && <th className="min-w-[220px] px-4 py-3 font-medium">Product</th>}
-      {isColumnVisible("arabicName") && <th className="min-w-[180px] px-4 py-3 font-medium">Arabic Name</th>}
-      {isColumnVisible("category") && <th className="px-4 py-3 font-medium">Category</th>}
+      {isColumnVisible("articleCode") && (
+        <th className="min-w-[130px] px-4 py-3 font-medium">{t("factory-stock.articleCode")}</th>
+      )}
+      {isColumnVisible("product") && (
+        <th className="min-w-[220px] px-4 py-3 font-medium">{t("factory-stock.product")}</th>
+      )}
+      {isColumnVisible("arabicName") && (
+        <th className="min-w-[180px] px-4 py-3 font-medium">{t("factory-stock.arabicName")}</th>
+      )}
+      {isColumnVisible("category") && <th className="px-4 py-3 font-medium">{t("factory-stock.category")}</th>}
     </>
   );
 }

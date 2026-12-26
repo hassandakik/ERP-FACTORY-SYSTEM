@@ -15,8 +15,14 @@ import { LocationVouchersSection, LocationVouchersTotalsRow } from "./LocationVo
 import { LocationVouchersContent } from "./LocationVouchersContent";
 import { LocationVoucherColumnFilters } from "./LocationVoucherColumnFilters";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { LocationVoucherRow } from "./LocationVoucherRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { voucherListsCatalog } from "@/i18n/catalog/voucher-lists";
+
+type LocationVouchersState = ReturnType<typeof useLocationVouchersState>;
 
 export default function LocationVouchers(props: { posUser?: unknown }) {
+  const { t } = useModuleTranslation(voucherListsCatalog);
   const {
     refetch,
     isError,
@@ -65,67 +71,31 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
   if (isError && !data) {
     return (
       <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("voucher-lists.tryAgain")} />
       </div>
     );
   }
 
   const colSpanFull = posUser ? 6 : 12;
-  const getStockItemLocation = () =>
-    data?.stockItem &&
-    data?.location && (
-      <div className="flex items-center gap-2 text-muted-foreground" data-testid="text-item-location">
-        <span>
-          {data.stockItem.name} ({data.stockItem.code})
-        </span>
-        <span>•</span>
-        <MapPin className="h-4 w-4" />
-        <span>{data.location.name}</span>
-        <span>•</span>
-        <span>{showAllMonths ? String(year) : `${"monthName" in data ? data.monthName : ""} ${year}`}</span>
-      </div>
-    );
-  const renderRowsExportMenu = () => <PageHeader
-        title="Location Vouchers"
-        onBack={() => navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`)}
-        meta={getStockItemLocation()}
-      >
-        <Button
-          variant={showAllMonths ? "default" : "outline"}
-          size="sm"
-          onClick={() => {
-            setShowAllMonths((v) => !v);
-            setSelectedRowIndex(-1);
-          }}
-          data-testid="button-show-all-months"
-          data-remote-control-safe="true"
-          data-remote-control-action="toggle-view"
-        >
-          <Eye className="h-4 w-4 me-1.5" />
-          {showAllMonths ? "This month only" : "Show all months"}
-        </Button>
-        {!showAllMonths && (
-          <ReportPeriodFilter
-            jumpMode="day"
-            initialUnit="month"
-            value={periodFilter}
-            onChange={setPeriodFilter}
-            data-testid="period-filter"
-          />
-        )}
-        <RowsExportMenu
-          title={`${data?.stockItem?.name ?? "Stock Item"} ${data?.location?.name ?? ""} Vouchers`}
-          sheetName="Location Vouchers"
-          rows={exportRows.filter((row: DisplayRow) => !row._isSeparator)}
-          columns={stockVoucherExportColumns(formatDate, !!posUser)}
-          footer={filteredTransactions.length > 0 ? stockVoucherExportFooter(calculatedTotals, !!posUser) : undefined}
-          resource="erp.inventory"
-          period={showAllMonths ? undefined : { from: periodFilter.fromDate, to: periodFilter.toDate }}
-        />
-      </PageHeader>;
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
-      {renderRowsExportMenu()}
+      <LocationVouchersHeader
+        calculatedTotals={calculatedTotals}
+        data={data}
+        year={year}
+        exportRows={exportRows}
+        filteredTransactions={filteredTransactions}
+        formatDate={formatDate}
+        locationId={locationId}
+        navigate={navigate}
+        periodFilter={periodFilter}
+        posUser={posUser}
+        setPeriodFilter={setPeriodFilter}
+        setSelectedRowIndex={setSelectedRowIndex}
+        setShowAllMonths={setShowAllMonths}
+        showAllMonths={showAllMonths}
+        stockItemId={stockItemId}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <Checkbox
@@ -135,7 +105,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
             data-testid="checkbox-show-stock-transfers"
           />
           <Label htmlFor="show-stock-transfers" className="text-sm cursor-pointer">
-            Show Stock Transfers
+            {t("voucher-lists.showStockTransfers")}
           </Label>
         </div>
       </div>
@@ -159,8 +129,11 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         <CardHeader className="pb-2 shrink-0">
           <CardTitle className="text-base">
             {showAllMonths
-              ? `All Transactions — ${year}`
-              : `Transactions — ${"monthName" in (data ?? {}) ? (data as { monthName: unknown }).monthName : ""} ${year}`}
+              ? t("voucher-lists.allTransactions", { year })
+              : t("voucher-lists.transactions", {
+                  value: "monthName" in (data ?? {}) ? (data as { monthName: string }).monthName : "",
+                  year,
+                })}
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-auto flex-1 p-0" ref={tableScrollContainer}>
@@ -168,99 +141,29 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
             <LocationVouchersTotalsRow posUser={posUser} />
             <tbody>
               {displayRows.map((txn: DisplayRow, idx: number) => {
-                // Month separator row
-                if (txn._isSeparator) {
-                  return (
-                    <tr key={`sep-${idx}`} className="bg-primary/10 border-b border-t">
-                      <td colSpan={colSpanFull} className="px-4 py-1.5">
-                        <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                          {txn._separatorLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                }
                 const navIndex = txn.isOpeningBalance ? -1 : navigableRows.indexOf(txn);
-                const isSelected = navIndex >= 0 && selectedRowIndex === navIndex;
-                const resolvePosUserTdClass = () => !posUser && (
-                    <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
-                      {formatAmount(txn.isPOS && txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}
-                    </td>
-                  );
-                const renderTd = () => <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
-                  {formatAmount(txn.isPOS && txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
-                </td>;
                 return (
-                  <tr
-                    key={idx}
-                    data-testid={`row-txn-${idx}`}
-                    className={`border-b transition-colors ${txn.isOpeningBalance ? "bg-muted/30 font-medium" : isSelected ? "bg-primary/10 ring-1 ring-inset ring-primary" : "hover:bg-muted/30"}`}
-                    data-row-index={navIndex >= 0 ? navIndex : undefined}
-                  >
-                    <td className="px-4 py-2.5 border-e tabular-nums text-muted-foreground text-xs">
-                      {txn.isOpeningBalance ? "" : formatDate(txn.date)}
-                    </td>
-                    <td className={`px-4 py-2.5 border-e ${txn.isOpeningBalance ? "font-semibold" : ""}`}>
-                      {getTransactionEditUrl(txn) ? (
-                        <button
-                          onClick={() => handleParticularsClick(txn)}
-                          className="text-start text-primary hover:underline cursor-pointer"
-                          data-testid={`link-particulars-${idx}`}
-                        >
-                          {txn.particulars}
-                        </button>
-                      ) : (
-                        txn.particulars
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 border-e">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getVchTypeBadge(txn.vchType)}`}
-                      >
-                        {txn.vchType}
-                      </span>
-                    </td>
-                    <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-success-soft-foreground">
-                      {formatNumber(txn.inwardQty, 0)}
-                    </td>
-                    {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
-                        {formatAmount(txn.inwardRate)}
-                      </td>
-                    )}
-                    {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
-                        {formatAmount(txn.inwardValue)}
-                      </td>
-                    )}
-                    <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-destructive-soft-foreground">
-                      {formatNumber(txn.outwardQty, 0)}
-                    </td>
-                    {resolvePosUserTdClass()}
-                    {!posUser && (
-                      renderTd()
-                    )}
-                    <td className="text-end px-2 py-2.5 tabular-nums font-semibold text-foreground">
-                      {formatNumber(txn.closingQty, 0)}
-                    </td>
-                    {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
-                        {formatAmount(txn.closingRate)}
-                      </td>
-                    )}
-                    {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums font-medium">
-                        {formatAmount(txn.closingValue)}
-                      </td>
-                    )}
-                  </tr>
+                  <LocationVoucherRow
+                    key={txn._isSeparator ? `sep-${idx}` : idx}
+                    txn={txn}
+                    index={idx}
+                    navIndex={navIndex}
+                    isSelected={navIndex >= 0 && selectedRowIndex === navIndex}
+                    formatAmount={formatAmount}
+                    formatDate={formatDate}
+                    formatNumber={formatNumber}
+                    getTransactionEditUrl={getTransactionEditUrl}
+                    getVchTypeBadge={getVchTypeBadge}
+                    handleParticularsClick={handleParticularsClick}
+                    posUser={posUser}
+                  />
                 );
               })}
 
               {displayRows.filter((r: DisplayRow) => !r._isSeparator).length === 0 && (
                 <tr>
                   <td colSpan={colSpanFull} className="text-center text-muted-foreground py-8">
-                    No transactions found
+                    {t("voucher-lists.noTransactionsFound")}
                   </td>
                 </tr>
               )}
@@ -278,5 +181,107 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function LocationVouchersHeader({
+  calculatedTotals,
+  data,
+  exportRows,
+  filteredTransactions,
+  formatDate,
+  locationId,
+  navigate,
+  periodFilter,
+  posUser,
+  setPeriodFilter,
+  setSelectedRowIndex,
+  setShowAllMonths,
+  showAllMonths,
+  stockItemId,
+  year,
+}: Pick<
+  LocationVouchersState,
+  | "calculatedTotals"
+  | "data"
+  | "exportRows"
+  | "filteredTransactions"
+  | "formatDate"
+  | "locationId"
+  | "navigate"
+  | "periodFilter"
+  | "posUser"
+  | "setPeriodFilter"
+  | "setSelectedRowIndex"
+  | "setShowAllMonths"
+  | "showAllMonths"
+  | "stockItemId"
+  | "year"
+>) {
+  const { t } = useModuleTranslation(voucherListsCatalog);
+  return (
+    <PageHeader
+      title={t("voucher-lists.locationVouchers")}
+      onBack={() => navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`)}
+      meta={<StockItemLocation data={data} showAllMonths={showAllMonths} year={year} />}
+    >
+      <Button
+        variant={showAllMonths ? "default" : "outline"}
+        size="sm"
+        onClick={() => {
+          setShowAllMonths((v) => !v);
+          setSelectedRowIndex(-1);
+        }}
+        data-testid="button-show-all-months"
+        data-remote-control-safe="true"
+        data-remote-control-action="toggle-view"
+      >
+        <Eye className="h-4 w-4 me-1.5" />
+        {showAllMonths ? t("voucher-lists.thisMonthOnly") : t("voucher-lists.showAllMonths")}
+      </Button>
+      {!showAllMonths && (
+        <ReportPeriodFilter
+          jumpMode="day"
+          initialUnit="month"
+          value={periodFilter}
+          onChange={setPeriodFilter}
+          data-testid="period-filter"
+        />
+      )}
+      <RowsExportMenu
+        title={t("voucher-lists.vouchers2", {
+          name: data?.stockItem?.name ?? t("voucher-lists.stockItem"),
+          name2: data?.location?.name,
+        })}
+        sheetName={t("voucher-lists.locationVouchers")}
+        rows={exportRows.filter((row: DisplayRow) => !row._isSeparator)}
+        columns={stockVoucherExportColumns(formatDate, !!posUser)}
+        footer={filteredTransactions.length > 0 ? stockVoucherExportFooter(calculatedTotals, !!posUser) : undefined}
+        resource="erp.inventory"
+        period={showAllMonths ? undefined : { from: periodFilter.fromDate, to: periodFilter.toDate }}
+      />
+    </PageHeader>
+  );
+}
+
+function StockItemLocation({
+  data,
+  showAllMonths,
+  year,
+}: Pick<LocationVouchersState, "data" | "showAllMonths" | "year">) {
+  return (
+    data?.stockItem &&
+    data?.location && (
+      <div className="flex items-center gap-2 text-muted-foreground" data-testid="text-item-location">
+        <span>
+          {data.stockItem.name} ({data.stockItem.code})
+        </span>
+        <span>•</span>
+        <MapPin className="h-4 w-4" />
+        <span>{data.location.name}</span>
+        <span>•</span>
+        <span>{showAllMonths ? String(year) : `${"monthName" in data ? data.monthName : ""} ${year}`}</span>
+      </div>
+    )
   );
 }

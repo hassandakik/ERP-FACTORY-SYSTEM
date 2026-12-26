@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type ExcelJS from "exceljs";
 import { getSupplierReturnPostedExportCopy } from "@/i18n/supplierReturnPostedExportTranslations";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 export interface PostedSupplierReturnRow {
   id: number;
@@ -76,28 +77,12 @@ export function buildPostedSupplierReturnWorkbook(
     const inventory = new Decimal(item.inventoryReductionUsd);
     if ((item.requestedRows?.length ?? 0) > 0) {
       const mapped = (item.requestedRows ?? []).reduce((sum, row) => sum.plus(row.allocatedQuantity), new Decimal(0));
-      if (!mapped.eq(qty)) throw new Error("Source return quantity differs from its recorded Excel row allocations");
+      if (!mapped.eq(qty)) throw new Error(factorySuppliersText("factory-suppliers.sourceReturnQuantityDiffers"));
     }
     totalQuantity = totalQuantity.plus(qty);
     totalSupplier = totalSupplier.plus(supplier);
     totalInventory = totalInventory.plus(inventory);
-    const buildAddRowInput = () => ({
-      line: item.id,
-      code: safeText(item.articleCode),
-      name: safeText(item.itemName),
-      offloadItem: item.offloadItemId,
-      offload: item.offloadId,
-      container: safeText(item.containerNumber),
-      supplier: safeText(item.supplier),
-      quantity: qty.toNumber(),
-      purchase: item.sourcePurchaseRate == null ? "" : toNumber(item.sourcePurchaseRate),
-      effective: qty.gt(0) ? inventory.div(qty).toDecimalPlaces(7).toNumber() : "",
-      credit: supplier.toNumber(),
-      inventory: inventory.toNumber(),
-      variance: inventory.minus(supplier).toNumber(),
-      voucher: safeText(item.voucherNumber),
-      voucherId: item.voucherId ?? "",
-    });
+    const buildAddRowInput = createBuildAddRowInput({ item, qty, inventory, supplier });
     source.addRow(buildAddRowInput());
   }
   source.addRow({
@@ -129,7 +114,7 @@ export function buildPostedSupplierReturnWorkbook(
     !totalSupplier.eq(receipt.supplierCreditUsd) ||
     !totalInventory.eq(receipt.inventoryReductionUsd)
   ) {
-    throw new Error("Posted return source lines do not reconcile with batch totals");
+    throw new Error(factorySuppliersText("factory-suppliers.postedReturnSourceLines"));
   }
 
   const summary = wb.addWorksheet(copy.summarySheet);
@@ -143,9 +128,18 @@ export function buildPostedSupplierReturnWorkbook(
   summary.addRow({ label: copy.reason, value: safeText(receipt.reason) });
   summary.addRow({ label: copy.sourceLines, value: sources.length });
   summary.addRow({ label: copy.removed, value: totalQuantity.toNumber() });
-  summary.addRow({ label: "Supplier debit USD", value: totalSupplier.toNumber() });
-  summary.addRow({ label: "Inventory credit USD", value: totalInventory.toNumber() });
-  summary.addRow({ label: "Signed variance USD", value: totalInventory.minus(totalSupplier).toNumber() });
+  summary.addRow({
+    label: factorySuppliersText("factory-suppliers.supplierDebitUsd"),
+    value: totalSupplier.toNumber(),
+  });
+  summary.addRow({
+    label: factorySuppliersText("factory-suppliers.inventoryCreditUsd"),
+    value: totalInventory.toNumber(),
+  });
+  summary.addRow({
+    label: factorySuppliersText("factory-suppliers.signedVarianceUsd"),
+    value: totalInventory.minus(totalSupplier).toNumber(),
+  });
   summary.addRow({ label: copy.note, value: copy.exactNote });
 }
 
@@ -160,7 +154,7 @@ function validateSourcesAllocation(
       const assigned = new Decimal(allocation.allocatedQuantity);
       if (existing) {
         if (!existing.quantity.eq(allocation.requestedQuantity) || existing.article !== allocation.requestedArticleCode)
-          throw new Error("Posted input-row audit records do not agree");
+          throw new Error(factorySuppliersText("factory-suppliers.postedInputRowAudit"));
         existing.allocated = existing.allocated.plus(assigned);
       } else {
         requested.set(allocation.inputRow, {
@@ -182,7 +176,37 @@ function validateSourcesAllocation(
   }
   for (const [row, value] of requested) {
     if (!value.allocated.eq(value.quantity)) {
-      throw new Error(`Posted allocation audit differs from original requested quantity at input row ${row}`);
+      throw new Error(factorySuppliersText("factory-suppliers.postedAllocationAuditDiffers", { row: String(row) }));
     }
   }
+}
+
+function createBuildAddRowInput({
+  item,
+  qty,
+  inventory,
+  supplier,
+}: {
+  item: PostedSupplierReturnRow;
+  qty: Decimal;
+  inventory: Decimal;
+  supplier: Decimal;
+}) {
+  return () => ({
+    line: item.id,
+    code: safeText(item.articleCode),
+    name: safeText(item.itemName),
+    offloadItem: item.offloadItemId,
+    offload: item.offloadId,
+    container: safeText(item.containerNumber),
+    supplier: safeText(item.supplier),
+    quantity: qty.toNumber(),
+    purchase: item.sourcePurchaseRate == null ? "" : toNumber(item.sourcePurchaseRate),
+    effective: qty.gt(0) ? inventory.div(qty).toDecimalPlaces(7).toNumber() : "",
+    credit: supplier.toNumber(),
+    inventory: inventory.toNumber(),
+    variance: inventory.minus(supplier).toNumber(),
+    voucher: safeText(item.voucherNumber),
+    voucherId: item.voucherId ?? "",
+  });
 }

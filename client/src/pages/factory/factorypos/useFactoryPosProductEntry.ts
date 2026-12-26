@@ -1,11 +1,20 @@
 // Extracted from ./useFactoryPosModel.ts to keep that module under the source-size cap.
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type RefObject,
+} from "react";
 import type { InventoryItem } from "./types";
 import { useFactoryPosFormState } from "./useFactoryPosFormState";
 import { isRefSacScan } from "@shared/factoryRefSacPos";
 import { useRefSacPosScan } from "./useRefSacPosScan";
 import { RefSacCheckoutGate } from "./refSacCheckoutGate";
 import { buildAddOrIncrementProduct } from "./buildAddOrIncrementProduct";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 const normSearch = (s: string) => (s || "").toLowerCase().replace(/[\s.\-_]/g, "");
 
@@ -30,6 +39,7 @@ function findExactCodeMatch(items: InventoryItem[], query: string): InventoryIte
 }
 
 export function useFactoryPosProductEntry() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryPosFormState = useFactoryPosFormState();
   const {
     selectedCompany,
@@ -115,12 +125,12 @@ export function useFactoryPosProductEntry() {
   const addOrIncrementProduct = buildAddOrIncrementProduct(setRows, toast);
 
   /** Adds the item and returns focus to the search box for rapid scanning. */
-  const addProductFromSearch = (item: InventoryItem) => {
-    addOrIncrementProduct(item);
-    setSearch("");
-    setHighlightedIndex(0);
-    searchRef.current?.focus();
-  };
+  const addProductFromSearch = createAddProductFromSearch({
+    addOrIncrementProduct,
+    setSearch,
+    setHighlightedIndex,
+    searchRef,
+  });
 
   const scanProductFromCamera = (barcode: string, mobile = false) => {
     if (isRefSacScan(barcode)) {
@@ -129,7 +139,7 @@ export function useFactoryPosProductEntry() {
     }
     const item = findExactCodeMatch(inventory || [], barcode.trim());
     if (!item) {
-      toast({ title: "Barcode not found", description: barcode, variant: "destructive" });
+      toast({ title: t("factory-sales.barcodeNotFound"), description: barcode, variant: "destructive" });
       return;
     }
     if (mobile) addProductFromMobile(item);
@@ -137,28 +147,15 @@ export function useFactoryPosProductEntry() {
   };
 
   // Keyboard handler for the search input
-  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlightedIndex((prev) => Math.min(prev + 1, filteredInventory.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlightedIndex((prev) => Math.max(prev - 1, 0));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (isRefSacScan(search)) {
-        void scanRefSac(search);
-        return;
-      }
-      // Prefer an exact articleCode or reference-number match (barcode scanner sends full code + Enter)
-      const exactMatch = findExactCodeMatch(filteredInventory, search);
-      const item = exactMatch ?? filteredInventory[highlightedIndex] ?? filteredInventory[0];
-      if (item) addProductFromSearch(item);
-    } else if (e.key === "Escape") {
-      setSearch("");
-      setHighlightedIndex(0);
-    }
-  };
+  const handleSearchKeyDown = createHandleSearchKeyDown({
+    setHighlightedIndex,
+    filteredInventory,
+    search,
+    scanRefSac,
+    highlightedIndex,
+    addProductFromSearch,
+    setSearch,
+  });
 
   const handleMobileSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && isRefSacScan(mobileBrowseSearch)) {
@@ -251,5 +248,65 @@ export function useFactoryPosProductEntry() {
     toast,
     txDate,
     voidId,
+  };
+}
+
+function createAddProductFromSearch({
+  addOrIncrementProduct,
+  setSearch,
+  setHighlightedIndex,
+  searchRef,
+}: {
+  addOrIncrementProduct: (item: InventoryItem) => void;
+  setSearch: Dispatch<SetStateAction<string>>;
+  setHighlightedIndex: Dispatch<SetStateAction<number>>;
+  searchRef: RefObject<HTMLInputElement | null>;
+}) {
+  return (item: InventoryItem) => {
+    addOrIncrementProduct(item);
+    setSearch("");
+    setHighlightedIndex(0);
+    searchRef.current?.focus();
+  };
+}
+
+function createHandleSearchKeyDown({
+  setHighlightedIndex,
+  filteredInventory,
+  search,
+  scanRefSac,
+  highlightedIndex,
+  addProductFromSearch,
+  setSearch,
+}: {
+  setHighlightedIndex: Dispatch<SetStateAction<number>>;
+  filteredInventory: InventoryItem[];
+  search: string;
+  scanRefSac: ReturnType<typeof useRefSacPosScan>["scan"];
+  highlightedIndex: number;
+  addProductFromSearch: (item: InventoryItem) => void;
+  setSearch: Dispatch<SetStateAction<string>>;
+}) {
+  return (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => Math.min(prev + 1, filteredInventory.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (isRefSacScan(search)) {
+        void scanRefSac(search);
+        return;
+      }
+      // Prefer an exact articleCode or reference-number match (barcode scanner sends full code + Enter)
+      const exactMatch = findExactCodeMatch(filteredInventory, search);
+      const item = exactMatch ?? filteredInventory[highlightedIndex] ?? filteredInventory[0];
+      if (item) addProductFromSearch(item);
+    } else if (e.key === "Escape") {
+      setSearch("");
+      setHighlightedIndex(0);
+    }
   };
 }

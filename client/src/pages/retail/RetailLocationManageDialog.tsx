@@ -49,9 +49,9 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
   const { deleteMode, pending, setDeleteMode, onRename, onDelete, name, current, form } = options;
   if (deleteMode) {
     return {
-      title: "Delete location",
-      detail: "Only empty locations can be deleted. Historical transactions are retained.",
-      submitLabel: "Delete location",
+      title: retailText("retail.deleteLocation"),
+      detail: retailText("retail.onlyEmptyLocationsCan"),
+      submitLabel: retailText("retail.deleteLocation"),
       submitVariant: "destructive",
       submitDisabled: !current || pending,
       submit: onDelete,
@@ -71,9 +71,9 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
     };
   }
   return {
-    title: "Manage location",
-    detail: "Change the display name without changing the location code or stock.",
-    submitLabel: "Save name",
+    title: retailText("retail.manageLocation"),
+    detail: retailText("retail.changeTheDisplayName"),
+    submitLabel: retailText("retail.saveName"),
     submitVariant: undefined,
     submitDisabled: name.trim() === "" || name.trim() === current,
     submit: () => onRename(name.trim()),

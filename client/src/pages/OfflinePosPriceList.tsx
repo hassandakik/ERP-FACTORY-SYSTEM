@@ -4,6 +4,8 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = {
   stockItemId: number;
@@ -73,6 +75,7 @@ export function OfflinePosPriceList({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(offlineWorkspaceCatalog);
   const saved = reads
     .map((read) => parse(read, now))
     .filter((value): value is Saved => value !== null)
@@ -80,37 +83,36 @@ export function OfflinePosPriceList({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-pos-price-list-heading">
       <h2 id="offline-pos-price-list-heading" className="text-xl font-semibold">
-        POS Price List
+        {t("offline-workspace.posPriceList")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved read-only price lists are kept per exact authorized location and capture. Costs, sales history, editing,
-        imports, exports, and all-location master pricing require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("offline-workspace.savedReadOnlyPrice")}</p>
       {!saved.length ? (
-        <p role="status">No authorized location price list was saved for offline use.</p>
+        <p role="status">{t("offline-workspace.noAuthorizedLocationPrice")}</p>
       ) : (
         saved.map((capture) => (
           <section className="space-y-2" key={`${capture.locationId}:${capture.cachedAt}`}>
-            <h3 className="font-medium">Location {capture.locationId}</h3>
+            <h3 className="font-medium">{tNode("offline-workspace.location", { locationId: capture.locationId })}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {formatDateTime(capture.cachedAt)}
-              {capture.fromDate || capture.toDate
-                ? ` · sales window ${capture.fromDate || "start"} to ${capture.toDate || "present"} (history not retained)`
-                : ""}
-              . Captures are not combined.
+              {tNode("offline-workspace.savedAtCapturesAre", {
+                cachedAt: formatDateTime(capture.cachedAt),
+                value:
+                  capture.fromDate || capture.toDate
+                    ? ` ${t("offline-workspace.salesWindowToHistory", { fromDate: capture.fromDate || t("offline-workspace.start"), toDate: capture.toDate || t("offline-workspace.present") })}`
+                    : "",
+              })}
             </p>
             <ErpListTable
               companyId={companyId}
               pageKey={`offline-pos-price-list-${capture.locationId}-${capture.cachedAt}`}
-              scrollLabel={`Saved price list for location ${capture.locationId}`}
+              scrollLabel={t("offline-workspace.savedPriceListFor", { locationId: capture.locationId })}
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Group</TableHead>
-                  <TableHead>Selling price</TableHead>
-                  <TableHead>Quantity</TableHead>
+                  <TableHead>{t("offline-workspace.code")}</TableHead>
+                  <TableHead>{t("offline-workspace.item")}</TableHead>
+                  <TableHead>{t("offline-workspace.group")}</TableHead>
+                  <TableHead>{t("offline-workspace.sellingPrice")}</TableHead>
+                  <TableHead>{t("offline-workspace.quantity")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

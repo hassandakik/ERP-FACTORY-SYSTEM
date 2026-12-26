@@ -1,6 +1,8 @@
 // Extracted from ./TabTruckLocationPrintReport.tsx: the per-shop table of the printed truck/location report.
 import type { TabTruckLocationModel } from "./TabTruckLocationModel";
 import { shopOf } from "./truckLocationReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 
 type TruckRow = TabTruckLocationModel["withTruck"][number];
 
@@ -15,16 +17,52 @@ const cell: React.CSSProperties = {
 
 const hdrCols = [
   { label: "#", align: "center" as const },
-  { label: "Container #", align: "center" as const },
-  { label: "Supplier", align: "center" as const },
-  { label: "Truck #", align: "center" as const },
-  { label: "Location", align: "center" as const },
-  { label: "Agent", align: "center" as const },
-  { label: "Transporter", align: "center" as const },
-  { label: "Status", align: "center" as const },
+  {
+    get label() {
+      return gitMockupText("git-mockup.container2");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.supplier");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.truck2");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.location2");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.agent");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.transporter");
+    },
+    align: "center" as const,
+  },
+  {
+    get label() {
+      return gitMockupText("git-mockup.status");
+    },
+    align: "center" as const,
+  },
 ];
 
 function PrintShopHeaderRow({ shop, count }: { shop: string; count: number }) {
+  const { tNode } = useModuleTranslation(gitMockupCatalog);
   return (
     <tr>
       <td
@@ -52,7 +90,7 @@ function PrintShopHeaderRow({ shop, count }: { shop: string; count: number }) {
             textTransform: "none",
           }}
         >
-          ({count} container{count !== 1 ? "s" : ""})
+          {tNode("git-mockup.containers2", { count: Number(count), count2: count })}
         </span>
       </td>
     </tr>

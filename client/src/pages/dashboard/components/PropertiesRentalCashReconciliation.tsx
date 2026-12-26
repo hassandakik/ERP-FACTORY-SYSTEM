@@ -31,20 +31,20 @@ export function PropertiesRentalCashReconciliation({
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">{t("dashboard.cashAccount")}</h3>
-              {row("Rental income", summary.rentAndCashBalance, false, data.incomeId)}
-              {row("Guarantees held", summary.depositBalance, false, data.depositId)}
-              {row("Total to account for", data.receivedCents, true)}
+              {row(t("dashboard.rentalIncome"), summary.rentAndCashBalance, false, data.incomeId)}
+              {row(t("dashboard.guaranteesHeld"), summary.depositBalance, false, data.depositId)}
+              {row(t("dashboard.totalToAccountFor"), data.receivedCents, true)}
             </div>
             <div className="rounded-md border p-3">
               <h3 className="text-sm font-semibold mb-1">{t("dashboard.cashAccounted")}</h3>
               {data.accounts.map((account) => (
                 <div key={account.id}>{row(account.name, account.balanceCents, false, account.id)}</div>
               ))}
-              {row("Money used out of rental cash", data.moneyUsedCents)}
-              {row("Other recorded rental cash, net of transfers", data.otherCashCents)}
+              {row(t("dashboard.moneyUsedOutOf"), data.moneyUsedCents)}
+              {row(t("dashboard.otherRecordedRentalCash"), data.otherCashCents)}
               {data.historicalGuaranteesCents !== undefined &&
-                row("Historical guarantees transferred to Lubumbashi", data.historicalGuaranteesCents)}
-              {row("Total accounted for", data.accountedCents, true)}
+                row(t("dashboard.historicalGuaranteesTransferre"), data.historicalGuaranteesCents)}
+              {row(t("dashboard.totalAccountedFor"), data.accountedCents, true)}
             </div>
           </div>
           <p className="text-xs text-muted-foreground">{t("dashboard.differenceTotal")}</p>
@@ -66,7 +66,11 @@ export function PropertiesRentalCashReconciliation({
         <p className="text-xs text-muted-foreground">
           {tNode("dashboard.autoRefreshesEvery30", {
             value:
-              data && summary.dataUpdatedAt > 0 ? "Updated " + formatTime(new Date(summary.dataUpdatedAt)) + " · " : "",
+              data && summary.dataUpdatedAt > 0
+                ? dashboardText("dashboard.updatedDataupdatedat", {
+                    dataUpdatedAt: formatTime(new Date(summary.dataUpdatedAt)),
+                  })
+                : "",
           })}
         </p>
       </div>
@@ -84,7 +88,7 @@ function reconciliationRow(go: (path: string) => void) {
         <button
           type="button"
           className="min-w-0 text-start text-sm break-words text-primary underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={dashboardText("dashboard.openAccountStatement", { label: String(label) })}
+          aria-label={dashboardText("dashboard.openAccountStatement", { label })}
           onClick={() => go(`/accounts?accountId=${ledgerId}&accountType=ledger`)}
         >
           {label}

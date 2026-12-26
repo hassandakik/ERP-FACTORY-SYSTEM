@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { inventoryRepairCatalog } from "@/i18n/catalog/inventory-repair";
+import { inventoryRepairCatalog, inventoryRepairText } from "@/i18n/catalog/inventory-repair";
 
 interface FinancialImpact {
   rawMaterialDifference: number;
@@ -22,7 +22,7 @@ interface Preview {
 const QUERY_KEY = ["/api/factory/raw-stock/recalc/historical-replay"] as const;
 
 function money(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "Unavailable";
+  if (value == null || !Number.isFinite(value)) return inventoryRepairText("inventory-repair.unavailable");
   const sign = value < 0 ? "-" : "";
   return `${sign}$${formatNumber(Math.abs(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -34,7 +34,7 @@ export function HistoricalReplayNetEffectPanel() {
     queryFn: async () => {
       const response = await fetch(QUERY_KEY[0], { credentials: "same-origin" });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Failed to load replay impact");
+      if (!response.ok) throw new Error(payload.message || t("inventory-repair.failedToLoadReplay"));
       return payload;
     },
     retry: false,

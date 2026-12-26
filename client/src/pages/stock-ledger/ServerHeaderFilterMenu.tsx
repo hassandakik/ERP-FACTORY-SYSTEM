@@ -7,6 +7,8 @@ import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
 import type { ColumnHeaderFilters, HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 import type { HeaderCondition, HeaderKind } from "@shared/columnHeaderConditions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockLedgerCatalog } from "@/i18n/catalog/stock-ledger";
 
 export type ServerHeaderContract<Field extends string> = {
   parse(value: unknown): ColumnHeaderFilters<Field> | null;
@@ -36,10 +38,11 @@ export function ServerHeaderFilterMenu<Field extends string>({
   facetKey: string;
   fallbackError: string;
 }) {
+  const { t } = useModuleTranslation(stockLedgerCatalog);
   const { query, setQuery, queryUrl } = state;
   const filters = contract.parse(query || undefined) ?? contract.empty;
   const save = (next: ColumnHeaderFilters<Field>) => {
-    if (!contract.fits(next)) return "Too many selected values.";
+    if (!contract.fits(next)) return t("stock-ledger.tooManySelectedValues");
     setQuery(contract.encode(next) ?? "");
   };
   return (

@@ -74,7 +74,7 @@ export function WorkersTabGroupSection({
               }
               title={t("payroll.deleteWorkerGroup")}
               description={t("payroll.deleteWorkersBecome", { name: String(group.name) })}
-              confirmText="Delete"
+              confirmText={t("payroll.delete")}
               tone="destructive"
               onConfirm={() => deleteWorkerGroup(group.id)}
             />

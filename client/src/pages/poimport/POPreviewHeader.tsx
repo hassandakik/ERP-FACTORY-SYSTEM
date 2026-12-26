@@ -3,6 +3,8 @@ import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RefreshCw } from "lucide-react";
 
 import { useErpPOImportState } from "./useErpPOImportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export function POPreviewHeader({
   preview,
@@ -11,11 +13,12 @@ export function POPreviewHeader({
   preview: NonNullable<ReturnType<typeof useErpPOImportState>["preview"]>;
   draftReview: ReturnType<typeof useErpPOImportState>["draftReview"];
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { refreshStockItems, refreshStockItemsMutation } = draftReview;
   return (
     <CardHeader>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>Preview & Validation</CardTitle>
+        <CardTitle>{t("poimport.previewValidation")}</CardTitle>
         <Button
           type="button"
           size="sm"
@@ -25,12 +28,10 @@ export function POPreviewHeader({
           data-testid="button-refresh-po-stock-items"
         >
           <RefreshCw className="w-4 h-4 me-2" />
-          {refreshStockItemsMutation.isPending ? "Refreshing..." : "Refresh stock items"}
+          {refreshStockItemsMutation.isPending ? t("poimport.refreshing") : t("poimport.refreshStockItems")}
         </Button>
       </div>
-      <CardDescription>
-        Review the data and validate before importing. {preview.preview.length} container(s) found
-      </CardDescription>
+      <CardDescription>{tNode("poimport.reviewTheDataAnd", { count: preview.preview.length })}</CardDescription>
     </CardHeader>
   );
 }

@@ -11,7 +11,10 @@ import { DispatchDashboardHeader } from "./DispatchDashboardHeader";
 import { DispatchDashboardCharges } from "./DispatchDashboardCharges";
 import { DispatchDashboardPoFiles } from "./DispatchDashboardPoFiles";
 import { DispatchDashboardSummary } from "./DispatchDashboardSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, FactoryLoadingMessage, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 export default function FactoryDispatchOrderDashboard(props: Props) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const {
     date,
     expanded,
@@ -47,21 +50,16 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
       (!gate.data.reconciliation.ready || !gate.data.invoice.ready || gate.data.integrity?.passed === false));
   const renderAccountingAttentionRequired = () => (
     <div className="space-y-1">
-      <p className="font-semibold">Accounting attention required</p>
-      {gate.isError && (
-        <p>Automatic accounting verification is temporarily unavailable. Posting and invoice guards remain active.</p>
-      )}
+      <p className="font-semibold">{t("factory-loading.accountingAttentionRequired")}</p>
+      {gate.isError && <p>{t("factory-loading.automaticAccountingVerificatio")}</p>}
       {gate.data && (!gate.data.reconciliation.ready || !gate.data.invoice.ready) && (
-        <p>
-          Required database accounting protections are not installed. Financial approval remains restricted until the
-          administrator applies the missing migration.
-        </p>
+        <p>{t("factory-loading.requiredDatabaseAccountingProt")}</p>
       )}
       {gate.data?.integrity && !gate.data.integrity.passed && (
         <details>
           <summary className="cursor-pointer font-medium">
-            {gate.data.integrity.checks.filter((check) => check.state === "BLOCK").length} accounting discrepancy(s)
-            detected automatically
+            {gate.data.integrity.checks.filter((check) => check.state === "BLOCK").length}{" "}
+            {t("factory-loading.accountingDiscrepancySDetected")}
           </summary>
           <div className="mt-2 max-h-48 space-y-1 overflow-auto">
             {gate.data.integrity.checks
@@ -69,8 +67,12 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               .map((check) => (
                 <p key={check.code}>
                   {check.message}
-                  {check.expected !== undefined ? " · Expected: " + check.expected : ""}
-                  {check.observed !== undefined ? " · Observed: " + check.observed : ""}
+                  {check.expected !== undefined
+                    ? ` ${t("factory-loading.expected", { expected: String(check.expected) })}`
+                    : ""}
+                  {check.observed !== undefined
+                    ? ` ${t("factory-loading.observed", { observed: String(check.observed) })}`
+                    : ""}
                 </p>
               ))}
           </div>
@@ -94,13 +96,13 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
         />
         {info.isPending && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading order-level financial evidence…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingOrderLevelFinancial")}
           </p>
         )}
         {info.isError && (
           <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-xs text-destructive-soft-foreground">
             <AlertTriangle className="me-1.5 inline h-4 w-4" />
-            {info.error instanceof Error ? info.error.message : "Unable to load order report"}
+            {info.error instanceof Error ? info.error.message : t("factory-loading.unableToLoadOrder")}
           </div>
         )}
         {value && (
@@ -120,11 +122,10 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">
-                Loaded now: {value.summary.originalLoadingBales} · scanned events: {value.summary.scannedBales} ·
-                unshipped: {value.summary.unshippedBales} · unexpected: {value.summary.unexpectedScannedBales}
+              <LoadedNowScannedEventsSection value={value} />
+              <span className="font-medium">
+                {tNode("factory-loading.erpPoFileS", { generatedPoFiles: value.summary.generatedPoFiles })}
               </span>
-              <span className="font-medium">{value.summary.generatedPoFiles} ERP PO file(s) generated</span>
             </div>
             {value.notices.map((note) => (
               <p
@@ -136,7 +137,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               </p>
             ))}
             {buildValueInvoice(value, date)}
-            <TabsList className="pb-1" sticky={false} aria-label="Dispatch order financial reports">
+            <TabsList className="pb-1" sticky={false} aria-label={t("factory-loading.dispatchOrderFinancialReports")}>
               {sectionItems.map((item) => (
                 <PillTabButton
                   key={item.id}
@@ -198,8 +199,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
             )}
             <p className="flex items-start gap-1.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              Read-only financial reporting. This page does not finalize trucks, add charges, move inventory, bill
-              customers or automatically import purchase orders into ERP.
+              {t("factory-loading.readOnlyFinancialReporting")}
             </p>
           </>
         )}
@@ -220,27 +220,63 @@ function buildValueInvoice(
       >
         <div className="space-y-1">
           <p className="font-semibold">
-            {value.summary.finalized ? "Final consolidated invoice" : "Order-wide reconciliation"}
+            {value.summary.finalized ? (
+              <FactoryLoadingMessage k="factory-loading.finalConsolidatedInvoice" />
+            ) : (
+              <FactoryLoadingMessage k="factory-loading.orderWideReconciliation" />
+            )}
             {value.invoice.invoiceNumber ? " · " + value.invoice.invoiceNumber : ""}
           </p>
           <p className="text-muted-foreground">
-            Signed: {date(value.invoice.signedAt)}
-            {value.invoice.signedBy ? " · User " + value.invoice.signedBy : ""}
+            <FactoryLoadingMessage
+              k="factory-loading.signed"
+              params={{
+                date: date(value.invoice.signedAt),
+                value: value.invoice.signedBy
+                  ? ` ${factoryLoadingText("factory-loading.user", { signedBy: String(value.invoice.signedBy) })}`
+                  : "",
+              }}
+            />
           </p>
           <p className="text-muted-foreground">
-            Finalized: {date(value.invoice.finalizedAt)} · Original truck postings:{" "}
-            {value.invoice.includedPostingIds.length} · Final invoice vouchers:{" "}
-            {value.invoice.finalizationVoucherIds.length}
+            <FactoryLoadingMessage
+              k="factory-loading.finalizedOriginalTruckPostings"
+              params={{
+                date: date(value.invoice.finalizedAt),
+                count: value.invoice.includedPostingIds.length,
+                count2: value.invoice.finalizationVoucherIds.length,
+              }}
+            />
           </p>
         </div>
         <Badge variant="outline" className="h-fit">
-          {value.summary.finalized
-            ? "One invoice finalized"
-            : value.summary.signed
-              ? "Signed, awaiting invoice"
-              : "Not yet signed"}
+          {value.summary.finalized ? (
+            <FactoryLoadingMessage k="factory-loading.oneInvoiceFinalized" />
+          ) : value.summary.signed ? (
+            <FactoryLoadingMessage k="factory-loading.signedAwaitingInvoice" />
+          ) : (
+            <FactoryLoadingMessage k="factory-loading.notYetSigned" />
+          )}
         </Badge>
       </div>
     )
+  );
+}
+
+function LoadedNowScannedEventsSection({
+  value,
+}: {
+  value: NonNullable<ReturnType<typeof useFactoryDispatchOrderDashboardState>["value"]>;
+}) {
+  const { tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <span className="text-muted-foreground">
+      {tNode("factory-loading.loadedNowScannedEvents", {
+        originalLoadingBales: value.summary.originalLoadingBales,
+        scannedBales: value.summary.scannedBales,
+        unshippedBales: value.summary.unshippedBales,
+        unexpectedScannedBales: value.summary.unexpectedScannedBales,
+      })}
+    </span>
   );
 }

@@ -3,6 +3,8 @@ import type React from "react";
 import { useEffect } from "react";
 import type { Props } from "./types";
 import { useCreateProformaV5DataModel } from "./useCreateProformaV5DataModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function useCreateProformaV5Handlers(
   open: Props["open"],
@@ -10,6 +12,7 @@ export function useCreateProformaV5Handlers(
   articleRows: Props["articleRows"],
   onSuccess: Props["onSuccess"]
 ) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const hs = useCreateProformaV5DataModel({ open, onClose, articleRows, onSuccess });
 
   const {
@@ -51,12 +54,7 @@ export function useCreateProformaV5Handlers(
   ]);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        handleSubmit();
-      }
-    };
+    const handler = createHandler({ handleSubmit });
     if (open) window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   });
@@ -179,10 +177,12 @@ export function useCreateProformaV5Handlers(
       return balance < 0 ? [{ line: l, balance }] : [];
     });
     if (shortages.length > 0 && hs.sendToLoading) {
-      const msgs = shortages.map(({ line, balance }) => `${line.productName} short by ${Math.abs(balance)}`);
+      const msgs = shortages.map(({ line, balance }) =>
+        t("factory-sales.shortBy", { productName: String(line.productName), abs: String(Math.abs(balance)) })
+      );
       hs.toast({
-        title: "Stock shortage warning",
-        description: `${msgs.join("; ")}. You can continue but more bales must be created before loading completes.`,
+        title: t("factory-sales.stockShortageWarning"),
+        description: t("factory-sales.youCanContinueBut", { msgs: String(msgs.join("; ")) }),
         variant: "destructive",
       });
     }
@@ -207,5 +207,14 @@ export function useCreateProformaV5Handlers(
     addContainer,
     removeContainer,
     handleSubmit,
+  };
+}
+
+function createHandler({ handleSubmit }: { handleSubmit: () => void }) {
+  return (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+      e.preventDefault();
+      handleSubmit();
+    }
   };
 }

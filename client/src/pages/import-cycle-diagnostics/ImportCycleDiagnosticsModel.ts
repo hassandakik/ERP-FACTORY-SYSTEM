@@ -1,5 +1,4 @@
 // Extracted from ./ImportCycleDiagnostics.tsx: state, queries and handlers for ImportCycleDiagnostics.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -12,23 +11,31 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import { useToast } from "@/hooks/use-toast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ImportCycleData, DiagnosticsData } from "./importCycleDiagnosticsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { importCycleDiagnosticsCatalog, importCycleDiagnosticsText } from "@/i18n/catalog/import-cycle-diagnostics";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type DetailedAudit = Pick<DiagnosticsData, "reconciliation" | "containerAudit">;
 
 /** The privileged per-container audit, for company admins only, checked for both of its sections. */
 async function loadDetailedAudit(allowed: boolean, signal: AbortSignal): Promise<DetailedAudit> {
-  if (!allowed) throw new Error("Admin access required");
+  if (!allowed) throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.adminAccessRequired"));
   const snapshot = captureCompanyReadSnapshot();
-  const result = await apiGetFresh<DetailedAudit>(API.debug.importCycle.path, "Detailed audit could not be loaded", {
-    signal,
-  });
+  const result = await apiGetFresh<DetailedAudit>(
+    API.debug.importCycle.path,
+    importCycleDiagnosticsText("import-cycle-diagnostics.detailedAuditCouldNot"),
+    {
+      signal,
+    }
+  );
   assertCompanyReadSnapshot(snapshot);
   if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
-    throw new Error("Detailed audit response is incomplete");
+    throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.detailedAuditResponseIs"));
   return result;
 }
 
 export function useImportCycleDiagnosticsModel() {
+  const { t } = useModuleTranslation(importCycleDiagnosticsCatalog);
   const { formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
@@ -39,7 +46,7 @@ export function useImportCycleDiagnosticsModel() {
     queryKey: ["/api/stats/import-cycle-balance", selectedCompany?.id, appMode],
     queryFn: () =>
       modeApiRequest("GET", "/api/stats/import-cycle-balance").then((r) => {
-        if (!r.ok) throw new Error("Failed to load import cycle balance");
+        if (!r.ok) throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.failedToLoadImport"));
         return r.json();
       }),
     enabled: !!selectedCompany,
@@ -49,7 +56,7 @@ export function useImportCycleDiagnosticsModel() {
     queryKey: ["/api/stats/import-cycle-diagnostics", selectedCompany?.id, appMode],
     queryFn: () =>
       modeApiRequest("GET", "/api/stats/import-cycle-diagnostics").then((r) => {
-        if (!r.ok) throw new Error("Failed to load diagnostics");
+        if (!r.ok) throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.failedToLoadDiagnostics"));
         return r.json();
       }),
     enabled: !!selectedCompany,
@@ -68,7 +75,7 @@ export function useImportCycleDiagnosticsModel() {
   const recalculateMutation = useMutation({
     mutationFn: () => {
       return modeApiRequest("POST", "/api/admin/recalculate-equity-adjustment").then((r) => {
-        if (!r.ok) throw new Error("Recalculate failed");
+        if (!r.ok) throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.recalculateFailed"));
         return r.json();
       });
     },
@@ -76,9 +83,9 @@ export function useImportCycleDiagnosticsModel() {
       void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
       queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
-      toast({ title: "Recalculated", description: data.message ?? "" });
+      toast({ title: t("import-cycle-diagnostics.recalculated"), description: data.message ?? "" });
     },
-    onError: saveErrorToast(toast, { title: "Recalculation failed" }),
+    onError: saveErrorToast(toast, { title: t("import-cycle-diagnostics.recalculationFailed") }),
   });
 
   return {

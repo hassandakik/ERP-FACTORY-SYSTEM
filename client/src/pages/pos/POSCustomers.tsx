@@ -15,13 +15,20 @@ import { POSCustomerOpeningFields } from "./POSCustomerOpeningFields";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomer } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 import { voidAsync } from "@/lib/voidAsync";
 import { CustomerBalanceRow } from "./CustomerBalanceRow";
 
 const customerColumns = defineLoadedTableColumns(
   ["name", "phone"] as const,
-  { name: "Customer Name", phone: "Phone" },
+  {
+    get name() {
+      return posText("pos.customerName");
+    },
+    get phone() {
+      return posText("pos.phone");
+    },
+  },
   { name: "text", phone: "text" },
   {
     name: (row: POSCustomer) => row.legalName,
@@ -73,13 +80,14 @@ export default function POSCustomers() {
   );
   const displayedCustomers = customerHeaders.filteredRows;
 
-  const renderCustomerBalanceRow = () => isError && customers.length === 0 ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+  const renderCustomerBalanceRow = () =>
+    isError && customers.length === 0 ? (
+      <ErrorState onAction={() => void refetch()} actionLabel={t("pos.tryAgain")} className="py-12" />
     ) : filteredCustomers.length === 0 ? (
       <EmptyState
         icon={Users}
-        title={searchQuery ? "No customers found" : "No customers yet"}
-        description={searchQuery ? "Try a different search term" : "Create your first customer to get started"}
+        title={searchQuery ? t("pos.noCustomersFound") : t("pos.noCustomersYet")}
+        description={searchQuery ? t("pos.tryADifferentSearch") : t("pos.createYourFirstCustomer")}
         className="py-12"
       />
     ) : (
@@ -136,7 +144,7 @@ export default function POSCustomers() {
   return (
     <div className="w-full min-w-0 max-w-full p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={t("pos.pOSCustomers.customers")} subtitle="Manage customer accounts" />
+        <PageHeader title={t("pos.pOSCustomers.customers")} subtitle={t("pos.manageCustomerAccounts")} />
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           {canCreateCustomer && (
             <DialogTrigger asChild>
@@ -169,24 +177,7 @@ export default function POSCustomers() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("pos.pOSCustomers.phoneNumber")}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          value={field.value || ""}
-                          placeholder="+1234567890"
-                          data-testid="input-phone"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <PhoneNumberSection form={form} />
                 {!isPosCashier && <POSCustomerOpeningFields control={form.control} />}
                 <div className="flex justify-end gap-2 pt-4">
                   <Button
@@ -198,7 +189,7 @@ export default function POSCustomers() {
                     {t("pos.pOSCustomers.cancel")}
                   </Button>
                   <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-customer">
-                    {createMutation.isPending ? "Creating..." : "Create Customer"}
+                    {createMutation.isPending ? t("pos.creating") : t("pos.createCustomer")}
                   </Button>
                 </div>
               </form>
@@ -242,7 +233,7 @@ export default function POSCustomers() {
         <DataTableToolbar
           search={searchQuery}
           onSearchChange={(value) => setFilter("searchQuery", value)}
-          searchPlaceholder="Search customers..."
+          searchPlaceholder={t("pos.searchCustomers")}
           searchTestId="input-search-customers"
           actions={
             hasActiveFilters ? (
@@ -258,7 +249,9 @@ export default function POSCustomers() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : renderCustomerBalanceRow()}
+        ) : (
+          renderCustomerBalanceRow()
+        )}
       </div>
 
       {/* Customer Statement Dialog */}
@@ -290,5 +283,24 @@ export default function POSCustomers() {
         totalDr={totalDr}
       />
     </div>
+  );
+}
+
+function PhoneNumberSection({ form }: { form: ReturnType<typeof usePOSCustomersState>["form"] }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <FormField
+      control={form.control}
+      name="phone"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("pos.pOSCustomers.phoneNumber")}</FormLabel>
+          <FormControl>
+            <Input {...field} value={field.value || ""} placeholder="+1234567890" data-testid="input-phone" />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

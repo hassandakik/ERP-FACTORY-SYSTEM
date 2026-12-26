@@ -12,7 +12,9 @@ import { useState, useMemo, useEffect } from "react";
 import { ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 import { Account } from "@/components/AccountSidebar";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
+import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 /** A typed amount in USD for the account list, blank while there is no rate to convert it. */
 function usdText(money: VoucherMoney, amount: string): string {
@@ -65,43 +67,8 @@ export function usePaymentReceiptTabModel({
   fxSupplierBalanceLoading,
   effectiveDate,
   money: voucherCurrencyMoney,
-}: {
-  form: PaymentReceiptTabProps["form"];
-  entries: PaymentReceiptTabProps["entries"];
-  total: PaymentReceiptTabProps["total"];
-  paymentAccountId: PaymentReceiptTabProps["paymentAccountId"];
-  paymentAccountType: PaymentReceiptTabProps["paymentAccountType"];
-  accountBalance: PaymentReceiptTabProps["accountBalance"];
-  allAccounts: PaymentReceiptTabProps["allAccounts"];
-  payFromAccounts: PaymentReceiptTabProps["payFromAccounts"];
-  sidebarAccounts: PaymentReceiptTabProps["sidebarAccounts"];
-  filteredSidebarAccounts: PaymentReceiptTabProps["filteredSidebarAccounts"];
-  sidebarSearchValue: PaymentReceiptTabProps["sidebarSearchValue"];
-  setSidebarSearchValue: PaymentReceiptTabProps["setSidebarSearchValue"];
-  sidebarHighlightedIndex: PaymentReceiptTabProps["sidebarHighlightedIndex"];
-  setSidebarHighlightedIndex: PaymentReceiptTabProps["setSidebarHighlightedIndex"];
-  selectedAccountId: PaymentReceiptTabProps["selectedAccountId"];
-  selectedAccountType: PaymentReceiptTabProps["selectedAccountType"];
-  handleSidebarAccountSelect: PaymentReceiptTabProps["handleSidebarAccountSelect"];
-  handleExportVoucher: PaymentReceiptTabProps["handleExportVoucher"];
-  activeTab: PaymentReceiptTabProps["activeTab"];
-  activeRowIndex: PaymentReceiptTabProps["activeRowIndex"];
-  onCreateAccount: PaymentReceiptTabProps["onCreateAccount"];
-  isFactoryCompany: Exclude<PaymentReceiptTabProps["isFactoryCompany"], undefined>;
-  onAutoCreateAccount: PaymentReceiptTabProps["onAutoCreateAccount"];
-  isAutoCreating: Exclude<PaymentReceiptTabProps["isAutoCreating"], undefined>;
-  isEditMode: Exclude<PaymentReceiptTabProps["isEditMode"], undefined>;
-  originalTotal: Exclude<PaymentReceiptTabProps["originalTotal"], undefined>;
-  fxWallet: PaymentReceiptTabProps["fxWallet"];
-  fxWalletsLoading: Exclude<PaymentReceiptTabProps["fxWalletsLoading"], undefined>;
-  fxPaymentRate: Exclude<PaymentReceiptTabProps["fxPaymentRate"], undefined>;
-  fxPayoutCurrency: Exclude<PaymentReceiptTabProps["fxPayoutCurrency"], undefined>;
-  fxSupplierEurBalance: Exclude<PaymentReceiptTabProps["fxSupplierEurBalance"], undefined>;
-  fxSupplierEurBasis: Exclude<PaymentReceiptTabProps["fxSupplierEurBasis"], undefined>;
-  fxSupplierBalanceLoading: Exclude<PaymentReceiptTabProps["fxSupplierBalanceLoading"], undefined>;
-  effectiveDate: PaymentReceiptTabProps["effectiveDate"];
-  money: PaymentReceiptTabProps["money"];
-}) {
+}: PaymentReceiptTabValues) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const { formatAmount } = useCurrencyContext();
 
   // Notes collapse state — auto-open if there is already a notes value
@@ -115,7 +82,6 @@ export function usePaymentReceiptTabModel({
 
   // Mobile Pay From sheet
   const [payFromSheetOpen, setPayFromSheetOpen] = useState(false);
-  const [payFromSearch, setPayFromSearch] = useState("");
 
   // Track whether the Pay From / Receive Into autocomplete is the active target
   const [payFromActive, setPayFromActive] = useState(false);
@@ -162,7 +128,7 @@ export function usePaymentReceiptTabModel({
   }
 
   const { fxUnsupportedEntries, Icon, accentColor } = findUnsupportedEntries();
-  const title: "Payment Voucher" | "Receipt Voucher" = isPayment ? "Payment Voucher" : "Receipt Voucher";
+  const title = isPayment ? t("vouchers.paymentVoucher") : t("vouchers.receiptVoucher");
   const { accountLabel, accountPlaceholder, accountTestId, activeTargetLabel } = paymentLabels(
     isPayment,
     payFromActive,
@@ -192,9 +158,9 @@ export function usePaymentReceiptTabModel({
 
   // Why Save is disabled, said out loud rather than left to a dead button.
   const saveHint = missingAccount
-    ? `Select a ${accountLabel} account to save`
+    ? t("vouchers.selectAAccountTo", { accountLabel })
     : total === 0
-      ? "Add at least one line with an amount"
+      ? t("vouchers.addAtLeastOne3")
       : null;
   function unavailableWallet() {
     return (
@@ -264,8 +230,6 @@ export function usePaymentReceiptTabModel({
     setSheetOpen,
     payFromSheetOpen,
     setPayFromSheetOpen,
-    payFromSearch,
-    setPayFromSearch,
     setPayFromActive,
     showEffectiveDate,
     setShowEffectiveDate,

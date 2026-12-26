@@ -5,15 +5,18 @@ import { formatNumber } from "@/lib/format/numbers";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { ManagementLockPreview, ManagementPeriodLock } from "./useManagementPeriodLock";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
+import { fiscalPeriodCatalog, fiscalPeriodText } from "@/i18n/catalog/fiscal-period";
 
 function describeLockState(status: ManagementPeriodLock["status"]) {
   const state = status.data?.current;
   if (status.isPending) return "Loading…";
   if (state?.lockedThrough) {
-    return `Locked through ${state.lockedThrough} · Actual opening USD ${formatNumber(state.baseline?.netPosition ?? 0)}`;
+    return fiscalPeriodText("fiscal-period.lockedThroughActualOpening", {
+      lockedThrough: state.lockedThrough,
+      netPosition: formatNumber(state.baseline?.netPosition ?? 0),
+    });
   }
-  return "No management lock is active.";
+  return fiscalPeriodText("fiscal-period.noManagementLockIs");
 }
 
 export function ManagementPeriodLockStatusLine({ status }: { status: ManagementPeriodLock["status"] }) {
@@ -49,9 +52,9 @@ export function ManagementPeriodLockFields({ lock, canReopen }: { lock: Manageme
 async function confirmLock(lock: ManagementPeriodLock) {
   if (
     await confirmAction({
-      title: "Lock period",
-      details: [{ label: "Lock through", value: lock.date }],
-      description: "Lock this date and all earlier financial postings? No voucher will be created.",
+      title: fiscalPeriodText("fiscal-period.lockPeriod"),
+      details: [{ label: fiscalPeriodText("fiscal-period.lockThrough"), value: lock.date }],
+      description: fiscalPeriodText("fiscal-period.lockThisDateAnd"),
     })
   )
     lock.mutation.mutate("lock");
@@ -60,9 +63,14 @@ async function confirmLock(lock: ManagementPeriodLock) {
 async function confirmReopen(lock: ManagementPeriodLock) {
   if (
     await confirmAction({
-      title: "Reopen lock",
-      details: [{ label: "Locked through", value: lock.status.data?.current?.lockedThrough ?? "" }],
-      description: "Reopen the management lock? Prior corrections remain immutable.",
+      title: fiscalPeriodText("fiscal-period.reopenLock"),
+      details: [
+        {
+          label: fiscalPeriodText("fiscal-period.lockedThrough"),
+          value: lock.status.data?.current?.lockedThrough ?? "",
+        },
+      ],
+      description: fiscalPeriodText("fiscal-period.reopenTheManagementLock"),
     })
   )
     lock.mutation.mutate("reopen");

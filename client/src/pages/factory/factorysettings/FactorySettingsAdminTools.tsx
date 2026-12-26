@@ -2,15 +2,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { ArrowRight, CheckCircle, FileSpreadsheet, Loader2, Search, Upload, Wrench } from "lucide-react";
 import { ImportBalesTab } from "../bale-stock-entry/ImportBalesTab";
 import { LEGACY_FACTORY_RENAME_DEFAULTS } from "@shared/factoryUiDefaults";
 import { useFactorySettingsAdminToolsState, type Props } from "./useFactorySettingsAdminToolsState";
 import { FactorySettingsAdminToolsCardSection } from "./FactorySettingsAdminToolsCardSection";
 import { FactorySettingsAdminToolsCardFixOcCurrency } from "./FactorySettingsAdminToolsCardFixOcCurrency";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 export function FactorySettingsAdminTools(props: Props) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const {
     applyMutation,
     baleFileInputRef,
@@ -53,14 +57,14 @@ export function FactorySettingsAdminTools(props: Props) {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Wrench className="h-5 w-5 text-muted-foreground" />
-            <CardTitle data-testid="text-section-data-cleanup">Data Cleanup</CardTitle>
+            <CardTitle data-testid="text-section-data-cleanup">{t("factory-setup.dataCleanup")}</CardTitle>
           </div>
-          <CardDescription>Find products by code prefix and rename them in bulk</CardDescription>
+          <CardDescription>{t("factory-setup.findProductsByCode")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="codePrefix">Code Prefix</Label>
+              <Label htmlFor="codePrefix">{t("factory-setup.codePrefix")}</Label>
               <Input
                 id="codePrefix"
                 value={codePrefix}
@@ -73,7 +77,7 @@ export function FactorySettingsAdminTools(props: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="findStr">Find in Name</Label>
+              <Label htmlFor="findStr">{t("factory-setup.findInName")}</Label>
               <Input
                 id="findStr"
                 value={findStr}
@@ -86,7 +90,7 @@ export function FactorySettingsAdminTools(props: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="replaceStr">Replace With</Label>
+              <Label htmlFor="replaceStr">{t("factory-setup.replaceWith")}</Label>
               <Input
                 id="replaceStr"
                 value={replaceStr}
@@ -94,7 +98,7 @@ export function FactorySettingsAdminTools(props: Props) {
                   setReplaceStr(event.target.value);
                   setRenamePreview(null);
                 }}
-                placeholder="e.g. (space)"
+                placeholder={t("factory-setup.eGSpace")}
                 data-testid="input-replace-str"
               />
             </div>
@@ -109,36 +113,42 @@ export function FactorySettingsAdminTools(props: Props) {
             ) : (
               <Search className="h-4 w-4 me-2" />
             )}
-            Preview Changes
+            {t("factory-setup.previewChanges")}
           </Button>
 
           {renamePreview && renamePreview.length > 0 && (
             <div className="space-y-3">
-              <div className="text-sm text-muted-foreground">{renamePreview.length} product(s) will be renamed:</div>
-              <div className="max-h-80 overflow-y-auto border rounded-md">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Current Name</TableHead>
-                      <TableHead className="w-8" />
-                      <TableHead>New Name</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {renamePreview.map((item) => (
-                      <TableRow key={item.id} data-testid={`row-rename-${item.id}`}>
-                        <TableCell className="font-mono text-xs">{item.code}</TableCell>
-                        <TableCell>{item.currentName}</TableCell>
-                        <TableCell>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                        </TableCell>
-                        <TableCell className="font-medium">{item.newName}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="text-sm text-muted-foreground">
+                {tNode("factory-setup.productSWillBe", { count: renamePreview.length })}
               </div>
+              <DataTable
+                columns={[
+                  {
+                    id: "code",
+                    header: t("factory-setup.code"),
+                    className: "font-mono text-xs",
+                    cell: (item) => item.code,
+                  },
+                  { id: "currentName", header: t("factory-setup.currentName"), cell: (item) => item.currentName },
+                  {
+                    id: "column3",
+                    header: "",
+                    headerClassName: "w-8",
+                    phone: "hidden",
+                    cell: () => <ArrowRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />,
+                  },
+                  {
+                    id: "newName",
+                    header: t("factory-setup.newName"),
+                    className: "font-medium",
+                    cell: (item) => item.newName,
+                  },
+                ]}
+                rows={renamePreview}
+                rowKey={(item) => item.id}
+                rowProps={(item) => ({ "data-testid": `row-rename-${item.id}` })}
+                maxHeight="20rem"
+              />
               <Button
                 onClick={() => applyMutation.mutate(renamePreview)}
                 disabled={applyMutation.isPending}
@@ -149,7 +159,7 @@ export function FactorySettingsAdminTools(props: Props) {
                 ) : (
                   <CheckCircle className="h-4 w-4 me-2" />
                 )}
-                Apply {renamePreview.length} Rename(s)
+                {tNode("factory-setup.applyRenameS", { count: renamePreview.length })}
               </Button>
             </div>
           )}
@@ -160,11 +170,9 @@ export function FactorySettingsAdminTools(props: Props) {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-muted-foreground" />
-            <CardTitle data-testid="text-section-excel-import">Excel Product Import</CardTitle>
+            <CardTitle data-testid="text-section-excel-import">{t("factory-setup.excelProductImport")}</CardTitle>
           </div>
-          <CardDescription>
-            Upload an Excel file to update bale product names, weights, and categories by matching on article code
-          </CardDescription>
+          <CardDescription>{t("factory-setup.uploadAnExcelFile")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <WorkerImportHelp />
@@ -178,7 +186,7 @@ export function FactorySettingsAdminTools(props: Props) {
                 setExcelResult(null);
               }}
               className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
-              aria-label="Excel Product Import"
+              aria-label={t("factory-setup.excelProductImport")}
               data-testid="input-excel-file"
             />
             <Button
@@ -191,15 +199,21 @@ export function FactorySettingsAdminTools(props: Props) {
               ) : (
                 <Upload className="h-4 w-4 me-2" />
               )}
-              {excelUploadMutation.isPending ? "Importing..." : "Import"}
+              {excelUploadMutation.isPending ? t("factory-setup.importing") : t("factory-setup.import")}
             </Button>
           </div>
           {excelResult && (
             <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-excel-result">
               <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
               <span>
-                {excelResult.updated} product(s) updated, {excelResult.created} new product(s) created
-                {excelResult.categoriesCreated > 0 ? `, ${excelResult.categoriesCreated} new category(ies)` : ""}
+                {tNode("factory-setup.productSUpdatedNew", {
+                  updated: excelResult.updated,
+                  created: excelResult.created,
+                  value:
+                    excelResult.categoriesCreated > 0
+                      ? t("factory-setup.newCategoryIes", { categoriesCreated: String(excelResult.categoriesCreated) })
+                      : "",
+                })}
               </span>
             </div>
           )}
@@ -230,41 +244,49 @@ export function FactorySettingsAdminTools(props: Props) {
         />
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
-            Import Bales
-          </CardTitle>
-          <CardDescription>Bulk import bales from an Excel spreadsheet template.</CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <ImportBalesTab />
-        </CardContent>
-      </Card>
+      <ImportBalesCard />
     </>
   );
 }
 
+function ImportBalesCard() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
+          {t("factory-setup.importBales")}
+        </CardTitle>
+        <CardDescription>{t("factory-setup.bulkImportBalesFrom")}</CardDescription>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <ImportBalesTab />
+      </CardContent>
+    </Card>
+  );
+}
+
 function WorkerImportHelp() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   return (
     <div className="text-sm text-muted-foreground space-y-1">
-      <p>Your Excel file should have these column headers:</p>
+      <p>{t("factory-setup.yourExcelFileShould")}</p>
       <ul className="list-disc list-inside ms-2 space-y-0.5">
         <li>
-          <span className="font-mono text-xs">articleCode</span> (required) - matches existing products
+          <span className="font-mono text-xs">articleCode</span> {t("factory-setup.requiredMatchesExistingProduct")}
         </li>
         <li>
-          <span className="font-mono text-xs">name</span> - new product name
+          <span className="font-mono text-xs">name</span> {t("factory-setup.newProductName")}
         </li>
         <li>
-          <span className="font-mono text-xs">weightPerBaleKg</span> - weight per bale in KG
+          <span className="font-mono text-xs">weightPerBaleKg</span> {t("factory-setup.weightPerBaleIn")}
         </li>
         <li>
-          <span className="font-mono text-xs">category</span> - product category (auto-created if new)
+          <span className="font-mono text-xs">category</span> {t("factory-setup.productCategoryAutoCreated")}
         </li>
         <li>
-          <span className="font-mono text-xs">description</span> - product description (optional)
+          <span className="font-mono text-xs">description</span> {t("factory-setup.productDescriptionOptional")}
         </li>
       </ul>
     </div>

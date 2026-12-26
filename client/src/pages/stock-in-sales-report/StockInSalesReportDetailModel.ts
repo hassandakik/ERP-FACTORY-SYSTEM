@@ -16,8 +16,10 @@ import {
   groupStockInRows,
   groupSalesRows,
   type DetailResponse,
+  type StockAdjustmentRow,
 } from "./StockInSalesReportDetailModelHelpers";
 import { stockFlowSummaryRows } from "./stockFlowSummaryRows";
+import { stockInSalesReportText as text, stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 export {
   EMPTY_METRICS,
   sumMap,
@@ -32,6 +34,9 @@ export {
   type GroupedStockInRow,
   type GroupedSalesRow,
 } from "./StockInSalesReportDetailModelHelpers";
+
+const directionLabel = (direction: string) =>
+  stockInSalesReportText(direction === "In" ? "stock-in-sales-report.stockIn" : "stock-in-sales-report.stockOut");
 
 export function useStockInSalesReportDetailModel() {
   const { selectedCompany } = useCompany();
@@ -103,23 +108,7 @@ export function useStockInSalesReportDetailModel() {
       ),
     [groupedSales]
   );
-  const adjustmentTotals = useMemo(
-    () =>
-      adjustmentRows.reduce(
-        (totals, row) => {
-          if (row.direction === "In") {
-            totals.inQty += Number(row.quantity || 0);
-            totals.inValue += Number(row.totalValue || 0);
-          } else {
-            totals.outQty += Number(row.quantity || 0);
-            totals.outValue += Number(row.totalValue || 0);
-          }
-          return totals;
-        },
-        { inQty: 0, inValue: 0, outQty: 0, outValue: 0 }
-      ),
-    [adjustmentRows]
-  );
+  const adjustmentTotals = useMemo(() => buildAdjustmentTotals(adjustmentRows), [adjustmentRows]);
 
   const summary = data?.summary ?? EMPTY_METRICS;
   const roundedMoney = (value: number) => (value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value));
@@ -144,7 +133,8 @@ export function useStockInSalesReportDetailModel() {
   const exportExcel = async () => {
     setIsExporting(true);
     try {
-      if (!data || isFetching || isError) throw new Error("Load the complete report before exporting.");
+      if (!data || isFetching || isError)
+        throw new Error(stockInSalesReportText("stock-in-sales-report.loadTheCompleteReport"));
       const exportData = data;
       const stockIn = groupStockInRows(exportData.stockIn.rows);
       const sales = groupSalesRows(exportData.stockOut.rows);
@@ -163,7 +153,7 @@ export function useStockInSalesReportDetailModel() {
         Date: row.activityDate,
         Voucher: row.voucherNumber,
         Type: row.adjustmentType,
-        Direction: row.direction === "In" ? "Stock In" : "Stock Out",
+        Direction: directionLabel(row.direction),
         Location: row.locationName,
         Item: row.stockItemName,
         Qty: row.quantity,
@@ -191,16 +181,16 @@ export function useStockInSalesReportDetailModel() {
       };
       const safeLabel = periodLabel.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "");
       await exportOperationalWorkbook({
-        title: "Stock Flow Details",
+        title: stockInSalesReportText("stock-in-sales-report.stockFlowDetails"),
         companyName: selectedCompany?.name,
         currencyCode: projection.currencyCode,
         fileName: "stock-flow-detail-" + (safeLabel || format(new Date(), "yyyy-MM-dd")) + ".xlsx",
         filters: [
-          { label: "Period", value: periodLabel },
-          { label: "Monetary display currency", value: projection.currencyCode },
-          { label: "Locations", value: locationIds || "All" },
-          { label: "Stock groups", value: stockGroupIds || "All" },
-          { label: "Search", value: search || "All" },
+          { label: stockInSalesReportText("stock-in-sales-report.period"), value: periodLabel },
+          { label: text("stock-in-sales-report.monetaryDisplayCurrency"), value: projection.currencyCode },
+          { label: stockInSalesReportText("stock-in-sales-report.locations"), value: locationIds || "All" },
+          { label: stockInSalesReportText("stock-in-sales-report.stockGroups"), value: stockGroupIds || "All" },
+          { label: stockInSalesReportText("stock-in-sales-report.search"), value: search || "All" },
         ],
         sheets: [
           {
@@ -247,8 +237,10 @@ export function useStockInSalesReportDetailModel() {
       });
     } catch (exportError: unknown) {
       toast({
-        title: "Export failed",
-        description: (exportError instanceof Error ? exportError.message : "") || "Unable to create the Excel file.",
+        title: stockInSalesReportText("stock-in-sales-report.exportFailed"),
+        description:
+          (exportError instanceof Error ? exportError.message : "") ||
+          stockInSalesReportText("stock-in-sales-report.unableToCreateThe"),
         variant: "destructive",
       });
     } finally {
@@ -286,3 +278,24 @@ export function useStockInSalesReportDetailModel() {
 }
 
 export type StockInSalesReportDetailModel = ReturnType<typeof useStockInSalesReportDetailModel>;
+
+function buildAdjustmentTotals(adjustmentRows: StockAdjustmentRow[]): {
+  inQty: number;
+  inValue: number;
+  outQty: number;
+  outValue: number;
+} {
+  return adjustmentRows.reduce(
+    (totals, row) => {
+      if (row.direction === "In") {
+        totals.inQty += Number(row.quantity || 0);
+        totals.inValue += Number(row.totalValue || 0);
+      } else {
+        totals.outQty += Number(row.quantity || 0);
+        totals.outValue += Number(row.totalValue || 0);
+      }
+      return totals;
+    },
+    { inQty: 0, inValue: 0, outQty: 0, outValue: 0 }
+  );
+}

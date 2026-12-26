@@ -9,12 +9,16 @@ import {
 } from "./useFactoryLoadingDispatchReportState";
 import { FactoryLoadingDispatchArticleComparison } from "./FactoryLoadingDispatchArticleComparison";
 import { FactoryLoadingDispatchBaleManifest } from "./FactoryLoadingDispatchBaleManifest";
+import { DataTable } from "@/components/ui/data-table";
 import {
   FactoryDispatchReportDiscrepancies,
   FactoryDispatchReportTripOverview,
 } from "./FactoryDispatchReportSummaryTables";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryLoadingDispatchReport() {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const {
     back,
     closureValid,
@@ -33,47 +37,50 @@ export default function FactoryLoadingDispatchReport() {
   } = useFactoryLoadingDispatchReportState();
 
   if (!valid || !closureValid) {
-    return <div className="p-6 text-destructive">Invalid loading, truck or historical closure reference.</div>;
+    return <div className="p-6 text-destructive">{t("factory-loading.invalidLoadingTruckOr")}</div>;
   }
-  const renderTruck = (activeReport: NonNullable<typeof report>) => <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
-    <div className="flex flex-wrap justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
-          <Truck className="h-6 w-6" />
+  const renderTruck = (
+    activeReport: NonNullable<ReturnType<typeof useFactoryLoadingDispatchReportState>["report"]>
+  ) => (
+    <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
+            <Truck className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold sm:text-2xl">
+              {tNode("factory-loading.factoryDispatch", {
+                value: activeReport.trip ? t("factory-loading.manifest") : t("factory-loading.reconciliation"),
+              })}
+            </h1>
+            <p className="mt-1 text-sm font-semibold">
+              {tNode("factory-loading.container", {
+                recordLabel,
+                containerNumberSnapshot:
+                  activeReport.trip?.containerNumberSnapshot || activeReport.loading.containerNumber || "—",
+              })}
+            </p>
+            <p className="text-xs text-muted-foreground">{activeReport.loading.companyName}</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold sm:text-2xl">
-            Factory Dispatch {activeReport.trip ? "Manifest" : "Reconciliation"}
-          </h1>
-          <p className="mt-1 text-sm font-semibold">
-            {recordLabel} · Container{" "}
-            {activeReport.trip?.containerNumberSnapshot || activeReport.loading.containerNumber || "—"}
-          </p>
-          <p className="text-xs text-muted-foreground">{activeReport.loading.companyName}</p>
-        </div>
+        <FrozenClosureRecordSection activeReport={activeReport} formatDisplayDateTime={formatDisplayDateTime} />
       </div>
-      <div className="text-end text-xs">
-        <p className="font-semibold">
-          {activeReport.source === "CLOSURE" ? "FROZEN CLOSURE RECORD" : "LIVE VERIFICATION"}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
+        {dispatchReportDetails(activeReport, formatDisplayDateTime).map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <p className="font-medium text-muted-foreground">{label}</p>
+            <p className="break-words font-semibold">{value}</p>
+          </div>
+        ))}
+      </div>
+      {activeReport.trip?.notes && (
+        <p className="whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
+          <strong>{t("factory-loading.tripNotes")}</strong> {activeReport.trip.notes}
         </p>
-        <p>Generated {formatDisplayDateTime(activeReport.generatedAt)}</p>
-        {activeReport.closure && <p>Closure revision #{activeReport.closure.revision}</p>}
-      </div>
-    </div>
-    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
-      {dispatchReportDetails(activeReport, formatDisplayDateTime).map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <p className="font-medium text-muted-foreground">{label}</p>
-          <p className="break-words font-semibold">{value}</p>
-        </div>
-      ))}
-    </div>
-    {activeReport.trip?.notes && (
-      <p className="whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
-        <strong>Trip notes:</strong> {activeReport.trip.notes}
-      </p>
-    )}
-  </header>;
+      )}
+    </header>
+  );
   return (
     <div
       className="h-full min-w-0 overflow-y-auto bg-slate-50/90 p-3 pb-12 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
@@ -92,32 +99,17 @@ export default function FactoryLoadingDispatchReport() {
         />
         {query.isLoading && (
           <div className="flex items-center gap-2 rounded-xl border bg-background p-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading report and verified bale manifest…
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingReportAndVerified")}
           </div>
         )}
-        {query.isError && (
-          <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
-            {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
-            <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          </div>
-        )}
+        {query.isError && <UnableToLoadDispatchSection query={query} />}
         {report && (
           <article
             id="factory-dispatch-paper"
             className="space-y-5 rounded-2xl border bg-white p-4 text-foreground shadow-sm dark:border-slate-700 dark:bg-[hsl(var(--factory-hue)_53%_13%)] sm:p-6"
           >
             {renderTruck(report)}
-            {report.notices.length > 0 && (
-              <div className="space-y-1 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-                {report.notices.map((n, i) => (
-                  <p key={i} className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 dispatch-print-hide" /> {n}
-                  </p>
-                ))}
-              </div>
-            )}
+            {report.notices.length > 0 && <AlertTriangleSection report={report} />}
             <div className="dispatch-print-block grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 md:grid-cols-6">
               {lines.map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-border p-2.5">
@@ -128,10 +120,13 @@ export default function FactoryLoadingDispatchReport() {
             </div>
             {report.closure?.approvedWithDiscrepancies && (
               <div className="dispatch-print-block rounded-lg border border-warning-soft-border p-3 text-xs">
-                <p className="font-bold">Supervisor-approved discrepancies</p>
+                <p className="font-bold">{t("factory-loading.supervisorApprovedDiscrepancie")}</p>
                 <p className="mt-1 whitespace-pre-wrap">{report.closure.discrepancyReason}</p>
                 <p className="mt-1">
-                  Approved by {report.closure.closedByUsername} · {formatDisplayDateTime(report.closure.closedAt)}
+                  {tNode("factory-loading.approvedBy", {
+                    closedByUsername: report.closure.closedByUsername,
+                    closedAt: formatDisplayDateTime(report.closure.closedAt),
+                  })}
                 </p>
               </div>
             )}
@@ -149,43 +144,45 @@ export default function FactoryLoadingDispatchReport() {
             <FactoryDispatchReportDiscrepancies report={report} routeScope={reportScope} />
 
             <section className="dispatch-print-section space-y-2">
-              <h2 className="text-sm font-bold">Recent activity</h2>
-              <p className="text-[11px] text-muted-foreground">
-                The Excel export includes up to 10,000 events. The printable report shows the latest 40.
-              </p>
+              <h2 className="text-sm font-bold">{t("factory-loading.recentActivity")}</h2>
+              <p className="text-[11px] text-muted-foreground">{t("factory-loading.theExcelExportIncludes")}</p>
               {report.audit.length > 0 ? (
                 <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
-                  <table className="w-full min-w-[500px] text-start text-xs">
-                    <thead className="bg-muted">
-                      <tr>
-                        <th className="px-2 py-2">Event</th>
-                        <th className="px-2 py-2">Operator</th>
-                        <th className="px-2 py-2">Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.audit.slice(0, 40).map((a) => (
-                        <tr key={a.id} className="border-t dark:border-slate-700">
-                          <td className="px-2 py-1.5">{a.eventType.replace(/_/g, " ")}</td>
-                          <td className="px-2 py-1.5">{a.actorUsername}</td>
-                          <td className="px-2 py-1.5">{formatDisplayDateTime(a.createdAt)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <DataTable
+                    columns={[
+                      { id: "event", header: t("factory-loading.event"), cell: (a) => a.eventType.replace(/_/g, " ") },
+                      { id: "operator", header: t("factory-loading.operator"), cell: (a) => a.actorUsername },
+                      {
+                        id: "date",
+                        header: t("factory-loading.date"),
+                        cell: (a) => formatDisplayDateTime(a.createdAt),
+                      },
+                    ]}
+                    rows={report.audit.slice(0, 40)}
+                    rowKey={(a) => a.id}
+                    rowProps={() => ({ className: "dark:border-slate-700" })}
+                    minimumWidth="500px"
+                    mobileLayout="scroll"
+                    wrapperClassName="rounded-none border-0"
+                  />
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No audit events recorded.</p>
+                <p className="text-xs text-muted-foreground">{t("factory-loading.noAuditEventsRecorded")}</p>
               )}
             </section>
 
             <footer className="dispatch-print-block flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground dark:border-slate-700">
               <p className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 dispatch-print-hide" /> Dispatch verification only — no inventory or
-                accounting movements.
+                <ShieldCheck className="h-3.5 w-3.5 dispatch-print-hide" />{" "}
+                {t("factory-loading.dispatchVerificationOnlyNo")}
               </p>
               <p>
-                Order #{orderId} · {recordLabel} · {report.source === "CLOSURE" ? "Historical closure" : "Live"}
+                {tNode("factory-loading.order2", {
+                  orderId,
+                  recordLabel,
+                  value:
+                    report.source === "CLOSURE" ? t("factory-loading.historicalClosure") : t("factory-loading.live"),
+                })}
               </p>
             </footer>
           </article>
@@ -197,15 +194,85 @@ export default function FactoryLoadingDispatchReport() {
 
 function dispatchReportDetails(report: Report, formatDisplayDateTime: (date: Date | string) => string) {
   return [
-    ["Customer", report.loading.customerName || "—"],
-    ["Proforma", report.loading.proformaName || "—"],
-    ["Loading Order", "#" + report.loading.orderId],
-    ["Loading Status", report.loading.status],
-    ["Trip Number", report.trip ? tripNumber(report.trip.dispatchNumber) : "All trips"],
-    ["Trip Status", report.trip?.status || "Multiple trips"],
-    ["Opened By", report.trip?.createdByUsername || "—"],
-    ["Opened At", report.trip?.createdAt ? formatDisplayDateTime(report.trip.createdAt) : "—"],
-    ["Closed By", report.closure?.closedByUsername || report.trip?.closedByUsername || "—"],
-    ["Closed At", report.closure?.closedAt ? formatDisplayDateTime(report.closure.closedAt) : "—"],
+    [factoryLoadingText("factory-loading.customer"), report.loading.customerName || "—"],
+    [factoryLoadingText("factory-loading.proforma"), report.loading.proformaName || "—"],
+    [factoryLoadingText("factory-loading.loadingOrder"), "#" + report.loading.orderId],
+    [factoryLoadingText("factory-loading.loadingStatus"), report.loading.status],
+    [
+      factoryLoadingText("factory-loading.tripNumber"),
+      report.trip ? tripNumber(report.trip.dispatchNumber) : factoryLoadingText("factory-loading.allTrips"),
+    ],
+    [
+      factoryLoadingText("factory-loading.tripStatus2"),
+      report.trip?.status || factoryLoadingText("factory-loading.multipleTrips"),
+    ],
+    [factoryLoadingText("factory-loading.openedBy"), report.trip?.createdByUsername || "—"],
+    [
+      factoryLoadingText("factory-loading.openedAt"),
+      report.trip?.createdAt ? formatDisplayDateTime(report.trip.createdAt) : "—",
+    ],
+    [
+      factoryLoadingText("factory-loading.closedBy"),
+      report.closure?.closedByUsername || report.trip?.closedByUsername || "—",
+    ],
+    [
+      factoryLoadingText("factory-loading.closedAt"),
+      report.closure?.closedAt ? formatDisplayDateTime(report.closure.closedAt) : "—",
+    ],
   ] as const;
+}
+
+function UnableToLoadDispatchSection({
+  query,
+}: {
+  query: ReturnType<typeof useFactoryLoadingDispatchReportState>["query"];
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
+      {query.error instanceof Error ? query.error.message : t("factory-loading.unableToLoadDispatch")}
+      <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
+        {t("factory-loading.retry")}
+      </Button>
+    </div>
+  );
+}
+
+function FrozenClosureRecordSection({
+  activeReport,
+  formatDisplayDateTime,
+}: {
+  activeReport: NonNullable<ReturnType<typeof useFactoryLoadingDispatchReportState>["report"]>;
+  formatDisplayDateTime: ReturnType<typeof useFactoryLoadingDispatchReportState>["formatDisplayDateTime"];
+}) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="text-end text-xs">
+      <p className="font-semibold">
+        {activeReport.source === "CLOSURE"
+          ? t("factory-loading.frozenClosureRecord")
+          : t("factory-loading.liveVerification")}
+      </p>
+      <p>{tNode("factory-loading.generated2", { generatedAt: formatDisplayDateTime(activeReport.generatedAt) })}</p>
+      {activeReport.closure && (
+        <p>{tNode("factory-loading.closureRevision", { revision: activeReport.closure.revision })}</p>
+      )}
+    </div>
+  );
+}
+
+function AlertTriangleSection({
+  report,
+}: {
+  report: NonNullable<ReturnType<typeof useFactoryLoadingDispatchReportState>["report"]>;
+}) {
+  return (
+    <div className="space-y-1 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+      {report.notices.map((n, i) => (
+        <p key={i} className="flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 dispatch-print-hide" /> {n}
+        </p>
+      ))}
+    </div>
+  );
 }

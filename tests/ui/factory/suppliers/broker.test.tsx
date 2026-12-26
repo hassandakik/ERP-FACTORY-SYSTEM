@@ -176,6 +176,7 @@ describe("broker screen", () => {
     type(settle.getByRole("textbox", { name: /Exchange Rate/ }), "1.25");
     type(settle.getByLabelText("Entry Date"), "2026-05-01");
     type(settle.getByLabelText("Notes"), "May");
+    await waitFor(() => expect(settle.getByTestId("button-submit-fx-conversion")).toBeEnabled());
     await page.user.click(settle.getByTestId("button-submit-fx-conversion"));
     expect(await screen.findByText(/Period is closed/)).toBeInTheDocument();
     answer = {};

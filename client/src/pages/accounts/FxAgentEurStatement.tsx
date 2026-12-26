@@ -19,18 +19,35 @@ import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/use
 import type { EurOperation } from "./fxEurStatementUrlTypes";
 import { MobileEurOperations } from "./MobileEurOperations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog, AccountsMessage } from "@/i18n/catalog/accounts";
+import { accountsCatalog, AccountsMessage, accountsText } from "@/i18n/catalog/accounts";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 const eurStatementColumns = defineLoadedTableColumns(
   ["date", "particulars", "type", "notes"] as const,
-  { date: "Date", particulars: "Particulars", type: "Type", notes: "Notes" },
+  {
+    get date() {
+      return accountsText("accounts.date");
+    },
+    get particulars() {
+      return accountsText("accounts.particulars");
+    },
+    get type() {
+      return accountsText("accounts.type");
+    },
+    get notes() {
+      return accountsText("accounts.notes");
+    },
+  },
   { date: "date", particulars: "text", type: "text", notes: "text" },
   {
     date: (row: EurOperation) => row.date || null,
     particulars: (row: EurOperation) => row.description || null,
     type: (row: EurOperation) =>
-      row.kind === "EUR_SETTLEMENT" ? "Payment" : row.kind === "USD_TO_EUR" ? "Conversion" : "Reversal",
+      row.kind === "EUR_SETTLEMENT"
+        ? accountsText("accounts.payment")
+        : row.kind === "USD_TO_EUR"
+          ? accountsText("accounts.conversion")
+          : accountsText("accounts.reversal"),
     notes: (row: EurOperation) => row.detail || null,
   }
 );
@@ -122,18 +139,16 @@ export function FxAgentEurStatement(props: {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-agent-eur-summary">
           {(
             [
-              ["Transactions", String(data.rows.filter((op) => !op.deleted).length)],
-              ["EUR Debit", data.totalEurIn],
-              ["EUR Credit", data.totalEurOut],
-              ["EUR Closing", data.closingEur],
+              [t("accounts.transactions"), String(data.rows.filter((op) => !op.deleted).length)],
+              [t("accounts.eurDebit"), format(data.totalEurIn)],
+              [t("accounts.eurCredit"), format(data.totalEurOut)],
+              [t("accounts.eurClosing"), format(data.closingEur)],
             ] as const
           ).map(([label, amount]) => (
             <Card key={label} className="bg-muted/20">
               <CardContent className="p-3">
                 <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="font-mono text-base font-semibold tabular-nums">
-                  {label === "Transactions" ? amount : format(amount)}
-                </p>
+                <p className="font-mono text-base font-semibold tabular-nums">{amount}</p>
               </CardContent>
             </Card>
           ))}
@@ -191,7 +206,7 @@ export function FxAgentEurStatement(props: {
                       <Checkbox
                         checked={selectedIds.has(op.id)}
                         onCheckedChange={() => toggle(op.id)}
-                        aria-label={"Select EUR payment " + op.id}
+                        aria-label={accountsText("accounts.selectEurPaymentId", { id: op.id })}
                       />
                     )}
                   </TableCell>
@@ -258,7 +273,11 @@ export function FxAgentEurStatement(props: {
 }
 
 function operationKindLabel(kind: string) {
-  return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
+  return kind === "EUR_SETTLEMENT"
+    ? accountsText("accounts.payment")
+    : kind === "USD_TO_EUR"
+      ? accountsText("accounts.conversion")
+      : accountsText("accounts.reversal");
 }
 
 function renderExchangeRateDetails({ op }: { op: EurOperation }) {
@@ -267,7 +286,7 @@ function renderExchangeRateDetails({ op }: { op: EurOperation }) {
       {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
       <div>
         USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-        {op.voucherId ? " · Voucher #" + op.voucherId : ""}
+        {op.voucherId ? accountsText("accounts.voucherVoucherid", { voucherId: op.voucherId }) : ""}
       </div>
       {op.deleted && (
         <span className="font-semibold">

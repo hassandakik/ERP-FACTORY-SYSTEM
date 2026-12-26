@@ -1,5 +1,4 @@
 // Extracted from ./ContainerFormDialog.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -14,6 +13,9 @@ import {
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /**
  * The container's single-row other-charge columns, kept in step with its charge lines
@@ -42,6 +44,7 @@ export function useContainerFormDialogState({
   ledgerAccounts,
   onClose,
 }: ContainerFormDialogProps) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const containerFormDialogFormState = useContainerFormDialogFormState(editingContainer);
   const {
     toast,
@@ -139,7 +142,7 @@ export function useContainerFormDialogState({
       const validCharges = otherChargeLines
         .filter((l) => parseFloat(l.amount || "0") > 0)
         .map((l) => ({
-          description: l.narration?.trim() || "Other Charge",
+          description: l.narration?.trim() || t("factory-containers.otherCharge"),
           amount: l.amount,
           currencyCode: l.currencyCode || currency,
           ledgerAccountId: l.ledgerAccountId ? parseInt(l.ledgerAccountId) : null,
@@ -149,17 +152,7 @@ export function useContainerFormDialogState({
         const res = await factoryApiRequest("PATCH", `/api/factory/containers/${id}`, payload);
         container = await res.json();
       } catch (err) {
-        const handleSaveError = () => {
-          if (getErrorDetails(err).name === "OfflineQueued" && validCharges.length > 0) {
-            enqueueRequest(
-              `/api/factory/containers/${id}/other-charges/sync`,
-              "POST",
-              JSON.stringify({ charges: validCharges }),
-              "Container Charges"
-            );
-          }
-          throw err;
-        };
+        const handleSaveError = createHandleSaveError({ err, validCharges, id });
         handleSaveError();
       }
       if (!keepsChargeTotal) {
@@ -172,23 +165,29 @@ export function useContainerFormDialogState({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({
-        title: "Container saved",
-        description: parseFloat(vars.data.commissionAmount || "0") > 0 ? "Commission linked." : "Container updated.",
+        title: t("factory-containers.containerSaved"),
+        description:
+          parseFloat(vars.data.commissionAmount || "0") > 0
+            ? t("factory-containers.commissionLinked")
+            : t("factory-containers.containerUpdated"),
       });
       resetForm();
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.updateFailed") }),
   });
 
   const handleSubmit = () => {
     if (!editingContainer || updateMutation.isPending) return;
     const freightAmt = parseFloat(formData.freight || "0");
     if (freightAmt > 0 && formData.freightPaidBy === "own" && !formData.freightOwnAccountId) {
-      toast({ title: "Select the account that paid the freight.", variant: "destructive" });
+      toast({ title: t("factory-containers.selectTheAccountThat"), variant: "destructive" });
       return;
     }
-    wrapAdminAction(() => updateMutation.mutate({ id: editingContainer.id, data: formData }), "Update Container");
+    wrapAdminAction(
+      () => updateMutation.mutate({ id: editingContainer.id, data: formData }),
+      t("factory-containers.updateContainer")
+    );
   };
   return {
     AdminDialog,
@@ -238,4 +237,26 @@ function supplierSelection(suppliers: ContainerFormDialogProps["suppliers"], for
     !!formData.commissionSupplierId &&
     selectedSupplier.parentId !== parseInt(formData.commissionSupplierId);
   return { activeSuppliers, selectedSupplier, brokerMismatch };
+}
+
+function createHandleSaveError({
+  err,
+  validCharges,
+  id,
+}: {
+  err: unknown;
+  validCharges: { description: string; amount: string; currencyCode: string; ledgerAccountId: number | null }[];
+  id: number;
+}) {
+  return () => {
+    if (getErrorDetails(err).name === "OfflineQueued" && validCharges.length > 0) {
+      enqueueRequest(
+        `/api/factory/containers/${id}/other-charges/sync`,
+        "POST",
+        JSON.stringify({ charges: validCharges }),
+        "Container Charges"
+      );
+    }
+    throw err;
+  };
 }

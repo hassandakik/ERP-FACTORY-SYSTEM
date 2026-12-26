@@ -11,7 +11,7 @@ import { updateHeaderSelectionValues, type HeaderSelection, type HeaderValue } f
 import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
 import { SortControls } from "./column-sort-controls";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
@@ -35,8 +35,8 @@ const isChecked = (selection: HeaderSelection, value: HeaderValue) =>
 
 /** The trigger's state for its accessible name, e.g. "(filtered) (sorted ascending)". */
 function triggerState(active: boolean, sort?: "asc" | "desc"): string {
-  const parts = active ? ["(filtered)"] : [];
-  if (sort) parts.push(`(sorted ${sort === "asc" ? "ascending" : "descending"})`);
+  const parts = active ? [panelsText("panels.columnFiltered")] : [];
+  if (sort) parts.push(panelsText(sort === "asc" ? "panels.columnSortedAscending" : "panels.columnSortedDescending"));
   return parts.join(" ");
 }
 
@@ -57,7 +57,11 @@ function ColumnMenuTrigger({
         size="sm"
         data-testid={testId}
         className={iconOnly ? "h-8 w-8 shrink-0 p-0" : "h-8 gap-1 px-2"}
-        aria-label={iconOnly ? `Filter ${label} ${triggerState(active, sort)}`.trim() : undefined}
+        aria-label={
+          iconOnly
+            ? panelsText("panels.columnFilterLabel", { label, state: triggerState(active, sort) }).trim()
+            : undefined
+        }
       >
         {!iconOnly && (
           <>

@@ -1,11 +1,10 @@
 /** Stock Transfer Order WhatsApp approval settings. No ordinary transfer settings are affected. */
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, Loader2, Save } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
-import { getErrorDetails } from "@shared/errorUtils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +17,8 @@ import {
   WebhookReadinessPanel,
   type WebhookReadiness,
 } from "./StockTransferOrderWaConnectionStatus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 const endpoint = "/api/stock-transfer-order/wa-approval/settings";
 
@@ -37,8 +38,8 @@ function useSaveDestinationRecipient(
   chatId: string,
   enabled: boolean
 ) {
-  const { toast } = useToast();
-  return useMutation({
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
+  return useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("PUT", "/api/stock-transfer-order/wa-approval/destinations/" + destination.id, {
         chatId: chatId.trim(),
@@ -46,16 +47,9 @@ function useSaveDestinationRecipient(
       });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      toast({ title: destination.name + " recipient saved" });
-    },
-    onError: (error) =>
-      toast({
-        title: "Could not save destination",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    invalidate: [[endpoint]],
+    success: t("settings-whatsapp.recipientSaved", { name: destination.name }),
+    errorTitle: t("settings-whatsapp.couldNotSaveDestination"),
   });
 }
 function DestinationRecipient({
@@ -67,6 +61,7 @@ function DestinationRecipient({
   groups: StockTransferOrderWaSettings["groups"];
   canConfigure: boolean;
 }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   const [chatId, setChatId] = useState(destination.chatId || "");
   const [enabled, setEnabled] = useState(destination.enabled);
   useEffect(() => {
@@ -80,7 +75,7 @@ function DestinationRecipient({
         <span className="font-medium text-sm">{destination.name}</span>
         <div className="flex items-center gap-2">
           <Label className="text-xs" htmlFor={"sto-wa-dest-enable-" + destination.id}>
-            Enabled
+            {t("settings-whatsapp.enabled")}
           </Label>
           <Switch
             id={"sto-wa-dest-enable-" + destination.id}
@@ -95,8 +90,8 @@ function DestinationRecipient({
         disabled={!canConfigure}
         onValueChange={setChatId}
       >
-        <SelectTrigger aria-label="Select saved WhatsApp group (optional)">
-          <SelectValue placeholder="Select saved WhatsApp group (optional)" />
+        <SelectTrigger aria-label={t("settings-whatsapp.selectSavedWhatsappGroup")}>
+          <SelectValue placeholder={t("settings-whatsapp.selectSavedWhatsappGroup")} />
         </SelectTrigger>
         <SelectContent>
           {groups.map((g) => (
@@ -110,8 +105,8 @@ function DestinationRecipient({
         value={chatId}
         disabled={!canConfigure}
         onChange={(e) => setChatId(e.target.value)}
-        placeholder="WhatsApp group ID or international number@c.us"
-        aria-label={destination.name + " WhatsApp recipient"}
+        placeholder={t("settings-whatsapp.whatsappGroupIdOr")}
+        aria-label={t("settings-whatsapp.recipientFor", { name: destination.name })}
       />
       <Button
         size="sm"
@@ -120,14 +115,14 @@ function DestinationRecipient({
         onClick={() => save.mutate()}
       >
         {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
-        Save recipient
+        {t("settings-whatsapp.saveRecipient")}
       </Button>
     </div>
   );
 }
 export function StockTransferOrderApprovalSettings() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [enabled, setEnabled] = useState(false);
   const [group, setGroup] = useState("");
   const [phone, setPhone] = useState("");
@@ -156,7 +151,7 @@ export function StockTransferOrderApprovalSettings() {
     setGroup(settings.data.settings.approvalGroupChatId || "");
     setPhone(settings.data.settings.authorizedPhoneE164 || "");
   }, [settings.data]);
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("PUT", endpoint, {
         enabled,
@@ -165,16 +160,9 @@ export function StockTransferOrderApprovalSettings() {
       });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      toast({ title: "Stock Transfer Order approval settings saved" });
-    },
-    onError: (error) =>
-      toast({
-        title: "Approval settings not saved",
-        description: getErrorDetails(error).message,
-        variant: "destructive",
-      }),
+    invalidate: [[endpoint]],
+    success: t("settings-whatsapp.stockTransferOrderApproval"),
+    errorTitle: t("settings-whatsapp.approvalSettingsNotSaved"),
   });
   const renderLoader2 = () => (
     <Button
@@ -183,28 +171,34 @@ export function StockTransferOrderApprovalSettings() {
       data-testid="sto-wa-save-settings"
     >
       {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
-      Save approval settings
+      {t("settings-whatsapp.saveApprovalSettings")}
     </Button>
   );
   const resolveVariant = () => (settings.data?.connected ? "secondary" : "outline");
   const resolveSettingsConnectedMainCredentials = () =>
-    settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured";
+    settings.data?.connected
+      ? t("settings-whatsapp.mainCredentialsSaved")
+      : t("settings-whatsapp.mainWhatsappNotConfigured");
   const resolveSettingsWebhookConfiguredErp = () =>
-    settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing";
+    settings.data?.webhookConfigured
+      ? t("settings-whatsapp.erpWebhookTokenSaved")
+      : t("settings-whatsapp.erpWebhookTokenMissing");
   const resolveSettingsDeliveryEnabledFinal = () =>
-    settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused";
+    settings.data?.deliveryEnabled
+      ? t("settings-whatsapp.finalExcelDeliveryWorker")
+      : t("settings-whatsapp.finalExcelDeliveryPaused");
   const resolveSettingsExecutionEnabledAutomatic = () =>
     settings.data?.executionEnabled
-      ? "Automatic batch approval processor enabled"
-      : "Automatic batch approval processor paused";
+      ? t("settings-whatsapp.automaticBatchApprovalProcesso")
+      : t("settings-whatsapp.automaticBatchApprovalProcesso2");
   return (
     <Card data-testid="stock-transfer-order-wa-approval-settings">
       <ApprovalHeader />
       <CardContent className="space-y-4">
         {settings.isError ? (
-          <p className="text-sm text-destructive">Could not load approval settings.</p>
+          <p className="text-sm text-destructive">{t("settings-whatsapp.couldNotLoadApproval")}</p>
         ) : settings.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading approval settings…</p>
+          <p className="text-sm text-muted-foreground">{t("settings-whatsapp.loadingApprovalSettings")}</p>
         ) : (
           <>
             <Badge variant={resolveVariant()}>{resolveSettingsConnectedMainCredentials()}</Badge>
@@ -220,13 +214,10 @@ export function StockTransferOrderApprovalSettings() {
               {resolveSettingsDeliveryEnabledFinal()}
             </Badge>
             {!settings.data?.webhookConfigured && (
-              <p className="text-xs text-warning-soft-foreground">
-                Set STO_WA_GREEN_API_WEBHOOK_TOKEN on the ERP server and configure Green API webhookUrlToken using
-                Bearer authentication before sending requests.
-              </p>
+              <p className="text-xs text-warning-soft-foreground">{t("settings-whatsapp.setStoWaGreen")}</p>
             )}
             <div className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <Label htmlFor="sto-wa-enabled">Enable requesting Stock Transfer Order approvals</Label>
+              <Label htmlFor="sto-wa-enabled">{t("settings-whatsapp.enableRequestingStockTransfer")}</Label>
               <Switch
                 id="sto-wa-enabled"
                 checked={enabled}
@@ -235,10 +226,10 @@ export function StockTransferOrderApprovalSettings() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sto-wa-group">WhatsApp approval group</Label>
+              <Label htmlFor="sto-wa-group">{t("settings-whatsapp.whatsappApprovalGroup")}</Label>
               <Select value={group} disabled={!settings.data?.canConfigure} onValueChange={setGroup}>
                 <SelectTrigger id="sto-wa-group" data-testid="sto-wa-approval-group">
-                  <SelectValue placeholder="Choose a linked WhatsApp group" />
+                  <SelectValue placeholder={t("settings-whatsapp.chooseALinkedWhatsapp")} />
                 </SelectTrigger>
                 <SelectContent>
                   {(settings.data?.groups || []).map((g) => (
@@ -250,23 +241,20 @@ export function StockTransferOrderApprovalSettings() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sto-wa-authorized-phone">Authorized WhatsApp number (international)</Label>
+              <Label htmlFor="sto-wa-authorized-phone">{t("settings-whatsapp.authorizedWhatsappNumberIntern")}</Label>
               <Input
                 id="sto-wa-authorized-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+961XXXXXXXX"
+                placeholder={t("settings-whatsapp.t961xxxxxxxx")}
                 disabled={!settings.data?.canConfigure}
                 data-testid="sto-wa-authorized-phone"
               />
             </div>
             {renderLoader2()}
             <div className="space-y-2">
-              <h4 className="font-medium text-sm">Destination WhatsApp recipients</h4>
-              <p className="text-xs text-muted-foreground">
-                After full-batch approval, the same cost-free Excel is automatically sent to the approval group and this
-                destination recipient. Use a group ID ending @g.us or a phone ending @c.us.
-              </p>
+              <h4 className="font-medium text-sm">{t("settings-whatsapp.destinationWhatsappRecipients")}</h4>
+              <p className="text-xs text-muted-foreground">{t("settings-whatsapp.afterFullBatchApproval")}</p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{notificationDestinations(settings)}</div>
             </div>
           </>
@@ -289,16 +277,14 @@ function notificationDestinations(
 }
 
 function ApprovalHeader() {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <CardHeader className="space-y-1">
       <CardTitle className="flex items-center gap-2 text-base">
-        <ShieldCheck className="h-4 w-4 text-success-soft-foreground" /> Stock Transfer Order — WhatsApp Approval
+        <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />{" "}
+        {t("settings-whatsapp.stockTransferOrderWhatsapp")}
       </CardTitle>
-      <CardDescription>
-        Configure the approval group, a single authorized replying phone number, and the WhatsApp recipient linked to
-        each destination. Only saved Stock Transfer Orders are eligible. A verified DONE approves the complete selected
-        order batch. Final Excel delivery to both WhatsApp recipients is tracked separately.
-      </CardDescription>
+      <CardDescription>{t("settings-whatsapp.configureTheApprovalGroup")}</CardDescription>
     </CardHeader>
   );
 }

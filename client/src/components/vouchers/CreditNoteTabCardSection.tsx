@@ -12,6 +12,8 @@ import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
 import { CreditNoteItemRow } from "./CreditNoteItemRow";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function CreditNoteTabCardSection({
   allAccounts,
@@ -49,7 +51,11 @@ export function CreditNoteTabCardSection({
   | "totalRefundUsd"
   | "updateItemInventoryCost"
 >) {
-  const creditNoteSummary = `${items.length} items · Refund ${formatNumber(totalRefund)}`;
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
+  const creditNoteSummary = t("vouchers.itemsRefund", {
+    count: String(items.length),
+    totalRefund: formatNumber(totalRefund),
+  });
   return (
     <Card className="flex-1 flex flex-col">
       <CardHeader className="pb-3 shrink-0">
@@ -58,12 +64,12 @@ export function CreditNoteTabCardSection({
             {isEditMode ? (
               <>
                 <Pencil className="h-5 w-5" />
-                Edit {noteType}
+                {tNode("vouchers.edit", { noteType })}
               </>
             ) : (
               <>
                 <Package className="h-5 w-5" />
-                {noteType === "Credit Note" ? "Credit Note (Customer Return)" : "Debit Note"}
+                {noteType === "Credit Note" ? t("vouchers.creditNoteCustomerReturn") : t("vouchers.debitNote")}
               </>
             )}
           </CardTitle>
@@ -78,16 +84,16 @@ export function CreditNoteTabCardSection({
                 name="noteType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
+                    <FormLabel>{t("vouchers.type")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
                       <FormControl>
                         <SelectTrigger data-testid="select-note-type">
-                          <SelectValue placeholder="Select type" />
+                          <SelectValue placeholder={t("vouchers.selectType2")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Credit Note">Credit Note</SelectItem>
-                        <SelectItem value="Debit Note">Debit Note</SelectItem>
+                        <SelectItem value="Credit Note">{t("vouchers.creditNote")}</SelectItem>
+                        <SelectItem value="Debit Note">{t("vouchers.debitNote")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormItem>
@@ -98,7 +104,7 @@ export function CreditNoteTabCardSection({
                 name="voucherDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date</FormLabel>
+                    <FormLabel>{t("vouchers.date")}</FormLabel>
                     <FormControl>
                       <Input
                         type="date"
@@ -115,7 +121,9 @@ export function CreditNoteTabCardSection({
                 name="cashAccountId"
                 render={() => (
                   <FormItem className="sm:col-span-2">
-                    <FormLabel>{noteType === "Credit Note" ? "Refund From (Cash/Bank)" : "Receive Into"}</FormLabel>
+                    <FormLabel>
+                      {noteType === "Credit Note" ? t("vouchers.refundFromCashBank") : t("vouchers.receiveInto")}
+                    </FormLabel>
                     <FormControl>
                       <AccountAutocomplete
                         value={
@@ -130,7 +138,7 @@ export function CreditNoteTabCardSection({
                         }}
                         allAccounts={allAccounts}
                         rowIndex={-1}
-                        placeholder="Select cash/bank account..."
+                        placeholder={t("vouchers.selectCashBankAccount")}
                         testId="input-credit-note-account"
                       />
                     </FormControl>
@@ -145,15 +153,15 @@ export function CreditNoteTabCardSection({
                   <Table mobileLayout="cards">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Item</TableHead>
-                        <TableHead>Location</TableHead>
-                        <TableHead className="text-end">Qty</TableHead>
-                        <TableHead className="text-end">Refund Rate ({noteCurrency})</TableHead>
-                        <TableHead className="text-end">Refund Amt</TableHead>
-                        <TableHead className="text-end">Inv. Cost (USD)</TableHead>
-                        <TableHead className="text-end">Inv. Value (USD)</TableHead>
+                        <TableHead>{t("vouchers.item")}</TableHead>
+                        <TableHead>{t("vouchers.location")}</TableHead>
+                        <TableHead className="text-end">{t("vouchers.qty")}</TableHead>
+                        <TableHead className="text-end">{tNode("vouchers.refundRate2", { noteCurrency })}</TableHead>
+                        <TableHead className="text-end">{t("vouchers.refundAmt")}</TableHead>
+                        <TableHead className="text-end">{t("vouchers.invCostUsd")}</TableHead>
+                        <TableHead className="text-end">{t("vouchers.invValueUsd")}</TableHead>
                         <TableHead>
-                          <span className="sr-only">Remove</span>
+                          <span className="sr-only">{t("vouchers.remove2")}</span>
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -173,36 +181,26 @@ export function CreditNoteTabCardSection({
               </Card>
             )}
 
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Notes</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Enter notes..."
-                      className="resize-none"
-                      rows={2}
-                      data-testid="input-credit-note-description"
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+            <NoteDescriptionField form={form} />
             <div className="flex flex-wrap justify-between items-center pt-4 border-t gap-2">
               <div className="space-y-1">
                 <div className="text-lg font-semibold">
-                  Refund Total:{" "}
-                  <span className="font-mono text-primary">
-                    {noteCurrency === "ZMW" ? "K" : "$"} {formatNumber(totalRefund, 2)}
-                  </span>
+                  {tNode("vouchers.refundTotal", {
+                    value: (
+                      <span className="font-mono text-primary">
+                        {noteCurrency === "ZMW" ? "K" : "$"} {formatNumber(totalRefund, 2)}
+                      </span>
+                    ),
+                  })}
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  Inventory Value: <span className="font-mono">{formatNumber(totalInventoryValue)}</span>
+                  {tNode("vouchers.inventoryValue", {
+                    totalInventoryValue: <span className="font-mono">{formatNumber(totalInventoryValue)}</span>,
+                  })}
                   {Math.abs(totalRefundUsd - totalInventoryValue) > 0.01 && (
-                    <span className="ms-2">(Variance: {formatNumber(totalRefundUsd - totalInventoryValue)})</span>
+                    <span className="ms-2">
+                      {tNode("vouchers.variance", { value: formatNumber(totalRefundUsd - totalInventoryValue) })}
+                    </span>
                   )}
                 </div>
               </div>
@@ -226,5 +224,29 @@ export function CreditNoteTabCardSection({
         phoneSummary={creditNoteSummary}
       />
     </Card>
+  );
+}
+
+function NoteDescriptionField({ form }: { form: ReturnType<typeof useCreditNoteTabState>["form"] }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  return (
+    <FormField
+      control={form.control}
+      name="description"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("vouchers.notes")}</FormLabel>
+          <FormControl>
+            <Textarea
+              {...field}
+              placeholder={t("vouchers.enterNotes")}
+              className="resize-none"
+              rows={2}
+              data-testid="input-credit-note-description"
+            />
+          </FormControl>
+        </FormItem>
+      )}
+    />
   );
 }

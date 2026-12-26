@@ -4,6 +4,8 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface FactoryAccessRecoveryProps {
   onRetry: () => Promise<void>;
@@ -29,6 +31,7 @@ function RecoveryButton({ k, label, variant, disabled, onClick }: RecoveryButton
 
 /** An authenticated recovery surface, not a Factory business-data shell. */
 export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecoveryProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { selectedCompany, companies, selectCompany } = useCompany();
   const [, navigate] = useLocation();
   const [busy, setBusy] = useState(false);
@@ -41,7 +44,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
     try {
       await action();
     } catch {
-      setError("The action could not be completed. Please try again.");
+      setError(t("shell.theActionCouldNot"));
     } finally {
       setBusy(false);
     }
@@ -50,18 +53,12 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
   return (
     <ErrorState
       className="h-full min-h-64 border-0 bg-transparent"
-      title="Signed in — Factory access is restricted"
-      description="Your account is signed in, but Factory access is not available for the selected company. Ask your administrator to check the Factory module and your assigned pages, then check access again."
+      title={t("shell.signedInFactoryAccess")}
+      description={t("shell.yourAccountIsSigned")}
       action={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
-          <RecoveryButton
-            k="checkAccessAgain"
-            label="Check access again"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void run(onRetry)}
-          />
+          <CheckAccessAgainButton busy={busy} run={run} onRetry={onRetry} />
           {otherCompanies.length > 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
               <RecoveryLabel k="switchAssignedCompany" />
@@ -76,7 +73,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               onClick={() =>
                 void run(async () => {
                   if (!(await selectCompany(company))) {
-                    setError("Could not switch company. Please try again.");
+                    setError(t("shell.couldNotSwitchCompany"));
                     return;
                   }
                   navigate("/", { replace: true });
@@ -88,7 +85,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
           ))}
           <RecoveryButton
             k="signOut"
-            label="Sign out"
+            label={t("shell.signOut")}
             variant="ghost"
             disabled={busy}
             onClick={() => void run(onLogout)}
@@ -100,6 +97,27 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
           )}
         </div>
       }
+    />
+  );
+}
+
+function CheckAccessAgainButton({
+  busy,
+  run,
+  onRetry,
+}: {
+  busy: boolean;
+  run: (action: () => Promise<void>) => Promise<void>;
+  onRetry: () => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <RecoveryButton
+      k="checkAccessAgain"
+      label={t("shell.checkAccessAgain")}
+      variant="outline"
+      disabled={busy}
+      onClick={() => void run(onRetry)}
     />
   );
 }

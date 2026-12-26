@@ -5,17 +5,17 @@
  * the validate mutation scrolls to, and the preview still shows rates in the
  * selected sale currency with the USD conversion note.
  */
+import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
-import type { PosImportItem } from "./types";
+import type { PosImportItem, PosImportPreview } from "./types";
 import type { PosImportModel } from "./usePosImportModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PosImportValidationErrors({ model }: { model: PosImportModel }) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
+  const { t } = useModuleTranslation(posCatalog);
 
   const { validationResult } = model;
   if (!validationResult?.errors || validationResult.errors.length === 0) return null;
@@ -26,8 +26,7 @@ export function PosImportValidationErrors({ model }: { model: PosImportModel }) 
           <XCircle className="h-5 w-5" />
           {t("pos.posImportResults.validationErrors")}
           <span className="ms-auto text-sm font-normal bg-destructive text-destructive-foreground rounded-full px-2 py-0.5">
-            {tNode("pos.posImportResults.error", { count: validationResult.errors.length })}
-            {validationResult.errors.length !== 1 ? "s" : ""}
+            {t("pos.importErrorCount", { count: validationResult.errors.length })}
           </span>
         </CardTitle>
         <p className="text-sm text-muted-foreground">{t("pos.posImportResults.fixTheseBarcodesOrRemoveThe")}</p>
@@ -92,11 +91,12 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
 }
 
 export function PosImportPreview({ model }: { model: PosImportModel }) {
-  const { t, tNode } = useModuleTranslation(posCatalog);
+  const { tNode } = useModuleTranslation(posCatalog);
 
   const { preview, validationResult, saleCurrency, exchangeRate } = model;
   if (!preview) return null;
   const prefix = saleCurrency === "CFA" ? "CFA " : "$";
+  const checked = (index: number) => validationResult?.validatedItems?.[index];
   return (
     <Card>
       <CardHeader>
@@ -114,49 +114,80 @@ export function PosImportPreview({ model }: { model: PosImportModel }) {
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("pos.posImportResults.barcode")}</TableHead>
-                <TableHead>{t("pos.posImportResults.itemName")}</TableHead>
-                <TableHead className="text-end">{t("pos.posImportResults.quantity")}</TableHead>
-                <TableHead className="text-end">{tNode("pos.posImportResults.rate", { saleCurrency })}</TableHead>
-                <TableHead className="text-end">{tNode("pos.posImportResults.total", { saleCurrency })}</TableHead>
-                <TableHead>{t("pos.posImportResults.status")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {preview.items.map((item: PosImportItem, index: number) => {
-                const validation = validationResult?.validatedItems?.[index];
-                const hasError = validation?.error;
-
-                return (
-                  <TableRow key={index} className={hasError ? "bg-destructive/10" : ""}>
-                    <TableCell className="font-mono">{item.barcode}</TableCell>
-                    <TableCell>
-                      {validation?.stockItemName || (
-                        <span className="text-muted-foreground italic">{t("pos.posImportResults.unknown")}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">{item.quantity}</TableCell>
-                    <TableCell className="text-end">
-                      {prefix}
-                      {formatNumber(Number(item.rate))}
-                    </TableCell>
-                    <TableCell className="text-end font-medium">
-                      {prefix}
-                      {formatNumber(Number(item.quantity) * Number(item.rate))}
-                    </TableCell>
-                    <TableCell>
-                      <RowStatus validation={validation} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <ImportPreviewTable preview={preview} checked={checked} saleCurrency={saleCurrency} prefix={prefix} />
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function ImportPreviewTable({
+  preview,
+  checked,
+  saleCurrency,
+  prefix,
+}: {
+  preview: PosImportPreview;
+  checked: (index: number) => PosImportItem | undefined;
+  saleCurrency: string;
+  prefix: string;
+}) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+  return (
+    <DataTable
+      rows={preview.items}
+      rowKey={(_, index) => index}
+      rowProps={(_, index) => ({ className: checked(index)?.error ? "bg-destructive/10" : "" })}
+      columns={[
+        {
+          id: "barcode",
+          header: t("pos.posImportResults.barcode"),
+          className: "font-mono",
+          cell: (item) => item.barcode,
+        },
+        {
+          id: "itemName",
+          header: t("pos.posImportResults.itemName"),
+          cell: (_, index) =>
+            checked(index)?.stockItemName || (
+              <span className="text-muted-foreground italic">{t("pos.posImportResults.unknown")}</span>
+            ),
+        },
+        {
+          id: "quantity",
+          header: t("pos.posImportResults.quantity"),
+          align: "end",
+          cell: (item) => item.quantity,
+        },
+        {
+          id: "rate",
+          header: tNode("pos.posImportResults.rate", { saleCurrency }),
+          align: "end",
+          cell: (item) => (
+            <>
+              {prefix}
+              {formatNumber(Number(item.rate))}
+            </>
+          ),
+        },
+        {
+          id: "total",
+          header: tNode("pos.posImportResults.total", { saleCurrency }),
+          align: "end",
+          className: "font-medium",
+          cell: (item) => (
+            <>
+              {prefix}
+              {formatNumber(Number(item.quantity) * Number(item.rate))}
+            </>
+          ),
+        },
+        {
+          id: "status",
+          header: t("pos.posImportResults.status"),
+          cell: (_, index) => <RowStatus validation={checked(index)} />,
+        },
+      ]}
+    />
   );
 }

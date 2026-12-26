@@ -1,7 +1,9 @@
 // Extracted from ./MergeHistoryCard.tsx
-import { ActionsTableHead } from "@/pages/factory/shared/ActionsTableHead";
+
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -11,6 +13,56 @@ import type { RefetchOptions } from "@tanstack/query-core";
 import type { QueryObserverResult } from "@tanstack/query-core";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  settingsDataToolsCatalog,
+  SettingsDataToolsMessage,
+  settingsDataToolsText,
+} from "@/i18n/catalog/settings-data-tools";
+
+const KEPT_ITEM_TO_DATE_COLUMNS: DataTableColumn<MergeLogEntry>[] = [
+  {
+    id: "keptItem",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.keptItem");
+    },
+    cell: (log) => (
+      <>
+        <p className="font-medium text-sm">{log.keptItemName}</p>
+        <p className="text-xs text-muted-foreground">{log.keptItemCode}</p>
+      </>
+    ),
+  },
+  {
+    id: "mergedAway",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.mergedAway");
+    },
+    cell: (log) => (
+      <>
+        <p className="font-medium text-sm">{log.mergedItemName}</p>
+        <p className="text-xs text-muted-foreground">{log.mergedItemCode}</p>
+      </>
+    ),
+  },
+  {
+    id: "date",
+    get header() {
+      return settingsDataToolsText("settings-data-tools.date");
+    },
+    className: "text-sm text-muted-foreground whitespace-nowrap",
+    cell: (log) => (
+      <>
+        {new Date(log.mergedAt).toLocaleDateString()}
+        {log.source === "historical" && (
+          <Badge variant="outline" className="ms-2 text-[11px]">
+            <SettingsDataToolsMessage k="settings-data-tools.historical" />
+          </Badge>
+        )}
+      </>
+    ),
+  },
+];
 
 export function MergeHistoryTable({
   isLoading,
@@ -33,6 +85,7 @@ export function MergeHistoryTable({
   setHistoricalRestoreTarget: Dispatch<SetStateAction<MergeLogEntry | null>>;
   setUnmergeTarget: Dispatch<SetStateAction<MergeLogEntry | null>>;
 }) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <>
       {isLoading || historicalLoading ? (
@@ -41,78 +94,58 @@ export function MergeHistoryTable({
           <Skeleton className="h-10 w-full" />
         </div>
       ) : isError && allLogs.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("settings-data-tools.tryAgain")} />
       ) : allLogs.length === 0 ? (
-        <EmptyState title="No merges recorded for this company yet." />
+        <EmptyState title={t("settings-data-tools.noMergesRecordedFor")} />
       ) : (
         <>
           {historicalLogs.length > 0 && logs.length === 0 && (
-            <p className="text-xs text-muted-foreground mb-3">
-              These merges were done before history tracking was added. They were reconstructed from alias records — no
-              snapshot is available so they cannot be unmerged automatically.
-            </p>
+            <p className="text-xs text-muted-foreground mb-3">{t("settings-data-tools.theseMergesWereDone")}</p>
           )}
           {historicalLogs.length > 0 && logs.length > 0 && (
             <p className="text-xs text-muted-foreground mb-3">
-              Entries marked <span className="font-medium">Historical</span> were done before history tracking was added
-              and cannot be unmerged automatically.
+              {tNode("settings-data-tools.entriesMarkedWereDone", {
+                span: <span className="font-medium">{t("settings-data-tools.historical")}</span>,
+              })}
             </p>
           )}
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Kept item</TableHead>
-                <TableHead>Merged away</TableHead>
-                <TableHead>Date</TableHead>
-                <ActionsTableHead className="w-32" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allLogs.map((log, idx) => (
-                <TableRow key={log.id ?? `hist-${idx}`} data-testid={`row-merge-log-${log.id ?? idx}`}>
-                  <TableCell>
-                    <p className="font-medium text-sm">{log.keptItemName}</p>
-                    <p className="text-xs text-muted-foreground">{log.keptItemCode}</p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-medium text-sm">{log.mergedItemName}</p>
-                    <p className="text-xs text-muted-foreground">{log.mergedItemCode}</p>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {new Date(log.mergedAt).toLocaleDateString()}
-                    {log.source === "historical" && (
-                      <Badge variant="outline" className="ms-2 text-[11px]">
-                        Historical
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {log.source === "historical" ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setHistoricalRestoreTarget(log)}
-                        data-testid={`button-hist-restore-${log.mergedItemId}`}
-                      >
-                        <RotateCcw className="h-3 w-3 me-1" />
-                        Restore
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setUnmergeTarget(log)}
-                        data-testid={`button-unmerge-${log.id}`}
-                      >
-                        <RotateCcw className="h-3 w-3 me-1" />
-                        Unmerge
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              ...KEPT_ITEM_TO_DATE_COLUMNS,
+              {
+                id: "actions",
+                header: "",
+                label: t("settings-data-tools.actions"),
+                headerClassName: "w-32",
+                phone: "actions",
+                cell: (log) =>
+                  log.source === "historical" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setHistoricalRestoreTarget(log)}
+                      data-testid={`button-hist-restore-${log.mergedItemId}`}
+                    >
+                      <RotateCcw className="h-3 w-3 me-1" />
+                      {t("settings-data-tools.restore")}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUnmergeTarget(log)}
+                      data-testid={`button-unmerge-${log.id}`}
+                    >
+                      <RotateCcw className="h-3 w-3 me-1" />
+                      {t("settings-data-tools.unmerge")}
+                    </Button>
+                  ),
+              },
+            ]}
+            rows={allLogs}
+            rowKey={(log, idx) => log.id ?? `hist-${idx}`}
+            rowProps={(log, idx) => ({ "data-testid": `row-merge-log-${log.id ?? idx}` })}
+          />
         </>
       )}
     </>

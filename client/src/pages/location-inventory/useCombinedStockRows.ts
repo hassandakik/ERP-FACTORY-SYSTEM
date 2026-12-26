@@ -2,6 +2,7 @@ import { financialErpStockRowValue } from "@shared/financialErpStockValue";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { CombinedStockRow, InventoryItem } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 interface UseCombinedStockRowsParams {
   showZeroStock?: boolean;
@@ -20,7 +21,7 @@ function newCombinedRow(item: InventoryItem): CombinedStockAccumulator {
     stockItemName: item.stockItemName || "",
     stockItemCode: item.stockItemCode || "",
     stockGroupId: item.stockGroupId ?? null,
-    stockGroupName: item.stockGroupName || "Unassigned",
+    stockGroupName: item.stockGroupName || locationInventoryText("location-inventory.unassigned"),
     categoryId: item.categoryId ?? null,
     categoryName: item.categoryName ?? null,
     qtyByLocationName: {} as Record<string, number>,
@@ -72,15 +73,7 @@ export function useCombinedStockRows({
     return [...locs.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [allInventoryData]);
 
-  const allInventoryGroups = useMemo(() => {
-    const groups = new Map<string, { id: number | null; name: string }>();
-    allInventoryData.forEach((item) => {
-      const key = String(item.stockGroupId ?? "null");
-      if (!groups.has(key))
-        groups.set(key, { id: item.stockGroupId ?? null, name: item.stockGroupName || "Unassigned" });
-    });
-    return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [allInventoryData]);
+  const allInventoryGroups = useMemo(() => buildAllInventoryGroups(allInventoryData), [allInventoryData]);
 
   const combinedStockRows = useMemo(() => {
     const itemMap = new Map<number, CombinedStockAccumulator>();
@@ -131,4 +124,17 @@ export function useCombinedStockRows({
   ]);
 
   return { allInventoryLocations, allInventoryGroups, filteredCombinedRows };
+}
+
+function buildAllInventoryGroups(allInventoryData: InventoryItem[]) {
+  const groups = new Map<string, { id: number | null; name: string }>();
+  allInventoryData.forEach((item) => {
+    const key = String(item.stockGroupId ?? "null");
+    if (!groups.has(key))
+      groups.set(key, {
+        id: item.stockGroupId ?? null,
+        name: item.stockGroupName || locationInventoryText("location-inventory.unassigned"),
+      });
+  });
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

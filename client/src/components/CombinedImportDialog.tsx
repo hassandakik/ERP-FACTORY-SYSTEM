@@ -9,9 +9,15 @@ import { StockNameUpdateImport } from "@/components/StockNameUpdateImport";
 import { useCombinedImportDialogState, type CombinedImportDialogProps } from "./useCombinedImportDialogState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { combinedImportCatalog } from "@/i18n/catalog/combined-import";
+import { combinedImportText, combinedImportCatalog } from "@/i18n/catalog/combined-import";
 
-const SPREADSHEET_FILE = { type: "file", accept: ".xlsx,.xls,.csv", "aria-label": "File" } as const;
+const SPREADSHEET_FILE = {
+  type: "file",
+  accept: ".xlsx,.xls,.csv",
+  get "aria-label"() {
+    return combinedImportText("combined-import.file");
+  },
+} as const;
 
 export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialogProps) {
   const { t } = useModuleTranslation(combinedImportCatalog);

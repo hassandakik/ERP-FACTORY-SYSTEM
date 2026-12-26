@@ -16,19 +16,22 @@ import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { ccPrefix, mobileFilteredInventory } = model;
   return (
     <Sheet open={model.mobileBrowseOpen} onOpenChange={model.setMobileBrowseOpen}>
       <SheetContent side="bottom" className="h-[80vh] flex flex-col">
         <div className="pb-3 border-b">
-          <SheetTitle className="text-base mb-3">Add Product</SheetTitle>
+          <SheetTitle className="text-base mb-3">{t("factory-sales.addProduct")}</SheetTitle>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Scan barcode or search..."
+                placeholder={t("factory-sales.scanBarcodeOrSearch")}
                 value={model.mobileBrowseSearch}
                 onChange={(e) => model.setMobileBrowseSearch(e.target.value)}
                 onKeyDown={model.handleMobileSearchKeyDown}
@@ -44,9 +47,11 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
         </div>
         <div className="flex-1 overflow-y-auto space-y-1 pt-3">
           {!model.locationId ? (
-            <div className="text-center text-muted-foreground text-sm py-8">Select a location first</div>
+            <div className="text-center text-muted-foreground text-sm py-8">
+              {t("factory-sales.selectALocationFirst")}
+            </div>
           ) : mobileFilteredInventory.length === 0 ? (
-            <div className="text-center text-muted-foreground text-sm py-8">No products in stock</div>
+            <div className="text-center text-muted-foreground text-sm py-8">{t("factory-sales.noProductsInStock")}</div>
           ) : (
             mobileFilteredInventory.map((item) => {
               const price = parseFloat(item.sellingPrice || "0");
@@ -59,8 +64,10 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate">{item.productName}</div>
                     <div className="text-xs text-muted-foreground">
-                      Stock: {item.quantity}
-                      {price > 0 ? ` · ${ccPrefix}${formatNum(price)}` : ""}
+                      {tNode("factory-sales.stock2", {
+                        quantity: item.quantity,
+                        value: price > 0 ? ` · ${ccPrefix}${formatNum(price)}` : "",
+                      })}
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
@@ -75,6 +82,7 @@ function MobileBrowseSheet({ model }: { model: FactoryPosModel }) {
 }
 
 function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { mobileRow, mobileRowEditIdx, ccPrefix } = model;
   return (
     <Sheet open={model.mobileRowEditOpen} onOpenChange={model.setMobileRowEditOpen}>
@@ -88,7 +96,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
             <div className="space-y-4 pt-4">
               <div className="space-y-1.5">
                 <Label htmlFor="mobile-row-quantity" className="text-sm font-medium">
-                  Quantity (max {mobileRow.availableQty || "∞"})
+                  {tNode("factory-sales.quantityMax", { availableQty: mobileRow.availableQty || "∞" })}
                 </Label>
                 <NumericInput
                   id="mobile-row-quantity"
@@ -102,7 +110,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mobile-row-price" className="text-sm font-medium">
-                  Unit Price ({model.currencyCode})
+                  {tNode("factory-sales.unitPrice", { currencyCode: model.currencyCode })}
                 </Label>
                 <NumericInput
                   id="mobile-row-price"
@@ -116,7 +124,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                 />
               </div>
               <div className="rounded-md bg-muted/30 border px-3 py-2.5 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Amount</span>
+                <span className="text-sm text-muted-foreground">{t("factory-sales.amount")}</span>
                 <span className="text-lg font-semibold font-mono">
                   {ccPrefix}
                   {formatNum(mobileRow.quantity * mobileRow.unitPrice)}
@@ -133,11 +141,11 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
                   }}
                 >
                   <Trash2 className="h-4 w-4 me-1.5" />
-                  Remove
+                  {t("factory-sales.remove")}
                 </Button>
                 <Button size="sm" className="flex-1" onClick={() => model.setMobileRowEditOpen(false)}>
                   <Check className="h-4 w-4 me-1.5" />
-                  Done
+                  {t("factory-sales.done")}
                 </Button>
               </div>
             </div>
@@ -149,6 +157,7 @@ function MobileRowEditSheet({ model }: { model: FactoryPosModel }) {
 }
 
 export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
   return (
     <>
@@ -159,11 +168,17 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
       <div data-phone-action-bar="true" className={cn(phoneActionBarClasses, "flex items-center gap-2 pt-2 md:hidden")}>
         <div className="flex-1 min-w-0">
           <div className="text-xs text-muted-foreground">
-            {validRows.length} items · Qty {totalQty}
-            {totalWeight > 0 ? ` · ${formatNum(totalWeight)} kg` : ""}
+            {tNode("factory-sales.itemsQty", {
+              count: validRows.length,
+              totalQty,
+              value:
+                totalWeight > 0 ? ` ${t("factory-sales.kg9", { totalWeight: String(formatNum(totalWeight)) })}` : "",
+            })}
           </div>
           <div className="text-base font-semibold font-mono leading-tight" data-testid="text-sticky-total">
-            {totalExpenseAmount > 0 ? `${ccPrefix}${formatNum(netTotal)} (net)` : `${ccPrefix}${formatNum(total)}`}
+            {totalExpenseAmount > 0
+              ? t("factory-sales.net", { ccPrefix: String(ccPrefix), netTotal: String(formatNum(netTotal)) })
+              : `${ccPrefix}${formatNum(total)}`}
           </div>
         </div>
         <Button
@@ -173,7 +188,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
           className="h-10 w-10 shrink-0"
           onClick={model.openMobileBrowse}
           data-testid="button-mobile-fab-add"
-          aria-label="Add product"
+          aria-label={t("factory-sales.addProduct2")}
         >
           <Plus className="h-5 w-5" />
         </Button>
@@ -194,7 +209,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
           ) : (
             <>
               <Check className="h-4 w-4 me-1.5" />
-              {model.editSaleId ? "Update" : "Save"}
+              {model.editSaleId ? t("factory-sales.update") : t("factory-sales.save")}
             </>
           )}
         </Button>

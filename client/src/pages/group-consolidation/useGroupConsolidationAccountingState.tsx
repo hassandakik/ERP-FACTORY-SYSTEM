@@ -1,4 +1,7 @@
-import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import type { Transfer } from "@/pages/group-consolidation/GroupConsolidationAccountingTypes";
+import type { DataTableColumn } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table";
+
 // Extracted from ./GroupConsolidationAccounting.tsx to keep that module under the source-size cap.
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
@@ -13,6 +16,12 @@ import {
   type Consolidation,
   type TransferReport,
 } from "./GroupConsolidationAccountingTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  groupConsolidationCatalog,
+  groupConsolidationText,
+  GroupConsolidationMessage,
+} from "@/i18n/catalog/group-consolidation";
 
 const REPORT_URL = "/api/accounting/consolidation/report";
 
@@ -78,7 +87,8 @@ export function useGroupConsolidationAccountingState() {
     enabled: ready && tab === "transfers",
     retry: false,
   });
-  const companyName = (id: number) => available.find((c) => c.id === id)?.name ?? "Company #" + id;
+  const companyName = (id: number) =>
+    available.find((c) => c.id === id)?.name ?? groupConsolidationText("group-consolidation.companyId", { id });
   const financialRows = useMemo(
     () =>
       report.data?.rows.filter(
@@ -118,6 +128,96 @@ export function useGroupConsolidationAccountingState() {
   };
 }
 
+const TRANSFER_COLUMN: DataTableColumn<Transfer> = {
+  id: "transfer",
+  get header() {
+    return groupConsolidationText("group-consolidation.transfer");
+  },
+  headerClassName: "p-2",
+  className: "p-2",
+  cell: (t) => (
+    <>
+      #{t.transferId} · {t.type}
+      <div className="text-xs">{t.transferDate}</div>
+    </>
+  ),
+};
+
+const SOURCE_USD_TO_STATUS_COLUMNS: DataTableColumn<Transfer>[] = [
+  {
+    id: "sourceUsd",
+    get header() {
+      return groupConsolidationText("group-consolidation.sourceUsd");
+    },
+    numeric: true,
+    headerClassName: "p-2",
+    className: "p-2",
+    cell: (t) => t.amountSourceUsd,
+  },
+  {
+    id: "fromVoucher",
+    get header() {
+      return groupConsolidationText("group-consolidation.fromVoucher");
+    },
+    headerClassName: "p-2",
+    className: "p-2",
+    cell: (t) => (
+      <>
+        {t.fromVoucherId ? (
+          <span>{t.fromVoucherNumber ?? "#" + t.fromVoucherId}</span>
+        ) : (
+          <GroupConsolidationMessage k="group-consolidation.missing" />
+        )}
+        <div className="text-xs">
+          <GroupConsolidationMessage
+            k="group-consolidation.intercoGl"
+            params={{ sourceSideUsd: t.sourceSideUsd ?? <GroupConsolidationMessage k="group-consolidation.missing" /> }}
+          />
+        </div>
+      </>
+    ),
+  },
+  {
+    id: "toVoucher",
+    get header() {
+      return groupConsolidationText("group-consolidation.toVoucher");
+    },
+    headerClassName: "p-2",
+    className: "p-2",
+    cell: (t) => (
+      <>
+        {t.toVoucherId ? (
+          <span>{t.toVoucherNumber ?? "#" + t.toVoucherId}</span>
+        ) : (
+          <GroupConsolidationMessage k="group-consolidation.missing" />
+        )}
+        <div className="text-xs">
+          <GroupConsolidationMessage
+            k="group-consolidation.intercoGl2"
+            params={{
+              destinationSideUsd: t.destinationSideUsd ?? <GroupConsolidationMessage k="group-consolidation.missing" />,
+            }}
+          />
+        </div>
+      </>
+    ),
+  },
+  {
+    id: "status",
+    get header() {
+      return groupConsolidationText("group-consolidation.status");
+    },
+    headerClassName: "p-2",
+    className: "p-2",
+    cell: (t) => (
+      <>
+        {label(t.status)}
+        <div className="text-xs text-muted-foreground">{t.explanation}</div>
+      </>
+    ),
+  },
+];
+
 export function GroupConsolidationAccountingCardSection({
   companyName,
   onlyIssues,
@@ -127,82 +227,63 @@ export function GroupConsolidationAccountingCardSection({
   ReturnType<typeof useGroupConsolidationAccountingState>,
   "companyName" | "onlyIssues" | "setOnlyIssues" | "transfers"
 >) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(groupConsolidationCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cash and loan transfer legs</CardTitle>
+        <CardTitle>{mt("group-consolidation.cashAndLoanTransfer")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {transfers.isLoading && <LoadingState title="Loading transfer evidence" />}
+        {transfers.isLoading && <LoadingState title={mt("group-consolidation.loadingTransferEvidence")} />}
         {transfers.isError && (
           <ErrorState
-            title="Could not load transfer evidence"
+            title={mt("group-consolidation.couldNotLoadTransfer")}
             description={transfers.error.message}
-            actionLabel="Retry"
+            actionLabel={mt("group-consolidation.retry")}
             onAction={() => void transfers.refetch()}
           />
         )}
         {!transfers.isError && transfers.data && (
           <>
             <p className="text-sm">
-              Checked {transfers.data.summary.total} · Matched
-              {" " + transfers.data.summary.matched} · Flagged {transfers.data.summary.flagged}
-              {transfers.data.summary.truncated ? " · Latest 250 per company (truncated)" : ""}
+              {mtNode("group-consolidation.checkedMatchedFlagged", {
+                total: transfers.data.summary.total,
+                value: " " + transfers.data.summary.matched,
+                flagged: transfers.data.summary.flagged,
+                value2: transfers.data.summary.truncated ? ` ${mt("group-consolidation.latest250PerCompany")}` : "",
+              })}
             </p>
             <div className="max-h-[600px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-              <Table mobileLayout="cards" className="w-full text-sm">
-                <TableHeader>
-                  <TableRow className="border-b text-start">
-                    <TableHead className="p-2">Transfer</TableHead>
-                    <TableHead className="p-2">Companies</TableHead>
-                    <TableHead className="p-2 text-end">Source USD</TableHead>
-                    <TableHead className="p-2">From voucher</TableHead>
-                    <TableHead className="p-2">To voucher</TableHead>
-                    <TableHead className="p-2">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {transfers.data.rows
-                    .filter((t) => !onlyIssues || t.status !== "matched")
-                    .map((t) => (
-                      <TableRow key={t.transferId} className="border-b align-top">
-                        <TableCell className="p-2">
-                          #{t.transferId} · {t.type}
-                          <div className="text-xs">{t.transferDate}</div>
-                        </TableCell>
-                        <TableCell className="p-2">
-                          {companyName(t.fromCompanyId)}
-                          <div className="text-muted-foreground">→ {companyName(t.toCompanyId)}</div>
-                        </TableCell>
-                        <TableCell className="p-2 text-end tabular-nums">{t.amountSourceUsd}</TableCell>
-                        <TableCell className="p-2">
-                          {t.fromVoucherId ? <span>{t.fromVoucherNumber ?? "#" + t.fromVoucherId}</span> : "Missing"}
-                          <div className="text-xs">Interco GL: {t.sourceSideUsd ?? "Missing"}</div>
-                        </TableCell>
-                        <TableCell className="p-2">
-                          {t.toVoucherId ? <span>{t.toVoucherNumber ?? "#" + t.toVoucherId}</span> : "Missing"}
-                          <div className="text-xs">Interco GL: {t.destinationSideUsd ?? "Missing"}</div>
-                        </TableCell>
-                        <TableCell className="p-2">
-                          {label(t.status)}
-                          <div className="text-xs text-muted-foreground">{t.explanation}</div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={[
+                  TRANSFER_COLUMN,
+                  {
+                    id: "companies",
+                    header: mt("group-consolidation.companies"),
+                    headerClassName: "p-2",
+                    className: "p-2",
+                    cell: (t) => (
+                      <>
+                        {companyName(t.fromCompanyId)}
+                        <div className="text-muted-foreground">→ {companyName(t.toCompanyId)}</div>
+                      </>
+                    ),
+                  },
+                  ...SOURCE_USD_TO_STATUS_COLUMNS,
+                ]}
+                rows={transfers.data.rows.filter((t) => !onlyIssues || t.status !== "matched")}
+                rowKey={(t) => t.transferId}
+                rowProps={() => ({ className: "border-b align-top" })}
+              />
             </div>
             {transfers.data.rows.filter((t) => !onlyIssues || t.status !== "matched").length === 0 && (
-              <EmptyState title="No matching transfers" />
+              <EmptyState title={mt("group-consolidation.noMatchingTransfers")} />
             )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
-              Show only flagged transfers
+              {mt("group-consolidation.showOnlyFlaggedTransfers")}
             </label>
-            <p className="text-xs text-muted-foreground">
-              Voucher IDs belong to their own company. Switch to that authorized company before opening its original
-              voucher; this page never substitutes the active company's voucher.
-            </p>
+            <p className="text-xs text-muted-foreground">{mt("group-consolidation.voucherIdsBelongTo")}</p>
             <p className="text-xs text-muted-foreground">{transfers.data.policy}</p>
           </>
         )}

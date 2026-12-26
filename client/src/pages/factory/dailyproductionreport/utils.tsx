@@ -3,9 +3,11 @@
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
+import { labelSet } from "@/i18n/labelSet";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function todayStr() {
   return getAppDate();
@@ -112,6 +114,25 @@ export const PIE_COLORS = [
   "#64748b", // slate    — Wipers/Garbage
   "#94a3b8", // gray     — Other
 ];
+
+/** What the user reads for each product group and grade; the names themselves drive order and colour. */
+export const GROUP_LABELS: Readonly<Record<string, string>> = labelSet(
+  {
+    Summer: "factory-production.summer",
+    Winter: "factory-production.winter",
+    Bags: "factory-production.bags",
+    Shoes: "factory-production.shoes",
+    Toys: "factory-production.toys",
+    "Wipers & Garbage": "factory-production.wipersGarbage2",
+    Other: "factory-production.other",
+    "Grade #1": "factory-production.grade1",
+    "Grade #2": "factory-production.grade2",
+    "Grade #3": "factory-production.grade3",
+    "Grade #4": "factory-production.grade4",
+    "Grade Crème": "factory-production.gradeCrMe",
+  },
+  factoryProductionText
+);
 
 export const GROUP_ORDER = ["Summer", "Winter", "Bags", "Shoes", "Toys", "Wipers & Garbage"];
 

@@ -10,8 +10,11 @@ import { Button } from "@/components/ui/button";
 import { formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const { ccPrefix, validRows, totalQty, totalWeight, total, netTotal, totalExpenseAmount } = model;
   return (
     <div className="md:hidden space-y-1 pb-36">
@@ -27,14 +30,17 @@ export function FactoryPosMobileCart({ model }: { model: FactoryPosModel }) {
         data-testid="mobile-add-item-card"
       >
         <Plus className="h-4 w-4" />
-        <span className="text-sm">Tap to add item</span>
+        <span className="text-sm">{t("factory-sales.tapToAddItem")}</span>
       </button>
 
       {/* Mobile summary */}
       <div className="rounded-xl border border-warning-soft-border bg-warning-soft px-3 py-2 flex items-center justify-between gap-2 mt-2">
         <span className="text-xs text-muted-foreground">
-          {validRows.length} items · Qty {totalQty}
-          {totalWeight > 0 && ` · ${formatNum(totalWeight)} kg`}
+          {tNode("factory-sales.itemsQty", {
+            count: validRows.length,
+            totalQty,
+            value: totalWeight > 0 && ` ${t("factory-sales.kg9", { totalWeight: String(formatNum(totalWeight)) })}`,
+          })}
         </span>
         <div className="text-end">
           {totalExpenseAmount > 0 ? (
@@ -69,6 +75,7 @@ function FactoryPosMobileRowCard({
   row: FactoryPosModel["rows"][number];
   idx: number;
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div
       className="rounded-xl border border-border/70 bg-card px-3 py-2.5 shadow-sm flex items-center gap-2 hover-elevate active-elevate-2 cursor-pointer"
@@ -82,12 +89,15 @@ function FactoryPosMobileRowCard({
         </div>
         {row.refSacReference && (
           <p className="text-xs text-muted-foreground">
-            {row.refSacReference} · {row.weightPerBale} kg
+            {tNode("factory-sales.kg10", { refSacReference: row.refSacReference, weightPerBale: row.weightPerBale })}
           </p>
         )}
         <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
-          Qty: {row.quantity} · Price: {model.ccPrefix}
-          {formatNum(row.unitPrice)}
+          {tNode("factory-sales.qtyPrice", {
+            quantity: row.quantity,
+            ccPrefix: model.ccPrefix,
+            unitPrice: formatNum(row.unitPrice),
+          })}
         </div>
       </div>
       <div className="shrink-0 flex items-center gap-1.5">
@@ -96,7 +106,7 @@ function FactoryPosMobileRowCard({
           {formatNum(row.quantity * row.unitPrice)}
         </span>
         <Button
-          aria-label="Delete"
+          aria-label={t("factory-sales.delete")}
           variant="ghost"
           size="icon"
           onClick={(e) => {

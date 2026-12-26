@@ -1,14 +1,16 @@
 // Extracted from ./ProformaCard.tsx
-import { BookmarkCheck,Pencil,Plus,RefreshCw } from "lucide-react";
+import { BookmarkCheck, Pencil, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
-import { downloadFromUrl,exportFileName } from "@/lib/exportFile";
+import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { invoicingProformaEditPath } from "@/lib/factoryProformaEditRoutes";
-import type { Proforma,ProformaLine } from "./types";
+import type { Proforma, ProformaLine } from "./types";
 import { ProformaLinesTable } from "./ProformaLinesTable";
 import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { useToast } from "@/hooks/use-toast";
 import { downloadFactoryPdf } from "../shared/downloadFactoryPdf";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export interface ProformaMutationLike<TArgs> {
   isPending: boolean;
@@ -79,21 +81,12 @@ export function ProformaCardDetails({
   totalWeight: number;
   totalAmount: number;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div>
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-blue-500/[0.06] px-4 py-3 dark:bg-blue-500/10 sm:px-5">
-        {canEdit && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onAssignDestination(proforma)}
-            className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
-            data-testid={`button-link-proforma-destination-${proforma.id}`}
-          >
-            {proforma.destination ? "Change Destination" : "Assign Destination"}
-          </Button>
-        )}
+        {canEdit && <ChangeDestinationButton onAssignDestination={onAssignDestination} proforma={proforma} />}
         {canEdit && (
           <Button
             size="sm"
@@ -102,7 +95,7 @@ export function ProformaCardDetails({
             data-testid={`button-add-line-${proforma.id}`}
           >
             <Plus className="me-1.5 h-3.5 w-3.5" />
-            Add Item
+            {t("factory-sales.addItem")}
           </Button>
         )}
         {canEdit && (
@@ -114,7 +107,7 @@ export function ProformaCardDetails({
             data-testid={`button-edit-in-allocation-${proforma.id}`}
           >
             <Pencil className="me-1.5 h-3.5 w-3.5" />
-            Edit in Stock Allocation
+            {t("factory-sales.editInStockAllocation")}
           </Button>
         )}
         <Button
@@ -127,12 +120,12 @@ export function ProformaCardDetails({
           title={
             recordChangeReason ??
             (proforma.destination
-              ? `Save these as agreed prices for ${proforma.destination}`
-              : "Assign a destination first")
+              ? t("factory-sales.saveTheseAsAgreed", { destination: String(proforma.destination) })
+              : t("factory-sales.assignADestinationFirst"))
           }
         >
           <BookmarkCheck className="me-1.5 h-3.5 w-3.5" />
-          Save as Agreed Prices
+          {t("factory-sales.saveAsAgreedPrices")}
         </Button>
         <Button
           size="sm"
@@ -144,12 +137,12 @@ export function ProformaCardDetails({
           title={
             recordChangeReason ??
             (proforma.destination
-              ? `Apply saved agreed prices for ${proforma.destination} to matching unlocked lines`
-              : "Assign a destination first")
+              ? t("factory-sales.applySavedAgreedPrices", { destination: String(proforma.destination) })
+              : t("factory-sales.assignADestinationFirst"))
           }
         >
           <RefreshCw className="me-1.5 h-3.5 w-3.5" />
-          Apply Saved Agreed Price
+          {t("factory-sales.applySavedAgreedPrice")}
         </Button>
 
         <Button
@@ -159,9 +152,9 @@ export function ProformaCardDetails({
           disabled={applyCatalogPricesMutation.isPending || !recordChanges.allowed}
           className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
           data-testid={`button-apply-selling-prices-${proforma.id}`}
-          title={recordChangeReason ?? "Set all line prices to the selling price from the catalogue"}
+          title={recordChangeReason ?? t("factory-sales.setAllLinePrices")}
         >
-          Apply Selling Price
+          {t("factory-sales.applySellingPrice")}
         </Button>
         <ReportExportMenu
           size="sm"
@@ -171,7 +164,7 @@ export function ProformaCardDetails({
             {
               id: "excel",
               kind: "excel",
-              label: "Export Excel",
+              label: t("factory-sales.exportExcel"),
               testId: `button-export-excel-${proforma.id}`,
               onSelect: async () => {
                 try {
@@ -180,8 +173,8 @@ export function ProformaCardDetails({
                   });
                 } catch (error) {
                   toast({
-                    title: "Export failed",
-                    description: error instanceof Error ? error.message : "Please try again.",
+                    title: t("factory-sales.exportFailed"),
+                    description: error instanceof Error ? error.message : t("factory-sales.pleaseTryAgain"),
                     variant: "destructive",
                   });
                 }
@@ -190,7 +183,7 @@ export function ProformaCardDetails({
             {
               id: "pdf",
               kind: "pdf",
-              label: "Export PDF",
+              label: t("factory-sales.exportPdf"),
               testId: `button-export-pdf-${proforma.id}`,
               onSelect: () =>
                 downloadFactoryPdf(
@@ -228,5 +221,26 @@ export function ProformaCardDetails({
         onAddFirstLine={onAddLine}
       />
     </div>
+  );
+}
+
+function ChangeDestinationButton({
+  onAssignDestination,
+  proforma,
+}: {
+  onAssignDestination: (proforma: Proforma) => void;
+  proforma: Proforma;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => onAssignDestination(proforma)}
+      className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
+      data-testid={`button-link-proforma-destination-${proforma.id}`}
+    >
+      {proforma.destination ? t("factory-sales.changeDestination") : t("factory-sales.assignDestination")}
+    </Button>
   );
 }

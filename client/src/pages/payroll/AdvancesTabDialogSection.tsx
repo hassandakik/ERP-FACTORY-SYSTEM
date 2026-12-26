@@ -1,6 +1,6 @@
+import { DataTable } from "@/components/ui/data-table";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./AdvancesTab.tsx to keep that module under the source-size cap.
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -36,46 +36,43 @@ export function AdvancesTabTabsContentSection2({
         </div>
       ) : (
         <div className="border rounded-md">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("payroll.worker")}</TableHead>
-                <TableHead>{t("payroll.payrollMonth")}</TableHead>
-                <TableHead className="text-end">{t("payroll.repaymentAmount")}</TableHead>
-                <TableHead className="text-end">{t("payroll.advanceRemaining")}</TableHead>
-                <TableHead>{t("payroll.dateRecorded")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {repayments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    {t("payroll.noRepaymentsRecorded")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                repayments.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <span className="font-medium">
-                        {r.workerName || t("payroll.employee", { employeeId: String(r.employeeId) })}
-                      </span>
-                    </TableCell>
-                    <TableCell>{r.payrollMonth}</TableCell>
-                    <TableCell className="text-end font-mono text-success-soft-foreground font-bold">
-                      {formatAmount(parseFloat(r.deductionAmount || "0"))}
-                    </TableCell>
-                    <TableCell className="text-end font-mono text-muted-foreground">
-                      {formatAmount(parseFloat(r.advanceRemaining || "0"))}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {r.createdAt ? formatDisplayDate(r.createdAt.split("T")[0]) : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              {
+                id: "worker",
+                header: t("payroll.worker"),
+                cell: (r) => (
+                  <span className="font-medium">
+                    {r.workerName || t("payroll.employee", { employeeId: String(r.employeeId) })}
+                  </span>
+                ),
+              },
+              { id: "month", header: t("payroll.payrollMonth"), value: (r) => r.payrollMonth },
+              {
+                id: "repayment",
+                header: t("payroll.repaymentAmount"),
+                numeric: true,
+                className: "font-mono font-bold text-success-soft-foreground",
+                cell: (r) => formatAmount(parseFloat(r.deductionAmount || "0")),
+              },
+              {
+                id: "remaining",
+                header: t("payroll.advanceRemaining"),
+                numeric: true,
+                className: "font-mono text-muted-foreground",
+                cell: (r) => formatAmount(parseFloat(r.advanceRemaining || "0")),
+              },
+              {
+                id: "recorded",
+                header: t("payroll.dateRecorded"),
+                className: "text-sm text-muted-foreground",
+                cell: (r) => (r.createdAt ? formatDisplayDate(r.createdAt.split("T")[0]) : "—"),
+              },
+            ]}
+            rows={repayments}
+            rowKey={(r) => r.id}
+            emptyMessage={t("payroll.noRepaymentsRecorded")}
+          />
         </div>
       )}
     </TabsContent>

@@ -1,10 +1,12 @@
 // Extracted from ./FactoryLoadingDispatchPostingPanel.tsx
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 interface Preview {
   status: string;
@@ -63,13 +65,14 @@ export interface Props {
 async function read<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "include", cache: "no-store" });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.message || "Could not load financial status");
+  if (!response.ok) throw new Error(data?.message || factoryLoadingText("factory-loading.couldNotLoadFinancial"));
   return data as T;
 }
 
 export const roleCanPost = (role: string) => ["admin", "owner", "developer"].includes(role.trim().toLowerCase());
 
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : "Posting failed");
+export const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : factoryLoadingText("factory-loading.postingFailed");
 
 export function useFactoryLoadingDispatchPosting(
   orderId: Props["orderId"],
@@ -78,6 +81,7 @@ export function useFactoryLoadingDispatchPosting(
   role: Props["role"],
   status: Props["status"]
 ) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const [mode, setMode] = useState<"post" | "reverse" | null>(null);
   const base = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/" + dispatchId;
@@ -106,10 +110,10 @@ export function useFactoryLoadingDispatchPosting(
   };
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!mode) throw new Error("Explicit confirmation required");
+      if (!mode) throw new Error(t("factory-loading.explicitConfirmationRequired"));
       if (mode === "post") {
         if (!preview.data?.source || !preview.data.totals || !canPost) {
-          throw new Error("Refresh the signed preview before financial finalization");
+          throw new Error(t("factory-loading.refreshTheSignedPreview"));
         }
         const response = await apiRequest("POST", base + "/financial-finalize", {
           confirm: true,
@@ -118,28 +122,17 @@ export function useFactoryLoadingDispatchPosting(
         });
         return response.json();
       }
-      if (!canReverse) throw new Error("This trip is not eligible for reversal");
+      if (!canReverse) throw new Error(t("factory-loading.thisTripIsNot"));
       const response = await apiRequest("POST", base + "/financial-reverse", {
         confirm: true,
         reason: "Trip financial reversal confirmed by the operator",
       });
       return response.json();
     },
-    onSuccess: () => {
-      const action = mode;
-      setMode(null);
-      void queryClient.invalidateQueries();
-      toast({
-        title: action === "post" ? "Trip financially finalized" : "Trip financial posting reversed",
-        description:
-          action === "post"
-            ? "Customer receivable and charge vouchers are posted. One final invoice will be created later."
-            : "The original vouchers remain in history, with reversing journals.",
-      });
-    },
+    onSuccess: createMutationOnSuccess({ mode, setMode, toast, t }),
     onError: (e) => {
       refresh();
-      toast({ title: "Financial action refused", description: errorText(e), variant: "destructive" });
+      toast({ title: t("factory-loading.financialActionRefused"), description: errorText(e), variant: "destructive" });
     },
   });
   const submitDisabled = mutation.isPending || !mode || (mode === "post" ? !canPost : !canReverse);
@@ -158,9 +151,11 @@ export function useFactoryLoadingDispatchPosting(
         fileName: exportFileName("factory trip invoice " + dispatchId, "xlsx"),
         preferLocalFileName: true,
       });
-      toast({ title: includeCosts ? "Trip invoice with costs downloaded" : "Trip invoice without costs downloaded" });
+      toast({
+        title: includeCosts ? t("factory-loading.tripInvoiceWithCosts") : t("factory-loading.tripInvoiceWithoutCosts"),
+      });
     } catch (error) {
-      toast({ title: "Export failed", description: errorText(error), variant: "destructive" });
+      toast({ title: t("factory-loading.exportFailed"), description: errorText(error), variant: "destructive" });
     } finally {
       setExportingInvoice(false);
     }
@@ -177,5 +172,33 @@ export function useFactoryLoadingDispatchPosting(
     submitDisabled,
     exportingInvoice,
     exportTripInvoice,
+  };
+}
+
+function createMutationOnSuccess({
+  mode,
+  setMode,
+  toast,
+  t,
+}: {
+  mode: "reverse" | "post" | null;
+  setMode: Dispatch<SetStateAction<"reverse" | "post" | null>>;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryLoadingText;
+}) {
+  return () => {
+    const action = mode;
+    setMode(null);
+    void queryClient.invalidateQueries();
+    toast({
+      title:
+        action === "post"
+          ? t("factory-loading.tripFinanciallyFinalized")
+          : t("factory-loading.tripFinancialPostingReversed"),
+      description:
+        action === "post"
+          ? t("factory-loading.customerReceivableAndCharge")
+          : t("factory-loading.theOriginalVouchersRemain"),
+    });
   };
 }

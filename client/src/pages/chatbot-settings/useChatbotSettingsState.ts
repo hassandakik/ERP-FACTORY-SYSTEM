@@ -1,11 +1,9 @@
-import { errorToast } from "@/lib/errorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 // Extracted from ./ChatbotSettings.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { chatbotSettingsText as t } from "@/i18n/catalog/chatbot-settings";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { chatbotSettingsText as t, chatbotSettingsText } from "@/i18n/catalog/chatbot-settings";
 
 interface UserChatbotStatus {
   id: string;
@@ -59,7 +57,6 @@ interface ChatbotStatus {
 }
 
 export function useChatbotSettingsState() {
-  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("users");
   const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [githubToken, setGithubToken] = useState("");
@@ -71,7 +68,7 @@ export function useChatbotSettingsState() {
     queryKey: ["/api/chatbot/github-settings"],
   });
 
-  const githubMutation = useMutation({
+  const githubMutation = useSaveAction({
     mutationFn: async ({ repoUrl, token }: { repoUrl?: string; token?: string }) => {
       const response = await apiRequest("PATCH", "/api/chatbot/github-settings", {
         repoUrl: repoUrl || undefined,
@@ -79,19 +76,17 @@ export function useChatbotSettingsState() {
       });
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/github-settings"] });
+    invalidate: [["/api/chatbot/github-settings"]],
+    success: {
+      title: t("chatbot-settings.githubSettingsSaved"),
+      description: t("chatbot-settings.repositorySettings"),
+    },
+    onSaved: () => {
       setGithubRepoUrl("");
       setGithubToken("");
-      toast({
-        title: t("chatbot-settings.githubSettingsSaved"),
-        description: t("chatbot-settings.repositorySettings"),
-      });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("chatbot-settings.saveFailed"), error.message || t("chatbot-settings.failedSaveGithub")));
-    },
+    errorTitle: t("chatbot-settings.saveFailed"),
+    errorFallback: t("chatbot-settings.failedSaveGithub"),
   });
   const {
     data: users = [],
@@ -126,68 +121,57 @@ export function useChatbotSettingsState() {
     enabled: activeTab === "patches" && !!chatStatus?.isAdminOrOwner,
   });
 
-  const revertMutation = useMutation({
+  const revertMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const response = await apiRequest("POST", `/api/chatbot/revert-patch/${id}`, {});
       return response.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("chatbot-settings.reverted"),
+      description: t("chatbot-settings.restoredPrevious", { filePath: data.filePath }),
+    }),
+    onSaved: () => {
       void refetchPatchHistory();
-      toast({
-        title: t("chatbot-settings.reverted"),
-        description: t("chatbot-settings.restoredPrevious", { filePath: String(data.filePath) }),
-      });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("chatbot-settings.revertFailed"), error.message || t("chatbot-settings.couldNotRevertPatch")));
-    },
+    errorTitle: t("chatbot-settings.revertFailed"),
+    errorFallback: t("chatbot-settings.couldNotRevertPatch"),
   });
 
-  const toggleMutation = useMutation({
+  const toggleMutation = useSaveAction({
     mutationFn: async ({ userId, enabled }: { userId: string; enabled: boolean }) => {
       const response = await apiRequest("PATCH", `/api/users/${userId}/chatbot`, { enabled });
       return response.json();
     },
-    onSuccess: (_, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/users/chatbot-status"] });
-      toast({
-        title: variables.enabled ? t("chatbot-settings.chatbotEnabled") : t("chatbot-settings.chatbotDisabled"),
-        description: t("chatbot-settings.userChatbotAccessHas", {
-          value: String(variables.enabled ? t("chatbot-settings.enabled") : t("chatbot-settings.disabled")),
-        }),
-      });
-    },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("chatbot-settings.updateFailed"), error.message || t("chatbot-settings.failedUpdateChatbot")));
-    },
+    invalidate: [["/api/users/chatbot-status"]],
+    success: (_, variables) => ({
+      title: variables.enabled ? t("chatbot-settings.chatbotEnabled") : t("chatbot-settings.chatbotDisabled"),
+      description: t("chatbot-settings.userChatbotAccessHas", {
+        value: variables.enabled ? t("chatbot-settings.enabled") : t("chatbot-settings.disabled"),
+      }),
+    }),
+    errorTitle: t("chatbot-settings.updateFailed"),
+    errorFallback: t("chatbot-settings.failedUpdateChatbot"),
   });
 
-  const providerMutation = useMutation({
+  const providerMutation = useSaveAction({
     mutationFn: async (provider: string) => {
       const response = await apiRequest("PATCH", "/api/chatbot/provider", { provider });
       return response.json();
     },
-    onSuccess: (_, provider) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/status"] });
-      toast({
-        title: t("chatbot-settings.aiProviderUpdated"),
-        description: t("chatbot-settings.switched", {
-          value: String(
-            provider === "chatgpt"
-              ? t("chatbot-settings.chatgptOpenai")
-              : provider === "grok"
-                ? t("chatbot-settings.grokXai")
-                : t("chatbot-settings.geminiGoogle")
-          ),
-        }),
-      });
-    },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("chatbot-settings.updateFailed"), error.message || t("chatbot-settings.failedUpdateAi")));
-    },
+    invalidate: [["/api/chatbot/status"]],
+    success: (_, provider) => ({
+      title: t("chatbot-settings.aiProviderUpdated"),
+      description: t("chatbot-settings.switched", {
+        value:
+          provider === "chatgpt"
+            ? t("chatbot-settings.chatgptOpenai")
+            : provider === "grok"
+              ? t("chatbot-settings.grokXai")
+              : t("chatbot-settings.geminiGoogle"),
+      }),
+    }),
+    errorTitle: t("chatbot-settings.updateFailed"),
+    errorFallback: t("chatbot-settings.failedUpdateAi"),
   });
 
   const groupedHistory = chatHistory.reduce(
@@ -196,7 +180,7 @@ export function useChatbotSettingsState() {
       if (!acc[key]) {
         acc[key] = {
           sessionId: key,
-          username: msg.username || "Unknown",
+          username: msg.username || chatbotSettingsText("chatbot-settings.unknown"),
           userId: msg.userId,
           messages: [],
           lastMessageTime: msg.createdAt,
@@ -225,21 +209,18 @@ export function useChatbotSettingsState() {
     enabled: !!selectedSession,
   });
 
-  const deleteSessionMutation = useMutation({
+  const deleteSessionMutation = useSaveAction({
     mutationFn: async (sessionId: string) => {
       const response = await apiRequest("DELETE", `/api/chatbot/session/${sessionId}`, {});
       return response.json();
     },
-    onSuccess: (_, sessionId) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/my-sessions"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/all-history"] });
+    invalidate: [["/api/chatbot/my-sessions"], ["/api/chatbot/all-history"]],
+    success: { title: t("chatbot-settings.deleted"), description: t("chatbot-settings.conversationDeleted") },
+    onSaved: (_, sessionId) => {
       if (selectedSession === sessionId) setSelectedSession(null);
-      toast({ title: t("chatbot-settings.deleted"), description: t("chatbot-settings.conversationDeleted") });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("chatbot-settings.deleteFailed"), error.message || t("chatbot-settings.failedDelete")));
-    },
+    errorTitle: t("chatbot-settings.deleteFailed"),
+    errorFallback: t("chatbot-settings.failedDelete"),
   });
   return {
     refetchPatchHistory,

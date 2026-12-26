@@ -12,6 +12,7 @@ import {
   type FormData,
   type OtherChargeLine,
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
+import { factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 export function useContainerFormDialogFormState(editingContainer: ContainerFormDialogProps["editingContainer"]) {
   const { toast } = useToast();
@@ -190,7 +191,7 @@ function useOtherChargeLines(editingContainer: ContainerFormDialogProps["editing
       .catch((err: unknown) => {
         if (cancelled) return;
         showToast({
-          title: "Failed to load charges",
+          title: factoryContainersText("factory-containers.failedToLoadCharges"),
           description: getErrorDetails(err).message,
           variant: "destructive",
         });

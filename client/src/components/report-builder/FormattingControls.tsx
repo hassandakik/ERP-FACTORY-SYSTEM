@@ -59,7 +59,7 @@ export function FormattingJsonEditor({ sheet, apply }: FormattingJsonProps) {
       const value: unknown = JSON.parse(json);
       if (apply({ kind: "set-formatting", sheetKey: sheet.key, formatting: value })) setError("");
     } catch {
-      setError("Invalid formatting JSON.");
+      setError(t("report-builder.invalidFormattingJson"));
     }
   };
   return (

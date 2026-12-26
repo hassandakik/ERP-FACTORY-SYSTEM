@@ -12,6 +12,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { NEGATIVE_STOCK_FLAGS_URL, NegativeStockFlagsCard } from "@/components/NegativeStockFlagsCard";
 import { getUnresolvedConflicts, resolveConflict, addToSyncQueue, type Conflict } from "@/lib/db";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { conflictCenterCatalog } from "@/i18n/catalog/conflict-center";
+import { doneToast } from "@/lib/errorToast";
 
 function formatTime(ts: number): string {
   return new Intl.DateTimeFormat("en-PK", {
@@ -29,6 +32,7 @@ function tryPrettyJson(raw: string): string {
 }
 
 function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved: () => void }) {
+  const { t } = useModuleTranslation(conflictCenterCatalog);
   const [expanded, setExpanded] = useState(false);
   const { toast } = useToast();
 
@@ -38,7 +42,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
   const handleAcceptServer = async () => {
     if (!conflict.id) return;
     await resolveConflict(conflict.id, "server");
-    toast({ title: "Conflict resolved", description: "Server version accepted." });
+    toast({ title: t("conflict-center.conflictResolved"), description: t("conflict-center.serverVersionAccepted") });
     onResolved();
   };
 
@@ -65,17 +69,19 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
       }
     }
     await resolveConflict(conflict.id, "local");
-    toast({
-      title: "Conflict resolved",
-      description: conflict.url ? "Local version queued for sync." : "Marked resolved — please re-enter manually.",
-    });
+    toast(
+      doneToast(
+        t("conflict-center.conflictResolved"),
+        conflict.url ? t("conflict-center.localVersionQueuedFor") : t("conflict-center.markedResolvedPleaseRe")
+      )
+    );
     onResolved();
   };
 
   const handleDiscard = async () => {
     if (!conflict.id) return;
     await resolveConflict(conflict.id, "server");
-    toast({ title: "Discarded", description: "Local change discarded." });
+    toast({ title: t("conflict-center.discarded"), description: t("conflict-center.localChangeDiscarded") });
     onResolved();
   };
 
@@ -93,34 +99,12 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
             </CardTitle>
             <CardDescription className="text-xs">{formatTime(conflict.createdAt)}</CardDescription>
           </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={voidAsync(handleAcceptServer)}
-              data-testid={`btn-accept-server-${conflict.id}`}
-            >
-              Accept server version
-            </Button>
-            <Button
-              size="sm"
-              variant="default"
-              onClick={voidAsync(handleAcceptLocal)}
-              data-testid={`btn-accept-local-${conflict.id}`}
-            >
-              <RotateCcw className="h-3 w-3 me-1" />
-              Retry local version
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={voidAsync(handleDiscard)}
-              data-testid={`btn-discard-${conflict.id}`}
-              title="Discard local change"
-            >
-              <Trash2 className="h-4 w-4 text-muted-foreground" />
-            </Button>
-          </div>
+          <ConflictActions
+            conflict={conflict}
+            handleAcceptLocal={handleAcceptLocal}
+            handleAcceptServer={handleAcceptServer}
+            handleDiscard={handleDiscard}
+          />
         </div>
 
         {conflict.conflictReason && (
@@ -139,19 +123,19 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
           data-testid={`btn-expand-conflict-${conflict.id}`}
         >
           {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          {expanded ? "Hide details" : "Show details"}
+          {expanded ? t("conflict-center.hideDetails") : t("conflict-center.showDetails")}
         </Button>
 
         {expanded && (
           <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Your local change</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{t("conflict-center.yourLocalChange")}</p>
               <pre className="text-xs bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
                 {local}
               </pre>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Server response</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{t("conflict-center.serverResponse")}</p>
               <pre className="text-xs bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-all max-h-48 overflow-y-auto">
                 {server}
               </pre>
@@ -164,6 +148,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
 }
 
 export default function ConflictCenter() {
+  const { t, tNode } = useModuleTranslation(conflictCenterCatalog);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -185,7 +170,7 @@ export default function ConflictCenter() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
-      toast({ title: "All conflicts dismissed", description: "All conflicts marked as resolved." });
+      toast(doneToast(t("conflict-center.allConflictsDismissed"), t("conflict-center.allConflictsMarkedAs")));
     },
   });
 
@@ -196,8 +181,8 @@ export default function ConflictCenter() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 sm:p-6">
       <PageHeader
-        title="Conflict Center"
-        subtitle="Review and resolve sync conflicts between your offline changes and the server."
+        title={t("conflict-center.conflictCenter")}
+        subtitle={t("conflict-center.reviewAndResolveSync")}
         icon={<AlertTriangle className="h-5 w-5" />}
       >
         <Button
@@ -210,7 +195,7 @@ export default function ConflictCenter() {
           data-testid="btn-refresh-conflicts"
         >
           <RefreshCw className="h-3 w-3 me-1" />
-          Refresh
+          {t("conflict-center.refresh")}
         </Button>
         {conflicts.length > 0 && (
           <Button
@@ -221,7 +206,7 @@ export default function ConflictCenter() {
             data-testid="btn-dismiss-all-conflicts"
           >
             <Trash2 className="h-3 w-3 me-1" />
-            Dismiss all
+            {t("conflict-center.dismissAll")}
           </Button>
         )}
       </PageHeader>
@@ -231,25 +216,69 @@ export default function ConflictCenter() {
       <Separator />
 
       {isLoading ? (
-        <LoadingState title="Loading conflicts…" className="py-12" />
+        <LoadingState title={t("conflict-center.loadingConflicts")} className="py-12" />
       ) : isError && conflicts.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("conflict-center.tryAgain")} className="py-12" />
       ) : conflicts.length === 0 ? (
         <div className="text-center py-16 space-y-3" data-testid="no-conflicts-message">
           <CheckCircle className="h-12 w-12 text-success-soft-foreground mx-auto" />
-          <p className="text-lg font-medium">No conflicts</p>
-          <p className="text-sm text-muted-foreground">All your offline changes synced cleanly with the server.</p>
+          <p className="text-lg font-medium">{t("conflict-center.noConflicts")}</p>
+          <p className="text-sm text-muted-foreground">{t("conflict-center.allYourOfflineChanges")}</p>
         </div>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            {conflicts.length} unresolved {conflicts.length === 1 ? "conflict" : "conflicts"}
+            {tNode("conflict-center.unresolvedConflicts", { count: conflicts.length })}
           </p>
           {conflicts.map((conflict) => (
             <ConflictCard key={conflict.id} conflict={conflict} onResolved={handleResolved} />
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function ConflictActions({
+  conflict,
+  handleAcceptLocal,
+  handleAcceptServer,
+  handleDiscard,
+}: {
+  conflict: Conflict;
+  handleAcceptLocal: () => Promise<void>;
+  handleAcceptServer: () => Promise<void>;
+  handleDiscard: () => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(conflictCenterCatalog);
+  return (
+    <div className="flex gap-2 flex-wrap">
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={voidAsync(handleAcceptServer)}
+        data-testid={`btn-accept-server-${conflict.id}`}
+      >
+        {t("conflict-center.acceptServerVersion")}
+      </Button>
+      <Button
+        size="sm"
+        variant="default"
+        onClick={voidAsync(handleAcceptLocal)}
+        data-testid={`btn-accept-local-${conflict.id}`}
+      >
+        <RotateCcw className="h-3 w-3 me-1" />
+        {t("conflict-center.retryLocalVersion")}
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={voidAsync(handleDiscard)}
+        data-testid={`btn-discard-${conflict.id}`}
+        title={t("conflict-center.discardLocalChange")}
+      >
+        <Trash2 className="h-4 w-4 text-muted-foreground" />
+      </Button>
     </div>
   );
 }

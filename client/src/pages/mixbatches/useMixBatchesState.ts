@@ -1,18 +1,19 @@
 // Extracted from ./MixBatches.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { exportFileName } from "@/lib/exportFile";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch } from "@shared/schema";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
+import { mixbatchesText as text } from "@/i18n/catalog/mixbatches";
+import { doneToast } from "@/lib/errorToast";
 
 export const BatchDetail = lazy(() => import("../batch-detail/BatchDetail"));
 
@@ -23,6 +24,9 @@ interface UnlinkedBale {
   productName?: string;
   status?: string;
 }
+
+const balesAssignedToast = (balesUpdated: number) =>
+  doneToast(text("mixbatches.updated"), text("mixbatches.baleSAssignedTo", { balesUpdated }));
 
 export function useMixBatchesState() {
   const { formatDisplayDate } = useDateFormat();
@@ -75,44 +79,42 @@ export function useMixBatchesState() {
 
   const overLimit = selectedKg > availableKg + 0.001;
 
-  const assignMutation = useMutation({
+  const assignMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/mix-batches/${sourceBatchId}/assign-bales`, {
         baleIds: Array.from(selectedBaleIds),
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Assignment failed");
+        throw new Error(err.message || text("mixbatches.assignmentFailed"));
       }
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
+    invalidate: [[API.factory.mixBatches.path], ["/api/factory/bales/unlinked"]],
+    onSaved: (data) => {
       setAssignDialogOpen(false);
       setSourceBatchId("");
       setSelectedBaleIds(new Set());
-      toast({ title: "Updated", description: `${data.balesUpdated} bale(s) assigned to batch` });
+      toast(balesAssignedToast(data.balesUpdated));
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    errorTitle: text("mixbatches.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${deleteId}`);
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Delete failed");
+        throw new Error(err.message || text("mixbatches.deleteFailed"));
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
+    invalidate: [[API.factory.mixBatches.path], ["/api/factory/bales/unlinked"]],
+    onSaved: () => {
       setDeleteId(null);
-      toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
+      toast(doneToast(text("mixbatches.deleted"), text("mixbatches.batchDeletedBalesHave")));
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    errorTitle: text("mixbatches.deleteFailed"),
   });
 
   const filteredBatches = batches?.filter((batch) => {
@@ -129,7 +131,7 @@ export function useMixBatchesState() {
   const handleExportReport = async () => {
     const XLSX = await import("@/lib/excelHelper");
     if (!batches || batches.length === 0) {
-      toast({ title: "No data to export" });
+      toast({ title: text("mixbatches.noDataToExport") });
       return;
     }
 

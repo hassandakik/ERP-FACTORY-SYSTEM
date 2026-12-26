@@ -1,11 +1,12 @@
+import { monthShortName } from "@/lib/format/dates";
 import { Copy } from "lucide-react";
 import { ReportExportMenu, REPORT_EXPORT_LABELS, type ReportExportOption } from "@/components/export/ReportExportMenu";
 import { erpReportFileName, exportErpReportRowsExcel } from "@/erp-core/erpReportExports";
 import { rentalPaymentDateLabel } from "@/pages/properties/config/rentalPaymentPresentation";
 import { cashCents } from "../paymentsReceiptMath";
 import type { PaymentRow } from "../../RentalPaymentsLogModel";
-
-const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 
 /**
  * The visible payment rows as worksheet rows. Each amount keeps its recorded
@@ -20,7 +21,7 @@ export function rentalPaymentExportRows(rows: readonly PaymentRow[], cashOnly: b
     Location: p.locationGroup ?? "",
     [cashOnly ? "Cash Received" : "Amount"]: cashOnly ? cashCents(p) / 100 : Number(p.amount),
     Currency: p.currency?.trim() || "Unverified",
-    "For Month": `${MONTH_NAMES[p.forMonth] ?? ""} ${p.forYear}`.trim(),
+    "For Month": `${monthShortName(p.forMonth)} ${p.forYear}`.trim(),
     Notes: p.notes ?? "",
     Voucher: p.voucherId ? `#${p.voucherId}` : "No entry",
   }));
@@ -49,6 +50,7 @@ export function RentalPaymentsExportMenu({
   fullHistory = false,
   onCopy,
 }: Props) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   const options: ReportExportOption[] = [
     {
       id: "excel",
@@ -69,7 +71,7 @@ export function RentalPaymentsExportMenu({
   if (onCopy) {
     options.push({
       id: "copy",
-      label: fullHistory ? "Copy Full History" : "Copy Results",
+      label: fullHistory ? t("property-rental.copyFullHistory") : t("property-rental.copyResults"),
       icon: <Copy className="me-2 h-4 w-4" aria-hidden="true" />,
       disabled: !canCopy,
       testId: fullHistory ? "button-properties-copy-reconciled-history" : "button-properties-copy-payment-history",

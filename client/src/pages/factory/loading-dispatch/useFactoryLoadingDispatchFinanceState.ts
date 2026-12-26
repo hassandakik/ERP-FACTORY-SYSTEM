@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 export type Kind = "BILLABLE" | "INTERNAL" | "DISCOUNT";
 
@@ -98,15 +100,16 @@ async function readJson<T>(url: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || "Unable to load trip charges");
+  if (!response.ok) throw new Error(body.message || factoryLoadingText("factory-loading.unableToLoadTrip"));
   return body as T;
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Unable to save financial charge";
+  return error instanceof Error ? error.message : factoryLoadingText("factory-loading.unableToSaveFinancial");
 }
 
 export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, companyId, status, role }: Props) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -157,39 +160,26 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     setFormOpen(true);
   }
   const save = useMutation({
-    mutationFn: async (payload: ChargeForm) => {
-      if (!data?.source || !data.canEdit) throw new Error("Refresh the signed financial preview before saving");
-      const path = editingId === null ? base + "/financial-charges" : base + "/financial-charges/" + editingId;
-      const response = await apiRequest(editingId === null ? "POST" : "PATCH", path, {
-        expectedChargeFingerprint: data.chargeFingerprint,
-        expectedSourceFingerprint: data.source.sourceFingerprint,
-        charge: {
-          name: payload.name.trim(),
-          kind: payload.kind,
-          amount: payload.amount,
-          ledgerAccountId: Number(payload.ledgerAccountId),
-          offsetLedgerAccountId: payload.kind === "INTERNAL" ? Number(payload.offsetLedgerAccountId) : null,
-          erpChargeType: null,
-          notes: payload.notes.trim() || null,
-        },
-      });
-      return response.json();
-    },
+    mutationFn: createSaveRequest({ data, t, editingId, base }),
     onSuccess: () => {
       setFormOpen(false);
       setEditingId(null);
       setForm(emptyForm());
       invalidate();
-      toast({ title: "Trip charge saved", description: "Draft only — no voucher or balance posted." });
+      toast({ title: t("factory-loading.tripChargeSaved"), description: t("factory-loading.draftOnlyNoVoucher") });
     },
     onError: (error) => {
       invalidate();
-      toast({ title: "Could not save charge", description: errorMessage(error), variant: "destructive" });
+      toast({
+        title: t("factory-loading.couldNotSaveCharge"),
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
   const remove = useMutation({
     mutationFn: async (chargeId: number) => {
-      if (!data?.source || !data.canEdit) throw new Error("Refresh financial preview before deleting");
+      if (!data?.source || !data.canEdit) throw new Error(t("factory-loading.refreshFinancialPreviewBefore"));
       const response = await apiRequest("DELETE", base + "/financial-charges/" + chargeId, {
         expectedChargeFingerprint: data.chargeFingerprint,
         expectedSourceFingerprint: data.source.sourceFingerprint,
@@ -198,11 +188,15 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     },
     onSuccess: () => {
       invalidate();
-      toast({ title: "Draft charge removed" });
+      toast({ title: t("factory-loading.draftChargeRemoved") });
     },
     onError: (error) => {
       invalidate();
-      toast({ title: "Could not delete charge", description: errorMessage(error), variant: "destructive" });
+      toast({
+        title: t("factory-loading.couldNotDeleteCharge"),
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
   const busy = save.isPending || remove.isPending;
@@ -227,5 +221,36 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     setFormOpen,
     status,
     validForm,
+  };
+}
+
+function createSaveRequest({
+  data,
+  t,
+  editingId,
+  base,
+}: {
+  data: Preview | undefined;
+  t: typeof factoryLoadingText;
+  editingId: number | null;
+  base: string;
+}) {
+  return async (payload: ChargeForm) => {
+    if (!data?.source || !data.canEdit) throw new Error(t("factory-loading.refreshTheSignedFinancial"));
+    const path = editingId === null ? base + "/financial-charges" : base + "/financial-charges/" + editingId;
+    const response = await apiRequest(editingId === null ? "POST" : "PATCH", path, {
+      expectedChargeFingerprint: data.chargeFingerprint,
+      expectedSourceFingerprint: data.source.sourceFingerprint,
+      charge: {
+        name: payload.name.trim(),
+        kind: payload.kind,
+        amount: payload.amount,
+        ledgerAccountId: Number(payload.ledgerAccountId),
+        offsetLedgerAccountId: payload.kind === "INTERNAL" ? Number(payload.offsetLedgerAccountId) : null,
+        erpChargeType: null,
+        notes: payload.notes.trim() || null,
+      },
+    });
+    return response.json();
   };
 }

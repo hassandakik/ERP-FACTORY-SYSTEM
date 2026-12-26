@@ -8,11 +8,14 @@ import { useFactoryContainerLoadingScanUiState } from "./useFactoryContainerLoad
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 const PENDING_LOADINGS_SUMMARY_QUERY = "/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250";
 
 const PRIORITY_SCAN_CONFIGS_QUERY = "/api/factory/customer-orders/loading-list/priority-scan-configs";
 
 export function useFactoryContainerLoadingScanData() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const factoryContainerLoadingScanUiState = useFactoryContainerLoadingScanUiState();
   const {
     toast,
@@ -113,10 +116,10 @@ export function useFactoryContainerLoadingScanData() {
       const res = await fetch(`/api/factory/customer-proformas/${capacityProformaId}/capacity${suffix}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to fetch proforma capacity");
+      if (!res.ok) throw new Error(t("factory-loading.failedToFetchProforma"));
       const snapshot = (await res.json()) as ProformaCapacitySnapshot;
       if (orderId && snapshot.currentOrderId !== orderId) {
-        throw new Error("Proforma capacity returned for the wrong loading order");
+        throw new Error(t("factory-loading.proformaCapacityReturnedFor"));
       }
       return snapshot;
     },
@@ -142,11 +145,7 @@ export function useFactoryContainerLoadingScanData() {
 
   const { data: baleRemovals = [] } = useQuery<BaleRemoval[]>({
     queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-orders/${orderId}/bale-removals`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch removal log");
-      return res.json();
-    },
+    queryFn: createQueryFn({ orderId, t }),
     // Load the log while the order is active so the collapsed section can
     // discover that it has entries and render itself.
     enabled: !!orderId,
@@ -281,4 +280,12 @@ function useRestoreResumedOrder({
     setLoadingNote(orderDetail.containerNotes || "");
     setTimeout(() => scannerRef.current?.focus(), 200);
   }, [isResuming, orderDetail, orderId, setSelectedCustomerId, setSelectedLocationId, setLoadingNote, scannerRef]);
+}
+
+function createQueryFn({ orderId, t }: { orderId: number | null; t: typeof factoryLoadingText }) {
+  return async () => {
+    const res = await fetch(`/api/factory/customer-orders/${orderId}/bale-removals`, { credentials: "include" });
+    if (!res.ok) throw new Error(t("factory-loading.failedToFetchRemoval"));
+    return res.json();
+  };
 }

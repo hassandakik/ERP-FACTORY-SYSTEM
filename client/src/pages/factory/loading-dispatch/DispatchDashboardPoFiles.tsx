@@ -1,16 +1,37 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
 import { AlertTriangle, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Overview } from "./FactoryDispatchOrderDashboardTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type Trip = Overview["trips"][number];
 const poColumns = defineLoadedTableColumns(
   ["trip", "file", "po", "supplier", "container"] as const,
-  { trip: "Trip", file: "File status", po: "ERP PO", supplier: "Supplier", container: "ERP container" },
+  labelSet(
+    {
+      trip: "factory-loading.trip",
+      file: "factory-loading.fileStatus",
+      po: "factory-loading.erpPo",
+      supplier: "factory-loading.supplier",
+      container: "factory-loading.erpContainer",
+    },
+    factoryLoadingText
+  ),
   { trip: "number", file: "text", po: "text", supplier: "text", container: "text" },
-  { trip: (r: Trip) => String(r.dispatchNumber), file: (r: Trip) => r.exportedAt ? "File generated" : "File not generated", po: (r: Trip) => r.poNumber, supplier: (r: Trip) => r.supplierCode, container: (r: Trip) => r.erpContainerNumber }
+  {
+    trip: (r: Trip) => String(r.dispatchNumber),
+    file: (r: Trip) =>
+      r.exportedAt
+        ? factoryLoadingText("factory-loading.fileGenerated")
+        : factoryLoadingText("factory-loading.fileNotGenerated"),
+    po: (r: Trip) => r.poNumber,
+    supplier: (r: Trip) => r.supplierCode,
+    container: (r: Trip) => r.erpContainerNumber,
+  }
 );
 export function DispatchDashboardPoFiles({
   value,
@@ -25,17 +46,23 @@ export function DispatchDashboardPoFiles({
   date: (value: string | null | undefined) => string;
   onOpenTrip: (id: number) => void;
 }) {
-  const rules = useToolbarColumnRules(canFilter ? value.trips : [], poColumns, JSON.stringify([filterScope, canFilter]), "dispatch-overview-po", "PO file column filters");
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryLoadingCatalog);
+  const rules = useToolbarColumnRules(
+    canFilter ? value.trips : [],
+    poColumns,
+    JSON.stringify([filterScope, canFilter]),
+    "dispatch-overview-po",
+    mt("factory-loading.poFileColumnFilters")
+  );
   const shown = canFilter ? rules.filteredRows : value.trips;
   return (
     <div className="space-y-2">
       <div className="rounded-lg border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20">
         <AlertTriangle className="me-1.5 inline h-4 w-4" />
-        Downloading a Factory PO Excel does not import it. Supplier balances are created only when you manually validate
-        and import it in Normal ERP.
+        {mt("factory-loading.downloadingAFactoryPo")}
       </div>
       {rules.controls}
-      {rules.noMatches && <p className="text-sm text-muted-foreground">No matching PO files.</p>}
+      {rules.noMatches && <p className="text-sm text-muted-foreground">{mt("factory-loading.noMatchingPoFiles")}</p>}
       {shown.map((t) => (
         <div
           key={t.id}
@@ -43,20 +70,31 @@ export function DispatchDashboardPoFiles({
         >
           <div className="min-w-0 space-y-1 text-xs">
             <p className="font-semibold">
-              Trip #{t.dispatchNumber} · {t.exportedAt ? "File generated" : "File not generated"}
+              {mtNode("factory-loading.trip3", {
+                dispatchNumber: t.dispatchNumber,
+                value: t.exportedAt ? mt("factory-loading.fileGenerated") : mt("factory-loading.fileNotGenerated"),
+              })}
             </p>
             <p className="text-muted-foreground">
-              ERP PO: {t.poNumber ?? "—"} · Supplier: {t.supplierCode ?? "—"}
+              {mtNode("factory-loading.erpPoSupplier", {
+                poNumber: t.poNumber ?? "—",
+                supplierCode: t.supplierCode ?? "—",
+              })}
             </p>
             <p className="text-muted-foreground">
-              ERP Container: {t.erpContainerNumber ?? "—"} · Generated: {date(t.exportedAt)}
+              {mtNode("factory-loading.erpContainerGenerated", {
+                erpContainerNumber: t.erpContainerNumber ?? "—",
+                date: date(t.exportedAt),
+              })}
             </p>
             <p className="text-warning-soft-foreground">
-              Import status: {t.exportedAt ? "Not confirmed by Factory" : "Not exported"}
+              {mtNode("factory-loading.importStatus", {
+                value: t.exportedAt ? mt("factory-loading.notConfirmedByFactory") : mt("factory-loading.notExported"),
+              })}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => onOpenTrip(Number(t.id))}>
-            <FileSpreadsheet className="me-1.5 h-4 w-4" /> Open PO export
+            <FileSpreadsheet className="me-1.5 h-4 w-4" /> {mt("factory-loading.openPoExport")}
           </Button>
         </div>
       ))}

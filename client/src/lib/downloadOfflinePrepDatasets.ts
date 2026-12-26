@@ -3,6 +3,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { db } from "./db";
 import { ensureServiceWorker, type DatasetResult, type PrepProgress } from "./offlinePrepBuildPacks";
 import type { beginOfflinePrepRun } from "./beginOfflinePrepRun";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export async function downloadOfflinePrepDatasets(
   { packs }: Pick<Extract<ReturnType<typeof beginOfflinePrepRun>, { done: false }>, "packs">,
@@ -12,7 +13,7 @@ export async function downloadOfflinePrepDatasets(
   errors: string[]
 ) {
   // Step 1: Service worker
-  emit("sw", "Checking service worker…");
+  emit("sw", panelsText("panels.checkingServiceWorker"));
   try {
     await ensureServiceWorker();
   } catch {
@@ -20,7 +21,7 @@ export async function downloadOfflinePrepDatasets(
   }
 
   // Step 2: Download datasets
-  emit("preparing", "Starting download…");
+  emit("preparing", panelsText("panels.startingDownload"));
 
   for (const pack of packs) {
     for (const dataset of pack.datasets) {
@@ -39,7 +40,7 @@ async function downloadDataset(
   report: { emit: Parameters<typeof downloadOfflinePrepDatasets>[1]; results: DatasetResult[]; errors: string[] }
 ) {
   const { emit, results, errors } = report;
-  emit("preparing", `Downloading ${dataset.label}…`);
+  emit("preparing", panelsText("panels.downloading", { label: dataset.label }));
   try {
     const res = await fetch(dataset.endpoint, { credentials: "include" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -110,64 +111,270 @@ async function downloadDataset(
 // service worker caches it automatically via stale-while-revalidate.
 const offlineFactoryPages = [
   // ── Core factory pages ───────────────────────────────────────────────
-  { label: "Dashboard", loader: () => import("@/pages/factory/dashboard/FactoryDashboard") },
-  { label: "Daybook", loader: () => import("@/pages/factory/daybook/FactoryDaybook") },
-  { label: "Suppliers", loader: () => import("@/pages/factory/factory-suppliers/FactorySuppliers") },
-  { label: "Containers", loader: () => import("@/pages/factory/factory-containers/FactoryContainers") },
-  { label: "Container Create", loader: () => import("@/pages/factory/container-create/FactoryContainerCreate") },
+  {
+    get label() {
+      return panelsText("panels.dashboard");
+    },
+    loader: () => import("@/pages/factory/dashboard/FactoryDashboard"),
+  },
+  {
+    get label() {
+      return panelsText("panels.daybook");
+    },
+    loader: () => import("@/pages/factory/daybook/FactoryDaybook"),
+  },
+  {
+    get label() {
+      return panelsText("panels.suppliers");
+    },
+    loader: () => import("@/pages/factory/factory-suppliers/FactorySuppliers"),
+  },
+  {
+    get label() {
+      return panelsText("panels.containers");
+    },
+    loader: () => import("@/pages/factory/factory-containers/FactoryContainers"),
+  },
+  {
+    get label() {
+      return panelsText("panels.containerCreate");
+    },
+    loader: () => import("@/pages/factory/container-create/FactoryContainerCreate"),
+  },
   // ── Stock & bales ────────────────────────────────────────────────────
-  { label: "Stock Entry", loader: () => import("@/pages/factory/bale-stock-entry/BaleStockEntry") },
-  { label: "Bale Products", loader: () => import("@/pages/baleproducts/BaleProducts") },
-  { label: "Raw Stock", loader: () => import("@/pages/factory/production-raw-stock/ProductionRawStock") },
-  { label: "Raw Materials Hub", loader: () => import("@/pages/factory/FactoryRawMaterialsHub") },
-  { label: "Mix Batches", loader: () => import("@/pages/mixbatches/MixBatches") },
-  { label: "Bales Hub", loader: () => import("@/pages/factory/bales-hub/FactoryBalesHub") },
-  { label: "Bales History", loader: () => import("@/pages/factory/baleshistory/BalesHistory") },
-  { label: "Bale Product History", loader: () => import("@/pages/factory/FactoryBaleProductHistory") },
-  { label: "Bale Relabeling", loader: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling") },
-  { label: "Wipers Re-Entry", loader: () => import("@/pages/factory/wipersreentry/WipersReEntry") },
-  { label: "Waste Dispatch", loader: () => import("@/pages/factory/WasteDispatchOptimized") },
+  {
+    get label() {
+      return panelsText("panels.stockEntry");
+    },
+    loader: () => import("@/pages/factory/bale-stock-entry/BaleStockEntry"),
+  },
+  {
+    get label() {
+      return panelsText("panels.baleProducts");
+    },
+    loader: () => import("@/pages/baleproducts/BaleProducts"),
+  },
+  {
+    get label() {
+      return panelsText("panels.rawStock");
+    },
+    loader: () => import("@/pages/factory/production-raw-stock/ProductionRawStock"),
+  },
+  {
+    get label() {
+      return panelsText("panels.rawMaterialsHub");
+    },
+    loader: () => import("@/pages/factory/FactoryRawMaterialsHub"),
+  },
+  {
+    get label() {
+      return panelsText("panels.mixBatches");
+    },
+    loader: () => import("@/pages/mixbatches/MixBatches"),
+  },
+  {
+    get label() {
+      return panelsText("panels.balesHub");
+    },
+    loader: () => import("@/pages/factory/bales-hub/FactoryBalesHub"),
+  },
+  {
+    get label() {
+      return panelsText("panels.balesHistory");
+    },
+    loader: () => import("@/pages/factory/baleshistory/BalesHistory"),
+  },
+  {
+    get label() {
+      return panelsText("panels.baleProductHistory");
+    },
+    loader: () => import("@/pages/factory/FactoryBaleProductHistory"),
+  },
+  {
+    get label() {
+      return panelsText("panels.baleRelabeling");
+    },
+    loader: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"),
+  },
+  {
+    get label() {
+      return panelsText("panels.wipersReEntry");
+    },
+    loader: () => import("@/pages/factory/wipersreentry/WipersReEntry"),
+  },
+  {
+    get label() {
+      return panelsText("panels.wasteDispatch");
+    },
+    loader: () => import("@/pages/factory/WasteDispatchOptimized"),
+  },
   // ── Inventory & stock queries ────────────────────────────────────────
   {
-    label: "Location Inventory",
+    get label() {
+      return panelsText("panels.locationInventory");
+    },
     loader: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
   },
-  { label: "Stock Query", loader: () => import("@/pages/StockQuery") },
-  { label: "Stock Item Detail", loader: () => import("@/pages/factory/stock-item-detail/FactoryStockItemDetail") },
-  { label: "Stock OTW", loader: () => import("@/pages/stockotw/StockOTW") },
-  // ── Accounting ───────────────────────────────────────────────────────
-  { label: "Accounts", loader: () => import("@/pages/factory/FactoryAccounts") },
-  { label: "Vouchers", loader: () => import("@/pages/factory/ref-stock-transfer/FactoryVouchers") },
-  { label: "Voucher Detail", loader: () => import("@/pages/voucher-detail/VoucherDetail") },
-  { label: "New Voucher", loader: () => import("@/pages/accountingcreate/AccountingCreate") },
-  { label: "Ledger Monthly", loader: () => import("@/pages/ledger-monthly-summary/LedgerMonthlySummary") },
-  { label: "Ledger Vouchers", loader: () => import("@/pages/ledger-vouchers/LedgerVouchers") },
-  // ── Sales & loadings ─────────────────────────────────────────────────
-  { label: "Loadings Hub", loader: () => import("@/pages/factory/FactoryLoadingsHub") },
-  { label: "Pending Loadings", loader: () => import("@/pages/factory/pendingloadings/FactoryPendingLoadings") },
   {
-    label: "Container Scan",
+    get label() {
+      return panelsText("panels.stockQuery");
+    },
+    loader: () => import("@/pages/StockQuery"),
+  },
+  {
+    get label() {
+      return panelsText("panels.stockItemDetail");
+    },
+    loader: () => import("@/pages/factory/stock-item-detail/FactoryStockItemDetail"),
+  },
+  {
+    get label() {
+      return panelsText("panels.stockOtw");
+    },
+    loader: () => import("@/pages/stockotw/StockOTW"),
+  },
+  // ── Accounting ───────────────────────────────────────────────────────
+  {
+    get label() {
+      return panelsText("panels.accounts");
+    },
+    loader: () => import("@/pages/factory/FactoryAccounts"),
+  },
+  {
+    get label() {
+      return panelsText("panels.vouchers");
+    },
+    loader: () => import("@/pages/factory/ref-stock-transfer/FactoryVouchers"),
+  },
+  {
+    get label() {
+      return panelsText("panels.voucherDetail");
+    },
+    loader: () => import("@/pages/voucher-detail/VoucherDetail"),
+  },
+  {
+    get label() {
+      return panelsText("panels.newVoucher");
+    },
+    loader: () => import("@/pages/accountingcreate/AccountingCreate"),
+  },
+  {
+    get label() {
+      return panelsText("panels.ledgerMonthly");
+    },
+    loader: () => import("@/pages/ledger-monthly-summary/LedgerMonthlySummary"),
+  },
+  {
+    get label() {
+      return panelsText("panels.ledgerVouchers");
+    },
+    loader: () => import("@/pages/ledger-vouchers/LedgerVouchers"),
+  },
+  // ── Sales & loadings ─────────────────────────────────────────────────
+  {
+    get label() {
+      return panelsText("panels.loadingsHub");
+    },
+    loader: () => import("@/pages/factory/FactoryLoadingsHub"),
+  },
+  {
+    get label() {
+      return panelsText("panels.pendingLoadings");
+    },
+    loader: () => import("@/pages/factory/pendingloadings/FactoryPendingLoadings"),
+  },
+  {
+    get label() {
+      return panelsText("panels.containerScan");
+    },
     loader: () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"),
   },
-  { label: "Invoices", loader: () => import("@/pages/factory/factoryinvoices/FactoryInvoices") },
-  { label: "Proformas", loader: () => import("@/pages/factory/factory-proformas/FactoryProformas") },
-  { label: "Pending Invoices", loader: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices") },
-  { label: "Customers", loader: () => import("@/pages/factory/factorycustomers/FactoryCustomers") },
+  {
+    get label() {
+      return panelsText("panels.invoices");
+    },
+    loader: () => import("@/pages/factory/factoryinvoices/FactoryInvoices"),
+  },
+  {
+    get label() {
+      return panelsText("panels.proformas");
+    },
+    loader: () => import("@/pages/factory/factory-proformas/FactoryProformas"),
+  },
+  {
+    get label() {
+      return panelsText("panels.pendingInvoices");
+    },
+    loader: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices"),
+  },
+  {
+    get label() {
+      return panelsText("panels.customers");
+    },
+    loader: () => import("@/pages/factory/factorycustomers/FactoryCustomers"),
+  },
   // ── People ───────────────────────────────────────────────────────────
-  { label: "Workers", loader: () => import("@/pages/factory/workers-hub/FactoryWorkersHub") },
-  { label: "Employees", loader: () => import("@/pages/factory/employees/FactoryEmployees") },
+  {
+    get label() {
+      return panelsText("panels.workers");
+    },
+    loader: () => import("@/pages/factory/workers-hub/FactoryWorkersHub"),
+  },
+  {
+    get label() {
+      return panelsText("panels.employees");
+    },
+    loader: () => import("@/pages/factory/employees/FactoryEmployees"),
+  },
   // ── Intelligence ─────────────────────────────────────────────────────
   { label: "KPIs", loader: () => import("@/pages/factory/kpis/FactoryKpis") },
-  { label: "Alerts", loader: () => import("@/pages/factory/FactoryAlerts") },
-  { label: "Waste Intelligence", loader: () => import("@/pages/factory/waste/FactoryWaste") },
-  { label: "Production Summary", loader: () => import("@/pages/factory/production-summary/ProductionSummary") },
-  // ── Reports & tools ──────────────────────────────────────────────────
-  { label: "Supplier Report", loader: () => import("@/pages/factory/FactorySupplierReport") },
   {
-    label: "Supplier Statement",
+    get label() {
+      return panelsText("panels.alerts");
+    },
+    loader: () => import("@/pages/factory/FactoryAlerts"),
+  },
+  {
+    get label() {
+      return panelsText("panels.wasteIntelligence");
+    },
+    loader: () => import("@/pages/factory/waste/FactoryWaste"),
+  },
+  {
+    get label() {
+      return panelsText("panels.productionSummary");
+    },
+    loader: () => import("@/pages/factory/production-summary/ProductionSummary"),
+  },
+  // ── Reports & tools ──────────────────────────────────────────────────
+  {
+    get label() {
+      return panelsText("panels.supplierReport");
+    },
+    loader: () => import("@/pages/factory/FactorySupplierReport"),
+  },
+  {
+    get label() {
+      return panelsText("panels.supplierStatement");
+    },
     loader: () => import("@/pages/factory/supplier-statement/FactorySupplierStatement"),
   },
-  { label: "Barcode Lookup", loader: () => import("@/pages/barcodelookup/BarcodeLookup") },
-  { label: "Import", loader: () => import("@/pages/factory/factoryimport/FactoryImport") },
-  { label: "Factory Settings", loader: () => import("@/pages/factory/factorysettings/FactorySettings") },
+  {
+    get label() {
+      return panelsText("panels.barcodeLookup");
+    },
+    loader: () => import("@/pages/barcodelookup/BarcodeLookup"),
+  },
+  {
+    get label() {
+      return panelsText("panels.import");
+    },
+    loader: () => import("@/pages/factory/factoryimport/FactoryImport"),
+  },
+  {
+    get label() {
+      return panelsText("panels.factorySettings");
+    },
+    loader: () => import("@/pages/factory/factorysettings/FactorySettings"),
+  },
 ];

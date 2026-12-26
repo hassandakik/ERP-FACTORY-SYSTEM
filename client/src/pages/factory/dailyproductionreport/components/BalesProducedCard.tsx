@@ -7,6 +7,8 @@ import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter
 import { StatRow } from "./StatRow";
 import { SkeletonBox } from "./SkeletonBox";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export type ProductionPanelProps = Pick<
   ReturnType<typeof useProductionTabPanelState>,
@@ -14,6 +16,7 @@ export type ProductionPanelProps = Pick<
 >;
 
 function ProductionRateDisplay({ data, valuationMode }: Pick<ProductionPanelProps, "data" | "valuationMode">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   // Match the "Productions" KG shown in the weight breakdown (bales + wipers/garbage).
@@ -24,7 +27,7 @@ function ProductionRateDisplay({ data, valuationMode }: Pick<ProductionPanelProp
   return (
     <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-primary dark:border-primary/40">
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-        {valuationMode === "selling" ? "Selling / kg" : "Cost / kg"}
+        {valuationMode === "selling" ? t("factory-production.sellingKg") : t("factory-production.costKg")}
       </span>
       <span className="text-3xl font-extrabold text-primary tabular-nums">{fmtRate(rate)}</span>
     </div>
@@ -38,6 +41,7 @@ export function BalesProducedCard({
   isOwner,
   valuationMode,
 }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode">) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   const totalBales = data?.production.totalBales ?? 0;
   return (
@@ -48,7 +52,7 @@ export function BalesProducedCard({
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-info-soft-foreground flex items-center gap-1.5">
           <PackageCheck className="h-3.5 w-3.5" />
-          Bales Produced
+          {t("factory-production.balesProduced")}
         </CardTitle>
         {!isLoading && data && (
           <Badge variant="info" className="text-xs no-default-active-elevate">
@@ -62,14 +66,20 @@ export function BalesProducedCard({
         ) : (
           <>
             <div className="flex items-center justify-between py-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"># Bales</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("factory-production.bales")}
+              </span>
               <span className="text-sm font-bold">{totalBales}</span>
             </div>
-            <StatRow label="Weight" value={formatKg(data?.production.totalWeightKg ?? 0)} />
+            <StatRow label={t("factory-production.weight")} value={formatKg(data?.production.totalWeightKg ?? 0)} />
             {!costsHidden && !isOwner && (
               <>
                 <StatRow
-                  label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
+                  label={
+                    valuationMode === "selling"
+                      ? t("factory-production.sellingValue")
+                      : t("factory-production.costValue")
+                  }
                   value={fmtMoney(data?.production.totalValue ?? 0)}
                 />
                 {/* Big rate display */}

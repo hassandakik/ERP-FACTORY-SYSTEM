@@ -163,10 +163,10 @@ describe("Location Inventory feature hooks (explicit boundaries)", () => {
     const { result } = renderHook(() => useRenameLocationDialog(onUpdated), { wrapper: makeWrapper() });
 
     act(() => result.current.open(WAREHOUSE));
-    expect(result.current.dialogProps.name).toBe("Warehouse A");
-    expect(result.current.dialogProps.deduction).toBe("1.5");
-    act(() => result.current.dialogProps.setName("Main Warehouse"));
-    act(() => result.current.dialogProps.onSave());
+    expect(result.current.dialogProps.values).toEqual({ name: "Warehouse A", deduction: "1.5" });
+    await act(async () => {
+      await result.current.dialogProps.onSave({ name: "Main Warehouse", deduction: "1.5" });
+    });
     await waitFor(() => expect(result.current.dialogProps.open).toBe(false));
     expect(api.callsTo("PATCH", "/api/locations/5")[0].body).toEqual({
       name: "Main Warehouse",

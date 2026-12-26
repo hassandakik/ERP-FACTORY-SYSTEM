@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { CalendarDays, ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -13,6 +14,8 @@ import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsE
 import { DataTable } from "@/components/ui/data-table";
 import { SearchField } from "@/components/ui/search-field";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 export { FactoryStockQuerySalesTrendChart } from "./FactoryStockQuerySalesTrendChart";
 
 export function FactoryStockQueryWorkspaceSection({
@@ -46,67 +49,61 @@ export function FactoryStockQueryWorkspaceSection({
   | "to"
   | "visible"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const productRules = useToolbarColumnRules(
     displayedProducts,
     workspaceProductColumns,
     filterScope,
     "factory-stock-query-products",
-    "Inventory in hand column filters"
+    t("factory-stock.inventoryInHandColumn")
   );
   // The Inventory in Hand table as shown, honouring the Columns picker.
   const inventoryExportColumns: RowsExportColumn<Product>[] = [
-    { header: "Item / Product", value: (p) => mhd.nameFor(p.code, p.name) },
-    { header: "Code", value: (p) => p.code },
-    ...(visible.category ? [{ header: "Category", value: (p: Product) => p.categoryName }] : []),
-    ...(visible.bales ? [{ header: "Bales", value: (p: Product) => p.bales, type: "number" as const }] : []),
-    ...(visible.kg ? [{ header: "In hand (kg)", value: (p: Product) => p.kg, type: "number" as const }] : []),
-    ...(visible.soldBales ? [{ header: "Sold", value: (p: Product) => p.soldBales, type: "number" as const }] : []),
+    { header: t("factory-stock.itemProduct"), value: (p) => mhd.nameFor(p.code, p.name) },
+    { header: t("factory-stock.code"), value: (p) => p.code },
+    ...(visible.category ? [{ header: t("factory-stock.category"), value: (p: Product) => p.categoryName }] : []),
+    ...(visible.bales
+      ? [{ header: t("factory-stock.bales2"), value: (p: Product) => p.bales, type: "number" as const }]
+      : []),
+    ...(visible.kg
+      ? [{ header: t("factory-stock.inHandKg"), value: (p: Product) => p.kg, type: "number" as const }]
+      : []),
+    ...(visible.soldBales
+      ? [{ header: t("factory-stock.sold"), value: (p: Product) => p.soldBales, type: "number" as const }]
+      : []),
     ...(visible.salesValue
-      ? [{ header: "Sales value", value: (p: Product) => p.salesValue, type: "number" as const }]
+      ? [{ header: t("factory-stock.salesValue"), value: (p: Product) => p.salesValue, type: "number" as const }]
       : []),
   ];
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b factory-brand-gradient p-3.5 text-white">
         <Package className="h-5 w-5" />
-        <h2 className="font-semibold">Inventory in Hand (by item)</h2>
-        <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{products.length} items</span>
+        <h2 className="font-semibold">{t("factory-stock.inventoryInHandBy")}</h2>
+        <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">
+          {tNode("factory-stock.items3", { count: products.length })}
+        </span>
         {renderFactoryStockQueryInventoryInHand(displayedProducts, inventoryExportColumns, from, to)}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
         <SearchField
           wrapperClassName="min-w-[190px] flex-1"
-          placeholder="Search item or code..."
+          placeholder={t("factory-stock.searchItemOrCode")}
           value={search}
           onValueChange={setSearch}
           data-testid="input-stock-search"
         />
         <Select value={sort} onValueChange={setSort}>
-          <SelectTrigger className="h-10 w-auto rounded-lg shadow-sm" aria-label="Sort products">
+          <SelectTrigger className="h-10 w-auto rounded-lg shadow-sm" aria-label={t("factory-stock.sortProducts")}>
             <SelectValue />
           </SelectTrigger>
           {renderSelectContent()}
         </Select>
         <details className="relative">
-          <summary className="cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold">Columns</summary>
-          <div className="absolute end-0 top-11 z-20 min-w-44 space-y-2 rounded-xl border bg-popover p-3 shadow-xl">
-            {(["category", "bales", "kg", "soldBales", "salesValue"] as DisplayColumn[]).map((key) => (
-              <label key={key} className="flex items-center gap-2 text-xs capitalize">
-                <input
-                  type="checkbox"
-                  checked={visible[key]}
-                  onChange={(e) => setVisible((v) => ({ ...v, [key]: e.target.checked }))}
-                />
-                {key === "soldBales"
-                  ? "Sold bales"
-                  : key === "salesValue"
-                    ? "Sales value"
-                    : key === "kg"
-                      ? "Stock kg"
-                      : key}
-              </label>
-            ))}
-          </div>
+          <summary className="cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold">
+            {t("factory-stock.columns")}
+          </summary>
+          <SoldBalesSection visible={visible} setVisible={setVisible} />
         </details>
       </div>
       <div className="px-3 pt-2">{productRules.controls}</div>
@@ -117,7 +114,7 @@ export function FactoryStockQueryWorkspaceSection({
         columns={[
           {
             id: "item",
-            header: "Item / Product",
+            header: t("factory-stock.itemProduct"),
             cell: (p) => (
               <>
                 <span className="block font-medium">{mhd.nameFor(p.code, p.name)}</span>
@@ -127,21 +124,26 @@ export function FactoryStockQueryWorkspaceSection({
           },
           visible.category && {
             id: "category",
-            header: "Category",
+            header: t("factory-stock.category"),
             cell: (p) => <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>,
           },
-          visible.bales && { id: "bales", header: "Bales", numeric: true, cell: (p) => fmt(p.bales) },
+          visible.bales && { id: "bales", header: t("factory-stock.bales2"), numeric: true, cell: (p) => fmt(p.bales) },
           visible.kg && {
             id: "kg",
-            header: "In hand (kg)",
+            header: t("factory-stock.inHandKg"),
             numeric: true,
             className: "font-semibold",
             cell: (p) => fmt(p.kg),
           },
-          visible.soldBales && { id: "sold", header: "Sold", numeric: true, cell: (p) => fmt(p.soldBales) },
+          visible.soldBales && {
+            id: "sold",
+            header: t("factory-stock.sold"),
+            numeric: true,
+            cell: (p) => fmt(p.soldBales),
+          },
           visible.salesValue && {
             id: "salesValue",
-            header: "Sales value",
+            header: t("factory-stock.salesValue"),
             numeric: true,
             cell: (p) => money(p.salesValue),
           },
@@ -154,7 +156,7 @@ export function FactoryStockQueryWorkspaceSection({
           "data-testid": `row-stock-item-${p.id}`,
           className: selectedId === p.id ? "bg-primary/10" : undefined,
         })}
-        emptyMessage={productRules.noMatches ? "No rows match the column filters" : "No items match these filters."}
+        emptyMessage={productRules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noItemsMatchThese")}
       />
     </section>
   );
@@ -168,8 +170,8 @@ function renderFactoryStockQueryInventoryInHand(
 ) {
   return (
     <RowsExportMenu
-      title="Factory Stock Query Inventory in Hand"
-      sheetName="Inventory in Hand"
+      title={factoryStockText("factory-stock.factoryStockQueryInventory")}
+      sheetName={factoryStockText("factory-stock.inventoryInHand")}
       rows={displayedProducts}
       columns={inventoryExportColumns}
       period={{ from: from || null, to: to || null }}
@@ -183,10 +185,18 @@ function renderFactoryStockQueryInventoryInHand(
 function renderSelectContent() {
   return (
     <SelectContent>
-      <SelectItem value="name">Name A–Z</SelectItem>
-      <SelectItem value="stock">Most stock</SelectItem>
-      <SelectItem value="sold">Most sold</SelectItem>
-      <SelectItem value="sales">Highest sales value</SelectItem>
+      <SelectItem value="name">
+        <FactoryStockMessage k="factory-stock.nameAZ" />
+      </SelectItem>
+      <SelectItem value="stock">
+        <FactoryStockMessage k="factory-stock.mostStock" />
+      </SelectItem>
+      <SelectItem value="sold">
+        <FactoryStockMessage k="factory-stock.mostSold" />
+      </SelectItem>
+      <SelectItem value="sales">
+        <FactoryStockMessage k="factory-stock.highestSalesValue" />
+      </SelectItem>
     </SelectContent>
   );
 }
@@ -196,17 +206,18 @@ export function FactoryStockQuerySalesTable({
   itemSales,
   filterScope,
 }: Pick<ReturnType<typeof useFactoryStockQueryWorkspaceState>, "dateDisplay" | "itemSales"> & { filterScope: string }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const itemRules = useToolbarColumnRules(
     itemSales,
     workspaceItemSaleColumns,
     filterScope,
     "factory-stock-query-item-sales",
-    "Item sales column filters"
+    t("factory-stock.itemSalesColumnFilters")
   );
   return (
     <div>
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-        <CalendarDays className="h-4 w-4" /> Sales details for this item
+        <CalendarDays className="h-4 w-4" /> {t("factory-stock.salesDetailsForThis")}
       </h3>
       {itemRules.controls}
       <DataTable
@@ -214,16 +225,22 @@ export function FactoryStockQuerySalesTable({
         minimumWidth="680px"
         wrapperClassName="rounded-xl"
         columns={[
-          { id: "date", header: "Date", cell: (s) => dateDisplay(s.date) },
-          { id: "customer", header: "Customer", cell: (s) => s.customerName },
-          { id: "invoice", header: "Invoice", className: "font-mono", cell: (s) => s.invoiceNumber },
-          { id: "qty", header: "Qty", numeric: true, cell: (s) => fmt(s.qty) },
-          { id: "price", header: "Price / bale", numeric: true, cell: (s) => money(s.pricePerBale) },
-          { id: "total", header: "Total", numeric: true, className: "font-semibold", cell: (s) => money(s.total) },
+          { id: "date", header: t("factory-stock.date"), cell: (s) => dateDisplay(s.date) },
+          { id: "customer", header: t("factory-stock.customer"), cell: (s) => s.customerName },
+          { id: "invoice", header: t("factory-stock.invoice"), className: "font-mono", cell: (s) => s.invoiceNumber },
+          { id: "qty", header: t("factory-stock.qty"), numeric: true, cell: (s) => fmt(s.qty) },
+          { id: "price", header: t("factory-stock.priceBale"), numeric: true, cell: (s) => money(s.pricePerBale) },
+          {
+            id: "total",
+            header: t("factory-stock.total2"),
+            numeric: true,
+            className: "font-semibold",
+            cell: (s) => money(s.total),
+          },
         ]}
         rows={itemRules.filteredRows}
         rowKey={(s) => s.orderId}
-        emptyMessage={itemRules.noMatches ? "No rows match the column filters" : "No finalized sales"}
+        emptyMessage={itemRules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noFinalizedSales")}
       />
     </div>
   );
@@ -240,34 +257,35 @@ export function FactoryStockQueryKpiCards({
   ReturnType<typeof useFactoryStockQueryWorkspaceState>,
   "sales" | "totalBales" | "totalSalesValue" | "totalSold" | "totalSoldKg" | "totalStock"
 >) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {[
         {
-          title: "Inventory in hand",
-          value: fmt(totalStock) + " kg",
-          sub: fmt(totalBales) + " available bales",
+          title: t("factory-stock.inventoryInHand2"),
+          value: factoryStockText("factory-stock.kg15", { totalStock: fmt(totalStock) }),
+          sub: t("factory-stock.availableBales", { fmt: String(fmt(totalBales)) }),
           icon: Warehouse,
           tone: "blue",
         },
         {
-          title: "Sold quantity",
-          value: fmt(totalSold) + " bales",
-          sub: fmt(totalSoldKg) + " kg · finalized",
+          title: t("factory-stock.soldQuantity"),
+          value: factoryStockText("factory-stock.bales3", { totalSold: fmt(totalSold) }),
+          sub: t("factory-stock.kgFinalized", { fmt: String(fmt(totalSoldKg)) }),
           icon: ShoppingCart,
           tone: "green",
         },
         {
-          title: "Sales value",
+          title: t("factory-stock.salesValue"),
           value: money(totalSalesValue),
-          sub: fmt(sales.length) + " product/order rows",
+          sub: factoryStockText("factory-stock.productOrderRows", { count: fmt(sales.length) }),
           icon: TrendingUp,
           tone: "indigo",
         },
         {
-          title: "Avg. selling price",
+          title: t("factory-stock.avgSellingPrice"),
           value: money(totalSoldKg ? totalSalesValue / totalSoldKg : 0) + "/kg",
-          sub: money(totalSold ? totalSalesValue / totalSold : 0) + " per bale",
+          sub: t("factory-stock.perBale", { money: String(money(totalSold ? totalSalesValue / totalSold : 0)) }),
           icon: ChartNoAxesColumnIncreasing,
           tone: "amber",
         },
@@ -284,6 +302,36 @@ export function FactoryStockQueryKpiCards({
           <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
           <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
         </div>
+      ))}
+    </div>
+  );
+}
+
+function SoldBalesSection({
+  visible,
+  setVisible,
+}: {
+  visible: Record<DisplayColumn, boolean>;
+  setVisible: Dispatch<SetStateAction<Record<DisplayColumn, boolean>>>;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="absolute end-0 top-11 z-20 min-w-44 space-y-2 rounded-xl border bg-popover p-3 shadow-xl">
+      {(["category", "bales", "kg", "soldBales", "salesValue"] as DisplayColumn[]).map((key) => (
+        <label key={key} className="flex items-center gap-2 text-xs capitalize">
+          <input
+            type="checkbox"
+            checked={visible[key]}
+            onChange={(e) => setVisible((v) => ({ ...v, [key]: e.target.checked }))}
+          />
+          {key === "soldBales"
+            ? t("factory-stock.soldBales")
+            : key === "salesValue"
+              ? t("factory-stock.salesValue")
+              : key === "kg"
+                ? t("factory-stock.stockKg")
+                : key}
+        </label>
       ))}
     </div>
   );

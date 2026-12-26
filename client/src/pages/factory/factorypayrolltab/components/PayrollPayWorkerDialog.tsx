@@ -1,20 +1,17 @@
 // Extracted from ./PayrollPaymentDialogs.tsx
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import type { FactoryPayrollState } from "../useFactoryPayroll";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { z } from "zod";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { CashAccount } from "@/pages/factory/factorypayrolltab/types";
+import type { FactoryPayrollState } from "../useFactoryPayroll";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+
+const payWorkerSchema = z.object({ paymentDate: requiredText(), cashAccountId: z.string() });
 
 export function PayrollPayWorkerDialog({
   payOpen,
@@ -23,8 +20,6 @@ export function PayrollPayWorkerDialog({
   payPaymentDate,
   setPayPaymentDate,
   cashAccounts,
-  payCashAccountId,
-  setPayCashAccountId,
   payTargetId,
   markPaidMutation,
 }: {
@@ -34,74 +29,57 @@ export function PayrollPayWorkerDialog({
   payPaymentDate: string;
   setPayPaymentDate: Dispatch<SetStateAction<string>>;
   cashAccounts: CashAccount[] | undefined;
-  payCashAccountId: string;
-  setPayCashAccountId: Dispatch<SetStateAction<string>>;
   payTargetId: number | null;
   markPaidMutation: { payroll: FactoryPayrollState }["payroll"]["markPaidMutation"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  const startValues = { paymentDate: payPaymentDate, cashAccountId: "" };
+  const form = useFormDialogForm(payWorkerSchema, startValues);
   return (
-    <Dialog
+    <FormDialog
       open={payOpen}
       onOpenChange={(open) => {
-        if (!open) {
-          setPayOpen(false);
-          setPayTargetId(null);
-        }
+        if (open) return;
+        setPayOpen(false);
+        setPayTargetId(null);
       }}
+      form={form}
+      title={t("factory-payroll.payWorker")}
+      description={t("factory-payroll.selectThePaymentDate")}
+      resetValues={startValues}
+      onSubmit={async (values) => {
+        if (!payTargetId) return;
+        // The next worker's payment starts with the same date.
+        setPayPaymentDate(values.paymentDate);
+        await markPaidMutation.mutateAsync({
+          id: payTargetId,
+          cashId: values.cashAccountId,
+          paymentDate: values.paymentDate,
+        });
+      }}
+      pending={markPaidMutation.isPending}
+      submitLabel={t("factory-payroll.confirmPayment")}
+      pendingLabel={t("factory-payroll.saving")}
+      otherErrors="caller"
+      contentTestId="dialog-mark-paid"
+      submitTestId="button-confirm-pay"
     >
-      <DialogContent data-testid="dialog-mark-paid">
-        <PayWorkerHeader />
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label className="text-xs" htmlFor="input-pay-payment-date">
-              Payment Date
-            </Label>
-            <Input
-              id="input-pay-payment-date"
-              type="date"
-              value={payPaymentDate}
-              onChange={(e) => setPayPaymentDate(e.target.value)}
-              data-testid="input-pay-payment-date"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Cash / Bank Account</Label>
-            <UnifiedAccountPicker
-              options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
-              value={payCashAccountId}
-              onChange={setPayCashAccountId}
-              placeholder="Select account"
-              testId="select-pay-cash-account"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setPayOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() =>
-              payTargetId &&
-              markPaidMutation.mutate({ id: payTargetId, cashId: payCashAccountId, paymentDate: payPaymentDate })
-            }
-            disabled={markPaidMutation.isPending || !payPaymentDate}
-            data-testid="button-confirm-pay"
-          >
-            {markPaidMutation.isPending ? "Saving..." : "Confirm Payment"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PayWorkerHeader() {
-  return (
-    <DialogHeader>
-      <DialogTitle>Pay Worker</DialogTitle>
-      <DialogDescription>
-        Select the payment date and cash or bank account. This will settle the payroll liability.
-      </DialogDescription>
-    </DialogHeader>
+      <FormTextField
+        control={form.control}
+        name="paymentDate"
+        label={t("factory-payroll.paymentDate")}
+        required
+        testId="input-pay-payment-date"
+        inputProps={{ type: "date" }}
+      />
+      <FormAccountField
+        control={form.control}
+        name="cashAccountId"
+        label={t("factory-payroll.cashBankAccount")}
+        options={(cashAccounts ?? []).map((a) => ({ value: String(a.id), name: a.name }))}
+        placeholder={t("factory-payroll.selectAccount")}
+        testId="select-pay-cash-account"
+      />
+    </FormDialog>
   );
 }

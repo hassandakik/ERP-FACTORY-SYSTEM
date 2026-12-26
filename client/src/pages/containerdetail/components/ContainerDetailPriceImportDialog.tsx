@@ -1,16 +1,73 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Upload } from "lucide-react";
 import type { ContainerPriceImportPreviewRow, useContainerDetailModel } from "../useContainerDetailModel";
 import { EmptyState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containersCatalog } from "@/i18n/catalog/containers";
+import { containersCatalog, ContainersMessage } from "@/i18n/catalog/containers";
 
 type Model = ReturnType<typeof useContainerDetailModel>;
+
+const CODE_BARCODE_TO_ITEM_NAME_COLUMNS: DataTableColumn<ContainerPriceImportPreviewRow>[] = [
+  {
+    id: "codeBarcode",
+    header: <ContainersMessage k="containers.codeBarcode" />,
+    className: "font-mono text-xs",
+    cell: (row) => row.barcode,
+  },
+  {
+    id: "itemName",
+    header: <ContainersMessage k="containers.itemName" />,
+    className: "text-sm",
+    cell: (row) => row.itemName || "—",
+  },
+];
+
+const STATUS_COLUMN: DataTableColumn<ContainerPriceImportPreviewRow> = {
+  id: "status",
+  header: <ContainersMessage k="containers.status" />,
+  cell: (row, i) => (
+    <>
+      {row.status === "will_update" && (
+        <Badge variant="default" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.update" />
+        </Badge>
+      )}
+      {row.status === "no_change" && (
+        <Badge variant="secondary" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.noChange" />
+        </Badge>
+      )}
+      {row.status === "not_found" && (
+        <Badge variant="destructive" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.notFound" />
+        </Badge>
+      )}
+      {row.status === "not_in_container" && (
+        <Badge variant="secondary" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.notContainer" />
+        </Badge>
+      )}
+      {row.status === "invalid_price" && (
+        <Badge variant="destructive" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.invalidPrice" />
+        </Badge>
+      )}
+      {row.status === "invalid" && (
+        <Badge variant="destructive" data-testid={`status-preview-${i}`}>
+          <ContainersMessage k="containers.invalidRow" />
+        </Badge>
+      )}
+    </>
+  ),
+};
+
 export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
   const { t } = useModuleTranslation(containersCatalog);
   const {
@@ -87,63 +144,27 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
           {/* Preview table */}
           {priceImportPreview && priceImportPreview.length > 0 && (
             <div className="overflow-auto flex-1 border rounded-md">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>{t("containers.codeBarcode")}</TableHead>
-                    <TableHead>{t("containers.itemName")}</TableHead>
-                    <TableHead>{t("containers.currentRate")}</TableHead>
-                    <TableHead>{t("containers.newRate")}</TableHead>
-                    <TableHead>{t("containers.status")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {priceImportPreview.map((row, i: number) => (
-                    <TableRow key={i} data-testid={`row-price-preview-${i}`}>
-                      <TableCell className="font-mono text-xs">{row.barcode}</TableCell>
-                      <TableCell className="text-sm">{row.itemName || "—"}</TableCell>
-                      <TableCell className="text-sm">
-                        {row.currentRate != null ? formatAmount(row.currentRate) : "—"}
-                      </TableCell>
-                      <TableCell className="text-sm font-medium">
-                        {row.newRate != null ? formatAmount(row.newRate) : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {row.status === "will_update" && (
-                          <Badge variant="default" data-testid={`status-preview-${i}`}>
-                            {t("containers.update")}
-                          </Badge>
-                        )}
-                        {row.status === "no_change" && (
-                          <Badge variant="secondary" data-testid={`status-preview-${i}`}>
-                            {t("containers.noChange")}
-                          </Badge>
-                        )}
-                        {row.status === "not_found" && (
-                          <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            {t("containers.notFound")}
-                          </Badge>
-                        )}
-                        {row.status === "not_in_container" && (
-                          <Badge variant="secondary" data-testid={`status-preview-${i}`}>
-                            {t("containers.notContainer")}
-                          </Badge>
-                        )}
-                        {row.status === "invalid_price" && (
-                          <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            {t("containers.invalidPrice")}
-                          </Badge>
-                        )}
-                        {row.status === "invalid" && (
-                          <Badge variant="destructive" data-testid={`status-preview-${i}`}>
-                            {t("containers.invalidRow")}
-                          </Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={[
+                  ...CODE_BARCODE_TO_ITEM_NAME_COLUMNS,
+                  {
+                    id: "currentRate",
+                    header: t("containers.currentRate"),
+                    className: "text-sm",
+                    cell: (row) => (row.currentRate != null ? formatAmount(row.currentRate) : "—"),
+                  },
+                  {
+                    id: "newRate",
+                    header: t("containers.newRate"),
+                    className: "text-sm font-medium",
+                    cell: (row) => (row.newRate != null ? formatAmount(row.newRate) : "—"),
+                  },
+                  STATUS_COLUMN,
+                ]}
+                rows={priceImportPreview}
+                rowKey={(_row, i) => i}
+                rowProps={(_row, i) => ({ "data-testid": `row-price-preview-${i}` })}
+              />
             </div>
           )}
 

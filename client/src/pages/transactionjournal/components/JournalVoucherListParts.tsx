@@ -9,6 +9,8 @@ import { VoucherTypeBadge } from "./VoucherTypeBadge";
 import type { JournalVoucher } from "../types";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog, transactionJournalText } from "@/i18n/catalog/transaction-journal";
 
 // The API sorts before pagination. These headers make each contiguous company
 // and voucher-type run easy to scan without changing row actions or totals.
@@ -35,8 +37,8 @@ export function groupBreaks(vouchers: JournalVoucher[], index: number) {
 
 export function emptyStateText(model: TransactionJournalModel): string {
   return model.allVouchers.length > 0 && model.hiddenRowIds.size > 0
-    ? "All rows on this page are hidden."
-    : "No transactions found for the selected filters.";
+    ? transactionJournalText("transaction-journal.allRowsOnThis")
+    : transactionJournalText("transaction-journal.noTransactionsFoundFor");
 }
 
 export function RowActions({
@@ -48,6 +50,7 @@ export function RowActions({
   model: TransactionJournalModel;
   suffix: string;
 }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const isHidden = model.hiddenRowIds.has(voucher.id);
   if (voucher.entryType === "offload") {
     return (
@@ -58,7 +61,7 @@ export function RowActions({
           className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
           onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/offloads/${voucher.offloadId}`))}
           data-testid={`button-view-offload${suffix}-${voucher.offloadId}`}
-          title="View offload"
+          title={t("transaction-journal.viewOffload")}
         >
           <Eye className="h-4 w-4" />
         </Button>
@@ -68,7 +71,7 @@ export function RowActions({
           className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
           onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/containers/${voucher.containerId}`))}
           data-testid={`button-open-offload-container${suffix}-${voucher.offloadId}`}
-          title="Open container"
+          title={t("transaction-journal.openContainer")}
         >
           <Pencil className="h-4 w-4" />
         </Button>
@@ -83,8 +86,8 @@ export function RowActions({
         className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.openDetail(voucher)}
         data-testid={`button-preview-voucher${suffix}-${voucher.id}`}
-        title="View detail"
-        aria-label="View detail"
+        title={t("transaction-journal.viewDetail")}
+        aria-label={t("transaction-journal.viewDetail")}
       >
         <Eye className="h-4 w-4" />
       </Button>
@@ -94,7 +97,7 @@ export function RowActions({
         className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.toggleHideRow(voucher.id)}
         data-testid={`button-hide-voucher${suffix}-${voucher.id}`}
-        title={isHidden ? "Unhide row" : "Hide row"}
+        title={isHidden ? t("transaction-journal.unhideRow") : t("transaction-journal.hideRow")}
       >
         <EyeOff className="h-4 w-4 text-muted-foreground" />
       </Button>
@@ -104,7 +107,7 @@ export function RowActions({
         className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
         onClick={() => model.openVoucherInDaybook(voucher)}
         data-testid={`button-edit-voucher${suffix}-${voucher.id}`}
-        title="Open in Daybook"
+        title={t("transaction-journal.openInDaybook")}
       >
         <Pencil className="h-4 w-4" />
       </Button>
@@ -113,15 +116,12 @@ export function RowActions({
 }
 
 export function MobileCards({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const { hideAmounts, isLoading, visibleVouchers } = model;
   return (
     <div className="md:hidden">
       {isLoading ? (
-        <div className="space-y-2 p-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
-          ))}
-        </div>
+        <VoucherListSkeleton />
       ) : visibleVouchers.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground text-sm px-4">{emptyStateText(model)}</div>
       ) : (
@@ -158,15 +158,18 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <VoucherTypeBadge type={v.voucherType} label={v.isImportedPo ? "Import PO" : undefined} />
+                        <VoucherTypeBadge
+                          type={v.voucherType}
+                          label={v.isImportedPo ? t("transaction-journal.importPo") : undefined}
+                        />
                         {v.optional && (
                           <Badge variant="outline" className="text-xs">
-                            Optional
+                            {t("transaction-journal.optional")}
                           </Badge>
                         )}
                         {v.deletedAt && (
                           <Badge variant="destructive" className="text-xs">
-                            Deleted
+                            {t("transaction-journal.deleted")}
                           </Badge>
                         )}
                         <span
@@ -198,6 +201,16 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function VoucherListSkeleton() {
+  return (
+    <div className="space-y-2 p-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className="h-20 w-full rounded-xl" />
+      ))}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pauseSeasonalEffectsForCamera } from "@/lib/seasonalCameraActivity";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 /** Live, opt-in capture for desktop webcams and mobile rear cameras. */
 export function RetailPhotoCamera({
@@ -37,7 +37,7 @@ export function RetailPhotoCamera({
     const interrupt = () => {
       stop();
       setReady(false);
-      setError("Camera stopped. Take another photo or upload one.");
+      setError(retailText("retail.cameraStoppedTakeAnother"));
     };
     const onVisibility = () => {
       if (document.hidden) interrupt();
@@ -62,7 +62,7 @@ export function RetailPhotoCamera({
       } catch {
         if (stopped) return;
         stop();
-        setError("Camera is unavailable or permission was denied. You can still upload a photo.");
+        setError(retailText("retail.cameraIsUnavailableOr"));
       }
     };
     void open();
@@ -83,13 +83,13 @@ export function RetailPhotoCamera({
       canvas.width = Math.max(1, Math.round(element.videoWidth * scale));
       canvas.height = Math.max(1, Math.round(element.videoHeight * scale));
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Could not capture photo");
+      if (!context) throw new Error(t("retail.couldNotCapturePhoto"));
       context.drawImage(element, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-      if (!blob) throw new Error("Could not capture photo");
+      if (!blob) throw new Error(t("retail.couldNotCapturePhoto"));
       if (active.current) onCapture(new File([blob], "retail-camera.jpg", { type: "image/jpeg" }));
     } catch {
-      if (active.current) setError("Could not capture photo. Try again or upload one.");
+      if (active.current) setError(t("retail.couldNotCapturePhoto2"));
     } finally {
       if (active.current) setCapturing(false);
     }

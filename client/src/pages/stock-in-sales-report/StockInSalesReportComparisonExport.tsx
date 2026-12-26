@@ -6,6 +6,8 @@ import {
   type ComparisonRow,
   type ItemComparisonRow,
 } from "./useStockInSalesReportComparisonState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockInSalesReportCatalog, stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 
 type ComparisonState = ReturnType<typeof useStockInSalesReportComparisonState>;
 
@@ -31,25 +33,27 @@ export function StockInSalesReportComparisonExport({
   | "sideBLabel"
   | "summary"
 >) {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
   const projection = useUsdReportProjection();
   if (!data) return null;
   // Preserve numeric cells and identify the unit separately for mixed measures.
   const numericMetric = (kind: "qty" | "money" | "rate", value: number) =>
     kind === "qty" ? value : projection.amount(value);
-  const unit = (kind: "qty" | "money" | "rate") => (kind === "qty" ? "Qty" : projection.currencyCode);
+  const unit = (kind: "qty" | "money" | "rate") =>
+    kind === "qty" ? t("stock-in-sales-report.qty") : projection.currencyCode;
   return (
     <RowsExportMenu
-      title="Stock and Sales Comparison"
+      title={t("stock-in-sales-report.stockAndSalesComparison")}
       period={{ from: period.fromDate, to: period.toDate }}
       filters={[
-        { label: "Side A", value: sideALabel },
-        { label: "Side B", value: sideBLabel },
+        { label: t("stock-in-sales-report.sideA"), value: sideALabel },
+        { label: t("stock-in-sales-report.sideB"), value: sideBLabel },
       ]}
-      sheetName="Overall comparison"
+      sheetName={t("stock-in-sales-report.overallComparison")}
       rows={METRICS}
       columns={[
-        { header: "Metric", value: (metric) => metric.label },
-        { header: "Unit", value: (metric) => unit(metric.kind) },
+        { header: t("stock-in-sales-report.metric"), value: (metric) => metric.label },
+        { header: t("stock-in-sales-report.unit"), value: (metric) => unit(metric.kind) },
         {
           header: sideALabel,
           value: (metric) => numericMetric(metric.kind, summary.sideA[metric.key]),
@@ -61,7 +65,7 @@ export function StockInSalesReportComparisonExport({
           type: "number",
         },
         {
-          header: "Difference (A − B)",
+          header: t("stock-in-sales-report.differenceAB"),
           value: (metric) => numericMetric(metric.kind, summary.difference[metric.key]),
           type: "number",
         },
@@ -98,9 +102,9 @@ function comparisonDetailSheets(
       name: "Period comparison",
       rows: data.rows.flatMap((row) => METRICS.map((metric) => ({ row, metric }))),
       columns: [
-        { header: "Period", value: ({ row }) => formatPeriod(row) },
-        { header: "Metric", value: ({ metric }) => metric.label },
-        { header: "Unit", value: ({ metric }) => unit(metric.kind) },
+        { header: stockInSalesReportText("stock-in-sales-report.period"), value: ({ row }) => formatPeriod(row) },
+        { header: stockInSalesReportText("stock-in-sales-report.metric"), value: ({ metric }) => metric.label },
+        { header: stockInSalesReportText("stock-in-sales-report.unit"), value: ({ metric }) => unit(metric.kind) },
         {
           header: sideALabel,
           value: ({ row, metric }) => numericMetric(metric.kind, row.sideA[metric.key]),
@@ -112,7 +116,7 @@ function comparisonDetailSheets(
           type: "number",
         },
         {
-          header: "Difference (A − B)",
+          header: stockInSalesReportText("stock-in-sales-report.differenceAB"),
           value: ({ row, metric }) => numericMetric(metric.kind, row.difference[metric.key]),
           type: "number",
         },
@@ -123,10 +127,10 @@ function comparisonDetailSheets(
       name: `Items - ${selectedItemMetric.label}`,
       rows: data.itemRows,
       columns: [
-        { header: "Item", value: (row) => row.stockItemName },
-        { header: "Code", value: (row) => row.stockItemCode },
-        { header: "Stock Group", value: (row) => row.stockGroupName },
-        { header: "Unit", value: () => unit(selectedItemMetric.kind) },
+        { header: stockInSalesReportText("stock-in-sales-report.item"), value: (row) => row.stockItemName },
+        { header: stockInSalesReportText("stock-in-sales-report.code"), value: (row) => row.stockItemCode },
+        { header: stockInSalesReportText("stock-in-sales-report.stockGroup"), value: (row) => row.stockGroupName },
+        { header: stockInSalesReportText("stock-in-sales-report.unit"), value: () => unit(selectedItemMetric.kind) },
         {
           header: sideALabel,
           value: (row) => numericMetric(selectedItemMetric.kind, row.sideA[itemMetric]),
@@ -138,7 +142,7 @@ function comparisonDetailSheets(
           type: "number",
         },
         {
-          header: "Difference (A − B)",
+          header: stockInSalesReportText("stock-in-sales-report.differenceAB"),
           value: (row) => numericMetric(selectedItemMetric.kind, row.difference[itemMetric]),
           type: "number",
         },

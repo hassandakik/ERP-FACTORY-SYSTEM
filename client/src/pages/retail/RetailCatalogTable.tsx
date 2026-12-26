@@ -15,8 +15,9 @@ import {
   type RetailCatalogState as State,
 } from "./RetailCatalogItemParts";
 import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
-import { retailText, RetailMessage } from "@/i18n/catalog/retail";
+import { retailText, RetailMessage, retailCatalog } from "@/i18n/catalog/retail";
 import { formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 type CatalogRow = ReturnType<typeof catalogRow>;
 
@@ -50,6 +51,7 @@ function CatalogRowActions({
   ids: number[];
   state: State;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <div className="flex flex-wrap items-center justify-end gap-1">
       <Button
@@ -74,7 +76,7 @@ function CatalogRowActions({
         variant="ghost"
         size="icon"
         aria-label={retailText("retail.retailInventoryCatalog.editProduct")}
-        title={state.recordChanges.reason ?? "Edit product"}
+        title={state.recordChanges.reason ?? t("retail.editProduct")}
         disabled={!state.recordChanges.allowed}
         onClick={() => state.openEditor(product)}
       >
@@ -83,7 +85,7 @@ function CatalogRowActions({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={product.active ? "Archive product" : "Restore product"}
+        aria-label={product.active ? t("retail.archiveProduct") : t("retail.restoreProduct")}
         disabled={!state.recordChanges.allowed}
         onClick={() => void state.setProductActive(product, !product.active)}
       >
@@ -129,11 +131,11 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
   return [
     {
       id: "select",
-      header: "Select",
+      header: retailText("retail.select"),
       phone: "actions",
       cell: ({ product, ids }) => (
         <Checkbox
-          aria-label={retailText("retail.retailInventoryCatalog.selectVariantsOf", { name: String(product.name) })}
+          aria-label={retailText("retail.retailInventoryCatalog.selectVariantsOf", { name: product.name })}
           checked={ids.length > 0 && ids.every((id) => state.selected.has(id))}
           disabled={!ids.length || state.catalogPending}
           onCheckedChange={(checked) => state.toggleVariants(ids, checked === true)}
@@ -143,20 +145,25 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
     {
       id: "product",
       header: <RetailCatalogColumnFilter state={state} field="product" surface="desktop" />,
-      label: "Product",
+      label: retailText("retail.product"),
       cell: ({ product, variants }) => <CatalogProductCell product={product} variants={variants} state={state} />,
     },
     {
       id: "variants",
       header: <RetailCatalogColumnFilter state={state} field="variants" surface="desktop" />,
-      label: "Variants",
+      label: retailText("retail.variants"),
       className: "tabular-nums",
       cell: ({ variants }) => variants.length,
     },
     {
       id: "price",
-      header: <div className="flex flex-wrap gap-1"><RetailCatalogColumnFilter state={state} field="minSellingPrice" surface="desktop" /><RetailCatalogColumnFilter state={state} field="maxSellingPrice" surface="desktop" /></div>,
-      label: "Selling price",
+      header: (
+        <div className="flex flex-wrap gap-1">
+          <RetailCatalogColumnFilter state={state} field="minSellingPrice" surface="desktop" />
+          <RetailCatalogColumnFilter state={state} field="maxSellingPrice" surface="desktop" />
+        </div>
+      ),
+      label: retailText("retail.sellingPrice"),
       className: "tabular-nums",
       cell: ({ product, variants, prices, min, max }) =>
         state.recordChanges.allowed ? (
@@ -170,7 +177,7 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
     {
       id: "units",
       header: <RetailCatalogColumnFilter state={state} field="units" surface="desktop" />,
-      label: "Units",
+      label: retailText("retail.units"),
       className: ({ qty }) =>
         cn("font-medium tabular-nums", qty <= 0 ? "text-destructive" : "text-success-soft-foreground"),
       cell: ({ qty }) => formatNumber(qty),
@@ -178,13 +185,13 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
     {
       id: "location",
       header: <RetailCatalogColumnFilter state={state} field="location" surface="desktop" />,
-      label: "Location",
+      label: retailText("retail.location"),
       className: "max-w-40 break-words text-xs text-muted-foreground",
       cell: ({ locations }) => locations.join(" · ") || "—",
     },
     {
       id: "actions",
-      header: "Actions",
+      header: retailText("retail.actions"),
       align: "end",
       phone: "actions",
       cell: ({ product, variants, ids }) => (
@@ -195,11 +202,12 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
 }
 
 export function CatalogTable({ state }: { state: State }) {
+  const { t } = useModuleTranslation(retailCatalog);
   // Phones and tablets use the CatalogItem list; this table is the desktop view only.
   return (
     <div data-retail-price-editor-scope className="min-w-0">
       <DataTable
-        scrollLabel="Product inventory table"
+        scrollLabel={t("retail.productInventoryTable")}
         wrapperClassName="rounded-xl bg-card"
         minimumWidth="800px"
         mobileLayout="scroll"

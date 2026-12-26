@@ -14,6 +14,9 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Rental = {
   contractId: number;
@@ -32,6 +35,7 @@ type Preview =
 const path = "/api/erp/rental/linked-rent-control";
 
 export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const preview = useQuery({
@@ -53,12 +57,12 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
       setOpen(false);
       void queryClient.invalidateQueries();
       toast({
-        title: "Rentals unlinked",
-        description: "Historical statements retained. No accounting vouchers were posted.",
+        title: t("property-rental.rentalsUnlinked"),
+        description: t("property-rental.historicalStatementsRetainedNo"),
       });
     },
     onError: (error: Error) => {
-      toast({ title: "Unlink not confirmed", description: error.message, variant: "destructive" });
+      saveErrorToast(toast, { title: t("property-rental.unlinkNotConfirmed") })(error);
       void preview.refetch();
     },
   });
@@ -67,7 +71,7 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-hadi-unlink-rentals">
-        <Unlink className="me-2 h-4 w-4" /> Unlink &amp; Keep History
+        <Unlink className="me-2 h-4 w-4" /> {t("property-rental.unlinkKeepHistory")}
       </Button>
       <Dialog
         open={open}
@@ -77,18 +81,14 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Unlink shared rentals</DialogTitle>
-            <DialogDescription>
-              Separate all five reviewed HADI L'SHI rentals from Properties. Keep the original rent and payment history
-              in both companies and record future payments independently. No cash movement, balance deductions or new
-              vouchers.
-            </DialogDescription>
+            <DialogTitle>{t("property-rental.unlinkSharedRentals")}</DialogTitle>
+            <DialogDescription>{t("property-rental.separateAllFiveReviewed")}</DialogDescription>
           </DialogHeader>
           {preview.isFetching ? (
-            <p className="text-sm text-muted-foreground">Checking current statements and voucher evidence…</p>
+            <p className="text-sm text-muted-foreground">{t("property-rental.checkingCurrentStatementsAnd")}</p>
           ) : preview.isError ? (
             <p role="alert" className="text-sm text-destructive">
-              Unable to verify the unlink preview.
+              {t("property-rental.unableToVerifyThe")}
             </p>
           ) : plan && !plan.canApply ? (
             <p role="alert" className="text-sm text-destructive">
@@ -96,15 +96,17 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
             </p>
           ) : plan?.canApply ? (
             <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">Statement date: {plan.asOf}</p>
+              <p className="text-xs text-muted-foreground">
+                {tNode("property-rental.statementDate", { asOf: plan.asOf })}
+              </p>
               <div className="overflow-x-auto">
                 <MobileCardsTable className="w-full text-sm">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-start">Rental</th>
-                      <th className="text-end">Expected</th>
-                      <th className="text-end">Paid</th>
-                      <th className="text-end">Outstanding</th>
+                      <th className="text-start">{t("property-rental.rental")}</th>
+                      <th className="text-end">{t("property-rental.expected")}</th>
+                      <th className="text-end">{t("property-rental.paid2")}</th>
+                      <th className="text-end">{t("property-rental.outstanding2")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -122,15 +124,12 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
                   </tbody>
                 </MobileCardsTable>
               </div>
-              <p className="text-xs text-muted-foreground">
-                If any statement changes after review, the operation will be refused without partially unlinking
-                rentals.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("property-rental.ifAnyStatementChanges")}</p>
             </div>
           ) : null}
           <DialogFooter>
             <Button variant="outline" disabled={apply.isPending} onClick={() => setOpen(false)}>
-              Cancel
+              {t("property-rental.cancel")}
             </Button>
             <Button
               disabled={!plan?.canApply || preview.isFetching || preview.isError || apply.isPending}
@@ -138,7 +137,7 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
                 if (plan?.canApply) apply.mutate(plan.planHash);
               }}
             >
-              {apply.isPending ? "Unlinking…" : "Confirm Unlink & Keep History"}
+              {apply.isPending ? t("property-rental.unlinking") : t("property-rental.confirmUnlinkKeepHistory")}
             </Button>
           </DialogFooter>
         </DialogContent>

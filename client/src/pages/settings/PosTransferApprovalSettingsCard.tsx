@@ -1,14 +1,16 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, MessageCircle, Save, Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 type ApprovalSettings = {
   userId: string | null;
@@ -28,18 +30,15 @@ type DeliveryHealth = {
 };
 
 function ApproverCardHeader() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <div className="flex items-start gap-3">
       <div className="rounded-lg bg-blue-500/10 p-2.5">
         <ShieldCheck className="h-5 w-5 text-blue-500" />
       </div>
       <div>
-        <h3 className="font-semibold">Stock Transfer Revision Approver</h3>
-        <p className="text-sm text-muted-foreground">
-          Assign one POS user in this company to approve pending stock transfer revisions without opening the changes.
-          Approval automatically sends the updated stock transfer Excel without costs or prices to the selected WhatsApp
-          group.
-        </p>
+        <h3 className="font-semibold">{t("settings-preferences.stockTransferRevisionApprover")}</h3>
+        <p className="text-sm text-muted-foreground">{t("settings-preferences.assignOnePosUser")}</p>
       </div>
     </div>
   );
@@ -60,16 +59,17 @@ function ApproverSelects({
   onGroupChange: (value: string) => void;
   disabled: boolean;
 }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2">
-        <label className="text-sm font-medium">Authorized POS user</label>
+        <label className="text-sm font-medium">{t("settings-preferences.authorizedPosUser")}</label>
         <Select value={userId} onValueChange={onUserChange} disabled={disabled}>
           <SelectTrigger data-testid="select-pos-transfer-approver">
-            <SelectValue placeholder="Choose a POS user" />
+            <SelectValue placeholder={t("settings-preferences.chooseAPosUser")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None — disable approval</SelectItem>
+            <SelectItem value="none">{t("settings-preferences.noneDisableApproval")}</SelectItem>
             {settings?.users.map((user) => (
               <SelectItem key={user.id} value={user.id}>
                 {user.username}
@@ -80,14 +80,14 @@ function ApproverSelects({
       </div>
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm font-medium">
-          <MessageCircle className="h-4 w-4" /> Send approved orders to
+          <MessageCircle className="h-4 w-4" /> {t("settings-preferences.sendApprovedOrdersTo")}
         </label>
         <Select value={groupId} onValueChange={onGroupChange} disabled={disabled}>
           <SelectTrigger data-testid="select-pos-transfer-group">
-            <SelectValue placeholder="Choose a WhatsApp group" />
+            <SelectValue placeholder={t("settings-preferences.chooseAWhatsappGroup")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None — configure later</SelectItem>
+            <SelectItem value="none">{t("settings-preferences.noneConfigureLater")}</SelectItem>
             {settings?.groups.map((group) => (
               <SelectItem key={group.id} value={String(group.id)}>
                 {group.name}
@@ -101,6 +101,7 @@ function ApproverSelects({
 }
 
 function DeliveryHealthResult({ health }: { health: DeliveryHealth }) {
+  const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
   return (
     <div className="space-y-1 border-t pt-3 text-sm" role="status" data-testid="pos-transfer-whatsapp-health-result">
       <p
@@ -108,12 +109,22 @@ function DeliveryHealthResult({ health }: { health: DeliveryHealth }) {
           health.ready ? "font-medium text-success-soft-foreground" : "font-medium text-warning-soft-foreground"
         }
       >
-        {health.ready ? "Ready for approval-to-WhatsApp" : "Not ready for approval-to-WhatsApp"}
+        {health.ready ? t("settings-preferences.readyForApprovalTo") : t("settings-preferences.notReadyForApproval")}
       </p>
       <p>
-        WhatsApp: {health.whatsappState} · Group: {health.groupName || "Not configured"} · Group visible:{" "}
-        {health.groupVisible === null ? "Unverified" : health.groupVisible ? "Yes" : "No"} · POS delegate:{" "}
-        {health.delegateConfigured ? "Assigned" : "Not assigned"}
+        {tNode("settings-preferences.whatsappGroupGroupVisible", {
+          whatsappState: health.whatsappState,
+          groupName: health.groupName || t("settings-preferences.notConfigured"),
+          value:
+            health.groupVisible === null
+              ? t("settings-preferences.unverified")
+              : health.groupVisible
+                ? t("settings-preferences.yes")
+                : t("settings-preferences.no"),
+          value2: health.delegateConfigured
+            ? t("settings-preferences.assigned")
+            : t("settings-preferences.notAssigned"),
+        })}
       </p>
       <p className="text-xs text-muted-foreground">{health.note}</p>
     </div>
@@ -121,6 +132,7 @@ function DeliveryHealthResult({ health }: { health: DeliveryHealth }) {
 }
 
 export function PosTransferApprovalSettingsCard() {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [userChoice, setUserChoice] = useState<string | null>(null);
@@ -152,8 +164,8 @@ export function PosTransferApprovalSettingsCard() {
       setHealth(result);
     } catch (error) {
       toast({
-        title: "Connection check failed",
-        description: error instanceof Error ? error.message : "Connection unavailable.",
+        title: t("settings-preferences.connectionCheckFailed"),
+        description: error instanceof Error ? error.message : t("settings-preferences.connectionUnavailable"),
         variant: "destructive",
       });
     } finally {
@@ -162,25 +174,19 @@ export function PosTransferApprovalSettingsCard() {
   };
   const userId = userChoice ?? (settings.data?.userId || "none");
   const groupId = groupChoice ?? (settings.data?.groupId ? String(settings.data.groupId) : "none");
-  const save = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("PUT", url, {
-        userId: userId === "none" ? null : userId,
-        groupId: groupId === "none" ? null : Number(groupId),
-      });
-      return response.json();
+  const save = useSaveAction({
+    mutationFn: async () => saveApprovalSettings(url, userId, groupId),
+    invalidate: [{ queryKey: key }],
+    success: {
+      title: t("settings-preferences.posApprovalDelegateSaved"),
+      description: t("settings-preferences.onlyTheSelectedPos"),
     },
-    onSuccess: () => {
+    onSaved: () => {
       setHealth(null);
       setUserChoice(null);
       setGroupChoice(null);
-      void queryClient.invalidateQueries({ queryKey: key });
-      toast({
-        title: "POS approval delegate saved",
-        description: "Only the selected POS user can approve and automatically send transfer revisions.",
-      });
     },
-    onError: saveErrorToast(toast, { title: "Could not save" }),
+    errorTitle: t("settings-preferences.couldNotSave"),
   });
   // This control is for administrators; other roles receive a 403 from the API.
   if (settings.isError) return null;
@@ -195,10 +201,7 @@ export function PosTransferApprovalSettingsCard() {
         onGroupChange={setGroupChoice}
         disabled={settings.isLoading || save.isPending}
       />
-      <p className="text-xs text-muted-foreground">
-        Add WhatsApp groups first in Settings → Export Center. The delegate cannot approve until a group is selected and
-        WhatsApp is connected. This does not grant access to other ERP administration screens.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("settings-preferences.addWhatsappGroupsFirst")}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
           variant="outline"
@@ -207,17 +210,28 @@ export function PosTransferApprovalSettingsCard() {
           data-testid="check-pos-transfer-whatsapp-health"
         >
           <Activity className="me-2 h-4 w-4" />
-          {checkingHealth ? "Checking connection…" : "Check WhatsApp connection"}
+          {checkingHealth
+            ? t("settings-preferences.checkingConnection")
+            : t("settings-preferences.checkWhatsappConnection")}
         </Button>
         <Button
           onClick={() => save.mutate()}
           disabled={settings.isLoading || save.isPending}
           data-testid="save-pos-transfer-approver"
         >
-          <Save className="me-2 h-4 w-4" /> {save.isPending ? "Saving…" : "Save delegate"}
+          <Save className="me-2 h-4 w-4" />{" "}
+          {save.isPending ? t("settings-preferences.saving2") : t("settings-preferences.saveDelegate")}
         </Button>
       </div>
       {health && <DeliveryHealthResult health={health} />}
     </Card>
   );
+}
+
+async function saveApprovalSettings(url: string, userId: string, groupId: string) {
+  const response = await apiRequest("PUT", url, {
+    userId: userId === "none" ? null : userId,
+    groupId: groupId === "none" ? null : Number(groupId),
+  });
+  return response.json();
 }

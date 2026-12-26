@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type SetStateAction, type Dispatch, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, ChevronDown, FileDown, List, Settings2, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -21,6 +21,9 @@ import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { SendStockTransferWhatsAppDialog } from "./SendStockTransferWhatsAppDialog";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { type Location } from "@/pages/stocktransferorder/types";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -60,13 +63,14 @@ function SourceLocationOption({
 }
 
 function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSendWhatsApp: () => void }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { orderItems, handleExportOrder } = model;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" data-testid="button-export-order">
           <FileDown className="h-4 w-4 me-1" />
-          Export
+          {t("stock-transfer-order.export")}
           <ChevronDown className="h-4 w-4 ms-1" />
         </Button>
       </DropdownMenuTrigger>
@@ -76,21 +80,21 @@ function StockTransferExportMenu({ model, onSendWhatsApp }: { model: Model; onSe
           onClick={voidAsync(() => handleExportOrder(false))}
           data-testid="export-order-no-cost"
         >
-          Export without Cost
+          {t("stock-transfer-order.exportWithoutCost")}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={model.pendingCharges}
           onClick={onSendWhatsApp}
           data-testid="send-export-no-cost-whatsapp"
         >
-          <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
+          <MessageCircle className="me-2 h-4 w-4" /> {t("stock-transfer-order.sendToWhatsappWithout")}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={model.pendingCharges || orderItems.length === 0}
           onClick={voidAsync(() => handleExportOrder(true))}
           data-testid="export-order-with-cost"
         >
-          Export with Cost
+          {t("stock-transfer-order.exportWithCost")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -102,6 +106,7 @@ function StockTransferOrderTitle({
   onSwitchToNormalView,
   onSendWhatsApp,
 }: StockTransferOrderHeaderProps & { onSendWhatsApp: () => void }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const { editVoucherId, navigate } = model;
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const openNormalView = () => {
@@ -111,7 +116,9 @@ function StockTransferOrderTitle({
     }
     navigate(`/vouchers?edit=${editVoucherId}&tab=transfer`);
   };
-  const title = editVoucherId ? "Edit Stock Transfer Order" : "Stock Transfer Order";
+  const title = editVoucherId
+    ? t("stock-transfer-order.editStockTransferOrder")
+    : t("stock-transfer-order.stockTransferOrder");
   const actions = (
     <>
       {editVoucherId && (
@@ -122,21 +129,21 @@ function StockTransferOrderTitle({
           data-testid="button-switch-to-normal-view"
         >
           <List className="h-4 w-4 me-2" />
-          Normal View
+          {t("stock-transfer-order.normalView")}
         </Button>
       )}
 
       <Dialog open={confirmSwitch} onOpenChange={setConfirmSwitch}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Open Normal View?</DialogTitle>
+            <DialogTitle>{t("stock-transfer-order.openNormalView")}</DialogTitle>
           </DialogHeader>
-          <p>Normal View opens the saved transfer. Unsaved changes to items or charges may be lost.</p>
+          <p>{t("stock-transfer-order.normalViewOpensThe")}</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmSwitch(false)}>
-              Cancel
+              {t("stock-transfer-order.cancel")}
             </Button>
-            <Button onClick={openNormalView}>Open Normal View</Button>
+            <Button onClick={openNormalView}>{t("stock-transfer-order.openNormalView2")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -157,9 +164,7 @@ function StockTransferOrderTitle({
     <PageHeader
       title={title}
       subtitle={
-        editVoucherId
-          ? "Edit and update this stock transfer using the order view"
-          : "Build orders by selecting items from multiple source locations"
+        editVoucherId ? t("stock-transfer-order.editAndUpdateThis") : t("stock-transfer-order.buildOrdersBySelecting")
       }
     >
       {actions}
@@ -168,6 +173,7 @@ function StockTransferOrderTitle({
 }
 
 export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockTransferOrderHeaderProps) {
+  const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
   const [sendWhatsAppOpen, setSendWhatsAppOpen] = useState(false);
   const {
     destinationLocationId,
@@ -201,37 +207,23 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
       >
         <div className="flex min-w-0 items-center gap-2 min-[420px]:col-span-2 sm:col-span-1">
           <Label htmlFor="sto-destination" className="text-sm whitespace-nowrap">
-            Destination:
+            {t("stock-transfer-order.destination")}
           </Label>
-          <Select
-            value={destinationLocationId?.toString() || ""}
-            onValueChange={(value) => setDestinationLocationId(parseInt(value))}
-          >
-            <SelectTrigger id="sto-destination" className="w-full sm:w-[200px]" data-testid="select-destination">
-              <SelectValue placeholder="Choose destination" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableDestinations.map((location) => (
-                <SelectItem
-                  key={location.id}
-                  value={location.id.toString()}
-                  data-testid={`select-destination-option-${location.id}`}
-                >
-                  {location.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ChooseDestinationSection
+            destinationLocationId={destinationLocationId}
+            setDestinationLocationId={setDestinationLocationId}
+            availableDestinations={availableDestinations}
+          />
         </div>
 
         <Dialog open={locationDialogOpen} onOpenChange={setLocationDialogOpen}>
           <Button variant="outline" onClick={() => setLocationDialogOpen(true)} data-testid="button-select-sources">
             <Settings2 className="h-4 w-4 me-2" />
-            Source Locations ({selectedLocations.length})
+            {tNode("stock-transfer-order.sourceLocations", { count: selectedLocations.length })}
           </Button>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Select Source Locations</DialogTitle>
+              <DialogTitle>{t("stock-transfer-order.selectSourceLocations")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-2 max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               {locations.map((location) => (
@@ -244,7 +236,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
               ))}
             </div>
             <DialogFooter>
-              <Button onClick={() => setLocationDialogOpen(false)}>Done</Button>
+              <Button onClick={() => setLocationDialogOpen(false)}>{t("stock-transfer-order.done")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -260,7 +252,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
               data-testid="button-select-date"
             >
               <CalendarIcon className="me-2 h-4 w-4" />
-              {transferDate ? format(transferDate, "MMM dd, yyyy") : "Pick date"}
+              {transferDate ? format(transferDate, "MMM dd, yyyy") : t("stock-transfer-order.pickDate")}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end">
@@ -284,10 +276,43 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">
-            Optional
+            {t("stock-transfer-order.optional")}
           </Label>
         </div>
       </div>
     </div>
+  );
+}
+
+function ChooseDestinationSection({
+  destinationLocationId,
+  setDestinationLocationId,
+  availableDestinations,
+}: {
+  destinationLocationId: number | null;
+  setDestinationLocationId: Dispatch<SetStateAction<number | null>>;
+  availableDestinations: Location[];
+}) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  return (
+    <Select
+      value={destinationLocationId?.toString() || ""}
+      onValueChange={(value) => setDestinationLocationId(parseInt(value))}
+    >
+      <SelectTrigger id="sto-destination" className="w-full sm:w-[200px]" data-testid="select-destination">
+        <SelectValue placeholder={t("stock-transfer-order.chooseDestination")} />
+      </SelectTrigger>
+      <SelectContent>
+        {availableDestinations.map((location) => (
+          <SelectItem
+            key={location.id}
+            value={location.id.toString()}
+            data-testid={`select-destination-option-${location.id}`}
+          >
+            {location.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

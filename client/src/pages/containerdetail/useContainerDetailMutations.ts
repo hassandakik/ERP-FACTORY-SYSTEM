@@ -1,11 +1,10 @@
 // Extracted from ./useContainerDetailModel.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import { containerExportItemRows } from "./containerExportItemRows";
 import { exportContainerWithoutCost } from "./containerDetailExports";
@@ -13,14 +12,14 @@ import { useContainerDetailDataState } from "./useContainerDetailDataState";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containersCatalog } from "@/i18n/catalog/containers";
+import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 export const saleFormSchema = z.object({
-  customerId: z.string().min(1, "Customer is required"),
+  customerId: z.string().min(1, { error: () => containersText("containers.customerIsRequired") }),
   commission: z
     .string()
     .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Commission must be non-negative"),
   commissionAccountId: z.string().optional(),
-  saleDate: z.string().min(1, "Sale date is required"),
+  saleDate: z.string().min(1, { error: () => containersText("containers.saleDateIsRequired") }),
 });
 
 export function useContainerDetailMutations(
@@ -43,7 +42,7 @@ export function useContainerDetailMutations(
     try {
       const response = await fetch(`/api/containers/${d.containerId}/export`);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Export failed");
+      if (!response.ok) throw new Error(data.message || containersText("containers.exportFailed"));
 
       const rows = containerExportItemRows(data);
 
@@ -85,66 +84,47 @@ export function useContainerDetailMutations(
   });
 
   // Delete PO mutation
-  const deletePOMutation = useMutation({
+  const deletePOMutation = useSaveAction({
     mutationFn: async (poId: number) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       await apiRequest("DELETE", `/api/purchase-orders/${poId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+    invalidate: [[`/api/containers/${d.containerId}`], ["/api/containers/active", d.selectedCompany?.id]],
+    onSaved: () => {
       d.toast({ title: t("containers.purchaseOrderDeleted"), description: t("containers.purchaseOrder") });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      d.toast({
-        title: t("containers.deletionFailed"),
-        description: error.message || t("containers.failedDeletePurchase"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("containers.deletionFailed"),
+    errorFallback: t("containers.failedDeletePurchase"),
   });
 
   // Delete Container mutation
-  const deleteContainerMutation = useMutation({
+  const deleteContainerMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       await apiRequest("DELETE", `/api/containers/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+    invalidate: [["/api/containers/active", d.selectedCompany?.id]],
+    onSaved: () => {
       d.toast({ title: t("containers.containerDeleted"), description: t("containers.containerAll") });
       d.setLocation(d.selectedCompany?.companyType === "properties" ? "/properties/containers" : "/containers");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      d.toast({
-        title: t("containers.deletionFailed"),
-        description: error.message || t("containers.failedDelete"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("containers.deletionFailed"),
+    errorFallback: t("containers.failedDelete"),
   });
 
   // Sync purchase voucher amounts (fixes $0 balance when items were imported after PO creation)
-  const syncVoucherMutation = useMutation({
+  const syncVoucherMutation = useSaveAction({
     mutationFn: async () => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/containers/${d.containerId}/sync-voucher`);
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
+    invalidate: [[`/api/containers/${d.containerId}`]],
+    onSaved: (data) => {
       d.toast({ title: t("containers.voucherSynced"), description: data.message || t("containers.purchaseVoucher") });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      d.toast({
-        title: t("containers.syncFailed"),
-        description: error.message || t("containers.failedSyncVoucher"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("containers.syncFailed"),
+    errorFallback: t("containers.failedSyncVoucher"),
   });
   return {
     d,

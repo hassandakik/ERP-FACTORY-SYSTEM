@@ -1,6 +1,8 @@
 // Extracted from ./useMixIntegrityAudits.ts
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export interface MixHistoricalAuditPreview {
   generatedAt: string;
@@ -145,6 +147,7 @@ export function useMixIntegrityAuditState(
     monitorCompanyId: number | null;
   }["monitorCompanyId"]
 ) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const { toast } = useToast();
   const [isAuditingMixes, setIsAuditingMixes] = useState(false);
   const [auditExportLevel, setAuditExportLevel] = useState<"batches" | "sources" | null>(null);
@@ -178,14 +181,17 @@ export function useMixIntegrityAuditState(
           credentials: "same-origin",
           cache: "no-store",
         });
-        if (!response.ok) throw new Error("Monitor status unavailable.");
+        if (!response.ok) throw new Error(factoryRawText("factory-raw.monitorStatusUnavailable"));
         const data = (await response.json()) as MixPhase7MonitorStatus;
         if (active) {
           setPhase7Monitor(data);
           setMonitorRefreshError(null);
         }
       } catch (error) {
-        if (active) setMonitorRefreshError(error instanceof Error ? error.message : "Monitor status unavailable.");
+        if (active)
+          setMonitorRefreshError(
+            error instanceof Error ? error.message : factoryRawText("factory-raw.monitorStatusUnavailable")
+          );
       } finally {
         inFlight = false;
       }
@@ -207,43 +213,21 @@ export function useMixIntegrityAuditState(
         credentials: "same-origin",
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Could not retrieve Factory mix monitor status.");
+      if (!response.ok) throw new Error(t("factory-raw.couldNotRetrieveFactory"));
       const data = (await response.json()) as MixPhase7MonitorStatus;
-      if (data.companyId !== monitorCompanyId) throw new Error("Company changed during monitor refresh.");
+      if (data.companyId !== monitorCompanyId) throw new Error(t("factory-raw.companyChangedDuringMonitor"));
       setPhase7Monitor(data);
       setMonitorRefreshError(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Please retry.";
+      const message = error instanceof Error ? error.message : t("factory-raw.pleaseRetry");
       setMonitorRefreshError(message);
-      toast({ title: "Integrity status unavailable", description: message, variant: "destructive" });
+      toast({ title: t("factory-raw.integrityStatusUnavailable"), description: message, variant: "destructive" });
     } finally {
       setIsRefreshingMonitor(false);
     }
   };
 
-  const handleRunHistoricalAudit = async () => {
-    setIsAuditingMixes(true);
-    try {
-      const res = await fetch("/api/factory/mix-batches?profile=historical-audit&includeSources=false", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error("Could not load the historical audit.");
-      setHistoricalAudit((await res.json()) as MixHistoricalAuditPreview);
-      toast({
-        title: "Historical audit ready",
-        description: "All active and deleted mix batches were checked without changing any records.",
-      });
-    } catch (error) {
-      toast({
-        title: "Historical audit failed",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsAuditingMixes(false);
-    }
-  };
+  const handleRunHistoricalAudit = createHandleRunHistoricalAudit({ setIsAuditingMixes, t, setHistoricalAudit, toast });
   return {
     toast,
     isAuditingMixes,
@@ -278,5 +262,41 @@ export function useMixIntegrityAuditState(
     setProvenanceExport,
     handleRefreshMonitor,
     handleRunHistoricalAudit,
+  };
+}
+
+function createHandleRunHistoricalAudit({
+  setIsAuditingMixes,
+  t,
+  setHistoricalAudit,
+  toast,
+}: {
+  setIsAuditingMixes: Dispatch<SetStateAction<boolean>>;
+  t: typeof factoryRawText;
+  setHistoricalAudit: Dispatch<SetStateAction<MixHistoricalAuditPreview | null>>;
+  toast: ReturnType<typeof useToast>["toast"];
+}) {
+  return async () => {
+    setIsAuditingMixes(true);
+    try {
+      const res = await fetch("/api/factory/mix-batches?profile=historical-audit&includeSources=false", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(t("factory-raw.couldNotLoadThe"));
+      setHistoricalAudit((await res.json()) as MixHistoricalAuditPreview);
+      toast({
+        title: t("factory-raw.historicalAuditReady"),
+        description: t("factory-raw.allActiveAndDeleted"),
+      });
+    } catch (error) {
+      toast({
+        title: t("factory-raw.historicalAuditFailed"),
+        description: error instanceof Error ? error.message : t("factory-raw.pleaseTryAgain"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsAuditingMixes(false);
+    }
   };
 }

@@ -6,6 +6,8 @@ import type { WorkerReportRow } from "@/pages/factory/factoryworkerattendancerep
 import type { AttendanceFilter } from "@/pages/factory/factoryworkerattendancereport/types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkerAttendanceGrid({
   data,
@@ -30,6 +32,7 @@ export function FactoryWorkerAttendanceGrid({
   flushPending: (newPending: Record<string, string | undefined>) => void;
   overallPct: number | null;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const editing = { effectiveStatus, filter, editMode, cycleCell, pending, setPending, flushPending };
   return (
     <div className="max-h-[min(70dvh,760px)] overflow-auto overscroll-contain rounded-2xl border border-border bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_56%_11%)] dark:shadow-[0_16px_32px_rgba(0,0,0,0.2)] print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none">
@@ -37,10 +40,10 @@ export function FactoryWorkerAttendanceGrid({
         <thead>
           <tr className="bg-muted text-foreground dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted print:text-black">
             <th className="sticky start-0 top-0 z-30 min-w-[88px] whitespace-nowrap border-b border-e border-border bg-muted px-3 py-3 text-start font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
-              Code
+              {t("factory-staff.code")}
             </th>
             <th className="sticky start-[88px] top-0 z-30 min-w-[160px] whitespace-nowrap border-b border-e border-border bg-muted px-3 py-3 text-start font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)] dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted">
-              Worker
+              {t("factory-staff.worker")}
             </th>
             {data.dates.map(({ date, label, abbr, isWeekend }) => (
               <th

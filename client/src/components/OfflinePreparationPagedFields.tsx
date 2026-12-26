@@ -121,7 +121,7 @@ export function StockItemsPreparationFields({
         </div>
       )}
       {stockItems.enabled && (
-        <p className="text-xs text-muted-foreground">{stockItemsReady ?? "Stock Items scope not prepared yet."}</p>
+        <p className="text-xs text-muted-foreground">{stockItemsReady ?? t("offline-workspace.stockItemsScopeNot")}</p>
       )}
     </>
   );
@@ -156,14 +156,7 @@ export function SalesDetailPreparationFields({
       </label>
       {salesDetail.enabled && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <PreparationScopeInput
-            draft={draft}
-            field="startDate"
-            label={t("offline-workspace.offlinePreparationScopeSelector.startDate")}
-            className="text-xs font-medium"
-            type="date"
-            disabled={disabled}
-          />
+          <PreparationStartDate draft={draft} disabled={disabled} />
           <PreparationScopeInput
             draft={draft}
             field="endDate"
@@ -197,9 +190,31 @@ export function SalesDetailPreparationFields({
         </div>
       )}
       {salesDetail.enabled && (
-        <p className="text-xs text-muted-foreground">{salesDetailReady ?? "Sales Detail scope not prepared yet."}</p>
+        <p className="text-xs text-muted-foreground">
+          {salesDetailReady ?? t("offline-workspace.salesDetailScopeNot")}
+        </p>
       )}
     </>
+  );
+}
+
+function PreparationStartDate({
+  draft,
+  disabled,
+}: {
+  draft: ReturnType<typeof usePagedPreparationDraft>["salesDetail"];
+  disabled: boolean;
+}) {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
+  return (
+    <PreparationScopeInput
+      draft={draft}
+      field="startDate"
+      label={t("offline-workspace.offlinePreparationScopeSelector.startDate")}
+      className="text-xs font-medium"
+      type="date"
+      disabled={disabled}
+    />
   );
 }
 
@@ -219,7 +234,9 @@ export function DaybookTailPreparationFields({
   return (
     <>
       {scope.enabled && (
-        <p className="text-xs text-muted-foreground">{daybookReady ?? "Daybook scope not prepared yet."}</p>
+        <p className="text-xs text-muted-foreground">
+          {daybookReady ?? t("offline-workspace.daybookScopeNotPrepared")}
+        </p>
       )}
       {scope.enabled && (
         <div className="grid gap-2 sm:grid-cols-2">

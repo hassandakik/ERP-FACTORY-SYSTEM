@@ -1,4 +1,5 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { partiesHubText } from "@/i18n/catalog/parties-hub";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -9,7 +10,11 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const customerDirectoryColumns = defineLoadedTableColumns(
   ["customer"] as const,
-  { customer: "Customer" },
+  {
+    get customer() {
+      return partiesHubText("parties-hub.customer");
+    },
+  },
   { customer: "text" },
   { customer: (row: { legalName: string }) => text(row.legalName) }
 );
@@ -29,7 +34,17 @@ export interface CustomerStatementTxn {
  */
 export const customerStatementColumns = defineLoadedTableColumns(
   ["date", "type", "description"] as const,
-  { date: "Date", type: "Type", description: "Description" },
+  {
+    get date() {
+      return partiesHubText("parties-hub.date");
+    },
+    get type() {
+      return partiesHubText("parties-hub.type");
+    },
+    get description() {
+      return partiesHubText("parties-hub.description");
+    },
+  },
   { date: "date", type: "text", description: "text" },
   {
     date: (line: { txn?: CustomerStatementTxn }) => text(line.txn?.voucherDate?.slice(0, 10)),

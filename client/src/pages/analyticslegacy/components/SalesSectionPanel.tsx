@@ -97,7 +97,7 @@ function LocationSales({ analytics }: { analytics: AnalyticsLegacyState }) {
       </div>
     );
   if (analytics.transactionsFailed)
-    return <ErrorState onAction={() => void analytics.refetchTransactions()} actionLabel="Try again" />;
+    return <ErrorState onAction={() => void analytics.refetchTransactions()} actionLabel={t("analytics.tryAgain")} />;
   if (transactions.length === 0) return <EmptyState title={t("analytics.noTransactionsFound")} />;
   return (
     <LocationSalesTransactions

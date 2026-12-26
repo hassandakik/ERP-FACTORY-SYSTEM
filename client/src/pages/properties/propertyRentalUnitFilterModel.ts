@@ -1,9 +1,20 @@
 import type { Unit } from "./property-rental/types";
+import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export const propertyRentalHeaderFields = ["unit", "dimensions", "tenant"] as const;
 export type PropertyRentalHeaderField = (typeof propertyRentalHeaderFields)[number];
 
-export const propertyRentalHeaderLabels = { unit: "Unit", dimensions: "Dimensions", tenant: "Tenant" } as const;
+export const propertyRentalHeaderLabels = {
+  get unit() {
+    return propertyRentalText("property-rental.unit2");
+  },
+  get dimensions() {
+    return propertyRentalText("property-rental.dimensions");
+  },
+  get tenant() {
+    return propertyRentalText("property-rental.tenant");
+  },
+} as const;
 export const propertyRentalHeaderKinds = { unit: "text", dimensions: "text", tenant: "text" } as const;
 export const propertyRentalHeaderValues = {
   unit: (row: Unit) => row.unitNumber || null,

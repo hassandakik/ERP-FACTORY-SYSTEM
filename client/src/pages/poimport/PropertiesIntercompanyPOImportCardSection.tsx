@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export function PropertiesIntercompanyPOImportCardSection({
   changeDefault,
@@ -40,19 +42,17 @@ export function PropertiesIntercompanyPOImportCardSection({
   | "setup"
   | "supplierId"
 >) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const companySuppliers = (setup?.suppliers ?? []).filter((supplier) => supplier.companyId === companyId);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Upload Purchase Order Excel File</CardTitle>
-        <CardDescription>
-          Three-step process: Parse → Review → Import. Need help? Download the template above to see the required
-          format.
-        </CardDescription>
+        <CardTitle>{t("poimport.uploadPurchaseOrderExcel")}</CardTitle>
+        <CardDescription>{t("poimport.threeStepProcessParse2")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="properties-po-file">Step 1: Select &amp; Parse Excel File (.xlsx)</Label>
+          <Label htmlFor="properties-po-file">{t("poimport.step1SelectParse")}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="properties-po-file"
@@ -70,16 +70,16 @@ export function PropertiesIntercompanyPOImportCardSection({
               data-testid="button-parse"
             >
               {previewMutation.isPending ? (
-                "Parsing..."
+                t("poimport.parsing")
               ) : (
                 <>
                   <FileSpreadsheet className="me-2 h-4 w-4" />
-                  Parse
+                  {t("poimport.parse")}
                 </>
               )}
             </Button>
           </div>
-          {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
+          {file && <p className="text-sm text-muted-foreground">{tNode("poimport.selected", { name: file.name })}</p>}
           {setup && setup.destinations.length === 0 && (
             <p role="alert" className="text-sm text-destructive">
               {copy.noDestinations}
@@ -88,10 +88,10 @@ export function PropertiesIntercompanyPOImportCardSection({
         </div>
 
         <div className="space-y-4">
-          <Label>Step 2: Configure Import Details</Label>
+          <Label>{t("poimport.step2ConfigureImport")}</Label>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="properties-po-supplier">Supplier *</Label>
+              <Label htmlFor="properties-po-supplier">{t("poimport.supplier")}</Label>
               <select
                 id="properties-po-supplier"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -100,7 +100,7 @@ export function PropertiesIntercompanyPOImportCardSection({
                 onChange={(event) => setSupplierId(event.target.value)}
                 data-testid="select-supplier"
               >
-                <option value="">Select supplier</option>
+                <option value="">{t("poimport.selectSupplier")}</option>
                 {companySuppliers.map((supplier) => (
                   <option value={supplier.id} key={supplier.id}>
                     {supplier.legalName}
@@ -117,7 +117,7 @@ export function PropertiesIntercompanyPOImportCardSection({
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="properties-po-default">Destination *</Label>
+              <Label htmlFor="properties-po-default">{t("poimport.destination2")}</Label>
               <select
                 id="properties-po-default"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -126,7 +126,7 @@ export function PropertiesIntercompanyPOImportCardSection({
                 onChange={(event) => changeDefault(event.target.value)}
                 data-testid="select-default-erp-destination"
               >
-                <option value="">Select destination</option>
+                <option value="">{t("poimport.selectDestination")}</option>
                 {(setup?.destinations ?? []).map((company) => (
                   <option key={company.id} value={company.id}>
                     {company.name}
@@ -135,7 +135,7 @@ export function PropertiesIntercompanyPOImportCardSection({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="properties-po-date">Import Date</Label>
+              <Label htmlFor="properties-po-date">{t("poimport.importDate")}</Label>
               <Input
                 id="properties-po-date"
                 type="date"

@@ -3,10 +3,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RefreshCw } from "lucide-react";
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
 export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
     showRecoverDialog,
     setShowRecoverDialog,
@@ -27,7 +30,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Recover Bales (Admin)</DialogTitle>
+          <DialogTitle>{t("factory-sales.recoverBalesAdmin")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {/* Tab switcher */}
@@ -37,26 +40,22 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
               onClick={() => setRecoverTab("auto")}
               data-testid="tab-auto-recover"
             >
-              Auto-Recover from Stock
+              {t("factory-sales.autoRecoverFromStock")}
             </button>
             <button
               className={`flex-1 px-3 py-2 font-medium transition-colors border-s ${recoverTab === "manual" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover-elevate"}`}
               onClick={() => setRecoverTab("manual")}
               data-testid="tab-manual-recover"
             >
-              Manual by Reference
+              {t("factory-sales.manualByReference")}
             </button>
           </div>
 
           {recoverTab === "auto" && (
             <>
-              <p className="text-sm text-muted-foreground">
-                Automatically finds bales from stock that match the proforma article codes for this order and links them
-                — up to the expected quantity per article. Bales claimed by other active orders will be skipped.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("factory-sales.automaticallyFindsBalesFrom")}</p>
               <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
-                <strong>Important:</strong> This picks bales by article code in insertion order (oldest first). Verify
-                the results afterwards and use manual recovery if specific bale references are needed.
+                <strong>{t("factory-sales.important")}</strong> {t("factory-sales.thisPicksBalesBy")}
               </div>
               <div className="flex items-center justify-end gap-2">
                 <Button
@@ -64,7 +63,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                   onClick={() => setShowRecoverDialog(false)}
                   data-testid="button-cancel-recover"
                 >
-                  Cancel
+                  {t("factory-sales.cancel")}
                 </Button>
                 <Button
                   onClick={() => autoRecoverMutation.mutate()}
@@ -72,7 +71,9 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                   data-testid="button-confirm-auto-recover"
                 >
                   <RefreshCw className={`me-2 h-4 w-4 ${autoRecoverMutation.isPending ? "animate-spin" : ""}`} />
-                  {autoRecoverMutation.isPending ? "Recovering…" : "Auto-Recover from Stock"}
+                  {autoRecoverMutation.isPending
+                    ? t("factory-sales.recovering")
+                    : t("factory-sales.autoRecoverFromStock")}
                 </Button>
               </div>
             </>
@@ -80,10 +81,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
 
           {recoverTab === "manual" && (
             <>
-              <p className="text-sm text-muted-foreground">
-                Paste the bale reference numbers that should be linked to this order — one per line. Each reference will
-                be looked up and re-linked here. Bales already linked to another active order will be skipped.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("factory-sales.pasteTheBaleReference")}</p>
               <Textarea
                 value={recoverInput}
                 onChange={(e) => setRecoverInput(e.target.value)}
@@ -93,10 +91,13 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                 data-testid="input-recover-bales"
               />
               <p className="text-xs text-muted-foreground">
-                SQL to find available bales:
-                <code className="block mt-1 p-2 bg-muted rounded-sm text-xs whitespace-pre-wrap">
-                  {`SELECT reference_number, article_code, status\nFROM factory_bales\nWHERE status IN ('SOLD','RESERVED_FOR_ORDER','IN_STOCK')\nAND NOT EXISTS (\n  SELECT 1 FROM customer_order_bales cob\n  WHERE cob.bale_id = factory_bales.id\n)\nORDER BY updated_at DESC;`}
-                </code>
+                {tNode("factory-sales.sqlToFindAvailable", {
+                  value: (
+                    <code className="block mt-1 p-2 bg-muted rounded-sm text-xs whitespace-pre-wrap">
+                      {`SELECT reference_number, article_code, status\nFROM factory_bales\nWHERE status IN ('SOLD','RESERVED_FOR_ORDER','IN_STOCK')\nAND NOT EXISTS (\n  SELECT 1 FROM customer_order_bales cob\n  WHERE cob.bale_id = factory_bales.id\n)\nORDER BY updated_at DESC;`}
+                    </code>
+                  ),
+                })}
               </p>
               <div className="flex items-center justify-end gap-2">
                 <Button
@@ -104,7 +105,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                   onClick={() => setShowRecoverDialog(false)}
                   data-testid="button-cancel-recover"
                 >
-                  Cancel
+                  {t("factory-sales.cancel")}
                 </Button>
                 <Button
                   onClick={() => {

@@ -15,7 +15,7 @@ import {
 } from "@/pages/pos/retailApi";
 import type { RetailStockCountSession, RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export interface RetailStockCountMutationInput {
   session: RetailStockCountSession | null;
@@ -77,8 +77,8 @@ export function useRetailStockCountSessionMutations({
       toast({
         title: t("retail.useRetailStockCountState.stockCountStarted"),
         description: t("retail.useRetailStockCountState.linesSnapshotted", {
-          code: String(created.code),
-          lineCount: String(created.lineCount),
+          code: created.code,
+          lineCount: created.lineCount,
         }),
       });
       window.setTimeout(() => scanRef.current?.focus(), 50);
@@ -97,9 +97,9 @@ export function useRetailStockCountSessionMutations({
     onSuccess: async (_data, input) => {
       await refreshAll();
       toast({
-        title: t("retail.useRetailStockCountState.stockCount", { action: String(input.action) }),
+        title: t("retail.useRetailStockCountState.stockCount", { action: input.action }),
         description: t("retail.useRetailStockCountState.stockCountUpdated", {
-          code: String(session?.code ?? "current session"),
+          code: session?.code ?? "current session",
         }),
       });
     },
@@ -125,7 +125,7 @@ export function useRetailStockCountSessionMutations({
       toast({
         title: t("retail.useRetailStockCountState.stockCountFinalized"),
         description: t("retail.useRetailStockCountState.inventoryMovementsWereWrittenByThis", {
-          movementsWritten: String(movementsWritten),
+          movementsWritten,
         }),
       });
     },
@@ -158,10 +158,8 @@ export function useRetailStockCountLineMutations({
       const line = data && "line" in data ? data.line : undefined;
       const unexpected = isRecord(line) && line.unexpected;
       toast({
-        title: unexpected ? "Unexpected item counted" : "Counted",
-        description: unexpected
-          ? "This variant was not in the snapshot — it will be reviewed as an unexpected line."
-          : "Quantity incremented by 1.",
+        title: unexpected ? retailText("retail.unexpectedItemCounted") : retailText("retail.counted"),
+        description: unexpected ? retailText("retail.thisVariantWasNot") : retailText("retail.quantityIncrementedBy1"),
       });
     },
     onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.scanRejected") }),

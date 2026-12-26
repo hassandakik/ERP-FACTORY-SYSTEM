@@ -16,9 +16,12 @@ import { ProductionBonusCheckoutPanelDialogSection } from "./ProductionBonusChec
 import { ProductionBonusCheckoutSheet } from "./ProductionBonusCheckoutSheet";
 import { ProductionBonusRateDialog } from "./ProductionBonusRateDialog";
 import { ProductionBonusReverseDialog } from "./ProductionBonusReverseDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** A single checkout: select workers, verify locked amounts, then approve and post. */
 export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     accountId,
     activeSelection,
@@ -78,15 +81,19 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   } = useProductionBonusCheckoutPanelState(props);
 
   if (!canUse) return null;
-  const resolveManualModeLoadingGroups = () => !manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0 && (
+  const resolveManualModeLoadingGroups = () =>
+    !manualMode &&
+    !isLoading &&
+    groups.length > 0 &&
+    payableGroups.length === 0 && (
       <div
         role="status"
         className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
       >
-        <strong>No payable daily bonuses in this date range.</strong>{" "}
+        <strong>{mt("factory-production.noPayableDailyBonuses")}</strong>{" "}
         {includesWeeklyBonuses
-          ? "The amounts marked Bonus projected are weekly-flat estimates, not payable daily bonuses. Complete and approve the week, then use Weekly Bonus Review & Pay below to select workers."
-          : "Only bonuses with positive, approved or pending extra-bale amounts can be selected. Check rates, targets, and approval status."}
+          ? mt("factory-production.theAmountsMarkedBonus")
+          : mt("factory-production.onlyBonusesWithPositive")}
       </div>
     );
   return (
@@ -128,7 +135,9 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {manualMode ? (
             <span className="text-sm font-medium">
-              {groups.length - manuallyPaidIds.length} available for manual payment
+              {mtNode("factory-production.availableForManualPayment", {
+                value: groups.length - manuallyPaidIds.length,
+              })}
             </span>
           ) : (
             <span className="text-sm font-medium">
@@ -140,10 +149,12 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           </span>
           {includesWeeklyBonuses && (
             <span className="rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
-              {projectedWeeklyWorkers} weekly bonuses projected ·{" "}
-              {manualMode
-                ? "enter a separate manual payout or use the calculated weekly approval below"
-                : "select after weekly approval below"}
+              {mtNode("factory-production.weeklyBonusesProjected", {
+                projectedWeeklyWorkers,
+                value: manualMode
+                  ? mt("factory-production.enterASeparateManual")
+                  : mt("factory-production.selectAfterWeeklyApproval"),
+              })}
             </span>
           )}
         </div>
@@ -207,14 +218,10 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
             data-testid="production-bonus-weekly-pay-section"
           >
             <summary className="cursor-pointer bg-indigo-500/[0.07] px-4 py-3 text-sm font-semibold text-foreground">
-              Weekly Bonus Review & Pay — approve, select workers, and post approved amounts
+              {mt("factory-production.weeklyBonusReviewPay")}
             </summary>
             <div className="space-y-4 border-t border-indigo-500/20 p-3 sm:p-4">
-              <p className="text-sm text-muted-foreground">
-                Weekly bonuses shown in the sheet cannot be paid through daily checkout. First approve a completed week
-                below, then tick individual approved workers in Weekly Flat Bonus Payments. The calculated amount is
-                locked for accounting; change the configured weekly bonus rate before approval if needed.
-              </p>
+              <p className="text-sm text-muted-foreground">{mt("factory-production.weeklyBonusesShownIn")}</p>
               <ProductionBonusWeeklyMethodPanel initialDate={to} />
               <ProductionBonusWeeklyPreviewPanel initialDate={to} />
               <ProductionTargetWeeklyBonusPaymentsPanel initialDate={to} />
@@ -281,12 +288,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         newRate={newRate}
         saveRate={saveRate}
       />
-      <ProductionBonusReverseDialog
-        reverse={reverse}
-        setReverse={setReverse}
-        t={t}
-        reverseMutation={reverseMutation}
-      />
+      <ProductionBonusReverseDialog reverse={reverse} setReverse={setReverse} t={t} reverseMutation={reverseMutation} />
     </Card>
   );
 }

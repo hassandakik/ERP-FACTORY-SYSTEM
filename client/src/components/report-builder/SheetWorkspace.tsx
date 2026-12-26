@@ -8,6 +8,8 @@ import { InsertAnalysisPanel, SelectedSectionPanel } from "./SelectedSectionPane
 import type { MappingCatalog } from "./mappingModel";
 import { newEditorKey } from "./editorModel";
 import type { EditorHistoryState, EditorSelection } from "./useEditorSession";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 function newSection(
   kind: NewSectionKind,
@@ -16,8 +18,14 @@ function newSection(
   binding: TemplateBinding | undefined
 ) {
   if (kind === "label") return { key, kind, anchor, text: "New label", span: 1 };
-  if (kind === "pending") return { key, kind, anchor, label: "Map this section" };
-  return { key, kind, anchor, bindingKey: binding?.key, columns: [{ field: "recordId", header: "Record ID" }] };
+  if (kind === "pending") return { key, kind, anchor, label: reportBuilderText("report-builder.mapThisSection") };
+  return {
+    key,
+    kind,
+    anchor,
+    bindingKey: binding?.key,
+    columns: [{ field: "recordId", header: reportBuilderText("report-builder.recordId") }],
+  };
 }
 interface Props {
   doc: EditorHistoryState;
@@ -27,16 +35,15 @@ interface Props {
 }
 /** Editing surface for the active worksheet: sheet controls, cell cursor, grid and section panels. */
 export function SheetWorkspace({ doc, selection, sheet, mappingCatalog }: Props) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { definition, disabled, apply } = doc;
   const { section, row, column, bindingKey, setSectionKey } = selection;
   const addSection = (kind: NewSectionKind) => {
-    const key = newEditorKey(
-      "section",
-      sheet.sections.map((s) => s.key)
-    );
+    const usedKeys = sheet.sections.map((s) => s.key);
+    const key = newEditorKey("section", usedKeys);
     const binding = definition.bindings.find((b) => b.key === bindingKey);
     if (kind === "table" && !binding) {
-      doc.setError("Add a binding before inserting a table.");
+      doc.setError(t("report-builder.addABindingBefore"));
       return;
     }
     const next = newSection(kind, key, { row, column }, binding);

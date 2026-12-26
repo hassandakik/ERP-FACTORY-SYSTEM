@@ -6,6 +6,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
 import { type Candidate, type LookupProps, useBaleSearch } from "./useBaleSearch";
+
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 export function FactorySackIntakeLookup({ suppliers, locations, ...scope }: LookupProps) {
   const { t } = useModuleTranslation(retailCatalog);
@@ -97,7 +98,7 @@ function BaleSearch({ view }: { view: BaleSearchView }) {
             void candidates.refetch();
         }}
       >
-        {candidates.isFetching ? "Searching…" : "Find bale"}
+        {candidates.isFetching ? t("retail.searching") : t("retail.findBale")}
       </Button>
     </>
   );
@@ -157,23 +158,7 @@ function ReservationForm({
           customerName: chosen.customerName,
         })}
       </p>
-      <p className="text-sm">
-        {tNode("retail.factorySackIntakeLookup.goodsBillableChargesDiscount", {
-          goodsCost: chosen.goodsCost,
-          billableChargeCost: chosen.billableChargeCost,
-          discountCost: chosen.discountCost,
-        })}{" "}
-        <strong>{tNode("retail.factorySackIntakeLookup.payable", { payableCost: chosen.payableCost })}</strong>.{" "}
-        {chosen.orderChargeFingerprint && (
-          <>
-            {" "}
-            {tNode("retail.factorySackIntakeLookup.includesInOrderCharges", {
-              orderChargeCost: chosen.orderChargeCost,
-            })}
-          </>
-        )}{" "}
-        {t("retail.factorySackIntakeLookup.internalFactoryExpensesExcluded")}
-      </p>
+      <InternalFactoryExpensesExcludedSection chosen={chosen} />
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
           {t("retail.factorySackIntakeLookup.retailSupplier")}
@@ -215,9 +200,14 @@ function ReservationForm({
         onClick={voidAsync(async () => {
           if (
             (await confirmAction({
-              title: "Reserve this dispatched bale?",
-              description: `Confirm the corresponding counterparty and allocated USD ${chosen.payableCost} (goods ${chosen.goodsCost}, charges ${chosen.billableChargeCost}, discount ${chosen.discountCost}). No stock or payable is posted yet.`,
-              confirmText: "Reserve bale",
+              title: t("retail.reserveThisDispatchedBale"),
+              description: t("retail.confirmTheCorrespondingCounter", {
+                payableCost: chosen.payableCost,
+                goodsCost: chosen.goodsCost,
+                billableChargeCost: chosen.billableChargeCost,
+                discountCost: chosen.discountCost,
+              }),
+              confirmText: t("retail.reserveBale"),
               tone: "warning",
             })) &&
             reviewed()
@@ -225,8 +215,31 @@ function ReservationForm({
             link.mutate();
         })}
       >
-        {link.isPending ? "Reserving…" : "Reserve for Retail"}
+        {link.isPending ? t("retail.reserving") : t("retail.reserveForRetail")}
       </Button>
     </div>
+  );
+}
+
+function InternalFactoryExpensesExcludedSection({ chosen }: { chosen: Candidate }) {
+  const { tNode, t } = useModuleTranslation(retailCatalog);
+  return (
+    <p className="text-sm">
+      {tNode("retail.factorySackIntakeLookup.goodsBillableChargesDiscount", {
+        goodsCost: chosen.goodsCost,
+        billableChargeCost: chosen.billableChargeCost,
+        discountCost: chosen.discountCost,
+      })}{" "}
+      <strong>{tNode("retail.factorySackIntakeLookup.payable", { payableCost: chosen.payableCost })}</strong>.{" "}
+      {chosen.orderChargeFingerprint && (
+        <>
+          {" "}
+          {tNode("retail.factorySackIntakeLookup.includesInOrderCharges", {
+            orderChargeCost: chosen.orderChargeCost,
+          })}
+        </>
+      )}{" "}
+      {t("retail.factorySackIntakeLookup.internalFactoryExpensesExcluded")}
+    </p>
   );
 }

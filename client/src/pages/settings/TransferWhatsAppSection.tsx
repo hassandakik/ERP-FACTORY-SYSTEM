@@ -30,8 +30,11 @@ import { CompanyRow } from "./CompanyRow";
 import { useTransferWhatsAppState } from "./useTransferWhatsAppState";
 import { renderTransferLocationRow } from "./renderTransferLocationRow";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
 
 export function TransferWhatsAppSection() {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   const sectionState = useTransferWhatsAppState();
   const {
     expanded,
@@ -66,7 +69,7 @@ export function TransferWhatsAppSection() {
     chatsLoading ? (
       <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading groups…
+        {t("settings-whatsapp.loadingGroups")}
       </div>
     ) : (
       <>
@@ -76,14 +79,14 @@ export function TransferWhatsAppSection() {
           data-testid="option-loc-transfer-no-group"
         >
           <X className="h-3.5 w-3.5 text-muted-foreground" />
-          Use company fallback
+          {t("settings-whatsapp.useCompanyFallback")}
           {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
         </button>
         {filteredChats.length === 0 && (
           <p className="text-center text-muted-foreground text-sm py-4 px-3">
             {chats.length === 0
-              ? "No WhatsApp groups found. Make sure the API instance is connected."
-              : "No groups match your search."}
+              ? t("settings-whatsapp.noWhatsappGroupsFound")
+              : t("settings-whatsapp.noGroupsMatchYour")}
           </p>
         )}
         {filteredChats.map((chat) => (
@@ -104,19 +107,17 @@ export function TransferWhatsAppSection() {
     settings?.hasCredentials && settings?.waEnabled ? (
       <>
         <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
-        <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.whatsappConnectedAndEnabled")}</span>
       </>
     ) : settings?.hasCredentials ? (
       <>
         <XCircle className="h-4 w-4 text-warning-soft-foreground" />
-        <span className="text-muted-foreground">Credentials set but WhatsApp sending is disabled.</span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.credentialsSetButWhatsapp")}</span>
       </>
     ) : (
       <>
         <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
-        <span className="text-muted-foreground">
-          WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
-        </span>
+        <span className="text-muted-foreground">{t("settings-whatsapp.whatsappNotConfiguredSet")}</span>
       </>
     );
   return (
@@ -130,16 +131,17 @@ export function TransferWhatsAppSection() {
         <div className="flex items-center gap-3">
           <ArrowLeftRight className="h-4 w-4 text-blue-500" />
           <div className="text-start">
-            <p className="text-sm font-medium">Stock Transfers — WhatsApp</p>
-            <p className="text-xs text-muted-foreground">
-              Send a transfer image to a specific group per destination location, or fall back to a company-wide group.
-            </p>
+            <p className="text-sm font-medium">{t("settings-whatsapp.stockTransfersWhatsapp")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings-whatsapp.sendATransferImage")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {locConfiguredCount > 0 && (
             <Badge variant="secondary" className="text-xs">
-              {locConfiguredCount} location{locConfiguredCount !== 1 ? "s" : ""} configured
+              {tNode("settings-whatsapp.locationsConfigured", {
+                count: Number(locConfiguredCount),
+                locConfiguredCount,
+              })}
             </Badge>
           )}
           {expanded ? (
@@ -152,7 +154,7 @@ export function TransferWhatsAppSection() {
       {expanded && (
         <div className="border-t p-4 space-y-5">
           {isLoading ? (
-            <LoadingState title="Loading settings…" />
+            <LoadingState title={t("settings-whatsapp.loadingSettings")} />
           ) : (
             <>
               {/* Credential check */}
@@ -163,18 +165,15 @@ export function TransferWhatsAppSection() {
               {/* ── Per-location groups ── */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5" /> Group per Destination Location
+                  <MapPin className="h-3.5 w-3.5" /> {t("settings-whatsapp.groupPerDestinationLocation")}
                 </Label>
-                <p className="text-xs text-muted-foreground">
-                  When a transfer arrives at a location, the image is sent to that location's group. If a location has
-                  no group set, it falls back to the company-wide group below.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("settings-whatsapp.whenATransferArrives")}</p>
               </div>
 
               {locLoading ? (
-                <LoadingState title="Loading locations…" />
+                <LoadingState title={t("settings-whatsapp.loadingLocations")} />
               ) : locations.length === 0 ? (
-                <EmptyState title="No locations found." />
+                <EmptyState title={t("settings-whatsapp.noLocationsFound")} />
               ) : (
                 <div className="space-y-2">
                   {locations.map((loc) => {
@@ -188,11 +187,9 @@ export function TransferWhatsAppSection() {
               {/* ── Company fallback groups ── */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" /> Company Fallback Group
+                  <Users className="h-3.5 w-3.5" /> {t("settings-whatsapp.companyFallbackGroup")}
                 </Label>
-                <p className="text-xs text-muted-foreground">
-                  Used for any destination location that doesn't have its own group set above.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("settings-whatsapp.usedForAnyDestination")}</p>
               </div>
 
               <div className="space-y-2">
@@ -213,12 +210,12 @@ export function TransferWhatsAppSection() {
               <Separator />
 
               <div className="rounded-md bg-muted/40 p-3 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">What gets sent:</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("settings-whatsapp.whatGetsSent")}</p>
                 <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5">
-                  <li>A PNG image card with the transfer date</li>
-                  <li>From and To location names</li>
-                  <li>Table of all items with quantity and unit of measure</li>
-                  <li>No costs or pricing — quantities only</li>
+                  <li>{t("settings-whatsapp.aPngImageCard")}</li>
+                  <li>{t("settings-whatsapp.fromAndToLocation")}</li>
+                  <li>{t("settings-whatsapp.tableOfAllItems")}</li>
+                  <li>{t("settings-whatsapp.noCostsOrPricing")}</li>
                 </ul>
               </div>
             </>
@@ -235,15 +232,15 @@ export function TransferWhatsAppSection() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Set Transfer Group</DialogTitle>
+            <DialogTitle>{t("settings-whatsapp.setTransferGroup")}</DialogTitle>
             <DialogDescription>
-              Choose the WhatsApp group for transfers arriving at <strong>{editingLoc?.name}</strong>.
+              {tNode("settings-whatsapp.chooseTheWhatsappGroup", { name: <strong>{editingLoc?.name}</strong> })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex items-center gap-2">
             <SearchField
-              placeholder="Search groups…"
+              placeholder={t("settings-whatsapp.searchGroups")}
               value={chatSearch}
               onValueChange={setChatSearch}
               wrapperClassName="flex-1"
@@ -258,7 +255,7 @@ export function TransferWhatsAppSection() {
               }}
               disabled={chatsLoading}
               data-testid="button-refresh-loc-transfer-chats"
-              title="Refresh groups"
+              title={t("settings-whatsapp.refreshGroups2")}
             >
               <RefreshCw className={`h-4 w-4 ${chatsLoading ? "animate-spin" : ""}`} />
             </Button>
@@ -267,7 +264,9 @@ export function TransferWhatsAppSection() {
 
           {selectedChatId && (
             <p className="text-xs text-muted-foreground">
-              Selected: <code className="font-mono">{selectedChatId}</code>
+              {tNode("settings-whatsapp.selected", {
+                selectedChatId: <code className="font-mono">{selectedChatId}</code>,
+              })}
             </p>
           )}
 
@@ -277,7 +276,7 @@ export function TransferWhatsAppSection() {
               onClick={() => setLocDialogOpen(false)}
               data-testid="button-cancel-loc-transfer-wa"
             >
-              Cancel
+              {t("settings-whatsapp.cancel")}
             </Button>
             <Button
               onClick={handleSaveLocGroup}
@@ -285,7 +284,7 @@ export function TransferWhatsAppSection() {
               data-testid="button-save-loc-transfer-wa"
             >
               {saveLocGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
-              Save
+              {t("settings-whatsapp.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

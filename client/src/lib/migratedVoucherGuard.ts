@@ -1,3 +1,4 @@
+import { panelsText } from "@/i18n/catalog/panels";
 /**
  * Client-side mirror of server/lib/migratedVoucherGuard.ts — detects vouchers
  * the server refuses to mutate, so the UI can disable edit/delete actions and
@@ -56,8 +57,8 @@ export function isVoucherMutationBlocked(voucher: GuardedVoucher) {
 
 /** Short label for the lock badge, or null when the voucher is editable/deletable. */
 export function voucherLockLabel(voucher: GuardedVoucher): string | null {
-  if (isReadonlyMigratedVoucher(voucher)) return "Read-only migration";
-  if (isRetailSackJournal(voucher)) return "Sack Management posting";
-  if (isGoldenCoastProgrammeVoucher(voucher)) return "Golden Coast posting";
+  if (isReadonlyMigratedVoucher(voucher)) return panelsText("panels.readOnlyMigration");
+  if (isRetailSackJournal(voucher)) return panelsText("panels.sackManagementPosting");
+  if (isGoldenCoastProgrammeVoucher(voucher)) return panelsText("panels.goldenCoastPosting");
   return null;
 }

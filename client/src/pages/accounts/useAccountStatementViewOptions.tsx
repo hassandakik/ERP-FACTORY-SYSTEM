@@ -8,12 +8,17 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { exportFileName } from "@/lib/exportFile";
 import { shouldShowFactoryCustomerDestination } from "./customerDestinationVisibility";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import type { AccountStatementPageMetadata, AccountStatementViewProps } from "./AccountStatementViewTypes";
+import type {
+  AccountStatementPageMetadata,
+  AccountStatementPeriod,
+  AccountStatementViewProps,
+} from "./AccountStatementViewTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { downloadOrReport } from "@/lib/downloadOrReport";
 
 export function useAccountStatementViewOptions({
   selectedAccount,
@@ -27,14 +32,14 @@ export function useAccountStatementViewOptions({
 }: Pick<
   AccountStatementViewProps,
   | "selectedAccount"
-  | "periodFilter"
   | "vouchersWithBalance"
   | "statementCustomerId"
   | "closingBalance"
   | "selectedVoucherIds"
   | "appMode"
   | "toggleVoucherSelection"
->) {
+> &
+  Pick<AccountStatementPeriod, "periodFilter">) {
   const { t } = useModuleTranslation(accountsCatalog);
   // View Only and Create Only cannot delete existing vouchers (server-enforced too).
   const { allowed: canChangeExistingRecords } = useExistingRecordChangeAccess();
@@ -46,7 +51,8 @@ export function useAccountStatementViewOptions({
   const isFactorySupplierAccount = selectedAccount?.type === "factorySupplier";
   const [pdfLang, setPdfLang] = useState<"en" | "fr" | "ar">("en");
   const isPhone = useErpPhoneLayout();
-  const ledgerCompanyLabel = appMode === "properties" ? "Properties" : appMode === "factory" ? "Factory" : "ERP";
+  const ledgerCompanyLabel =
+    appMode === "properties" ? t("accounts.properties") : appMode === "factory" ? t("accounts.factory") : "ERP";
   const nativeWallet = selectedAccount.fxWallet;
   const fxWalletId = nativeWallet?.wallet?.id;
   const [fxTabChoice, setFxTabChoice] = useState<{ accountId: number; tab: "eur" | "usd" } | null>(null);
@@ -154,18 +160,12 @@ export function useAccountStatementViewOptions({
   };
 
   const canExportExcel = ["ledger", "bank-account", "bank", "supplier", "employee"].includes(selectedAccount.type);
-  const downloadStatementExcel = async (url: string, subject: string) => {
-    try {
-      await downloadFromUrl(url, {
-        fileName: exportFileName(subject, "xlsx", { from: periodFilter?.fromDate, to: periodFilter?.toDate }),
-      });
-    } catch (error) {
-      toast({
-        title: t("accounts.exportFailed"),
-        description: error instanceof Error ? error.message : t("accounts.pleaseTryAgain"),
-        variant: "destructive",
-      });
-    }
+  const downloadStatementExcel = (url: string, subject: string) => {
+    const fileName = exportFileName(subject, "xlsx", { from: periodFilter?.fromDate, to: periodFilter?.toDate });
+    return downloadOrReport(url, fileName, toast, {
+      title: t("accounts.exportFailed"),
+      fallback: t("accounts.pleaseTryAgain"),
+    });
   };
   return {
     canChangeExistingRecords,

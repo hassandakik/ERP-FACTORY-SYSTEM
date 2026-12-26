@@ -2,19 +2,22 @@ import { z } from "zod";
 import { insertEmployeeSchema } from "@shared/schema";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { payrollText } from "@/i18n/catalog/payroll";
+
+// Messages are functions so that they follow the language in use when the form is checked.
 export const depositSchema = z.object({
-  amount: z.string().min(1, "Amount is required"),
-  date: z.string().min(1, "Date is required"),
+  amount: z.string().min(1, { error: () => payrollText("payroll.amountRequired") }),
+  date: z.string().min(1, { error: () => payrollText("payroll.dateRequired") }),
   notes: z.string().optional(),
 });
 
 export const withdrawalSchema = z.object({
   currency: z.enum(["USD", "ZMW"]).optional(),
   exchangeRate: z.string().optional(),
-  amount: z.string().min(1, "Amount is required"),
+  amount: z.string().min(1, { error: () => payrollText("payroll.amountRequired") }),
   paymentAccountType: z.enum(["bank", "cash"]),
-  paymentAccountId: z.string().min(1, "Payment account is required"),
-  date: z.string().min(1, "Date is required"),
+  paymentAccountId: z.string().min(1, { error: () => payrollText("payroll.paymentAccountRequired") }),
+  date: z.string().min(1, { error: () => payrollText("payroll.dateRequired") }),
   notes: z.string().optional(),
 });
 
@@ -22,20 +25,22 @@ export const bulkPaymentSchema = z.object({
   currency: z.enum(["USD", "ZMW"]).optional(),
   exchangeRate: z.string().optional(),
   paymentAccountType: z.enum(["bank", "cash"]),
-  paymentAccountId: z.string().min(1, "Payment account is required"),
-  date: z.string().min(1, "Date is required"),
+  paymentAccountId: z.string().min(1, { error: () => payrollText("payroll.paymentAccountRequired") }),
+  date: z.string().min(1, { error: () => payrollText("payroll.dateRequired") }),
   notes: z.string().optional(),
 });
 
 export const salaryAdvanceSchema = z
   .object({
-    employeeId: z.string().min(1, "Employee is required"),
+    employeeId: z.string().min(1, { error: () => payrollText("payroll.employeeRequired") }),
     amount: z
       .string()
-      .min(1, "Amount is required")
-      .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, "Amount must be positive"),
+      .min(1, { error: () => payrollText("payroll.amountRequired") })
+      .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
+        error: () => payrollText("payroll.amountPositive"),
+      }),
     advanceDate: z.date({
-      error: "Advance date is required",
+      error: () => payrollText("payroll.advanceDateRequired"),
     }),
     cashAccountId: z.string().optional(),
     notes: z.string().optional(),
@@ -49,18 +54,23 @@ export const salaryAdvanceSchema = z
       }
       return true;
     },
-    { message: "Cash account is required", path: ["cashAccountId"] }
+    {
+      error: () => payrollText("payroll.cashAccountIsRequired"),
+      path: ["cashAccountId"],
+    }
   );
 
 export const deductionSchema = z.object({
   deductionAmount: z
     .string()
-    .min(1, "Deduction amount is required")
-    .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, "Deduction amount must be positive"),
+    .min(1, { error: () => payrollText("payroll.deductionAmountRequired") })
+    .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
+      error: () => payrollText("payroll.deductionAmountPositive"),
+    }),
   payrollMonth: z
     .string()
-    .min(1, "Payroll month is required")
-    .regex(/^\d{4}-\d{2}$/, "Payroll month must be in format YYYY-MM (e.g., 2024-01)"),
+    .min(1, { error: () => payrollText("payroll.payrollMonthRequired") })
+    .regex(/^\d{4}-\d{2}$/, { error: () => payrollText("payroll.payrollMonthFormat") }),
 });
 
 export type DepositFormData = z.infer<typeof depositSchema>;
@@ -72,12 +82,12 @@ export type DeductionFormData = z.infer<typeof deductionSchema>;
 export const workerFormSchema = z.object({
   salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
   salaryExchangeRate: z.string().optional(),
-  firstName: z.string().min(1, "First name is required"),
+  firstName: z.string().min(1, { error: () => payrollText("payroll.firstNameRequired") }),
   lastName: z.string().optional().default(""),
   code: z.string().optional(),
-  monthlySalary: z
-    .string()
-    .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Monthly salary must be >= 0"),
+  monthlySalary: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
+    error: () => payrollText("payroll.monthlySalaryMinimum"),
+  }),
   department: z.string().optional(),
   active: z.boolean().default(true),
 });
@@ -85,19 +95,21 @@ export const workerFormSchema = z.object({
 export type WorkerFormData = z.infer<typeof workerFormSchema>;
 
 // Employee form schema - omit companyId and employeeType since they're set in the mutation
-export const employeeFormSchema = insertEmployeeSchema.omit({ companyId: true, employeeType: true, monthlySalaryZmw: true }).extend({
-  salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
-  salaryExchangeRate: z.string().optional(),
-  monthlySalary: z
-    .string()
-    .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Monthly salary must be >= 0"),
-  openingBalance: z.string().optional(),
-  employeeGroupId: z.string().optional(),
-  salesBonusPct: z.string().optional(),
-  salesBonusPctSourceCompanyId: z.string().optional(),
-  salesBonusPctLocationId: z.string().optional(),
-  balesBonusRate: z.string().optional(),
-});
+export const employeeFormSchema = insertEmployeeSchema
+  .omit({ companyId: true, employeeType: true, monthlySalaryZmw: true })
+  .extend({
+    salaryCurrency: z.enum(["USD", "ZMW"]).optional(),
+    salaryExchangeRate: z.string().optional(),
+    monthlySalary: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
+      error: () => payrollText("payroll.monthlySalaryMinimum"),
+    }),
+    openingBalance: z.string().optional(),
+    employeeGroupId: z.string().optional(),
+    salesBonusPct: z.string().optional(),
+    salesBonusPctSourceCompanyId: z.string().optional(),
+    salesBonusPctLocationId: z.string().optional(),
+    balesBonusRate: z.string().optional(),
+  });
 
 export type EmployeeFormData = z.infer<typeof employeeFormSchema>;
 

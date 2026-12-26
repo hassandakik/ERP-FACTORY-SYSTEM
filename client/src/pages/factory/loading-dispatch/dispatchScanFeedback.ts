@@ -1,6 +1,7 @@
 // Camera/scanner feedback for a bale the server verified on a dispatch truck.
 import { formatNumber } from "@/lib/format";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 /** Body returned by the dispatch scan endpoint for an accepted scan. */
 export type VerifiedDispatchScan = {
@@ -17,10 +18,9 @@ export function verifiedScanFeedback(item: VerifiedDispatchScan, code: string): 
     referenceNumber: item.baleReference || code,
     message:
       item.warningMessage ||
-      "Verified for this truck · " +
-        (item.articleCode || "Bale") +
-        " · " +
-        formatNumber(Number(item.weightKg ?? 0)) +
-        " kg",
+      factoryLoadingText("factory-loading.verifiedForThisTruck", {
+        articleCode: String(item.articleCode || factoryLoadingText("factory-loading.bale")),
+        weightKg: String(formatNumber(Number(item.weightKg ?? 0))),
+      }),
   };
 }

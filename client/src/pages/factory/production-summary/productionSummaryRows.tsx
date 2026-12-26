@@ -1,28 +1,112 @@
 import { formatUsd } from "@/lib/moneyDisplay";
 // Extracted from ./ProductionSummary.tsx
 import { Badge } from "@/components/ui/badge";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { Progress } from "@/components/ui/progress";
+import type { DataTableColumn } from "@/components/ui/data-table";
+import type { FactoryMixBatch } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { type RawStockRow } from "./ProductionSummaryHelpers";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
-export function renderTableRow(row: RawStockRow, remaining: number) {
-  return (
-    <TableRow
-      key={row.id ?? JSON.stringify([row.supplierId, row.supplierName, row.sourceType, row.categoryId])}
-      data-testid={`row-raw-stock-${row.id ?? row.supplierId}`}
-    >
-      <TableCell className="font-medium" data-testid={`text-container-${row.id}`}>
-        {row.containerNumber || row.supplierName || "—"}
-      </TableCell>
-      <TableCell className="text-end font-mono">{formatNumber(parseFloat(row.receivedKg || "0"))}</TableCell>
-      <TableCell className="text-end font-mono">{formatNumber(parseFloat(row.usedKg || "0"))}</TableCell>
-      <TableCell className="text-end font-mono">
-        <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>
-      </TableCell>
-      <TableCell className="text-end font-mono text-muted-foreground">{formatUsd(row.costPerKg || "0", 4)}</TableCell>
-    </TableRow>
-  );
+const kilograms = (value: string | null | undefined) => parseFloat(value || "0");
+
+export function rawStockColumns(): DataTableColumn<RawStockRow>[] {
+  return [
+    {
+      id: "container",
+      header: factoryProductionText("factory-production.supplierContainer"),
+      className: "font-medium",
+      cellProps: (row) => ({ "data-testid": `text-container-${row.id}` }),
+      cell: (row) => row.containerNumber || row.supplierName || "—",
+    },
+    {
+      id: "received",
+      header: factoryProductionText("factory-production.receivedKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => formatNumber(kilograms(row.receivedKg)),
+    },
+    {
+      id: "used",
+      header: factoryProductionText("factory-production.usedKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => formatNumber(kilograms(row.usedKg)),
+    },
+    {
+      id: "remaining",
+      header: factoryProductionText("factory-production.remainingKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => {
+        const remaining = kilograms(row.remainingKg);
+        return <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>;
+      },
+    },
+    {
+      id: "cost",
+      header: factoryProductionText("factory-production.costKg2"),
+      numeric: true,
+      className: "font-mono text-muted-foreground",
+      cell: (row) => formatUsd(row.costPerKg || "0", 4),
+    },
+  ];
+}
+
+export function batchUtilizationColumns(): DataTableColumn<FactoryMixBatch>[] {
+  const total = (batch: FactoryMixBatch) => kilograms(batch.totalWeightKg);
+  const used = (batch: FactoryMixBatch) => kilograms(batch.usedKg);
+  return [
+    {
+      id: "batch",
+      header: factoryProductionText("factory-production.batch2"),
+      className: "font-medium",
+      cellProps: (batch) => ({ "data-testid": `text-batch-name-${batch.id}` }),
+      cell: (batch) => batch.name || batch.batchCode,
+    },
+    {
+      id: "total",
+      header: factoryProductionText("factory-production.totalKg2"),
+      numeric: true,
+      className: "font-mono",
+      cell: (batch) => formatNumber(total(batch)),
+    },
+    {
+      id: "used",
+      header: factoryProductionText("factory-production.usedKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (batch) => formatNumber(used(batch)),
+    },
+    {
+      id: "remaining",
+      header: factoryProductionText("factory-production.remainingKg"),
+      numeric: true,
+      className: "font-mono",
+      cell: (batch) => formatNumber(total(batch) - used(batch)),
+    },
+    {
+      id: "utilization",
+      header: factoryProductionText("factory-production.utilization"),
+      headerClassName: "min-w-[150px]",
+      cell: (batch) => {
+        const utilization = total(batch) > 0 ? Math.min((used(batch) / total(batch)) * 100, 100) : 0;
+        return (
+          <div className="flex items-center gap-2">
+            <Progress
+              value={utilization}
+              className="h-2 flex-1"
+              aria-label={factoryProductionText("factory-production.utilization")}
+            />
+            <Badge variant="secondary" data-testid={`badge-util-${batch.id}`}>
+              {utilization.toFixed(0)}%
+            </Badge>
+          </div>
+        );
+      },
+    },
+  ];
 }
 
 export function renderLoadingSkeleton() {

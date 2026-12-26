@@ -16,6 +16,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { getAvatarColor, getInitials } from "../factoryworkers/utils";
 import type { PeopleKpiCard } from "./PeopleRosterParts";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export {
   PEOPLE_TABLE_HEAD_CLASS,
   PeopleRosterToolbar,
@@ -131,14 +133,15 @@ export function PeopleRowActions({
   reactivating?: boolean;
   testIdSuffix: { edit: string; end: string; reactivate: string };
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <StopRowActivation className="flex items-center justify-end gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 touch:opacity-100">
       <Button
         size="icon"
         variant="ghost"
         onClick={onEdit}
-        title="Edit"
-        aria-label="Edit"
+        title={t("factory-staff.edit")}
+        aria-label={t("factory-staff.edit")}
         data-testid={testIdSuffix.edit}
       >
         <Pencil className="h-3.5 w-3.5" />
@@ -148,8 +151,8 @@ export function PeopleRowActions({
           size="icon"
           variant="ghost"
           onClick={onEndContract}
-          title="End Contract"
-          aria-label="End Contract"
+          title={t("factory-staff.endContract2")}
+          aria-label={t("factory-staff.endContract2")}
           data-testid={testIdSuffix.end}
         >
           <UserX className="h-3.5 w-3.5 text-destructive" />
@@ -160,8 +163,8 @@ export function PeopleRowActions({
           variant="ghost"
           onClick={onReactivate}
           disabled={reactivating}
-          title="Reactivate"
-          aria-label="Reactivate"
+          title={t("factory-staff.reactivate")}
+          aria-label={t("factory-staff.reactivate")}
           data-testid={testIdSuffix.reactivate}
         >
           <UserCheck className="h-3.5 w-3.5 text-success-soft-foreground" />
@@ -201,6 +204,7 @@ export function PeopleFilterButton({
   activeCount: number;
   onClear: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <>
       <Button
@@ -211,7 +215,7 @@ export function PeopleFilterButton({
         data-testid="button-toggle-filters"
       >
         <SlidersHorizontal className="me-1.5 h-4 w-4" />
-        Filter
+        {t("factory-staff.filter")}
         {activeCount > 0 && (
           <span className="ms-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-background text-[11px] font-bold text-foreground">
             {activeCount}
@@ -220,7 +224,7 @@ export function PeopleFilterButton({
       </Button>
       {activeCount > 0 && (
         <Button variant="ghost" className="h-10 px-2 text-xs" onClick={onClear} data-testid="button-clear-filters">
-          Clear filters
+          {t("factory-staff.clearFilters")}
         </Button>
       )}
     </>

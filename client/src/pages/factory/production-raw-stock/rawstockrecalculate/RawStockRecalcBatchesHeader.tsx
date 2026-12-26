@@ -1,23 +1,26 @@
 // Extracted from ./RawStockOperationsPanelSection.tsx
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ActionsTableHead } from "../../shared/ActionsTableHead";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockRecalcBatchesHeader() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <TableHeader className="bg-muted">
       <TableRow>
         <ActionsTableHead className="w-6" />
-        <TableHead>Batch</TableHead>
-        <TableHead>Date</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className="text-end">Total (kg)</TableHead>
-        <TableHead className="text-end">From Selected (kg)</TableHead>
-        <TableHead className="text-end">Old $/kg</TableHead>
-        <TableHead className="text-end">New $/kg</TableHead>
-        <TableHead className="text-end">Δ $/kg</TableHead>
-        <TableHead className="text-end">Total Δ</TableHead>
-        <TableHead className="text-end">Change</TableHead>
-        <TableHead className="text-end">Bales</TableHead>
+        <TableHead>{t("factory-raw.batch")}</TableHead>
+        <TableHead>{t("factory-raw.date")}</TableHead>
+        <TableHead>{t("factory-raw.status")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.totalKg")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.fromSelectedKg")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.oldKg")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.newKg")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.kg20")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.total2")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.change")}</TableHead>
+        <TableHead className="text-end">{t("factory-raw.bales")}</TableHead>
       </TableRow>
     </TableHeader>
   );

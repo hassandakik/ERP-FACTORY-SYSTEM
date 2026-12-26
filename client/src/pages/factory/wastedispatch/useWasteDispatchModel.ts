@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 /**
  * Data and selection model for the Waste Dispatch page.
@@ -21,8 +22,11 @@ import {
   errorMessage,
   isGloballyHandled,
 } from "./useWasteDispatchSelection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function useWasteDispatchModel() {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const fmt = useWasteDispatchMoney();
   const wasteDispatchPageState = useWasteDispatchPageState();
   const {
@@ -97,14 +101,7 @@ export function useWasteDispatchModel() {
     invalidateWasteReads,
   });
 
-  const toggleHistoryItem = (id: number) => {
-    setExpandedHistoryIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const toggleHistoryItem = createToggleHistoryItem({ setExpandedHistoryIds });
 
   const handleHistoryPrint = async (dispatch: HistoryItem) => {
     try {
@@ -115,7 +112,7 @@ export function useWasteDispatchModel() {
       });
       printDispatchDocument(dispatch, bales, fmt);
     } catch (error: unknown) {
-      toast({ title: "Could not load dispatch", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.couldNotLoadDispatch"), description: errorMessage(error), variant: "destructive" });
     }
   };
 
@@ -176,6 +173,7 @@ function useDeleteWasteDispatch({
   "companyId" | "toast" | "setDeleteDispatchId" | "setExpandedHistoryIds"
 > &
   Pick<ReturnType<typeof useWasteDispatchSelection>, "invalidateWasteReads">) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const deleteDispatchMutation = useMutation({
     mutationFn: async (id: number) => {
       const response = await apiRequest("DELETE", `/api/factory/waste-dispatch/${id}`);
@@ -192,13 +190,31 @@ function useDeleteWasteDispatch({
         next.delete(id);
         return next;
       });
-      toast({ title: "Dispatch deleted", description: `${result.restoredBales} bale(s) restored to stock.` });
+      toast({
+        title: t("factory-raw.dispatchDeleted"),
+        description: t("factory-raw.baleSRestoredTo", { restoredBales: String(result.restoredBales) }),
+      });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
-      toast({ title: "Delete failed", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.deleteFailed"), description: errorMessage(error), variant: "destructive" });
       setDeleteDispatchId(null);
     },
   });
   return deleteDispatchMutation;
+}
+
+function createToggleHistoryItem({
+  setExpandedHistoryIds,
+}: {
+  setExpandedHistoryIds: Dispatch<SetStateAction<Set<number>>>;
+}) {
+  return (id: number) => {
+    setExpandedHistoryIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 }

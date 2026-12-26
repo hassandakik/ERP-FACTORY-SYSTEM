@@ -1,4 +1,6 @@
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsText, panelsCatalog } from "@/i18n/catalog/panels";
 
 interface DeleteConfirmDialogProps {
   open: boolean;
@@ -11,8 +13,17 @@ interface DeleteConfirmDialogProps {
 /** ConfirmDialog with the app's standard wording for a permanent delete. */
 export function DeleteConfirmDialog({
   title = "ARE YOU SURE YOU WANT TO DELETE THIS?",
-  description = "This action cannot be undone.",
+  description = panelsText("panels.thisActionCannotBe"),
   ...dialog
 }: DeleteConfirmDialogProps) {
-  return <ConfirmDialog {...dialog} title={title} description={description} confirmText="Delete" tone="destructive" />;
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <ConfirmDialog
+      {...dialog}
+      title={title}
+      description={description}
+      confirmText={t("panels.delete")}
+      tone="destructive"
+    />
+  );
 }

@@ -7,6 +7,9 @@ import { PAGE_SIZE } from "./utils";
 import { PaginationBar } from "@/components/PaginationBar";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import type { StockItemsListProps } from "./stockItemsFeatureTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsText, stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { type StockItem } from "@/pages/stockitems/types";
 
 export function StockItemsViewSection({
   page,
@@ -16,6 +19,7 @@ export function StockItemsViewSection({
   rowActions,
   recordChanges,
 }: StockItemsListProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { displayItems, totalItems, totalPages, aliasMap } = page;
   const { currentPage, setCurrentPage, debouncedSearch } = filters;
   const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
@@ -26,7 +30,7 @@ export function StockItemsViewSection({
     <div className="hidden md:block phone-land:hidden">
       {displayItems.length === 0 ? (
         <div className="stock-items-empty-state py-16 text-center text-muted-foreground">
-          {debouncedSearch ? "No items match your search" : "No stock items found"}
+          {debouncedSearch ? t("stock-items.noItemsMatchYour") : t("stock-items.noStockItemsFound")}
         </div>
       ) : (
         <div className="stock-items-grid">
@@ -37,24 +41,13 @@ export function StockItemsViewSection({
                   <Checkbox
                     checked={selectedIds.includes(item.id)}
                     onCheckedChange={(checked) => handleSelectItem(item.id, checked === true)}
-                    aria-label={"Select " + item.name}
+                    aria-label={stockItemsText("stock-items.selectName", { name: item.name })}
                   />
                 </StopRowActivation>
                 <span className="stock-items-row-icon">
                   <Package className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    className="stock-items-grid-name text-start font-semibold hover:underline"
-                    onClick={() => handleStockItemClick(item.id, item.name)}
-                  >
-                    {item.name}
-                  </button>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {item.code} · {item.uom}
-                  </p>
-                </div>
+                <StockItemName handleStockItemClick={handleStockItemClick} item={item} />
               </div>
               <div className="flex flex-wrap gap-2">
                 {getStockGroupName(item.stockGroupId) && (
@@ -82,7 +75,7 @@ export function StockItemsViewSection({
                   }
                 >
                   <span className="stock-items-status-dot" aria-hidden="true" />
-                  {item.active ? "Active" : "Inactive"}
+                  {item.active ? t("stock-items.active") : t("stock-items.inactive2")}
                 </Badge>
                 <Button
                   size="sm"
@@ -91,10 +84,10 @@ export function StockItemsViewSection({
                   onClick={(event) => handleEditClick(item.id, event)}
                   disabled={!recordChanges.allowed}
                   title={recordChangeReason}
-                  aria-label={recordChanges.reason ?? "Edit stock item"}
+                  aria-label={recordChanges.reason ?? t("stock-items.editStockItem2")}
                 >
                   <Edit className="h-3.5 w-3.5" />
-                  Edit
+                  {t("stock-items.edit")}
                 </Button>
               </div>
             </article>
@@ -107,9 +100,32 @@ export function StockItemsViewSection({
         total={totalItems}
         pageSize={PAGE_SIZE}
         onPageChange={setCurrentPage}
-        noun="items"
+        noun={t("stock-items.items")}
         data-testid="stock-items-pagination-grid"
       />
+    </div>
+  );
+}
+
+function StockItemName({
+  handleStockItemClick,
+  item,
+}: {
+  handleStockItemClick: (id: number, name: string) => void;
+  item: StockItem;
+}) {
+  return (
+    <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        className="stock-items-grid-name text-start font-semibold hover:underline"
+        onClick={() => handleStockItemClick(item.id, item.name)}
+      >
+        {item.name}
+      </button>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {item.code} · {item.uom}
+      </p>
     </div>
   );
 }

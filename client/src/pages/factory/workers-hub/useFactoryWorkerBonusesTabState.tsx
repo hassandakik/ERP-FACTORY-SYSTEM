@@ -1,5 +1,4 @@
 // Extracted from ./FactoryWorkerBonusesTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -25,13 +24,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Worker {
   id: number;
   fullName: string;
   employeeCode: string | null;
 }
 
-interface BonusRecord {
+export interface BonusRecord {
   id: number;
   workerId: number;
   bonusDate: string;
@@ -56,16 +58,16 @@ interface CashAccount {
 export const today = () => toIsoLocalDate(new Date());
 
 export function useFactoryWorkerBonusesTabState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [workerFilter, setWorkerFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "paid">("all");
-  const [addOpen, setAddOpen] = useState(false);
   const [payOpen, setPayOpen] = useState<BonusRecord | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<BonusRecord | null>(null);
-  const [addForm, setAddForm] = useState({ workerId: "", bonusDate: today(), amount: "", notes: "" });
+  const addBonus = useAddWorkerBonus();
   const [payForm, setPayForm] = useState({ cashAccountId: "", paidDate: today() });
 
   const { data: workers = [] } = useQuery<Worker[]>({
@@ -73,7 +75,7 @@ export function useFactoryWorkerBonusesTabState() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch("/api/factory/workers?profile=picker", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("factory-staff.failed"));
       return res.json();
     },
     staleTime: 60_000,
@@ -113,6 +115,80 @@ export function useFactoryWorkerBonusesTabState() {
     [bonuses]
   );
 
+  const payMutation = useMutation({
+    mutationFn: async () => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      if (!payOpen) return;
+      const res = await fetch(`/api/factory/worker-bonuses/${payOpen.id}/pay`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ cashAccountId: parseInt(payForm.cashAccountId), paidDate: payForm.paidDate }),
+      });
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.message);
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: t("factory-staff.bonusMarkedAsPaid") });
+      setPayOpen(null);
+      setPayForm({ cashAccountId: "", paidDate: today() });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+    },
+    onError: saveErrorToast(toast, { title: t("factory-staff.updateFailed") }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      const res = await fetch(`/api/factory/worker-bonuses/${id}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.message);
+      }
+    },
+    onSuccess: () => {
+      toast({ title: t("factory-staff.bonusDeleted") });
+      setDeleteConfirm(null);
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+    },
+    onError: saveErrorToast(toast, { title: t("factory-staff.deleteFailed") }),
+  });
+  return {
+    ...addBonus,
+    bonusesFailed,
+    reloadBonuses,
+    AdminDialog,
+    bonuses,
+    cashAccounts,
+    deleteConfirm,
+    deleteMutation,
+    isLoading,
+    payForm,
+    payMutation,
+    payOpen,
+    pendingTotal,
+    recordChanges,
+    setDeleteConfirm,
+    setPayForm,
+    setPayOpen,
+    setStatusFilter,
+    setWorkerFilter,
+    statusFilter,
+    workerFilter,
+    workers,
+    wrapAdminAction,
+  };
+}
+
+/** The "add bonus" dialog: a new bonus is recorded as pending. */
+function useAddWorkerBonus() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const { toast } = useToast();
+  const [addOpen, setAddOpen] = useState(false);
+  const [addForm, setAddForm] = useState({ workerId: "", bonusDate: today(), amount: "", notes: "" });
   const addMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch("/api/factory/worker-bonuses", {
@@ -133,84 +209,14 @@ export function useFactoryWorkerBonusesTabState() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Bonus recorded as pending" });
+      toast({ title: t("factory-staff.bonusRecordedAsPending") });
       setAddOpen(false);
       setAddForm({ workerId: "", bonusDate: today(), amount: "", notes: "" });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
   });
-
-  const payMutation = useMutation({
-    mutationFn: async () => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!payOpen) return;
-      const res = await fetch(`/api/factory/worker-bonuses/${payOpen.id}/pay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ cashAccountId: parseInt(payForm.cashAccountId), paidDate: payForm.paidDate }),
-      });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Bonus marked as paid" });
-      setPayOpen(null);
-      setPayForm({ cashAccountId: "", paidDate: today() });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await fetch(`/api/factory/worker-bonuses/${id}`, { method: "DELETE", credentials: "include" });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-    },
-    onSuccess: () => {
-      toast({ title: "Bonus deleted" });
-      setDeleteConfirm(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
-    },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
-  });
-  return {
-    bonusesFailed,
-    reloadBonuses,
-    AdminDialog,
-    addForm,
-    addMutation,
-    addOpen,
-    bonuses,
-    cashAccounts,
-    deleteConfirm,
-    deleteMutation,
-    isLoading,
-    payForm,
-    payMutation,
-    payOpen,
-    pendingTotal,
-    recordChanges,
-    setAddForm,
-    setAddOpen,
-    setDeleteConfirm,
-    setPayForm,
-    setPayOpen,
-    setStatusFilter,
-    setWorkerFilter,
-    statusFilter,
-    workerFilter,
-    workers,
-    wrapAdminAction,
-  };
+  return { addOpen, setAddOpen, addForm, setAddForm, addMutation };
 }
 
 export function FactoryWorkerBonusesTabDialogSection({
@@ -225,21 +231,20 @@ export function FactoryWorkerBonusesTabDialogSection({
   ReturnType<typeof useFactoryWorkerBonusesTabState>,
   "addForm" | "addMutation" | "addOpen" | "setAddForm" | "setAddOpen" | "workers" | "wrapAdminAction"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog open={addOpen} onOpenChange={setAddOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Worker Bonus</DialogTitle>
-          <DialogDescription>
-            Record a bonus for a worker. It will remain pending until you mark it as paid.
-          </DialogDescription>
+          <DialogTitle>{t("factory-staff.addWorkerBonus")}</DialogTitle>
+          <DialogDescription>{t("factory-staff.recordABonusFor")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label htmlFor="select-add-worker">Worker</Label>
+            <Label htmlFor="select-add-worker">{t("factory-staff.worker")}</Label>
             <Select value={addForm.workerId} onValueChange={(v) => setAddForm((f) => ({ ...f, workerId: v }))}>
               <SelectTrigger id="select-add-worker" data-testid="select-add-worker">
-                <SelectValue placeholder="Select worker" />
+                <SelectValue placeholder={t("factory-staff.selectWorker")} />
               </SelectTrigger>
               <SelectContent>
                 {workers.map((w) => (
@@ -252,7 +257,7 @@ export function FactoryWorkerBonusesTabDialogSection({
           </div>
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="input-worker-bonus-date">Date</Label>
+              <Label htmlFor="input-worker-bonus-date">{t("factory-staff.date2")}</Label>
               <Input
                 id="input-worker-bonus-date"
                 type="date"
@@ -262,7 +267,7 @@ export function FactoryWorkerBonusesTabDialogSection({
               />
             </div>
             <div>
-              <Label htmlFor="input-worker-bonus-amount">Amount</Label>
+              <Label htmlFor="input-worker-bonus-amount">{t("factory-staff.amount")}</Label>
               <NumericInput
                 id="input-worker-bonus-amount"
                 placeholder="0.00"
@@ -273,21 +278,21 @@ export function FactoryWorkerBonusesTabDialogSection({
             </div>
           </div>
           <div>
-            <Label htmlFor="input-worker-bonus-notes">Notes (optional)</Label>
+            <Label htmlFor="input-worker-bonus-notes">{t("factory-staff.notesOptional")}</Label>
             <BonusNotesInput addForm={addForm} setAddForm={setAddForm} />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setAddOpen(false)}>
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           <Button
-            onClick={() => wrapAdminAction(() => addMutation.mutate(), "Credit Bonus")}
+            onClick={() => wrapAdminAction(() => addMutation.mutate(), t("factory-staff.creditBonus"))}
             disabled={addMutation.isPending || !addForm.workerId || !addForm.amount}
             data-testid="button-confirm-add-worker-bonus"
           >
             {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-            Save Bonus
+            {t("factory-staff.saveBonus")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -299,10 +304,11 @@ function BonusNotesInput({
   addForm,
   setAddForm,
 }: Pick<Parameters<typeof FactoryWorkerBonusesTabDialogSection>[0], "addForm" | "setAddForm">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Textarea
       id="input-worker-bonus-notes"
-      placeholder="e.g. Production bonus..."
+      placeholder={t("factory-staff.eGProductionBonus")}
       value={addForm.notes}
       onChange={(e) => setAddForm((f) => ({ ...f, notes: e.target.value }))}
       rows={2}
@@ -316,6 +322,6 @@ async function readBonuses(workerFilter: string, statusFilter: string): Promise<
   if (workerFilter !== "all") params.set("workerId", workerFilter);
   if (statusFilter !== "all") params.set("status", statusFilter);
   const res = await fetch(`/api/factory/worker-bonuses?${params}`, { credentials: "include" });
-  if (!res.ok) throw new Error("Failed");
+  if (!res.ok) throw new Error(factoryStaffText("factory-staff.failed"));
   return res.json();
 }

@@ -12,6 +12,7 @@ import {
   stockCostFields,
 } from "./stockExportCurrency";
 import type { StockItemLookups, StockItemsExports, StockItemsFilterState } from "./stockItemsFeatureTypes";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 type Toast = ReturnType<typeof useToast>["toast"];
 
@@ -65,19 +66,26 @@ function salesHistoryRows(rows: LastSaleRow[]) {
 
 async function exportSalesHistory(toast: Toast, companyName: string | undefined) {
   if (!navigator.onLine) {
-    toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
+    toast({
+      title: stockItemsText("stock-items.notAvailableOffline"),
+      description: stockItemsText("stock-items.exportsRequireAConnection"),
+      variant: "destructive",
+    });
     return;
   }
   try {
     const rows = await fetchStockItemsLastSales<LastSaleRow>();
     if (rows.length === 0) {
-      toast({ title: "No sales data", description: "No sales history found for any item." });
+      toast({
+        title: stockItemsText("stock-items.noSalesData"),
+        description: stockItemsText("stock-items.noSalesHistoryFound"),
+      });
       return;
     }
     const data = salesHistoryRows(rows);
     const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
     await exportOperationalWorkbook({
-      title: "Stock Items — Sales History",
+      title: stockItemsText("stock-items.stockItemsSalesHistory"),
       fileName: "stock-items-sales-history.xlsx",
       companyName,
       sheets: [
@@ -101,7 +109,11 @@ async function exportSalesHistory(toast: Toast, companyName: string | undefined)
       ],
     });
   } catch {
-    toast({ title: "Export failed", description: "Could not export sales history", variant: "destructive" });
+    toast({
+      title: stockItemsText("stock-items.exportFailed"),
+      description: stockItemsText("stock-items.couldNotExportSales"),
+      variant: "destructive",
+    });
   }
 }
 
@@ -152,7 +164,7 @@ async function exportStockItemsWorkbook({ companyName, filters, lookups, allowSt
     defaultSellingPrice: allowStockRates ? item.sellingPrice || "0" : null,
     ...stockCostFields(costDubaiMap.get(item.id), allowStockRates, knownCostCurrencies),
     pricesByLocation: allowStockRates ? (priceMap.get(item.id) ?? {}) : {},
-    active: item.active ? "Yes" : "No",
+    active: item.active ? stockItemsText("stock-items.yes") : stockItemsText("stock-items.no"),
   }));
   const columns = formatStockPriceColumns(
     buildStockItemReportColumns(lookups.locations),
@@ -160,18 +172,20 @@ async function exportStockItemsWorkbook({ companyName, filters, lookups, allowSt
     knownCostCurrencies
   );
   await exportOperationalWorkbook({
-    title: "Stock Items",
+    title: stockItemsText("stock-items.stockItems"),
     fileName: "stock-items.xlsx",
     companyName,
     filters: [
-      { label: "Search", value: searchTerm || "All" },
-      { label: "Group", value: String(selectedGroupFilter ?? "All") },
-      { label: "Grade", value: String(selectedGradeFilter ?? "All") },
-      { label: "Category", value: String(selectedCategoryFilter ?? "All") },
-      ...(headerFilterQuery ? [{ label: "Column filters", value: "Applied" }] : []),
+      { label: stockItemsText("stock-items.search"), value: searchTerm || "All" },
+      { label: stockItemsText("stock-items.group"), value: String(selectedGroupFilter ?? "All") },
+      { label: stockItemsText("stock-items.grade"), value: String(selectedGradeFilter ?? "All") },
+      { label: stockItemsText("stock-items.category"), value: String(selectedCategoryFilter ?? "All") },
+      ...(headerFilterQuery
+        ? [{ label: stockItemsText("stock-items.columnFilters"), value: stockItemsText("stock-items.applied") }]
+        : []),
     ],
     allowedColumnTags: allowStockRates ? ["stock-rates", "stock-cost"] : [],
-    sheets: [{ name: "Stock Items", columns, rows: data }],
+    sheets: [{ name: stockItemsText("stock-items.stockItems"), columns, rows: data }],
   });
   return true;
 }
@@ -183,7 +197,11 @@ export function useStockItemsExports(input: StockItemsExportInput): StockItemsEx
   const exportStockItems = async () => {
     if (exporting) return;
     if (!navigator.onLine) {
-      toast({ title: "Not available offline", description: "Exports require a connection", variant: "destructive" });
+      toast({
+        title: stockItemsText("stock-items.notAvailableOffline"),
+        description: stockItemsText("stock-items.exportsRequireAConnection"),
+        variant: "destructive",
+      });
       return;
     }
     setExporting(true);
@@ -191,12 +209,15 @@ export function useStockItemsExports(input: StockItemsExportInput): StockItemsEx
       // Do not request or serialize hidden prices while the page-access
       // response is still loading or this user's stock rate field is hidden.
       if (!(await exportStockItemsWorkbook(input))) {
-        toast({ title: "No stock items", description: "No items match the current filters." });
+        toast({
+          title: stockItemsText("stock-items.noStockItems"),
+          description: stockItemsText("stock-items.noItemsMatchThe"),
+        });
       }
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Could not export stock items",
+        title: stockItemsText("stock-items.exportFailed"),
+        description: error instanceof Error ? error.message : stockItemsText("stock-items.couldNotExportStock"),
         variant: "destructive",
       });
     } finally {

@@ -10,9 +10,7 @@
 import { isCreateOnlyRole, isCreateOnlyVerifiedSignature } from "@shared/createOnlyRolePolicy";
 import { isPrintSettingsAuthorization } from "@shared/printSettingsAuthorization";
 import { isPersonalNotificationWrite } from "@shared/personalNotificationWritePolicy";
-
-export const CREATE_ONLY_CLIENT_DENIAL_MESSAGE =
-  "This action is not available to Create Only users. You can add approved new records, but not change existing ones.";
+import { shellText } from "@/i18n/catalog/shell";
 
 const PASSIVE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 // Session, presence and remote-support transport writes are not business data.
@@ -42,7 +40,7 @@ export function isCreateOnlyClientWriteBlocked(role: string | null | undefined, 
 export class CreateOnlyActionNotAvailableError extends Error {
   readonly code = "BUSINESS_ACTION_NOT_VERIFIED";
   constructor() {
-    super(CREATE_ONLY_CLIENT_DENIAL_MESSAGE);
+    super(shellText("shell.createOnlyActionUnavailable"));
     this.name = "CreateOnlyActionNotAvailableError";
   }
 }

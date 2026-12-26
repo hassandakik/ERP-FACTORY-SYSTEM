@@ -16,6 +16,8 @@ import type { CartItem } from "@/pages/factory/wipersreentry/types";
 import type { RefObject } from "react";
 import type { CreatedBale } from "@/pages/factory/wipersreentry/types";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function WipersReEntryCreatePanel({
   activeLocations,
@@ -112,14 +114,12 @@ export function WipersReEntryCreatePanel({
   handlePrintAll: () => Promise<void>;
   exportCsv: () => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
       <div>
-        <PageHeader
-          title="Wipers Re-Entry by Date"
-          subtitle="Create new wipers / garbage bales under a chosen entry date and print labels"
-        />
+        <PageHeader title={t("factory-raw.wipersReEntryBy")} subtitle={t("factory-raw.createNewWipersGarbage")} />
       </div>
 
       {/* Controls */}
@@ -206,32 +206,34 @@ function CreatedBalesCard({
   handlePrintAll: () => Promise<void>;
   exportCsv: () => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <Card className="border-primary/30">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2 text-primary">
           <Tag className="h-4 w-4" />
-          Bales Created Successfully
+          {t("factory-raw.balesCreatedSuccessfully")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="rounded-md border px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">Bales Created</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("factory-raw.balesCreated")}</p>
             <p className="text-2xl font-bold font-mono" data-testid="text-result-qty">
               {createdBales.length}
             </p>
           </div>
           <div className="rounded-md border px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">Entry Date</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("factory-raw.entryDate")}</p>
             <p className="text-lg font-semibold" data-testid="text-result-date">
               {entryDate}
             </p>
           </div>
           <div className="rounded-md border px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">Total Weight</p>
+            <p className="text-xs text-muted-foreground mb-1">{t("factory-raw.totalWeight")}</p>
             <p className="text-lg font-bold font-mono" data-testid="text-result-weight">
-              {formatLabelNum(createdBales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0))} kg
+              {formatLabelNum(createdBales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0))}{" "}
+              {t("factory-raw.kg2")}
             </p>
           </div>
         </div>
@@ -241,7 +243,9 @@ function CreatedBalesCard({
 
         {/* Preview of first few labels */}
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Generated References</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
+            {t("factory-raw.generatedReferences")}
+          </p>
           <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
             {createdBales.map((b) => (
               <Badge key={b.id} variant="secondary" className="font-mono text-xs" data-testid={`badge-ref-${b.id}`}>
@@ -264,25 +268,26 @@ function CreatedBalesPrintActions({
   handlePrintAll: () => Promise<void>;
   exportCsv: () => Promise<void>;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <>
       <LabelPrintSettings />
       <div className="flex flex-wrap gap-2">
         <Button onClick={voidAsync(() => handlePrint("A4"))} variant="outline" data-testid="button-print-a4">
           <Printer className="h-4 w-4 me-2" />
-          Print A4
+          {t("factory-raw.printA4")}
         </Button>
         <Button onClick={voidAsync(() => handlePrint("sticker"))} variant="outline" data-testid="button-print-sticker">
           <Printer className="h-4 w-4 me-2" />
-          Print Sticker
+          {t("factory-raw.printSticker")}
         </Button>
         <Button onClick={voidAsync(() => handlePrint("A5"))} variant="outline" data-testid="button-print-a5">
           <Printer className="h-4 w-4 me-2" />
-          Print A5
+          {t("factory-raw.printA5")}
         </Button>
         <Button onClick={voidAsync(handlePrintAll)} data-testid="button-print-all">
           <Printer className="h-4 w-4 me-2" />
-          Print All Formats
+          {t("factory-raw.printAllFormats")}
         </Button>
         <ExportButton kind="excel" variant="outline" onClick={voidAsync(exportCsv)} data-testid="button-export-csv" />
       </div>

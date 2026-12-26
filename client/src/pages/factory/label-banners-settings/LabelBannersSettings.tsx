@@ -6,8 +6,11 @@ import { Loader2, Plus } from "lucide-react";
 import { LabelBannerColorCard } from "./LabelBannerColorCard";
 import { LabelBannersSettingsCardAddColorForm, useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
 import { LabelBannersSettingsCard } from "./LabelBannersSettingsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export default function LabelBannersSettings() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const state = useLabelBannersSettingsState();
   const {
     addColorHex,
@@ -31,19 +34,19 @@ export default function LabelBannersSettings() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Label Banner Images"
-        subtitle="Manage label colors and logo artwork. Preview the side-panel design for sticker, A4 and A5 printing."
+        title={t("factory-stock.labelBannerImages")}
+        subtitle={t("factory-stock.manageLabelColorsAnd")}
         showBackButton
       />
 
       {isLoading && (
         <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading…
+          {t("factory-stock.loading2")}
         </div>
       )}
 
-      {loadFailed && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
+      {loadFailed && <ErrorState onAction={() => void refetch()} actionLabel={t("factory-stock.tryAgain2")} />}
 
       {!isLoading && !loadFailed && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -78,6 +81,7 @@ export default function LabelBannersSettings() {
 }
 
 function AddColorCard({ setAddOpen }: { setAddOpen: (open: boolean) => void }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <Card
       className="border-dashed flex items-center justify-center cursor-pointer hover-elevate min-h-[220px]"
@@ -86,7 +90,7 @@ function AddColorCard({ setAddOpen }: { setAddOpen: (open: boolean) => void }) {
     >
       <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
         <Plus className="h-8 w-8" />
-        <span className="text-sm font-medium">Add Color</span>
+        <span className="text-sm font-medium">{t("factory-stock.addColor")}</span>
       </div>
     </Card>
   );

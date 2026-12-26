@@ -5,6 +5,8 @@ import { Users, ChevronRight, Shield } from "lucide-react";
 import { FACTORY_SETTINGS_PAGES } from "@/app/factoryAccessRegistry";
 import { FEATURE_KEYS } from "@shared/schema";
 import type { SettingsUserRow } from "../settingsTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
 const FACTORY_PAGE_COUNT = FACTORY_SETTINGS_PAGES.length;
 const ERP_PAGE_COUNT = FEATURE_KEYS.length;
@@ -38,25 +40,28 @@ function accessSummary(user: SettingsUserRow): { label: string; variant: "defaul
   const privileged = isPrivilegedUser(user);
   const hasERP = privileged || (user.hasErpAccess ?? true);
   const hasFactory = privileged || (user.hasFactoryAccess ?? true);
-  if (!user.pageAccess) return { label: "Not in this company", variant: "outline" };
-  if (hasERP && hasFactory) return { label: "ERP + Factory", variant: "default" };
-  if (hasERP) return { label: "ERP only", variant: "secondary" };
-  if (hasFactory) return { label: "Factory only", variant: "secondary" };
-  return { label: "No access", variant: "outline" };
+  if (!user.pageAccess) return { label: settingsUsersText("settings-users.notInThisCompany"), variant: "outline" };
+  if (hasERP && hasFactory) return { label: settingsUsersText("settings-users.erpFactory"), variant: "default" };
+  if (hasERP) return { label: settingsUsersText("settings-users.erpOnly"), variant: "secondary" };
+  if (hasFactory) return { label: settingsUsersText("settings-users.factoryOnly"), variant: "secondary" };
+  return { label: settingsUsersText("settings-users.noAccess"), variant: "outline" };
 }
 
 function pagesSummary(user: SettingsUserRow): string {
   const privileged = isPrivilegedUser(user);
-  if (!user.pageAccess) return "No access";
-  if (privileged || user.pageAccess.length === 0) return "Full access";
+  if (!user.pageAccess) return settingsUsersText("settings-users.noAccess");
+  if (privileged || user.pageAccess.length === 0) return settingsUsersText("settings-users.fullAccess");
   const factoryKeys = new Set(FACTORY_SETTINGS_PAGES.map((p) => p.key));
   const erpKeys = new Set<string>(FEATURE_KEYS);
   const fCount = user.pageAccess.filter((k: string) => factoryKeys.has(k)).length;
   const eCount = user.pageAccess.filter((k: string) => erpKeys.has(k)).length;
   const parts: string[] = [];
-  if (fCount > 0) parts.push(`Factory: ${fCount}/${FACTORY_PAGE_COUNT}`);
-  if (eCount > 0) parts.push(`ERP: ${eCount}/${ERP_PAGE_COUNT}`);
-  return parts.length > 0 ? `Custom — ${parts.join(" · ")}` : "Full access";
+  if (fCount > 0)
+    parts.push(settingsUsersText("settings-users.factoryPages", { count: fCount, total: FACTORY_PAGE_COUNT }));
+  if (eCount > 0) parts.push(settingsUsersText("settings-users.erpPages", { count: eCount, total: ERP_PAGE_COUNT }));
+  return parts.length > 0
+    ? settingsUsersText("settings-users.custom2", { parts: String(parts.join(" · ")) })
+    : settingsUsersText("settings-users.fullAccess");
 }
 
 interface UserListTableProps {
@@ -67,6 +72,7 @@ interface UserListTableProps {
 }
 
 export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }: UserListTableProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   if (isLoading) {
     return (
       <div className="space-y-2">
@@ -81,8 +87,8 @@ export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }
     return (
       <EmptyState
         icon={Users}
-        title="No users yet"
-        description='Click "Add User" to create the first one'
+        title={t("settings-users.noUsersYet")}
+        description={t("settings-users.clickAddUserTo")}
         className="py-12"
       />
     );

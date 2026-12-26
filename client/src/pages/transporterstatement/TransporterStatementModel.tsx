@@ -1,21 +1,23 @@
 // Extracted from ./TransporterStatement.tsx: state, queries and handlers for TransporterStatement.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { captureStatementCard } from "./captureStatementCard";
 import { monthAgo, today } from "./utils";
 import { TransporterStatementTransporterSelect } from "./TransporterStatementTransporterSelect";
 import { useTransporterStatementData } from "./useTransporterStatementData";
 import { useTransporterStatementPdfExport } from "./useTransporterStatementPdfExport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog, transporterstatementText } from "@/i18n/catalog/transporterstatement";
 
 export function useTransporterStatementModel() {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   const transporterStatementData = useTransporterStatementData();
   const {
     toast,
     isTester,
     isViewer,
-    queryClient,
     formatDate,
     selectedAccountId,
     setSelectedAccountId,
@@ -57,18 +59,7 @@ export function useTransporterStatementModel() {
     if (!el) return;
     setWaSending(true);
     try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: 1060,
-        height: el.scrollHeight,
-        windowWidth: 1060,
-        windowHeight: el.scrollHeight,
-      });
+      const canvas = await captureStatementCard(el);
       document.body.removeChild(el);
       const imageBase64 = canvas.toDataURL("image/png");
       const response = await apiRequest("POST", `/api/transporter-statement/${selectedAccountId}/send-whatsapp`, {
@@ -78,30 +69,34 @@ export function useTransporterStatementModel() {
       });
       // apiRequest resolves to the Response; the recipient count is in its JSON body.
       const data = (await response.json().catch(() => ({}))) as { sent?: number };
-      toast({ title: "WhatsApp sent", description: `Delivered to ${data?.sent ?? 0} recipient(s).` });
+      toast({
+        title: transporterstatementText("transporterstatement.whatsappSent"),
+        description: transporterstatementText("transporterstatement.deliveredToRecipientS", {
+          sent: String(data?.sent ?? 0),
+        }),
+      });
     } catch (err) {
       if (el.parentNode) document.body.removeChild(el);
-      toast({ title: "WhatsApp failed", description: getErrorDetails(err).optionalMessage, variant: "destructive" });
+      toast({
+        title: transporterstatementText("transporterstatement.whatsappFailed"),
+        description: getErrorDetails(err).optionalMessage,
+        variant: "destructive",
+      });
     } finally {
       setWaSending(false);
     }
   }, [buildCapture, selectedAccountId, dateFrom, dateTo, toast, setWaSending]);
 
   // Reallocate mutation (FIFO)
-  const reallocateMutation = useMutation({
+  const reallocateMutation = useSaveAction({
     mutationFn: () => apiRequest("POST", `/api/transporter-statement/${selectedAccountId}/reallocate`, {}),
-    onSuccess: () => {
-      toast({ title: "Allocations updated", description: "FIFO allocation has been re-run." });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
-      });
+    invalidate: [["/api/transporter-statement", selectedAccountId, "statement"]],
+    success: {
+      title: t("transporterstatement.allocationsUpdated"),
+      description: t("transporterstatement.fifoAllocationHasBeen"),
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Reallocation failed", description: err?.message, variant: "destructive" });
-    },
+    errorTitle: t("transporterstatement.reallocationFailed"),
   });
-
-  // Print handler
 
   const closingBal = statement ? parseFloat(statement.closingBalance) : 0;
 

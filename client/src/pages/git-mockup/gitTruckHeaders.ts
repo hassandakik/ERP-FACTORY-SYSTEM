@@ -1,6 +1,7 @@
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import type { EnrichedContainerApi } from "./types";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
 export const truckHeaderFields = [
   "container",
@@ -14,13 +15,27 @@ export const truckHeaderFields = [
 type Field = (typeof truckHeaderFields)[number];
 
 export const truckHeaderLabels: Record<Field, string> = {
-  container: "Container #",
-  supplier: "Supplier",
-  plate: "Number Plate",
-  location: "Location",
-  agent: "Agent",
-  transporter: "Transporter",
-  status: "Status",
+  get container() {
+    return gitMockupText("git-mockup.container2");
+  },
+  get supplier() {
+    return gitMockupText("git-mockup.supplier");
+  },
+  get plate() {
+    return gitMockupText("git-mockup.numberPlate");
+  },
+  get location() {
+    return gitMockupText("git-mockup.location2");
+  },
+  get agent() {
+    return gitMockupText("git-mockup.agent");
+  },
+  get transporter() {
+    return gitMockupText("git-mockup.transporter");
+  },
+  get status() {
+    return gitMockupText("git-mockup.status");
+  },
 };
 export const truckHeaderKinds: Record<Field, HeaderKind> = {
   container: "text",

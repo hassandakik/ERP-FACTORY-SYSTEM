@@ -7,6 +7,7 @@ import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { offloadSelection, type Preview, type Choice, type Payload, type Result } from "./retailSackOffloadSelection";
 import { API } from "@/lib/api/endpoints";
+import { retailText } from "@/i18n/catalog/retail";
 const path = "/api/retail/sack-offload";
 export type OffloadProps = {
   companyId: number;
@@ -96,7 +97,7 @@ function useOffloadSave(
 ) {
   return useMutation<Result, Error, Payload>({
     mutationFn: async (payload) => {
-      if (!canOffload || payload.companyId !== companyId) throw Error("Company changed; reopen sack offload");
+      if (!canOffload || payload.companyId !== companyId) throw Error(retailText("retail.companyChangedReopenSack2"));
       return (await apiRequest("POST", path, payload)).json();
     },
     onSuccess: async (data) => {

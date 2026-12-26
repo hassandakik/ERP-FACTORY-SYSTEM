@@ -1,10 +1,11 @@
 // Extracted from ./useStockItemDetailsDialog.ts
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import type { Location as LocationType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type {
   CodeAlias,
   StockCategory,
@@ -15,6 +16,8 @@ import type {
   Transaction,
 } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 interface LocationPrice {
   id: number;
@@ -27,6 +30,7 @@ export function useStockItemDetailsEditState(
   stockItemId: StockItemDetailsDialogProps["stockItemId"],
   open: StockItemDetailsDialogProps["open"]
 ) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [isEditingDetails, setIsEditingDetails] = useState(false);
@@ -94,74 +98,50 @@ export function useStockItemDetailsEditState(
     enabled: open,
   });
 
-  const updateItemMutation = useMutation({
+  const updateItemMutation = useSaveAction({
     mutationFn: async (updates: Partial<StockItem>) => {
       const response = await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, updates);
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      setIsEditingDetails(false);
-      toast({
-        title: "Stock Item Updated",
-        description: "Stock item details updated successfully",
-      });
+    invalidate: [[`/api/stock-items/${stockItemId}`], [API.stockItems.list.path], [API.stockItems.light.path]],
+    success: {
+      title: t("stock-items.stockItemUpdated"),
+      description: t("stock-items.stockItemDetailsUpdated"),
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Update Failed",
-        description: error.message || "Failed to update stock item",
-        variant: "destructive",
-      });
-    },
+    onSaved: () => setIsEditingDetails(false),
+    errorTitle: t("stock-items.updateFailed"),
+    errorFallback: t("stock-items.failedToUpdateStock"),
   });
 
-  const createAliasMutation = useMutation({
+  const createAliasMutation = useSaveAction({
     mutationFn: async (aliasData: { aliasCode: string; description?: string }) => {
       const response = await apiRequest("POST", `/api/stock-items/${stockItemId}/code-aliases`, aliasData);
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
+    invalidate: [[`/api/stock-items/${stockItemId}/code-aliases`]],
+    success: {
+      title: t("stock-items.aliasCreated"),
+      description: t("stock-items.codeAliasCreatedSuccessfully"),
+    },
+    onSaved: () => {
       setNewAliasCode("");
       setNewAliasDescription("");
-      toast({
-        title: "Alias Created",
-        description: "Code alias created successfully",
-      });
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Creation Failed",
-        description: error.message || "Failed to create code alias",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.creationFailed"),
+    errorFallback: t("stock-items.failedToCreateCode"),
   });
 
-  const deleteAliasMutation = useMutation({
+  const deleteAliasMutation = useSaveAction({
     mutationFn: async (aliasId: number) => {
       await apiRequest("DELETE", `/api/stock-item-code-aliases/${aliasId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
-      toast({
-        title: "Alias Deleted",
-        description: "Code alias deleted successfully",
-      });
+    invalidate: [[`/api/stock-items/${stockItemId}/code-aliases`]],
+    success: {
+      title: t("stock-items.aliasDeleted"),
+      description: t("stock-items.codeAliasDeletedSuccessfully"),
     },
-    onError: (error: Error) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Deletion Failed",
-        description: error.message || "Failed to delete code alias",
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock-items.deletionFailed"),
+    errorFallback: t("stock-items.failedToDeleteCode"),
   });
   return {
     toast,

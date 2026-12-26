@@ -18,15 +18,18 @@ import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { FactoryAttendanceCardSection } from "./FactoryAttendanceCardSection";
 import { AttendanceCommandCard } from "./FactoryAttendanceCommandCard";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export default function FactoryAttendance() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const state = useFactoryAttendanceState();
   const {
     attendanceFailed,
     reloadAttendance,
     approvalDates,
     approvalOpen,
     approveAttendanceSave,
-    attendanceMap,
     attendancePct,
     attendanceReportRef,
     attendanceWaGroupId,
@@ -52,21 +55,14 @@ export default function FactoryAttendance() {
     selectedDate,
     sendWhatsappImageMutation,
     setApprovalOpen,
-    setNotes,
     setPrintDialog,
     setRangeEnd,
     setRangePrintDialog,
     setRangeStart,
     setSelectedDate,
-    setStatus,
-    setStatusFilter,
-    setWorkerSearch,
     showDailyAttendance,
-    statusFilter,
-    visibleWorkers,
-    workerSearch,
     workers,
-  } = useFactoryAttendanceState();
+  } = state;
 
   return (
     <div className="factory-tracking-modern factory-tracking-attendance factory-attendance-refresh">
@@ -79,7 +75,7 @@ export default function FactoryAttendance() {
           <div className="space-y-3">
             <Button variant="outline" size="sm" className="rounded-xl" onClick={showDailyAttendance}>
               <CalendarDays className="me-1.5 h-4 w-4" />
-              Back to Attendance
+              {t("factory-staff.backToAttendance")}
             </Button>
             <PerWorkerView />
           </div>
@@ -114,27 +110,10 @@ export default function FactoryAttendance() {
             {workers.length > 0 && <AttendanceSummaryGrid counts={counts} />}
 
             {/* Attendance Table */}
-            {attendanceFailed && <ErrorState onAction={() => void reloadAttendance()} actionLabel="Try again" />}
-            <FactoryAttendanceCardSection
-              attendanceFailed={attendanceFailed}
-              attendanceMap={attendanceMap}
-              attendancePct={attendancePct}
-              counts={counts}
-              handleSave={handleSave}
-              isLoading={isLoading}
-              notesMap={notesMap}
-              recordChanges={recordChanges}
-              saveMutation={saveMutation}
-              selectedDate={selectedDate}
-              setNotes={setNotes}
-              setStatus={setStatus}
-              setStatusFilter={setStatusFilter}
-              setWorkerSearch={setWorkerSearch}
-              statusFilter={statusFilter}
-              visibleWorkers={visibleWorkers}
-              workerSearch={workerSearch}
-              workers={workers}
-            />
+            {attendanceFailed && (
+              <ErrorState onAction={() => void reloadAttendance()} actionLabel={t("factory-staff.tryAgain")} />
+            )}
+            <FactoryAttendanceCardSection state={state} />
           </>
         )}
 
@@ -182,6 +161,7 @@ function AttendanceDateBadges({
   selectedDate,
   canEditPastWithoutPassword,
 }: Pick<ReturnType<typeof useFactoryAttendanceState>, "selectedDate" | "canEditPastWithoutPassword">) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant="outline" className="rounded-full bg-background/50 px-2.5 py-1 text-[11px] font-medium">
@@ -189,7 +169,7 @@ function AttendanceDateBadges({
       </Badge>
       {selectedDate < attendanceToday() && !canEditPastWithoutPassword([selectedDate]) && (
         <Badge variant="secondary" className="rounded-full">
-          Earlier date — Admin approval required to save
+          {t("factory-staff.earlierDateAdminApproval")}
         </Badge>
       )}
     </div>

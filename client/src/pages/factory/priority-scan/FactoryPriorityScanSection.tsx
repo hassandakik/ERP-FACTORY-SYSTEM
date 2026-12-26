@@ -1,3 +1,4 @@
+import type { SessionScan } from "@/pages/factory/priority-scan/priorityScanHistory";
 // Extracted from ./FactoryPriorityScan.tsx to keep that module under the source-size cap.
 import { AlertCircle, CheckCircle2, Info, ScanLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
 import { useFactoryPriorityScanState } from "./useFactoryPriorityScanState";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
 
@@ -34,45 +37,47 @@ export function FactoryPriorityScanSection({
   | "setScanInput"
   | "tr"
 >) {
-  const renderMobileBarcodeScanner = () => <div className="relative mt-5 flex gap-2">
-    <div className="relative min-w-0 flex-1">
-      <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600/70 dark:text-sky-300" />
-      <Input
-        ref={inputRef}
-        value={scanInput}
-        onChange={(event) => setScanInput(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            void handleScan();
-          }
-        }}
-        {...placeholderLabel(tr("scanPlaceholder"))}
-        autoComplete="off"
-        className="h-12 rounded-xl border-blue-300 bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
+  const renderMobileBarcodeScanner = () => (
+    <div className="relative mt-5 flex gap-2">
+      <div className="relative min-w-0 flex-1">
+        <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600/70 dark:text-sky-300" />
+        <Input
+          ref={inputRef}
+          value={scanInput}
+          onChange={(event) => setScanInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void handleScan();
+            }
+          }}
+          {...placeholderLabel(tr("scanPlaceholder"))}
+          autoComplete="off"
+          className="h-12 rounded-xl border-blue-300 bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
+          disabled={scanning || !recordChanges.allowed}
+          title={recordChanges.reason ?? undefined}
+          data-testid="input-priority-scan"
+        />
+      </div>
+      <MobileBarcodeScanner
+        onScan={(code) => void handleScan(code)}
+        feedback={feedback}
         disabled={scanning || !recordChanges.allowed}
-        title={recordChanges.reason ?? undefined}
-        data-testid="input-priority-scan"
+        className="h-12 w-12 shrink-0 rounded-xl border-blue-300 dark:border-blue-400/55"
       />
+      <Button
+        type="button"
+        className="h-12 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 sm:px-6"
+        onClick={() => void handleScan()}
+        disabled={scanning || !scanInput.trim() || !recordChanges.allowed}
+        title={recordChanges.reason ?? undefined}
+        data-testid="button-priority-scan"
+      >
+        <ScanLine className="me-2 h-4 w-4" />
+        {scanning ? tr("checking") : tr("scan")}
+      </Button>
     </div>
-    <MobileBarcodeScanner
-      onScan={(code) => void handleScan(code)}
-      feedback={feedback}
-      disabled={scanning || !recordChanges.allowed}
-      className="h-12 w-12 shrink-0 rounded-xl border-blue-300 dark:border-blue-400/55"
-    />
-    <Button
-      type="button"
-      className="h-12 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 sm:px-6"
-      onClick={() => void handleScan()}
-      disabled={scanning || !scanInput.trim() || !recordChanges.allowed}
-      title={recordChanges.reason ?? undefined}
-      data-testid="button-priority-scan"
-    >
-      <ScanLine className="me-2 h-4 w-4" />
-      {scanning ? tr("checking") : tr("scan")}
-    </Button>
-  </div>;
+  );
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,0.9fr)]">
       <section className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-4 shadow-md shadow-blue-950/5 dark:border-blue-400/35 dark:bg-[hsl(var(--factory-hue)_65%_19%)] dark:shadow-blue-950/25 sm:p-5">
@@ -158,14 +163,7 @@ export function FactoryPriorityScanSection({
               {tr("scanned")}
             </div>
             {getPriorityScanLetter(currentPriorityBale.color) && (
-              <span
-                className="font-black text-[clamp(4.5rem,9vw,7rem)] leading-none"
-                style={{ color: getPriorityScanLetterInk(currentPriorityBale.color) }}
-                data-testid="current-priority-letter"
-                aria-label={"Letter " + getPriorityScanLetter(currentPriorityBale.color)}
-              >
-                {getPriorityScanLetter(currentPriorityBale.color)}
-              </span>
+              <LetterSection currentPriorityBale={currentPriorityBale} />
             )}
             <div className="max-w-full truncate font-mono text-lg font-bold">{currentPriorityBale.referenceNumber}</div>
             <p className="text-xs font-semibold">
@@ -184,5 +182,25 @@ export function FactoryPriorityScanSection({
         )}
       </section>
     </div>
+  );
+}
+
+function LetterSection({
+  currentPriorityBale,
+}: {
+  currentPriorityBale: Pick<SessionScan, "color" | "orderId" | "referenceNumber" | "priority">;
+}) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <span
+      className="font-black text-[clamp(4.5rem,9vw,7rem)] leading-none"
+      style={{ color: getPriorityScanLetterInk(currentPriorityBale.color) }}
+      data-testid="current-priority-letter"
+      aria-label={t("factory-loading.letter", {
+        getPriorityScanLetter: String(getPriorityScanLetter(currentPriorityBale.color)),
+      })}
+    >
+      {getPriorityScanLetter(currentPriorityBale.color)}
+    </span>
   );
 }

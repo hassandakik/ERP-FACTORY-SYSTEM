@@ -97,7 +97,7 @@ async function saveEmployeeEdit(
   if (employeeGroupId && employeeGroupId !== "none") {
     const groupId = Number(employeeGroupId);
     if (!Number.isInteger(groupId) || !employeeGroups.some((group) => group.id === groupId)) {
-      throw new Error("Invalid employee group");
+      throw new Error(payrollText("payroll.invalidEmployeeGroup"));
     }
     await addToGroup(env, groupId, employee.id);
   }
@@ -148,7 +148,7 @@ export async function confirmAndDeleteEmployee(
   } catch (error) {
     const conflict = deleteConflictOf(employee, error);
     if (conflict) onConflict(conflict);
-    else env.showError("Delete failed")(error);
+    else env.showError(payrollText("payroll.deleteFailed"))(error);
   }
 }
 
@@ -166,7 +166,7 @@ export function forceDeleteEmployee(
       env.toast({ title: payrollText("payroll.deleted"), description: done });
       onDeleted();
     })
-    .catch(env.showError("Delete failed"));
+    .catch(env.showError(payrollText("payroll.deleteFailed")));
 }
 
 /** The sales bonus reads one company's sales, so only that company's locations are offered. */
@@ -190,16 +190,22 @@ function useCreateEmployee(
   const createEmployeeMutation = useMutation({
     mutationFn: (data: EmployeeFormData) => createEmployee(env, data, exchangeRate),
     onSuccess: (refused) => {
-      if (refused) env.showError("Update failed")(refused.groupError);
+      if (refused) env.showError(payrollText("payroll.updateFailed"))(refused.groupError);
       else env.toast({ title: t("payroll.employeeCreated") });
       onCreated();
       setCreateEmployeeDialogOpen(false);
       createEmployeeForm.reset();
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(payrollText("payroll.saveFailed")),
   });
   return { createEmployeeDialogOpen, setCreateEmployeeDialogOpen, createEmployeeForm, createEmployeeMutation };
 }
+
+/** Question before, and message after, an employee is deleted. */
+const deleteEmployeeTexts = (employee: Employee) => ({
+  question: payrollText("payroll.areYouSureYou3", { firstName: String(employee.firstName) }),
+  done: payrollText("payroll.employeeDeleted"),
+});
 
 /** Employee master records: create, edit (details, bale rates, group) and delete. */
 export function useEmployeeRecords(
@@ -229,7 +235,7 @@ export function useEmployeeRecords(
     setEditBaleRates,
     setEditBalePctRates,
     onLoadFailed: (error) => {
-      env.showError("Load failed")(error);
+      env.showError(payrollText("payroll.loadFailed"))(error);
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
@@ -238,7 +244,7 @@ export function useEmployeeRecords(
   const editEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
       env.assertCanChangeRecords();
-      if (!editingEmployee) throw new Error("No employee selected");
+      if (!editingEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
       return saveEmployeeEdit(
         env,
         editingEmployee,
@@ -254,11 +260,11 @@ export function useEmployeeRecords(
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
-    onError: env.showError("Update failed"),
+    onError: env.showError(payrollText("payroll.updateFailed")),
   });
 
   const handleForceDeleteEmployee = () =>
-    forceDeleteEmployee(env, deleteConflict, "Employee force-deleted", () => {
+    forceDeleteEmployee(env, deleteConflict, payrollText("payroll.employeeForceDeleted"), () => {
       void invalidateEmployees();
       setDeleteConflict(null);
     });
@@ -273,7 +279,7 @@ export function useEmployeeRecords(
       void confirmAndDeleteEmployee(
         env,
         employee,
-        { question: `Are you sure you want to delete ${employee.firstName}?`, done: "Employee deleted" },
+        deleteEmployeeTexts(employee),
         () => void invalidateEmployees(),
         setDeleteConflict
       ),

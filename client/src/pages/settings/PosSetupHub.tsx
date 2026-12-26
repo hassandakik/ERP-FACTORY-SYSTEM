@@ -8,11 +8,14 @@ import { IntercompanyPosTab } from "./IntercompanyPosTab";
 import { PosSettingsTab } from "./PosSettingsTab";
 import { useCompany } from "@/contexts/CompanyContext";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 const POS_SETUP_TABS = ["pos-settings", "exchange-rates", "fiscal", "price-groups", "intercompany"] as const;
 type PosSetupTab = (typeof POS_SETUP_TABS)[number];
 
 export function PosSetupHub({ userRole }: { userRole?: string }) {
+  const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { selectedCompany } = useCompany();
   const [tab, setTab] = useHubQueryState<PosSetupTab>({
     key: "tab",
@@ -25,34 +28,32 @@ export function PosSetupHub({ userRole }: { userRole?: string }) {
       <div>
         <SectionHeading>
           <ShoppingCart className="h-5 w-5" />
-          POS Setup
+          {t("settings-preferences.posSetup")}
         </SectionHeading>
-        <p className="text-muted-foreground text-sm mt-1">
-          Configure POS features, exchange rates, fiscal periods, price groups, and intercompany auto-transfer.
-        </p>
+        <p className="text-muted-foreground text-sm mt-1">{t("settings-preferences.configurePosFeaturesExchange")}</p>
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as PosSetupTab)}>
-        <TabsList aria-label="POS settings sections">
+        <TabsList aria-label={t("settings-preferences.posSettingsSections")}>
           <TabsTrigger value="pos-settings">
             <ShoppingCart className="h-3.5 w-3.5" />
-            POS Settings
+            {t("settings-preferences.posSettings")}
           </TabsTrigger>
           <TabsTrigger value="exchange-rates">
             <TrendingUp className="h-3.5 w-3.5" />
-            Exchange Rates
+            {t("settings-preferences.exchangeRates")}
           </TabsTrigger>
           <TabsTrigger value="fiscal">
             <CalendarRange className="h-3.5 w-3.5" />
-            Fiscal Period
+            {t("settings-preferences.fiscalPeriod")}
           </TabsTrigger>
           <TabsTrigger value="price-groups">
             <Layers className="h-3.5 w-3.5" />
-            Price Groups
+            {t("settings-preferences.priceGroups")}
           </TabsTrigger>
           <TabsTrigger value="intercompany">
             <ArrowLeftRight className="h-3.5 w-3.5" />
-            Auto-Transfer
+            {t("settings-preferences.autoTransfer")}
           </TabsTrigger>
         </TabsList>
 

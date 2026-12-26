@@ -9,6 +9,8 @@ import type { Domain } from "./monetaryFxAccountingTypes";
 import { UNIFIED_FINANCIAL_POSTING_CERTIFIED } from "./MonetaryFxAccountingHelpers";
 import { useMonetaryFxAccountingState } from "./useMonetaryFxAccountingState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monetaryFxCatalog } from "@/i18n/catalog/monetary-fx";
 
 export function MonetaryFxAccountingCard({
   asOfDate,
@@ -23,49 +25,39 @@ export function MonetaryFxAccountingCard({
   ReturnType<typeof useMonetaryFxAccountingState>,
   "asOfDate" | "domain" | "partyId" | "realized" | "recognize" | "setDomain" | "setPartyId" | "voucher"
 >) {
+  const { t, tNode } = useModuleTranslation(monetaryFxCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>2. Realized FX on matched invoices and settlements</CardTitle>
+        <CardTitle>{t("monetary-fx.t2RealizedFxOn")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Calculated from recorded historical USD on each posted invoice/payment and the matched original-currency
-          amount. Positive realized difference is an FX gain, negative is a loss. Factory suppliers follow their special
-          inside/outside settlement policy, so this view does not automatically adjust them.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("monetary-fx.calculatedFromRecordedHistoric")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Area</Label>
+            <Label>{t("monetary-fx.area")}</Label>
             <Select
               value={domain || "__all__"}
               onValueChange={(value) => setDomain(value === "__all__" ? "" : (value as Domain))}
             >
-              <SelectTrigger className="h-10 w-full" aria-label="Area">
+              <SelectTrigger className="h-10 w-full" aria-label={t("monetary-fx.area")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all__">All matched parties</SelectItem>
-                <SelectItem value="customer">Customers</SelectItem>
-                <SelectItem value="supplier">ERP suppliers</SelectItem>
-                <SelectItem value="factory_supplier">Factory suppliers (report only)</SelectItem>
+                <SelectItem value="__all__">{t("monetary-fx.allMatchedParties")}</SelectItem>
+                <SelectItem value="customer">{t("monetary-fx.customers")}</SelectItem>
+                <SelectItem value="supplier">{t("monetary-fx.erpSuppliers")}</SelectItem>
+                <SelectItem value="factory_supplier">{t("monetary-fx.factorySuppliersReportOnly")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label htmlFor="fx-party">Party ID (optional)</Label>
+            <Label htmlFor="fx-party">{t("monetary-fx.partyIdOptional")}</Label>
             <NumericInput id="fx-party" min="1" value={partyId} onChange={(e) => setPartyId(e.target.value)} />
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Phase 15 source-release control: realized-FX accounting journals are locked pending independent Claude and
-          finance certification, regardless of metadata pilot status. Dated valuation and reporting remain read-only.
-        </p>
-        {asOfDate && (
-          <p className="text-sm text-muted-foreground">
-            Historical as-of views are read-only and can never post an FX adjustment.
-          </p>
-        )}
+        <p className="text-sm text-muted-foreground">{t("monetary-fx.phase15SourceRelease")}</p>
+        {asOfDate && <p className="text-sm text-muted-foreground">{t("monetary-fx.historicalAsOfViews")}</p>}
         {asOfDate && realized.data && <p className="text-xs text-muted-foreground">{realized.data.asOfLimitations}</p>}
         {realized.isError && <p className="text-sm text-destructive">{(realized.error as Error).message}</p>}
         {realized.data && (
@@ -73,13 +65,13 @@ export function MonetaryFxAccountingCard({
             <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="border-b text-start">
-                  <th className="p-2">Match / party</th>
-                  <th className="p-2">Invoice / settlement</th>
-                  <th className="p-2 text-end">Native matched</th>
-                  <th className="p-2 text-end">Invoice basis USD</th>
-                  <th className="p-2 text-end">Settlement basis USD</th>
-                  <th className="p-2 text-end">Realized FX USD</th>
-                  <th className="p-2">Posting</th>
+                  <th className="p-2">{t("monetary-fx.matchParty")}</th>
+                  <th className="p-2">{t("monetary-fx.invoiceSettlement")}</th>
+                  <th className="p-2 text-end">{t("monetary-fx.nativeMatched")}</th>
+                  <th className="p-2 text-end">{t("monetary-fx.invoiceBasisUsd")}</th>
+                  <th className="p-2 text-end">{t("monetary-fx.settlementBasisUsd")}</th>
+                  <th className="p-2 text-end">{t("monetary-fx.realizedFxUsd")}</th>
+                  <th className="p-2">{t("monetary-fx.posting")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -106,7 +98,7 @@ export function MonetaryFxAccountingCard({
                       {item.recognitionVoucherId && (
                         <div>
                           <a className="underline text-xs" href={voucher(item.recognitionVoucherId)}>
-                            Journal #{item.recognitionVoucherId}
+                            {tNode("monetary-fx.journal", { recognitionVoucherId: item.recognitionVoucherId })}
                           </a>
                         </div>
                       )}
@@ -118,21 +110,23 @@ export function MonetaryFxAccountingCard({
                             disabled={!UNIFIED_FINANCIAL_POSTING_CERTIFIED || !!asOfDate || recognize.isPending}
                             onClick={() =>
                               void confirmAction({
-                                title: "Recognize realized FX?",
-                                description:
-                                  "Post the realized FX journal for this match. The original vouchers will stay unchanged.",
-                                confirmText: "Recognize FX",
+                                title: t("monetary-fx.recognizeRealizedFx"),
+                                description: t("monetary-fx.postTheRealizedFx"),
+                                confirmText: t("monetary-fx.recognizeFx"),
                                 details: [
-                                  { label: "Match", value: item.matchId },
-                                  { label: "Vouchers", value: item.chargeVoucher + " / " + item.settlementVoucher },
-                                  { label: "Gain or loss (USD)", value: String(item.realizedGainUsd) },
+                                  { label: t("monetary-fx.match"), value: item.matchId },
+                                  {
+                                    label: t("monetary-fx.vouchers"),
+                                    value: item.chargeVoucher + " / " + item.settlementVoucher,
+                                  },
+                                  { label: t("monetary-fx.gainOrLossUsd"), value: String(item.realizedGainUsd) },
                                 ],
                               }).then((ok) => {
                                 if (ok) recognize.mutate(item.matchId);
                               })
                             }
                           >
-                            Recognize FX
+                            {t("monetary-fx.recognizeFx")}
                           </Button>
                         </div>
                       )}

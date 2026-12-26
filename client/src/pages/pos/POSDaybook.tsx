@@ -76,7 +76,7 @@ export default function POSDaybook() {
             {christmasSetting.data?.available === true && (
               <span className="pos-daybook-seasonal-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
                 <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("pos.pOSDaybook.christmas")} {christmasSetting.data.enabled ? "On" : "Off"}
+                {t("pos.pOSDaybook.christmas")} {christmasSetting.data.enabled ? t("pos.on") : t("pos.off")}
               </span>
             )}
           </>
@@ -86,24 +86,30 @@ export default function POSDaybook() {
       <DaybookKpiStrip
         label={t("pos.pOSDaybook.salesSummary")}
         items={[
-          { id: "sales", label: "Sales", value: kpiValue(String(salesOnly.length)), icon: Package, tone: "count" },
+          {
+            id: "sales",
+            label: t("pos.sales"),
+            value: kpiValue(String(salesOnly.length)),
+            icon: Package,
+            tone: "count",
+          },
           {
             id: "revenue",
-            label: "Total Revenue",
+            label: t("pos.totalRevenue"),
             value: kpiValue(formatPostedSalesTotal(salesOnly, currency)),
             icon: DollarSign,
             tone: "value",
           },
           {
             id: "average",
-            label: "Avg per Sale",
+            label: t("pos.avgPerSale"),
             value: kpiValue(formatPostedSalesTotal(salesOnly, currency, salesOnly.length || 1)),
             icon: ReceiptText,
             tone: "active",
           },
           {
             id: "transfers",
-            label: "Transfers",
+            label: t("pos.transfers"),
             value: kpiValue(String(transfersOnly.length)),
             icon: ArrowRight,
             tone: "optional",
@@ -118,8 +124,8 @@ export default function POSDaybook() {
         scopeKey={`pos-daybook:${selectedCompany?.id}`}
         search={transactionSearch}
         onSearchChange={setTransactionSearch}
-        searchPlaceholder="Search transactions..."
-        searchLabel="Search POS transactions"
+        searchPlaceholder={t("pos.searchTransactions")}
+        searchLabel={t("pos.searchPosTransactions")}
         searchTestId="pos-daybook-search"
         activeCount={transactionKind !== "all" ? 1 : 0}
         chips={[
@@ -140,16 +146,7 @@ export default function POSDaybook() {
         onClearFilters={clearAllFilters}
         data-testid="pos-daybook-filters"
       >
-        <Select value={transactionKind} onValueChange={(value) => setTransactionKind(value as typeof transactionKind)}>
-          <SelectTrigger className="daybook-filter-control w-full" aria-label={t("pos.pOSDaybook.transactionType")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("pos.pOSDaybook.allTypes")}</SelectItem>
-            <SelectItem value="sales">{t("pos.pOSDaybook.sales")}</SelectItem>
-            <SelectItem value="transfers">{t("pos.pOSDaybook.transfers")}</SelectItem>
-          </SelectContent>
-        </Select>
+        <TransactionKindSelect value={transactionKind} onChange={setTransactionKind} />
       </DaybookFilterBar>
 
       <POSDaybookDaybookResultsSection
@@ -196,10 +193,10 @@ export default function POSDaybook() {
       <ConfirmDialog
         open={Boolean(optionalVoucher)}
         onOpenChange={(open) => !open && setOptionalVoucher(null)}
-        title={t("pos.pOSDaybook.makePosOptional", { voucherNumber: String(optionalVoucher?.voucherNumber ?? "") })}
+        title={t("pos.pOSDaybook.makePosOptional", { voucherNumber: optionalVoucher?.voucherNumber })}
         description={t("pos.pOSDaybook.thisSuspendsTheSaleFromErp")}
         tone="warning"
-        confirmText="Make POS Optional"
+        confirmText={t("pos.makePosOptional")}
         loading={optionalMutation.isPending}
         confirmDisabled={!optionalVoucher}
         onConfirm={async () => {
@@ -208,5 +205,29 @@ export default function POSDaybook() {
         }}
       />
     </DaybookPage>
+  );
+}
+
+type TransactionKind = ReturnType<typeof usePOSDaybookState>["transactionKind"];
+
+function TransactionKindSelect({
+  value,
+  onChange,
+}: {
+  value: TransactionKind;
+  onChange: (value: TransactionKind) => void;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next as typeof value)}>
+      <SelectTrigger className="daybook-filter-control w-full" aria-label={t("pos.pOSDaybook.transactionType")}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">{t("pos.pOSDaybook.allTypes")}</SelectItem>
+        <SelectItem value="sales">{t("pos.pOSDaybook.sales")}</SelectItem>
+        <SelectItem value="transfers">{t("pos.pOSDaybook.transfers")}</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }

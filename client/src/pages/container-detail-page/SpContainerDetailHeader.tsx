@@ -76,14 +76,14 @@ export function SpContainerDetailHeader({
         options={[
           {
             id: "container-full",
-            label: "Export Excel (Full)",
+            label: t("container-detail-page.exportExcelFull"),
             kind: "excel",
             testId: "button-export-excel",
             onSelect: () => exportInvoice(true),
           },
           {
             id: "container-no-cost",
-            label: "Export Excel (No Cost / Freight)",
+            label: t("container-detail-page.exportExcelNoCost"),
             kind: "excel",
             testId: "button-export-no-cost",
             onSelect: () => exportInvoice(false),
@@ -92,7 +92,7 @@ export function SpContainerDetailHeader({
             // The container page's print hook saves a no-cost PDF, so the
             // item says what it produces (owner decision 10).
             id: "container-print",
-            label: "Export PDF",
+            label: t("container-detail-page.exportPdf"),
             kind: "pdf",
             testId: "button-export-pdf",
             onSelect: () => window.print(),

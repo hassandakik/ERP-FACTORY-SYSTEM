@@ -2,6 +2,7 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import type { InventoryRow } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
 import { apiGet, apiGetFresh } from "@/lib/api/request";
+import { stockotwText } from "@/i18n/catalog/stockotw";
 
 export interface CompleteInventoryPage {
   data: InventoryRow[];
@@ -15,7 +16,10 @@ export interface CompleteInventoryPage {
 export async function loadCompleteCombinedInventory(
   signal: AbortSignal,
   loadPage: (page: number, pageSize: number, signal: AbortSignal) => Promise<unknown> = (page, pageSize, signal) =>
-    apiGetFresh(API.inventory.root.path, `Inventory page ${page} failed`, { query: { page, pageSize }, signal })
+    apiGetFresh(API.inventory.root.path, stockotwText("stockotw.inventoryPageFailed", { page }), {
+      query: { page, pageSize },
+      signal,
+    })
 ): Promise<CompleteInventoryPage> {
   const snapshot = captureCompanyReadSnapshot();
   assertCompanyReadSnapshot(snapshot);
@@ -31,25 +35,26 @@ export async function loadCompleteCombinedInventory(
     signal.throwIfAborted();
     assertCompanyReadSnapshot(snapshot);
     if (!isValidInventoryPage(payload, page, pageSize)) {
-      throw new Error("Inventory page is incomplete or inconsistent; refresh and retry.");
+      throw new Error(stockotwText("stockotw.inventoryPageIsIncomplete"));
     }
     if (total === undefined) {
       total = payload.total;
       pageCount = Math.max(1, payload.totalPages);
     } else if (total !== payload.total) {
-      throw new Error("Inventory changed during loading; refresh and retry.");
+      throw new Error(stockotwText("stockotw.inventoryChangedDuringLoading"));
     }
     for (const row of payload.data) {
       const id =
         row && typeof row === "object" ? (row as InventoryRow & { inventoryId?: number }).inventoryId : undefined;
       if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {
-        throw new Error("Inventory returned an invalid or repeated row; refresh and retry.");
+        throw new Error(stockotwText("stockotw.inventoryReturnedAnInvalid"));
       }
       ids.add(id);
       rows.push(row);
     }
   }
-  if (total === undefined || rows.length !== total) throw new Error("Inventory is incomplete; refresh and retry.");
+  if (total === undefined || rows.length !== total)
+    throw new Error(stockotwText("stockotw.inventoryIsIncompleteRefresh"));
   return { data: rows, total, page: 1, pageSize: rows.length, totalPages: 1 };
 }
 
@@ -96,7 +101,7 @@ export async function loadCombinedInventoryPreview(signal: AbortSignal): Promise
   });
   assertCompanyReadSnapshot(snapshot);
   if (!isCompletePreviewPage(payload)) {
-    throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
+    throw new Error(stockotwText("stockotw.inventoryPreviewIsIncomplete"));
   }
   return payload as CompleteInventoryPage;
 }

@@ -6,6 +6,7 @@ import { isExcelMode, syncFortuneToXlsx } from "@/lib/excelSync";
 import { defaultBlankSheets, fortuneToXlsx } from "./SpreadsheetEditorFortuneToXlsx";
 import { useSpreadsheetEditorData } from "./useSpreadsheetEditorData";
 import { useSpreadsheetEditorNavigation } from "./useSpreadsheetEditorNavigation";
+import { spreadsheetEditorText } from "@/i18n/catalog/spreadsheet-editor";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -167,7 +168,7 @@ function useSpreadsheetEditorRenameAndDownload({
         : await nativeWorkbookBytes(currentSheets);
       downloadBlob(new Blob([bytes], { type: XLSX_MIME }), `${sheetName}.xlsx`);
     } catch {
-      toast({ title: "Export failed", variant: "destructive" });
+      toast({ title: spreadsheetEditorText("spreadsheet-editor.exportFailed"), variant: "destructive" });
     }
   };
 

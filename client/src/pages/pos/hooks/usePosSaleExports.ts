@@ -7,7 +7,7 @@ import type { SaleRow, APIInventoryItem, Location } from "../pos-components/posT
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posText, posCatalog } from "@/i18n/catalog/pos";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { posDisplayProfit, posProfitCurrency } from "../utils/posCalculations";
@@ -92,8 +92,8 @@ export function buildPosInventoryWorkbookSpec(
   canSeeFinancials: boolean,
   projection: UsdReportProjection
 ): OperationalExcelExportInput {
-  const avg = `Avg Rate (${projection.currencyCode})`;
-  const total = `Total Value (${projection.currencyCode})`;
+  const avg = posText("pos.avgRate", { currencyCode: projection.currencyCode });
+  const total = posText("pos.totalValue", { currencyCode: projection.currencyCode });
   const data = (Array.isArray(apiInventory) ? apiInventory : []).map((item) => ({
     Code: item.stockItemCode || "",
     "Item Name": item.stockItemName || "",
@@ -110,10 +110,10 @@ export function buildPosInventoryWorkbookSpec(
   const headers = ["Code", "Item Name", "UOM", "Stock Qty", ...(canSeeFinancials ? [avg, total] : []), "Group"];
   const fileName = "Inventory_" + activeLocation.name.replace(/\s+/g, "_") + "_" + toIsoLocalDate(new Date()) + ".xlsx";
   return {
-    title: "POS Inventory",
+    title: posText("pos.posInventory"),
     currencyCode: projection.currencyCode,
     fileName,
-    filters: [{ label: "Location", value: activeLocation.name }],
+    filters: [{ label: posText("pos.location2"), value: activeLocation.name }],
     sheets: [
       {
         name: "Inventory",
@@ -155,7 +155,7 @@ function exportSummaryWorkbook(validRows: SaleRow[], currencyCode: string) {
     Amount: r.amount,
   }));
   return exportOperationalWorkbook({
-    title: "POS Sale Summary",
+    title: posText("pos.posSaleSummary"),
     currencyCode,
     fileName: "POS_Summary_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
@@ -179,8 +179,8 @@ export function buildPosDetailedWorkbookSpec(
 ): OperationalExcelExportInput {
   const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
   const rateHeader = `Rate (${currencyCode})`;
-  const profitUnit = `P/L per unit (${profitCurrency})`;
-  const profitTotal = `Total P/L (${profitCurrency})`;
+  const profitUnit = posText("pos.pLPerUnit", { profitCurrency });
+  const profitTotal = posText("pos.totalPL", { profitCurrency });
   const data = validRows.map((r, i) => ({
     "#": i + 1,
     Code: r.stockItemCode || "",
@@ -196,7 +196,7 @@ export function buildPosDetailedWorkbookSpec(
       : {}),
   }));
   return {
-    title: "POS Sale Details",
+    title: posText("pos.posSaleDetails"),
     currencyCode,
     fileName: "POS_Detailed_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
@@ -271,7 +271,10 @@ function usePosInventoryExport({
         canSeeFinancials,
         inventoryProjection
       );
-      toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
+      toast({
+        title: t("pos.usePosInvoiceActions.exportSuccessful"),
+        description: posText("pos.downloadedFilename", { fileName }),
+      });
     } catch {
       toast({
         title: t("pos.usePosInvoiceActions.exportFailed"),

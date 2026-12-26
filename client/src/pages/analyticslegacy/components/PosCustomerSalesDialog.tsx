@@ -73,7 +73,7 @@ export function PosCustomerSalesDialog({
     queryKey: ["/api/factory/pos/sales", "analytics-customer-detail"],
     queryFn: async () => {
       const res = await fetch("/api/factory/pos/sales", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load POS sales");
+      if (!res.ok) throw new Error(t("analytics.failedToLoadPos"));
       return res.json();
     },
     enabled: !!customer,
@@ -86,7 +86,7 @@ export function PosCustomerSalesDialog({
     queryKey: ["/api/factory/pos/sales", expandedPosSaleId, "analytics-detail"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/pos/sales/${expandedPosSaleId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load POS sale details");
+      if (!res.ok) throw new Error(t("analytics.failedToLoadPos2"));
       return res.json();
     },
     enabled: !!expandedPosSaleId,
@@ -105,7 +105,7 @@ export function PosCustomerSalesDialog({
         }
 
         if (sale.customerId != null) return false;
-        const saleName = (sale.customerName || "Walk-in / Cash").trim().toLowerCase();
+        const saleName = (sale.customerName || t("analytics.walkInCash")).trim().toLowerCase();
         return saleName === customer.customerName.trim().toLowerCase();
       })
     : [];
@@ -131,7 +131,7 @@ export function PosCustomerSalesDialog({
               ))}
             </div>
           ) : posSalesError && !posSalesData ? (
-            <ErrorState onAction={() => void refetchPosSales()} actionLabel="Try again" />
+            <ErrorState onAction={() => void refetchPosSales()} actionLabel={t("analytics.tryAgain")} />
           ) : selectedPosSales.length === 0 ? (
             <EmptyState title={t("analytics.noPosSalesFound")} />
           ) : (
@@ -160,34 +160,34 @@ export function PosCustomerSalesDialog({
                         columns={[
                           {
                             id: "item",
-                            header: "Item",
+                            header: t("analytics.item"),
                             phone: "title",
                             className: "font-medium",
                             cell: (item) => item.productName,
                           },
                           {
                             id: "article",
-                            header: "Article",
+                            header: t("analytics.article"),
                             className: "font-mono text-sm",
                             value: (item) => item.articleCode,
                           },
                           {
                             id: "qty",
-                            header: "Qty",
+                            header: t("analytics.qty"),
                             numeric: true,
                             className: "font-mono",
                             cell: (item) => formatNumber(Number(item.quantity || 0)),
                           },
                           {
                             id: "unit",
-                            header: "Unit Price",
+                            header: t("analytics.unitPrice"),
                             numeric: true,
                             className: "font-mono",
                             cell: (item) => formatAmount(parseFloat(item.unitPrice || "0")),
                           },
                           {
                             id: "total",
-                            header: "Total",
+                            header: t("analytics.total2"),
                             numeric: true,
                             className: "font-mono font-semibold",
                             cell: (item) => formatAmount(parseFloat(item.totalAmount || "0")),
@@ -210,7 +210,7 @@ export function PosCustomerSalesDialog({
               columns={[
                 {
                   id: "sale",
-                  header: "Sale",
+                  header: t("analytics.sale"),
                   phone: "title",
                   cell: (sale) => (
                     <div className="flex items-center gap-2">
@@ -221,11 +221,11 @@ export function PosCustomerSalesDialog({
                     </div>
                   ),
                 },
-                { id: "date", header: "Date", cell: (sale) => formatDisplayDate(sale.txDate) },
-                { id: "payment", header: "Payment", cell: (sale) => sale.paymentType || "CASH" },
+                { id: "date", header: t("analytics.date"), cell: (sale) => formatDisplayDate(sale.txDate) },
+                { id: "payment", header: t("analytics.payment"), cell: (sale) => sale.paymentType || "CASH" },
                 {
                   id: "total",
-                  header: "Total",
+                  header: t("analytics.total2"),
                   numeric: true,
                   className: "font-mono font-semibold",
                   cell: (sale) => formatAmount(parseFloat(sale.totalAmount || "0")),

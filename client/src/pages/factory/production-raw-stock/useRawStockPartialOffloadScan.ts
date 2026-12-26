@@ -4,12 +4,15 @@ import { queryClient } from "@/lib/queryClient";
 import type { PartialOffloadApplyResponse, RecalcRow } from "./rawstockrecalculate/types";
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function useRawStockPartialOffloadScan({
   activeTab,
   modeApiRequest,
   toast,
 }: Pick<Awaited<ReturnType<typeof useRawStockRecalculateData>>, "activeTab" | "modeApiRequest" | "toast">) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   // ── Partial-offload legacy fix scan ──────────────────────────────────────
   const {
     data: partialOffloadScan,
@@ -40,7 +43,7 @@ export function useRawStockPartialOffloadScan({
     },
     onSuccess: (data) => {
       if (!data.applied) {
-        toast({ title: "Nothing to fix", description: "All partial-offload containers already have correct costs." });
+        toast({ title: t("factory-raw.nothingToFix"), description: t("factory-raw.allPartialOffloadContainers") });
         return;
       }
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"] });
@@ -48,12 +51,15 @@ export function useRawStockPartialOffloadScan({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({
-        title: "Partial-offload costs corrected",
-        description: `Fixed ${data.applied} container(s). ${data.skipped} skipped.`,
+        title: t("factory-raw.partialOffloadCostsCorrected"),
+        description: t("factory-raw.fixedContainerSSkipped", {
+          applied: String(data.applied),
+          skipped: String(data.skipped),
+        }),
       });
     },
     onError: (err: unknown) => {
-      toast({ title: "Fix failed", description: getRawStockErrorMessage(err), variant: "destructive" });
+      toast({ title: t("factory-raw.fixFailed"), description: getRawStockErrorMessage(err), variant: "destructive" });
     },
   });
   return {

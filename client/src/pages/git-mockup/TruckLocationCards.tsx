@@ -4,8 +4,11 @@ import { truckSuppliedBy } from "./gitTruckHeaders";
 import { STATUS_BADGE as STATUS_BADGE_MAP } from "./types";
 import { ErpMobileRecordCard, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 
 export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
+  const { tNode, t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="space-y-4" data-testid="git-trucks-cards">
       {m.visibleGroups.map(({ shop, count, supplierGroups }, shopIndex) => {
@@ -19,7 +22,7 @@ export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLoca
             >
               <span className="block">{shop}</span>
               <span className="mt-1 block text-[11px] font-medium normal-case opacity-85">
-                {count} container{count !== 1 ? "s" : ""}
+                {tNode("git-mockup.containers3", { count: Number(count), count2: count })}
               </span>
             </h3>
             {supplierGroups.map(({ name: supplierName, rows: supplierRows }) => (
@@ -48,12 +51,12 @@ export function TruckLocationCards({ m }: { m: ReturnType<typeof useTabTruckLoca
                       }
                       fields={[
                         {
-                          label: "Truck / Plate",
+                          label: t("git-mockup.truckPlate"),
                           value: <span className="font-mono">{r.numberPlate ?? "—"}</span>,
                         },
-                        { label: "Location", value: r.trackingLocation ?? "—" },
-                        { label: "Agent", value: r.agent ?? "—" },
-                        { label: "Transporter", value: r.transporter ?? "—" },
+                        { label: t("git-mockup.location2"), value: r.trackingLocation ?? "—" },
+                        { label: t("git-mockup.agent"), value: r.agent ?? "—" },
+                        { label: t("git-mockup.transporter"), value: r.transporter ?? "—" },
                       ]}
                     />
                   ))}

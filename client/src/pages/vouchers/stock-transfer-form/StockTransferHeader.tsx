@@ -13,24 +13,21 @@ import { StockTransferTotals } from "./StockTransferTotals";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 /** The POS "From" location: a select when the cashier works at several locations. */
 function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
-  const {
-    isPOS,
-    myLocations,
-    posSelectedSourceId,
-    setPosSelectedSourceId,
-    locations,
-    posSelectedSourceName,
-    posLocationName,
-    setTransferInventorySource,
-    stockTransferForm,
-  } = model;
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { isPOS, myLocations, locations } = model;
+  const { posSelectedSourceId, setPosSelectedSourceId, posSelectedSourceName, posLocationName, stockTransferForm } =
+    model.lines;
+  const { setTransferInventorySource } = model.lookup;
   return (
     <div className="flex items-center gap-2">
       <span className="pos-transfer-field-label text-sm text-muted-foreground">
-        {isPOS && <Warehouse className="h-4 w-4" aria-hidden="true" />}From:
+        {isPOS && <Warehouse className="h-4 w-4" aria-hidden="true" />}
+        {t("vouchers.from2")}
       </span>
       {myLocations.length > 1 ? (
         <Select
@@ -53,10 +50,10 @@ function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
         >
           <SelectTrigger
             className="pos-transfer-control w-full sm:w-[180px]"
-            aria-label="From"
+            aria-label={t("vouchers.from3")}
             data-testid="select-source-location-pos"
           >
-            <SelectValue placeholder="Select source..." />
+            <SelectValue placeholder={t("vouchers.selectSource")} />
           </SelectTrigger>
           <SelectContent>
             {myLocations.map((l) => (
@@ -74,16 +71,10 @@ function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
 }
 
 export function StockTransferHeader({ model }: { model: StockTransferFormModel }) {
-  const {
-    isPOS,
-    voucherIdToEdit,
-    locations,
-    stockTransferForm,
-    transferInventorySource,
-    setLocation,
-    setImportDialogOpen,
-    setPosImportDialogOpen,
-  } = model;
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { isPOS, voucherIdToEdit, locations, setLocation, setImportDialogOpen, setPosImportDialogOpen } = model;
+  const { stockTransferForm } = model.lines;
+  const { transferInventorySource } = model.lookup;
 
   return (
     <div
@@ -102,7 +93,8 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
           return (
             <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
               <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
-                {isPOS && <MapPin className="h-4 w-4" aria-hidden="true" />}To:
+                {isPOS && <MapPin className="h-4 w-4" aria-hidden="true" />}
+                {t("vouchers.to")}
               </FormLabel>
               <Select
                 value={Number.isInteger(destinationId) && destinationId > 0 ? String(destinationId) : ""}
@@ -117,7 +109,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
                     className={isPOS ? "pos-transfer-control w-full sm:w-[240px]" : "w-full sm:w-[200px]"}
                     data-testid="select-destination-location"
                   >
-                    <SelectValue placeholder="Select destination..." />
+                    <SelectValue placeholder={t("vouchers.selectDestination")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -141,7 +133,8 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         render={({ field }) => (
           <FormItem className="flex items-center gap-2 space-y-0 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
             <FormLabel className="pos-transfer-field-label text-sm text-muted-foreground whitespace-nowrap">
-              {isPOS && <CalendarDays className="h-4 w-4" aria-hidden="true" />}Date:
+              {isPOS && <CalendarDays className="h-4 w-4" aria-hidden="true" />}
+              {t("vouchers.date2")}
             </FormLabel>
             <FormControl>
               <Input
@@ -171,7 +164,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
           data-testid="button-switch-to-order-view"
         >
           <LayoutGrid className="h-4 w-4 me-2" />
-          Order View
+          {t("vouchers.orderView")}
         </Button>
       )}
       <Button
@@ -183,7 +176,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         className={isPOS ? "pos-transfer-import" : undefined}
       >
         <Upload className="h-4 w-4 me-2" />
-        Import
+        {t("vouchers.import")}
       </Button>
     </div>
   );
@@ -198,7 +191,9 @@ function submitReportingFailuresOnce(submit: StockTransferFormModel["onStockTran
 }
 
 export function StockTransferFormView({ model }: { model: StockTransferFormModel }) {
-  const { stockTransferForm, onStockTransferSubmit, toast } = model;
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { onStockTransferSubmit, toast } = model;
+  const { stockTransferForm } = model.lines;
 
   return (
     <div className={model.isPOS ? "pos-transfer-form space-y-4" : "space-y-4"}>
@@ -210,7 +205,7 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
             stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
               clientLog.error("Stock Transfer Form Validation Errors:", errors);
               toast({
-                title: "Form Validation Error",
+                title: t("vouchers.formValidationError"),
                 description:
                   Object.values(errors)
                     .map((error) => error?.message || JSON.stringify(error))

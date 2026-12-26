@@ -1,5 +1,5 @@
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import { useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { assertRefSacPrintImagesReady } from "./refSacPrintReadiness";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -13,8 +13,11 @@ import { buildRefSacLabelHtml } from "./refSacLabelHtml";
 import { printDocument } from "@/lib/printDocument";
 import { buildRefSacZpl } from "./refSacLabelZpl";
 import { printRawZpl } from "@/lib/zebraPrint";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export function useRefSacLabelPrinting(companyId: number, url: string) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const [layout, setLayout] = useState<RefSacLabelLayout>("sticker");
   const [includePrice, setIncludePrice] = useState(false);
   const [job, setJob] = useState<RefSacLabelJob | null>(null);
@@ -34,7 +37,7 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
           (label) => label.masterReference !== result.masterReference || body.includePrice !== !!label.price
         )
       ) {
-        throw new Error("Prepared label data did not match the request.");
+        throw new Error(t("factory-stock.preparedLabelDataDid"));
       }
       if (
         new Set(result.labels.map((label) => label.referenceNumber)).size !== result.labels.length ||
@@ -42,7 +45,7 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
           (result.labels.length !== body.references.length ||
             result.labels.some((label, i) => label.referenceNumber !== body.references[i])))
       ) {
-        throw new Error("Prepared label references did not match the selection.");
+        throw new Error(t("factory-stock.preparedLabelReferencesDid"));
       }
       return result;
     },
@@ -53,26 +56,20 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
     },
     onSuccess: (result) => {
       setJob(result);
-      setMessage(result.labels.length + " label(s) prepared.");
+      setMessage(t("factory-stock.labelSPrepared", { count: String(result.labels.length) }));
     },
     onError: (err) => {
       setError(true);
-      setMessage(err instanceof Error ? err.message : "Unable to prepare labels.");
+      setMessage(err instanceof Error ? err.message : t("factory-stock.unableToPrepareLabels"));
     },
   });
   const zebra = useRecordChangeMutation({
     mutationFn: async (prepared: RefSacLabelJob) => printRawZpl(buildRefSacZpl(prepared)),
     onSuccess: () => {
       setError(false);
-      setMessage("Label job sent to the configured Zebra printer.");
+      setMessage(t("factory-stock.labelJobSentTo"));
     },
-    onError: (err) => {
-      setError(true);
-      setMessage(
-        (err instanceof Error ? err.message : "Zebra printing failed.") +
-          " Check the printer before retrying; it may have received the job."
-      );
-    },
+    onError: createZebraOnError({ setError, setMessage, t }),
   });
   async function browserPrint() {
     if (!job || browserBusy.current) return;
@@ -87,18 +84,18 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
         features: "width=800,height=720",
         onBlocked: () => undefined,
       });
-      if (!opened) throw new Error("Allow pop-ups, then click Print again.");
+      if (!opened) throw new Error(t("factory-stock.allowPopUpsThen"));
       opened.opener = null;
       await assertRefSacPrintImagesReady(opened.document, job.labels.length);
-      if (opened.closed) throw new Error("The print window was closed.");
+      if (opened.closed) throw new Error(t("factory-stock.thePrintWindowWas"));
       opened.focus();
       opened.print();
       setError(false);
-      setMessage("Print dialog opened. Confirm the print job on your device.");
+      setMessage(t("factory-stock.printDialogOpenedConfirm"));
     } catch (err) {
       if (opened && !opened.closed) opened.close();
       setError(true);
-      setMessage(err instanceof Error ? err.message : "Unable to print the complete barcode batch.");
+      setMessage(err instanceof Error ? err.message : t("factory-stock.unableToPrintThe"));
     } finally {
       browserBusy.current = false;
       setBrowserPending(false);
@@ -130,5 +127,24 @@ export function useRefSacLabelPrinting(companyId: number, url: string) {
       if (job) zebra.mutate(job);
     },
     clear,
+  };
+}
+
+function createZebraOnError({
+  setError,
+  setMessage,
+  t,
+}: {
+  setError: Dispatch<SetStateAction<boolean>>;
+  setMessage: Dispatch<SetStateAction<string>>;
+  t: typeof factoryStockText;
+}) {
+  return (err: Error) => {
+    setError(true);
+    setMessage(
+      t("factory-stock.checkThePrinterBefore", {
+        value: String(err instanceof Error ? err.message : t("factory-stock.zebraPrintingFailed")),
+      })
+    );
   };
 }

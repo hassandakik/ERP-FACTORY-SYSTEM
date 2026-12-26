@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookText, daybookCatalog } from "@/i18n/catalog/daybook";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -103,7 +103,7 @@ function AdjustmentLines({
               id={"fx-usd-" + key}
               type="text"
               inputMode="decimal"
-              aria-label={"USD adjustment for " + line.accountName}
+              aria-label={daybookText("daybook.usdAdjustmentForAccountname", { accountName: line.accountName })}
               value={draftAmounts[key] ?? line.adjustmentUsd}
               disabled={disabled || preview.status !== "ready"}
               onChange={(event) => onAmountChange(key, event.target.value)}

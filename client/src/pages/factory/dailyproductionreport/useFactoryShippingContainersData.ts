@@ -1,7 +1,5 @@
 // Extracted from ./FactoryShippingContainersModel.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -13,6 +11,9 @@ import { useShippingColumnVisibility } from "../factoryshippingcontainers/hooks/
 import type { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface AuthMe {
   id: number;
@@ -30,7 +31,7 @@ async function readShippingDonePage(donePage: number, signal: AbortSignal): Prom
     signal,
     cache: "no-store",
   });
-  if (!response.ok) throw new Error("Failed to load completed shipping containers");
+  if (!response.ok) throw new Error(factoryProductionText("factory-production.failedToLoadCompleted"));
   const rows: ShippingRow[] = await response.json();
   const total = Number(response.headers.get("X-Total-Count")) || rows.length;
   const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
@@ -48,6 +49,7 @@ export function useFactoryShippingContainersData({
   ReturnType<typeof useFactoryShippingContainersFilters>,
   "donePage" | "doneExpanded" | "docsRowId" | "toast" | "setShippingInvoiceUploadingId" | "shippingInvoiceUploadingId"
 >) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { colVis, toggleCol, showAllCols, hiddenCount } = useShippingColumnVisibility(me?.id);
@@ -109,14 +111,14 @@ export function useFactoryShippingContainersData({
   const patchRowMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) => apiRequest("PATCH", `${LIST_KEY}/${id}`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
   const syncOrderMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) =>
       apiRequest("PATCH", `${LIST_KEY}/${id}/sync-order`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.updateFailed") }),
   });
 
   const doneMutation = useRecordChangeMutation({
@@ -124,51 +126,38 @@ export function useFactoryShippingContainersData({
       apiRequest("POST", `${LIST_KEY}/${id}/done`, { markWhatsappSent: markWaSent }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-      toast({ title: "Marked as done" });
+      toast({ title: t("factory-production.markedAsDone") });
     },
-    onError: saveErrorToast(toast, { title: "Failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.failed") }),
   });
 
   const restoreMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("POST", `${LIST_KEY}/${id}/restore`, {}),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-      toast({ title: "Restored to active" });
+      toast({ title: t("factory-production.restoredToActive") });
     },
-    onError: saveErrorToast(toast, { title: "Failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.failed") }),
   });
 
   const deleteRowMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${LIST_KEY}/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-      toast({ title: "Container record deleted" });
+      toast({ title: t("factory-production.containerRecordDeleted") });
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.deleteFailed") }),
   });
 
   const uploadShippingInvoiceMutation = useRecordChangeMutation({
-    mutationFn: async ({ id, file }: { id: number; file: File }) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`${LIST_KEY}/${id}/shipping-invoice`, {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Upload failed" }));
-        throw new Error(err.message || "Upload failed");
-      }
-      return res.json();
-    },
+    mutationFn: createUploadShippingInvoiceRequest({ t }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-      toast({ title: "Shipping invoice uploaded" });
+      toast({ title: t("factory-production.shippingInvoiceUploaded") });
       setShippingInvoiceUploadingId(null);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+    onError: (e: Error) => {
+      saveErrorToast(toast, { title: t("factory-production.uploadFailed") })(e);
       setShippingInvoiceUploadingId(null);
     },
   });
@@ -241,4 +230,21 @@ function useCompletedShippingRows(
   const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
   const doneError = useFallback && donePageError;
   return { completeDoneRows, done, doneTotal, doneTotalPages, doneLoading, doneError };
+}
+
+function createUploadShippingInvoiceRequest({ t }: { t: typeof factoryProductionText }) {
+  return async ({ id, file }: { id: number; file: File }) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${LIST_KEY}/${id}/shipping-invoice`, {
+      method: "POST",
+      body: fd,
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: t("factory-production.uploadFailed") }));
+      throw new Error(err.message || t("factory-production.uploadFailed"));
+    }
+    return res.json();
+  };
 }

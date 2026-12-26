@@ -13,6 +13,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type Section = "production-summary" | "waste" | "mix-optimizer" | "container-tracking";
 const SECTIONS = ["production-summary", "waste", "mix-optimizer", "container-tracking"] as const;
@@ -62,62 +64,84 @@ function FactoryProductionIntelTabs({ hidden }: { hidden: readonly string[] }) {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <Tabs
-        value={section}
-        onValueChange={(value) => setSection(value as Section)}
-        className="flex flex-col h-full overflow-hidden"
+      <ProductionIntelSection section={section} setSection={setSection} sections={sections} />
+    </div>
+  );
+}
+
+function ProductionIntelSection({
+  section,
+  setSection,
+  sections,
+}: {
+  section: Section;
+  setSection: (nextValue: Section) => void;
+  sections: Section[];
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <Tabs
+      value={section}
+      onValueChange={(value) => setSection(value as Section)}
+      className="flex flex-col h-full overflow-hidden"
+    >
+      {/* Hub title: the sidebar label of /factory/intelligence/production-hub. */}
+      <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
+        <PageHeader
+          title={t("factory-production.productionIntel")}
+          icon={<Beaker className="h-5 w-5" />}
+          showBackButton={false}
+        />
+      </div>
+      <TabsList
+        className="border-b px-4 pt-3 shrink-0"
+        aria-label={t("factory-production.productionIntelligenceSections")}
       >
-        {/* Hub title: the sidebar label of /factory/intelligence/production-hub. */}
-        <div className="shrink-0 px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-0">
-          <PageHeader title="Production Intel" icon={<Beaker className="h-5 w-5" />} showBackButton={false} />
-        </div>
-        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Production intelligence sections">
-          {sections.includes("production-summary") && (
-            <TabsTrigger value="production-summary" data-testid="tab-production-intel-summary">
-              <BarChart3 className="h-4 w-4 me-2" />
-              Production Summary
-            </TabsTrigger>
-          )}
-          {sections.includes("waste") && (
-            <TabsTrigger value="waste" data-testid="tab-production-intel-waste">
-              <Trash2 className="h-4 w-4 me-2" />
-              Waste Tracking
-            </TabsTrigger>
-          )}
-          {sections.includes("mix-optimizer") && (
-            <TabsTrigger value="mix-optimizer" data-testid="tab-production-intel-mix">
-              <Beaker className="h-4 w-4 me-2" />
-              Mix Optimizer
-            </TabsTrigger>
-          )}
-          {sections.includes("container-tracking") && (
-            <TabsTrigger value="container-tracking" data-testid="tab-production-intel-container-tracking">
-              <Ship className="h-4 w-4 me-2" />
-              Container Tracking
-            </TabsTrigger>
-          )}
-        </TabsList>
         {sections.includes("production-summary") && (
-          <TabsContent value="production-summary" className="flex-1 overflow-auto mt-0 p-4">
-            <ProductionSummary />
-          </TabsContent>
+          <TabsTrigger value="production-summary" data-testid="tab-production-intel-summary">
+            <BarChart3 className="h-4 w-4 me-2" />
+            {t("factory-production.productionSummary")}
+          </TabsTrigger>
         )}
         {sections.includes("waste") && (
-          <TabsContent value="waste" className="flex-1 overflow-auto mt-0 p-4">
-            <FactoryWaste />
-          </TabsContent>
+          <TabsTrigger value="waste" data-testid="tab-production-intel-waste">
+            <Trash2 className="h-4 w-4 me-2" />
+            {t("factory-production.wasteTracking")}
+          </TabsTrigger>
         )}
         {sections.includes("mix-optimizer") && (
-          <TabsContent value="mix-optimizer" className="flex-1 overflow-auto mt-0 p-4">
-            <FactoryMixOptimizer />
-          </TabsContent>
+          <TabsTrigger value="mix-optimizer" data-testid="tab-production-intel-mix">
+            <Beaker className="h-4 w-4 me-2" />
+            {t("factory-production.mixOptimizer")}
+          </TabsTrigger>
         )}
         {sections.includes("container-tracking") && (
-          <TabsContent value="container-tracking" className="flex-1 overflow-auto mt-0 p-4">
-            <FactoryContainerTracking />
-          </TabsContent>
+          <TabsTrigger value="container-tracking" data-testid="tab-production-intel-container-tracking">
+            <Ship className="h-4 w-4 me-2" />
+            {t("factory-production.containerTracking")}
+          </TabsTrigger>
         )}
-      </Tabs>
-    </div>
+      </TabsList>
+      {sections.includes("production-summary") && (
+        <TabsContent value="production-summary" className="flex-1 overflow-auto mt-0 p-4">
+          <ProductionSummary />
+        </TabsContent>
+      )}
+      {sections.includes("waste") && (
+        <TabsContent value="waste" className="flex-1 overflow-auto mt-0 p-4">
+          <FactoryWaste />
+        </TabsContent>
+      )}
+      {sections.includes("mix-optimizer") && (
+        <TabsContent value="mix-optimizer" className="flex-1 overflow-auto mt-0 p-4">
+          <FactoryMixOptimizer />
+        </TabsContent>
+      )}
+      {sections.includes("container-tracking") && (
+        <TabsContent value="container-tracking" className="flex-1 overflow-auto mt-0 p-4">
+          <FactoryContainerTracking />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }

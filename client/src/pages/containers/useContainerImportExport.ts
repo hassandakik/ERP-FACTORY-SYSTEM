@@ -3,7 +3,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { Container } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containersCatalog } from "@/i18n/catalog/containers";
+import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 
 interface ImportExportParams {
   containers: Container[];
@@ -35,11 +35,11 @@ export function useContainerImportExport({
       }));
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       await exportOperationalWorkbook({
-        title: "Containers",
+        title: containersText("containers.containers"),
         fileName: "containers.xlsx",
         sheets: [
           {
-            name: "Containers",
+            name: containersText("containers.containers"),
             rows: data,
             columns: columnsFromOperationalRows(data, {
               orderedHeaders: [

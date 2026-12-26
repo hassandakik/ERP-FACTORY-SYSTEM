@@ -5,8 +5,11 @@ import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { useStockMovementDialogState, type StockMovementDialogProps } from "./useStockMovementDialogState";
 import { StockMovementDialogContent } from "./StockMovementDialogContent";
 import { StockMovementMonthlyFilters } from "../location-monthly-summary/StockMovementMonthlyFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function StockMovementDialog(props: StockMovementDialogProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const {
     stockMovementError,
     smDrillError,
@@ -57,34 +60,15 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
       >
         <DialogHeader className="shrink-0 border-b border-border/60 bg-muted/30 px-5 py-5 pe-14 md:px-7 md:py-6 md:pe-16">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">
-                <Package className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <DialogTitle className="text-xl font-semibold tracking-tight md:text-[22px]">
-                    Stock Movement
-                  </DialogTitle>
-                  {drillMonth && (
-                    <span className="rounded-full border border-border/60 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-xs">
-                      {drillMonth.monthName} {drillMonth.year}
-                    </span>
-                  )}
-                </div>
-                <DialogDescription className="mt-1 truncate text-[13px]">
-                  <span className="font-medium text-foreground/80">{stockMovementItem?.stockItemName}</span>
-                  <span className="mx-1.5 text-muted-foreground/50">•</span>
-                  {stockMovementItem?.locationName || "All Locations"}
-                </DialogDescription>
-              </div>
-            </div>
+            <MovementDialogTitle drillMonth={drillMonth} stockMovementItem={stockMovementItem} />
 
             {!drillMonth && (
               <div className="flex flex-col items-start gap-1.5 sm:items-end">
                 <ReportPeriodFilter value={stockMovementPeriod} onChange={setStockMovementPeriod} />
                 {isAllTime && (
-                  <span className="pe-1 text-[11px] text-muted-foreground">Only months with movement are shown</span>
+                  <span className="pe-1 text-[11px] text-muted-foreground">
+                    {t("location-inventory.onlyMonthsWithMovement")}
+                  </span>
                 )}
               </div>
             )}
@@ -134,7 +118,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
         <div className="flex shrink-0 flex-col gap-3 border-t border-border/60 bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
           <div className="min-h-4">
             {drillMonth && (
-              <span className="text-xs text-muted-foreground">Press Esc to return to monthly summary</span>
+              <span className="text-xs text-muted-foreground">{t("location-inventory.pressEscToReturn")}</span>
             )}
           </div>
           <div className="flex items-center justify-end gap-2">
@@ -146,7 +130,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 data-testid="button-sm-back-to-months"
               >
                 <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
-                Back to months
+                {t("location-inventory.backToMonths")}
               </Button>
             ) : (
               <Button
@@ -155,7 +139,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 onClick={() => setStockMovementOpen(false)}
                 data-testid="button-sm-close"
               >
-                Close
+                {t("location-inventory.close")}
               </Button>
             )}
 
@@ -183,12 +167,46 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                 data-testid="button-sm-open-full"
               >
                 <ArrowRight className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
-                {drillMonth ? "Open in full view" : "Open full history"}
+                {drillMonth ? t("location-inventory.openInFullView") : t("location-inventory.openFullHistory")}
               </Button>
             )}
           </div>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function MovementDialogTitle({
+  drillMonth,
+  stockMovementItem,
+}: {
+  drillMonth: ReturnType<typeof useStockMovementDialogState>["drillMonth"];
+  stockMovementItem: ReturnType<typeof useStockMovementDialogState>["stockMovementItem"];
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="flex min-w-0 items-center gap-3.5">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15">
+        <Package className="h-5 w-5 text-primary" />
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[22px]">
+            {t("location-inventory.stockMovement")}
+          </DialogTitle>
+          {drillMonth && (
+            <span className="rounded-full border border-border/60 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-xs">
+              {drillMonth.monthName} {drillMonth.year}
+            </span>
+          )}
+        </div>
+        <DialogDescription className="mt-1 truncate text-[13px]">
+          <span className="font-medium text-foreground/80">{stockMovementItem?.stockItemName}</span>
+          <span className="mx-1.5 text-muted-foreground/50">•</span>
+          {stockMovementItem?.locationName || t("location-inventory.allLocations")}
+        </DialogDescription>
+      </div>
+    </div>
   );
 }

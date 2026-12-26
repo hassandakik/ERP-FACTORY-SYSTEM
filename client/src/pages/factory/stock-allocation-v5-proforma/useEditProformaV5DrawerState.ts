@@ -1,5 +1,4 @@
 // Extracted from ./EditProformaV5Drawer.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -8,9 +7,13 @@ import { normalizeFactoryPriceCode, applyFactoryPriceSuggestions } from "@shared
 import { catalogPrices, collectLineChanges, computeSuggestedPrices, linesToEditorState } from "./editProformaV5LineOps";
 import type { ExistingLine, AgreedPriceRow, BaleProduct, Props } from "./useEditProformaV5DrawerStateTypes";
 import { customerProformaQuery, proformaProductsQuery } from "./proformaReferenceQueries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export type { ArticleRow, Props } from "./useEditProformaV5DrawerStateTypes";
 
 export function useEditProformaV5DrawerState({ open, onClose, proformaId, articleRows, onSuccess }: Props) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -47,14 +50,7 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       proformaQuery.data?.companyId,
       destination.trim().toUpperCase(),
     ],
-    queryFn: async () => {
-      const res = await fetch(
-        `/api/factory/customer-price-lists/${customerId}?destination=${encodeURIComponent(destination.trim())}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) throw new Error("Failed to load destination agreed prices");
-      return res.json();
-    },
+    queryFn: createCustomerPriceListQueryQueryFn({ customerId, destination, t }),
     enabled: open && !!customerId && !!proformaQuery.data?.companyId && !!destination.trim(),
   });
 
@@ -160,8 +156,8 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
   const saveMutation = useMutation({
     mutationFn: async () => {
       const pf = proformaQuery.data;
-      if (!pf) throw new Error("The proforma is still loading. Try again in a moment.");
-      if (!destination.trim()) throw new Error("Select a destination before saving this proforma");
+      if (!pf) throw new Error(t("factory-sales.theProformaIsStill"));
+      if (!destination.trim()) throw new Error(t("factory-sales.selectADestinationBefore"));
       const lineMap = new Map<string, ExistingLine>();
       for (const l of pf.lines) lineMap.set(l.articleCode, l);
 
@@ -183,10 +179,10 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
           return typeof k === "string" && k.startsWith("/api/factory/customer-proformas");
         },
       });
-      toast({ title: "Proforma updated", description: "All changes saved." });
+      toast({ title: t("factory-sales.proformaUpdated"), description: t("factory-sales.allChangesSaved") });
       onSuccess();
     },
-    onError: saveErrorToast(toast, { title: "Failed to save" }),
+    onError: saveErrorToast(toast, { title: t("factory-sales.failedToSave") }),
   });
 
   function applyCatalogSellingPrice() {
@@ -240,5 +236,24 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
     showGarbageWipers,
     showZeroItems,
     toast,
+  };
+}
+
+function createCustomerPriceListQueryQueryFn({
+  customerId,
+  destination,
+  t,
+}: {
+  customerId: number | undefined;
+  destination: string;
+  t: typeof factorySalesText;
+}) {
+  return async () => {
+    const res = await fetch(
+      `/api/factory/customer-price-lists/${customerId}?destination=${encodeURIComponent(destination.trim())}`,
+      { credentials: "include" }
+    );
+    if (!res.ok) throw new Error(t("factory-sales.failedToLoadDestination"));
+    return res.json();
   };
 }

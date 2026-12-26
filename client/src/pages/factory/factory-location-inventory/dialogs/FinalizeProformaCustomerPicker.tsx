@@ -7,6 +7,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Customer } from "@/pages/factory/factorylocationinventory/types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function FinalizeProformaCustomerPicker({
   showCreateCustomer,
@@ -31,9 +33,10 @@ export function FinalizeProformaCustomerPicker({
   selectedCustomerId: string;
   setSelectedCustomerId: Dispatch<SetStateAction<string>>;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div>
-      <label className="text-sm font-medium mb-1 block">Customer</label>
+      <label className="text-sm font-medium mb-1 block">{t("factory-stock.customer")}</label>
       {showCreateCustomer ? (
         <FinalizeProformaNewCustomerForm
           newCustomerName={newCustomerName}
@@ -45,24 +48,19 @@ export function FinalizeProformaCustomerPicker({
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <SearchField
-              placeholder="Search customers..."
+              placeholder={t("factory-stock.searchCustomers")}
               value={customerSearch}
               onValueChange={setCustomerSearch}
               wrapperClassName="flex-1"
               data-testid="input-search-customers"
             />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCreateCustomer(true)}
-              data-testid="button-create-customer"
-            >
-              <Plus className="h-4 w-4 me-1" /> New
-            </Button>
+            <NewButton setShowCreateCustomer={setShowCreateCustomer} />
           </div>
           <div className="max-h-32 overflow-y-auto border rounded-md">
             {filteredCustomers.length === 0 ? (
-              <div className="text-center text-muted-foreground text-sm py-3">No customers found</div>
+              <div className="text-center text-muted-foreground text-sm py-3">
+                {t("factory-stock.noCustomersFound")}
+              </div>
             ) : (
               filteredCustomers.map((c) => (
                 <button
@@ -84,6 +82,20 @@ export function FinalizeProformaCustomerPicker({
   );
 }
 
+function NewButton({ setShowCreateCustomer }: { setShowCreateCustomer: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => setShowCreateCustomer(true)}
+      data-testid="button-create-customer"
+    >
+      <Plus className="h-4 w-4 me-1" /> {t("factory-stock.new")}
+    </Button>
+  );
+}
+
 function FinalizeProformaNewCustomerForm({
   newCustomerName,
   setNewCustomerName,
@@ -95,10 +107,11 @@ function FinalizeProformaNewCustomerForm({
   createCustomerMutation: UseMutationResult<Pick<Customer, "id">, Error, { legalName: string }, unknown>;
   setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="flex items-center gap-2">
       <Input
-        placeholder="Customer name..."
+        placeholder={t("factory-stock.customerName")}
         value={newCustomerName}
         onChange={(e) => setNewCustomerName(e.target.value)}
         className="flex-1"
@@ -112,7 +125,7 @@ function FinalizeProformaNewCustomerForm({
         disabled={!newCustomerName.trim() || createCustomerMutation.isPending}
         data-testid="button-save-new-customer"
       >
-        <Check className="h-4 w-4 me-1" /> Save
+        <Check className="h-4 w-4 me-1" /> {t("factory-stock.save")}
       </Button>
       <Button
         variant="outline"
@@ -121,7 +134,7 @@ function FinalizeProformaNewCustomerForm({
           setShowCreateCustomer(false);
           setNewCustomerName("");
         }}
-        aria-label="Cancel new customer"
+        aria-label={t("factory-stock.cancelNewCustomer")}
         data-testid="button-cancel-new-customer"
       >
         <X className="h-4 w-4" />

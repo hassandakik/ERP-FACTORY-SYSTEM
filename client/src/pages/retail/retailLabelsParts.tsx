@@ -1,6 +1,8 @@
 // Extracted from ./retailLabels.tsx
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 export type RetailLabelLayout = "thermal-50x30" | "thermal-58x40" | "a4-24";
 
@@ -29,9 +31,33 @@ export interface RetailLabelRequestItem {
 }
 
 export const RETAIL_LABEL_LAYOUTS: Array<{ id: RetailLabelLayout; title: string; hint: string }> = [
-  { id: "thermal-50x30", title: "Thermal 50 × 30 mm", hint: "Clothing tag roll, one label per tag" },
-  { id: "thermal-58x40", title: "Thermal 58 × 40 mm", hint: "Larger roll labels" },
-  { id: "a4-24", title: "A4 sheet · 24 labels (70 × 37 mm)", hint: "Office printer label sheets" },
+  {
+    id: "thermal-50x30",
+    get title() {
+      return retailText("retail.thermal5030Mm");
+    },
+    get hint() {
+      return retailText("retail.clothingTagRollOne");
+    },
+  },
+  {
+    id: "thermal-58x40",
+    get title() {
+      return retailText("retail.thermal5840Mm");
+    },
+    get hint() {
+      return retailText("retail.largerRollLabels");
+    },
+  },
+  {
+    id: "a4-24",
+    get title() {
+      return retailText("retail.a4Sheet24Labels");
+    },
+    get hint() {
+      return retailText("retail.officePrinterLabelSheets");
+    },
+  },
 ];
 
 export const LAYOUT_STORAGE_KEY = "retail-label-layout";
@@ -101,7 +127,8 @@ export async function loadBarcodeSvg(barcode: string): Promise<string> {
   if (cached) return cached;
   const response = await fetch(`/api/barcode/${encodeURIComponent(barcode)}?format=svg`, { credentials: "include" });
   const text = await response.text();
-  if (!response.ok || !text.trimStart().startsWith("<svg")) throw new Error(`Could not render barcode ${barcode}`);
+  if (!response.ok || !text.trimStart().startsWith("<svg"))
+    throw new Error(retailText("retail.couldNotRenderBarcode", { barcode }));
   const svg = text.replace(/<svg\b/, '<svg preserveAspectRatio="none"');
   const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   svgCache.set(barcode, dataUrl);
@@ -110,14 +137,19 @@ export async function loadBarcodeSvg(barcode: string): Promise<string> {
 
 /** Validate every returned label before a bulk job can open the print dialog. */
 export function prepareRetailLabelSvgs(labels: RetailLabelData[]): Record<string, string> {
-  if (!labels.length) throw new Error("No barcode labels were returned");
-  return Object.fromEntries(labels.map((label) => {
-    const svg = label.barcodeSvg?.trim();
-    if (!svg || !svg.startsWith("<svg") || !svg.endsWith("</svg>")) {
-      throw new Error(`Barcode image missing for ${label.barcode}`);
-    }
-    return [label.barcode, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/<svg\b/, '<svg preserveAspectRatio="none"'))}`];
-  }));
+  if (!labels.length) throw new Error(retailText("retail.noBarcodeLabelsWere"));
+  return Object.fromEntries(
+    labels.map((label) => {
+      const svg = label.barcodeSvg?.trim();
+      if (!svg || !svg.startsWith("<svg") || !svg.endsWith("</svg>")) {
+        throw new Error(retailText("retail.barcodeImageMissingFor", { barcode: label.barcode }));
+      }
+      return [
+        label.barcode,
+        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/<svg\b/, '<svg preserveAspectRatio="none"'))}`,
+      ];
+    })
+  );
 }
 
 export function RetailLabelSheet({
@@ -131,23 +163,25 @@ export function RetailLabelSheet({
 }) {
   const copies = labels.flatMap((label) => Array.from({ length: label.copies }, (_, index) => ({ label, index })));
   const renderLabel = ({ label, index }: (typeof copies)[number]) => (
-        <div className="rl-label" key={`${label.variantId}-${index}`} data-testid="retail-label">
-          <div className="rl-top">
-            <span className="rl-brand">{label.brand}</span>
-          </div>
-          {label.category?.trim() && <div className="rl-category">{label.category.trim()}</div>}
-          <div className="rl-variant">
-            {label.color} · {label.size}
-          </div>
-          <div className="rl-code">{svgs[label.barcode] && <img src={svgs[label.barcode]} alt={label.barcode} />}</div>
-          <div className="rl-digits">{label.barcode}</div>
-        </div>
+    <div className="rl-label" key={`${label.variantId}-${index}`} data-testid="retail-label">
+      <div className="rl-top">
+        <span className="rl-brand">{label.brand}</span>
+      </div>
+      {label.category?.trim() && <div className="rl-category">{label.category.trim()}</div>}
+      <div className="rl-variant">
+        {label.color} · {label.size}
+      </div>
+      <div className="rl-code">{svgs[label.barcode] && <img src={svgs[label.barcode]} alt={label.barcode} />}</div>
+      <div className="rl-digits">{label.barcode}</div>
+    </div>
   );
   return (
     <div className={`layout-${layout}`} data-no-translate>
       {layout === "a4-24"
         ? Array.from({ length: Math.ceil(copies.length / 24) }, (_, page) => (
-            <div className="rl-a4-page" key={page}>{copies.slice(page * 24, page * 24 + 24).map(renderLabel)}</div>
+            <div className="rl-a4-page" key={page}>
+              {copies.slice(page * 24, page * 24 + 24).map(renderLabel)}
+            </div>
           ))
         : copies.map(renderLabel)}
     </div>
@@ -159,6 +193,7 @@ export function RetailLabelSheet({
  * Works with any printer the OS exposes (thermal roll printers or A4 sheets).
  */
 export function useRetailLabelPrinter() {
+  const { t } = useModuleTranslation(retailCatalog);
   const [job, setJob] = useState<{
     labels: RetailLabelData[];
     layout: RetailLabelLayout;
@@ -197,31 +232,35 @@ export function useRetailLabelPrinter() {
       setJob(null);
     };
     if (images.length !== expected) {
-      fail("The print sheet is incomplete. Please prepare the labels again.");
+      fail(retailText("retail.thePrintSheetIs"));
     } else {
-      timeout = window.setTimeout(() => fail("Barcode images did not load in time. Please try again."), 30000);
-      void Promise.all(images.map(async (img) => {
-        await img.decode();
-        if (!img.naturalWidth) throw new Error("Barcode image is empty");
-      })).then(() => {
-        window.clearTimeout(timeout);
-        if (!active) return;
-        // The portal is committed and every barcode has decoded before printing.
-        frame = window.requestAnimationFrame(() => {
+      timeout = window.setTimeout(() => fail(retailText("retail.barcodeImagesDidNot")), 30000);
+      void Promise.all(
+        images.map(async (img) => {
+          await img.decode();
+          if (!img.naturalWidth) throw new Error(retailText("retail.barcodeImageIsEmpty"));
+        })
+      )
+        .then(() => {
+          window.clearTimeout(timeout);
           if (!active) return;
-          setReady(true);
-          attempted = true;
-          try {
-            window.print();
-          } catch {
-            // Keep the prepared sheet available for a direct user-initiated retry.
-            setError("Automatic printing could not open. Click Print now.");
-          }
+          // The portal is committed and every barcode has decoded before printing.
+          frame = window.requestAnimationFrame(() => {
+            if (!active) return;
+            setReady(true);
+            attempted = true;
+            try {
+              window.print();
+            } catch {
+              // Keep the prepared sheet available for a direct user-initiated retry.
+              setError(retailText("retail.automaticPrintingCouldNot"));
+            }
+          });
+        })
+        .catch(() => {
+          window.clearTimeout(timeout);
+          fail(retailText("retail.aBarcodeImageCould"));
         });
-      }).catch(() => {
-        window.clearTimeout(timeout);
-        fail("A barcode image could not load. Please prepare the labels again.");
-      });
     }
     return () => {
       active = false;
@@ -232,11 +271,7 @@ export function useRetailLabelPrinter() {
     };
   }, [job]);
 
-  const print = async (
-    labels: RetailLabelData[],
-    layout: RetailLabelLayout,
-    onFinished?: () => void
-  ) => {
+  const print = async (labels: RetailLabelData[], layout: RetailLabelLayout, onFinished?: () => void) => {
     const svgs = prepareRetailLabelSvgs(labels);
     setReady(false);
     setError(null);
@@ -248,7 +283,7 @@ export function useRetailLabelPrinter() {
     try {
       window.print();
     } catch {
-      setError("Could not open the browser print dialog. Please try again.");
+      setError(t("retail.couldNotOpenThe"));
     }
   };
   const cancelPrepared = () => {
@@ -256,7 +291,20 @@ export function useRetailLabelPrinter() {
     setError(null);
     setJob(null);
   };
-  const portal = job
+  const portal = labelPrintPortal(job);
+
+  return { print, portal, printing: Boolean(job), ready, error, printPrepared, cancelPrepared };
+}
+
+function labelPrintPortal(
+  job: {
+    labels: RetailLabelData[];
+    layout: RetailLabelLayout;
+    svgs: Record<string, string>;
+    onFinished?: () => void;
+  } | null
+) {
+  return job
     ? createPortal(
         <div id="retail-label-print-root" aria-hidden="true">
           <RetailLabelSheet {...job} />
@@ -264,6 +312,4 @@ export function useRetailLabelPrinter() {
         document.body
       )
     : null;
-
-  return { print, portal, printing: Boolean(job), ready, error, printPrepared, cancelPrepared };
 }

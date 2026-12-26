@@ -1,3 +1,4 @@
+import type { Worker } from "@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionWorkersParts";
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx to keep that module under the source-size cap.
 import { Users } from "lucide-react";
 import { useMemo } from "react";
@@ -16,6 +17,8 @@ import {
 } from "./FactoryMonthlyProductionWorkersParts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { renderRowsExportMenu } from "./productionDrilldownExport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export {
   root,
   validMonths,
@@ -31,6 +34,7 @@ export {
 } from "./FactoryMonthlyProductionWorkersParts";
 
 export function FactoryMonthlyProductionWorkers() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const {
     backToMatrix,
     data,
@@ -47,29 +51,32 @@ export function FactoryMonthlyProductionWorkers() {
     setSearch,
   } = useFactoryMonthlyProductionWorkersState();
   const columns = useMemo(() => monthlyWorkerColumns(data?.months ?? []), [data?.months]);
-  const resolveLoadingFiltered = () => !error && !isLoading ? filtered : [];
+  const resolveLoadingFiltered = () => (!error && !isLoading ? filtered : []);
   const rules = useToolbarColumnRules(
     resolveLoadingFiltered(),
     columns,
     filterScope,
     "monthly-production-worker",
-    "Worker production column filters"
+    t("factory-production.workerProductionColumnFilters")
   );
   return (
     <main className="space-y-4 p-3 sm:p-5" data-testid="monthly-production-workers">
-      <DrilldownBack onClick={backToMatrix} label="Back to monthly matrix" />
-      <PageHeader title="Monthly production by worker" subtitle={monthText(validMonths(months) ? months : "")}>
+      <DrilldownBack onClick={backToMatrix} label={t("factory-production.backToMonthlyMatrix")} />
+      <PageHeader
+        title={t("factory-production.monthlyProductionByWorker")}
+        subtitle={monthText(validMonths(months) ? months : "")}
+      >
         {renderRowsExportMenu(data, filtered)}
       </PageHeader>
       {!enabled ? (
-        <p className="rounded-lg border p-6 text-destructive">Invalid item or month selection.</p>
+        <p className="rounded-lg border p-6 text-destructive">{t("factory-production.invalidItemOrMonth")}</p>
       ) : isLoading ? (
-        <p className="rounded-lg border p-8 text-muted-foreground">Loading worker production…</p>
+        <p className="rounded-lg border p-8 text-muted-foreground">{t("factory-production.loadingWorkerProduction")}</p>
       ) : error ? (
         <div className="rounded-lg border p-8 text-destructive">
-          {error instanceof Error ? error.message : "Unable to load workers."}
+          {error instanceof Error ? error.message : t("factory-production.unableToLoadWorkers")}
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
-            Retry
+            {t("factory-production.retry")}
           </Button>
         </div>
       ) : (
@@ -82,15 +89,19 @@ export function FactoryMonthlyProductionWorkers() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <div className="rounded-lg border bg-card px-4 py-2">
-                  <span className="block text-xs text-muted-foreground">Total produced bales</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t("factory-production.totalProducedBales")}
+                  </span>
                   <strong className="text-xl tabular-nums">{format(data.totalBales)}</strong>
                 </div>
                 <div className="rounded-lg border bg-card px-4 py-2">
-                  <span className="block text-xs text-muted-foreground">Total weight (kg)</span>
+                  <span className="block text-xs text-muted-foreground">{t("factory-production.totalWeightKg")}</span>
                   <strong className="text-xl tabular-nums">{kg(data.totalWeightKg)}</strong>
                 </div>
                 <div className="rounded-lg border bg-card px-4 py-2">
-                  <span className="block text-xs text-muted-foreground">Workers / unassigned</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t("factory-production.workersUnassigned")}
+                  </span>
                   <strong className="text-xl tabular-nums">{format(data.workers.length)}</strong>
                 </div>
               </div>
@@ -98,15 +109,16 @@ export function FactoryMonthlyProductionWorkers() {
             <SearchField
               value={search}
               onValueChange={setSearch}
-              placeholder="Search workers"
-              aria-label="Search workers"
+              placeholder={t("factory-production.searchWorkers")}
+              aria-label={t("factory-production.searchWorkers")}
               wrapperClassName="max-w-sm"
             />
             {rules.controls}
             <p className="text-xs text-muted-foreground">
-              Highest month per worker <strong className="text-success-soft-foreground">green</strong>
-              {" · "}lowest <strong className="text-destructive-soft-foreground">red</strong>. Click a monthly count to
-              see only that month's bales.
+              {tNode("factory-production.highestMonthPerWorker", {
+                strong: <strong className="text-success-soft-foreground">{t("factory-production.green")}</strong>,
+                strong2: <strong className="text-destructive-soft-foreground">{t("factory-production.red")}</strong>,
+              })}
             </p>
             <section
               className="space-y-3 md:hidden phone-land:block"
@@ -121,13 +133,7 @@ export function FactoryMonthlyProductionWorkers() {
                 return (
                   <article key={worker.workerId} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="break-words text-sm font-semibold">{worker.workerName}</h3>
-                        {worker.workerId === 0 ? (
-                          <span className="text-xs text-muted-foreground">{dt("noWorkerRecorded")}</span>
-                        ) : null}
-                        <p className="mt-1 text-xs text-muted-foreground">{kg(worker.weightKg)} kg</p>
-                      </div>
+                      <KgSection worker={worker} dt={dt} />
                       <button
                         type="button"
                         className="min-h-11 shrink-0 rounded-lg bg-primary/10 px-3 font-semibold text-primary tabular-nums"
@@ -184,14 +190,20 @@ export function FactoryMonthlyProductionWorkers() {
               <MobileCardsTable className="min-w-max w-full border-separate border-spacing-0 text-sm tabular-nums">
                 <thead className="sticky top-0 z-20 bg-muted text-foreground">
                   <tr>
-                    <th className="sticky start-0 z-30 min-w-64 border-b border-e bg-muted p-3 text-start">Worker</th>
+                    <th className="sticky start-0 z-30 min-w-64 border-b border-e bg-muted p-3 text-start">
+                      {t("factory-production.worker")}
+                    </th>
                     {data.months.map((month) => (
                       <th key={month} className="min-w-24 whitespace-nowrap border-b border-e px-3 py-2 text-end">
                         {monthText(month)}
                       </th>
                     ))}
-                    <th className="min-w-28 whitespace-nowrap border-b border-e p-3 text-end">Weight (kg)</th>
-                    <th className="sticky end-0 z-30 min-w-24 border-b bg-muted p-3 text-end">Total bales</th>
+                    <th className="min-w-28 whitespace-nowrap border-b border-e p-3 text-end">
+                      {t("factory-production.weightKg2")}
+                    </th>
+                    <th className="sticky end-0 z-30 min-w-24 border-b bg-muted p-3 text-end">
+                      {t("factory-production.totalBales3")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -208,7 +220,9 @@ export function FactoryMonthlyProductionWorkers() {
                             {worker.workerName}
                           </span>
                           {worker.workerId === 0 && (
-                            <span className="ms-2 text-xs text-muted-foreground">(no worker recorded)</span>
+                            <span className="ms-2 text-xs text-muted-foreground">
+                              {t("factory-production.noWorkerRecorded")}
+                            </span>
                           )}
                         </td>
                         {values.map((value, index) => {
@@ -223,21 +237,21 @@ export function FactoryMonthlyProductionWorkers() {
                             <td
                               key={month}
                               className={"border-b border-e px-3 py-2 text-end " + accent}
-                              title={monthText(month) + ": " + format(value) + " bales"}
+                              title={t("factory-production.bales9", {
+                                monthText: String(monthText(month)),
+                                value: String(format(value)),
+                              })}
                             >
                               {value > 0 ? (
                                 <button
                                   type="button"
                                   className="font-semibold underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                                   onClick={() => openBales(worker, month)}
-                                  aria-label={
-                                    "View " +
-                                    format(value) +
-                                    " bales for " +
-                                    worker.workerName +
-                                    " in " +
-                                    monthText(month)
-                                  }
+                                  aria-label={t("factory-production.viewBalesForIn", {
+                                    value: String(format(value)),
+                                    workerName: String(worker.workerName),
+                                    monthText: String(monthText(month)),
+                                  })}
                                   data-testid={"worker-production-month-" + worker.workerId + "-" + month}
                                 >
                                   {format(value)}
@@ -254,7 +268,10 @@ export function FactoryMonthlyProductionWorkers() {
                             type="button"
                             className="font-bold text-primary underline-offset-4 hover:underline focus-visible:underline"
                             onClick={() => openBales(worker)}
-                            aria-label={"View " + worker.quantity + " bales for " + worker.workerName}
+                            aria-label={t("factory-production.viewBalesFor", {
+                              quantity: String(worker.quantity),
+                              workerName: String(worker.workerName),
+                            })}
                             data-testid={"worker-production-bales-" + worker.workerId}
                           >
                             {format(worker.quantity)}
@@ -264,30 +281,59 @@ export function FactoryMonthlyProductionWorkers() {
                     );
                   })}
                 </tbody>
-                <tfoot className="sticky bottom-0 z-20 bg-muted font-semibold">
-                  <tr>
-                    <td className="sticky start-0 z-10 border-t border-e bg-muted p-3">Total (all workers)</td>
-                    {data.months.map((month) => (
-                      <td key={month} className="border-t border-e px-3 py-2 text-end">
-                        {format(data.workers.reduce((sum, worker) => sum + (worker.monthlyBales[month] ?? 0), 0))}
-                      </td>
-                    ))}
-                    <td className="border-t border-e p-3 text-end">{kg(data.totalWeightKg)}</td>
-                    <td className="sticky end-0 z-10 border-t bg-muted p-3 text-end">{format(data.totalBales)}</td>
-                  </tr>
-                </tfoot>
+                <TotalAllWorkersSection data={data} />
               </MobileCardsTable>
               {rules.filteredRows.length === 0 && (
-                <p className="p-6 text-center text-muted-foreground">No workers match your search.</p>
+                <p className="p-6 text-center text-muted-foreground">{t("factory-production.noWorkersMatchYour")}</p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Click a worker's bale count to view the individual reference numbers. Unassigned bales are included so
-              totals match the matrix.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("factory-production.clickAWorkerS")}</p>
           </>
         )
       )}
     </main>
+  );
+}
+
+function TotalAllWorkersSection({
+  data,
+}: {
+  data: NonNullable<ReturnType<typeof useFactoryMonthlyProductionWorkersState>["data"]>;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <tfoot className="sticky bottom-0 z-20 bg-muted font-semibold">
+      <tr>
+        <td className="sticky start-0 z-10 border-t border-e bg-muted p-3">
+          {t("factory-production.totalAllWorkers")}
+        </td>
+        {data.months.map((month) => (
+          <td key={month} className="border-t border-e px-3 py-2 text-end">
+            {format(data.workers.reduce((sum, worker) => sum + (worker.monthlyBales[month] ?? 0), 0))}
+          </td>
+        ))}
+        <td className="border-t border-e p-3 text-end">{kg(data.totalWeightKg)}</td>
+        <td className="sticky end-0 z-10 border-t bg-muted p-3 text-end">{format(data.totalBales)}</td>
+      </tr>
+    </tfoot>
+  );
+}
+
+function KgSection({
+  worker,
+  dt,
+}: {
+  worker: Worker;
+  dt: ReturnType<typeof useFactoryMonthlyProductionWorkersState>["dt"];
+}) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="min-w-0">
+      <h3 className="break-words text-sm font-semibold">{worker.workerName}</h3>
+      {worker.workerId === 0 ? <span className="text-xs text-muted-foreground">{dt("noWorkerRecorded")}</span> : null}
+      <p className="mt-1 text-xs text-muted-foreground">
+        {tNode("factory-production.kg21", { kg: kg(worker.weightKg) })}
+      </p>
+    </div>
   );
 }

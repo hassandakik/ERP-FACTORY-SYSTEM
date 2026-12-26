@@ -1,4 +1,5 @@
 // Extracted from ./InlineRoleEditor.tsx to keep that module under the source-size cap.
+import type { RolePreset } from "./InlineRoleEditorROLE_PRESETS";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,8 +11,45 @@ import { ConfirmPasswordDialog, PermissionSummaryCard } from "./InlineRoleEditor
 import { CREATE_ONLY_ROLE, type InlineRoleEditorProps } from "./InlineRoleEditorROLE_PRESETS";
 import { useInlineRoleEditorState } from "./useInlineRoleEditorState";
 import { InlineRoleEditorContent } from "./InlineRoleEditorContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
+
+/** Fills in the rights of a common role. */
+function QuickPresetButtons({
+  activePresets,
+  applyPreset,
+}: {
+  activePresets: RolePreset[];
+  applyPreset: (values: RolePreset["values"]) => void;
+}) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Zap className="h-3 w-3" />
+        <span className="font-semibold uppercase tracking-wide">{t("settings-users.quickPresets")}</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {activePresets.map((preset) => (
+          <Button
+            key={preset.label}
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 px-3 text-sm"
+            onClick={() => applyPreset(preset.values)}
+            data-testid={`button-preset-${preset.label.toLowerCase().replace(/\s+/g, "-")}`}
+          >
+            {preset.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSaved }: InlineRoleEditorProps) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const {
     isEditing,
     companyId,
@@ -61,7 +99,11 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       data-testid="button-save-role"
     >
       <Check className="h-3.5 w-3.5 me-1" />
-      {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
+      {saveMutation.isPending
+        ? t("settings-users.saving")
+        : isEditing
+          ? t("settings-users.saveChanges")
+          : t("settings-users.addRole")}
     </Button>
   );
   return (
@@ -69,16 +111,18 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       className="min-w-0 space-y-4 rounded-xl border border-primary/30 bg-card p-3 sm:p-4"
       data-testid="inline-role-editor"
     >
-      <p className="text-base font-semibold">{isEditing ? "Edit Role" : "Add Role"}</p>
+      <p className="text-base font-semibold">
+        {isEditing ? t("settings-users.editRole") : t("settings-users.addRole")}
+      </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor="role-company" className="text-sm">
-            Company
+            {t("settings-users.company")}
           </Label>
           <Select value={companyId.toString()} onValueChange={(v) => setCompanyId(parseInt(v))} disabled={isEditing}>
             <SelectTrigger id="role-company" className="h-11 text-base sm:text-sm" data-testid="select-role-company">
-              <SelectValue placeholder="Select company" />
+              <SelectValue placeholder={t("settings-users.selectCompany")} />
             </SelectTrigger>
             <SelectContent>
               {companies.map((c) => (
@@ -92,7 +136,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
 
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor="role-type" className="text-sm">
-            Role
+            {t("settings-users.role")}
           </Label>
           <Select
             value={role}
@@ -108,12 +152,12 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
             }}
           >
             <SelectTrigger id="role-type" className="h-11 text-base sm:text-sm" data-testid="select-role-type">
-              <SelectValue placeholder="Select role" />
+              <SelectValue placeholder={t("settings-users.selectRole")} />
             </SelectTrigger>
             <SelectContent>
               {roleOptions.map((r) => (
                 <SelectItem key={r} value={r}>
-                  {r === "View Only" ? "View Only (ERP + Factory)" : r}
+                  {r === "View Only" ? t("settings-users.viewOnlyErpFactory") : r}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -148,55 +192,33 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       {canManageCompany(isPOS, role) && (
         <RoleNumberField
           id="role-daybook-days"
-          label="Daybook Edit Days"
+          label={t("settings-users.daybookEditDays2")}
           min={0}
-          placeholder="0 = today only"
+          placeholder={t("settings-users.t0TodayOnly")}
           value={daybookEditDays}
           onChange={(days) => setDaybookEditDays(days || 0)}
           data-testid="input-daybook-edit-days"
         >
           {hasRolePermission(role, "company.owner")
-            ? "How many past days this Owner can edit records. 0 = today only."
-            : "How many past days this user can edit records. 0 = today only."}
+            ? t("settings-users.howManyPastDays")
+            : t("settings-users.howManyPastDays2")}
         </RoleNumberField>
       )}
 
       {(hasRolePermission(role, "company.manager") || isTester) && (
         <SettingSwitchRow
           id="role-can-delete"
-          label="Allow Delete / Void / Archive"
+          label={t("settings-users.allowDeleteVoidArchive")}
           className="rounded-lg border border-border/60 bg-background p-3"
           checked={canDeleteRecords}
           onCheckedChange={setCanDeleteRecords}
           data-testid="switch-can-delete-records"
         >
-          When enabled, this user can delete, void, and archive records within their assigned company.
+          {t("settings-users.whenEnabledThisUser")}
         </SettingSwitchRow>
       )}
 
-      {activePresets.length > 0 && (
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Zap className="h-3 w-3" />
-            <span className="font-semibold uppercase tracking-wide">Quick presets</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {activePresets.map((preset) => (
-              <Button
-                key={preset.label}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 px-3 text-sm"
-                onClick={() => applyPreset(preset.values)}
-                data-testid={`button-preset-${preset.label.toLowerCase().replace(/\s+/g, "-")}`}
-              >
-                {preset.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
+      {activePresets.length > 0 && <QuickPresetButtons activePresets={activePresets} applyPreset={applyPreset} />}
 
       <PermissionSummaryCard
         role={role}
@@ -215,7 +237,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           data-testid="button-cancel-role"
         >
           <X className="h-3.5 w-3.5 me-1" />
-          Cancel
+          {t("settings-users.cancel")}
         </Button>
         {renderButton()}
       </div>
@@ -227,11 +249,15 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           setConfirmPasswordOpen(false);
           saveMutation.mutate();
         }}
-        action={hasRolePermission(role, "company.admin") ? "Grant Admin access" : "Enable delete / void permissions"}
+        action={
+          hasRolePermission(role, "company.admin")
+            ? t("settings-users.grantAdminAccess")
+            : t("settings-users.enableDeletePermissions")
+        }
         description={
           hasRolePermission(role, "company.admin")
-            ? "Admin role grants full system access including deletions, exports, and user management."
-            : "Delete permission allows this Manager to permanently remove records."
+            ? t("settings-users.adminRoleGrantsFull")
+            : t("settings-users.deletePermissionAllowsThis")
         }
       />
     </div>
@@ -244,20 +270,18 @@ function RoleEditorNotices({
   outsideActiveCompany,
   isTester,
 }: Pick<ReturnType<typeof useInlineRoleEditorState>, "role" | "isCreateOnly" | "outsideActiveCompany" | "isTester">) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <>
       {" "}
       {hasRolePermission(role, "restricted.view_only") && (
         <p className="text-sm text-muted-foreground" data-testid="view-only-erp-factory-description">
-          Read-only access for this company in both ERP and Factory (when app access is enabled). All ERP business-data
-          pages are browseable except Dashboard, Settings, and Create Voucher. Factory access remains subject to its
-          page permissions. Creating, editing, importing, deleting, and posting are blocked.
+          {t("settings-users.readOnlyAccessFor")}
         </p>
       )}
       {isCreateOnly && (
         <p className="text-sm text-muted-foreground" data-testid="create-only-role-description">
-          Can browse company data and add approved new records. Cannot edit, delete, approve, void, reverse or import
-          any existing record, including records this user created.
+          {t("settings-users.canBrowseCompanyData")}
         </p>
       )}
       {outsideActiveCompany && (
@@ -266,16 +290,10 @@ function RoleEditorNotices({
           role="alert"
           data-testid="role-company-scope-warning"
         >
-          Switch to this company before assigning its role. Only Developer accounts can manage another company from the
-          current workspace.
+          {t("settings-users.switchToThisCompany")}
         </p>
       )}
-      {isTester && (
-        <p className="text-sm text-muted-foreground">
-          ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has
-          no access to Settings or user administration.
-        </p>
-      )}
+      {isTester && <p className="text-sm text-muted-foreground">{t("settings-users.erpTesterCanBe")}</p>}
     </>
   );
 }

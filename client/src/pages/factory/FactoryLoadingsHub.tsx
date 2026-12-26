@@ -14,11 +14,14 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 type LoadingsTab = "loadings" | "pending" | "priority";
 const ALL_LOADING_TABS: readonly LoadingsTab[] = ["loadings", "pending", "priority"];
 
 export default function FactoryLoadingsHub() {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
   const priorityScanLabel = translatePriorityScanText("priorityScan", language);
@@ -64,33 +67,30 @@ export default function FactoryLoadingsHub() {
     setActiveTab(value);
   }
 
-  const renderFactoryContainerLoadingScan = () => <div className="flex-1 overflow-auto min-h-0">
-    {visibleTabs.length === 0 && <RestrictedTabsState />}
-    {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
-    {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
-    {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
-  </div>;
+  const renderFactoryContainerLoadingScan = () => (
+    <div className="flex-1 overflow-auto min-h-0">
+      {visibleTabs.length === 0 && <RestrictedTabsState />}
+      {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
+      {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
+      {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
+    </div>
+  );
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="border-b bg-background shrink-0">
         {/* Header row */}
         <div className="px-4 pt-4 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-3">
-          <PageHeader
-            title="Loadings"
-            subtitle={translatePriorityScanText("loadingsHubSubtitle", language)}
-            icon={<Truck className="h-5 w-5" />}
-            showBackButton={false}
-          />
+          <LoadingsPageHeader language={language} />
         </div>
         {/* Tab row */}
-        <TabsList className="px-4" aria-label="Factory sections">
+        <TabsList className="px-4" aria-label={t("factory-setup.factorySections")}>
           {(showLoadings || showPending) && (
             <PillTabButton
               selected={loadingSelected}
               data-testid="tab-container-loadings"
               onClick={() => handleTabChange("loadings")}
             >
-              Loading
+              {t("factory-setup.loading")}
             </PillTabButton>
           )}
           {showPriority && (
@@ -106,6 +106,18 @@ export default function FactoryLoadingsHub() {
       </div>
       {renderFactoryContainerLoadingScan()}
     </div>
+  );
+}
+
+function LoadingsPageHeader({ language }: { language: ReturnType<typeof useApplicationLanguage>["language"] }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <PageHeader
+      title={t("factory-setup.loadings")}
+      subtitle={translatePriorityScanText("loadingsHubSubtitle", language)}
+      icon={<Truck className="h-5 w-5" />}
+      showBackButton={false}
+    />
   );
 }
 

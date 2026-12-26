@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { name } from "./useUnifiedRentalAccountingState";
 import type { Expense } from "@/pages/unified-rental/useUnifiedRentalAccountingStateTypes";
 import type { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedRentalCatalog } from "@/i18n/catalog/unified-rental";
 
 export function UnifiedRentalExpenseRow({
   e,
@@ -16,6 +18,7 @@ export function UnifiedRentalExpenseRow({
   voidLink: ReturnType<typeof useUnifiedRentalAccountingData>["voidLink"];
   asOf: string;
 }) {
+  const { t, tNode } = useModuleTranslation(unifiedRentalCatalog);
   return (
     <div className="border-b py-2 flex flex-wrap items-center gap-3 text-sm">
       <span>{name(e.category)}</span>
@@ -25,7 +28,7 @@ export function UnifiedRentalExpenseRow({
       <span className="tabular-nums">{e.amountUsd} USD</span>
       {e.sourceStatus !== "active" && (
         <span className="text-destructive text-xs">
-          Source voucher {e.sourceStatus} — excluded from current expense total
+          {tNode("unified-rental.sourceVoucherExcludedFrom", { sourceStatus: e.sourceStatus })}
         </span>
       )}
       {e.note && <span className="text-muted-foreground">{e.note}</span>}
@@ -35,13 +38,13 @@ export function UnifiedRentalExpenseRow({
         disabled={voidLink.isPending || !!asOf}
         onClick={() =>
           void confirmAction({
-            title: "Remove rental expense link?",
-            description: "The payment voucher stays on record. Only this allocation will be removed.",
-            confirmText: "Remove link",
+            title: t("unified-rental.removeRentalExpenseLink"),
+            description: t("unified-rental.thePaymentVoucherStays"),
+            confirmText: t("unified-rental.removeLink"),
             tone: "destructive",
             details: [
-              { label: "Allocation", value: e.id },
-              { label: "Voucher", value: e.voucherNumber || "#" + e.voucherId },
+              { label: t("unified-rental.allocation"), value: e.id },
+              { label: t("unified-rental.voucher2"), value: e.voucherNumber || "#" + e.voucherId },
               { label: "USD", value: String(e.amountUsd) },
             ],
           }).then((ok) => {
@@ -49,7 +52,7 @@ export function UnifiedRentalExpenseRow({
           })
         }
       >
-        Remove link
+        {t("unified-rental.removeLink")}
       </Button>
     </div>
   );

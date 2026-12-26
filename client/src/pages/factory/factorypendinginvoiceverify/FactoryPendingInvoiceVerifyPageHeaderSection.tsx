@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 
 type OrderDispatchList = { dispatches: Array<{ id: number | string; status: string }> };
@@ -70,13 +72,16 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const tripCount = useDispatchTripCount(orderId);
   const pricingBusy = applySellingPricesMutation.isPending || applyProformaMutation.isPending;
   const pricingActions = (
     <>
       {(isVerified || isLoadingStatus) && isAdminOrOwner && canChange && (
         <>
-          <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
+            {t("factory-sales.pricing")}
+          </DropdownMenuLabel>
 
           <DropdownMenuItem
             onClick={() => applySellingPricesMutation.mutate()}
@@ -84,7 +89,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
             data-testid="menu-apply-selling-prices"
           >
             <RefreshCw className={`h-4 w-4 ${applySellingPricesMutation.isPending ? "animate-spin" : ""}`} />
-            Apply Selling Prices
+            {t("factory-sales.applySellingPrices")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => applyProformaMutation.mutate("saved-agreed")}
@@ -92,7 +97,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
             data-testid="menu-apply-saved-agreed-prices"
           >
             <DollarSign className="h-4 w-4" />
-            Apply Saved Agreed Prices
+            {t("factory-sales.applySavedAgreedPrices2")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
@@ -103,7 +108,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
             data-testid="menu-apply-proforma-prices"
           >
             <DollarSign className="h-4 w-4" />
-            Apply Proforma Prices
+            {t("factory-sales.applyProformaPrices")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>
@@ -112,8 +117,8 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   );
   return (
     <PageHeader
-      title={`Verify Order #${orderId}`}
-      subtitle="Review loaded bales against proforma"
+      title={t("factory-sales.verifyOrder", { orderId: String(orderId) })}
+      subtitle={t("factory-sales.reviewLoadedBalesAgainst")}
       backTarget="/factory/invoicing?tab=invoices"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -122,24 +127,26 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-verification-actions">
-              Actions
+              {t("factory-sales.actions")}
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
             {isVerified ? (
               <>
-                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">View</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
+                  {t("factory-sales.view")}
+                </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => navigate(`/factory/sales/pending-invoices/${orderId}/verify`)}
                   data-testid="menu-proforma-vs-loaded"
                 >
                   <GitCompare className="h-4 w-4" />
-                  Proforma vs Loaded
+                  {t("factory-sales.proformaVsLoaded")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowViewProformaDialog(true)} data-testid="menu-view-proforma">
                   <FileText className="h-4 w-4" />
-                  View Proforma
+                  {t("factory-sales.viewProforma")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
 
@@ -162,7 +169,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
                   data-testid="menu-return-to-loading"
                 >
                   <RotateCcw className="h-4 w-4" />
-                  Return to Loading
+                  {t("factory-sales.returnToLoading")}
                 </DropdownMenuItem>
               </>
             ) : (
@@ -174,11 +181,11 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
                   data-testid="menu-return-to-loading"
                 >
                   <RotateCcw className="me-2 h-4 w-4" />
-                  Return to Loading
+                  {t("factory-sales.returnToLoading")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowViewProformaDialog(true)} data-testid="menu-view-proforma">
                   <FileText className="me-2 h-4 w-4" />
-                  View Proforma
+                  {t("factory-sales.viewProforma")}
                 </DropdownMenuItem>
               </>
             )}
@@ -186,20 +193,25 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
         </DropdownMenu>
         {isLoadingStatus && (
           <Badge variant="info" data-testid="badge-order-status">
-            Loading
+            {t("factory-sales.loading2")}
           </Badge>
         )}
-        {isVerified && (
-          <Badge
-            variant="outline"
-            className="bg-success-soft text-success-soft-foreground border-success-soft-border"
-            data-testid="badge-order-status"
-          >
-            Verified
-          </Badge>
-        )}
+        {isVerified && <VerifiedSection />}
       </div>
     </PageHeader>
+  );
+}
+
+function VerifiedSection() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Badge
+      variant="outline"
+      className="bg-success-soft text-success-soft-foreground border-success-soft-border"
+      data-testid="badge-order-status"
+    >
+      {t("factory-sales.verified")}
+    </Badge>
   );
 }
 
@@ -219,6 +231,7 @@ function OrderTripsButton({
   orderId,
   navigate,
 }: Pick<ReturnType<typeof useFactoryPendingInvoiceVerifyState>, "orderId" | "navigate"> & { tripCount: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <>
       {" "}
@@ -229,10 +242,13 @@ function OrderTripsButton({
           className="gap-1.5"
           onClick={() => navigate(`/factory/sales/loading/dispatch/${orderId}`)}
           data-testid="button-view-order-trips"
-          aria-label={`View ${tripCount} dispatch trips for order ${orderId}`}
+          aria-label={t("factory-sales.viewDispatchTripsFor", {
+            tripCount: String(tripCount),
+            orderId: String(orderId),
+          })}
         >
           <Truck className="h-4 w-4" />
-          Trips
+          {t("factory-sales.trips")}
           <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-xs">
             {tripCount}
           </Badge>
@@ -258,29 +274,30 @@ function InvoiceVerificationExportActions({
   | "isAdminOrOwner"
   | "handleExportLoadingStatus"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <>
       <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">{uiLabel("export")}</DropdownMenuLabel>
       <DropdownMenuItem onClick={handleExportExcel} data-testid="menu-export-excel">
         <FileSpreadsheet className="h-4 w-4" />
-        Export Excel
+        {t("factory-sales.exportExcel")}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={handleExportExcelNoCharges} data-testid="menu-export-excel-no-charges">
         <FileSpreadsheet className="h-4 w-4" />
-        Export Excel (No Charges)
+        {t("factory-sales.exportExcelNoCharges")}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={handleExportPdf} data-testid="menu-export-pdf">
         <FileText className="h-4 w-4" />
-        Export PDF
+        {t("factory-sales.exportPdf")}
       </DropdownMenuItem>
       <DropdownMenuItem onClick={handleExportPdfNoCharges} data-testid="menu-export-pdf-no-charges">
         <FileText className="h-4 w-4" />
-        Export PDF (No Charges)
+        {t("factory-sales.exportPdfNoCharges")}
       </DropdownMenuItem>
       {isAdminOrOwner && (
         <DropdownMenuItem onClick={handleExportLoadingStatus} data-testid="menu-export-loading-status">
           <FileSpreadsheet className="h-4 w-4" />
-          Export Excel (Loading Status)
+          {t("factory-sales.exportExcelLoadingStatus")}
         </DropdownMenuItem>
       )}
     </>

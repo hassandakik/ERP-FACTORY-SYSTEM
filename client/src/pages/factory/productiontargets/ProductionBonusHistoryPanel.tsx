@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, History, Loader2 } from "lucide-react";
@@ -22,20 +23,25 @@ import {
   ProductionBonusHistorySummary,
   ProductionBonusHistoryWorkers,
 } from "./ProductionBonusHistoryPanelParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type Award = ProductionTargetBonusReport["rows"][number];
 type WorkerStatement = ProductionTargetBonusReport["workers"][number];
 const awardFilters = defineLoadedTableColumns(
   ["date", "worker", "target", "credited", "extra", "status", "currency"] as const,
-  {
-    date: "Date",
-    worker: "Worker",
-    target: "Target",
-    credited: "Credited",
-    extra: "Extra",
-    status: "Status",
-    currency: "Currency",
-  },
+  labelSet(
+    {
+      date: "factory-production.date",
+      worker: "factory-production.worker",
+      target: "factory-production.target",
+      credited: "factory-production.credited",
+      extra: "factory-production.extra",
+      status: "factory-production.status",
+      currency: "factory-production.currency",
+    },
+    factoryProductionText
+  ),
   {
     date: "date",
     worker: "text",
@@ -57,7 +63,10 @@ const awardFilters = defineLoadedTableColumns(
 );
 const workerFilters = defineLoadedTableColumns(
   ["worker", "currency"] as const,
-  { worker: "Worker statement", currency: "Currency" },
+  labelSet(
+    { worker: "factory-production.workerStatement", currency: "factory-production.currency" },
+    factoryProductionText
+  ),
   { worker: "text", currency: "text" },
   { worker: (r: WorkerStatement) => r.workerName, currency: (r: WorkerStatement) => r.currency }
 );
@@ -96,6 +105,7 @@ function useBonusHistoryReport(start: string, end: string, valid: boolean) {
  * loader is registered. Do not show this panel to pressing workers.
  */
 export function ProductionBonusHistoryPanel() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [start, setStart] = useState(() => addIsoDays(factoryProductionToday(), -29));
@@ -121,14 +131,14 @@ export function ProductionBonusHistoryPanel() {
     awardFilters,
     filterScope,
     "production-bonus-history-awards",
-    "Award filters"
+    t("factory-production.awardFilters")
   );
   const statements = useToolbarColumnRules(
     !error && selected ? selected.workers : [],
     workerFilters,
     filterScope,
     "production-bonus-history-workers",
-    "Worker statement filters"
+    t("factory-production.workerStatementFilters")
   );
 
   const exportExcel = async () => {
@@ -136,10 +146,10 @@ export function ProductionBonusHistoryPanel() {
     setExporting(true);
     try {
       await exportProductionBonusHistoryExcel(selected);
-      toast({ title: "Production bonus history exported" });
+      toast({ title: t("factory-production.productionBonusHistoryExported") });
     } catch (e: unknown) {
       toast({
-        title: "Excel export failed",
+        title: t("factory-production.excelExportFailed"),
         description: e instanceof Error ? e.message : String(e),
         variant: "destructive",
       });
@@ -151,11 +161,11 @@ export function ProductionBonusHistoryPanel() {
   const renderFileDown = () => (
     <div className="flex items-center gap-2">
       <Button variant="outline" onClick={() => void refetch()} disabled={!valid || isLoading}>
-        Refresh
+        {t("factory-production.refresh")}
       </Button>
       <Button onClick={() => void exportExcel()} disabled={!selected?.rows.length || exporting || isLoading}>
         {exporting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileDown className="me-2 h-4 w-4" />}
-        Export formatted Excel
+        {t("factory-production.exportFormattedExcel")}
       </Button>
     </div>
   );
@@ -164,11 +174,9 @@ export function ProductionBonusHistoryPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-lg font-semibold">
-            <History className="h-5 w-5" /> Production Bonus History
+            <History className="h-5 w-5" /> {t("factory-production.productionBonusHistory")}
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Worker statements, proposed bonuses, approved unpaid amounts and posted payments.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("factory-production.workerStatementsProposedBonuse")}</p>
         </div>
         {renderFileDown()}
       </div>
@@ -176,11 +184,11 @@ export function ProductionBonusHistoryPanel() {
         {...{ start, end, worker, status, setStart, setEnd, setWorker, setStatus }}
         rows={data?.rows ?? []}
       />
-      {!valid && <p className="text-sm text-destructive">Select valid dates in order, up to 366 days.</p>}
-      {isLoading && <p className="text-sm text-muted-foreground">Loading saved bonus history…</p>}
+      {!valid && <p className="text-sm text-destructive">{t("factory-production.selectValidDatesIn")}</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">{t("factory-production.loadingSavedBonusHistory")}</p>}
       {error && (
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : "Unable to load bonus history"}
+          {error instanceof Error ? error.message : t("factory-production.unableToLoadBonus")}
         </p>
       )}
 
@@ -191,14 +199,15 @@ export function ProductionBonusHistoryPanel() {
           <ProductionBonusHistoryAwards rows={error ? selected.rows : awards.filteredRows} />
           {statements.controls}
           {statements.noMatches && (
-            <p className="text-sm text-muted-foreground">No workers match the column filters.</p>
+            <p className="text-sm text-muted-foreground">{t("factory-production.noWorkersMatchThe")}</p>
           )}
           <ProductionBonusHistoryWorkers workers={error ? selected.workers : statements.filteredRows} />
           <p className="text-xs text-muted-foreground">
-            Totals are for bonuses earned in this date range, with payment status as of{" "}
-            {data?.generatedAt ? new Date(data.generatedAt).toLocaleString() : "the latest refresh"}. Pending proposals
-            are not payable. A posted bonus is counted as paid only when its Deposit Expense voucher and payment account
-            are recorded. Historical rates are not recalculated.
+            {tNode("factory-production.totalsAreForBonuses", {
+              value: data?.generatedAt
+                ? new Date(data.generatedAt).toLocaleString()
+                : t("factory-production.theLatestRefresh"),
+            })}
           </p>
         </>
       )}

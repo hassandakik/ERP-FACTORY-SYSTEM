@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryBrokerVisualStatement.tsx
 import type React from "react";
 import { CreditCard } from "lucide-react";
@@ -7,13 +8,18 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { fmtSigned, signedTotal } from "./useFactoryBrokerVisualStatementState";
 import type { BrokerPayment } from "./useFactoryBrokerVisualStatementData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
-const TYPE_LABEL: Record<string, string> = {
-  payment: "Payment",
-  fx_in: "FX In",
-  fx_out: "FX Out",
-  voucher: "Voucher",
-};
+const TYPE_LABEL: Record<string, string> = labelSet(
+  {
+    payment: "factory-suppliers.payment",
+    fx_in: "factory-suppliers.fxIn",
+    fx_out: "factory-suppliers.fxOut",
+    voucher: "factory-suppliers.voucher",
+  },
+  factorySuppliersText
+);
 const TYPE_BADGE: Record<string, "outline" | "secondary" | "default" | "destructive"> = {
   payment: "secondary",
   fx_in: "default",
@@ -32,7 +38,16 @@ const orDash = (value: string | null | undefined) => value || "—";
  */
 export const brokerPaymentColumns = defineLoadedTableColumns(
   ["date", "type", "supplier", "currency", "notes"] as const,
-  { date: "Date", type: "Type", supplier: "Supplier / Details", currency: "Currency", notes: "Notes" },
+  labelSet(
+    {
+      date: "factory-suppliers.date",
+      type: "factory-suppliers.type",
+      supplier: "factory-suppliers.supplierDetails2",
+      currency: "factory-suppliers.currency",
+      notes: "factory-suppliers.notes",
+    },
+    factorySuppliersText
+  ),
   { date: "date", type: "text", supplier: "text", currency: "text", notes: "text" },
   {
     date: (p: BrokerPayment) => (p.date ? String(p.date).slice(0, 10) : null),
@@ -49,16 +64,15 @@ function amountColor(p: BrokerPayment): string {
 }
 
 function FilteredPaymentsNote({ shown, total, clear }: { shown: number; total: number; clear: () => void }) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div
       className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
       data-testid="factory-broker-payments-filtered"
     >
-      <span>
-        Showing {shown} of {total} payments. TOTAL PAID still covers the full statement window.
-      </span>
+      <span>{tNode("factory-suppliers.showingOfPaymentsTotal", { shown, total })}</span>
       <button type="button" className="underline" onClick={clear}>
-        Clear column filters
+        {t("factory-suppliers.clearColumnFilters")}
       </button>
     </div>
   );
@@ -92,17 +106,17 @@ function detailColumns(
       {
         id: "date",
         header: head("date"),
-        label: "Date",
+        label: factorySuppliersText("factory-suppliers.date"),
         phone: "title",
         className: "py-1.5 whitespace-nowrap text-muted-foreground text-xs",
         cell: (p) => (p.date ? formatDisplayDate(p.date) : "—"),
-        footer: "TOTAL PAID",
+        footer: factorySuppliersText("factory-suppliers.totalPaid"),
         footerClassName: totalClass,
       },
       {
         id: "type",
         header: head("type"),
-        label: "Type",
+        label: factorySuppliersText("factory-suppliers.type"),
         className: "py-1.5 text-xs",
         cell: (p) => (
           <Badge variant={TYPE_BADGE[p.type] ?? "outline"} className="text-xs font-normal py-0">
@@ -114,7 +128,7 @@ function detailColumns(
       {
         id: "supplier",
         header: head("supplier"),
-        label: "Supplier / Details",
+        label: factorySuppliersText("factory-suppliers.supplierDetails2"),
         className: "py-1.5 max-w-[180px] truncate text-xs",
         cell: (p) => orDash(p.supplierName),
         footerClassName: totalClass,
@@ -122,7 +136,7 @@ function detailColumns(
       {
         id: "currency",
         header: head("currency"),
-        label: "Currency",
+        label: factorySuppliersText("factory-suppliers.currency"),
         className: "py-1.5 text-xs",
         cell: (p) => (
           <Badge variant="outline" className="font-mono text-xs py-0">
@@ -135,7 +149,7 @@ function detailColumns(
     notes: {
       id: "notes",
       header: head("notes"),
-      label: "Notes",
+      label: factorySuppliersText("factory-suppliers.notes"),
       className: "py-1.5 text-muted-foreground max-w-[160px] truncate text-xs",
       cell: (p) => orDash(p.notes),
       footerClassName: totalClass,
@@ -151,7 +165,7 @@ function amountColumns(
   return [
     {
       id: "amount",
-      header: "Amount",
+      header: factorySuppliersText("factory-suppliers.amount2"),
       numeric: true,
       className: (p) => `py-1.5 tabular-nums font-medium text-xs ${amountColor(p)}`,
       cell: (p) => (
@@ -162,7 +176,7 @@ function amountColumns(
     },
     {
       id: "fxRate",
-      header: "FX Rate",
+      header: factorySuppliersText("factory-suppliers.fxRate"),
       numeric: true,
       className: "py-1.5 tabular-nums text-muted-foreground text-xs",
       cell: (p) => (p.fxRate ? p.fxRate.toFixed(4) : "—"),
@@ -170,7 +184,7 @@ function amountColumns(
     },
     {
       id: "usd",
-      header: "$ USD",
+      header: factorySuppliersText("factory-suppliers.usd2"),
       numeric: true,
       className: (p) => `py-1.5 tabular-nums font-semibold text-xs ${amountColor(p)}`,
       cell: (p) => fmtSigned(p.usdAmount),
@@ -208,6 +222,7 @@ export function FactoryBrokerPaymentsCard({
   /** Broker and statement window; a change starts with no rules. */
   filterScope: string;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const headers = useLoadedTableColumnMenus(payments, brokerPaymentColumns, filterScope, "factory-broker-payments");
   const head = (field: (typeof brokerPaymentColumns.fields)[number]) => headers.render(field, "desktop");
   return (
@@ -215,7 +230,7 @@ export function FactoryBrokerPaymentsCard({
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <CreditCard className="h-4 w-4" />
-          Payments &amp; Conversions
+          {t("factory-suppliers.paymentsConversions")}
           <Badge variant="secondary" className="ms-1">
             {payments.length}
           </Badge>
@@ -225,11 +240,14 @@ export function FactoryBrokerPaymentsCard({
         {headers.active && (
           <FilteredPaymentsNote shown={headers.filteredRows.length} total={payments.length} clear={headers.clear} />
         )}
-        <div className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden" aria-label="Broker payment column filters">
+        <div
+          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+          aria-label={t("factory-suppliers.brokerPaymentColumnFilters")}
+        >
           {brokerPaymentColumns.fields.map((field) => headers.render(field, "mobile"))}
         </div>
         {payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No payments recorded.</p>
+          <p className="text-sm text-muted-foreground">{t("factory-suppliers.noPaymentsRecorded")}</p>
         ) : (
           <DataTable
             columns={paymentTableColumns({ head, payments, paymentTotals, formatDisplayDate })}
@@ -238,7 +256,7 @@ export function FactoryBrokerPaymentsCard({
             rowProps={(p) => ({ "data-testid": `row-payment-${p.id}` })}
             mobileLayout="cards"
             density="compact"
-            aria-label="Payments and conversions"
+            aria-label={t("factory-suppliers.paymentsAndConversions")}
           />
         )}
       </CardContent>

@@ -8,8 +8,11 @@ import { SalesReportBySaleView } from "./components/SalesReportBySaleView";
 import { SalesReportItemsView } from "./components/SalesReportItemsView";
 
 import type { SalesReportItem } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQueryEnabled?: boolean } = {}) {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const model = useSalesReportDetailModel();
 
   const stockQueryHref = makeStockQueryHref(stockQueryEnabled, model.selectedCompanyId, model.allCompanies);
@@ -18,10 +21,10 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
 
   const emptyTitle = () =>
     model.items.length === 0
-      ? "No sales data found for this period."
+      ? t("sales-report.noSalesDataFound")
       : model.lineRules.noMatches
-        ? "No sales match the column filters."
-        : "No sales match the selected filters.";
+        ? t("sales-report.noSalesMatchThe")
+        : t("sales-report.noSalesMatchThe2");
   return (
     <div className="flex flex-col gap-4 p-3 sm:p-6 w-full min-w-0">
       <SalesReportDetailHeader
@@ -52,26 +55,25 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
 
       {model.isError && (
         <ErrorState
-          title="Could not load sales details"
-          description={model.items.length > 0 ? "Showing the last loaded sales details." : model.error?.message}
-          actionLabel="Retry"
+          title={t("sales-report.couldNotLoadSales")}
+          description={model.items.length > 0 ? t("sales-report.showingTheLastLoaded") : model.error?.message}
+          actionLabel={t("sales-report.retry")}
           onAction={() => void model.refetch()}
           actionPending={model.isFetching}
         />
       )}
       {model.hasSelectedPeriod && !model.isPending && model.lineRules.controls}
       {!model.hasSelectedPeriod ? (
-        <EmptyState title="Select a period from the Sales Report" />
+        <EmptyState title={t("sales-report.selectAPeriodFrom")} />
       ) : model.isPending ? (
-        <LoadingState title="Loading sales details…" />
+        <LoadingState title={t("sales-report.loadingSalesDetails")} />
       ) : !hasVisibleSales ? (
         !model.isError && <EmptyState title={emptyTitle()} />
       ) : (
         <div className="space-y-4">
           {model.hasUnverifiedZmw && (
             <p className="text-sm text-muted-foreground" role="status">
-              Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values
-              are estimates.
+              {t("sales-report.someOlderKwachaSales")}
             </p>
           )}
           <SalesReportSummaryCards

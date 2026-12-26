@@ -1,3 +1,4 @@
+import type { EmployeeDeleteConflict } from "./payrollTypes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -16,8 +17,49 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { EmployeeCrudDialogsForm, type EmployeeCrudDialogsProps } from "./EmployeeCrudDialogsForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
+
+/** Says what blocks a normal delete before offering a forced one. */
+function DeleteConflictHeader({
+  deleteConflict,
+  formatAmount,
+}: {
+  deleteConflict: EmployeeDeleteConflict | null;
+  formatAmount: (amount: number | string | null | undefined) => string;
+}) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle>{t("payroll.employeeHasNonZero")}</AlertDialogTitle>
+      <AlertDialogDescription>
+        {deleteConflict && (
+          <>
+            {tNode("payroll.hasANonZero", {
+              firstName: (
+                <span className="font-semibold">
+                  {deleteConflict.employee.firstName} {deleteConflict.employee.lastName}
+                </span>
+              ),
+            })}
+            <div className="mt-2 space-y-1 font-mono text-sm">
+              <div>
+                {tNode("payroll.employeeBalance", {
+                  employeeBalance: formatAmount(deleteConflict.employeeBalance),
+                })}
+              </div>
+              <div>{tNode("payroll.ledgerBalance", { ledgerBalance: formatAmount(deleteConflict.ledgerBalance) })}</div>
+            </div>
+            <p className="mt-3">{t("payroll.deletingThisEmployeeWill")}</p>
+          </>
+        )}
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
 
 export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeStaff }: EmployeeCrudDialogsProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const {
     createEmployeeDialogOpen,
     setCreateEmployeeDialogOpen,
@@ -52,8 +94,8 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
       <Dialog open={createEmployeeDialogOpen} onOpenChange={setCreateEmployeeDialogOpen}>
         <DialogContent data-testid="dialog-create-employee">
           <DialogHeader>
-            <DialogTitle>Create New Employee</DialogTitle>
-            <DialogDescription>Add a new warehouse staff employee to the payroll system</DialogDescription>
+            <DialogTitle>{t("payroll.createNewEmployee")}</DialogTitle>
+            <DialogDescription>{t("payroll.addANewWarehouse")}</DialogDescription>
           </DialogHeader>
 
           <EmployeeCrudDialogsForm
@@ -68,29 +110,10 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
       {/* Balance Conflict Warning */}
       <AlertDialog open={!!deleteConflict} onOpenChange={(open) => !open && setDeleteConflict(null)}>
         <AlertDialogContent data-testid="dialog-delete-conflict">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Employee Has Non-Zero Balance</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteConflict && (
-                <>
-                  <span className="font-semibold">
-                    {deleteConflict.employee.firstName} {deleteConflict.employee.lastName}
-                  </span>{" "}
-                  has a non-zero balance:
-                  <div className="mt-2 space-y-1 font-mono text-sm">
-                    <div>Employee Balance: {formatAmount(deleteConflict.employeeBalance)}</div>
-                    <div>Ledger Balance: {formatAmount(deleteConflict.ledgerBalance)}</div>
-                  </div>
-                  <p className="mt-3">
-                    Deleting this employee will also delete their linked ledger account. This action cannot be undone.
-                  </p>
-                </>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <DeleteConflictHeader deleteConflict={deleteConflict} formatAmount={formatAmount} />
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteConflict(null)} data-testid="button-cancel-force-delete">
-              Cancel
+              {t("payroll.cancel")}
             </AlertDialogCancel>
             {recordChanges.allowed && (
               <AlertDialogAction
@@ -98,7 +121,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 data-testid="button-confirm-force-delete"
               >
-                Delete Anyway
+                {t("payroll.deleteAnyway")}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>
@@ -109,23 +132,23 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
       <Dialog open={createGroupDialogOpen} onOpenChange={setCreateGroupDialogOpen}>
         <DialogContent data-testid="dialog-create-group">
           <DialogHeader>
-            <DialogTitle>Create Employee Group</DialogTitle>
-            <DialogDescription>Create a new group to organize employees</DialogDescription>
+            <DialogTitle>{t("payroll.createEmployeeGroup")}</DialogTitle>
+            <DialogDescription>{t("payroll.createANewGroup")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium">Group Name</label>
+              <label className="text-sm font-medium">{t("payroll.groupName")}</label>
               <Input
-                placeholder="e.g., Warehouse Team"
+                placeholder={t("payroll.eGWarehouseTeam")}
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
                 data-testid="input-group-name"
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Description (Optional)</label>
+              <label className="text-sm font-medium">{t("payroll.descriptionOptional")}</label>
               <Textarea
-                placeholder="Brief description of the group"
+                placeholder={t("payroll.briefDescriptionOfThe")}
                 value={newGroupDescription}
                 onChange={(e) => setNewGroupDescription(e.target.value)}
                 data-testid="input-group-description"
@@ -142,7 +165,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
                 }}
                 data-testid="button-cancel-group"
               >
-                Cancel
+                {t("payroll.cancel")}
               </Button>
               {canCreateGroup && (
                 <Button
@@ -150,7 +173,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
                   disabled={!newGroupName.trim() || createGroupMutation.isPending}
                   data-testid="button-submit-group"
                 >
-                  {createGroupMutation.isPending ? "Creating..." : "Create Group"}
+                  {createGroupMutation.isPending ? t("payroll.creating") : t("payroll.createGroup")}
                 </Button>
               )}
             </div>
@@ -162,8 +185,8 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
       <Dialog open={groupMembersDialogOpen} onOpenChange={setGroupMembersDialogOpen}>
         <DialogContent className="max-w-md" data-testid="dialog-manage-group-members">
           <DialogHeader>
-            <DialogTitle>Manage Group Members: {selectedGroupForMembers?.name}</DialogTitle>
-            <DialogDescription>Select workers to add or remove from this group</DialogDescription>
+            <DialogTitle>{tNode("payroll.manageGroupMembers", { name: selectedGroupForMembers?.name })}</DialogTitle>
+            <DialogDescription>{t("payroll.selectWorkersToAdd")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {(employeeStaff || []).map((worker) => {
@@ -195,7 +218,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
               onClick={() => setGroupMembersDialogOpen(false)}
               data-testid="button-close-members-dialog"
             >
-              Done
+              {t("payroll.done")}
             </Button>
           </div>
         </DialogContent>

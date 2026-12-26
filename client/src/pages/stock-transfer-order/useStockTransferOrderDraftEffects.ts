@@ -128,6 +128,40 @@ function useEditTransferPreload({
   ]);
 }
 
+type DraftContent = Pick<
+  DraftEffectsInput,
+  "charges" | "destinationLocationId" | "isOptional" | "orderItems" | "selectedLocationIds" | "transferDate"
+>;
+
+/** The form still shows the transfer exactly as it was saved. */
+function matchesSavedTransfer(
+  content: DraftContent,
+  { existingTransfer, existingVoucher }: Pick<DraftEffectsInput, "existingTransfer" | "existingVoucher">
+): boolean {
+  if (!existingTransfer) return false;
+  return (
+    matchesSavedCharges(existingTransfer, content.charges) &&
+    orderShape(content.orderItems) === orderShape(existingTransfer.items ?? []) &&
+    content.destinationLocationId === existingTransfer.destinationLocationId &&
+    content.isOptional === existingVoucher?.optional &&
+    toIsoLocalDate(content.transferDate) === existingVoucher?.voucherDate?.slice(0, 10)
+  );
+}
+
+/** The draft kept on this device holds the same content as the form. */
+function matchesCachedDraft(draftKey: string, content: DraftContent): boolean {
+  const cached = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+  return (
+    Boolean(cached) &&
+    cached.destinationLocationId === content.destinationLocationId &&
+    cached.isOptional === content.isOptional &&
+    cached.transferDate === content.transferDate.toISOString() &&
+    JSON.stringify(cached.orderItems) === JSON.stringify(content.orderItems) &&
+    JSON.stringify(cached.selectedLocationIds) === JSON.stringify(content.selectedLocationIds) &&
+    JSON.stringify(cached.charges) === JSON.stringify(content.charges)
+  );
+}
+
 /** Keep this company's draft in local storage; an edit keeps one only while it has charges. */
 function useStockTransferDraftAutosave({
   existingTransfer,
@@ -148,27 +182,19 @@ function useStockTransferDraftAutosave({
   useEffect(() => {
     if (!draftKey || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      const unchanged =
-        existingTransfer &&
-        matchesSavedCharges(existingTransfer, charges) &&
-        orderShape(orderItems) === orderShape(existingTransfer.items ?? []) &&
-        destinationLocationId === existingTransfer.destinationLocationId &&
-        isOptional === existingVoucher?.optional &&
-        toIsoLocalDate(transferDate) === existingVoucher?.voucherDate?.slice(0, 10);
+      const content = {
+        charges,
+        destinationLocationId,
+        isOptional,
+        orderItems,
+        selectedLocationIds,
+        transferDate,
+      };
+      const unchanged = matchesSavedTransfer(content, { existingTransfer, existingVoucher });
       if (hasDraft) {
         // Older clients cached even untouched posted orders. Keep any differing local data.
-        if (!unchanged || existingTransfer.chargeLifecycleStatus !== "posted") return;
-        const cached = JSON.parse(localStorage.getItem(draftKey) ?? "null");
-        if (
-          !cached ||
-          cached.destinationLocationId !== destinationLocationId ||
-          cached.isOptional !== isOptional ||
-          cached.transferDate !== transferDate.toISOString() ||
-          JSON.stringify(cached.orderItems) !== JSON.stringify(orderItems) ||
-          JSON.stringify(cached.selectedLocationIds) !== JSON.stringify(selectedLocationIds) ||
-          JSON.stringify(cached.charges) !== JSON.stringify(charges)
-        )
-          return;
+        if (!unchanged || existingTransfer?.chargeLifecycleStatus !== "posted") return;
+        if (!matchesCachedDraft(draftKey, content)) return;
         setHasDraft(false);
       }
       if (unchanged || (charges.length === 0 && (editVoucherId !== null || orderItems.length === 0))) {

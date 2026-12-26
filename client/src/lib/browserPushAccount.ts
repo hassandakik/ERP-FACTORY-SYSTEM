@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { shellText } from "@/i18n/catalog/shell";
 
 export interface BrowserPushAccount {
   readonly userId: string;
@@ -47,7 +48,7 @@ export function useBrowserPushAccount(): BrowserPushAccount | null {
 export class BrowserPushAccountChangedError extends Error {
   readonly code = "PUSH_ACCOUNT_CHANGED";
   constructor() {
-    super("Could not check push settings");
+    super(shellText("shell.couldNotCheckPush"));
   }
 }
 
@@ -165,11 +166,11 @@ export async function reconcileBrowserPushAccount(account: BrowserPushAccount): 
     // Verify the expected session user before revoking anything locally. Another tab
     // can switch the session cookie before this tab's authenticated query updates.
     const response = await fetchBrowserPush(account, "/api/notifications/push/devices", { cache: "no-store" });
-    if (!response.ok) throw new Error("Could not check push settings");
+    if (!response.ok) throw new Error(shellText("shell.couldNotCheckPush"));
     const devices: unknown = await response.json();
     assertBrowserPushAccount(account);
     if (!Array.isArray(devices) || devices.some((device) => !device || typeof device.endpointHash !== "string")) {
-      throw new Error("Could not check push settings");
+      throw new Error(shellText("shell.couldNotCheckPush"));
     }
     const subscribed = subscription !== null && devices.some((device) => device.endpointHash === hash);
     if (subscribed && subscription) {

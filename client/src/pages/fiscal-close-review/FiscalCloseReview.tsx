@@ -9,8 +9,12 @@ import {
 } from "./FiscalCloseReviewEnforcementCard";
 import { FiscalCloseReviewAuthorizationCard } from "./FiscalCloseReviewAuthorizationCard";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalCloseReviewCatalog, fiscalCloseReviewText } from "@/i18n/catalog/fiscal-close-review";
+import { type Readiness } from "@/pages/fiscal-close-review/FiscalCloseReviewTypes";
 
 export default function FiscalCloseReview() {
+  const { t, tNode } = useModuleTranslation(fiscalCloseReviewCatalog);
   const {
     accounts,
     archiveReason,
@@ -79,23 +83,19 @@ export default function FiscalCloseReview() {
             {
               (
                 {
-                  readiness: "Close readiness",
-                  signoffs: "Independent signoffs",
-                  history: "Reviewed closures",
-                  audit: "Audit events",
+                  readiness: t("fiscal-close-review.closeReadiness"),
+                  signoffs: t("fiscal-close-review.independentSignoffs"),
+                  history: t("fiscal-close-review.reviewedClosures"),
+                  audit: t("fiscal-close-review.auditEvents"),
                 } as const
               )[k]
             }
           </Button>
         ))}
       </div>
-      {!canQuery && (
-        <p className="text-sm text-muted-foreground">
-          Enter both period dates and an existing Retained Earnings account ID to preview readiness.
-        </p>
-      )}
+      {!canQuery && <p className="text-sm text-muted-foreground">{t("fiscal-close-review.enterBothPeriodDates")}</p>}
       {readiness.isFetching && (
-        <p className="text-sm text-muted-foreground">Reading posted voucher and account evidence…</p>
+        <p className="text-sm text-muted-foreground">{t("fiscal-close-review.readingPostedVoucherAnd")}</p>
       )}
       {readiness.isError && (
         <p className="text-sm text-destructive" role="alert">
@@ -105,56 +105,54 @@ export default function FiscalCloseReview() {
       {data && tab === "readiness" && (
         <Card>
           <CardHeader>
-            <CardTitle>Read-only financial close checklist</CardTitle>
+            <CardTitle>{t("fiscal-close-review.readOnlyFinancialClose")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm font-semibold">
               {data.blockers.length === 0
-                ? "Source-readiness checks passed — independent signoffs still required"
-                : data.blockers.length + " blocking issue(s); review cannot be approved yet"}
+                ? t("fiscal-close-review.sourceReadinessChecksPassed")
+                : fiscalCloseReviewText("fiscal-close-review.countBlockingIssueSReview", {
+                    count: data.blockers.length,
+                  })}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {(
-                [
-                  ["Posted vouchers", data.source.postedVouchers],
-                  ["Posted source lines", data.source.postedVoucherLines],
-                  ["Trial balance difference (USD)", data.trialBalance.differenceUsd],
-                  ["Opening imbalance (USD)", data.trialBalance.openingDifferenceUsd],
-                  ["Source voucher imbalance", data.source.balancedVoucherErrors],
-                  ["Missing cross-company account target", data.source.missingLedgerTargets],
-                  ["Untranslated FX lines", data.source.nonUsdUntranslatedLines],
-                  ["P&L historical-base mismatch", data.source.pnlBaseAmountMismatchLines],
-                  ["Creator identity unavailable", data.source.postingsWithoutActor],
-                ] as Array<[string, string | number]>
-              ).map(([k, v]) => (
-                <div key={k}>
-                  <p className="text-xs text-muted-foreground">{k}</p>
-                  <p className="font-semibold tabular-nums">{v}</p>
-                </div>
-              ))}
-            </div>
+            <PostedVouchersSection data={data} />
             <div className="grid sm:grid-cols-2 gap-2 text-sm">
-              <div>Voucher-date lock: {yes(data.protections.voucherDateGuardInstalled)}</div>
-              <div>Voucher-line date lock: {yes(data.protections.entryDateGuardInstalled)}</div>
-              <div>All 10 table-bound audit triggers: {yes(data.protections.auditChainInstalled)}</div>
-              <div>All 7 master opening-balance locks: {yes(data.protections.openingBalanceGuardInstalled)}</div>
-              <div>Fiscal review metadata FORCE RLS: {yes(data.protections.reviewMetadataCompanyRlsInstalled)}</div>
+              <div>
+                {tNode("fiscal-close-review.voucherDateLock", { yes: yes(data.protections.voucherDateGuardInstalled) })}
+              </div>
+              <div>
+                {tNode("fiscal-close-review.voucherLineDateLock", {
+                  yes: yes(data.protections.entryDateGuardInstalled),
+                })}
+              </div>
+              <div>
+                {tNode("fiscal-close-review.all10TableBound", { yes: yes(data.protections.auditChainInstalled) })}
+              </div>
+              <div>
+                {tNode("fiscal-close-review.all7MasterOpening", {
+                  yes: yes(data.protections.openingBalanceGuardInstalled),
+                })}
+              </div>
+              <div>
+                {tNode("fiscal-close-review.fiscalReviewMetadataForce", {
+                  yes: yes(data.protections.reviewMetadataCompanyRlsInstalled),
+                })}
+              </div>
             </div>
             {data.blockers.map((x, i) => (
               <p key={i} className="text-sm text-destructive">
-                <strong>Blocker:</strong> {x}
+                <strong>{t("fiscal-close-review.blocker")}</strong> {x}
               </p>
             ))}
             {data.warnings.map((x, i) => (
               <p key={i} className="text-sm text-muted-foreground">
-                <strong>Review:</strong> {x}
+                <strong>{t("fiscal-close-review.review")}</strong> {x}
               </p>
             ))}
-            <div className="text-xs text-muted-foreground break-all">Evidence fingerprint: {data.evidenceHash}</div>
-            <p className="text-sm font-medium">
-              This checklist measures posted-source readiness; it does not certify the historical economic completeness
-              of Factory costs, intercompany elimination, rental balances or foreign exchange.
-            </p>
+            <div className="text-xs text-muted-foreground break-all">
+              {tNode("fiscal-close-review.evidenceFingerprint", { evidenceHash: data.evidenceHash })}
+            </div>
+            <p className="text-sm font-medium">{t("fiscal-close-review.thisChecklistMeasuresPosted")}</p>
           </CardContent>
         </Card>
       )}
@@ -181,12 +179,10 @@ export default function FiscalCloseReview() {
       {tab === "audit" && (
         <Card>
           <CardHeader>
-            <CardTitle>Fiscal approval and close audit trail</CardTitle>
+            <CardTitle>{t("fiscal-close-review.fiscalApprovalAndClose")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <p className="text-sm text-muted-foreground">
-              Shows stored approval/close/reopen audit events for this company only (latest 250).
-            </p>
+            <p className="text-sm text-muted-foreground">{t("fiscal-close-review.showsStoredApprovalClose")}</p>
             {audit.isError && (
               <p role="alert" className="text-sm text-destructive">
                 {(audit.error as Error).message}
@@ -196,11 +192,11 @@ export default function FiscalCloseReview() {
               <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-start">
-                    <th className="p-2">Timestamp</th>
-                    <th className="p-2">Action</th>
-                    <th className="p-2">Source</th>
-                    <th className="p-2">Actor</th>
-                    <th className="p-2">Reference</th>
+                    <th className="p-2">{t("fiscal-close-review.timestamp")}</th>
+                    <th className="p-2">{t("fiscal-close-review.action")}</th>
+                    <th className="p-2">{t("fiscal-close-review.source")}</th>
+                    <th className="p-2">{t("fiscal-close-review.actor")}</th>
+                    <th className="p-2">{t("fiscal-close-review.reference")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -223,6 +219,32 @@ export default function FiscalCloseReview() {
   );
 }
 
+function PostedVouchersSection({ data }: { data: Readiness }) {
+  const { t } = useModuleTranslation(fiscalCloseReviewCatalog);
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {(
+        [
+          [t("fiscal-close-review.postedVouchers"), data.source.postedVouchers],
+          [t("fiscal-close-review.postedSourceLines"), data.source.postedVoucherLines],
+          [t("fiscal-close-review.trialBalanceDifferenceUsd"), data.trialBalance.differenceUsd],
+          [t("fiscal-close-review.openingImbalanceUsd"), data.trialBalance.openingDifferenceUsd],
+          [t("fiscal-close-review.sourceVoucherImbalance"), data.source.balancedVoucherErrors],
+          [t("fiscal-close-review.missingCrossCompanyAccount"), data.source.missingLedgerTargets],
+          [t("fiscal-close-review.untranslatedFxLines"), data.source.nonUsdUntranslatedLines],
+          [t("fiscal-close-review.pLHistoricalBase"), data.source.pnlBaseAmountMismatchLines],
+          [t("fiscal-close-review.creatorIdentityUnavailable"), data.source.postingsWithoutActor],
+        ] as Array<[string, string | number]>
+      ).map(([k, v]) => (
+        <div key={k}>
+          <p className="text-xs text-muted-foreground">{k}</p>
+          <p className="font-semibold tabular-nums">{v}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function renderFiscalCloseHeading({
   selectedCompany,
   tab,
@@ -231,21 +253,39 @@ function renderFiscalCloseHeading({
 }: Pick<ReturnType<typeof useFiscalCloseReviewState>, "selectedCompany" | "tab" | "history" | "audit">) {
   return (
     <PageHeader
-      title="Fiscal Period Closing & Audit Review"
-      meta={selectedCompany?.name ?? "Current company"}
-      subtitle="Readiness, dual approval, financial audit controls and reviewed close. This screen does not edit old vouchers."
+      title={fiscalCloseReviewText("fiscal-close-review.fiscalPeriodClosingAudit")}
+      meta={selectedCompany?.name ?? fiscalCloseReviewText("fiscal-close-review.currentCompany")}
+      subtitle={fiscalCloseReviewText("fiscal-close-review.readinessDualApprovalFinancial")}
     >
       {tab === "history" && history.data && (
         <RowsExportMenu
-          title="Reviewed Fiscal Closes"
+          title={fiscalCloseReviewText("fiscal-close-review.reviewedFiscalCloses")}
           rows={history.data.reviewedClosures}
           columns={[
-            { header: "Recorded", value: (item) => item.certified_at },
-            { header: "Closure", value: (item) => `Closure #${item.fiscal_closure_id ?? "reopened"}` },
-            { header: "Voucher", value: (item) => `Voucher #${item.closing_voucher_id}` },
-            { header: "Accounting reviewer", value: (item) => item.accounting_reviewer },
-            { header: "Owner reviewer", value: (item) => item.owner_reviewer },
-            { header: "Status", value: (item) => (item.currently_closed ? "Closed" : "Reopened / no longer active") },
+            { header: fiscalCloseReviewText("fiscal-close-review.recorded"), value: (item) => item.certified_at },
+            {
+              header: fiscalCloseReviewText("fiscal-close-review.closure"),
+              value: (item) => `Closure #${item.fiscal_closure_id ?? "reopened"}`,
+            },
+            {
+              header: fiscalCloseReviewText("fiscal-close-review.voucher"),
+              value: (item) => `Voucher #${item.closing_voucher_id}`,
+            },
+            {
+              header: fiscalCloseReviewText("fiscal-close-review.accountingReviewer"),
+              value: (item) => item.accounting_reviewer,
+            },
+            {
+              header: fiscalCloseReviewText("fiscal-close-review.ownerReviewer"),
+              value: (item) => item.owner_reviewer,
+            },
+            {
+              header: fiscalCloseReviewText("fiscal-close-review.status"),
+              value: (item) =>
+                item.currently_closed
+                  ? fiscalCloseReviewText("fiscal-close-review.closed")
+                  : fiscalCloseReviewText("fiscal-close-review.reopenedNoLongerActive"),
+            },
           ]}
           resource="erp.accounts"
           data-testid="button-export-fiscal-review"
@@ -253,14 +293,14 @@ function renderFiscalCloseHeading({
       )}
       {tab === "audit" && audit.data && (
         <RowsExportMenu
-          title="Fiscal Close Audit Trail"
+          title={fiscalCloseReviewText("fiscal-close-review.fiscalCloseAuditTrail")}
           rows={audit.data.events}
           columns={[
-            { header: "Timestamp", value: (e) => e.recorded_at },
-            { header: "Action", value: (e) => e.action },
-            { header: "Source", value: (e) => e.table_name },
-            { header: "Actor", value: (e) => e.username },
-            { header: "Reference", value: (e) => e.record_identifier },
+            { header: fiscalCloseReviewText("fiscal-close-review.timestamp"), value: (e) => e.recorded_at },
+            { header: fiscalCloseReviewText("fiscal-close-review.action"), value: (e) => e.action },
+            { header: fiscalCloseReviewText("fiscal-close-review.source"), value: (e) => e.table_name },
+            { header: fiscalCloseReviewText("fiscal-close-review.actor"), value: (e) => e.username },
+            { header: fiscalCloseReviewText("fiscal-close-review.reference"), value: (e) => e.record_identifier },
           ]}
           resource="erp.accounts"
           data-testid="button-export-fiscal-review"

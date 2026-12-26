@@ -18,7 +18,7 @@ import {
 } from "./retailPosTypes";
 import { RetailExchangeDialogContent } from "./RetailExchangeDialogContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 interface ExchangeResult {
   replayed: boolean;
@@ -133,8 +133,8 @@ export function RetailExchangeDialog({
     if (!barcode || !locationId) return;
     try {
       const result = await lookupRetailBarcode(barcode, locationId);
-      if (result.kind === "unknown") throw new Error(`Unknown barcode ${barcode}`);
-      if (result.kind === "inactive") throw new Error("This item is archived and cannot be sold");
+      if (result.kind === "unknown") throw new Error(t("pos.unknownBarcode", { barcode }));
+      if (result.kind === "inactive") throw new Error(t("pos.thisItemIsArchived"));
       const item = result.item;
       setNewItems((current) => {
         const existing = current.find((entry) => entry.variantId === item.variantId);
@@ -214,7 +214,7 @@ export function RetailExchangeDialog({
       const result = (await response.json()) as ExchangeResult;
       attemptRef.current = null;
       toast({
-        title: result.replayed ? "Exchange already recorded" : "Exchange completed",
+        title: result.replayed ? t("pos.exchangeAlreadyRecorded") : t("pos.exchangeCompleted"),
         description: describeBalance(result),
       });
       await onCompleted(result.sale);
@@ -265,10 +265,10 @@ export function RetailExchangeDialog({
 
 function describeBalance(result: ExchangeResult) {
   return result.balanceDue > 0
-    ? `Customer pays: ${money(result.balanceDue)}`
+    ? posText("pos.customerPays2", { money: money(result.balanceDue) })
     : result.balanceDue < 0
-      ? `Refund ${money(-result.balanceDue)}`
-      : "Even exchange";
+      ? posText("pos.refund2", { money: money(-result.balanceDue) })
+      : posText("pos.evenExchange");
 }
 
 function resolveRefundAccount(refundAccount: string, accounts: RetailPaymentAccounts) {
@@ -280,5 +280,5 @@ function prepareAttempt(attemptRef: RefObject<{ fingerprint: string; key: string
   if (!attemptRef.current || attemptRef.current.fingerprint !== fingerprint) {
     attemptRef.current = { fingerprint, key: makeKey("retail-exchange") };
   }
-return attemptRef.current.key;
+  return attemptRef.current.key;
 }

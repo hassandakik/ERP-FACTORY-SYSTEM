@@ -10,6 +10,7 @@ import {
   type SessionCompanyResponse,
   type UserCompanyAssignment,
 } from "./sessionContracts";
+import { shellText } from "@/i18n/catalog/shell";
 
 export const authenticatedUserQueryKey = sessionKeys.authenticatedUser();
 export const userCompaniesQueryKey = sessionKeys.userCompanies();
@@ -19,7 +20,7 @@ async function readUnknownJson(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {
     const body = await response.text().catch(() => "");
-    throw new Error(body || `Expected JSON response from ${response.url}`);
+    throw new Error(body || shellText("shell.expectedJsonResponseFrom", { url: response.url }));
   }
   return response.json() as Promise<unknown>;
 }
@@ -31,7 +32,7 @@ export async function fetchAuthenticatedUser(signal?: AbortSignal): Promise<Auth
     signal,
   });
   if (response.status === 401) return null;
-  if (!response.ok) throw new Error(`Failed to load authenticated user (${response.status})`);
+  if (!response.ok) throw new Error(shellText("shell.failedToLoadAuthenticated", { status: response.status }));
   return parseAuthenticatedUser(await readUnknownJson(response));
 }
 
@@ -66,7 +67,7 @@ export async function fetchUserCompanies(signal?: AbortSignal): Promise<UserComp
     cache: "no-store",
     signal,
   });
-  if (!response.ok) throw new Error(`Failed to load user companies (${response.status})`);
+  if (!response.ok) throw new Error(shellText("shell.failedToLoadUser", { status: response.status }));
   return parseUserCompanies(await readUnknownJson(response));
 }
 
@@ -77,7 +78,7 @@ export async function fetchSessionCompany(signal?: AbortSignal): Promise<Session
     cache: "no-store",
     signal,
   });
-  if (!response.ok) throw new Error(`Failed to load session company (${response.status})`);
+  if (!response.ok) throw new Error(shellText("shell.failedToLoadSession", { status: response.status }));
   const company = parseSessionCompany(await readUnknownJson(response));
   perfMark("session-company-end");
   return company;

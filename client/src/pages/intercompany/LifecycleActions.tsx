@@ -4,10 +4,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 type LifecycleState = ReturnType<typeof useIntercompanyLifecycleContentState>;
 type Props = { state: LifecycleState; trade: NonNullable<LifecycleState["trade"]> };
 export function LifecycleReceipt({ state, trade }: Props) {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
   const {
     arrivalVerified,
     canReceive,
@@ -25,12 +28,11 @@ export function LifecycleReceipt({ state, trade }: Props) {
     <>
       {canReceiveHere(companyId, trade, selectedCompany) && (
         <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="font-semibold">Receive into this ERP company</h3>
-          <p className="text-sm text-muted-foreground">
-            Reclassifies only the verified linked cost from Goods in Transit into the ERP INVENTORY account. Existing
-            negative-stock or residual-value situations are refused.
-          </p>
-          <Label htmlFor="ic-phase5-location">Actual receiving warehouse in ERP #{trade.destinationCompanyId}</Label>
+          <h3 className="font-semibold">{t("intercompany.receiveIntoThisErp")}</h3>
+          <p className="text-sm text-muted-foreground">{t("intercompany.reclassifiesOnlyTheVerified")}</p>
+          <Label htmlFor="ic-phase5-location">
+            {tNode("intercompany.actualReceivingWarehouseIn", { destinationCompanyId: trade.destinationCompanyId })}
+          </Label>
           <Select
             value={locationId || "__none__"}
             onValueChange={(value) => setLocationId(value === "__none__" ? "" : value)}
@@ -39,7 +41,7 @@ export function LifecycleReceipt({ state, trade }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Choose ERP location</SelectItem>
+              <SelectItem value="__none__">{t("intercompany.chooseErpLocation")}</SelectItem>
               {receivingOptions.data?.locations.map((row) => (
                 <SelectItem key={row.id} value={String(row.id)}>
                   {row.name}
@@ -47,12 +49,12 @@ export function LifecycleReceipt({ state, trade }: Props) {
               ))}
             </SelectContent>
           </Select>
-          {receivingOptions.isLoading && <LoadingState title="Verifying the ERP warehouse and INVENTORY account…" />}
+          {receivingOptions.isLoading && <LoadingState title={t("intercompany.verifyingTheErpWarehouse")} />}
           {receivingOptions.isError && (
             <ErrorState
-              title="Could not verify the ERP warehouse and INVENTORY account"
+              title={t("intercompany.couldNotVerifyThe")}
               description={receivingOptions.error?.message}
-              actionLabel="Retry"
+              actionLabel={t("intercompany.retry")}
               onAction={() => void receivingOptions.refetch()}
               actionPending={receivingOptions.isFetching}
             />
@@ -60,20 +62,20 @@ export function LifecycleReceipt({ state, trade }: Props) {
           {receivingOptions.isSuccess && (
             <p className="text-xs text-muted-foreground" data-testid="intercompany-inventory-account-status">
               {receivingOptions.data.inventoryAccountStatus === "ready"
-                ? "Verified ERP INVENTORY account automatically selected."
-                : "No unique active ERP INVENTORY asset account exists. Resolve the account in the destination ERP before receiving."}
+                ? t("intercompany.verifiedErpInventoryAccount")
+                : t("intercompany.noUniqueActiveErp")}
             </p>
           )}
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={arrivalVerified} onCheckedChange={(v) => setArrivalVerified(v === true)} />I verified the
-            physical goods arrived at this ERP warehouse
+            <Checkbox checked={arrivalVerified} onCheckedChange={(v) => setArrivalVerified(v === true)} />
+            {t("intercompany.iVerifiedThePhysical")}
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={costVerified} onCheckedChange={(v) => setCostVerified(v === true)} />I verified this
-            confirmed landed cost includes all approved charges
+            <Checkbox checked={costVerified} onCheckedChange={(v) => setCostVerified(v === true)} />
+            {t("intercompany.iVerifiedThisConfirmed")}
           </label>
           <Button disabled={!canReceive || receivingOptions.isError} onClick={() => receive.mutate()}>
-            {receive.isPending ? "Validating stock and GIT…" : "Receive stock and post GIT reclassification"}
+            {receive.isPending ? t("intercompany.validatingStockAndGit") : t("intercompany.receiveStockAndPost")}
           </Button>
         </div>
       )}
@@ -81,20 +83,17 @@ export function LifecycleReceipt({ state, trade }: Props) {
   );
 }
 export function NormalizeAccounts({ state, trade }: Props) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const { normalizeInternalProfit, profitNettingConfirmed, selectedCompany, setProfitNettingConfirmed } = state;
   return (
     <>
       {!trade.accountingNetted && trade.state === "active" && !trade.received && !trade.canceled && (
         <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="font-semibold">Normalize old intercompany accounting</h3>
-          <p className="text-sm text-muted-foreground">
-            For an older at-cost imported PO, clear the technical internal Sales and COGS balances with an audited
-            journal. The parent intercompany debit and external supplier credit stay unchanged. No cash, stock, or
-            original voucher is removed.
-          </p>
+          <h3 className="font-semibold">{t("intercompany.normalizeOldIntercompanyAccoun")}</h3>
+          <p className="text-sm text-muted-foreground">{t("intercompany.forAnOlderAt")}</p>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={profitNettingConfirmed} onCheckedChange={(v) => setProfitNettingConfirmed(v === true)} />
-            I confirm that only technical internal Sales and COGS should be netted.
+            {t("intercompany.iConfirmThatOnly")}
           </label>
           <Button
             disabled={
@@ -105,8 +104,8 @@ export function NormalizeAccounts({ state, trade }: Props) {
             onClick={() => normalizeInternalProfit.mutate()}
           >
             {normalizeInternalProfit.isPending
-              ? "Verifying original vouchers…"
-              : "Normalize parent intercompany accounts"}
+              ? t("intercompany.verifyingOriginalVouchers")
+              : t("intercompany.normalizeParentIntercompanyAcc")}
           </Button>
         </div>
       )}
@@ -114,19 +113,16 @@ export function NormalizeAccounts({ state, trade }: Props) {
   );
 }
 export function DeleteLinkedOrders({ state }: Props) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const { deleteBothConfirmed, deleteLinked, selectedCompany, setDeleteBothConfirmed } = state;
   return (
     <>
       <div className="space-y-3 rounded-lg border p-4">
-        <h3 className="font-semibold">Delete original linked POs and vouchers</h3>
-        <p className="text-sm text-muted-foreground">
-          Physically deletes both companies' connected POs, their original vouchers and the unused linked container in
-          one transaction. Creates no reversal vouchers. Only allowed before receipt, payments, shared charges or other
-          activity. The deletion audit remains.
-        </p>
+        <h3 className="font-semibold">{t("intercompany.deleteOriginalLinkedPos")}</h3>
+        <p className="text-sm text-muted-foreground">{t("intercompany.physicallyDeletesBothCompanies")}</p>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={deleteBothConfirmed} onCheckedChange={(value) => setDeleteBothConfirmed(value === true)} />
-          I understand that both companies' POs and original vouchers will be permanently deleted.
+          {t("intercompany.iUnderstandThatBoth")}
         </label>
         <Button
           variant="destructive"
@@ -137,7 +133,7 @@ export function DeleteLinkedOrders({ state }: Props) {
           }
           onClick={() => deleteLinked.mutate()}
         >
-          {deleteLinked.isPending ? "Checking both companies…" : "Delete linked POs and vouchers"}
+          {deleteLinked.isPending ? t("intercompany.checkingBothCompanies") : t("intercompany.deleteLinkedPosAnd")}
         </Button>
       </div>
     </>

@@ -1,13 +1,39 @@
 // Extracted from ./CompanySelector.tsx
 import type { CompanyType } from "@/contracts/sessionContracts";
+import { shellText } from "@/i18n/catalog/shell";
 
 const TYPE_META: Record<CompanyType, { color: string; label: string }> = {
   erp: { color: "#3b82f6", label: "ERP" },
-  retail: { color: "#0ea5e9", label: "Retail" },
-  factory: { color: "#f97316", label: "Factory" },
-  factory_v2: { color: "#f97316", label: "Factory V2" },
-  properties: { color: "#6366f1", label: "Properties" },
-  supplier_partner: { color: "#f43f5e", label: "Supplier Partner" },
+  retail: {
+    color: "#0ea5e9",
+    get label() {
+      return shellText("shell.retail");
+    },
+  },
+  factory: {
+    color: "#f97316",
+    get label() {
+      return shellText("shell.factory");
+    },
+  },
+  factory_v2: {
+    color: "#f97316",
+    get label() {
+      return shellText("shell.factoryV2");
+    },
+  },
+  properties: {
+    color: "#6366f1",
+    get label() {
+      return shellText("shell.properties");
+    },
+  },
+  supplier_partner: {
+    color: "#f43f5e",
+    get label() {
+      return shellText("shell.supplierPartner");
+    },
+  },
 };
 
 export function getTypeMeta(type: CompanyType) {
@@ -38,5 +64,5 @@ export function CompanyAvatar({ name, type, size = "sm" }: { name: string; type:
 }
 
 export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Please try again.";
+  return error instanceof Error ? error.message : shellText("shell.pleaseTryAgain");
 }

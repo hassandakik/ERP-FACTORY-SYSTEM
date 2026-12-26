@@ -7,16 +7,19 @@ import {
   type TestOtwReview,
   type TestStatus,
 } from "./propertiesTestCutoverRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { poimportCatalog } from "@/i18n/catalog/poimport";
 
 export function TestCutoverStatusNotes(props: {
   isPending: boolean;
   error: Error | null;
   data: TestStatus | undefined;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { data } = props;
   return (
     <>
-      {props.isPending && <p className="text-sm">Checking test database authorization…</p>}
+      {props.isPending && <p className="text-sm">{t("poimport.checkingTestDatabaseAuthorizat")}</p>}
       {props.error && (
         <p role="alert" className="text-destructive text-sm">
           {props.error.message}
@@ -24,11 +27,14 @@ export function TestCutoverStatusNotes(props: {
       )}
       {data?.enabled === false && (
         <p className="text-sm text-muted-foreground">
-          {data.message} Enable the isolated test transfer only on a verified copy; never on the live service. On live,
-          use the Production OTW transfer below.
+          {tNode("poimport.enableTheIsolatedTest", { message: data.message })}
         </p>
       )}
-      {data?.enabled && <p className="text-sm font-medium break-all">Authorized test database: {data.database}</p>}
+      {data?.enabled && (
+        <p className="text-sm font-medium break-all">
+          {tNode("poimport.authorizedTestDatabase", { database: data.database })}
+        </p>
+      )}
     </>
   );
 }
@@ -38,41 +44,42 @@ export function TestCutoverCommittedResult(props: {
   erpCompanyId: number;
   onDownload: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { result } = props;
   return (
     <div className="space-y-2 rounded border p-3">
-      <p className="font-semibold">Committed to the test database — event #{result.id}</p>
+      <p className="font-semibold">{tNode("poimport.committedToTheTest", { id: result.id })}</p>
       <p>
-        {result.payload.convertedContainers} OTW containers · USD {result.payload.otwSummary.landedTotal} ·{" "}
-        {result.payload.otwSummary.originalLineCount} original PO lines · {result.payload.otwSummary.supplierIds.length}{" "}
-        transferred supplier identities
+        {tNode("poimport.otwContainersUsdOriginal", {
+          convertedContainers: result.payload.convertedContainers,
+          landedTotal: result.payload.otwSummary.landedTotal,
+          originalLineCount: result.payload.otwSummary.originalLineCount,
+          count: result.payload.otwSummary.supplierIds.length,
+        })}
       </p>
       <p className="text-sm">
-        Protected excluded history: {result.payload.otwSummary.protectedHistory.containers} containers,{" "}
-        {result.payload.otwSummary.protectedHistory.purchaseOrders} POs. Independent consolidation:{" "}
-        {result.payload.independentConsolidation.checkedPairCount} exact pairs verified.
+        {tNode("poimport.protectedExcludedHistoryContai", {
+          containers: result.payload.otwSummary.protectedHistory.containers,
+          purchaseOrders: result.payload.otwSummary.protectedHistory.purchaseOrders,
+          checkedPairCount: result.payload.independentConsolidation.checkedPairCount,
+        })}
       </p>
       <Button type="button" variant="outline" onClick={props.onDownload}>
-        Download committed result
+        {t("poimport.downloadCommittedResult")}
       </Button>
       <PropertiesCreditHandoverPanel erpCompanyId={props.erpCompanyId} />
-      <p className="text-sm text-muted-foreground">
-        This is a permanent test change, not production approval. Restore the test backup to repeat from the original
-        state.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("poimport.thisIsAPermanent")}</p>
     </div>
   );
 }
 
 export function TestCutoverBlockerList(props: { blockers: TestCutoverBlocker[]; compactMode?: boolean }) {
+  const { t } = useModuleTranslation(poimportCatalog);
   return (
     <div className="space-y-2 rounded-md border p-3">
-      <p className="font-medium">Remaining steps before permanent transfer</p>
+      <p className="font-medium">{t("poimport.remainingStepsBeforePermanent")}</p>
       {props.compactMode ? (
-        <p className="text-sm">
-          Capture and verify the complete review above, and resolve any accounting or identity holds. The transfer stays
-          locked until both full-group previews are valid.
-        </p>
+        <p className="text-sm">{t("poimport.captureAndVerifyThe")}</p>
       ) : (
         props.blockers.map((blocker, index) => (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={index}>
@@ -100,32 +107,28 @@ export function TestCutoverApprovalForm(props: {
   onReviewedChange: (checked: boolean) => void;
   onStart: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(poimportCatalog);
   const { otw, pending } = props;
   return (
     <>
       <p className="font-medium">
-        Reviewed test scope: {otw.containerIds.length} OTW containers at USD {otw.landedTotal}. Zero markup.
+        {tNode("poimport.reviewedTestScopeOtw", { count: otw.containerIds.length, landedTotal: otw.landedTotal })}
       </p>
-      <p className="text-sm text-muted-foreground">
-        This uses the current test snapshot, not a different production baseline. Dedicated accounts are created only
-        after approval. Any unresolved hold or reconciliation mismatch rolls the entire transaction back.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("poimport.thisUsesTheCurrent")}</p>
       <label className="block text-sm">
-        Verified test backup / snapshot reference (operator must verify separately)
+        {t("poimport.verifiedTestBackupSnapshot")}
         <input
           className="block w-full rounded border bg-background p-2"
           value={props.backupReference.value}
           onChange={(e) => props.backupReference.onChange(e.target.value)}
           disabled={pending}
           maxLength={2000}
-          placeholder="Verified recovery point ID/date or recoverable test dump reference"
+          placeholder={t("poimport.verifiedRecoveryPointId")}
         />
       </label>
-      <p className="text-xs text-muted-foreground">
-        Enter a real recovery reference; a credit-pair note or accounting baseline JSON is not a database backup.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("poimport.enterARealRecovery")}</p>
       <label className="block text-sm">
-        Dedicated account setup approval evidence
+        {t("poimport.dedicatedAccountSetupApproval")}
         <input
           className="block w-full rounded border bg-background p-2"
           value={props.provisioningEvidence.value}
@@ -141,11 +144,10 @@ export function TestCutoverApprovalForm(props: {
           disabled={pending}
           onChange={(e) => props.onReviewedChange(e.target.checked)}
         />
-        I verified this is the isolated test database, have a recoverable backup, reviewed the exact test scope and
-        approve permanent test postings and parent changes. I will not restore or write to production.
+        {t("poimport.iVerifiedThisIs")}
       </label>
       <label className="block text-sm">
-        Type {testCutoverPhrase}
+        {tNode("poimport.type2", { testCutoverPhrase })}
         <input
           className="block w-full rounded border bg-background p-2"
           value={props.confirmation.value}
@@ -155,7 +157,7 @@ export function TestCutoverApprovalForm(props: {
         />
       </label>
       <Button variant="destructive" type="button" disabled={pending || !props.canCommit} onClick={props.onStart}>
-        {pending ? "Executing and reconciling test transfer…" : "Permanently transfer OTW on test database"}
+        {pending ? t("poimport.executingAndReconcilingTest") : t("poimport.permanentlyTransferOtwOn")}
       </Button>
     </>
   );

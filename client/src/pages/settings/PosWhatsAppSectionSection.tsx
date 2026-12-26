@@ -3,6 +3,20 @@ import { Button } from "@/components/ui/button";
 import { MessageCircle, X } from "lucide-react";
 import { usePosWhatsAppSectionState } from "./usePosWhatsAppSectionState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
+
+/** Offers to load the locations again. */
+function LocationsLoadError({ refetchLocations }: { refetchLocations: () => unknown }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
+  return (
+    <ErrorState
+      onAction={() => void refetchLocations()}
+      actionLabel={t("settings-whatsapp.tryAgain")}
+      className="py-8"
+    />
+  );
+}
 
 export function PosWhatsAppSectionSection({
   refetchLocations,
@@ -15,19 +29,18 @@ export function PosWhatsAppSectionSection({
   ReturnType<typeof usePosWhatsAppSectionState>,
   "locLoading" | "locations" | "openDialog" | "saveGroupMutation" | "locError" | "refetchLocations"
 >) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <div>
-      <h3 className="text-base font-semibold mb-1">Location Group Assignments</h3>
-      <p className="text-sm text-muted-foreground mb-4">
-        Assign a WhatsApp group to each POS location. Reports are sent when a shift ends with low stock.
-      </p>
+      <h3 className="text-base font-semibold mb-1">{t("settings-whatsapp.locationGroupAssignments")}</h3>
+      <p className="text-sm text-muted-foreground mb-4">{t("settings-whatsapp.assignAWhatsappGroup")}</p>
 
       {locLoading ? (
-        <LoadingState title="Loading locations…" className="py-8" />
+        <LoadingState title={t("settings-whatsapp.loadingLocations")} className="py-8" />
       ) : locError && locations.length === 0 ? (
-        <ErrorState onAction={() => void refetchLocations()} actionLabel="Try again" className="py-8" />
+        <LocationsLoadError refetchLocations={refetchLocations} />
       ) : locations.length === 0 ? (
-        <EmptyState title="No POS locations found." className="py-8" />
+        <EmptyState title={t("settings-whatsapp.noPosLocationsFound")} className="py-8" />
       ) : (
         <div className="space-y-2">
           {locations.map((loc) => {
@@ -54,7 +67,7 @@ export function PosWhatsAppSectionSection({
                         {chatId}
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground mt-0.5">No group configured</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{t("settings-whatsapp.noGroupConfigured")}</p>
                     )}
                   </div>
                 </div>
@@ -71,7 +84,7 @@ export function PosWhatsAppSectionSection({
                       data-testid={`button-remove-group-${loc.id}`}
                     >
                       <X className="h-3.5 w-3.5 me-1" />
-                      Remove
+                      {t("settings-whatsapp.remove")}
                     </Button>
                   )}
                   <Button
@@ -80,10 +93,8 @@ export function PosWhatsAppSectionSection({
                     onClick={() => openDialog(loc)}
                     data-testid={`button-set-group-${loc.id}`}
                   >
-                    <MessageCircle
-                      className={`h-3.5 w-3.5 me-1.5 ${chatId ? "text-success-soft-foreground" : ""}`}
-                    />
-                    {chatId ? "Change Group" : "Set Group"}
+                    <MessageCircle className={`h-3.5 w-3.5 me-1.5 ${chatId ? "text-success-soft-foreground" : ""}`} />
+                    {chatId ? t("settings-whatsapp.changeGroup") : t("settings-whatsapp.setGroup")}
                   </Button>
                 </div>
               </div>

@@ -1,0 +1,21 @@
+{
+  "stock-query.clearAllColumnFilters": "Effacer tous les filtres de colonne",
+  "stock-query.clickAnyItemTo": "Cliquez sur un article pour voir l’historique des achats, les ventes et le stock",
+  "stock-query.code": "Code",
+  "stock-query.couldNotLoadColumn": "Impossible de charger les valeurs des colonnes",
+  "stock-query.items_one": "{totalResults} article",
+  "stock-query.items_other": "{totalResults} articles",
+  "stock-query.itemsMatch_one": "{totalResults} article correspond à « {debouncedSearch} »",
+  "stock-query.itemsMatch_other": "{totalResults} articles correspondent à « {debouncedSearch} »",
+  "stock-query.name": "Nom",
+  "stock-query.noItemsMatchYour": "Numéro article(s)",
+  "stock-query.searchByCodeOr": "Rechercher par code ou nom...",
+  "stock-query.searchForAStock": "Recherchez un article de stock pour commencer",
+  "stock-query.status": "Statut",
+  "stock-query.stockItemDirectory": "Répertoire des articles en stock",
+  "stock-query.stockQuery": "Consultation du stock",
+  "stock-query.stockQueryColumnControls": "Commandes de colonnes de la requête de stock",
+  "stock-query.tooManySelectedValues": "Trop de valeurs sélectionnées.",
+  "stock-query.tryADifferentName": "Essayez un autre nom ou code",
+  "stock-query.tryAgain": "Réessayer"
+}

@@ -1,5 +1,4 @@
 // Extracted from ./BaleImport.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useCallback } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { FactoryBaleProduct } from "@shared/schema";
@@ -9,8 +8,25 @@ import Papa from "papaparse";
 import type { BaleRow } from "../types";
 import { EMPTY_BALE } from "../utils";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+function baleRowFromCsv(row: Record<string, string>): BaleRow {
+  return {
+    baleCode: (row.baleCode || row.bale_code || "").trim(),
+    articleCode: (row.articleCode || row.article_code || "").trim(),
+    productName: (row.productName || row.product_name || "").trim(),
+    category: (row.category || "").trim(),
+    grade: (row.grade || "").trim(),
+    weightKg: (row.weightKg || row.weight_kg || "").trim(),
+    costPerKg: (row.costPerKg || row.cost_per_kg || "0").trim(),
+    status: (row.status || "FINALIZED").trim().toUpperCase(),
+  };
+}
 
 export function useBaleImportState() {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const [mode, setMode] = useState<"choose" | "csv" | "manual">("choose");
   const [rows, setRows] = useState<BaleRow[]>([{ ...EMPTY_BALE }]);
   const [csvData, setCsvData] = useState<BaleRow[]>([]);
@@ -36,9 +52,12 @@ export function useBaleImportState() {
     },
     onSuccess: (data) => {
       setResult(data);
-      toast({ title: "Import complete", description: `${data.imported} bales imported` });
+      toast({
+        title: t("factory-containers.importComplete"),
+        description: t("factory-containers.balesImported", { imported: String(data.imported) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,18 +71,7 @@ export function useBaleImportState() {
         header: true,
         skipEmptyLines: true,
         complete: (results) => {
-          const parsed: BaleRow[] = results.data
-            .map((row) => ({
-              baleCode: (row.baleCode || row.bale_code || "").trim(),
-              articleCode: (row.articleCode || row.article_code || "").trim(),
-              productName: (row.productName || row.product_name || "").trim(),
-              category: (row.category || "").trim(),
-              grade: (row.grade || "").trim(),
-              weightKg: (row.weightKg || row.weight_kg || "").trim(),
-              costPerKg: (row.costPerKg || row.cost_per_kg || "0").trim(),
-              status: (row.status || "FINALIZED").trim().toUpperCase(),
-            }))
-            .filter((r: BaleRow) => r.baleCode && r.weightKg);
+          const parsed: BaleRow[] = results.data.map(baleRowFromCsv).filter((r: BaleRow) => r.baleCode && r.weightKg);
           setCsvData(parsed);
           setMode("csv");
         },

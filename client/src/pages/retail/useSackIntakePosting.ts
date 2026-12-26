@@ -3,6 +3,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { base, type Intake } from "./useSackIntakeQueries";
 import { API } from "@/lib/api/endpoints";
+import { retailText } from "@/i18n/catalog/retail";
 type Context = {
   companyId: number;
   selected: number | null;
@@ -14,7 +15,7 @@ type Context = {
 function useDiscardIntake({ companyId, selected, active, setError }: Context) {
   return useMutation({
     mutationFn: async (record: Intake) => {
-      if (!active) throw new Error("Company changed; reopen Sack Management");
+      if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       return (
         await apiRequest("POST", `${base}/${record.operationId}/discard`, { expectedVersion: record.version })
       ).json();
@@ -31,7 +32,7 @@ function useDiscardIntake({ companyId, selected, active, setError }: Context) {
 function useConfirmIntake({ companyId, selected, canPostReceipt, setError }: Context) {
   return useMutation<Intake, Error, { record: Intake; mode: "receive" | "book" | "adopt" }>({
     mutationFn: async ({ record, mode }) => {
-      if (!canPostReceipt) throw new Error("Receipt posting is unavailable");
+      if (!canPostReceipt) throw new Error(retailText("retail.receiptPostingIsUnavailable"));
       return (
         await apiRequest("POST", `${base}/${record.operationId}/confirm`, {
           expectedVersion: record.version,
@@ -59,7 +60,7 @@ function useReverseIntake({ companyId, selected, canReverse, setError }: Context
     mutationFn: async ({ record, reason }) => {
       const reversible = record.status === "pending" || record.status === "submitted";
       if (!canReverse || !reversible || record.receiptKind !== "external" || !record.reversalAvailable)
-        throw Error("Sack reversal is unavailable; reopen Sack Management");
+        throw Error(retailText("retail.sackReversalIsUnavailable"));
       return (
         await apiRequest("POST", `${base}/${record.operationId}/reverse`, {
           expectedVersion: record.version,

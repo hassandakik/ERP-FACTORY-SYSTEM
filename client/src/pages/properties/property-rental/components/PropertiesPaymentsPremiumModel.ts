@@ -2,8 +2,6 @@
 import type { ReactNode } from "react";
 import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
-export const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 export type PaymentsPeriod = "all" | "30days" | "month" | "year";
 
 type Option = { value: string; label: string };

@@ -27,7 +27,7 @@ export interface TradingSetup {
   }>;
 }
 
-interface ImportContainer {
+export interface ImportContainer {
   containerNumber: string;
   itemsCount: number;
   posCount: number;

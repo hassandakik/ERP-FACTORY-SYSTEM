@@ -1,3 +1,7 @@
+import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import type { ApplicationMessageKey } from "@/i18n/applicationTranslations";
+import type { MessageParams } from "@shared/i18n/messageFormat";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle2, FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -14,9 +18,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useLocationCostPriceOverrideState } from "./useLocationCostPriceOverrideState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog } from "@/i18n/catalog/settings-data-tools";
+
+type LocationCostPriceOverrideRow = { barcode: string; costPrice: number };
 
 export interface DataToolsLocationOption {
   id: number | string;
@@ -27,7 +36,43 @@ interface LocationCostPriceOverrideProps {
   locations: DataToolsLocationOption[];
 }
 
+function locationCostPriceOverrideColumns({
+  t,
+}: {
+  t: (key: ApplicationMessageKey, params?: MessageParams) => string;
+}): DataTableColumn<LocationCostPriceOverrideRow>[] {
+  return [
+    {
+      id: "settingsDatatoolsCostoverrideBarcode",
+      header: t("settings.dataTools.costOverride.barcode"),
+      className: "font-mono",
+      cell: (row) => row.barcode,
+    },
+    {
+      id: "settingsDatatoolsCostoverrideNewcost",
+      header: t("settings.dataTools.costOverride.newCost"),
+      numeric: true,
+      className: "font-mono",
+      cell: (row) => row.costPrice.toFixed(2),
+    },
+  ];
+}
+
+/** What the tool changes. */
+function CostOverrideHeading() {
+  const { t } = useApplicationLanguage();
+  return (
+    <div className="space-y-1">
+      <CardTitle className="text-base tracking-tight">{t("settings.dataTools.costOverride.title")}</CardTitle>
+      <CardDescription className="text-sm leading-5">
+        {t("settings.dataTools.costOverride.description")}
+      </CardDescription>
+    </div>
+  );
+}
+
 export function LocationCostPriceOverride({ locations }: LocationCostPriceOverrideProps) {
+  const { t: mt } = useModuleTranslation(settingsDataToolsCatalog);
   const {
     t,
     locationId,
@@ -54,15 +99,10 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
               <AlertTriangle className="h-5 w-5" />
             </div>
             <Badge variant="warning" className="border">
-              Developer
+              {mt("settings-data-tools.developer")}
             </Badge>
           </div>
-          <div className="space-y-1">
-            <CardTitle className="text-base tracking-tight">{t("settings.dataTools.costOverride.title")}</CardTitle>
-            <CardDescription className="text-sm leading-5">
-              {t("settings.dataTools.costOverride.description")}
-            </CardDescription>
-          </div>
+          <CostOverrideHeading />
         </CardHeader>
         <CardContent className="mt-auto space-y-4 pt-1">
           <div className="space-y-2">
@@ -171,22 +211,11 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
               {preview.length > 0 && (
                 <div className="border rounded-md overflow-hidden">
                   <div className="max-h-[280px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-                    <Table mobileLayout="cards">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("settings.dataTools.costOverride.barcode")}</TableHead>
-                          <TableHead className="text-end">{t("settings.dataTools.costOverride.newCost")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {preview.map((row, index) => (
-                          <TableRow key={`${row.barcode}-${index}`}>
-                            <TableCell className="font-mono">{row.barcode}</TableCell>
-                            <TableCell className="text-end font-mono">{row.costPrice.toFixed(2)}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <DataTable
+                      columns={locationCostPriceOverrideColumns({ t })}
+                      rows={preview}
+                      rowKey={(row, index) => `${row.barcode}-${index}`}
+                    />
                   </div>
                   <div className="border-t px-3 py-2 text-xs text-muted-foreground">
                     {preview.length} {t("settings.dataTools.costOverride.updatesReady")}

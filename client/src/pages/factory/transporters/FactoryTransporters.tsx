@@ -21,11 +21,14 @@ import {
   transporterLabels,
   type TransporterDirectoryRow,
 } from "./factoryTransporterFilterModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 // ─────────────────────────────────────────────────────────────
 // MAIN PAGE — list
 // ─────────────────────────────────────────────────────────────
 export default function FactoryTransporters() {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const { AdminDialog } = useAdminOverride();
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -55,14 +58,14 @@ export default function FactoryTransporters() {
     ) : scopeError || (transportersError && transporters.length === 0) ? (
       <ErrorState
         onAction={() => void refetchTransporters()}
-        actionLabel="Try again"
+        actionLabel={mt("factory-loading.tryAgain")}
         className="rounded-none border-0"
       />
     ) : transporters.length === 0 ? (
       <EmptyState
         icon={TruckIcon}
-        title="No transporters yet"
-        description="Add your first transporter to start tracking charges and payments."
+        title={mt("factory-loading.noTransportersYet")}
+        description={mt("factory-loading.addYourFirstTransporter")}
         className="rounded-none border-0"
       />
     ) : (
@@ -76,15 +79,10 @@ export default function FactoryTransporters() {
     <div className="min-w-0 space-y-4 p-2 sm:p-6">
       {/* Header */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <TruckIcon className="h-6 w-6 text-warning-soft-foreground" />
-          <div>
-            <PageHeader title="Transporters" subtitle="Track charges and payments per transporter." />
-          </div>
-        </div>
+        <TransportersSection />
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <RowsExportMenu
-            title="Transporters"
+            title={mt("factory-loading.transporters")}
             rows={headers.filteredRows}
             columns={transporterFields.map((field) => ({
               header: transporterLabels[field],
@@ -102,7 +100,7 @@ export default function FactoryTransporters() {
               className="min-h-11"
               data-testid="button-add-transporter"
             >
-              <Plus className="h-4 w-4 me-1" /> Add Transporter
+              <Plus className="h-4 w-4 me-1" /> {mt("factory-loading.addTransporter")}
             </Button>
           )}
         </div>
@@ -113,10 +111,13 @@ export default function FactoryTransporters() {
       {headers.active && !scopeError && (
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">
-            Showing {headers.filteredRows.length} of {transporters.length} transporters
+            {mtNode("factory-loading.showingOfTransporters", {
+              count: headers.filteredRows.length,
+              count2: transporters.length,
+            })}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={headers.clear}>
-            Clear column filters
+            {mt("factory-loading.clearColumnFilters")}
           </Button>
         </div>
       )}
@@ -132,11 +133,14 @@ export default function FactoryTransporters() {
 }
 
 function TransporterDirectorySummary({ transporters }: { transporters: TransporterDirectoryRow[] }) {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL TRANSPORTERS</CardTitle>
+          <CardTitle className="text-xs text-muted-foreground font-normal">
+            {mt("factory-loading.totalTransporters")}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="break-words text-xl font-semibold tabular-nums sm:text-2xl">{transporters.length}</div>
@@ -144,7 +148,7 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAID</CardTitle>
+          <CardTitle className="text-xs text-muted-foreground font-normal">{mt("factory-loading.totalPaid")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div
@@ -156,7 +160,9 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL OUTSTANDING</CardTitle>
+          <CardTitle className="text-xs text-muted-foreground font-normal">
+            {mt("factory-loading.totalOutstanding")}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div
@@ -166,6 +172,21 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function TransportersSection() {
+  const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <TruckIcon className="h-6 w-6 text-warning-soft-foreground" />
+      <div>
+        <PageHeader
+          title={mt("factory-loading.transporters")}
+          subtitle={mt("factory-loading.trackChargesAndPayments")}
+        />
+      </div>
     </div>
   );
 }

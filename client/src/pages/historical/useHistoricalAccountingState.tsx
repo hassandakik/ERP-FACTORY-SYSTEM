@@ -7,15 +7,18 @@ import type { Workpaper, Stock } from "./useHistoricalAccountingStateTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { historicalCatalog, historicalText } from "@/i18n/catalog/historical";
 
 async function read<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "include" });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.message ?? "Historical accounting report unavailable");
+  if (!r.ok) throw new Error(body.message ?? historicalText("historical.historicalAccountingReportUnav"));
   return body as T;
 }
 
 export function useHistoricalAccountingState() {
+  const { t } = useModuleTranslation(historicalCatalog);
   const [location] = useLocation();
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -46,35 +49,22 @@ export function useHistoricalAccountingState() {
     retry: false,
   });
   const selected = report.data;
-  const accounts = useMemo(
-    () =>
-      selected?.balance.rows.filter(
-        (r) =>
-          (includeZero || Math.abs(Number(r.closingDebit)) + Math.abs(Number(r.closingCredit)) > 0.005) &&
-          (!search ||
-            [r.name, r.code, r.kind, r.accountType].some((v) =>
-              String(v ?? "")
-                .toLowerCase()
-                .includes(search.toLowerCase())
-            ))
-      ) ?? [],
-    [selected, includeZero, search]
-  );
+  const accounts = useMemo(() => buildAccounts(selected, includeZero, search), [selected, includeZero, search]);
   const vouchers = useMemo(
     () => selected?.postingEvidence.documents.filter((v) => showRetired || !v.deleted_on) ?? [],
     [selected, showRetired]
   );
   const links = [
-    ["Bank / cash FX", origin + "/accounting/monetary-fx"],
-    ["Rental accounting", origin + "/accounting/rentals"],
-    ["Intercompany", origin + "/accounting/consolidation"],
+    [t("historical.bankCashFx"), origin + "/accounting/monetary-fx"],
+    [t("historical.rentalAccounting"), origin + "/accounting/rentals"],
+    [t("historical.intercompany"), origin + "/accounting/consolidation"],
     ...(origin === ""
       ? [
-          ["ERP inventory audit", "/accounting/erp-inventory"],
-          ["Factory production audit", "/accounting/factory-production"],
+          [t("historical.erpInventoryAudit"), "/accounting/erp-inventory"],
+          [t("historical.factoryProductionAudit"), "/accounting/factory-production"],
         ]
       : []),
-    ...(origin === "/factory" ? [["Factory production audit", "/factory/accounting/production"]] : []),
+    ...(origin === "/factory" ? [[t("historical.factoryProductionAudit"), "/factory/accounting/production"]] : []),
   ];
   return {
     accounts,
@@ -98,20 +88,57 @@ export function useHistoricalAccountingState() {
   };
 }
 
+export type HistoricalState = ReturnType<typeof useHistoricalAccountingState>;
+/** Cards below the period card show only once its report has loaded. */
+export type SelectedReport = { selected: NonNullable<HistoricalState["selected"]> };
+
+function buildAccounts(
+  selected: Workpaper | undefined,
+  includeZero: boolean,
+  search: string
+): {
+  kind: string;
+  id: number | null;
+  code: string | null;
+  name: string;
+  accountType: string | null;
+  openingDebit: string;
+  openingCredit: string;
+  periodDebit: string;
+  periodCredit: string;
+  closingDebit: string;
+  closingCredit: string;
+  deleted: boolean;
+}[] {
+  return (
+    selected?.balance.rows.filter(
+      (r) =>
+        (includeZero || Math.abs(Number(r.closingDebit)) + Math.abs(Number(r.closingCredit)) > 0.005) &&
+        (!search ||
+          [r.name, r.code, r.kind, r.accountType].some((v) =>
+            String(v ?? "")
+              .toLowerCase()
+              .includes(search.toLowerCase())
+          ))
+    ) ?? []
+  );
+}
+
 export function HistoricalAccountingSection({
   vouchers,
 }: Pick<ReturnType<typeof useHistoricalAccountingState>, "vouchers">) {
+  const { t } = useModuleTranslation(historicalCatalog);
   return (
     <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
         <thead>
           <tr className="border-b text-start">
-            <th className="p-2">Voucher</th>
-            <th className="p-2">Effective</th>
-            <th className="p-2">Recorded</th>
-            <th className="p-2">Retired</th>
-            <th className="p-2 text-end">Booked Dr/Cr USD</th>
-            <th className="p-2">Evidence</th>
+            <th className="p-2">{t("historical.voucher")}</th>
+            <th className="p-2">{t("historical.effective")}</th>
+            <th className="p-2">{t("historical.recorded")}</th>
+            <th className="p-2">{t("historical.retired")}</th>
+            <th className="p-2 text-end">{t("historical.bookedDrCrUsd")}</th>
+            <th className="p-2">{t("historical.evidence")}</th>
           </tr>
         </thead>
         <tbody>
@@ -120,7 +147,7 @@ export function HistoricalAccountingSection({
               <td className="p-2">
                 {v.voucher_number}
                 <div className="text-xs">
-                  {v.voucher_type} · {v.source_module ?? "legacy"} · {v.currency}
+                  {v.voucher_type} · {v.source_module ?? t("historical.legacy")} · {v.currency}
                 </div>
               </td>
               <td className="p-2">{v.booked_on}</td>
@@ -130,9 +157,9 @@ export function HistoricalAccountingSection({
                 {v.debit_base} / {v.credit_base}
               </td>
               <td className="p-2">
-                {v.late_created ? "Entered later; effective earlier" : ""}
-                {v.later_retired && <div>Retired after as-of</div>}
-                {!v.posted_now && <div className="text-muted-foreground">Not in current live ledger</div>}
+                {v.late_created ? t("historical.enteredLaterEffectiveEarlier") : ""}
+                {v.later_retired && <div>{t("historical.retiredAfterAsOf")}</div>}
+                {!v.posted_now && <div className="text-muted-foreground">{t("historical.notInCurrentLive")}</div>}
               </td>
             </tr>
           ))}
@@ -151,7 +178,17 @@ type TrialAccount = ReturnType<typeof useHistoricalAccountingState>["accounts"][
  */
 export const historicalTrialColumns = defineLoadedTableColumns(
   ["account", "kind", "accountType"] as const,
-  { account: "Account", kind: "Kind", accountType: "Type" },
+  {
+    get account() {
+      return historicalText("historical.account");
+    },
+    get kind() {
+      return historicalText("historical.kind");
+    },
+    get accountType() {
+      return historicalText("historical.type");
+    },
+  },
   { account: "text", kind: "text", accountType: "text" },
   {
     account: (r: TrialAccount) => `${r.code ?? r.kind}: ${r.name}`,
@@ -167,29 +204,30 @@ export function HistoricalTrialBalanceTable({
   /** Changes with company and period, so a new report starts with no rules. */
   scope: string;
 }) {
+  const { t } = useModuleTranslation(historicalCatalog);
   const rules = useToolbarColumnRules(
     accounts,
     historicalTrialColumns,
     scope,
     "historical-trial",
-    "Trial balance column filters"
+    t("historical.trialBalanceColumnFilters")
   );
   return (
     <>
       {rules.controls}
-      {rules.noMatches && <p className="p-2 text-sm text-muted-foreground">No accounts match these filters.</p>}
+      {rules.noMatches && <p className="p-2 text-sm text-muted-foreground">{t("historical.noAccountsMatchThese")}</p>}
       <div className="max-h-[660px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
         <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
           <thead>
             <tr className="border-b text-start">
-              <th className="p-2">Account</th>
-              <th className="p-2">Kind / type</th>
-              <th className="p-2 text-end">Opening Dr</th>
-              <th className="p-2 text-end">Opening Cr</th>
-              <th className="p-2 text-end">Activity Dr</th>
-              <th className="p-2 text-end">Activity Cr</th>
-              <th className="p-2 text-end">Closing Dr</th>
-              <th className="p-2 text-end">Closing Cr</th>
+              <th className="p-2">{t("historical.account")}</th>
+              <th className="p-2">{t("historical.kindType")}</th>
+              <th className="p-2 text-end">{t("historical.openingDr")}</th>
+              <th className="p-2 text-end">{t("historical.openingCr")}</th>
+              <th className="p-2 text-end">{t("historical.activityDr")}</th>
+              <th className="p-2 text-end">{t("historical.activityCr")}</th>
+              <th className="p-2 text-end">{t("historical.closingDr")}</th>
+              <th className="p-2 text-end">{t("historical.closingCr")}</th>
             </tr>
           </thead>
           <tbody>

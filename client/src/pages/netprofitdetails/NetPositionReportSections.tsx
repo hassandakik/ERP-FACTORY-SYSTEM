@@ -12,8 +12,11 @@ type ReportState = ReturnType<typeof useNetProfitDetailsState>;
 type Access = ReturnType<typeof useNetProfitReportAccess>;
 
 import { buildProfitReconciliation } from "./netPositionReportModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog, netprofitdetailsText } from "@/i18n/catalog/netprofitdetails";
 
 export function CurrencyContext({ data }: { data: NetProfitData }) {
+  const { t, tNode } = useModuleTranslation(netprofitdetailsCatalog);
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
   return (
     <>
@@ -22,27 +25,33 @@ export function CurrencyContext({ data }: { data: NetProfitData }) {
         <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <p className="text-sm font-semibold">Currency context</p>
+              <p className="text-sm font-semibold">{t("netprofitdetails.currencyContext")}</p>
               <Badge variant={data.currency.totalsProvisional ? "outline" : "secondary"}>
-                {data.currency.totalsProvisional ? "Provisional" : "Historical rates resolved"}
+                {data.currency.totalsProvisional
+                  ? t("netprofitdetails.provisional")
+                  : t("netprofitdetails.historicalRatesResolved")}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Native balances remain separate; historical base values use the {data.currency.rateConvention} convention.
+              {tNode("netprofitdetails.nativeBalancesRemainSeparate", { rateConvention: data.currency.rateConvention })}
             </p>
             {nativeCurrencies.length > 0 && (
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono">
                 {nativeCurrencies.map((currency) => (
                   <span key={currency}>
-                    {currency} debit {data.currency?.nativeDebitByCurrency[currency]}
+                    {tNode("netprofitdetails.debit", {
+                      currency,
+                      nativeDebitByCurrency: data.currency?.nativeDebitByCurrency[currency],
+                    })}
                   </span>
                 ))}
               </div>
             )}
             {data.currency.totalsProvisional && (
               <p className="text-xs text-warning-soft-foreground" role="status">
-                {data.currency.unresolvedLegacyEntryCount} legacy foreign-currency entries remain unresolved and are
-                excluded from reliable base totals.
+                {tNode("netprofitdetails.legacyForeignCurrencyEntries", {
+                  unresolvedLegacyEntryCount: data.currency.unresolvedLegacyEntryCount,
+                })}
               </p>
             )}
           </CardContent>
@@ -103,6 +112,7 @@ export function PartnerResults({
   formatAmount: ReportState["formatAmount"];
   showPartnerEquity: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(netprofitdetailsCatalog);
   const profit = partnerProfit(data);
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   return (
@@ -120,12 +130,21 @@ export function PartnerResults({
                   <TrendingUp className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="font-semibold text-base text-primary">Realized Profit (POS Sales)</div>
+                  <div className="font-semibold text-base text-primary">
+                    {t("netprofitdetails.realizedProfitPosSales")}
+                  </div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    Supplier partner POS profit —{" "}
-                    {hasSpPosProfitBaseline
-                      ? `monthly profit from ${data?.spPosProfitPeriodStartDate || data?.spPosProfitBaselineDate}`
-                      : `monthly profit from ${data?.spPosProfitPeriodStartDate || "the first of this month"}`}
+                    {tNode("netprofitdetails.supplierPartnerPosProfit", {
+                      value: hasSpPosProfitBaseline
+                        ? t("netprofitdetails.monthlyProfitFrom", {
+                            spPosProfitPeriodStartDate:
+                              data?.spPosProfitPeriodStartDate || data?.spPosProfitBaselineDate,
+                          })
+                        : t("netprofitdetails.monthlyProfitFrom", {
+                            spPosProfitPeriodStartDate:
+                              data?.spPosProfitPeriodStartDate || t("netprofitdetails.theFirstOfThis"),
+                          }),
+                    })}
                   </div>
                 </div>
               </div>
@@ -139,15 +158,15 @@ export function PartnerResults({
           <CardContent className="pt-3 pb-4">
             <div className="rounded-md overflow-hidden border border-border/60">
               <div className="flex items-center justify-between px-3 py-2.5 text-sm">
-                <span className="text-foreground">Supplier Partner POS Profit</span>
+                <span className="text-foreground">{t("netprofitdetails.supplierPartnerPosProfit2")}</span>
                 <span className="font-mono tabular-nums font-medium text-primary">{formatAmount(profit)}</span>
               </div>
               <div className="px-3 py-2 bg-muted/40 text-xs text-muted-foreground border-t border-border/50">
-                Formula: Sum of (sale price − cost price) for sales in this month
-                {data?.spPosProfitPeriodStartDate
-                  ? ` (${data.spPosProfitPeriodStartDate} to ${data.spPosProfitAsOfDate || "today"})`
-                  : ""}
-                . Prior months remain available through the date filter.
+                {tNode("netprofitdetails.formulaSumOfSale", {
+                  value: data?.spPosProfitPeriodStartDate
+                    ? ` ${t("netprofitdetails.to", { spPosProfitPeriodStartDate: data.spPosProfitPeriodStartDate, spPosProfitAsOfDate: data.spPosProfitAsOfDate || t("netprofitdetails.today") })}`
+                    : "",
+                })}
               </div>
             </div>
           </CardContent>
@@ -161,8 +180,10 @@ function renderPartnerEquity(data: NetProfitData, formatAmount: ReportState["for
   return (
     <SidePanel
       id="equity"
-      title="Partner Capital / Equity"
-      subtitle={`${data?.equity?.accounts?.length || 0} equity accounts — excluded from Net Position totals`}
+      title={netprofitdetailsText("netprofitdetails.partnerCapitalEquity")}
+      subtitle={netprofitdetailsText("netprofitdetails.equityAccountsExcludedFrom", {
+        count: String(data?.equity?.accounts?.length || 0),
+      })}
       side="equity"
       total={data?.equity?.total ?? 0}
       accounts={data?.equity?.accounts || []}

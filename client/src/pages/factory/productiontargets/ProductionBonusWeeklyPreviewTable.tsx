@@ -19,6 +19,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 
 type ReviewableWorker = WeeklyFlatWorkerProposal & { reviewToken: string | null };
 
@@ -76,42 +78,33 @@ export function ProductionBonusWeeklyPreviewTable({
   selectedWorker: ReviewableWorker | undefined;
   reviewNote: string;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-3 text-sm">
         <span className="font-medium">
-          {data.weekStart} to {data.weekEnd}
+          {tNode("factory-production.to", { weekStart: data.weekStart, weekEnd: data.weekEnd })}
         </span>
-        <span>{data.dayCount} saved production days</span>
-        <span>{data.totalCreditedBales} credited bales</span>
-        <span>{totalEligible} eligible workers</span>
-        <span className="font-semibold tabular-nums">USD {data.totalProposedBonusUsd} proposed</span>
-        <Badge variant="secondary">Preview · not payable</Badge>
+        <span>{tNode("factory-production.savedProductionDays", { dayCount: data.dayCount })}</span>
+        <span>{tNode("factory-production.creditedBales", { totalCreditedBales: data.totalCreditedBales })}</span>
+        <span>{tNode("factory-production.eligibleWorkers", { totalEligible })}</span>
+        <span className="font-semibold tabular-nums">
+          {tNode("factory-production.usdProposed", { totalProposedBonusUsd: data.totalProposedBonusUsd })}
+        </span>
+        <Badge variant="secondary">{t("factory-production.previewNotPayable")}</Badge>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Selected method: {data.method === "weekly_flat" ? "Weekly flat bonus" : "Per extra bale (existing)"}
-        {data.method === "weekly_flat" && " · USD " + data.flatBonusUsd + " per eligible worker per week"}. Settings
-        version: {data.methodVersionId ?? "default"}.
-      </p>
+      <SelectedMethodSettingsVersionNote data={data} />
       {data.globalIssues.length > 0 && (
         <p role="alert" className="flex items-start gap-2 text-xs text-destructive">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          Weekly amounts are blocked: {data.globalIssues.map(formatReason).join(", ")}. Complete or reconcile the source
-          evidence before attempting a future review.
+          {tNode("factory-production.weeklyAmountsAreBlocked", {
+            globalIssues: data.globalIssues.map(formatReason).join(", "),
+          })}
         </p>
       )}
       <div className="overflow-x-auto rounded-md border">
         <MobileCardsTable className="w-full text-sm">
-          <thead className="bg-muted/40 text-start">
-            <tr>
-              <th className="px-3 py-2">Worker</th>
-              <th className="px-3 py-2 text-end">Weekly target</th>
-              <th className="px-3 py-2 text-end">Credited</th>
-              <th className="px-3 py-2 text-end">Extra</th>
-              <th className="px-3 py-2 text-end">Flat bonus USD</th>
-              <th className="px-3 py-2">Eligibility / review</th>
-            </tr>
-          </thead>
+          <WorkerSection />
           <tbody>
             {data.workers.map((worker) => {
               const recorded = reviewsByWorker.get(worker.workerId);
@@ -120,15 +113,20 @@ export function ProductionBonusWeeklyPreviewTable({
                   <td className="px-3 py-2">
                     <p className="font-medium">{worker.workerName}</p>
                     <details className="mt-1 text-xs text-muted-foreground">
-                      <summary className="cursor-pointer">Daily and category details</summary>
+                      <summary className="cursor-pointer">{t("factory-production.dailyAndCategoryDetails")}</summary>
                       <div className="mt-1 space-y-1">
                         {worker.dayBreakdown.map((day) => (
                           <p key={day.date}>
-                            {day.date}: {day.creditedBales} bales, target {day.targetBales ?? "none"}, {day.status}
+                            {tNode("factory-production.balesTarget", {
+                              date: day.date,
+                              creditedBales: day.creditedBales,
+                              targetBales: day.targetBales ?? t("factory-production.none"),
+                              status: day.status,
+                            })}
                           </p>
                         ))}
                         <p>
-                          Categories:{" "}
+                          {t("factory-production.categories")}{" "}
                           {worker.categories
                             .map((item) => item.categoryLabel + " (" + item.creditedBales + ")")
                             .join(", ") || "None"}
@@ -160,7 +158,7 @@ export function ProductionBonusWeeklyPreviewTable({
                               setDecision({ workerId: worker.workerId, status: "rejected" });
                             }}
                           >
-                            Reject
+                            {t("factory-production.reject")}
                           </Button>
                           <Button
                             type="button"
@@ -170,7 +168,7 @@ export function ProductionBonusWeeklyPreviewTable({
                               setDecision({ workerId: worker.workerId, status: "approved" });
                             }}
                           >
-                            Approve
+                            {t("factory-production.approve")}
                           </Button>
                         </div>
                       )}
@@ -186,7 +184,7 @@ export function ProductionBonusWeeklyPreviewTable({
             {data.workers.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-4 text-center text-muted-foreground">
-                  No worker production found in the selected week.
+                  {t("factory-production.noWorkerProductionFound")}
                 </td>
               </tr>
             )}
@@ -195,8 +193,7 @@ export function ProductionBonusWeeklyPreviewTable({
       </div>
       {reviewed && reviewed.reviews.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {reviewed.reviews.length} immutable weekly review(s) recorded for this week. Approved means authorized;
-          payment status is shown in Weekly Flat Bonus Payments.
+          {tNode("factory-production.immutableWeeklyReviewS", { count: reviewed.reviews.length })}
         </p>
       )}
       <p className="text-xs text-muted-foreground">{data.note}</p>
@@ -208,26 +205,26 @@ export function ProductionBonusWeeklyPreviewTable({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Confirm weekly bonus {decision?.status === "approved" ? "approval" : "rejection"}
-            </AlertDialogTitle>
+            <ConfirmWeeklyBonusAlert decision={decision} />
             <AlertDialogDescription>
-              {selectedWorker?.workerName ?? "Selected worker"} · week of {data.weekStart} · USD{" "}
-              {selectedWorker?.proposedBonusUsd ?? "0.00"}. This is an immutable review, not a cash payment. The fee,
-              target, credited bales, category breakdown and saved method version will be locked.
+              {tNode("factory-production.weekOfUsdThis", {
+                workerName: selectedWorker?.workerName ?? t("factory-production.selectedWorker"),
+                weekStart: data.weekStart,
+                proposedBonusUsd: selectedWorker?.proposedBonusUsd ?? "0.00",
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <label className="space-y-1 text-sm">
-            Review note (optional)
+            {t("factory-production.reviewNoteOptional")}
             <Input
-              aria-label="Weekly flat bonus review note"
+              aria-label={t("factory-production.weeklyFlatBonusReview")}
               maxLength={500}
               value={reviewNote}
               onChange={(event) => setReviewNote(event.target.value)}
             />
           </label>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={saveDecision.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={saveDecision.isPending}>{t("factory-production.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!selectedWorker?.reviewToken || saveDecision.isPending}
               onClick={(event) => {
@@ -235,7 +232,9 @@ export function ProductionBonusWeeklyPreviewTable({
                 saveDecision.mutate();
               }}
             >
-              {saveDecision.isPending ? "Saving decision…" : "Confirm decision"}
+              {saveDecision.isPending
+                ? t("factory-production.savingDecision")
+                : t("factory-production.confirmDecision")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -244,19 +243,76 @@ export function ProductionBonusWeeklyPreviewTable({
   );
 }
 
+function SelectedMethodSettingsVersionNote({ data }: { data: PreviewResponse }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tNode("factory-production.selectedMethodSettingsVersion", {
+        value:
+          data.method === "weekly_flat"
+            ? t("factory-production.weeklyFlatBonus")
+            : t("factory-production.perExtraBaleExisting"),
+        value2:
+          data.method === "weekly_flat" &&
+          ` ${t("factory-production.usdPerEligibleWorker", { flatBonusUsd: String(data.flatBonusUsd) })}`,
+        methodVersionId: data.methodVersionId ?? t("factory-production.default"),
+      })}
+    </p>
+  );
+}
+
+function ConfirmWeeklyBonusAlert({ decision }: { decision: { workerId: number; status: Decision } | null }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <AlertDialogTitle>
+      {tNode("factory-production.confirmWeeklyBonus", {
+        value: decision?.status === "approved" ? t("factory-production.approval") : t("factory-production.rejection"),
+      })}
+    </AlertDialogTitle>
+  );
+}
+
 function renderWorkerReview(recorded: RecordedReview | undefined, worker: ReviewableWorker) {
   return recorded ? (
     <div>
-      <Badge variant="secondary">{recorded.status === "approved" ? "Approved · see Payments" : "Rejected"}</Badge>
+      <Badge variant="secondary">
+        {recorded.status === "approved" ? (
+          <FactoryProductionMessage k="factory-production.approvedSeePayments" />
+        ) : (
+          <FactoryProductionMessage k="factory-production.rejected" />
+        )}
+      </Badge>
       <p className="mt-1 text-xs text-muted-foreground">
         {recorded.reviewedBy} · {new Date(recorded.reviewedAt).toLocaleString()}
       </p>
     </div>
   ) : worker.eligible ? (
-    <Badge>Exceeds target · proposal</Badge>
+    <Badge>
+      <FactoryProductionMessage k="factory-production.exceedsTargetProposal" />
+    </Badge>
   ) : worker.blocked ? (
-    <Badge variant="destructive">Blocked</Badge>
+    <Badge variant="destructive">
+      <FactoryProductionMessage k="factory-production.blocked" />
+    </Badge>
   ) : (
-    <Badge variant="secondary">Target not exceeded</Badge>
+    <Badge variant="secondary">
+      <FactoryProductionMessage k="factory-production.targetNotExceeded" />
+    </Badge>
+  );
+}
+
+function WorkerSection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <thead className="bg-muted/40 text-start">
+      <tr>
+        <th className="px-3 py-2">{t("factory-production.worker")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.weeklyTarget")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.credited")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.extra")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.flatBonusUsd")}</th>
+        <th className="px-3 py-2">{t("factory-production.eligibilityReview")}</th>
+      </tr>
+    </thead>
   );
 }

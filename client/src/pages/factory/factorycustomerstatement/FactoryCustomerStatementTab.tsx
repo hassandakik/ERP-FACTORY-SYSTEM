@@ -16,6 +16,8 @@ import type { useFactoryCustomerStatementState } from "./useFactoryCustomerState
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { labelled } from "../shared/factoryA11yProps";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryCustomerStatementTab(props: {
   filterDestination: string;
@@ -40,6 +42,7 @@ export function FactoryCustomerStatementTab(props: {
   setDraftNote: Dispatch<SetStateAction<string | null>>;
   saveNoteMutation: UseMutationResult<void, Error, string, unknown>;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <TabsContent value="statement">
       {renderFactoryCustomerStatementFilters({
@@ -56,20 +59,15 @@ export function FactoryCustomerStatementTab(props: {
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <TotalBalesSection props={props} />
         <div className="rounded-xl border p-3">
-          <p className="text-xs text-muted-foreground mb-0.5">Total Bales</p>
-          <p className="text-lg font-bold font-mono" data-testid="text-total-bales">
-            {formatNumber(props.totals.totalBales)}
-          </p>
-        </div>
-        <div className="rounded-xl border p-3">
-          <p className="text-xs text-muted-foreground mb-0.5">Total Invoiced</p>
+          <p className="text-xs text-muted-foreground mb-0.5">{t("factory-sales.totalInvoiced")}</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-debit">
             {fmtMoney(props.totals.totalAmountDebit)}
           </p>
         </div>
         <div className="rounded-xl border p-3">
-          <p className="text-xs text-muted-foreground mb-0.5">Total Paid</p>
+          <p className="text-xs text-muted-foreground mb-0.5">{t("factory-sales.totalPaid2")}</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-credit">
             {fmtMoney(props.totals.totalAmountCredit)}
           </p>
@@ -92,16 +90,16 @@ export function FactoryCustomerStatementTab(props: {
 
       {/* Statement Note */}
       <div className="rounded-xl border p-4 mt-4 space-y-2">
-        <p className="text-sm font-semibold">Statement Note</p>
-        <p className="text-xs text-muted-foreground">This note appears on exported PDF and Excel statements.</p>
+        <p className="text-sm font-semibold">{t("factory-sales.statementNote")}</p>
+        <p className="text-xs text-muted-foreground">{t("factory-sales.thisNoteAppearsOn")}</p>
         <Textarea
           value={props.draftNote ?? ""}
           onChange={(e) => props.setDraftNote(e.target.value)}
-          placeholder="Add a note for this customer's statement..."
+          placeholder={t("factory-sales.addANoteFor")}
           rows={3}
           readOnly={!props.recordChanges.allowed}
           title={props.recordChanges.reason ?? undefined}
-          {...labelled("Statement Note", "textarea-statement-note")}
+          {...labelled(t("factory-sales.statementNote"), "textarea-statement-note")}
         />
         {props.recordChanges.allowed && (
           <Button
@@ -110,11 +108,49 @@ export function FactoryCustomerStatementTab(props: {
             disabled={props.saveNoteMutation.isPending}
             data-testid="button-save-statement-note"
           >
-            {props.saveNoteMutation.isPending ? "Saving…" : "Save Note"}
+            {props.saveNoteMutation.isPending ? t("factory-sales.saving") : t("factory-sales.saveNote")}
           </Button>
         )}
       </div>
     </TabsContent>
+  );
+}
+
+function TotalBalesSection({
+  props,
+}: {
+  props: {
+    filterDestination: string;
+    setFilterDestination: Dispatch<SetStateAction<string>>;
+    filterDateFrom: string;
+    filterDateTo: string;
+    setFilterDateFrom: Dispatch<SetStateAction<string>>;
+    setFilterDateTo: Dispatch<SetStateAction<string>>;
+    hasFilters: string;
+    filteredHistory: BalanceEntry[];
+    statement: StatementData;
+    totals: { totalBales: number; totalAmountDebit: number; totalAmountCredit: number; totalKg: number };
+    statementRules: ReturnType<typeof useFactoryCustomerStatementState>["statementRules"];
+    formatDisplayDate: (date: Date | string) => string;
+    navigate: ReturnType<typeof useFactoryCustomerStatementState>["navigate"];
+    recordChanges: ExistingRecordChangeAccess;
+    rowNotes: Record<string | number, string>;
+    saveRowNote: (entryId: number | string, note: string) => Promise<void>;
+    savingRowNote: number | null;
+    setRowNotes: Dispatch<SetStateAction<Record<string | number, string>>>;
+    draftNote: string | null;
+    setDraftNote: Dispatch<SetStateAction<string | null>>;
+    saveNoteMutation: UseMutationResult<void, Error, string, unknown>;
+  };
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="rounded-xl border p-3">
+      <p className="text-xs text-muted-foreground mb-0.5">{t("factory-sales.totalBales")}</p>
+      <p className="text-lg font-bold font-mono" data-testid="text-total-bales">
+        {formatNumber(props.totals.totalBales)}
+      </p>
+    </div>
   );
 }
 
@@ -165,20 +201,21 @@ export function FactoryCustomerStatementFilters(
     | "hasFilters"
   > & { rowCount?: { visible: number; total: number } }
 ) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="flex flex-wrap items-end gap-3 mb-4">
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted-foreground font-medium">Destination</label>
+        <label className="text-xs text-muted-foreground font-medium">{t("factory-sales.destination2")}</label>
         <SearchField
           value={props.filterDestination}
           onValueChange={props.setFilterDestination}
-          placeholder="Filter by destination…"
+          placeholder={t("factory-sales.filterByDestination")}
           wrapperClassName="w-full sm:w-48"
           data-testid="input-filter-destination"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted-foreground font-medium">Period</label>
+        <label className="text-xs text-muted-foreground font-medium">{t("factory-sales.period")}</label>
         <ReportPeriodFilter
           value={{
             fromDate: props.filterDateFrom,
@@ -204,12 +241,12 @@ export function FactoryCustomerStatementFilters(
           data-testid="button-clear-filters"
         >
           <X className="h-4 w-4 me-1" />
-          Clear filters
+          {t("factory-sales.clearFilters")}
         </Button>
       )}
       {props.rowCount && (
         <p className="text-xs text-muted-foreground ms-auto self-end">
-          {props.rowCount.visible} of {props.rowCount.total} rows
+          {tNode("factory-sales.ofRows", { visible: props.rowCount.visible, total: props.rowCount.total })}
         </p>
       )}
     </div>

@@ -1,9 +1,39 @@
 // Extracted from ./FactoryStockItemDetail.tsx
+import type { SaleEntry } from "@/pages/factory/stock-item-detail/FactoryStockItemCurrentStockCard";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { factorySaleColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { TrendingUp } from "lucide-react";
 import { fmt, type BaleProductDetail } from "./FactoryStockItemCurrentStockCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
+
+type StockItemSalesRow = { row: SaleEntry; i: number };
+
+const CUSTOMER_TO_INVOICE_COLUMNS: DataTableColumn<StockItemSalesRow>[] = [
+  {
+    id: "customer",
+    header: <FactoryStockMessage k="factory-stock.customer" />,
+    className: "text-sm",
+    cell: ({ row }) => row.customerName,
+  },
+  {
+    id: "invoice",
+    header: <FactoryStockMessage k="factory-stock.invoice" />,
+    className: "text-sm font-mono",
+    cell: ({ row }) => row.invoiceNumber,
+  },
+];
+
+const PRICE_BALE_COLUMN: DataTableColumn<StockItemSalesRow> = {
+  id: "priceBale",
+  header: <FactoryStockMessage k="factory-stock.priceBale2" />,
+  numeric: true,
+  className: "font-mono text-sm",
+  cell: ({ row }) => fmt(parseFloat(row.pricePerBale)),
+};
 
 export function FactoryStockItemSalesCard({
   data,
@@ -12,67 +42,62 @@ export function FactoryStockItemSalesCard({
   data: BaleProductDetail;
   formatDisplayDate: (date: Date | string) => string;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const sales = useFactoryDetailRules(data.sales, factorySaleColumns, data.product.id, "sales");
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <TrendingUp className="h-4 w-4" />
-          Sales
+          {t("factory-stock.sales2")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {data.sales.length === 0 ? (
-          <div className="py-6 text-center text-muted-foreground text-sm">No sales recorded</div>
+          <div className="py-6 text-center text-muted-foreground text-sm">{t("factory-stock.noSalesRecorded")}</div>
         ) : (
           <div className="table-responsive">
             {sales.controls}
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Invoice</TableHead>
-                  <TableHead className="text-end">Qty</TableHead>
-                  <TableHead className="text-end">Price/Bale</TableHead>
-                  <TableHead className="text-end">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sales.noMatches && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                      No rows match the column filters
-                    </TableCell>
-                  </TableRow>
-                )}
-                {sales.filteredRows.map((row) => {
-                  const i = data.sales.indexOf(row);
-                  return (
-                    <TableRow key={i} data-testid={`row-sale-${i}`}>
-                      <TableCell className="text-sm whitespace-nowrap">
-                        {formatDisplayDate(new Date(row.orderDate + "T00:00:00"))}
-                      </TableCell>
-                      <TableCell className="text-sm">{row.customerName}</TableCell>
-                      <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.pricePerBale))}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-              <TableFooter className="sticky bottom-0 z-20 bg-background">
-                <TableRow className="font-semibold text-sm">
-                  <TableCell colSpan={3}>Total</TableCell>
-                  <TableCell className="text-end font-mono">{data.sales.reduce((s, r) => s + r.qty, 0)}</TableCell>
-                  <TableCell></TableCell>
-                  <TableCell className="text-end font-mono">
-                    {fmt(data.sales.reduce((s, r) => s + parseFloat(r.total), 0))}
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
+            <DataTable
+              stickyFooter
+              footerWhenEmpty
+              columns={[
+                {
+                  id: "date",
+                  header: t("factory-stock.date"),
+                  className: "text-sm whitespace-nowrap",
+                  cell: ({ row }) => formatDisplayDate(new Date(row.orderDate + "T00:00:00")),
+                  footer: factoryStockText("factory-stock.total2"),
+                },
+                ...CUSTOMER_TO_INVOICE_COLUMNS,
+                {
+                  id: "qty",
+                  header: t("factory-stock.qty"),
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: ({ row }) => row.qty,
+                  footer: data.sales.reduce((s, r) => s + r.qty, 0),
+                  footerClassName: "font-mono",
+                },
+                PRICE_BALE_COLUMN,
+                {
+                  id: "total",
+                  header: t("factory-stock.total2"),
+                  numeric: true,
+                  className: "font-mono text-sm",
+                  cell: ({ row }) => fmt(parseFloat(row.total)),
+                  footer: fmt(data.sales.reduce((s, r) => s + parseFloat(r.total), 0)),
+                  footerClassName: "font-mono",
+                },
+              ]}
+              rows={sales.filteredRows.map((row) => {
+                const i = data.sales.indexOf(row);
+                return { row, i };
+              })}
+              rowKey={({ i }) => i}
+              emptyMessage={sales.noMatches ? t("factory-stock.noRowsMatchThe") : undefined}
+              rowProps={({ i }) => ({ "data-testid": `row-sale-${i}` })}
+            />
           </div>
         )}
       </CardContent>

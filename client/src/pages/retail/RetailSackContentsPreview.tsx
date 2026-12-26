@@ -91,14 +91,15 @@ function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
   );
 }
 function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) {
+  const { t } = useModuleTranslation(retailCatalog);
   return (
     <DataTable
       maxHeight="12rem"
       columns={[
-        { id: "row", header: "Excel row", value: (r) => r.rowNumber },
-        { id: "item", header: "Item", value: (r) => r.name },
-        { id: "qty", header: "Qty", value: (r) => r.quantity },
-        { id: "price", header: "Price", value: (r) => r.sellingPrice },
+        { id: "row", header: t("retail.excelRow"), value: (r) => r.rowNumber },
+        { id: "item", header: t("retail.item"), value: (r) => r.name },
+        { id: "qty", header: t("retail.qty"), value: (r) => r.quantity },
+        { id: "price", header: t("retail.price"), value: (r) => r.sellingPrice },
       ]}
       rows={file.rows.slice(0, 50)}
       rowKey={(r) => r.rowNumber}
@@ -124,7 +125,7 @@ export function SavedContents({ view }: { view: SackContentsView }) {
         columns={[
           {
             id: "item",
-            header: "Item",
+            header: t("retail.item"),
             cell: (r) => (
               <>
                 {r.name}
@@ -134,13 +135,13 @@ export function SavedContents({ view }: { view: SackContentsView }) {
               </>
             ),
           },
-          { id: "category", header: "Category", value: (r) => r.category },
-          { id: "sizeColor", header: "Size / color", cell: (r) => `${r.size} / ${r.color}` },
-          { id: "qty", header: "Qty", value: (r) => r.quantity },
-          { id: "price", header: "Selling price", value: (r) => r.sellingPrice },
+          { id: "category", header: t("retail.category"), value: (r) => r.category },
+          { id: "sizeColor", header: t("retail.sizeColor"), cell: (r) => `${r.size} / ${r.color}` },
+          { id: "qty", header: t("retail.qty"), value: (r) => r.quantity },
+          { id: "price", header: t("retail.sellingPrice"), value: (r) => r.sellingPrice },
           {
             id: "actions",
-            header: "Actions",
+            header: t("retail.actions"),
             phone: "actions",
             className: "whitespace-nowrap",
             cell: (r) => <SavedRowActions view={view} r={r} />,
@@ -148,7 +149,7 @@ export function SavedContents({ view }: { view: SackContentsView }) {
         ]}
         rows={filtered.slice(pageIndex * 50, pageIndex * 50 + 50)}
         rowKey={(r) => r.rowNumber}
-        emptyMessage="No matching items."
+        emptyMessage={t("retail.noMatchingItems")}
       />
       <div className="flex items-center gap-2 text-sm">
         <Button size="sm" variant="outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
@@ -209,9 +210,9 @@ function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
         onClick={voidAsync(async () => {
           if (
             (await confirmAction({
-              title: "Remove this item from the sack?",
-              description: "Only the saved contents change. The sack cost stays the same.",
-              confirmText: "Remove item",
+              title: t("retail.removeThisItemFrom"),
+              description: t("retail.onlyTheSavedContents"),
+              confirmText: t("retail.removeItem"),
               tone: "warning",
             })) &&
             reviewIsCurrent()

@@ -1,7 +1,7 @@
 // Extracted from ./FactoryEmployees.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,8 @@ import { formatUsd } from "@/lib/moneyDisplay";
 
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "./readEmployeeDirectory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 export interface Employee {
   id: number;
   code: string;
@@ -59,6 +61,7 @@ async function setEmployeeActive(id: number, active: boolean) {
 }
 
 export function useFactoryEmployeesState() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -108,7 +111,7 @@ export function useFactoryEmployeesState() {
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
-      toast({ title: "Employee created" });
+      toast({ title: t("factory-staff.employeeCreated") });
       setCreateOpen(false);
       setFormData({ ...emptyForm });
     },
@@ -125,11 +128,7 @@ export function useFactoryEmployeesState() {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return setEmployeeActive(id, false);
     },
-    onSuccess: () => {
-      invalidateEmployeeList(selectedCompany?.id);
-      toast({ title: "Contract ended", description: "Employee has been deactivated" });
-      setEndingContractEmployee(null);
-    },
+    onSuccess: createDeactivateOnSuccess({ selectedCompany, toast, t, setEndingContractEmployee }),
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
       toast({ variant: "destructive", title: e.message });
@@ -143,7 +142,7 @@ export function useFactoryEmployeesState() {
     },
     onSuccess: () => {
       invalidateEmployeeList(selectedCompany?.id);
-      toast({ title: "Employee reactivated" });
+      toast({ title: t("factory-staff.employeeReactivated") });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -200,6 +199,7 @@ function useUpdateMutation(
   toast: ReturnType<typeof useToast>["toast"],
   setEditingEmployee: React.Dispatch<React.SetStateAction<Employee | null>>
 ) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
@@ -211,7 +211,7 @@ function useUpdateMutation(
       void queryClient.invalidateQueries({
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
       });
-      toast({ title: "Employee updated" });
+      toast({ title: t("factory-staff.employeeUpdated") });
       setEditingEmployee(null);
     },
     onError: (e: ClientErrorLike) => {
@@ -219,4 +219,22 @@ function useUpdateMutation(
       toast({ variant: "destructive", title: e.message });
     },
   });
+}
+
+function createDeactivateOnSuccess({
+  selectedCompany,
+  toast,
+  t,
+  setEndingContractEmployee,
+}: {
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
+  toast: ReturnType<typeof useToast>["toast"];
+  t: typeof factoryStaffText;
+  setEndingContractEmployee: Dispatch<SetStateAction<Employee | null>>;
+}) {
+  return () => {
+    invalidateEmployeeList(selectedCompany?.id);
+    toast({ title: t("factory-staff.contractEnded"), description: t("factory-staff.employeeHasBeenDeactivated") });
+    setEndingContractEmployee(null);
+  };
 }

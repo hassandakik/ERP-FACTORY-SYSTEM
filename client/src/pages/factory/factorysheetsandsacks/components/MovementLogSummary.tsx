@@ -18,6 +18,8 @@ import {
 import { usd } from "./MovementLogContent";
 import type { movementTotals } from "./movementLogTotals";
 import type { useMovementLogRules } from "./useMovementLogRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 function Card(props: { tone: string; icon: ReactNode; label: string; value: string; detail?: string }) {
   return (
@@ -33,33 +35,34 @@ function Card(props: { tone: string; icon: ReactNode; label: string; value: stri
 }
 
 export function MovementLogSummary({ totals, count }: { totals: ReturnType<typeof movementTotals>; count: number }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const gain = totals.net >= 0;
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <Card
         tone="bg-success-soft text-success-soft-foreground"
         icon={<ArrowUpCircle className="h-3.5 w-3.5" />}
-        label="Total In"
+        label={t("factory-stock.totalIn")}
         value={`${formatCount(totals.inPcs)} pcs`}
         detail={usd(totals.inVal)}
       />
       <Card
         tone="bg-destructive-soft text-destructive-soft-foreground"
         icon={<ArrowDownCircle className="h-3.5 w-3.5" />}
-        label="Total Out"
+        label={t("factory-stock.totalOut")}
         value={`${formatCount(totals.outPcs)} pcs`}
         detail={usd(totals.outVal)}
       />
       <Card
         tone={gain ? "bg-primary/5 text-primary" : "bg-warning-soft text-warning-soft-foreground"}
         icon={gain ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-        label="Net Change"
+        label={t("factory-stock.netChange")}
         value={`${gain ? "+" : ""}${formatCount(totals.net)} pcs`}
       />
       <Card
         tone="bg-muted/30"
         icon={<BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />}
-        label="Transactions"
+        label={t("factory-stock.transactions")}
         value={formatCount(count)}
       />
     </div>
@@ -67,10 +70,11 @@ export function MovementLogSummary({ totals, count }: { totals: ReturnType<typeo
 }
 
 export function MovementLogColumnFilters({ rules }: { rules: ReturnType<typeof useMovementLogRules> }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const { state, filtered } = rules;
   return (
     <div>
-      <ColumnFilterToolbar testId="movement-log-column-filters" label="Movement log column filters">
+      <ColumnFilterToolbar testId="movement-log-column-filters" label={t("factory-stock.movementLogColumnFilters")}>
         {sheetsSacksLogHeaderFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -81,7 +85,7 @@ export function MovementLogColumnFilters({ rules }: { rules: ReturnType<typeof u
             state={state}
             testId={`movement-log-filter-${field}`}
             facetKey="movement-log-header-facet"
-            fallbackError="Could not load column values"
+            fallbackError={t("factory-stock.couldNotLoadColumn")}
           />
         ))}
       </ColumnFilterToolbar>
@@ -92,12 +96,19 @@ export function MovementLogColumnFilters({ rules }: { rules: ReturnType<typeof u
           data-testid="movement-log-filtered"
         >
           <span>
-            {`${formatCount(filtered.total)} of ${formatCount(filtered.unfilteredTotal)} movements match.`}
-            {filtered.total > filtered.rows.length ? ` Showing the latest ${formatCount(filtered.rows.length)}.` : ""}
-            {" The cards keep every movement of the period."}
+            {tNode("factory-stock.theCardsKeepEvery", {
+              value: t("factory-stock.ofMovementsMatch", {
+                total: String(formatCount(filtered.total)),
+                unfilteredTotal: String(formatCount(filtered.unfilteredTotal)),
+              }),
+              value2:
+                filtered.total > filtered.rows.length
+                  ? ` ${t("factory-stock.showingTheLatest", { count: String(formatCount(filtered.rows.length)) })}`
+                  : "",
+            })}
           </span>
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-            Clear column filters
+            {t("factory-stock.clearColumnFilters")}
           </Button>
         </div>
       )}

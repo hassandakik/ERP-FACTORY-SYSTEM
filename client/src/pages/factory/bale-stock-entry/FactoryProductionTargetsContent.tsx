@@ -1,21 +1,13 @@
-import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
-import { inclusiveDays, MAX_RANGE_DAYS } from "../productiontargets/ProductionTargetsDateRangeDialog";
-import { periodFor, type PeriodType } from "../factoryProductionTargetsModel";
+import { ProductionTargetsRangeControl } from "./ProductionTargetsRangeControl";
+import { ProductionTargetsHeroActions } from "./ProductionTargetsHeroActions";
+import { type PeriodType } from "../factoryProductionTargetsModel";
 // Extracted from ./FactoryProductionTargets.tsx
-import {
-  CalendarClock,
-  CalendarDays,
-  Loader2,
-  LockKeyhole,
-  MessageCircle,
-  SlidersHorizontal,
-  Target,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Target } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** The day picker's width and accessible name, spread as one prop. */
 const referenceDateProps = (label: string) => ({ className: "w-[155px]", "aria-label": label });
@@ -60,64 +52,32 @@ export function FactoryProductionTargetsContent({
   | "setReferenceDate"
   | "tr"
 >) {
-  const renderCalendarDays = () => <div className="space-y-1">
-    <p className="pt-control-label">{periodType === "daily" ? tr("referenceDate") : "Date range"}</p>
-    {periodType === "daily" ? (
-      <Input
-        type="date"
-        value={referenceDate}
-        onChange={(event) => setReferenceDate(event.target.value)}
-        {...referenceDateProps(tr("referenceDate"))}
-        disabled={busy}
-      />
-    ) : (
-      <BrowseRangeNavigation
-        from={period.start}
-        to={period.end}
-        active={!busy}
-        unit={
-          periodFor(periodType, period.start).start === period.start &&
-          periodFor(periodType, period.start).end === period.end
-            ? periodType === "weekly"
-              ? "week"
-              : "month"
-            : "day"
-        }
-        scopeKey={`production-targets-report:${periodType}`}
-        bounds={{ requireBoundedRange: true }}
-        accept={(from, to) => inclusiveDays(from, to) <= MAX_RANGE_DAYS}
-        onChange={(start, end) => setCustomRange({ start, end })}
-      >
-      <div className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 gap-2 tabular-nums"
-          onClick={() => setDateRangeOpen(true)}
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  const renderCalendarDays = () => (
+    <div className="space-y-1">
+      <p className="pt-control-label">
+        {periodType === "daily" ? tr("referenceDate") : t("factory-production.dateRange")}
+      </p>
+      {periodType === "daily" ? (
+        <Input
+          type="date"
+          value={referenceDate}
+          onChange={(event) => setReferenceDate(event.target.value)}
+          {...referenceDateProps(tr("referenceDate"))}
           disabled={busy}
-          title="Choose start and end dates from the calendar"
-          data-testid="button-production-targets-date-range"
-        >
-          <CalendarDays className="h-4 w-4" />
-          {period.start} — {period.end}
-        </Button>
-        {customRange && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setCustomRange(null)}
-            disabled={busy}
-            data-testid="button-reset-production-targets-date-range"
-            title={periodType === "weekly" ? "Restore full week" : "Restore full month"}
-          >
-            Reset
-          </Button>
-        )}
-      </div>
-      </BrowseRangeNavigation>
-    )}
-  </div>;
+        />
+      ) : (
+        <ProductionTargetsRangeControl
+          period={period}
+          busy={busy}
+          periodType={periodType}
+          setCustomRange={setCustomRange}
+          setDateRangeOpen={setDateRangeOpen}
+          customRange={customRange}
+        />
+      )}
+    </div>
+  );
   return (
     <div className="pt-hero">
       <div className="pt-hero-intro">
@@ -152,87 +112,21 @@ export function FactoryProductionTargetsContent({
         </div>
         {renderCalendarDays()}
 
-        {periodType === "daily" && (
-          <Button
-            variant="outline"
-            onClick={() => setDefaultsEditorOpen(true)}
-            disabled={rows.length === 0 || busy}
-            data-testid="button-edit-production-default-targets"
-          >
-            <CalendarClock className="me-2 h-4 w-4" />
-            {tr("defaultTargets")}
-          </Button>
-        )}
-
-        <ExportButton
-          kind="excel"
-          variant="outline"
-          label={exportWeeklyMutation.isPending ? tr("exportingWeeklyExcel") : tr("exportProductionExcel")}
-          onClick={() => setExcelRangeOpen(true)}
-          disabled={busy}
-          title={tr("weeklyExcelTooltip")}
-          data-testid="button-export-production-weekly-excel"
+        <ProductionTargetsHeroActions
+          periodType={periodType}
+          setDefaultsEditorOpen={setDefaultsEditorOpen}
+          rows={rows}
+          busy={busy}
+          tr={tr}
+          exportWeeklyMutation={exportWeeklyMutation}
+          setExcelRangeOpen={setExcelRangeOpen}
+          setPeriodType={setPeriodType}
+          setEditorOpen={setEditorOpen}
+          finalized={finalized}
+          sendWhatsappMutation={sendWhatsappMutation}
+          endProductionMutation={endProductionMutation}
         />
-
-        <Button
-          className="pt-btn-primary"
-          onClick={() => {
-            if (periodType !== "daily") {
-              setPeriodType("daily");
-              return;
-            }
-            setEditorOpen(true);
-          }}
-          disabled={finalized || rows.length === 0 || busy}
-          title={
-            periodType === "daily" ? undefined : "Period targets are a sum of daily targets. Switch to Daily to edit."
-          }
-          data-testid="button-edit-production-targets"
-        >
-          <SlidersHorizontal className="me-2 h-4 w-4" />
-          {periodType === "daily" ? tr("editTargets") : "Edit Daily Targets"}
-        </Button>
-
-        {periodType === "daily" && (
-          <Button
-            variant="outline"
-            className="pt-btn-wa"
-            onClick={() => sendWhatsappMutation.mutate()}
-            disabled={rows.length === 0 || busy}
-            data-testid="button-send-production-whatsapp"
-          >
-            {renderWhatsappAction(sendWhatsappMutation)}
-            {sendWhatsappMutation.isPending ? tr("sendingWhatsappImage") : tr("sendWhatsappImage")}
-          </Button>
-        )}
-
-        {periodType === "daily" && (
-          <Button
-            variant="outline"
-            className="pt-btn-gold"
-            onClick={() => endProductionMutation.mutate()}
-            disabled={finalized || rows.length === 0 || busy}
-            data-testid="button-end-production"
-          >
-            {endProductionMutation.isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <LockKeyhole className="me-2 h-4 w-4" />
-            )}
-            {endProductionMutation.isPending ? tr("endingProduction") : tr("endProduction")}
-          </Button>
-        )}
       </div>
     </div>
-  );
-}
-
-function renderWhatsappAction(
-  sendWhatsappMutation: import("@tanstack/react-query").UseMutationResult<void, Error, void, unknown>
-) {
-  return sendWhatsappMutation.isPending ? (
-    <Loader2 className="me-2 h-4 w-4 animate-spin" />
-  ) : (
-    <MessageCircle className="me-2 h-4 w-4" />
   );
 }

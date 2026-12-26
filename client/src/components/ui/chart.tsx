@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { getPayloadConfigFromPayload, useChart, ChartContext, type ChartConfig } from "./chartContext";
 import { ChartStyle, sanitizeChartCssToken } from "./chartStyle";
 import { ChartTooltipItem, renderChartTooltipLabel } from "./chartTooltipItem";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 
 export type { ChartConfig } from "./chartContext";
 
@@ -17,7 +19,9 @@ type ChartContainerProps = React.ComponentProps<"div"> & {
 };
 
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
-  ({ id, className, children, config, chartLabel = "Data visualization", ...props }, ref) => {
+  ({ id, className, children, config, chartLabel = shellText("shell.dataVisualization"), ...props }, ref) => {
+    // Subscribes so the default texts above follow the language.
+    useModuleTranslation(shellCatalog);
     const uniqueId = React.useId();
     // The id flows into a CSS attribute selector, so it is allowlisted once
     // here and the sanitized value drives both the data attribute and the CSS.

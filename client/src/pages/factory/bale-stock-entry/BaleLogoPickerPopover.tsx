@@ -8,6 +8,8 @@ import { ImagePlus } from "lucide-react";
 import type { CustomerLogoRow, CustomerOption } from "./types";
 import { LOGO_CUSTOMER_TRIGGER } from "./stockEntryA11y";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function BaleLogoPickerPopover({
   productId,
@@ -24,6 +26,7 @@ export function BaleLogoPickerPopover({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [pickerCustomerId, setPickerCustomerId] = useState("none");
   const { data: logos = [] } = useQuery<CustomerLogoRow[]>({
     queryKey: [API.factory.customers.path, pickerCustomerId, "logos"],
@@ -38,12 +41,16 @@ export function BaleLogoPickerPopover({
           variant="ghost"
           size="icon"
           data-testid={`button-logo-override-${productId}`}
-          title={overrideLogoId ? "Custom logo assigned — click to change" : "Assign customer logo for this bale"}
+          title={
+            overrideLogoId
+              ? t("factory-production.customLogoAssignedClick")
+              : t("factory-production.assignCustomerLogoFor")
+          }
         >
           {overrideLogoId ? (
             <img
               src={`/api/factory/customer-logos/${overrideLogoId}/image`}
-              alt="Logo"
+              alt={t("factory-production.logo")}
               className="h-5 w-8 object-contain rounded-sm"
             />
           ) : (
@@ -52,14 +59,14 @@ export function BaleLogoPickerPopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3" align="end">
-        <p className="text-xs font-medium text-muted-foreground mb-2">Label logo (this bale only)</p>
+        <p className="text-xs font-medium text-muted-foreground mb-2">{t("factory-production.labelLogoThisBale")}</p>
         <div className="space-y-2">
           <Select value={pickerCustomerId} onValueChange={setPickerCustomerId}>
             <SelectTrigger {...LOGO_CUSTOMER_TRIGGER}>
-              <SelectValue placeholder="Choose customer..." />
+              <SelectValue placeholder={t("factory-production.chooseCustomer")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">— Choose customer —</SelectItem>
+              <SelectItem value="none">{t("factory-production.chooseCustomer2")}</SelectItem>
               {activeCustomers.map((c) => (
                 <SelectItem key={c.id} value={String(c.id)}>
                   {c.legalName}
@@ -69,7 +76,7 @@ export function BaleLogoPickerPopover({
           </Select>
           {pickerCustomerId !== "none" &&
             (logos.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-1">No logos uploaded for this customer.</p>
+              <p className="text-xs text-muted-foreground py-1">{t("factory-production.noLogosUploadedFor")}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {logos.map((logo) => (
@@ -93,20 +100,33 @@ export function BaleLogoPickerPopover({
                 ))}
               </div>
             ))}
-          {overrideLogoId && (
-            <button
-              className="text-xs text-muted-foreground underline hover:text-foreground mt-1"
-              onClick={() => {
-                onSelect(null);
-                onOpenChange(false);
-              }}
-              data-testid={`bale-logo-clear-${productId}`}
-            >
-              Clear logo
-            </button>
-          )}
+          {overrideLogoId && <ClearLogoSection onSelect={onSelect} onOpenChange={onOpenChange} productId={productId} />}
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function ClearLogoSection({
+  onSelect,
+  onOpenChange,
+  productId,
+}: {
+  onSelect: (logoId: number | null) => void;
+  onOpenChange: (open: boolean) => void;
+  productId: number;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <button
+      className="text-xs text-muted-foreground underline hover:text-foreground mt-1"
+      onClick={() => {
+        onSelect(null);
+        onOpenChange(false);
+      }}
+      data-testid={`bale-logo-clear-${productId}`}
+    >
+      {t("factory-production.clearLogo")}
+    </button>
   );
 }

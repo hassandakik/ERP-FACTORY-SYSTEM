@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,6 +13,9 @@ import {
   type Decision,
   type ReviewsResponse,
 } from "./ProductionBonusWeeklyPreviewTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const endpoint = "/api/factory/production-target-bonuses/weekly-preview";
 const reviewsEndpoint = "/api/factory/production-target-bonuses/weekly-reviews";
@@ -28,6 +30,7 @@ async function load(weekOf: string): Promise<PreviewResponse> {
 
 /** Phase 14 immutable review decisions; payments and posting are intentionally unavailable. */
 export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate: string }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const [weekOf, setWeekOf] = useState(initialDate);
   const [decision, setDecision] = useState<{ workerId: number; status: Decision } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
@@ -50,7 +53,8 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
   const saveDecision = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!decision || !selectedWorker?.reviewToken || !data) throw new Error("Refresh the weekly proposal");
+      if (!decision || !selectedWorker?.reviewToken || !data)
+        throw new Error(t("factory-production.refreshTheWeeklyProposal"));
       const response = await factoryApiRequest("POST", reviewsEndpoint + "/decide", {
         weekStart: data.weekStart,
         workerId: decision.workerId,
@@ -64,8 +68,10 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
     },
     onSuccess: (outcome) => {
       toast({
-        title: outcome.replayed ? "Weekly review already recorded" : "Weekly bonus reviewed",
-        description: "Immutable decision recorded. No payment or accounting voucher was created.",
+        title: outcome.replayed
+          ? t("factory-production.weeklyReviewAlreadyRecorded")
+          : t("factory-production.weeklyBonusReviewed"),
+        description: t("factory-production.immutableDecisionRecordedNo"),
       });
       setDecision(null);
       setReviewNote("");
@@ -74,27 +80,22 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/checkout"] });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: saveErrorToast(toast, { title: "Weekly review not saved" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.weeklyReviewNotSaved") }),
   });
   const totalEligible =
     data?.workers.filter((worker) => worker.eligible && !reviewsByWorker.has(worker.workerId)).length ?? 0;
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-weekly-preview">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        <CalendarRange className="me-2 inline h-4 w-4" /> Weekly flat bonus — eligibility and review
+        <CalendarRange className="me-2 inline h-4 w-4" /> {t("factory-production.weeklyFlatBonusEligibility")}
       </summary>
       <div className="space-y-3 border-t px-4 py-4">
-        <p className="text-xs text-muted-foreground">
-          A worker earns the same fixed bonus for 1 or 30 extra bales above their total weekly target. Linked production
-          is credited once per worker; category changes are combined, not paid separately. An absent day with no
-          production is excluded from that worker's target. Only a completed Monday–Sunday week with frozen, reconciled
-          production evidence can qualify. Confirming a review locks the proposed amount. A review is not a payment.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("factory-production.aWorkerEarnsThe")}</p>
         <label className="block space-y-1 text-xs text-muted-foreground">
-          Select a date in the week
+          {t("factory-production.selectADateIn")}
           <Input
             type="date"
-            aria-label="Weekly flat bonus preview date"
+            aria-label={t("factory-production.weeklyFlatBonusPreview")}
             className="w-full sm:w-[170px]"
             value={weekOf}
             onChange={(event) => setWeekOf(event.target.value)}
@@ -102,7 +103,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
         </label>
         {!valid && (
           <p role="alert" className="text-sm text-destructive">
-            Choose a valid date.
+            {t("factory-production.chooseAValidDate")}
           </p>
         )}
         {error && (
@@ -117,7 +118,8 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
         )}
         {isLoading && (
           <p className="text-sm text-muted-foreground">
-            <Loader2 className="me-2 inline h-4 w-4 animate-spin" /> Checking finalized weekly evidence…
+            <Loader2 className="me-2 inline h-4 w-4 animate-spin" />{" "}
+            {t("factory-production.checkingFinalizedWeeklyEvidenc")}
           </p>
         )}
         {data && (

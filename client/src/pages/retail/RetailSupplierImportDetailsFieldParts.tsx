@@ -46,7 +46,7 @@ export function SupplierField({
           </SelectItem>
           {suppliers.map((supplier) => (
             <SelectItem key={supplier.id} value={String(supplier.id)}>
-              {supplier.legalName || supplier.name || supplier.code || `Supplier #${supplier.id}`}
+              {supplier.legalName || supplier.name || supplier.code || t("retail.supplier", { id: supplier.id })}
             </SelectItem>
           ))}
         </SelectContent>

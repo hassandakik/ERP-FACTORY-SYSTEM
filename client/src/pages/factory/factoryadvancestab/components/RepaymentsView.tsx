@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { ViewUsd } from "@/components/ViewUsd";
 /**
  * RepaymentsView — extracted sub-component.
@@ -11,7 +12,8 @@ import { useFormatters } from "@/lib/format/useFormatters";
 import { Banknote, RotateCcw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FactoryWorker } from "@shared/schema";
 
@@ -23,8 +25,11 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
 import { loadCompleteStructuredList } from "@/lib/completeStructuredList";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+
 import { repaymentColumns } from "./repaymentColumns";
+import { FilterNoMatchesMessage } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 
 const ACTIVE_WORKERS = `${API.factory.workers.path}?active=true`;
 const NO_REPAYMENTS: RepaymentRecord[] = [];
@@ -37,7 +42,7 @@ function readAllRepayments(filterWorker: string, signal?: AbortSignal) {
       if (filterWorker !== "all") params.set("workerId", filterWorker);
       return fetchContinuousJson(`${API.factory.advanceRepayments.path}?${params}`, {
         signal,
-        fallbackError: "Failed to load repayments",
+        fallbackError: factoryPayrollText("factory-payroll.failedToLoadRepayments"),
       });
     },
     { signal }
@@ -64,6 +69,7 @@ function RepaymentsSkeleton() {
 }
 
 function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: number }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <Card>
@@ -72,7 +78,7 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
             <RotateCcw className="h-5 w-5 text-success-soft-foreground" />
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Total Repaid</p>
+            <p className="text-xs text-muted-foreground">{t("factory-payroll.totalRepaid")}</p>
             <p className="text-lg font-bold" data-testid="text-repayments-total">
               <ViewUsd value={totalRepaid} />
             </p>
@@ -85,7 +91,7 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
             <Banknote className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Total Repayments</p>
+            <p className="text-xs text-muted-foreground">{t("factory-payroll.totalRepayments")}</p>
             <p className="text-lg font-bold" data-testid="text-repayments-count">
               {count}
             </p>
@@ -96,7 +102,40 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
   );
 }
 
+const WORKER_COLUMN: DataTableColumn<RepaymentRecord> = {
+  id: "worker",
+  header: <FactoryPayrollMessage k="factory-payroll.worker" />,
+  className: "font-medium",
+  cellProps: (r) => ({ "data-testid": `text-repayment-worker-${r.id}` }),
+  cell: (r) => r.workerName,
+};
+
+const AMOUNT_PAID_TO_NOTES_COLUMNS: DataTableColumn<RepaymentRecord>[] = [
+  {
+    id: "amountPaid",
+    header: <FactoryPayrollMessage k="factory-payroll.amountPaid" />,
+    numeric: true,
+    className: "font-mono",
+    cellProps: (r) => ({ "data-testid": `text-repayment-amount-${r.id}` }),
+    cell: (r) => <ViewUsd value={r.amount} />,
+  },
+  {
+    id: "cashAccount",
+    header: <FactoryPayrollMessage k="factory-payroll.cashAccount" />,
+    className: "text-sm text-muted-foreground",
+    cellProps: (r) => ({ "data-testid": `text-repayment-account-${r.id}` }),
+    cell: (r) => r.cashAccountName || "\u2014",
+  },
+  {
+    id: "notes",
+    header: <FactoryPayrollMessage k="factory-payroll.notes" />,
+    className: "text-sm text-muted-foreground max-w-[200px] truncate",
+    cell: (r) => r.notes || "\u2014",
+  },
+];
+
 export function RepaymentsView() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { formatDateOrDash: formatDate } = useFormatters();
   const { selectedCompany } = useCompany();
   const [filterWorker, setFilterWorker] = useState("all");
@@ -126,7 +165,7 @@ export function RepaymentsView() {
     repaymentColumns,
     `advance-repayments:${selectedCompany?.id}:${filterWorker}`,
     "advance-repayments",
-    "Repayment column filters"
+    t("factory-payroll.repaymentColumnFilters")
   );
 
   const stats = useMemo(() => {
@@ -137,7 +176,7 @@ export function RepaymentsView() {
   if (isLoading) return <RepaymentsSkeleton />;
 
   if (isError && !repayments) {
-    return <ErrorState onAction={() => void refetch()} actionLabel="Try again" />;
+    return <ErrorState onAction={() => void refetch()} actionLabel={t("factory-payroll.tryAgain")} />;
   }
 
   return (
@@ -145,11 +184,15 @@ export function RepaymentsView() {
       <RepaymentStats totalRepaid={stats.totalRepaid} count={stats.count} />
       <div className="flex flex-wrap items-center gap-3">
         <Select value={filterWorker} onValueChange={setFilterWorker}>
-          <SelectTrigger className="w-48" aria-label="Worker" data-testid="select-repayments-filter-worker">
-            <SelectValue placeholder="All Workers" />
+          <SelectTrigger
+            className="w-48"
+            aria-label={t("factory-payroll.worker")}
+            data-testid="select-repayments-filter-worker"
+          >
+            <SelectValue placeholder={t("factory-payroll.allWorkers")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Workers</SelectItem>
+            <SelectItem value="all">{t("factory-payroll.allWorkers")}</SelectItem>
             {(workers || []).map((w) => (
               <SelectItem key={w.id} value={String(w.id)}>
                 {w.fullName}
@@ -158,15 +201,18 @@ export function RepaymentsView() {
           </SelectContent>
         </Select>
         <RowsExportMenu
-          title="Advance Repayments"
+          title={t("factory-payroll.advanceRepayments")}
           rows={list}
           columns={[
-            { header: "Worker", value: (r) => r.workerName },
-            { header: "Loan Date", value: (r) => (r.advanceDate ? formatDate(r.advanceDate) : null) },
-            { header: "Repayment Date", value: (r) => (r.repaymentDate ? formatDate(r.repaymentDate) : null) },
-            { header: "Amount Paid (USD)", value: (r) => parseFloat(r.amount || "0"), type: "number" },
-            { header: "Cash Account", value: (r) => r.cashAccountName },
-            { header: "Notes", value: (r) => r.notes },
+            { header: t("factory-payroll.worker"), value: (r) => r.workerName },
+            { header: t("factory-payroll.loanDate"), value: (r) => (r.advanceDate ? formatDate(r.advanceDate) : null) },
+            {
+              header: t("factory-payroll.repaymentDate"),
+              value: (r) => (r.repaymentDate ? formatDate(r.repaymentDate) : null),
+            },
+            { header: t("factory-payroll.amountPaidUsd"), value: (r) => parseFloat(r.amount || "0"), type: "number" },
+            { header: t("factory-payroll.cashAccount"), value: (r) => r.cashAccountName },
+            { header: t("factory-payroll.notes"), value: (r) => r.notes },
           ]}
           resource="factory.payroll"
           className="ms-auto"
@@ -177,59 +223,36 @@ export function RepaymentsView() {
       {rules.controls}
       {incomplete && (
         <p className="text-xs text-muted-foreground" data-testid="advance-repayments-incomplete">
-          Column filters unavailable until the complete report is loaded.
+          {t("factory-payroll.columnFiltersUnavailableUntil")}
         </p>
       )}
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Worker</TableHead>
-                  <TableHead>Loan Date</TableHead>
-                  <TableHead>Repayment Date</TableHead>
-                  <TableHead className="text-end">Amount Paid</TableHead>
-                  <TableHead>Cash Account</TableHead>
-                  <TableHead>Notes</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rules.noMatches ? (
-                  <NoMatches colSpan={6} />
-                ) : list.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                      No repayments found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  rules.filteredRows.map((r) => (
-                    <TableRow key={r.id} data-testid={`row-repayment-${r.id}`}>
-                      <TableCell className="font-medium" data-testid={`text-repayment-worker-${r.id}`}>
-                        {r.workerName}
-                      </TableCell>
-                      <TableCell data-testid={`text-repayment-loan-date-${r.id}`}>
-                        {formatDate(r.advanceDate)}
-                      </TableCell>
-                      <TableCell data-testid={`text-repayment-date-${r.id}`}>{formatDate(r.repaymentDate)}</TableCell>
-                      <TableCell className="text-end font-mono" data-testid={`text-repayment-amount-${r.id}`}>
-                        <ViewUsd value={r.amount} />
-                      </TableCell>
-                      <TableCell
-                        className="text-sm text-muted-foreground"
-                        data-testid={`text-repayment-account-${r.id}`}
-                      >
-                        {r.cashAccountName || "\u2014"}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                        {r.notes || "\u2014"}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={[
+                WORKER_COLUMN,
+                {
+                  id: "loanDate",
+                  header: t("factory-payroll.loanDate"),
+                  cellProps: (r) => ({ "data-testid": `text-repayment-loan-date-${r.id}` }),
+                  cell: (r) => formatDate(r.advanceDate),
+                },
+                {
+                  id: "repaymentDate",
+                  header: t("factory-payroll.repaymentDate"),
+                  cellProps: (r) => ({ "data-testid": `text-repayment-date-${r.id}` }),
+                  cell: (r) => formatDate(r.repaymentDate),
+                },
+                ...AMOUNT_PAID_TO_NOTES_COLUMNS,
+              ]}
+              rows={rules.filteredRows}
+              rowKey={(r) => r.id}
+              emptyMessage={
+                rules.noMatches ? <FilterNoMatchesMessage /> : factoryPayrollText("factory-payroll.noRepaymentsFound")
+              }
+              rowProps={(r) => ({ "data-testid": `row-repayment-${r.id}` })}
+            />
           </div>
         </CardContent>
       </Card>

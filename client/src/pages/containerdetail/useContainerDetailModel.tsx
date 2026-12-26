@@ -1,13 +1,12 @@
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containersCatalog } from "@/i18n/catalog/containers";
+import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 
 /** Row returned by the container price-import preview endpoint. */
 export interface ContainerPriceImportPreviewRow {
@@ -26,7 +25,7 @@ type LinkedContainerTrade = NonNullable<NonNullable<ContainerDetailData>["linked
 function linkedSaleTotals(received: NonNullable<LinkedContainerTrade["received"]>, commission: string) {
   const containerCost = sumLinkedAmounts([received.landedCost ?? "0", received.localChargeTotal ?? "0"]);
   const totalAmount = containerCost === null ? null : sumLinkedAmounts([containerCost, commission || "0"]);
-  if (containerCost === null || totalAmount === null) throw new Error("Enter exact USD cents");
+  if (containerCost === null || totalAmount === null) throw new Error(containersText("containers.enterExactUsdCents"));
   return { containerCost, totalAmount };
 }
 
@@ -36,7 +35,7 @@ function linkedContainerSalePayload(
   data: SaleFormValues
 ) {
   if (!linked.destinationView || !linked.received || !linked.saleAvailable)
-    throw new Error("Verified receiving company sale required");
+    throw new Error(containersText("containers.verifiedReceivingCompanySale"));
   const { containerCost, totalAmount } = linkedSaleTotals(linked.received, data.commission);
   return {
     containerId: Number(containerId),
@@ -85,28 +84,21 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
   } = mutations;
 
   // Reverse Offload mutation
-  const reverseOffloadMutation = useMutation({
+  const reverseOffloadMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
       await apiRequest("POST", `/api/containers/${id}/reverse-offload`, {});
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+    invalidate: [[`/api/containers/${d.containerId}`], ["/api/containers/active", d.selectedCompany?.id]],
+    onSaved: () => {
       d.toast({ title: t("containers.offloadReversed"), description: t("containers.containerStatus") });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      d.toast({
-        title: t("containers.reverseFailed"),
-        description: error.message || t("containers.failedReverseOffload"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("containers.reverseFailed"),
+    errorFallback: t("containers.failedReverseOffload"),
   });
 
   // Sell Container mutation
-  const sellContainerMutation = useMutation({
+  const sellContainerMutation = useSaveAction({
     mutationFn: async (data: z.infer<typeof saleFormSchema>) => {
       const linked = d.containerData?.linkedTrade;
       if (linked) {
@@ -115,23 +107,19 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
       }
       await apiRequest("POST", "/api/container-sales", containerSalePayload(d.containerData, d.containerId, data));
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/container-sales", d.selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold", d.selectedCompany?.id] });
+    invalidate: [
+      ["/api/container-sales", d.selectedCompany?.id],
+      [`/api/containers/${d.containerId}`],
+      ["/api/containers/active", d.selectedCompany?.id],
+      ["/api/containers/sold", d.selectedCompany?.id],
+    ],
+    onSaved: () => {
       d.toast({ title: t("containers.containerSold"), description: t("containers.containerSale") });
       d.setShowSellDialog(false);
       form.reset();
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      d.toast({
-        title: t("containers.saleFailed"),
-        description: error.message || t("containers.failedRecord"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("containers.saleFailed"),
+    errorFallback: t("containers.failedRecord"),
   });
 
   const handleDeletePO = async (poId: number, _poNumber: string) => {

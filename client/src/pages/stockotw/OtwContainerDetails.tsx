@@ -8,6 +8,8 @@ import {
   type StockReportColumn,
 } from "../stock-ledger/stockReportColumnMenus";
 import { formatCount } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockotwCatalog } from "@/i18n/catalog/stockotw";
 
 type ContainerRow = GroupedStockItem["containers"][number];
 
@@ -72,14 +74,15 @@ export function OtwContainerDetails({
   scope: string;
   controlledRules: ControlledLoadedColumnRules;
 }) {
+  const { t } = useModuleTranslation(stockotwCatalog);
   const columns: StockReportColumn<ContainerRow>[] = [
-    { id: "container", label: "Container", kind: "text", value: (r) => r.containerNumber },
-    { id: "qty", label: "Quantity", kind: "number", value: (r) => r.quantity },
-    { id: "supplier", label: "Supplier", kind: "text", value: (r) => r.supplierName },
+    { id: "container", label: t("stockotw.container"), kind: "text", value: (r) => r.containerNumber },
+    { id: "qty", label: t("stockotw.quantity"), kind: "number", value: (r) => r.quantity },
+    { id: "supplier", label: t("stockotw.supplier"), kind: "text", value: (r) => r.supplierName },
     ...(costFieldsAllowed
       ? [
-          { id: "rate", label: "Rate", kind: "number" as const, value: (r: ContainerRow) => r.rate },
-          { id: "cost", label: "Total Cost", kind: "number" as const, value: (r: ContainerRow) => r.cost },
+          { id: "rate", label: t("stockotw.rate"), kind: "number" as const, value: (r: ContainerRow) => r.rate },
+          { id: "cost", label: t("stockotw.totalCost"), kind: "number" as const, value: (r: ContainerRow) => r.cost },
         ]
       : []),
   ];
@@ -95,16 +98,14 @@ export function OtwContainerDetails({
   const indexes = new Map(item.containers.map((row, index) => [row, index]));
   return (
     <div className="min-w-0 space-y-1">
-      {ready && (
-        <StockReportColumnControls menus={menus} allSurfaces note="Container filters affect this expanded item only." />
-      )}
+      {ready && <StockReportColumnControls menus={menus} allSurfaces note={t("stockotw.containerFiltersAffectThis")} />}
       <MobileCardsTable className="w-full text-xs">
         <ContainerTableHead costFieldsAllowed={costFieldsAllowed} />
         <tbody>
           {!visible.length && (
             <tr>
               <td colSpan={costFieldsAllowed ? 5 : 3} className="p-3 text-center text-muted-foreground">
-                No matching containers.
+                {t("stockotw.noMatchingContainers")}
               </td>
             </tr>
           )}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 // Extracted from ./LedgerMonthlySummary.tsx
 import { drCrClass, creditPositiveBalanceClass } from "@/lib/formatNumber";
@@ -7,6 +8,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { ledgerMonthlyColumns } from "../accounts/ledgerMonthlyColumnHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monthlySummaryCatalog, monthlySummaryText } from "@/i18n/catalog/monthly-summary";
 
 interface MonthlyData {
   month: number;
@@ -54,50 +57,17 @@ export function LedgerMonthlySummaryTable({
   handleMonthClick: (month: number, year: number) => void;
   scope: string;
 }) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
   const months = Array.isArray(data.months) ? data.months : [];
   const isPhone = useErpPhoneLayout();
   const columnHeaders = useLoadedTableColumnMenus(months, ledgerMonthlyColumns, scope, "ledger-monthly");
-  const renderTableCell = () => (
-    <TableRow className="bg-primary/10 font-bold border-t-2">
-      <TableCell>Grand Total</TableCell>
-      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.debit)}</TableCell>
-      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.credit)}</TableCell>
-      <TableCell
-        className={`text-end font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
-      >
-        {formatAmount(Math.abs(data.grandTotal.debit - data.grandTotal.credit))}{" "}
-        {data.grandTotal.debit === data.grandTotal.credit
-          ? "—"
-          : data.grandTotal.debit > data.grandTotal.credit
-            ? "Dr"
-            : "Cr"}
-      </TableCell>
-      <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}>
-        {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
-        <span className="font-semibold">
-          {data.grandTotal.closingBalance === 0 ? "—" : data.grandTotal.closingBalance > 0 ? "Cr" : "Dr"}
-        </span>
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
-  );
+  const renderTableCell = () => monthlyCell(formatAmount, data);
   return (
     <Card>
       <LedgerMonthlyBalanceHeader data={data} formatShortDate={formatShortDate} formatAmount={formatAmount} />
       <CardContent className="pt-4">
-        <p className="mb-3 text-xs text-muted-foreground">
-          Debit and credit show posted voucher movements. Net Movement shows the monthly result without changing
-          vouchers, cash or other account balances.
-        </p>
-        <div
-          className="mb-2 flex flex-wrap gap-1 sm:hidden phone-land:flex"
-          data-testid="ledger-monthly-mobile-column-filters"
-        >
-          {columnHeaders.render("month", "mobile")}
-          {columnHeaders.render("debit", "mobile")}
-          {columnHeaders.render("credit", "mobile")}
-          {columnHeaders.render("net", "mobile")}
-        </div>
+        <p className="mb-3 text-xs text-muted-foreground">{t("monthly-summary.debitAndCreditShow")}</p>
+        <MobileColumnFilters columnHeaders={columnHeaders} />
         <div className="border rounded-lg overflow-hidden">
           <Table mobileLayout="cards" data-mobile-card-density="compact">
             <TableHeader className="sticky top-0 z-30 bg-background">
@@ -114,21 +84,25 @@ export function LedgerMonthlySummaryTable({
                 <TableHead className="text-end">
                   {isPhone ? ledgerMonthlyColumns.labels.net : columnHeaders.render("net", "desktop")}
                 </TableHead>
-                <TableHead className="text-end">Closing Balance</TableHead>
+                <TableHead className="text-end">{t("monthly-summary.closingBalance")}</TableHead>
                 <TableHead className="w-8">
-                  <span className="sr-only">View transactions</span>
+                  <span className="sr-only">{t("monthly-summary.viewTransactions")}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {/* Opening Balance */}
               <TableRow className="bg-muted/20">
-                <TableCell className="font-medium">Opening Balance</TableCell>
+                <TableCell className="font-medium">{t("monthly-summary.openingBalance")}</TableCell>
                 <TableCell className="hidden sm:table-cell"></TableCell>
                 <TableCell className="hidden sm:table-cell"></TableCell>
                 <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.openingBalance)}`}>
                   {formatAmount(Math.abs(data.openingBalance))}{" "}
-                  {data.openingBalance === 0 ? "—" : data.openingBalance > 0 ? "Cr" : "Dr"}
+                  {data.openingBalance === 0
+                    ? "—"
+                    : data.openingBalance > 0
+                      ? t("monthly-summary.cr")
+                      : t("monthly-summary.dr3")}
                 </TableCell>
                 <TableCell></TableCell>
               </TableRow>
@@ -158,12 +132,20 @@ export function LedgerMonthlySummaryTable({
                         data-testid={`net-month-${month.month}`}
                       >
                         {formatAmount(Math.abs(month.debit - month.credit))}{" "}
-                        {month.debit === month.credit ? "—" : month.debit > month.credit ? "Dr" : "Cr"}
+                        {month.debit === month.credit
+                          ? "—"
+                          : month.debit > month.credit
+                            ? t("monthly-summary.dr3")
+                            : t("monthly-summary.cr")}
                       </TableCell>
                       <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(month.closingBalance)}`}>
                         {formatAmount(Math.abs(month.closingBalance))}{" "}
                         <span className="font-semibold">
-                          {month.closingBalance === 0 ? "—" : month.closingBalance > 0 ? "Cr" : "Dr"}
+                          {month.closingBalance === 0
+                            ? "—"
+                            : month.closingBalance > 0
+                              ? t("monthly-summary.cr")
+                              : t("monthly-summary.dr3")}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -183,29 +165,89 @@ export function LedgerMonthlySummaryTable({
   );
 }
 
+function monthlyCell(
+  formatAmount: (amount: number | string | null | undefined) => string,
+  data: LedgerMonthlySummaryData
+) {
+  return (
+    <TableRow className="bg-primary/10 font-bold border-t-2">
+      <TableCell>{monthlySummaryText("monthly-summary.grandTotal")}</TableCell>
+      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.debit)}</TableCell>
+      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.credit)}</TableCell>
+      <TableCell
+        className={`text-end font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
+      >
+        {formatAmount(Math.abs(data.grandTotal.debit - data.grandTotal.credit))}{" "}
+        {data.grandTotal.debit === data.grandTotal.credit
+          ? "—"
+          : data.grandTotal.debit > data.grandTotal.credit
+            ? monthlySummaryText("monthly-summary.dr3")
+            : monthlySummaryText("monthly-summary.cr")}
+      </TableCell>
+      <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}>
+        {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
+        <span className="font-semibold">
+          {data.grandTotal.closingBalance === 0
+            ? "—"
+            : data.grandTotal.closingBalance > 0
+              ? monthlySummaryText("monthly-summary.cr")
+              : monthlySummaryText("monthly-summary.dr3")}
+        </span>
+      </TableCell>
+      <TableCell></TableCell>
+    </TableRow>
+  );
+}
+
+function MobileColumnFilters({
+  columnHeaders,
+}: {
+  columnHeaders: { render: (field: keyof typeof ledgerMonthlyColumns.labels, surface: "mobile") => ReactNode };
+}) {
+  return (
+    <div
+      className="mb-2 flex flex-wrap gap-1 sm:hidden phone-land:flex"
+      data-testid="ledger-monthly-mobile-column-filters"
+    >
+      {columnHeaders.render("month", "mobile")}
+      {columnHeaders.render("debit", "mobile")}
+      {columnHeaders.render("credit", "mobile")}
+      {columnHeaders.render("net", "mobile")}
+    </div>
+  );
+}
+
 function LedgerMonthlyBalanceHeader({
   data,
   formatShortDate,
   formatAmount,
 }: Pick<Parameters<typeof LedgerMonthlySummaryTable>[0], "data" | "formatShortDate" | "formatAmount">) {
+  const { t, tNode } = useModuleTranslation(monthlySummaryCatalog);
   return (
     <CardHeader className="pb-0">
       <div className="flex justify-between items-start">
         <div>
           <p className="text-sm text-muted-foreground">{data.account.name}</p>
           <p className="text-xs text-muted-foreground">
-            {formatShortDate(data.dateRange.startDate)} to {formatShortDate(data.dateRange.endDate)}
+            {tNode("monthly-summary.to", {
+              startDate: formatShortDate(data.dateRange.startDate),
+              endDate: formatShortDate(data.dateRange.endDate),
+            })}
           </p>
         </div>
         <div className="text-end">
-          <p className="text-sm text-muted-foreground">Closing Balance</p>
+          <p className="text-sm text-muted-foreground">{t("monthly-summary.closingBalance")}</p>
           <p
             className={`text-xl font-bold font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}
             data-testid="text-closing-balance"
           >
             {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
             <span className={creditPositiveBalanceClass(data.grandTotal.closingBalance)}>
-              {data.grandTotal.closingBalance === 0 ? "—" : data.grandTotal.closingBalance > 0 ? "Cr" : "Dr"}
+              {data.grandTotal.closingBalance === 0
+                ? "—"
+                : data.grandTotal.closingBalance > 0
+                  ? t("monthly-summary.cr")
+                  : t("monthly-summary.dr3")}
             </span>
           </p>
         </div>

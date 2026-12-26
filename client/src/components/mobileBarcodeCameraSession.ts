@@ -7,6 +7,7 @@ import {
 } from "@/pages/factory/pressing-scanner/cameraDecoder";
 import { ContinuousScanGate } from "@/pages/factory/pressing-scanner/continuousScanGate";
 import { pauseSeasonalEffectsForCamera } from "@/lib/seasonalCameraActivity";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** The scanner state a camera session reads and reports into. */
 export interface MobileBarcodeCameraBindings {
@@ -56,7 +57,7 @@ function handleTrackEnded(session: CameraSession) {
   if (session.videoElement) session.videoElement.srcObject = null;
   bindings.setTorchAvailable(false);
   bindings.setTorchOn(false);
-  bindings.setError("Camera interrupted by the browser or screen change. Tap Retry camera to reopen it.");
+  bindings.setError(panelsText("panels.cameraInterruptedByThe"));
 }
 
 /** Decode one frame; a recognised, non-duplicate code is reported to the page. */
@@ -120,12 +121,12 @@ function attachCameraTrack(session: CameraSession, track: MediaStreamTrack) {
 function cameraOpenErrorMessage(cause: unknown): string {
   const name = cause instanceof DOMException ? cause.name : "";
   return name === "NotAllowedError" || name === "PermissionDeniedError"
-    ? "Camera permission denied. Allow access in your browser settings or enter the code manually."
+    ? panelsText("panels.cameraPermissionDeniedAllow")
     : name === "NotFoundError"
-      ? "No camera was found on this device. Use manual entry."
+      ? panelsText("panels.noCameraWasFound")
       : cause instanceof Error
         ? cause.message
-        : "Unable to open camera. Use manual entry.";
+        : panelsText("panels.unableToOpenCamera");
 }
 
 /** Load the decoder after the preview is running, then start reading frames. */
@@ -138,7 +139,7 @@ async function startDecoding(session: CameraSession, acquired: MediaStream) {
   if (!session.decoder) {
     acquired.getTracks().forEach((cameraTrack) => cameraTrack.stop());
     resumeSeasonalEffects(session);
-    session.bindings.setError("Barcode decoding is unavailable on this device. Enter the barcode manually.");
+    session.bindings.setError(panelsText("panels.barcodeDecodingIsUnavailable"));
     return;
   }
   void tick(session);
@@ -146,7 +147,7 @@ async function startDecoding(session: CameraSession, acquired: MediaStream) {
 
 async function start(session: CameraSession) {
   if (!hasCameraAccess()) {
-    session.bindings.setError("Camera access requires HTTPS and a supported browser. Use the existing manual scanner.");
+    session.bindings.setError(panelsText("panels.cameraAccessRequiresHttps"));
     return;
   }
   try {
@@ -164,7 +165,7 @@ async function start(session: CameraSession) {
     session.stream = acquired;
     session.resumeSeasonalEffects = pauseSeasonalEffectsForCamera();
     const video = session.bindings.videoRef.current;
-    if (!video) throw new Error("Camera preview could not open.");
+    if (!video) throw new Error(panelsText("panels.cameraPreviewCouldNot"));
     video.srcObject = acquired;
     await video.play();
     if (session.canceled) return;

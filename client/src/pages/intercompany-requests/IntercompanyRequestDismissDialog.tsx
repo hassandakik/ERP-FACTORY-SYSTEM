@@ -9,6 +9,8 @@ import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
 import { optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { type ICRequest } from "./IntercompanyRequestActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyCatalog } from "@/i18n/catalog/intercompany";
 
 const dismissSchema = z.object({ note: optionalText() });
 
@@ -23,6 +25,7 @@ export function IntercompanyRequestDismissDialog({
   handleDismiss: (note: string) => Promise<void>;
   dismissMutation: UseMutationResult<Response, ClientErrorLike, { id: number; note: string }, unknown>;
 }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const form = useFormDialogForm(dismissSchema, { note: "" });
   return (
     <FormDialog
@@ -31,22 +34,22 @@ export function IntercompanyRequestDismissDialog({
         if (!open) setDismissDialogRequest(null);
       }}
       form={form}
-      title="Dismiss Request"
-      description="This will mark the request as dismissed without posting a mirror voucher."
+      title={t("intercompany.dismissRequest")}
+      description={t("intercompany.thisWillMarkThe")}
       onSubmit={(values) => handleDismiss(values.note)}
       pending={dismissMutation.isPending}
-      pendingLabel="Dismissing…"
+      pendingLabel={t("intercompany.dismissing")}
       submitVariant="destructive"
-      submitLabel="Dismiss"
+      submitLabel={t("intercompany.dismiss")}
       otherErrors="caller"
       submitTestId="button-confirm-dismiss"
     >
       <FormTextareaField
         control={form.control}
         name="note"
-        label="Note (optional)"
+        label={t("intercompany.noteOptional")}
         testId="input-dismiss-note"
-        textareaProps={{ placeholder: "Reason for dismissal…" }}
+        textareaProps={{ placeholder: t("intercompany.reasonForDismissal") }}
       />
     </FormDialog>
   );

@@ -1,12 +1,15 @@
 // Extracted from ./ProductionBonusWeeklySheetProductionBonusMobileWorkers.tsx
 import { BarChart3, CalendarDays, CalendarOff } from "lucide-react";
 import { useProductionBonusWeeklySheetState } from "./ProductionBonusWeeklySheetLinkedDailyProgress";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function ProductionBonusWeeklySheetHeader({
   rangeLabel,
   t,
   totalWorkdays,
 }: Pick<ReturnType<typeof useProductionBonusWeeklySheetState>, "rangeLabel" | "t" | "totalWorkdays">) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-muted/20 px-3 py-4 sm:px-5">
       <div className="flex min-w-0 items-start gap-3">
@@ -16,8 +19,7 @@ export function ProductionBonusWeeklySheetHeader({
         <div className="min-w-0">
           <h3 className="text-lg font-semibold tracking-tight">{t("sheetView")}</h3>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Daily output and targets; same-category linked workers share each daily target. Bonuses remain payable
-            individually.
+            {mt("factory-production.dailyOutputAndTargets")}
           </p>
         </div>
       </div>
@@ -27,11 +29,11 @@ export function ProductionBonusWeeklySheetHeader({
           {rangeLabel}
         </span>
         <span className="rounded-lg border border-border/70 bg-background/70 px-3 py-2 tabular-nums">
-          {totalWorkdays} workdays
+          {mtNode("factory-production.workdays", { totalWorkdays })}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning-soft-border bg-warning-soft px-3 py-2 font-medium text-warning-soft-foreground">
           <CalendarOff className="h-3.5 w-3.5" aria-hidden="true" />
-          Sunday excluded
+          {mt("factory-production.sundayExcluded")}
         </span>
       </div>
     </header>

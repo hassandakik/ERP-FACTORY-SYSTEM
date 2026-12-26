@@ -1,12 +1,13 @@
 // Extracted from ./runOfflinePrep.ts
 import { _inProgress, buildPacks, type PrepProgress } from "./offlinePrepBuildPacks";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export function beginOfflinePrepRun(companyId: number, onProgress: (p: PrepProgress) => void) {
   if (_inProgress.get(companyId)) {
     // Already running for this company — return a synthetic progress indicating so.
     const inProgressResult: PrepProgress = {
       phase: "preparing",
-      currentLabel: "Already in progress — skipping duplicate run",
+      currentLabel: panelsText("panels.alreadyInProgressSkipping"),
       totalDatasets: 0,
       completedDatasets: 0,
       failedDatasets: 0,

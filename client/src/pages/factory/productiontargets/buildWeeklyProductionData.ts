@@ -11,6 +11,7 @@ import {
   summarizeProductionRows,
 } from "../factoryProductionTargetsModel";
 import type { ProductionReportDay, DailyTeamRecord, WorkerDayRecord } from "./buildWeeklyProductionDataTypes";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 export type { ProductionReportDay, DailyTeamRecord, WorkerDayRecord } from "./buildWeeklyProductionDataTypes";
 
 export class ProductionDateRangeError extends Error {
@@ -87,7 +88,10 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
     if (!isProductionWorkday(date)) continue;
     const totals = summarizeProductionRows(snapshot.rows);
     const absentCount = snapshot.rows.filter((row) => row.status === "Absent").length;
-    const resolveDayStatus = () => snapshot.finalized ? "Finalized" : "Open / live";
+    const resolveDayStatus = () =>
+      snapshot.finalized
+        ? factoryProductionText("factory-production.finalized")
+        : factoryProductionText("factory-production.openLive");
     const dayStatus = resolveDayStatus();
     summary.push({
       date,
@@ -104,8 +108,11 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
     for (const group of collapseLinkedProductionRows(snapshot.rows)) {
       const { members, target, absentTarget, expected } = resolveGroupTargets(group, memberRows);
       const { produced, credited } = calculateGroupCredit(group, members, linkedCredits);
-      const resolveTeam = () => group.linkGroupId == null ? "Individual" : "Linked #" + group.linkGroupId;
-      const resolveCategory = () => group.category || "Uncategorized";
+      const resolveTeam = () =>
+        group.linkGroupId == null
+          ? factoryProductionText("factory-production.individual")
+          : factoryProductionText("factory-production.linked", { linkGroupId: String(group.linkGroupId) });
+      const resolveCategory = () => group.category || factoryProductionText("factory-production.uncategorized");
       teams.push({
         date,
         category: resolveCategory(),
@@ -131,53 +138,46 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
       const { partners, soloProduced } = summarizePartnerOutput(row, memberRows);
       const linkedProduced = linkedCredits.get(row.personId) ?? 0;
       const totalProduced = soloProduced + linkedProduced;
-      const buildHistoryEntry = () => ({
+      const buildHistoryEntry = createBuildHistoryEntry({
         date,
-        workerId: row.personId,
-        name: row.name,
-        code: row.code || "",
-        category: row.category || "Uncategorized",
-        linkedWith: partners.map((member) => member.name).join(" + "),
-        team: row.linkGroupId == null ? "Individual" : "Linked #" + row.linkGroupId,
-        target: row.targetBales,
-        status: row.status,
+        row,
+        partners,
         soloProduced,
         linkedProduced,
         totalProduced,
-        // This is shown as a REFERENCE only and is never totaled per worker.
-        sharedTeamProduced: linkedProduction(row),
         dayStatus,
       });
       history.push(buildHistoryEntry());
-      const resolveStats = () => workerTotals.get(row.personId) ?? {
-        workerId: row.personId,
-        name: row.name,
-        code: row.code || "",
-        days: 0,
-        present: 0,
-        absent: 0,
-        target: 0,
-        absentTarget: 0,
-        expected: 0,
-        soloProduced: 0,
-        linkedProduced: 0,
-        totalProduced: 0,
-        linkedDays: 0,
-      };
+      const resolveStats = () =>
+        workerTotals.get(row.personId) ?? {
+          workerId: row.personId,
+          name: row.name,
+          code: row.code || "",
+          days: 0,
+          present: 0,
+          absent: 0,
+          target: 0,
+          absentTarget: 0,
+          expected: 0,
+          soloProduced: 0,
+          linkedProduced: 0,
+          totalProduced: 0,
+          linkedDays: 0,
+        };
       const stats = resolveStats();
       const assignedTarget = row.targetBales ?? 0;
       stats.days += 1;
-      const resolveAbsent = () => row.status === "Absent" ? 0 : 1;
+      const resolveAbsent = () => (row.status === "Absent" ? 0 : 1);
       stats.present += resolveAbsent();
       stats.absent += row.status === "Absent" ? 1 : 0;
       stats.target += assignedTarget;
-      const resolveAbsentAssignedTarget = () => row.status === "Absent" ? assignedTarget : 0;
+      const resolveAbsentAssignedTarget = () => (row.status === "Absent" ? assignedTarget : 0);
       stats.absentTarget += resolveAbsentAssignedTarget();
       stats.expected += row.status === "Absent" ? 0 : assignedTarget;
       stats.soloProduced += soloProduced;
       stats.linkedProduced += linkedProduced;
       stats.totalProduced += totalProduced;
-      const resolveLinkGroupId = () => row.linkGroupId == null ? 0 : 1;
+      const resolveLinkGroupId = () => (row.linkGroupId == null ? 0 : 1);
       stats.linkedDays += resolveLinkGroupId();
       workerTotals.set(row.personId, stats);
     }
@@ -297,4 +297,43 @@ function indexLinkedMembers(snapshot: ProductionResponse, memberRows: Map<number
     group.push(row);
     memberRows.set(row.linkGroupId, group);
   }
+}
+
+function createBuildHistoryEntry({
+  date,
+  row,
+  partners,
+  soloProduced,
+  linkedProduced,
+  totalProduced,
+  dayStatus,
+}: {
+  date: string;
+  row: ProductionRow;
+  partners: ProductionRow[];
+  soloProduced: number;
+  linkedProduced: number;
+  totalProduced: number;
+  dayStatus: string;
+}) {
+  return () => ({
+    date,
+    workerId: row.personId,
+    name: row.name,
+    code: row.code || "",
+    category: row.category || factoryProductionText("factory-production.uncategorized"),
+    linkedWith: partners.map((member) => member.name).join(" + "),
+    team:
+      row.linkGroupId == null
+        ? factoryProductionText("factory-production.individual")
+        : factoryProductionText("factory-production.linked", { linkGroupId: row.linkGroupId }),
+    target: row.targetBales,
+    status: row.status,
+    soloProduced,
+    linkedProduced,
+    totalProduced,
+    // This is shown as a REFERENCE only and is never totaled per worker.
+    sharedTeamProduced: linkedProduction(row),
+    dayStatus,
+  });
 }

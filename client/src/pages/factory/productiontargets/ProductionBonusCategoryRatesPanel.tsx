@@ -16,11 +16,14 @@ import {
 } from "./productionBonusCategoryRatesApi";
 import { CategoryRateHistory, useCategoryRateHistory } from "./ProductionBonusCategoryRateHistory";
 import { CategoryRateEditorDialog, useCategoryRateEditor } from "./ProductionBonusCategoryRateEditor";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /** Only mounted inside the admin/owner Production Bonuses view. This configures
  * future category bonus rules; it does not modify existing reviewed payments.
  */
 export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate: string }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const recordChanges = useExistingRecordChangeAccess();
@@ -40,15 +43,15 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-category-rates">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        <Coins className="me-2 inline h-4 w-4" /> Category rates — Bags, Toys, Shoes and more
+        <Coins className="me-2 inline h-4 w-4" /> {t("factory-production.categoryRatesBagsToys")}
       </summary>
       <div className="space-y-3 border-t px-4 py-4">
         <p className="text-xs text-muted-foreground">{bonusText("categoryLatestHint", language)}</p>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <label className="space-y-1 text-xs text-muted-foreground">
-            Rates on date
+            {t("factory-production.ratesOnDate")}
             <Input
-              aria-label="Category bonus rates as of"
+              aria-label={t("factory-production.categoryBonusRatesAs")}
               type="date"
               value={asOf}
               onChange={(event) => setAsOf(event.target.value)}
@@ -57,7 +60,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
           </label>
           {recordChanges.allowed && (
             <Button type="button" size="sm" variant="outline" onClick={() => openEditor()}>
-              <Plus className="me-1.5 h-4 w-4" /> Add category rate
+              <Plus className="me-1.5 h-4 w-4" /> {t("factory-production.addCategoryRate")}
             </Button>
           )}
         </div>
@@ -68,25 +71,18 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
         )}
         {!isBonusCategoryDate(asOf) && (
           <p role="alert" className="text-sm text-destructive">
-            Choose a valid date.
+            {t("factory-production.chooseAValidDate")}
           </p>
         )}
         <div className="overflow-x-auto rounded-md border">
           <MobileCardsTable className="w-full text-sm">
-            <thead className="bg-muted/40 text-start">
-              <tr>
-                <th className="px-3 py-2">Category</th>
-                <th className="px-3 py-2">Rate / extra bale</th>
-                <th className="px-3 py-2">Version date</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 text-end">Edit</th>
-              </tr>
-            </thead>
+            <CategorySection />
             <tbody>
               {isLoading && (
                 <tr>
                   <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
-                    <Loader2 className="me-1.5 inline h-4 w-4 animate-spin" /> Loading category rates…
+                    <Loader2 className="me-1.5 inline h-4 w-4 animate-spin" />{" "}
+                    {t("factory-production.loadingCategoryRates")}
                   </td>
                 </tr>
               )}
@@ -94,11 +90,15 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                 <tr className="border-t" key={item.categoryKey}>
                   <td className="px-3 py-2 font-medium">{item.categoryLabel}</td>
                   <td className="px-3 py-2 tabular-nums">
-                    {item.effective ? "$" + item.effective.ratePerExtraBale : "Not set"}
+                    {item.effective ? "$" + item.effective.ratePerExtraBale : t("factory-production.notSet")}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{item.effective?.effectiveFrom ?? "—"}</td>
                   <td className="px-3 py-2">
-                    {!item.effective ? "Unconfigured" : item.effective.enabled ? "Enabled" : "Disabled"}
+                    {!item.effective
+                      ? t("factory-production.unconfigured")
+                      : item.effective.enabled
+                        ? t("factory-production.enabled")
+                        : t("factory-production.disabled")}
                   </td>
                   <td className="px-3 py-2 text-end">
                     {recordChanges.allowed && (
@@ -106,7 +106,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                         type="button"
                         size="sm"
                         variant="ghost"
-                        aria-label={"Edit rate for " + item.categoryLabel}
+                        aria-label={t("factory-production.editRateFor", { categoryLabel: String(item.categoryLabel) })}
                         onClick={() => openEditor(item.categoryLabel, item.effective)}
                       >
                         <Pencil className="h-4 w-4" />
@@ -118,7 +118,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
               {!isLoading && data && data.categories.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
-                    No production categories yet. Add categories under Production Targets first.
+                    {t("factory-production.noProductionCategoriesYet")}
                   </td>
                 </tr>
               )}
@@ -129,5 +129,20 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
         <CategoryRateEditorDialog editor={editor} data={data} language={language} />
       </div>
     </details>
+  );
+}
+
+function CategorySection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <thead className="bg-muted/40 text-start">
+      <tr>
+        <th className="px-3 py-2">{t("factory-production.category")}</th>
+        <th className="px-3 py-2">{t("factory-production.rateExtraBale")}</th>
+        <th className="px-3 py-2">{t("factory-production.versionDate")}</th>
+        <th className="px-3 py-2">{t("factory-production.status")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.edit")}</th>
+      </tr>
+    </thead>
   );
 }

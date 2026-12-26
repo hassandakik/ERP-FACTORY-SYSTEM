@@ -103,7 +103,13 @@ export function ComparisonResultView({ result }: { result: BaselineComparisonRes
         <table className="w-full text-start text-xs">
           <thead>
             <tr>
-              {["Check", "Status", "Original", "Generated", "Difference"].map((h) => (
+              {[
+                t("report-builder.check"),
+                t("report-builder.status"),
+                t("report-builder.original"),
+                t("report-builder.generated"),
+                t("report-builder.difference"),
+              ].map((h) => (
                 <th key={h} className="p-1">
                   {h}
                 </th>

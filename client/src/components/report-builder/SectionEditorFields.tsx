@@ -113,10 +113,10 @@ export function AdvancedSectionConfig({ sheet, section, apply }: AdvancedProps) 
     try {
       const value: unknown = JSON.parse(json);
       if (!value || typeof value !== "object" || !("key" in value) || value.key !== section.key)
-        throw new Error("Section key cannot change");
+        throw new Error(t("report-builder.sectionKeyCannotChange"));
       if (apply({ kind: "put-section", sheetKey: sheet.key, section: value })) setError("");
     } catch {
-      setError("Invalid configuration JSON or changed section key.");
+      setError(t("report-builder.invalidConfigurationJsonOr"));
     }
   };
   return (

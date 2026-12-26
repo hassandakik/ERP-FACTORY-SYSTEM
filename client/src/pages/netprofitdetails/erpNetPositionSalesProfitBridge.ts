@@ -4,6 +4,7 @@ import { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
 export { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
 
 import { lubumbashiRows, managementComparison, managementDetails, positionTotals } from "./lubumbashiProfitRows";
+import { netprofitdetailsText } from "@/i18n/catalog/netprofitdetails";
 
 type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
 type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;
@@ -18,10 +19,13 @@ function beiraBridge(totals: SalesTotals, reconciliation: SalesProfitReconciliat
   if (!basis) return [];
   const stockDifference = differencePositionMoney(stockTotal, -totals.totalCost);
   return [
-    { label: "Net opening balances", value: basis.opening },
-    { label: "Purchases reclassified to supplier clearing", value: basis.supplierReclassification },
+    { label: netprofitdetailsText("netprofitdetails.netOpeningBalances"), value: basis.opening },
     {
-      label: "Stock and purchase-cost difference",
+      label: netprofitdetailsText("netprofitdetails.purchasesReclassifiedToSupplie"),
+      value: basis.supplierReclassification,
+    },
+    {
+      label: netprofitdetailsText("netprofitdetails.stockAndPurchaseCost"),
       value: differencePositionMoney(stockDifference, basis.purchaseAndDutyCost),
     },
   ];
@@ -36,9 +40,9 @@ function salesBasis(report: SalesTotals, postedSales?: number): SalesTotals {
 function zambiaBridge(zambia: SalesProfitReconciliation["zambiaAdjustments"]): Row[] {
   if (!zambia) return [];
   return [
-    { label: "Access Cash (indirect income)", value: zambia.accessCash },
-    { label: "Unrealized FX gain or loss", value: zambia.unrealizedFx },
-    { label: "Sales returns and allowances", value: zambia.salesReturns ?? 0 },
+    { label: netprofitdetailsText("netprofitdetails.accessCashIndirectIncome"), value: zambia.accessCash },
+    { label: netprofitdetailsText("netprofitdetails.unrealizedFxGainOr"), value: zambia.unrealizedFx },
+    { label: netprofitdetailsText("netprofitdetails.salesReturnsAndAllowances"), value: zambia.salesReturns ?? 0 },
   ];
 }
 
@@ -51,8 +55,8 @@ function incomeBridge(
   const { kinshasa, jnahIncome: jnah } = reconciliation;
   if (jnah && !kinshasa)
     return [
-      { label: "Access Money income", value: jnah.accessMoney },
-      { label: "Sales returns and allowances", value: jnah.salesReturns },
+      { label: netprofitdetailsText("netprofitdetails.accessMoneyIncome"), value: jnah.accessMoney },
+      { label: netprofitdetailsText("netprofitdetails.salesReturnsAndAllowances"), value: jnah.salesReturns },
     ];
   if (!kinshasa) return zambiaRows;
   const exactCost =
@@ -60,17 +64,17 @@ function incomeBridge(
       ? []
       : [
           {
-            label: "Recorded versus exact sales cost",
+            label: netprofitdetailsText("netprofitdetails.recordedVersusExactSales"),
             value: differencePositionMoney(totals.totalCost, kinshasa.exactCost),
           },
         ];
   return [
     {
-      label: "Posted sales compared with Sales Report",
+      label: netprofitdetailsText("netprofitdetails.postedSalesComparedWith"),
       value: differencePositionMoney(kinshasa.postedSales, totals.totalSales),
     },
-    { label: "Access Cash income", value: kinshasa.accessCash },
-    { label: "Sales returns and allowances", value: kinshasa.salesReturns },
+    { label: netprofitdetailsText("netprofitdetails.accessCashIncome"), value: kinshasa.accessCash },
+    { label: netprofitdetailsText("netprofitdetails.salesReturnsAndAllowances"), value: kinshasa.salesReturns },
     ...exactCost,
   ];
 }
@@ -89,11 +93,11 @@ function kinshasaRows(
   const stockChange = differencePositionMoney(stockTotal, basis.stock);
   const valuation = differencePositionMoney(stockChange + cost, basis.landed);
   return [
-    { label: "Opening stock", value: basis.stock },
-    { label: "Opening accounts excluding stock", value: basis.accounts },
-    { label: "Stock movement versus purchases and transit", value: valuation },
-    { label: "Inventory control entries", value: -basis.controls },
-    { label: "Voucher debits minus credits", value: basis.imbalance },
+    { label: netprofitdetailsText("netprofitdetails.openingStock"), value: basis.stock },
+    { label: netprofitdetailsText("netprofitdetails.openingAccountsExcludingStock"), value: basis.accounts },
+    { label: netprofitdetailsText("netprofitdetails.stockMovementVersusPurchases"), value: valuation },
+    { label: netprofitdetailsText("netprofitdetails.inventoryControlEntries"), value: -basis.controls },
+    { label: netprofitdetailsText("netprofitdetails.voucherDebitsMinusCredits"), value: basis.imbalance },
   ];
 }
 
@@ -144,7 +148,10 @@ function bridgeRowsFor(
   if (showIncomeRows) return incomeRows;
   if (reconciliation.beiraBasis) return beiraRows;
   return [
-    { label: "Historical stock difference", value: reconciliation.historicalStockDifference ?? 0 },
+    {
+      label: netprofitdetailsText("netprofitdetails.historicalStockDifference"),
+      value: reconciliation.historicalStockDifference ?? 0,
+    },
     ...(reconciliation.auditedStockDifferences ?? []),
   ];
 }
@@ -208,36 +215,53 @@ export function comparisonRows(
     ...(maliBasis === undefined
       ? []
       : [
-          [fromDate ? "Change in opening and historical balances" : "Opening Balance Net Position", maliBasis] as const,
+          [
+            fromDate
+              ? netprofitdetailsText("netprofitdetails.changeInOpeningAnd")
+              : netprofitdetailsText("netprofitdetails.openingBalanceNetPosition"),
+            maliBasis,
+          ] as const,
         ]),
-    ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
+    [
+      netprofitdetailsText("netprofitdetails.remainingDifference"),
+      differencePositionMoney(difference, maliBasis ?? 0),
+    ] as const,
   ];
   const incomeRows = () => [
     ...bridge.incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
     ...(kinshasa || jnah || reconciliation.zambiaAdjustments || otherDifference
-      ? [["Remaining difference", otherDifference ?? 0] as const]
+      ? [[netprofitdetailsText("netprofitdetails.remainingDifference"), otherDifference ?? 0] as const]
       : []),
   ];
   const summaryRows = (subtotal: number, periodLabel: string) => [
-    ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
-    [fromDate ? periodLabel : "Opening Balance Net Position", subtotal] as const,
-    ["Remaining difference", otherDifference ?? 0] as const,
+    ...(mixing ? [[netprofitdetailsText("netprofitdetails.stockMixingAlreadyReflected"), mixing] as const] : []),
+    [fromDate ? periodLabel : netprofitdetailsText("netprofitdetails.openingBalanceNetPosition"), subtotal] as const,
+    [netprofitdetailsText("netprofitdetails.remainingDifference"), otherDifference ?? 0] as const,
   ];
   const middle = mali
     ? maliRows()
     : kinshasa?.basis
-      ? summaryRows(sum(bridge.bridgeRows, 0), "Other adjustments for the period")
+      ? summaryRows(sum(bridge.bridgeRows, 0), netprofitdetailsText("netprofitdetails.otherAdjustmentsForThe"))
       : bridge.showIncomeRows
         ? incomeRows()
         : beiraBasis
-          ? summaryRows(bridge.beiraSubtotal, "Change from opening balances, clearing and stock valuation")
-          : [["Difference between the reports", difference] as const];
+          ? summaryRows(bridge.beiraSubtotal, netprofitdetailsText("netprofitdetails.changeFromOpeningBalances"))
+          : [[netprofitdetailsText("netprofitdetails.differenceBetweenTheReports"), difference] as const];
   return [
-    ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
-    ["Profit after indirect expenses", bridge.operatingProfit ?? 0],
+    ...(reconciliation.opening === undefined
+      ? []
+      : [[netprofitdetailsText("netprofitdetails.netPositionAtThe"), reconciliation.opening] as const]),
+    [netprofitdetailsText("netprofitdetails.profitAfterIndirectExpenses"), bridge.operatingProfit ?? 0],
     ...middle,
-    [fromDate ? "Net Position change" : "Net Position balance", bridge.netPosition],
-    ...(reconciliation.closing === undefined ? [] : [["Net Position at the end", reconciliation.closing] as const]),
+    [
+      fromDate
+        ? netprofitdetailsText("netprofitdetails.netPositionChange")
+        : netprofitdetailsText("netprofitdetails.netPositionBalance"),
+      bridge.netPosition,
+    ],
+    ...(reconciliation.closing === undefined
+      ? []
+      : [[netprofitdetailsText("netprofitdetails.netPositionAtThe2"), reconciliation.closing] as const]),
   ];
 }
 
@@ -253,16 +277,18 @@ export function detailRows(
   const { mixing, otherDifference, showIncomeRows } = bridge;
   return [
     ...positionTotals(reconciliation, fromDate),
-    ...(reconciliation.zambiaAdjustments ? [["Sales Report item total", bridge.reportTotals.totalSales] as const] : []),
+    ...(reconciliation.zambiaAdjustments
+      ? [[netprofitdetailsText("netprofitdetails.salesReportItemTotal"), bridge.reportTotals.totalSales] as const]
+      : []),
     ...(mixing === 0 || mali || beiraBasis || reconciliation.kinshasa
       ? []
-      : [["Stock mixing already reflected in inventory", mixing] as const]),
+      : [[netprofitdetailsText("netprofitdetails.stockMixingAlreadyReflected"), mixing] as const]),
     ...bridge.bridgeRows
       .filter(({ value }) => !mali && (!showIncomeRows || reconciliation.kinshasa?.basis) && value !== 0)
       .map(({ label, value }) => [label, value] as const),
     ...(!otherDifference || mali || showIncomeRows || beiraBasis
       ? []
-      : [["Other amounts still to break down", otherDifference] as const]),
+      : [[netprofitdetailsText("netprofitdetails.otherAmountsStillTo"), otherDifference] as const]),
   ];
 }
 
@@ -270,21 +296,17 @@ export function detailRows(
 export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kinshasaAllTime: boolean): string {
   if (reconciliation.lubumbashi)
     return reconciliation.lubumbashi.basis
-      ? "Stock adjustment equals stock movement plus cost of sales minus purchases, transit and direct costs. GC from December 9 is already included under Intercompany."
-      : "Source balances are unavailable. The difference is unresolved.";
-  if (reconciliation.mali)
-    return "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding.";
+      ? netprofitdetailsText("netprofitdetails.stockAdjustmentEqualsStock")
+      : netprofitdetailsText("netprofitdetails.sourceBalancesAreUnavailable");
+  if (reconciliation.mali) return netprofitdetailsText("netprofitdetails.maliUsesPostedFx");
   if (reconciliation.kinshasa)
     return !reconciliation.kinshasa.basis
-      ? "Opening and stock records are unavailable. The remaining difference is unresolved."
+      ? netprofitdetailsText("netprofitdetails.openingAndStockRecords")
       : kinshasaAllTime
-        ? "Opening Balance Net Position is a subtotal of opening balances, sales and income adjustments, stock movements and voucher differences. Expand below to see each amount."
-        : "The subtotal groups the adjustments for the selected dates. Expand below to see each amount.";
-  if (reconciliation.jnahIncome)
-    return "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total.";
-  if (reconciliation.zambiaAdjustments)
-    return "Zambia uses posted sales less Sales Report costs. Sales returns, Access Cash and unrealized FX are included once.";
-  if (reconciliation.beiraBasis)
-    return "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount.";
-  return "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.";
+        ? netprofitdetailsText("netprofitdetails.openingBalanceNetPosition2")
+        : netprofitdetailsText("netprofitdetails.theSubtotalGroupsThe");
+  if (reconciliation.jnahIncome) return netprofitdetailsText("netprofitdetails.accessMoneyAndSales");
+  if (reconciliation.zambiaAdjustments) return netprofitdetailsText("netprofitdetails.zambiaUsesPostedSales");
+  if (reconciliation.beiraBasis) return netprofitdetailsText("netprofitdetails.theSubtotalCombinesThe");
+  return netprofitdetailsText("netprofitdetails.netPositionIsWhat");
 }

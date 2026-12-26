@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -16,6 +15,43 @@ import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** What is left of the guarantee. */
+function GuaranteeRefundSummary({
+  remainingGuarantee,
+  contract,
+  usedAmount,
+}: {
+  remainingGuarantee: number;
+  contract: Contract;
+  usedAmount: number;
+}) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
+  return (
+    <div>
+      <p className="text-sm font-semibold">{t("property-rental.refundGuaranteeOnDeparture")}</p>
+      <p className="text-xs text-muted-foreground">
+        {tNode("property-rental.remaining", {
+          fmtMoneyCurrency: (
+            <span className="font-semibold text-success-soft-foreground">
+              {fmtMoneyCurrency(remainingGuarantee, contract.currency)}
+            </span>
+          ),
+        })}
+        {usedAmount > 0 && (
+          <span className="ms-2 text-muted-foreground">
+            {tNode("property-rental.alreadyAppliedAsRent", {
+              fmtMoneyCurrency: fmtMoneyCurrency(usedAmount, contract.currency),
+            })}
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}
 
 export function EndContractForm({
   contract,
@@ -30,6 +66,7 @@ export function EndContractForm({
   onClose: () => void;
   unitId: number;
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
   const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
@@ -71,7 +108,7 @@ export function EndContractForm({
   const renderAccountSearchSelect = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/40">
       <div>
-        <Label htmlFor={`refund-amount-${contract.id}`}>Refund amount</Label>
+        <Label htmlFor={`refund-amount-${contract.id}`}>{t("property-rental.refundAmount")}</Label>
         <NumericInput
           step="0.01"
           id={`refund-amount-${contract.id}`}
@@ -82,35 +119,31 @@ export function EndContractForm({
       </div>
       <div className="sm:col-span-2">
         <AccountSearchSelect
-          label={tenantPays ? "Cash account (received back into)" : "Cash account (paid out from)"}
+          label={tenantPays ? t("property-rental.cashAccountReceivedBack") : t("property-rental.cashAccountPaidOut")}
           accounts={cashAccounts}
           value={refundAccountId}
           onChange={setRefundAccountId}
-          placeholder="Select account…"
+          placeholder={t("property-rental.selectAccount")}
           testId={`select-${testIdPrefix}-refund-account`}
         />
         {refundGuarantee && !refundAccountId && (
-          <p className="text-xs text-warning-soft-foreground mt-1">
-            No account selected — refund will be recorded without an accounting entry.
-          </p>
+          <p className="text-xs text-warning-soft-foreground mt-1">{t("property-rental.noAccountSelectedRefund")}</p>
         )}
       </div>
       <div className="sm:col-span-2">
-        <Label htmlFor={`refund-notes-${contract.id}`}>Notes (optional)</Label>
+        <Label htmlFor={`refund-notes-${contract.id}`}>{t("property-rental.notesOptional")}</Label>
         <Textarea
           rows={2}
           id={`refund-notes-${contract.id}`}
           value={refundNotes}
           onChange={(e) => setRefundNotes(e.target.value)}
-          placeholder="e.g. Returned by bank transfer"
+          placeholder={t("property-rental.eGReturnedBy")}
           data-testid={`input-${testIdPrefix}-refund-notes`}
         />
       </div>
       <div className="sm:col-span-2">
         <p className="text-xs text-muted-foreground">
-          {tenantPays
-            ? "Posts: Dr Cash / Cr Security Deposits Paid — clears the asset and brings cash in."
-            : "Posts: Dr Tenant Deposits / Cr Cash — reduces the liability and pays out cash."}
+          {tenantPays ? t("property-rental.postsDrCashCr") : t("property-rental.postsDrTenantDeposits")}
         </p>
       </div>
     </div>
@@ -118,21 +151,25 @@ export function EndContractForm({
   return (
     <div className="space-y-3 pt-3">
       <div className="bg-destructive-soft border border-destructive-soft-border rounded-md p-3 text-sm">
-        <p className="font-semibold text-destructive-soft-foreground">Warning — Ending the contract will:</p>
+        <p className="font-semibold text-destructive-soft-foreground">
+          {t("property-rental.warningEndingTheContract")}
+        </p>
         <ul className="list-disc ps-5 mt-1 text-destructive-soft-foreground text-xs">
-          <li>Mark the unit as vacant</li>
-          <li>Stop monthly auto-generation</li>
-          <li>Remove future unpaid ledger rows beyond the end date</li>
+          <li>{t("property-rental.markTheUnitAs")}</li>
+          <li>{t("property-rental.stopMonthlyAutoGeneration")}</li>
+          <li>{t("property-rental.removeFutureUnpaidLedger")}</li>
           {refundGuarantee && refundAccountId && (
             <li className="text-warning-soft-foreground">
-              Post guarantee refund of {fmtMoneyCurrency(refundAmount, contract.currency)}
+              {tNode("property-rental.postGuaranteeRefundOf", {
+                fmtMoneyCurrency: fmtMoneyCurrency(refundAmount, contract.currency),
+              })}
             </li>
           )}
         </ul>
       </div>
 
       <div>
-        <Label htmlFor={`end-date-${contract.id}`}>End Date *</Label>
+        <Label htmlFor={`end-date-${contract.id}`}>{t("property-rental.endDate")}</Label>
         <Input
           id={`end-date-${contract.id}`}
           type="date"
@@ -142,7 +179,7 @@ export function EndContractForm({
         />
       </div>
       <div>
-        <Label htmlFor={`end-notes-${contract.id}`}>Notes</Label>
+        <Label htmlFor={`end-notes-${contract.id}`}>{t("property-rental.notes")}</Label>
         <Textarea
           rows={2}
           id={`end-notes-${contract.id}`}
@@ -156,20 +193,11 @@ export function EndContractForm({
       {hasRemainingGuarantee && (
         <div className="border rounded-md p-3 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <p className="text-sm font-semibold">Refund Guarantee on Departure</p>
-              <p className="text-xs text-muted-foreground">
-                Remaining:{" "}
-                <span className="font-semibold text-success-soft-foreground">
-                  {fmtMoneyCurrency(remainingGuarantee, contract.currency)}
-                </span>
-                {usedAmount > 0 && (
-                  <span className="ms-2 text-muted-foreground">
-                    ({fmtMoneyCurrency(usedAmount, contract.currency)} already applied as rent)
-                  </span>
-                )}
-              </p>
-            </div>
+            <GuaranteeRefundSummary
+              remainingGuarantee={remainingGuarantee}
+              contract={contract}
+              usedAmount={usedAmount}
+            />
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -179,7 +207,9 @@ export function EndContractForm({
                 data-testid={`check-${testIdPrefix}-refund-guarantee`}
               />
               <Label htmlFor={`refund-guar-${contract.id}`} className="cursor-pointer text-sm">
-                Refund {fmtMoneyCurrency(remainingGuarantee, contract.currency)} now
+                {tNode("property-rental.refundNow", {
+                  fmtMoneyCurrency: fmtMoneyCurrency(remainingGuarantee, contract.currency),
+                })}
               </Label>
             </div>
           </div>
@@ -187,7 +217,7 @@ export function EndContractForm({
         </div>
       )}
 
-      {invalidRefund && <p role="alert">Enter a positive refund up to the remaining guarantee.</p>}
+      {invalidRefund && <p role="alert">{t("property-rental.enterAPositiveRefund")}</p>}
       <ContractEndReview
         {...{
           apiBase,
@@ -234,6 +264,7 @@ function useEnd({
   unitId: number;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(propertyRentalCatalog);
   return useMutation({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/end`, {
@@ -246,10 +277,12 @@ function useEnd({
       }),
     onSuccess: () => {
       toast({
-        title: "Contract ended",
+        title: t("property-rental.contractEnded"),
         description: refundGuarantee
-          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} recorded.`
-          : "Unit is now vacant.",
+          ? t("property-rental.unitVacatedGuaranteeRefund", {
+              fmtMoneyCurrency: String(fmtMoneyCurrency(refundAmount, contract.currency)),
+            })
+          : t("property-rental.unitIsNowVacant"),
       });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
@@ -259,7 +292,7 @@ function useEnd({
       }
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    onError: saveErrorToast(toast, { title: t("property-rental.updateFailed") }),
   });
 }
 
@@ -272,6 +305,7 @@ type ReviewProps = Pick<
   "apiBase" | "contract" | "unitId" | "endDate" | "refundGuarantee" | "refundAmount" | "refundAccountId"
 > & { end: ReturnType<typeof useEnd>; testIdPrefix: string; tenantPays: boolean; invalidRefund: boolean };
 function ContractEndReview(props: ReviewProps) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const {
     apiBase,
     contract,
@@ -307,16 +341,21 @@ function ContractEndReview(props: ReviewProps) {
             data-testid={`button-${testIdPrefix}-end-contract`}
           >
             {end.isPending
-              ? "Ending…"
+              ? t("property-rental.ending")
               : refundGuarantee
-                ? "End Contract & Refund Guarantee"
-                : "End Contract & Vacate Unit"}
+                ? t("property-rental.endContractRefundGuarantee")
+                : t("property-rental.endContractVacateUnit")}
           </Button>
         }
-        title="End this rental contract?"
-        description={`Contract #${contract.id} · Unit #${unitId} · ${contract.tenantName} · ${endDate}. This vacates the unit, stops monthly charges and removes future unpaid rows.`}
+        title={t("property-rental.endThisRentalContract")}
+        description={t("property-rental.contractUnitThisVacates", {
+          id: String(contract.id),
+          unitId: String(unitId),
+          tenantName: String(contract.tenantName),
+          endDate: String(endDate),
+        })}
         tone="destructive"
-        confirmText="Confirm end of contract"
+        confirmText={t("property-rental.confirmEndOfContract")}
         loading={end.isPending}
         confirmDisabled={blocked}
         onConfirm={async () => {
@@ -325,10 +364,15 @@ function ContractEndReview(props: ReviewProps) {
       >
         {refundGuarantee && (
           <p className="text-sm">
-            Guarantee refund: {fmtMoneyCurrency(refundAmount, contract.currency)}.{" "}
-            {refundAccountId
-              ? `${tenantPays ? "Receive into" : "Pay from"} account #${refundAccountId}.`
-              : "Record the refund without an accounting entry."}
+            {tNode("property-rental.guaranteeRefund", {
+              fmtMoneyCurrency: fmtMoneyCurrency(refundAmount, contract.currency),
+              value: refundAccountId
+                ? t("property-rental.account2", {
+                    value: String(tenantPays ? t("property-rental.receiveInto") : t("property-rental.payFrom")),
+                    refundAccountId: String(refundAccountId),
+                  })
+                : t("property-rental.recordTheRefundWithout"),
+            })}
           </p>
         )}
       </ConfirmDialog>

@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
@@ -9,6 +10,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export interface DirectContainer {
   id: number;
@@ -34,7 +37,7 @@ interface AssignContainersDialogProps {
 function fmtKg(v: string | null) {
   if (!v) return null;
   const n = parseFloat(v);
-  return isNaN(n) ? null : formatNumber(n, { maximumFractionDigits: 0 }) + " kg";
+  return isNaN(n) ? null : `${formatNumber(n, { maximumFractionDigits: 0 })} kg`;
 }
 
 function fmtAmt(v: string | null, cc: string) {
@@ -53,6 +56,7 @@ export function AssignContainersDialog({
   onAssign,
   isPending,
 }: AssignContainersDialogProps) {
+  const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
 
@@ -93,31 +97,24 @@ export function AssignContainersDialog({
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
       <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Assign Containers → {linkedSupplier?.name}</DialogTitle>
-          <p className="text-sm text-muted-foreground pt-1">
-            Select containers currently held directly under the broker to move to this linked supplier. Commission stays
-            with the broker.
-          </p>
+          <DialogTitle>{tNode("factory-suppliers.assignContainers", { name: linkedSupplier?.name })}</DialogTitle>
+          <p className="text-sm text-muted-foreground pt-1">{t("factory-suppliers.selectContainersCurrentlyHeld")}</p>
         </DialogHeader>
 
         {containers.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-10 text-muted-foreground">
             <Package className="h-10 w-10 mb-2 opacity-30" />
-            <p className="text-sm">No direct containers to assign.</p>
+            <p className="text-sm">{t("factory-suppliers.noDirectContainersTo")}</p>
           </div>
         ) : (
           <>
             {/* Search + select-all */}
             <div className="flex items-center gap-2 py-2">
-              <SearchField
-                placeholder="Search containers..."
-                value={search}
-                onValueChange={setSearch}
-                wrapperClassName="flex-1"
-                className="h-8 text-sm"
-              />
+              <SearchContainersSection search={search} setSearch={setSearch} />
               <Button variant="ghost" size="sm" onClick={toggleAll} className="text-xs shrink-0">
-                {selected.size === filtered.length && filtered.length > 0 ? "Deselect All" : "Select All"}
+                {selected.size === filtered.length && filtered.length > 0
+                  ? t("factory-suppliers.deselectAll")
+                  : t("factory-suppliers.selectAll")}
               </Button>
             </div>
 
@@ -132,16 +129,38 @@ export function AssignContainersDialog({
 
         <DialogFooter className="pt-2">
           <Button variant="outline" onClick={handleClose} disabled={isPending}>
-            Cancel
+            {t("factory-suppliers.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={selected.size === 0 || isPending}>
             {isPending
-              ? "Assigning..."
-              : `Assign ${selected.size > 0 ? selected.size + " " : ""}Container${selected.size !== 1 ? "s" : ""}`}
+              ? t("factory-suppliers.assigning")
+              : t("factory-suppliers.assignContainers2", {
+                  count: selected.size,
+                  value: String(selected.size > 0 ? selected.size + " " : ""),
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SearchContainersSection({
+  search,
+  setSearch,
+}: {
+  search: string;
+  setSearch: Dispatch<SetStateAction<string>>;
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <SearchField
+      placeholder={t("factory-suppliers.searchContainers")}
+      value={search}
+      onValueChange={setSearch}
+      wrapperClassName="flex-1"
+      className="h-8 text-sm"
+    />
   );
 }
 

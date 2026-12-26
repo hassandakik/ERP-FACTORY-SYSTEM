@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FactoryWorker } from "@shared/schema";
 import { useDeductionsViewState } from "./useDeductionsViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export type DeductionState = ReturnType<typeof useDeductionsViewState>;
 
@@ -18,6 +20,7 @@ export function AddDeductionDialog({
   workers,
   createMutation,
 }: Pick<DeductionState, "addOpen" | "setAddOpen" | "form" | "setForm" | "workers" | "createMutation">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const dialog = useForm({ values: form, mode: "onChange" });
   const blocked = !form.workerId || !form.amount || !form.deductionDate;
   return (
@@ -25,11 +28,11 @@ export function AddDeductionDialog({
       open={addOpen}
       onOpenChange={setAddOpen}
       form={dialog}
-      title="Add Worker Deduction"
-      description="This deduction will be applied when payroll is next generated for this worker."
+      title={t("factory-payroll.addWorkerDeduction")}
+      description={t("factory-payroll.thisDeductionWillBe")}
       contentTestId="dialog-add-deduction"
       submitTestId="button-submit-deduction"
-      submitLabel="Save Deduction"
+      submitLabel={t("factory-payroll.saveDeduction")}
       pending={createMutation.isPending}
       submitDisabled={blocked}
       otherErrors="caller"
@@ -42,13 +45,14 @@ export function AddDeductionDialog({
   );
 }
 function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "form" | "setForm" | "workers">) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <Label>Worker</Label>
+        <Label>{t("factory-payroll.worker")}</Label>
         <Select value={form.workerId} onValueChange={(v) => setForm((f) => ({ ...f, workerId: v }))}>
-          <SelectTrigger aria-label="Worker" data-testid="select-deduction-worker">
-            <SelectValue placeholder="Select worker" />
+          <SelectTrigger aria-label={t("factory-payroll.worker")} data-testid="select-deduction-worker">
+            <SelectValue placeholder={t("factory-payroll.selectWorker")} />
           </SelectTrigger>
           <SelectContent>
             {(workers as FactoryWorker[])
@@ -63,7 +67,7 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="deduction-amount">Amount</Label>
+          <Label htmlFor="deduction-amount">{t("factory-payroll.amount")}</Label>
           <NumericInput
             id="deduction-amount"
             step="0.01"
@@ -75,7 +79,7 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="deduction-date">Date</Label>
+          <Label htmlFor="deduction-date">{t("factory-payroll.date")}</Label>
           <Input
             id="deduction-date"
             type="date"
@@ -86,12 +90,12 @@ function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "f
         </div>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="deduction-reason">Reason (optional)</Label>
+        <Label htmlFor="deduction-reason">{t("factory-payroll.reasonOptional")}</Label>
         <Input
           id="deduction-reason"
           value={form.reason}
           onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-          placeholder="e.g. Uniform, equipment damage…"
+          placeholder={t("factory-payroll.eGUniformEquipment")}
           data-testid="input-deduction-reason"
         />
       </div>

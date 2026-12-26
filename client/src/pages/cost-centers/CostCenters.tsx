@@ -63,10 +63,10 @@ export default function CostCenters() {
   } = useCostCentersState();
   async function handleArchive(center: CostCenter) {
     const confirmed = await confirmAction({
-      title: "Archive this cost center?",
-      description: "Existing allocations will remain available in historical reports.",
-      details: [{ label: "Cost center", value: center.name }],
-      confirmText: "Archive",
+      title: t("cost-centers.archiveThisCostCenter"),
+      description: t("cost-centers.existingAllocationsWillRemain"),
+      details: [{ label: t("cost-centers.costCenter"), value: center.name }],
+      confirmText: t("cost-centers.archive"),
       tone: "warning",
     });
     if (!confirmed) return;
@@ -76,7 +76,7 @@ export default function CostCenters() {
     <div className="space-y-4 p-3 sm:p-5">
       <PageHeader
         title={t("cost-centers.costCenters")}
-        subtitle="Analytical expense tracking — separate from the general ledger"
+        subtitle={t("cost-centers.analyticalExpenseTrackingSepar")}
         onBack={() => navigate(isFactory ? "/factory/accounts" : "/accounts")}
       />
       <div className="flex flex-wrap items-center gap-2 justify-between">
@@ -132,7 +132,7 @@ export default function CostCenters() {
                     setSelectedId(center.id);
                     setActivityOffset(0);
                   }}
-                  aria-label={"View " + center.name}
+                  aria-label={t("cost-centers.viewName", { name: center.name })}
                 >
                   <span style={{ marginLeft: Math.min(depth, 4) * 12 }} className="shrink-0">
                     <ChevronRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
@@ -144,22 +144,12 @@ export default function CostCenters() {
                 </button>
                 {!center.active && <Badge variant="secondary">{t("cost-centers.archived")}</Badge>}
                 {canWrite && (
-                  <>
-                    <Button variant="ghost" size="icon" title={"Edit " + center.name} onClick={() => edit(center)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    {center.active && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title={"Archive " + center.name}
-                        onClick={voidAsync(() => handleArchive(center))}
-                        disabled={archive.isPending}
-                      >
-                        <Archive className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </>
+                  <CenterActions
+                    center={center}
+                    archiving={archive.isPending}
+                    onEdit={() => edit(center)}
+                    onArchive={voidAsync(() => handleArchive(center))}
+                  />
                 )}
               </div>
             ))}
@@ -258,5 +248,37 @@ export default function CostCenters() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function CenterActions({
+  center,
+  archiving,
+  onEdit,
+  onArchive,
+}: {
+  center: CostCenter;
+  archiving: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+}) {
+  const { t } = useModuleTranslation(costCentersCatalog);
+  return (
+    <>
+      <Button variant="ghost" size="icon" title={t("cost-centers.editName", { name: center.name })} onClick={onEdit}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      {center.active && (
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t("cost-centers.archiveName", { name: center.name })}
+          onClick={onArchive}
+          disabled={archiving}
+        >
+          <Archive className="h-4 w-4" />
+        </Button>
+      )}
+    </>
   );
 }

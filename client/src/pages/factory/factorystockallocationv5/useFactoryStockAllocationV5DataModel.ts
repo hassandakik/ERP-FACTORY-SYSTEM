@@ -6,8 +6,11 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
 import { useFactoryStockAllocationV5DraftEditing } from "./useFactoryStockAllocationV5DraftEditing";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export function useFactoryStockAllocationV5DataModel() {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const factoryStockAllocationV5State = useFactoryStockAllocationV5State();
   const {
     toast,
@@ -86,35 +89,30 @@ export function useFactoryStockAllocationV5DataModel() {
 
   const unlinkedQuery = useQuery<{ orders: UnlinkedOrder[] }>({
     queryKey: companyQueryKey("/api/factory/v5/unlinked-loading-orders", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/v5/unlinked-loading-orders", { credentials: "include" });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed");
-      }
-      return res.json();
-    },
+    queryFn: createUnlinkedQueryQueryFn({ t }),
     enabled: !!linkDialog && Boolean(selectedCompany?.id),
     staleTime: 15000,
   });
 
   const linkMut = useMutation({
-    mutationFn: async ({ proformaId, orderIds }: { proformaId: number; orderIds: number[] }) => {
-      const results = [];
-      for (const orderId of orderIds) {
-        const r = await apiRequest("PATCH", `/api/factory/customer-orders/${orderId}/link-proforma`, { proformaId });
-        results.push(r);
-      }
-      return results;
-    },
+    mutationFn: linkRequest,
     onSuccess: (_data, { orderIds }) => {
-      toast({ title: `Linked ${orderIds.length} container${orderIds.length !== 1 ? "s" : ""} to proforma.` });
+      toast({
+        title: t("factory-sales.linkedContainersToProforma", {
+          count: orderIds.length,
+          count2: String(orderIds.length),
+        }),
+      });
       setLinkDialog(null);
       setLinkSelected(new Set());
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Linking failed", description: err.message ?? "Unknown error", variant: "destructive" });
+      toast({
+        title: t("factory-sales.linkingFailed"),
+        description: err.message ?? t("factory-sales.unknownError"),
+        variant: "destructive",
+      });
     },
   });
 
@@ -132,14 +130,7 @@ export function useFactoryStockAllocationV5DataModel() {
 
   const cancelledContainersQuery = useQuery<{ orders: CancelledContainerRow[] }>({
     queryKey: companyQueryKey("/api/factory/v5/recently-cancelled-containers", selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch("/api/factory/v5/recently-cancelled-containers", { credentials: "include" });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed");
-      }
-      return res.json();
-    },
+    queryFn: createCancelledContainersQueryQueryFn({ t }),
     enabled: restoreDialogOpen && Boolean(selectedCompany?.id),
     staleTime: 15000,
   });
@@ -150,12 +141,20 @@ export function useFactoryStockAllocationV5DataModel() {
       return (await res.json()) as { restoredTo?: string };
     },
     onSuccess: (data: { restoredTo?: string }) => {
-      toast({ title: `Container restored to ${data?.restoredTo === "LOADING" ? "Loading" : "Draft"}.` });
+      toast({
+        title: t("factory-sales.containerRestoredTo", {
+          value: String(data?.restoredTo === "LOADING" ? t("factory-sales.loading2") : t("factory-sales.draft")),
+        }),
+      });
       void cancelledContainersQuery.refetch();
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Restore failed", description: err.message ?? "Unknown error", variant: "destructive" });
+      toast({
+        title: t("factory-sales.restoreFailed"),
+        description: err.message ?? t("factory-sales.unknownError"),
+        variant: "destructive",
+      });
     },
   });
 
@@ -221,5 +220,36 @@ export function useFactoryStockAllocationV5DataModel() {
     setRestoreDialogOpen,
     cancelledContainersQuery,
     restoreContainerMut,
+  };
+}
+
+async function linkRequest({ proformaId, orderIds }: { proformaId: number; orderIds: number[] }) {
+  const results = [];
+  for (const orderId of orderIds) {
+    const r = await apiRequest("PATCH", `/api/factory/customer-orders/${orderId}/link-proforma`, { proformaId });
+    results.push(r);
+  }
+  return results;
+}
+
+function createUnlinkedQueryQueryFn({ t }: { t: typeof factorySalesText }) {
+  return async () => {
+    const res = await fetch("/api/factory/v5/unlinked-loading-orders", { credentials: "include" });
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.message || t("factory-sales.failed"));
+    }
+    return res.json();
+  };
+}
+
+function createCancelledContainersQueryQueryFn({ t }: { t: typeof factorySalesText }) {
+  return async () => {
+    const res = await fetch("/api/factory/v5/recently-cancelled-containers", { credentials: "include" });
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.message || t("factory-sales.failed"));
+    }
+    return res.json();
   };
 }

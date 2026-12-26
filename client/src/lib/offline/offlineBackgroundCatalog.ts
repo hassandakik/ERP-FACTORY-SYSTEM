@@ -1,6 +1,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { API_PATH_PREFIX, OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** Reviewed business list/report GETs only. Never enumerate the route manifest
  * or replay arbitrary observed URLs: some GET routes trigger external actions.
@@ -78,18 +79,18 @@ export function summarizePreparedPageReads({
   known: number;
   partial: boolean;
 }): { state: "ready" | "partial"; detail: string } {
-  if (known === 0) return { state: "partial", detail: "No reviewed screen downloads were prepared for this company." };
+  if (known === 0) return { state: "partial", detail: panelsText("panels.noReviewedScreenDownloads") };
   const deferred = known - attempted;
   if (deferred > 0) {
     return {
       state: "partial",
-      detail: `Saved ${completed} of ${known} reviewed downloads. ${deferred} were outside this run's limit.`,
+      detail: panelsText("panels.savedOfReviewedDownloads", { completed, known, deferred }),
     };
   }
   if (partial || completed < known) {
-    return { state: "partial", detail: "Some reads could not be saved; previous valid copies are retained." };
+    return { state: "partial", detail: panelsText("panels.someReadsCouldNot") };
   }
-  return { state: "ready", detail: "Reviewed screen downloads refreshed. Other screens may still need a connection." };
+  return { state: "ready", detail: panelsText("panels.reviewedScreenDownloadsRefresh") };
 }
 
 function validBusinessDate(value: string | undefined): value is string {

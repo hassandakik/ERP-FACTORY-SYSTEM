@@ -1,3 +1,5 @@
+import { labelSet } from "@/i18n/labelSet";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatFixed } from "@/lib/format";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
@@ -20,7 +22,8 @@ import {
   Boxes,
   CalendarCheck,
 } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { FactoryKpiCard } from "@/components/FactoryKpiCard";
@@ -31,22 +34,46 @@ import type { DashboardData, KpiData, Container } from "./FactoryDashboardTypes"
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
-const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: "Pending",
-  IN_TRANSIT: "Pending",
-  ARRIVED: "Pending",
-  OFFLOADED: "Offloaded",
-  PARTIALLY_RECEIVED: "Pending",
-  RECEIVED: "Pending",
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+} from "@/i18n/catalog/factory-production";
+
+type DashboardRow = {
+  id: number;
+  baleCode: string;
+  productName: string;
+  category: string;
+  weightKg: string;
+  pressedAt: string;
+  status: string;
+  quantity: number;
 };
+
+const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
+const STATUS_LABEL: Record<string, string> = labelSet(
+  {
+    PENDING: "factory-production.pending",
+    IN_TRANSIT: "factory-production.pending",
+    ARRIVED: "factory-production.pending",
+    OFFLOADED: "factory-production.offloaded",
+    PARTIALLY_RECEIVED: "factory-production.pending",
+    RECEIVED: "factory-production.pending",
+  },
+  factoryProductionText
+);
 const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED", "RECEIVED"]);
 
-const WASTE_TYPE_LABEL: Record<string, string> = {
-  GARBAGE: "Garbage",
-  WIPERS: "Wipers",
-  OTHER: "Other",
-};
+const WASTE_TYPE_LABEL: Record<string, string> = labelSet(
+  {
+    GARBAGE: "factory-production.garbage",
+    WIPERS: "factory-production.wipers",
+    OTHER: "factory-production.other",
+  },
+  factoryProductionText
+);
 
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -56,7 +83,78 @@ function CollapsiblePane({ open, children }: { open: boolean; children: React.Re
   );
 }
 
+const FACTORY_DASHBOARD_DASHBOARD_COLUMNS: DataTableColumn<Container>[] = [
+  {
+    id: "container",
+    header: <FactoryProductionMessage k="factory-production.container3" />,
+    className: "font-mono text-sm font-medium",
+    cell: (c) => c.containerNumber,
+  },
+  {
+    id: "supplier",
+    header: <FactoryProductionMessage k="factory-production.supplier" />,
+    className: "text-sm",
+    cell: (c) => c.supplierName || "—",
+  },
+  {
+    id: "status",
+    header: <FactoryProductionMessage k="factory-production.status" />,
+    cell: (c) => <StatusBadge status={c.status.toLowerCase()} label={STATUS_LABEL[c.status] || c.status} />,
+  },
+  {
+    id: "origin",
+    header: <FactoryProductionMessage k="factory-production.origin" />,
+    className: "text-sm text-muted-foreground",
+    cell: (c) => c.origin || "—",
+  },
+  {
+    id: "kg",
+    header: "KG",
+    numeric: true,
+    className: "font-mono text-sm",
+    cell: (c) => formatFixed(c.totalKg, 0),
+  },
+  {
+    id: "arrival",
+    header: <FactoryProductionMessage k="factory-production.arrival" />,
+    className: "text-sm text-muted-foreground",
+    cell: (c) => c.arrivalDate || "—",
+  },
+];
+
+const DASHBOARD_COLUMNS: DataTableColumn<DashboardRow>[] = [
+  {
+    id: "category",
+    header: <FactoryProductionMessage k="factory-production.category" />,
+    className: "text-sm text-muted-foreground",
+    phone: "field",
+    cell: (b) => b.category || "—",
+  },
+  {
+    id: "product",
+    header: <FactoryProductionMessage k="factory-production.product" />,
+    className: "text-sm",
+    phone: "title",
+    cell: (b) => b.productName || "—",
+  },
+  {
+    id: "bales",
+    header: <FactoryProductionMessage k="factory-production.bales8" />,
+    numeric: true,
+    className: "font-mono text-sm",
+    cell: (b) => b.quantity ?? 1,
+  },
+  {
+    id: "kg",
+    header: "KG",
+    numeric: true,
+    className: "font-mono text-sm",
+    cell: (b) => formatFixed(b.weightKg, 2),
+  },
+];
+
 export default function FactoryDashboard() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const today = toIsoLocalDate(new Date());
   const [date, setDate] = useState(today);
@@ -67,7 +165,7 @@ export default function FactoryDashboard() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/dashboard?date=${date}`);
-      if (!res.ok) throw new Error("Failed to load dashboard");
+      if (!res.ok) throw new Error(t("factory-production.failedToLoadDashboard"));
       return res.json();
     },
   });
@@ -91,15 +189,18 @@ export default function FactoryDashboard() {
   const renderCollapsiblePane = () => (
     <SectionCard
       icon={Boxes}
-      title="Total Bales Pressed"
-      description={`${kpis?.balesPressedToday ?? 0} bales · ${formatFixed(kpis?.totalBaleWeightToday ?? 0, 1)} kg total`}
+      title={t("factory-production.totalBalesPressed")}
+      description={t("factory-production.balesKgTotal", {
+        balesPressedToday: String(kpis?.balesPressedToday ?? 0),
+        totalBaleWeightToday: String(formatFixed(kpis?.totalBaleWeightToday ?? 0, 1)),
+      })}
       actions={
         <Button
           variant="ghost"
           size="icon"
           onClick={() => setShowBalesPane((v) => !v)}
           data-testid="button-toggle-bales-pane"
-          aria-label={showBalesPane ? "Hide bale details" : "Show bale details"}
+          aria-label={showBalesPane ? t("factory-production.hideBaleDetails") : t("factory-production.showBaleDetails")}
         >
           {showBalesPane ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
         </Button>
@@ -111,31 +212,16 @@ export default function FactoryDashboard() {
       </div>
       <CollapsiblePane open={showBalesPane}>
         {!kpis?.balesDetail || kpis.balesDetail.length === 0 ? (
-          <EmptyState title="No bales pressed today" />
+          <EmptyState title={t("factory-production.noBalesPressedToday")} />
         ) : (
           <div className="max-h-64 overflow-y-auto">
-            <Table mobileLayout="cards" data-testid="dashboard-recent-production-table">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-end">Bales</TableHead>
-                  <TableHead className="text-end">KG</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {kpis.balesDetail.map((b, i) => (
-                  <TableRow key={b.id ?? i} data-testid={`row-bale-${b.id ?? i}`}>
-                    <TableCell className="text-sm text-muted-foreground" data-mobile-cell="field">
-                      {b.category || "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">{b.productName || "—"}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{b.quantity ?? 1}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{formatFixed(b.weightKg, 2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={DASHBOARD_COLUMNS}
+              rows={kpis.balesDetail}
+              rowKey={(b, i) => b.id ?? i}
+              rowProps={(b, i) => ({ "data-testid": `row-bale-${b.id ?? i}` })}
+              data-testid="dashboard-recent-production-table"
+            />
           </div>
         )}
       </CollapsiblePane>
@@ -143,9 +229,12 @@ export default function FactoryDashboard() {
   );
   return (
     <div>
-      <PageHeader title="Factory Dashboard" subtitle="Production overview and operations">
+      <PageHeader
+        title={t("factory-production.factoryDashboard")}
+        subtitle={t("factory-production.productionOverviewAndOperation")}
+      >
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Date</Label>
+          <Label className="text-xs text-muted-foreground">{t("factory-production.date")}</Label>
           <BrowseDateNavigation value={date} onChange={setDate} scopeKey="factory-dashboard">
             <Input
               type="date"
@@ -161,7 +250,7 @@ export default function FactoryDashboard() {
       {isLoading ? (
         <LoadingSkeleton variant="kpi-grid" rows={4} />
       ) : isError && !data ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />
       ) : (
         <div className="space-y-6">
           {/* KPI grid — unified factory grammar */}
@@ -169,7 +258,7 @@ export default function FactoryDashboard() {
             <FactoryKpiCard
               metric="scrap"
               icon={Trash2}
-              title="Waste"
+              title={t("factory-production.waste3")}
               value={`${formatFixed(data?.waste?.totalKg ?? 0, 1)} kg`}
               hint={wasteHint || undefined}
               data-testid="card-stat-waste"
@@ -177,24 +266,24 @@ export default function FactoryDashboard() {
             <FactoryKpiCard
               metric="output"
               icon={Package}
-              title="Loaded Containers"
+              title={t("factory-production.loadedContainers")}
               value={data?.containers?.loaded ?? 0}
-              hint="customer containers finalized"
+              hint={t("factory-production.customerContainersFinalized")}
               data-testid="card-stat-loaded-containers"
             />
             <FactoryKpiCard
               metric="neutral"
               icon={Users}
-              title="Active Workers"
+              title={t("factory-production.activeWorkers")}
               value={data?.workers?.active ?? 0}
               data-testid="card-stat-active-workers"
             />
             <FactoryKpiCard
               metric="input"
               icon={CalendarCheck}
-              title="Attendance Today"
+              title={t("factory-production.attendanceToday")}
               value={data?.workers?.attendanceToday ?? 0}
-              hint="workers present"
+              hint={t("factory-production.workersPresent")}
               data-testid="card-stat-attendance"
             />
           </div>
@@ -202,40 +291,23 @@ export default function FactoryDashboard() {
           {/* Container OTW */}
           <SectionCard
             icon={Ship}
-            title="Container OTW"
-            actions={<Badge variant="outline">{containersOtw.length} active</Badge>}
+            title={t("factory-production.containerOtw")}
+            actions={
+              <Badge variant="outline">{tNode("factory-production.active", { count: containersOtw.length })}</Badge>
+            }
             data-testid="section-container-otw"
           >
             {containersOtw.length === 0 ? (
-              <EmptyState title="No containers currently in transit or pending" />
+              <EmptyState title={t("factory-production.noContainersCurrentlyIn")} />
             ) : (
               <div className="overflow-x-auto">
-                <Table mobileLayout="cards" data-testid="dashboard-containers-otw-table">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>Container</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Origin</TableHead>
-                      <TableHead className="text-end">KG</TableHead>
-                      <TableHead>Arrival</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {containersOtw.map((c) => (
-                      <TableRow key={c.id} data-testid={`row-container-otw-${c.id}`}>
-                        <TableCell className="font-mono text-sm font-medium">{c.containerNumber}</TableCell>
-                        <TableCell className="text-sm">{c.supplierName || "—"}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={c.status.toLowerCase()} label={STATUS_LABEL[c.status] || c.status} />
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{c.origin || "—"}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">{formatFixed(c.totalKg, 0)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{c.arrivalDate || "—"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  columns={FACTORY_DASHBOARD_DASHBOARD_COLUMNS}
+                  rows={containersOtw}
+                  rowKey={(c) => c.id}
+                  rowProps={(c) => ({ "data-testid": `row-container-otw-${c.id}` })}
+                  data-testid="dashboard-containers-otw-table"
+                />
               </div>
             )}
           </SectionCard>
@@ -247,14 +319,14 @@ export default function FactoryDashboard() {
             <FactoryKpiCard
               metric="input"
               icon={TrendingUp}
-              title="Opening Stock"
+              title={t("factory-production.openingStock")}
               value={`${formatFixed(kpis?.openingStockKg ?? 0, 1)} kg`}
               data-testid="card-stat-opening-stock"
             />
             <FactoryKpiCard
               metric="output"
               icon={TrendingDown}
-              title="Closing Stock"
+              title={t("factory-production.closingStock")}
               value={`${formatFixed(kpis?.closingStockKg ?? 0, 1)} kg`}
               data-testid="card-stat-closing-stock"
             />

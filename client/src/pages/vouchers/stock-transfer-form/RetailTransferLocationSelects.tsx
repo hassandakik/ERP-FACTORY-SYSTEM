@@ -2,6 +2,8 @@
 import { ArrowRightLeft } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type RetailPosItem } from "@/pages/pos/retailPosTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export type Location = { id: number; name: string };
 
@@ -28,13 +30,14 @@ export function RetailTransferLocationSelects({
   destinationId: number | null;
   setDestinationId: React.Dispatch<React.SetStateAction<number | null>>;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <span className="inline-flex items-center gap-2 text-sm font-semibold">
-        <ArrowRightLeft className="h-4 w-4" /> Retail Stock Transfer
+        <ArrowRightLeft className="h-4 w-4" /> {t("vouchers.retailStockTransfer")}
       </span>
       <label className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="text-muted-foreground">From:</span>
+        <span className="text-muted-foreground">{t("vouchers.from2")}</span>
         <Select
           value={sourceId ? String(sourceId) : ""}
           onValueChange={(value) => {
@@ -45,7 +48,7 @@ export function RetailTransferLocationSelects({
           disabled={saving || scanning}
         >
           <SelectTrigger className="w-40" data-testid="retail-transfer-source">
-            <SelectValue placeholder="Source location" />
+            <SelectValue placeholder={t("vouchers.sourceLocation")} />
           </SelectTrigger>
           <SelectContent>
             {locations.map((loc) => (
@@ -57,14 +60,14 @@ export function RetailTransferLocationSelects({
         </Select>
       </label>
       <label className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="text-muted-foreground">To:</span>
+        <span className="text-muted-foreground">{t("vouchers.to")}</span>
         <Select
           value={destinationId ? String(destinationId) : ""}
           onValueChange={(value) => setDestinationId(Number(value))}
           disabled={saving}
         >
           <SelectTrigger className="w-40" data-testid="retail-transfer-destination">
-            <SelectValue placeholder="Destination location" />
+            <SelectValue placeholder={t("vouchers.destinationLocation")} />
           </SelectTrigger>
           <SelectContent>
             {locations

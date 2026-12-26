@@ -3,6 +3,8 @@ import React from "react";
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog, GitContainersMessage } from "@/i18n/catalog/git-containers";
 
 export interface ContainerTableProps {
   containers: EnrichedContainerRow[];
@@ -19,24 +21,25 @@ export function ContainerTableHeader({
   colVis,
   renderColumnHeader,
 }: Pick<ContainerTableProps, "colVis" | "renderColumnHeader">) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   return (
     <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-card">
       <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
         <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
         <TableHead className="w-[110px] font-bold h-9 text-white">
-          {renderColumnHeader?.("container") ?? "Container #"}
+          {renderColumnHeader?.("container") ?? t("git-containers.container")}
         </TableHead>
         {renderSupplierHeader(colVis, renderColumnHeader)}
         {renderCompanyColumns(colVis, renderColumnHeader)} {renderEtaHeader(colVis, renderColumnHeader)}
         {renderFreightColumns(colVis, renderColumnHeader)} {renderTransitColumns(colVis, renderColumnHeader)}
         {colVis.notes && (
           <TableHead className="w-[120px] font-bold h-9 text-white">
-            {renderColumnHeader?.("notes") ?? "Notes"}
+            {renderColumnHeader?.("notes") ?? t("git-containers.notes")}
           </TableHead>
         )}
         {colVis.blDocs && (
           <TableHead className="w-[120px] font-bold h-9 text-white">
-            {renderColumnHeader?.("blDocs") ?? "BL Docs"}
+            {renderColumnHeader?.("blDocs") ?? t("git-containers.blDocs")}
           </TableHead>
         )}
       </TableRow>
@@ -50,7 +53,9 @@ function renderEtaHeader(
 ) {
   return (
     colVis.eta && (
-      <TableHead className="w-[100px] font-bold h-9 text-white">{renderColumnHeader?.("eta") ?? "ETA DAS"}</TableHead>
+      <TableHead className="w-[100px] font-bold h-9 text-white">
+        {renderColumnHeader?.("eta") ?? <GitContainersMessage k="git-containers.etaDas" />}
+      </TableHead>
     )
   );
 }
@@ -62,7 +67,7 @@ function renderSupplierHeader(
   return (
     colVis.supplier && (
       <TableHead className="w-[100px] font-bold h-9 text-white">
-        {renderColumnHeader?.("supplier") ?? "Supplier"}
+        {renderColumnHeader?.("supplier") ?? <GitContainersMessage k="git-containers.supplier" />}
       </TableHead>
     )
   );
@@ -77,25 +82,27 @@ function renderTransitColumns(
       {renderBorderColumns(colVis, renderColumnHeader)}
       {colVis.docsSent && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("docsSent") ?? "Docs Sent"}
+          {renderColumnHeader?.("docsSent") ?? <GitContainersMessage k="git-containers.docsSent" />}
         </TableHead>
       )}
       {colVis.transporter && (
         <TableHead className="w-[110px] font-bold h-9 text-white">
-          {renderColumnHeader?.("transporter") ?? "Transporter"}
+          {renderColumnHeader?.("transporter") ?? <GitContainersMessage k="git-containers.transporter" />}
         </TableHead>
       )}
       {colVis.transportFee && (
         <TableHead className="w-[90px] font-bold text-end h-9 text-white">
-          {renderColumnHeader?.("transportFee") ?? "Trans. Fee"}
+          {renderColumnHeader?.("transportFee") ?? <GitContainersMessage k="git-containers.transFee" />}
         </TableHead>
       )}
       {colVis.agent && (
-        <TableHead className="w-[90px] font-bold h-9 text-white">{renderColumnHeader?.("agent") ?? "Agent"}</TableHead>
+        <TableHead className="w-[90px] font-bold h-9 text-white">
+          {renderColumnHeader?.("agent") ?? <GitContainersMessage k="git-containers.agent" />}
+        </TableHead>
       )}
       {colVis.dutyFee && (
         <TableHead className="w-[80px] font-bold text-end h-9 text-white">
-          {renderColumnHeader?.("dutyFee") ?? "Duty ($)"}
+          {renderColumnHeader?.("dutyFee") ?? <GitContainersMessage k="git-containers.duty" />}
         </TableHead>
       )}
     </>
@@ -109,12 +116,12 @@ function renderCompanyColumns(
     <>
       {colVis.company && (
         <TableHead className="w-[120px] font-bold h-9 text-white">
-          {renderColumnHeader?.("company") ?? "Company"}
+          {renderColumnHeader?.("company") ?? <GitContainersMessage k="git-containers.company" />}
         </TableHead>
       )}
       {colVis.shopName && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("shopName") ?? "Shop Name"}
+          {renderColumnHeader?.("shopName") ?? <GitContainersMessage k="git-containers.shopName" />}
         </TableHead>
       )}
     </>
@@ -128,22 +135,22 @@ function renderFreightColumns(
     <>
       {colVis.cost && (
         <TableHead className="w-[85px] font-bold text-end h-9 text-white">
-          {renderColumnHeader?.("cost") ?? "Cost ($)"}
+          {renderColumnHeader?.("cost") ?? <GitContainersMessage k="git-containers.cost" />}
         </TableHead>
       )}
       {colVis.freight && (
         <TableHead className="w-[70px] font-bold text-center h-9 text-white">
-          {renderColumnHeader?.("freight") ?? "Freight"}
+          {renderColumnHeader?.("freight") ?? <GitContainersMessage k="git-containers.freight" />}
         </TableHead>
       )}
       {colVis.truckNo && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("truck") ?? "Truck #"}
+          {renderColumnHeader?.("truck") ?? <GitContainersMessage k="git-containers.truck2" />}
         </TableHead>
       )}
       {colVis.location && (
         <TableHead className="w-[110px] font-bold h-9 text-white">
-          {renderColumnHeader?.("location") ?? "Location"}
+          {renderColumnHeader?.("location") ?? <GitContainersMessage k="git-containers.location" />}
         </TableHead>
       )}
     </>
@@ -158,22 +165,22 @@ function renderBorderColumns(
       {" "}
       {colVis.borderDate && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("borderDate") ?? "Border Date"}
+          {renderColumnHeader?.("borderDate") ?? <GitContainersMessage k="git-containers.borderDate" />}
         </TableHead>
       )}
       {colVis.maxOffload && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("maxOffload") ?? "Max Offload"}
+          {renderColumnHeader?.("maxOffload") ?? <GitContainersMessage k="git-containers.maxOffload" />}
         </TableHead>
       )}
       {colVis.delayed && (
         <TableHead className="w-[70px] font-bold text-center h-9 text-white">
-          {renderColumnHeader?.("delayed") ?? "Delayed"}
+          {renderColumnHeader?.("delayed") ?? <GitContainersMessage k="git-containers.delayed" />}
         </TableHead>
       )}
       {colVis.docs && (
         <TableHead className="w-[50px] font-bold text-center h-9 text-white">
-          {renderColumnHeader?.("docs") ?? "Docs"}
+          {renderColumnHeader?.("docs") ?? <GitContainersMessage k="git-containers.docs" />}
         </TableHead>
       )}
     </>

@@ -8,6 +8,7 @@ import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import type { FactoryBaleProduct } from "@shared/schema";
 import type { useToast } from "@/hooks/use-toast";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 interface PrintBale {
   id: number;
@@ -62,18 +63,7 @@ export const printLabels = async (
     // The references are now server-issued; prepare their exact images while
     // the authoritative priority/audit request is still in flight.
     warmLabelPrintIntent(bales);
-    const printPayload = {
-      bales: bales.map((bale) => {
-        const cartItem = cart.find((c) => c.productId === bale.productId);
-        return {
-          productionBaleId: bale.id,
-          productId: bale.productId,
-          articleCode: bale.articleCode || cartItem?.product.articleCode || cartItem?.product.code || "",
-          pieces: 1,
-          approxWeightKg: bale.weightKg || "0",
-        };
-      }),
-    };
+    const printPayload = printPayloadForPrintLabels({ bales, cart });
     // Stock Entry created its allocations transactionally. The print endpoint
     // can see a newly enabled priority between stock creation and printing:
     // wait for its definitive assignment snapshots BEFORE building the labels.
@@ -126,7 +116,11 @@ export const printLabels = async (
     preOpenedWindowsRef.current = null;
     if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
     if (preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
-    toast({ title: "Print Error", description: getErrorDetails(error).message, variant: "destructive" });
+    toast({
+      title: factoryProductionText("factory-production.printError"),
+      description: getErrorDetails(error).message,
+      variant: "destructive",
+    });
   }
 };
 
@@ -138,7 +132,7 @@ async function sendPreparedLabels(
   if (isZebraMode() && !requiresColorLabelPrinting(labels)) {
     try {
       await printRawZpl(buildZplBatch(labels, true));
-      toast({ title: "Labels sent to Zebra printer" });
+      toast({ title: factoryProductionText("factory-production.labelsSentToZebra") });
       if (preOpenedWindowsRef.current) {
         if (preOpenedWindowsRef.current.a4) preOpenedWindowsRef.current.a4.close();
         if (preOpenedWindowsRef.current.sticker) preOpenedWindowsRef.current.sticker.close();
@@ -150,10 +144,25 @@ async function sendPreparedLabels(
   } else {
     if (isZebraMode()) {
       toast({
-        title: "Color labels use browser printing",
-        description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings.",
+        title: factoryProductionText("factory-production.colorLabelsUseBrowser"),
+        description: factoryProductionText("factory-production.zebraRawIsMonochrome"),
       });
     }
     openBrowserPrint(labels, preOpenedWindowsRef, toast);
   }
+}
+
+function printPayloadForPrintLabels({ bales, cart }: { bales: PrintBale[]; cart: PrintCartItem[] }) {
+  return {
+    bales: bales.map((bale) => {
+      const cartItem = cart.find((c) => c.productId === bale.productId);
+      return {
+        productionBaleId: bale.id,
+        productId: bale.productId,
+        articleCode: bale.articleCode || cartItem?.product.articleCode || cartItem?.product.code || "",
+        pieces: 1,
+        approxWeightKg: bale.weightKg || "0",
+      };
+    }),
+  };
 }

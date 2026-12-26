@@ -1,9 +1,12 @@
+import { accrualLabel } from "./UnifiedRentalPeriodsCard";
 // Extracted from ./UnifiedRentalAccounting.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import { name, type Expense, type Guarantee, type Payment } from "./useUnifiedRentalAccountingState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Detail } from "@/pages/unified-rental/useUnifiedRentalAccountingStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { unifiedRentalCatalog } from "@/i18n/catalog/unified-rental";
 
 export function UnifiedRentalAccountingHeader({
   detail,
@@ -14,58 +17,54 @@ export function UnifiedRentalAccountingHeader({
   asOf: string;
   showPayments: boolean;
 }) {
+  const { t } = useModuleTranslation(unifiedRentalCatalog);
   return (
-    <PageHeader
-      title="Unified Rental Accounting"
-      subtitle="Tenant-side shops and shared leases show rent payable; landlord-side warehouses show rent receivable. Contract-month ledger, payments, advance rent, deposits and property expenses. Financial vouchers remain unchanged."
-    >
+    <PageHeader title={t("unified-rental.unifiedRentalAccounting")} subtitle={t("unified-rental.tenantSideShopsAnd")}>
       {detail.data && (
         <RowsExportMenu
-          title="Rental Accounting"
+          title={t("unified-rental.rentalAccounting")}
           period={{ to: asOf }}
           filters={[
             {
-              label: "Contract",
+              label: t("unified-rental.contract"),
               value: `${detail.data.contract.unitNumber} · ${detail.data.contract.tenantName} · ${detail.data.contract.currency}`,
             },
           ]}
           sheetName="Contract months"
           rows={detail.data.periods}
           columns={[
-            { header: "Due", value: (p) => p.dueDate },
-            { header: "Expected", value: (p) => p.expected, type: "number" },
-            { header: "Paid", value: (p) => p.paid, type: "number" },
-            { header: "Outstanding", value: (p) => p.outstanding, type: "number" },
+            { header: t("unified-rental.due"), value: (p) => p.dueDate },
+            { header: t("unified-rental.expected"), value: (p) => p.expected, type: "number" },
+            { header: t("unified-rental.paid"), value: (p) => p.paid, type: "number" },
+            { header: t("unified-rental.outstanding"), value: (p) => p.outstanding, type: "number" },
             {
-              header: "Accrual evidence",
+              header: t("unified-rental.accrualEvidence"),
               value: (p) =>
-                (p.accrualVoucherId
-                  ? `Voucher #${p.accrualVoucherId}`
-                  : p.accrualStale
-                    ? "Stale accrual link"
-                    : "Not accrued") +
-                (p.usedPrepaidAccount || p.usedAdvanceAccount ? " · Advance/prepaid recognition" : ""),
+                p.usedPrepaidAccount || p.usedAdvanceAccount
+                  ? t("unified-rental.withAdvance", { accrual: accrualLabel(p) })
+                  : accrualLabel(p),
             },
-            { header: "Status", value: (p) => p.status },
+            { header: t("unified-rental.status"), value: (p) => p.status },
           ]}
           extraSheets={[
             ...(showPayments
               ? [
                   {
-                    name: "Payment allocations",
+                    name: t("unified-rental.paymentAllocations"),
                     rows: detail.data.payments,
                     columns: [
-                      { header: "Paid / planned date", value: (p) => p.date },
+                      { header: t("unified-rental.paidPlannedDate"), value: (p) => p.date },
                       {
-                        header: "Period",
-                        value: (p) => p.period + (p.isGuaranteeActivity ? " · Deposit activity, not rent" : ""),
+                        header: t("unified-rental.period"),
+                        value: (p) =>
+                          p.isGuaranteeActivity ? t("unified-rental.depositActivity", { period: p.period }) : p.period,
                       },
-                      { header: "Amount", value: (p) => p.amount, type: "number" },
-                      { header: "Currency", value: (p) => p.currency },
-                      { header: "Recorded FX", value: (p) => p.historicalRate },
-                      { header: "Posting", value: (p) => p.status },
+                      { header: t("unified-rental.amount"), value: (p) => p.amount, type: "number" },
+                      { header: t("unified-rental.currency"), value: (p) => p.currency },
+                      { header: t("unified-rental.recordedFx"), value: (p) => p.historicalRate },
+                      { header: t("unified-rental.posting"), value: (p) => p.status },
                       {
-                        header: "Voucher",
+                        header: t("unified-rental.voucher2"),
                         value: (p) => (p.voucherId ? p.voucherNumber || "#" + p.voucherId : null),
                       },
                     ],
@@ -73,30 +72,30 @@ export function UnifiedRentalAccountingHeader({
                 ]
               : []),
             {
-              name: "Deposit evidence",
+              name: t("unified-rental.depositEvidence"),
               rows: detail.data.guarantee.vouchers,
               columns: [
-                { header: "Date", value: (g) => g.date },
-                { header: "Voucher", value: (g) => g.voucherNumber },
-                { header: "Account", value: (g) => g.accountCode },
+                { header: t("unified-rental.date"), value: (g) => g.date },
+                { header: t("unified-rental.voucher2"), value: (g) => g.voucherNumber },
+                { header: t("unified-rental.account"), value: (g) => g.accountCode },
                 { header: "USD", value: (g) => g.signedUsd, type: "number" },
               ],
             } satisfies RowsExportSheet<Guarantee["vouchers"][number]>,
             {
-              name: "Property expenses",
+              name: t("unified-rental.propertyExpenses"),
               rows: detail.data.expenses,
               columns: [
-                { header: "Category", value: (e) => name(e.category) },
-                { header: "Voucher", value: (e) => e.voucherNumber || "#" + e.voucherId },
+                { header: t("unified-rental.category"), value: (e) => name(e.category) },
+                { header: t("unified-rental.voucher2"), value: (e) => e.voucherNumber || "#" + e.voucherId },
                 { header: "USD", value: (e) => e.amountUsd, type: "number" },
                 {
-                  header: "Source",
+                  header: t("unified-rental.source"),
                   value: (e) =>
                     e.sourceStatus !== "active"
-                      ? `Source voucher ${e.sourceStatus} — excluded from current expense total`
+                      ? t("unified-rental.sourceVoucherExcludedFrom", { sourceStatus: String(e.sourceStatus) })
                       : null,
                 },
-                { header: "Note", value: (e) => e.note },
+                { header: t("unified-rental.note"), value: (e) => e.note },
               ],
             } satisfies RowsExportSheet<Expense>,
           ]}

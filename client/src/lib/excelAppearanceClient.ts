@@ -5,6 +5,7 @@ import {
   excelAppearanceSettingsSchema,
   type ExcelAppearanceSettings,
 } from "@shared/universal-excel/appearanceSettings";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export interface ExcelAppearanceResponse {
   appearance: ExcelAppearanceSettings;
@@ -17,7 +18,7 @@ export async function fetchExcelAppearance(): Promise<ExcelAppearanceResponse> {
     credentials: "include",
     cache: "no-store",
   });
-  if (!res.ok) throw new Error("Could not load company Excel appearance (" + res.status + ")");
+  if (!res.ok) throw new Error(panelsText("panels.couldNotLoadCompanyExcel", { status: res.status }));
   const raw: unknown = await res.json();
   if (!raw || typeof raw !== "object" || !("appearance" in raw)) {
     throw new Error("Invalid company Excel appearance response");

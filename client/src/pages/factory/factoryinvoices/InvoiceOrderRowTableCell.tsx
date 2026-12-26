@@ -1,3 +1,5 @@
+import type { CustomerOrder } from "@/pages/factory/factoryinvoices/types";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./InvoiceOrderRow.tsx
 import {
   Container,
@@ -34,6 +36,8 @@ import { type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { labelled } from "../shared/factoryA11yProps";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function InvoiceOrderRowTableCell({
   isAdmin,
@@ -60,27 +64,20 @@ export function InvoiceOrderRowTableCell({
   | "unfinalizePending"
 > &
   Pick<ReturnType<typeof useInvoiceOrderRowState>, "recordChangeReason" | "recordChanges">) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <TableCell>
       <StopRowActivation className="flex items-center gap-1">
         <FactoryDocumentCompareButton kind="invoice" id={order.id} />
-        <Button
-          variant="ghost"
-          size="icon"
-          title={recordChanges.reason ?? (order.isHidden ? "Unhide loading" : "Hide loading")}
-          disabled={!recordChanges.allowed}
-          data-testid={`button-hide-order-${order.id}`}
-          onClick={() => onToggleHideOrder(order)}
-        >
-          {order.isHidden ? (
-            <Eye className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <EyeOff className="h-4 w-4 text-muted-foreground" />
-          )}
-        </Button>
+        <UnhideLoadingButton recordChanges={recordChanges} order={order} onToggleHideOrder={onToggleHideOrder} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" data-testid={`button-download-${order.id}`} title="Download Invoice">
+            <Button
+              variant="ghost"
+              size="icon"
+              data-testid={`button-download-${order.id}`}
+              title={t("factory-sales.downloadInvoice")}
+            >
               <Download className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -90,7 +87,7 @@ export function InvoiceOrderRowTableCell({
               data-testid={`button-download-excel-${order.id}`}
             >
               <FileSpreadsheet className="h-4 w-4 me-2" />
-              Excel
+              {t("factory-sales.excel")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() =>
@@ -102,7 +99,7 @@ export function InvoiceOrderRowTableCell({
               data-testid={`button-download-excel-no-charges-${order.id}`}
             >
               <FileSpreadsheet className="h-4 w-4 me-2" />
-              Excel (No Charges)
+              {t("factory-sales.excelNoCharges")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => onDownload(`/api/factory/customer-orders/${order.id}/export-pdf`, "invoice.pdf")}
@@ -118,7 +115,7 @@ export function InvoiceOrderRowTableCell({
               data-testid={`button-download-pdf-no-charges-${order.id}`}
             >
               <FileText className="h-4 w-4 me-2" />
-              PDF (No Charges)
+              {t("factory-sales.pdfNoCharges")}
             </DropdownMenuItem>
             {isAdmin && (
               <DropdownMenuItem
@@ -128,7 +125,7 @@ export function InvoiceOrderRowTableCell({
                 data-testid={`button-download-loading-status-${order.id}`}
               >
                 <Container className="h-4 w-4 me-2" />
-                Loading Status + Bale Refs
+                {t("factory-sales.loadingStatusBaleRefs")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -137,7 +134,7 @@ export function InvoiceOrderRowTableCell({
           variant="ghost"
           size="icon"
           onClick={() => onRowClick(order)}
-          {...labelled("View details", `button-view-order-${order.id}`)}
+          {...labelled(t("factory-sales.viewDetails"), `button-view-order-${order.id}`)}
         >
           <Eye className="h-4 w-4" />
         </Button>
@@ -145,7 +142,7 @@ export function InvoiceOrderRowTableCell({
           <Button
             variant="ghost"
             size="icon"
-            title="Change loading customer"
+            title={t("factory-sales.changeLoadingCustomer")}
             data-testid={`button-change-loading-customer-${order.id}`}
             onClick={() => onChangeCustomer(order.id)}
           >
@@ -160,7 +157,7 @@ export function InvoiceOrderRowTableCell({
                 size="icon"
                 disabled={unfinalizePending || !recordChanges.allowed}
                 title={recordChangeReason}
-                aria-label={recordChanges.reason ?? "Revert to Verified"}
+                aria-label={recordChanges.reason ?? t("factory-sales.revertToVerified")}
                 data-testid={`button-revert-order-${order.id}`}
               >
                 <RotateCcw className="h-4 w-4 text-muted-foreground" />
@@ -168,20 +165,23 @@ export function InvoiceOrderRowTableCell({
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Revert to Verified</AlertDialogTitle>
+                <AlertDialogTitle>{t("factory-sales.revertToVerified")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will revert invoice {order.invoiceNumber} for {order.customerName} back to Verified status. The
-                  invoice number will be voided, all bales will return to stock, and the customer balance entry will be
-                  removed. This cannot be done if any payment has been recorded against this invoice.
+                  {tNode("factory-sales.thisWillRevertInvoice", {
+                    invoiceNumber: order.invoiceNumber,
+                    customerName: order.customerName,
+                  })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel data-testid={`button-cancel-revert-${order.id}`}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel data-testid={`button-cancel-revert-${order.id}`}>
+                  {t("factory-sales.cancel")}
+                </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => onRevertOrder(order.id)}
                   data-testid={`button-confirm-revert-${order.id}`}
                 >
-                  Revert to Verified
+                  {t("factory-sales.revertToVerified")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -195,7 +195,7 @@ export function InvoiceOrderRowTableCell({
                 size="icon"
                 disabled={!recordChanges.allowed}
                 title={recordChangeReason}
-                aria-label={recordChanges.reason ?? "Delete loading"}
+                aria-label={recordChanges.reason ?? t("factory-sales.deleteLoading")}
                 data-testid={`button-delete-order-${order.id}`}
               >
                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -203,20 +203,23 @@ export function InvoiceOrderRowTableCell({
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete Loading</AlertDialogTitle>
+                <AlertDialogTitle>{t("factory-sales.deleteLoading2")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Delete loading {order.invoiceNumber || `#${order.id}`} for {order.customerName}? Its eligible bales
-                  will become available in stock again. The loading is moved to Settings → Deleted Items for recovery;
-                  finalized invoices cannot be deleted here.
+                  {tNode("factory-sales.deleteLoadingForIts", {
+                    invoiceNumber: order.invoiceNumber || `#${order.id}`,
+                    customerName: order.customerName,
+                  })}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel data-testid={`button-cancel-delete-${order.id}`}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel data-testid={`button-cancel-delete-${order.id}`}>
+                  {t("factory-sales.cancel")}
+                </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => onDeleteOrder(order.id)}
                   data-testid={`button-confirm-delete-${order.id}`}
                 >
-                  Delete
+                  {t("factory-sales.delete")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -224,5 +227,35 @@ export function InvoiceOrderRowTableCell({
         )}
       </StopRowActivation>
     </TableCell>
+  );
+}
+
+function UnhideLoadingButton({
+  recordChanges,
+  order,
+  onToggleHideOrder,
+}: {
+  recordChanges: ExistingRecordChangeAccess;
+  order: CustomerOrder;
+  onToggleHideOrder: (order: CustomerOrder) => void;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      title={
+        recordChanges.reason ?? (order.isHidden ? t("factory-sales.unhideLoading") : t("factory-sales.hideLoading"))
+      }
+      disabled={!recordChanges.allowed}
+      data-testid={`button-hide-order-${order.id}`}
+      onClick={() => onToggleHideOrder(order)}
+    >
+      {order.isHidden ? (
+        <Eye className="h-4 w-4 text-muted-foreground" />
+      ) : (
+        <EyeOff className="h-4 w-4 text-muted-foreground" />
+      )}
+    </Button>
   );
 }

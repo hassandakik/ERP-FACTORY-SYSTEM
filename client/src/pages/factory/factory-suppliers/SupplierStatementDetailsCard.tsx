@@ -1,6 +1,8 @@
 // Extracted from ./SupplierStatement.tsx
 import { ChevronDown, FileText, Mail, MapPin, Phone, Users } from "lucide-react";
 import { StatementResponse } from "./factorySupplierTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function SupplierStatementDetailsCard({
   toggleStmtSection,
@@ -11,6 +13,7 @@ export function SupplierStatementDetailsCard({
   collapsedStmtSections: Set<string>;
   statementData: StatementResponse;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
       <button
@@ -19,7 +22,7 @@ export function SupplierStatementDetailsCard({
         onClick={() => toggleStmtSection("supplierDetails")}
         aria-expanded={!collapsedStmtSections.has("supplierDetails")}
       >
-        <span className="text-sm font-semibold">Supplier Details</span>
+        <span className="text-sm font-semibold">{t("factory-suppliers.supplierDetails")}</span>
         <ChevronDown
           className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("supplierDetails") ? "" : "rotate-180"}`}
         />

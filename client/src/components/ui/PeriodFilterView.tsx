@@ -19,6 +19,7 @@ import type { SetStateAction } from "react";
 import type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsText } from "@/i18n/catalog/panels";
 export type { PeriodPreset, PeriodShortcut } from "@/lib/period-filter-types";
 
 const DEFAULT_SHORTCUTS = [
@@ -32,14 +33,30 @@ const DEFAULT_SHORTCUTS = [
 ] as const;
 
 const SHORTCUT_LABELS: Record<PeriodShortcut, string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  this_week: "This Week",
-  last_7_days: "Last 7 Days",
-  this_month: "This Month",
-  last_1_month: "Last 1 Month",
-  last_6_months: "Last 6 Months",
-  this_year: "This Year",
+  get today() {
+    return panelsText("panels.today");
+  },
+  get yesterday() {
+    return panelsText("panels.yesterday");
+  },
+  get this_week() {
+    return panelsText("panels.thisWeek");
+  },
+  get last_7_days() {
+    return panelsText("panels.last7Days");
+  },
+  get this_month() {
+    return panelsText("panels.thisMonth");
+  },
+  get last_1_month() {
+    return panelsText("panels.last1Month");
+  },
+  get last_6_months() {
+    return panelsText("panels.last6Months");
+  },
+  get this_year() {
+    return panelsText("panels.thisYear");
+  },
 };
 
 function PeriodPresetMenu({

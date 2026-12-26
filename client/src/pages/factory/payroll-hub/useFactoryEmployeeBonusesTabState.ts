@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeBonusesTab.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,6 +11,9 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Employee {
   id: number;
   code: string;
@@ -19,7 +21,7 @@ interface Employee {
   lastName: string;
 }
 
-interface BonusRecord {
+export interface BonusRecord {
   id: number;
   employeeId: number;
   bonusDate: string;
@@ -44,7 +46,7 @@ export function bonusName(b: BonusRecord) {
     [b.firstName || b.first_name, b.lastName || b.last_name].filter(Boolean).join(" ").trim() ||
     b.employeeCode ||
     b.employee_code ||
-    "Employee #" + (b.employeeId || b.employee_id || b.id)
+    factoryPayrollText("factory-payroll.employee2", { employeeId: String(b.employeeId || b.employee_id || b.id) })
   );
 }
 
@@ -53,7 +55,7 @@ export function bonusDate(b: BonusRecord) {
 }
 
 export function dateLabel(date: string) {
-  if (!date) return "Date unavailable";
+  if (!date) return factoryPayrollText("factory-payroll.dateUnavailable");
   const iso = date.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return date;
   const [year, month, day] = iso.split("-").map(Number);
@@ -90,6 +92,7 @@ function invalidateBonusQueries(companyId: number | undefined) {
 }
 
 export function useFactoryEmployeeBonusesTabState() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
@@ -109,7 +112,7 @@ export function useFactoryEmployeeBonusesTabState() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(API.factory.employees.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("factory-payroll.failed"));
       return res.json();
     },
   });
@@ -126,7 +129,7 @@ export function useFactoryEmployeeBonusesTabState() {
       const params = new URLSearchParams();
       if (empFilter !== "all") params.set("employeeId", empFilter);
       const res = await fetch(`/api/factory/employee-bonuses?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error(t("factory-payroll.failed"));
       return res.json();
     },
   });
@@ -142,7 +145,12 @@ export function useFactoryEmployeeBonusesTabState() {
 
   function exportBonusesCsv() {
     const rows = [
-      ["Employee Name", "Date", "Amount", "Notes"],
+      [
+        factoryPayrollText("factory-payroll.employeeName"),
+        factoryPayrollText("factory-payroll.date"),
+        factoryPayrollText("factory-payroll.amount"),
+        factoryPayrollText("factory-payroll.notes"),
+      ],
       ...shownBonuses.map((b) => [bonusName(b), bonusDate(b).slice(0, 10), b.amount, b.notes || ""]),
     ];
     const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
@@ -153,31 +161,14 @@ export function useFactoryEmployeeBonusesTabState() {
   }
 
   const addMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch("/api/factory/employee-bonuses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          employeeId: parseInt(addForm.employeeId),
-          bonusDate: addForm.bonusDate,
-          amount: addForm.amount,
-          notes: addForm.notes || null,
-        }),
-      });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message);
-      }
-      return res.json();
-    },
+    mutationFn: createAddRequest({ addForm }),
     onSuccess: () => {
-      toast({ title: "Bonus credited to employee account" });
+      toast({ title: t("factory-payroll.bonusCreditedToEmployee") });
       setAddOpen(false);
       setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
   });
 
   const deleteMutation = useMutation({
@@ -190,11 +181,11 @@ export function useFactoryEmployeeBonusesTabState() {
       }
     },
     onSuccess: () => {
-      toast({ title: "Bonus reversed and deleted" });
+      toast({ title: t("factory-payroll.bonusReversedAndDeleted") });
       setDeleteConfirm(null);
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: saveErrorToast(toast, { title: "Delete failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-payroll.deleteFailed") }),
   });
   return {
     AdminDialog,
@@ -226,5 +217,30 @@ export function useFactoryEmployeeBonusesTabState() {
     totalBonuses,
     visibleColumns,
     wrapAdminAction,
+  };
+}
+
+function createAddRequest({
+  addForm,
+}: {
+  addForm: { employeeId: string; bonusDate: string; amount: string; notes: string };
+}) {
+  return async () => {
+    const res = await fetch("/api/factory/employee-bonuses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        employeeId: parseInt(addForm.employeeId),
+        bonusDate: addForm.bonusDate,
+        amount: addForm.amount,
+        notes: addForm.notes || null,
+      }),
+    });
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.message);
+    }
+    return res.json();
   };
 }

@@ -5,16 +5,30 @@ import { Badge } from "@/components/ui/badge";
 import type { StaffOrder, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 const notificationLabels: Record<StaffOrder["notification_state"], string> = {
-  queued: "Queued",
-  sending: "Sending",
-  accepted: "Accepted by WhatsApp",
-  failed: "Failed",
-  uncertain: "Delivery unknown — check staff chat",
-  skipped: "Skipped",
-  not_queued: "Not queued",
+  get queued() {
+    return retailText("retail.queued");
+  },
+  get sending() {
+    return retailText("retail.sending");
+  },
+  get accepted() {
+    return retailText("retail.acceptedByWhatsapp");
+  },
+  get failed() {
+    return retailText("retail.failed");
+  },
+  get uncertain() {
+    return retailText("retail.deliveryUnknownCheckStaff");
+  },
+  get skipped() {
+    return retailText("retail.skipped");
+  },
+  get not_queued() {
+    return retailText("retail.notQueued");
+  },
 };
 const date = (value: string) => formatDateTime(value);
 
@@ -50,7 +64,7 @@ export function RetailOnlineOrderCard({
       setAction(null);
       setReason("");
     } catch {
-      setError("Could not confirm the decision. Refresh the inbox before retrying.");
+      setError(t("retail.couldNotConfirmThe"));
     }
   }
   return (
@@ -200,10 +214,10 @@ function OrderReservationHeader({
         <p>{tNode("retail.order.received", { date: date(order.created_at) })}</p>
         <p>
           {approved
-            ? "Approved — hold retained"
+            ? t("retail.approvedHoldRetained")
             : pending
-              ? `Hold until: ${date(order.expires_at)}`
-              : `Original deadline: ${date(order.expires_at)}`}
+              ? t("retail.holdUntil", { date: date(order.expires_at) })
+              : t("retail.originalDeadline", { date: date(order.expires_at) })}
         </p>
         <p className="break-words sm:col-span-2">
           {t("retail.order.staffWhatsapp")} {notificationLabels[order.notification_state]}{" "}
@@ -225,18 +239,16 @@ function OrderDecisionConfirmation({
   setAction,
   setError,
 }: OrderDecisionProps) {
-  const { t } = useModuleTranslation(retailCatalog);
+  const { t, tNode } = useModuleTranslation(retailCatalog);
 
   if (!action || !(pending || approved)) return null;
   return (
     <div className="space-y-2 rounded-md border p-2">
       <p className="text-sm">
-        {action === "approved"
-          ? "Approve this reservation? Stock stays reserved until cancellation or fulfillment. No sale is posted."
-          : "Release remaining reserved pieces? Already posted sales are unchanged; use POS returns if needed."}
+        {action === "approved" ? t("retail.approveThisReservationStock") : t("retail.releaseRemainingReservedPieces")}
       </p>
       <label className="block text-sm">
-        {t("retail.order.reason")} (optional)
+        {tNode("retail.optional", { t: t("retail.order.reason") })}
         <textarea
           className="mt-1 block w-full rounded-md border bg-background p-2"
           rows={2}
@@ -248,7 +260,7 @@ function OrderDecisionConfirmation({
       </label>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={busy} onClick={() => void confirm()}>
-          {busy ? "Saving…" : "Confirm " + action}
+          {busy ? t("retail.saving") : confirmLabel(action)}
         </Button>
         <Button
           size="sm"
@@ -267,6 +279,7 @@ function OrderDecisionConfirmation({
   );
 }
 
+/** Stored with the decision, so it stays in English. */
 function decisionReason(action: StaffOrderDecision["decision"], reason: string) {
   return (
     reason.trim() ||
@@ -298,4 +311,9 @@ function reservationLocations(order: StaffOrder, location: number | null) {
   const activeLocation = availableLocations.some(([id]) => id === location) ? location : null;
 
   return { availableLocations, activeLocation };
+}
+
+function confirmLabel(action: StaffOrderDecision["decision"]): string {
+  if (action === "approved") return retailText("retail.confirmApproval");
+  return action === "rejected" ? retailText("retail.confirmRejection") : retailText("retail.confirmCancellation");
 }

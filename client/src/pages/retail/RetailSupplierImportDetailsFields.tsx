@@ -14,6 +14,7 @@ import {
   SackReferenceField,
   SupplierField,
 } from "./RetailSupplierImportDetailsFieldParts";
+import { retailText as text } from "@/i18n/catalog/retail";
 
 export function RetailSupplierImportDetailsFields({
   supplierId,
@@ -125,7 +126,7 @@ export function RetailSupplierImportDetailsFields({
         onChange={(file) => {
           const valid = isValidInvoiceFile(file);
           setInvoiceFile(valid ? file : null);
-          setInvoiceFileError(valid ? "" : "Use a PDF, JPG or PNG invoice, maximum 10 MB.");
+          setInvoiceFileError(valid ? "" : text("retail.useAPdfJpg"));
           uploadedInvoiceCache.current = null;
           setPostingError("");
           restart();

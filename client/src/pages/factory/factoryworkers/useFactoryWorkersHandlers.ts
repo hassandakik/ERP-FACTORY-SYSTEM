@@ -9,6 +9,8 @@ import { getErrorMessage } from "./factoryWorkerErrors";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 function parseCodeNumber(code: string | null | undefined): number {
   if (!code) return Infinity;
   const m = code.match(/(\d+)$/);
@@ -16,11 +18,12 @@ function parseCodeNumber(code: string | null | undefined): number {
 }
 
 export function useFactoryWorkersHandlers() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const r = useFactoryWorkersRosterModel();
 
   const handleSubmit = () => {
     if (!r.formData.fullName.trim()) {
-      r.toast({ title: "Full name is required", variant: "destructive" });
+      r.toast({ title: t("factory-staff.fullNameIsRequired"), variant: "destructive" });
       return;
     }
     if (r.editingWorker) r.updateMutation.mutate({ id: r.editingWorker.id, data: r.formData });
@@ -44,8 +47,8 @@ export function useFactoryWorkersHandlers() {
     if (!r.endContractWorker || !r.endStart || !r.endEnd) return;
     if (!navigator.onLine) {
       r.toast({
-        title: "Not available offline",
-        description: "Settle-and-end requires a connection",
+        title: t("factory-staff.notAvailableOffline"),
+        description: t("factory-staff.settleAndEndRequires"),
         variant: "destructive",
       });
       return;
@@ -61,7 +64,7 @@ export function useFactoryWorkersHandlers() {
       r.setEndResult(data);
       r.setEndStep(2);
     } catch (err: unknown) {
-      r.toast({ title: "Preview failed", description: getErrorMessage(err), variant: "destructive" });
+      r.toast({ title: t("factory-staff.previewFailed"), description: getErrorMessage(err), variant: "destructive" });
     } finally {
       r.setEndCalculating(false);
     }
@@ -71,8 +74,8 @@ export function useFactoryWorkersHandlers() {
     if (!r.endContractWorker || !r.recordChanges.allowed) return;
     if (!navigator.onLine) {
       r.toast({
-        title: "Not available offline",
-        description: "Settle-and-end requires a connection",
+        title: t("factory-staff.notAvailableOffline"),
+        description: t("factory-staff.settleAndEndRequires"),
         variant: "destructive",
       });
       return;
@@ -89,12 +92,18 @@ export function useFactoryWorkersHandlers() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       r.toast({
-        title: "Contract ended",
-        description: payNow ? `Paid ${data.balance}` : "Balance recorded as pending",
+        title: t("factory-staff.contractEnded"),
+        description: payNow
+          ? t("factory-staff.paid3", { balance: String(data.balance) })
+          : t("factory-staff.balanceRecordedAsPending"),
       });
       r.setEndContractWorker(null);
     } catch (err: unknown) {
-      r.toast({ title: "Settlement failed", description: getErrorMessage(err), variant: "destructive" });
+      r.toast({
+        title: t("factory-staff.settlementFailed"),
+        description: getErrorMessage(err),
+        variant: "destructive",
+      });
     } finally {
       r.setEndSubmitting(false);
     }
@@ -128,15 +137,7 @@ export function useFactoryWorkersHandlers() {
     r.advanceFilter !== "all",
   ].filter(Boolean).length;
 
-  const clearAllFilters = () => {
-    r.setPositionFilter("all");
-    r.setLocationFilter("all");
-    r.setNationalityFilter("all");
-    r.setSalaryTypeFilter("all");
-    r.setSalaryRangeFilter("all");
-    r.setTransportFilter("all");
-    r.setAdvanceFilter("all");
-  };
+  const clearAllFilters = createClearAllFilters({ r });
 
   const orderedWorkers = useMemo(
     () => [...(r.workers ?? [])].sort((a, b) => parseCodeNumber(a.employeeCode) - parseCodeNumber(b.employeeCode)),
@@ -249,4 +250,16 @@ function matchesAllowance(filter: string, amount: string | null | undefined) {
 
 function workerLocation(w: RosterWorker) {
   return w.city || w.country || "";
+}
+
+function createClearAllFilters({ r }: { r: ReturnType<typeof useFactoryWorkersRosterModel> }) {
+  return () => {
+    r.setPositionFilter("all");
+    r.setLocationFilter("all");
+    r.setNationalityFilter("all");
+    r.setSalaryTypeFilter("all");
+    r.setSalaryRangeFilter("all");
+    r.setTransportFilter("all");
+    r.setAdvanceFilter("all");
+  };
 }

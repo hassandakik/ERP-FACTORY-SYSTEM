@@ -20,7 +20,7 @@ import type { DaybookTab } from "./useDaybookTab";
 import "./daybook-frame.css";
 import "./daybook-filter-and-table.css";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { daybookCatalog } from "@/i18n/catalog/daybook";
+import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
 
 export function DaybookPage({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -91,13 +91,15 @@ export interface DaybookKpi {
 
 export function DaybookKpiStrip({
   items,
-  label = "Daybook overview",
+  label = daybookText("daybook.daybookOverview"),
   "data-testid": testId = "daybook-overview",
 }: {
   items: readonly DaybookKpi[];
   label?: string;
   "data-testid"?: string;
 }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(daybookCatalog);
   return (
     <section
       className={cn("daybook-overview", items.length === 3 && "daybook-overview--restricted")}
@@ -123,8 +125,18 @@ export function DaybookKpiStrip({
 }
 
 const TAB_META: Record<DaybookTab, { label: string; icon: LucideIcon }> = {
-  transactions: { label: "Transactions", icon: ClipboardList },
-  activity: { label: "Edits & Activity", icon: History },
+  transactions: {
+    get label() {
+      return daybookText("daybook.transactions2");
+    },
+    icon: ClipboardList,
+  },
+  activity: {
+    get label() {
+      return daybookText("daybook.editsActivity");
+    },
+    icon: History,
+  },
 };
 
 /**
@@ -136,7 +148,7 @@ export function DaybookTabs({
   value,
   onValueChange,
   tabs,
-  label = "Daybook sections",
+  label = daybookText("daybook.daybookSections"),
   children,
 }: {
   value: DaybookTab;
@@ -145,6 +157,8 @@ export function DaybookTabs({
   label?: string;
   children: ReactNode;
 }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(daybookCatalog);
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(next as DaybookTab)}>
       <TabsList aria-label={label}>
@@ -174,7 +188,7 @@ export function DaybookTabs({
 
 /** "Transactions" title row, its right-hand tools, and the bordered table shell. */
 export function DaybookResults({
-  title = "Transactions",
+  title = daybookText("daybook.transactions2"),
   description,
   count,
   tools,
@@ -188,6 +202,8 @@ export function DaybookResults({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(daybookCatalog);
   return (
     <section aria-label={title}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -245,7 +261,7 @@ export function DaybookTableState({
   errorMessage,
   onRetry,
   isEmpty,
-  emptyTitle = "No transactions found for the selected period and filters.",
+  emptyTitle = daybookText("daybook.noTransactionsFoundFor"),
   emptyDescription,
   emptyAction,
 }: {

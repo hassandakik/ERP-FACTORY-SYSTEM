@@ -8,6 +8,8 @@ import {
   rentalSectionHref,
   type RentalSection,
 } from "@/pages/properties/config/rentalSections";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog } from "@/i18n/catalog/properties";
 
 type RentalsHubProps = {
   module: RentalModule;
@@ -25,14 +27,8 @@ type RentalsHubProps = {
  * Warehouses / Shops / Payments above the active section, which draws its own
  * PageHeader. The tab row is hidden when only one section is open to the user.
  */
-export function RentalsHub({
-  module,
-  value,
-  sections,
-  onValueChange,
-  tools,
-  children,
-}: RentalsHubProps) {
+export function RentalsHub({ module, value, sections, onValueChange, tools, children }: RentalsHubProps) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const prefix = module.toLowerCase();
   const available: readonly RentalSection[] = RENTAL_SECTIONS;
   const visible = available.filter((section) => section === value || (sections ?? available).includes(section));
@@ -47,7 +43,10 @@ export function RentalsHub({
       {(showTabs || tools) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {showTabs ? (
-            <TabsList className="min-w-0 overflow-x-auto overscroll-x-contain sm:w-auto" aria-label="Rental sections">
+            <TabsList
+              className="min-w-0 overflow-x-auto overscroll-x-contain sm:w-auto"
+              aria-label={t("properties.rentalSections")}
+            >
               {visible.map((section) => {
                 const { label, icon: Icon } = RENTAL_SECTION_DEFINITIONS[section];
                 return (

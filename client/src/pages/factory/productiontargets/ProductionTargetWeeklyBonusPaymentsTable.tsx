@@ -9,6 +9,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 
 export type WeeklyRow = WeeklyBonusPaymentExportRow & {
   paymentStatus: "POSTED" | "REVERSED" | null;
@@ -37,32 +39,23 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   setReverseRow: Dispatch<SetStateAction<WeeklyRow | null>>;
   setReversalDate: Dispatch<SetStateAction<string>>;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="overflow-x-auto rounded-md border">
       <MobileCardsTable className="w-full text-sm">
-        <thead className="bg-muted/40 text-start">
-          <tr>
-            <th className="px-3 py-2">Select</th>
-            <th className="px-3 py-2">Worker / Week</th>
-            <th className="px-3 py-2 text-end">Target / Credited</th>
-            <th className="px-3 py-2 text-end">Approved USD</th>
-            <th className="px-3 py-2">Review / Payment</th>
-            <th className="px-3 py-2">Account / Voucher</th>
-            <th className="px-3 py-2 text-end">Correction</th>
-          </tr>
-        </thead>
+        <Select2Section />
         <tbody>
           {isLoading && (
             <tr>
               <td colSpan={7} className="px-3 py-5 text-center">
-                <Loader2 className="inline h-4 w-4 animate-spin" /> Loading weekly approvals…
+                <Loader2 className="inline h-4 w-4 animate-spin" /> {t("factory-production.loadingWeeklyApprovals")}
               </td>
             </tr>
           )}
           {!isLoading && !rows.length && (
             <tr>
               <td colSpan={7} className="px-3 py-5 text-center text-muted-foreground">
-                No reviewed weekly bonuses in this date range.
+                {t("factory-production.noReviewedWeeklyBonuses")}
               </td>
             </tr>
           )}
@@ -74,7 +67,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                   <Checkbox
                     disabled={!unpaid}
                     checked={selected.includes(Number(r.reviewId))}
-                    aria-label={"Select weekly payment for " + r.workerName}
+                    aria-label={t("factory-production.selectWeeklyPaymentFor", { workerName: String(r.workerName) })}
                     onCheckedChange={(checked) =>
                       setSelected((prior) =>
                         checked
@@ -99,8 +92,10 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                 <td className="px-3 py-2 text-end font-semibold tabular-nums">{usd(r.approvedAmount)}</td>
                 <td className="px-3 py-2">{renderPaymentStatus(r)}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
-                  {r.paymentDate ? r.paymentDate + " · " + (r.cashAccountName ?? "") : "Not posted"}
-                  {r.voucherId && <p>Voucher #{r.voucherId}</p>}
+                  {r.paymentDate
+                    ? r.paymentDate + " · " + (r.cashAccountName ?? "")
+                    : t("factory-production.notPosted")}
+                  {r.voucherId && <p>{tNode("factory-production.voucher2", { voucherId: r.voucherId })}</p>}
                 </td>
                 <td className="px-3 py-2 text-end">
                   {recordChanges.allowed && unpaid && (
@@ -113,7 +108,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                         setConfirmOpen(true);
                       }}
                     >
-                      <Banknote className="me-1 h-3.5 w-3.5" /> Pay
+                      <Banknote className="me-1 h-3.5 w-3.5" /> {t("factory-production.pay2")}
                     </Button>
                   )}
                   {recordChanges.allowed && r.paymentStatus === "POSTED" && (
@@ -126,7 +121,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                         setReversalDate(localDateStr(new Date()));
                       }}
                     >
-                      <RotateCcw className="me-1 h-3.5 w-3.5" /> Reverse
+                      <RotateCcw className="me-1 h-3.5 w-3.5" /> {t("factory-production.reverse")}
                     </Button>
                   )}
                 </td>
@@ -139,16 +134,35 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   );
 }
 
+function Select2Section() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <thead className="bg-muted/40 text-start">
+      <tr>
+        <th className="px-3 py-2">{t("factory-production.select2")}</th>
+        <th className="px-3 py-2">{t("factory-production.workerWeek")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.targetCredited")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.approvedUsd")}</th>
+        <th className="px-3 py-2">{t("factory-production.reviewPayment")}</th>
+        <th className="px-3 py-2">{t("factory-production.accountVoucher")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-production.correction")}</th>
+      </tr>
+    </thead>
+  );
+}
+
 function renderPaymentStatus(r: WeeklyRow) {
   return (
     <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
-      {r.paymentStatus === "POSTED"
-        ? "Paid"
-        : r.paymentStatus === "REVERSED"
-          ? "Reversed · locked"
-          : r.decisionStatus === "rejected"
-            ? "Rejected"
-            : "Approved · unpaid"}
+      {r.paymentStatus === "POSTED" ? (
+        <FactoryProductionMessage k="factory-production.paid" />
+      ) : r.paymentStatus === "REVERSED" ? (
+        <FactoryProductionMessage k="factory-production.reversedLocked" />
+      ) : r.decisionStatus === "rejected" ? (
+        <FactoryProductionMessage k="factory-production.rejected" />
+      ) : (
+        <FactoryProductionMessage k="factory-production.approvedUnpaid" />
+      )}
     </Badge>
   );
 }

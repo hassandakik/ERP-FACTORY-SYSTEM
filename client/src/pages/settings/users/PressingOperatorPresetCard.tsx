@@ -1,6 +1,8 @@
 import { Factory } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { useAdvancedRestrictionsState } from "./useAdvancedRestrictionsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 type RestrictionsState = ReturnType<typeof useAdvancedRestrictionsState>;
 
@@ -11,15 +13,14 @@ export function PressingOperatorPresetCard({
   setPageAccess,
   setHiddenCostFields,
 }: Pick<RestrictionsState, "setHasErpAccess" | "setHasFactoryAccess" | "setPageAccess" | "setHiddenCostFields">) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="rounded-lg border border-success-soft-border bg-success-soft p-3 space-y-2">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Factory className="h-4 w-4 text-success-soft-foreground" />
-        Pressing Operator access
+        {t("settings-users.pressingOperatorAccess")}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Factory-only access to Pressing Scan and Production Targets. Other Factory pages and ERP access are disabled.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("settings-users.factoryOnlyAccessTo")}</p>
       <Button
         type="button"
         size="sm"
@@ -33,7 +34,7 @@ export function PressingOperatorPresetCard({
         data-testid="button-apply-pressing-operator-preset"
       >
         <Factory className="h-3.5 w-3.5 me-1" />
-        Apply Pressing Operator access
+        {t("settings-users.applyPressingOperatorAccess")}
       </Button>
     </div>
   );

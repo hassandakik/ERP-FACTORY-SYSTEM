@@ -9,12 +9,12 @@
  *
  * Extracted from ContainerVerification.tsx during the god-file split.
  */
+import { DataTable } from "@/components/ui/data-table";
 import type { ReactNode } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, DollarSign } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { ComparisonItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -67,24 +67,27 @@ function SummaryCard({
         ) : (
           <>
             <div className="max-h-[300px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead className="text-xs py-1.5 px-3">{t("containerverification.name")}</TableHead>
-                    <TableHead className="text-xs text-end py-1.5 px-3">{valueHeading}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((c) => (
-                    <TableRow key={c.barcode}>
-                      <TableCell className="text-xs py-1.5 px-3">{c.itemName}</TableCell>
-                      <TableCell className={`text-end font-mono text-xs py-1.5 px-3 ${valueTone(c)}`}>
-                        {valueText(c)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                rows={items}
+                rowKey={(c) => c.barcode}
+                columns={[
+                  {
+                    id: "name",
+                    header: t("containerverification.name"),
+                    className: "text-xs py-1.5 px-3",
+                    headerClassName: "text-xs py-1.5 px-3",
+                    cell: (c) => c.itemName,
+                  },
+                  {
+                    id: "col",
+                    header: valueHeading,
+                    align: "end",
+                    className: (c) => `font-mono text-xs py-1.5 px-3 ${valueTone(c)}`,
+                    headerClassName: "text-xs py-1.5 px-3",
+                    cell: (c) => valueText(c),
+                  },
+                ]}
+              />
             </div>
             <div className="border-t bg-muted/50 px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold">
               <span>{tNode("containerverification.total", { count: items.length })}</span>
@@ -116,7 +119,7 @@ export function SummaryCards({
       <SummaryCard
         icon={<ArrowUpRight className="h-4 w-4 text-destructive-soft-foreground" />}
         title={t("containerverification.overloaded")}
-        valueHeading="Excess"
+        valueHeading={t("containerverification.excess")}
         items={overloaded}
         valueText={(c) => `+${c.loadedQty - c.expectedQty}`}
         valueTone={() => OVER}
@@ -126,7 +129,7 @@ export function SummaryCards({
       <SummaryCard
         icon={<ArrowDownRight className="h-4 w-4 text-warning-soft-foreground" />}
         title={t("containerverification.lessLoaded")}
-        valueHeading="Short"
+        valueHeading={t("containerverification.short")}
         items={lessLoaded}
         valueText={(c) => `-${c.expectedQty - c.loadedQty}`}
         valueTone={() => UNDER}
@@ -136,7 +139,7 @@ export function SummaryCards({
       <SummaryCard
         icon={<AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
         title={t("containerverification.notRequested")}
-        valueHeading="Qty"
+        valueHeading={t("containerverification.qty")}
         items={notRequested}
         valueText={(c) => String(c.loadedQty)}
         valueTone={() => EXTRA}

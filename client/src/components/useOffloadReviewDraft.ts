@@ -4,6 +4,7 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import { getOfflineBackgroundTransport } from "@/lib/offline/offlineBackgroundTransport";
 import { useOfflineReviewDraft } from "./useOfflineReviewDraft";
 import { API } from "@/lib/api/endpoints";
+import { offloadText } from "@/i18n/catalog/offload";
 
 const offloadDraft = z.strictObject({
   locationId: z.number().int().positive().nullable(),
@@ -49,12 +50,11 @@ export function useOffloadReviewDraft(options: {
     ...draft,
     assertLiveReceiving: async () => {
       if (!draft.currentDraft()) return;
-      if (!eligible)
-        throw new Error("The saved receipt is no longer eligible. Reopen the container and review live status.");
+      if (!eligible) throw new Error(offloadText("offload.theSavedReceiptIs"));
       const scope = captureCompanyReadSnapshot();
       const transport = getOfflineBackgroundTransport();
       if (!transport || isKnownOffline() || !scope.companyId)
-        throw new Error("Reconnect and verify the container before posting.");
+        throw new Error(offloadText("offload.reconnectAndVerifyThe"));
       const response = await transport(`${API.containers.list.path}/${containerId}`, {
         credentials: "include",
         cache: "no-store",
@@ -62,7 +62,7 @@ export function useOffloadReviewDraft(options: {
         signal: AbortSignal.timeout?.(15000),
       });
       if (!response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")) {
-        throw new Error("Live receiving status could not be verified. Nothing was posted.");
+        throw new Error(offloadText("offload.liveReceivingStatusCould"));
       }
       const live = (await response.json()) as {
         container?: { id?: number; companyId?: number; status?: string };
@@ -77,9 +77,7 @@ export function useOffloadReviewDraft(options: {
         live.linkedTrade ||
         live.offloadId != null
       ) {
-        throw new Error(
-          "The container is no longer an ordinary OTW receipt. Review its live status before continuing."
-        );
+        throw new Error(offloadText("offload.theContainerIsNo"));
       }
     },
   };

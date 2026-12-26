@@ -12,6 +12,8 @@ import type { ProformaDetail } from "@/pages/factory/factorystockallocationv5/ty
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ContainerDetail } from "@/pages/factory/factorystockallocationv5/types";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type AllocationModel = ReturnType<typeof useFactoryStockAllocationV5Model>;
 
@@ -38,6 +40,7 @@ export function FactoryStockAllocationV5ProformaRow({
   setLocation: (to: string) => void;
   activeContainers: ContainerDetail[];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const openQuantities = openAllocationQuantities(activeContainers);
   return (
     <tr
@@ -57,12 +60,12 @@ export function FactoryStockAllocationV5ProformaRow({
             <span className="text-muted-foreground">—</span>
             <span className="text-muted-foreground">{proforma.customerName}</span>
             <Badge variant="outline" className="text-[11px] h-4 px-1">
-              {activeContainers.length} open container{activeContainers.length !== 1 ? "s" : ""}
+              {tNode("factory-sales.openContainers", { count: activeContainers.length })}
             </Badge>
             <span className="text-muted-foreground">
-              {openQuantities.expected} planned ·
+              {tNode("factory-sales.planned", { expected: openQuantities.expected })}
               <span className="font-semibold text-warning-soft-foreground ms-1">
-                {openQuantities.remaining} remaining
+                {tNode("factory-sales.remaining", { remaining: openQuantities.remaining })}
               </span>
             </span>
             {recordChanges.allowed && (
@@ -77,7 +80,7 @@ export function FactoryStockAllocationV5ProformaRow({
                   }
                 >
                   <Plus className="h-2.5 w-2.5 me-1" />
-                  Add Containers
+                  {t("factory-sales.addContainers")}
                 </Button>
                 <Button
                   size="sm"
@@ -94,18 +97,9 @@ export function FactoryStockAllocationV5ProformaRow({
                   }}
                 >
                   <Link2 className="h-2.5 w-2.5 me-1" />
-                  Link Existing
+                  {t("factory-sales.linkExisting")}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-5 px-2 text-[11px]"
-                  data-testid={`button-v5-edit-proforma-${proforma.proformaId}`}
-                  onClick={() => setLocation(`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`)}
-                >
-                  <Pencil className="h-2.5 w-2.5 me-1" />
-                  Edit Proforma
-                </Button>
+                <EditProformaButton proforma={proforma} setLocation={setLocation} />
                 {activeContainers.some((c) => c.status === "DRAFT" && c.loadedQty === 0) && (
                   <Button
                     size="sm"
@@ -117,7 +111,7 @@ export function FactoryStockAllocationV5ProformaRow({
                     )}
                   >
                     <Pencil className="h-2.5 w-2.5 me-1" />
-                    Edit Draft Qty
+                    {t("factory-sales.editDraftQty")}
                   </Button>
                 )}
               </>
@@ -131,11 +125,33 @@ export function FactoryStockAllocationV5ProformaRow({
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted-foreground italic">No open containers</p>
+            <p className="text-[11px] text-muted-foreground italic">{t("factory-sales.noOpenContainers")}</p>
           )}
         </div>
       </td>
     </tr>
+  );
+}
+
+function EditProformaButton({
+  proforma,
+  setLocation,
+}: {
+  proforma: ProformaDetail;
+  setLocation: (to: string) => void;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="h-5 px-2 text-[11px]"
+      data-testid={`button-v5-edit-proforma-${proforma.proformaId}`}
+      onClick={() => setLocation(`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`)}
+    >
+      <Pencil className="h-2.5 w-2.5 me-1" />
+      {t("factory-sales.editProforma")}
+    </Button>
   );
 }
 
@@ -148,6 +164,7 @@ function OpenContainerChip({
   model: AllocationModel;
   recordChanges: ExistingRecordChangeAccess;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div
       className="flex items-center gap-1.5 bg-background border rounded-md px-2 py-1 text-xs"
@@ -166,7 +183,7 @@ function OpenContainerChip({
       {recordChanges.allowed && (c.status === "DRAFT" || c.status === "LOADING") && (
         <button
           type="button"
-          title={`Cancel ${c.containerName}`}
+          title={t("factory-sales.cancel2", { containerName: String(c.containerName) })}
           data-testid={`button-v5-cancel-container-${c.orderId}`}
           onClick={() => {
             model.setCancelDialog({

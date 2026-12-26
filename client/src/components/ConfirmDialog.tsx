@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { shellCatalog, shellText } from "@/i18n/catalog/shell";
 
 export type ConfirmDialogTone = "default" | "destructive" | "warning";
 
@@ -54,10 +54,10 @@ export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmText = "Confirm",
+  confirmText = shellText("shell.confirm"),
   confirmButtonTestId = "button-confirm-confirm",
   cancelButtonTestId = "button-confirm-cancel",
-  cancelText = "Cancel",
+  cancelText = shellText("shell.cancel"),
   tone = "default",
   icon: Icon,
   requirePhrase,
@@ -312,5 +312,5 @@ function useConfirmationSession(open: boolean) {
 }
 
 function confirmationErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Action failed. Please try again.";
+  return error instanceof Error ? error.message : shellText("shell.actionFailedPleaseTry");
 }

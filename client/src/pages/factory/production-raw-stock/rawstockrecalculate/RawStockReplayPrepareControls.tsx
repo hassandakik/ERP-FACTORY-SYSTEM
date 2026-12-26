@@ -2,6 +2,8 @@
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockReplayPrepareControls({
   m,
@@ -10,6 +12,7 @@ export function RawStockReplayPrepareControls({
   m: RawStockReplayPanelModel;
   selectedSupplierIds: Set<number>;
 }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="space-y-2 pt-2">
       {/* FIX 12: "Prepare" fires the dry-run mutation only.
@@ -18,9 +21,7 @@ export function RawStockReplayPrepareControls({
                       a freshly-signed token that was reviewed before clicking Apply. */}
       <div className="flex items-center justify-between gap-2">
         {selectedSupplierIds.size === 0 && (
-          <span className="text-xs text-warning-soft-foreground">
-            Select at least one supplier above to enable Prepare.
-          </span>
+          <span className="text-xs text-warning-soft-foreground">{t("factory-raw.selectAtLeastOne")}</span>
         )}
         <div className="ms-auto">
           <Button
@@ -29,19 +30,22 @@ export function RawStockReplayPrepareControls({
               m.replayPrepareMutation.isPending || m.replayApplyMutation.isPending || selectedSupplierIds.size === 0
             }
             onClick={() => {
-              m.wrapAdminAction(() => {
-                m.replayPrepareMutation.mutate({
-                  supplierIds: Array.from(selectedSupplierIds),
-                  includeCompletedBatches: m.includeCompletedBatches,
-                });
-              }, `Prepare historical cost replay for ${selectedSupplierIds.size} selected supplier(s) — a signed review token will be issued before any data is written.`);
+              m.wrapAdminAction(
+                () => {
+                  m.replayPrepareMutation.mutate({
+                    supplierIds: Array.from(selectedSupplierIds),
+                    includeCompletedBatches: m.includeCompletedBatches,
+                  });
+                },
+                t("factory-raw.prepareHistoricalCostReplay", { size: String(selectedSupplierIds.size) })
+              );
             }}
             className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             {m.replayPrepareMutation.isPending
-              ? "Preparing…"
-              : `Prepare Historical Replay (${selectedSupplierIds.size} supplier(s))`}
+              ? t("factory-raw.preparing")
+              : t("factory-raw.prepareHistoricalReplaySupplie", { size: String(selectedSupplierIds.size) })}
           </Button>
         </div>
       </div>

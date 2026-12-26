@@ -22,11 +22,11 @@ import {
   type RefTransferOptions as Options,
   type RefTransferPreview as Preview,
 } from "./refTransferShared";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
-const LOST_HELP =
-  "Mark missing physical bales as LOST. They stay in net position and book inventory, with their last known location, but are unavailable for Factory loading and sales.";
-const TRANSFER_HELP =
-  "Move physical bales between locations in the same factory. Company inventory value and account balances are unchanged.";
+const lostHelp = () => factoryStockText("factory-stock.markMissingPhysicalBalesAs");
+const transferHelp = () => factoryStockText("factory-stock.movePhysicalBalesBetweenLocations");
 
 export function useRefTransferOptions(companyId: number) {
   return useQuery<Options>({
@@ -39,6 +39,7 @@ export function useRefTransferOptions(companyId: number) {
 }
 
 export default function FactoryRefStockTransfer({ companyId, options }: { companyId: number; options: Options }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const queryClient = useQueryClient();
   const [markLost, setMarkLost] = useState(false);
   const [postedLost, setPostedLost] = useState<FactoryLostBatchReceipt | null>(null);
@@ -90,7 +91,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
     });
   }
   async function reverseTransfer(receipt: FactoryTransferReceipt) {
-    if (busy || !(await confirmAction({ title: "Reverse this transfer?" }))) return;
+    if (busy || !(await confirmAction({ title: t("factory-stock.reverseThisTransfer") }))) return;
     setError("");
     await run(async () => {
       setPosted(await requests.reverseRefTransfer(companyId, receipt.voucherNumber));
@@ -102,7 +103,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
     reset();
     void run(async () => {
       const list = await readRefReferences(file);
-      if (list.length > MAX_FACTORY_TRANSFER_REFS) throw new Error("Maximum 5,000 REF codes per transfer.");
+      if (list.length > MAX_FACTORY_TRANSFER_REFS) throw new Error(t("factory-stock.maximum5000Ref"));
       setText(list.join("\n"));
     });
   };
@@ -116,12 +117,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ArrowLeftRight className="h-5 w-5" /> Stock Transfer — REF codes
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">{markLost ? LOST_HELP : TRANSFER_HELP}</p>
-        </CardHeader>
+        <StockTransferRefCodesCardHeader markLost={markLost} />
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <Button
@@ -129,14 +125,14 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
               disabled={busy}
               onClick={() => edit(() => setMarkLost(false))("")}
             >
-              Stock transfer
+              {t("factory-stock.stockTransfer")}
             </Button>
             <Button
               variant={markLost ? "default" : "outline"}
               disabled={busy}
               onClick={() => edit(() => setMarkLost(true))("")}
             >
-              Mark as lost
+              {t("factory-stock.markAsLost")}
             </Button>
           </div>
           <fieldset disabled={busy} className="space-y-4">
@@ -198,5 +194,17 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
         />
       )}
     </div>
+  );
+}
+
+function StockTransferRefCodesCardHeader({ markLost }: { markLost: boolean }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <ArrowLeftRight className="h-5 w-5" /> {t("factory-stock.stockTransferRefCodes")}
+      </CardTitle>
+      <p className="text-sm text-muted-foreground">{markLost ? lostHelp() : transferHelp()}</p>
+    </CardHeader>
   );
 }

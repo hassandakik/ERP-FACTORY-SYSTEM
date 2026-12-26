@@ -1,5 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { CheckboxRow } from "./CheckboxRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 interface Page {
   key: string;
@@ -23,6 +25,7 @@ export function PageGroups({
   toggleGroup: (group: string, pages: Page[]) => void;
   togglePage: (key: string) => void;
 }) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   return (
     <div className="space-y-3 border rounded-md p-3 max-h-48 overflow-y-auto">
       {groups.map((group) => {
@@ -41,7 +44,7 @@ export function PageGroups({
               </CheckboxRow>
               {chosen > 0 && chosen < groupPages.length && (
                 <Badge variant="secondary" className="text-xs">
-                  partial
+                  {t("settings-users.partial")}
                 </Badge>
               )}
             </div>

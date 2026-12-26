@@ -33,6 +33,7 @@ import { CustomTypePreview } from "./CustomTypePreview";
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
 import { CustomPageActionMatrix } from "./CustomPageActionMatrix";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
+import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
 const endpoint = API.user.rolePermissions.path;
 
@@ -64,7 +65,7 @@ function useTypeEditor(companyId: number) {
         !Array.isArray(result.types) ||
         !Array.isArray(result.people)
       ) {
-        throw new Error("Invalid custom user type directory");
+        throw new Error(settingsUsersText("settings-users.invalidCustomUserType"));
       }
       return result;
     },

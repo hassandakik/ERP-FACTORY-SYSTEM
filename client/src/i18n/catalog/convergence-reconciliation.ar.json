@@ -1,0 +1,22 @@
+{
+  "convergence-reconciliation.accounting": "المحاسبة",
+  "convergence-reconciliation.checkDocumentsAgainstThe": "مراجعة المستندات مقابل الأدلة الداعمة لها",
+  "convergence-reconciliation.convergenceReconciliation": "تسوية التقارب",
+  "convergence-reconciliation.discrepancies": "الفروق",
+  "convergence-reconciliation.domain": "المجال",
+  "convergence-reconciliation.everyDocumentCheckedAgrees": "كل مستند تم فحصه يطابق أدلته.",
+  "convergence-reconciliation.everythingAgrees": "كل شيء مطابق",
+  "convergence-reconciliation.evidenceCouldNotBe": "تعذر الوثوق بالأدلة",
+  "convergence-reconciliation.expected": "المتوقع",
+  "convergence-reconciliation.finding": "النتيجة",
+  "convergence-reconciliation.inventory": "الجرد",
+  "convergence-reconciliation.record": "السجل",
+  "convergence-reconciliation.recorded": "مسجّل",
+  "convergence-reconciliation.refresh": "تحديث",
+  "convergence-reconciliation.status": "الحالة",
+  "convergence-reconciliation.stockDocumentsChecked": "مستندات المخزون المفحوصة",
+  "convergence-reconciliation.theReconciliationStoppedInstea": "توقفت التسوية بدلًا من إعطاء نتيجة. لا يعني ما أدناه أن كل شيء سليم.",
+  "convergence-reconciliation.thisReportNeverChanges": "لا يغيّر هذا التقرير البيانات أبدًا.",
+  "convergence-reconciliation.toInvestigate": "للتحقيق",
+  "convergence-reconciliation.vouchersChecked": "السندات المفحوصة"
+}

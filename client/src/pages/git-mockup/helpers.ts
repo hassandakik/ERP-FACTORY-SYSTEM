@@ -1,4 +1,5 @@
 import type { ApiAllocatedRow, ApiAllocStatus, EnrichedContainerApi } from "./types";
+import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
 /**
  * GET /api/git/containers paginates at 50 rows per page by default. The GIT
@@ -56,7 +57,7 @@ export function getRealRowBg(r: EnrichedContainerApi): string {
 export function groupBySupplier(rows: EnrichedContainerApi[]) {
   const groups: Array<{ name: string; rows: EnrichedContainerApi[] }> = [];
   for (const r of rows) {
-    const key = r.supplierName ?? "Unknown";
+    const key = r.supplierName ?? gitMockupText("git-mockup.unknown");
     const existing = groups.find((g) => g.name === key);
     if (existing) existing.rows.push(r);
     else groups.push({ name: key, rows: [r] });

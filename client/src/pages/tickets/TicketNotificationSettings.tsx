@@ -5,12 +5,12 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { ticketsCatalog } from "@/i18n/catalog/tickets";
+import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
 
 type Preferences = { email: string; whatsappNumber: string; emailEnabled: boolean; whatsappEnabled: boolean };
 async function loadSettings(): Promise<Preferences> {
   const res = await fetch("/api/tickets/notification-settings", { credentials: "include", cache: "no-store" });
-  if (!res.ok) throw new Error("Could not load notification settings");
+  if (!res.ok) throw new Error(ticketsText("tickets.couldNotLoadNotification"));
   return res.json() as Promise<Preferences>;
 }
 
@@ -30,7 +30,7 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
   const save = useMutation({
     mutationFn: async (input: Preferences) => {
       const res = await apiRequest("PUT", "/api/tickets/notification-settings", input);
-      if (!res.ok) throw new Error("Could not save notification settings");
+      if (!res.ok) throw new Error(ticketsText("tickets.couldNotSaveNotification"));
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["ticket-notification-settings", selectedCompany?.id] });
@@ -116,7 +116,7 @@ export default function TicketNotificationSettings({ onClose }: { onClose: () =>
             </p>
           )}
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? "Saving..." : "Save notification preferences"}
+            {save.isPending ? t("tickets.saving") : t("tickets.saveNotificationPreferences")}
           </Button>
         </form>
       )}

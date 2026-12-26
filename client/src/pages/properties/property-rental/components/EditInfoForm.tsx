@@ -1,4 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
@@ -7,19 +7,20 @@ import type { ClientErrorLike } from "@/lib/clientError";
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import { CalendarDays } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import type { Contract, Unit } from "../types";
 import { billingDayLabel } from "../utils";
 import { useApiBase } from "../shared";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 export // ──────────────────────────────────────────────────────────
 // TAB: EDIT CONTRACT INFO
@@ -37,8 +38,8 @@ function EditInfoForm({
   unit: Unit;
   unitType: "WAREHOUSE" | "SHOP";
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
-  const { toast } = useToast();
   const [tenantName, setTenantName] = useState(contract.tenantName);
   const [startDate, setStartDate] = useState(
     contract.startDate ? new Date(contract.startDate).toISOString().slice(0, 10) : ""
@@ -54,12 +55,12 @@ function EditInfoForm({
     queryKey: [API.companies.list.path],
     queryFn: async () => {
       const res = await fetch(API.companies.list.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load companies");
+      if (!res.ok) throw new Error(propertyRentalText("property-rental.failedToLoadCompanies"));
       return res.json();
     },
   });
 
-  const saveContract = useMutation({
+  const saveContract = useSaveAction({
     mutationFn: () =>
       apiRequest("PATCH", `${apiBase}/contracts/${contract.id}/info`, {
         tenantName,
@@ -69,21 +70,16 @@ function EditInfoForm({
         isInternal,
         linkedCompanyId,
       }),
-    onSuccess: () => {
-      toast({ title: "Contract info updated" });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [[apiBase + "/units"], [apiBase + "/units", unitId, "detail"]],
+    success: t("property-rental.contractInfoUpdated"),
+    errorTitle: t("property-rental.updateFailed"),
   });
 
-  const saveUnit = useMutation({
+  const saveUnit = useSaveAction({
     mutationFn: () => apiRequest("PATCH", `${apiBase}/units/${unitId}`, { unitNumber, dimensions: dimensions || null }),
-    onSuccess: () => {
-      toast({ title: "Unit name updated" });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [[apiBase + "/units"]],
+    success: t("property-rental.unitNameUpdated"),
+    errorTitle: t("property-rental.updateFailed"),
   });
 
   const contractTenant = () =>
@@ -101,23 +97,25 @@ function EditInfoForm({
       disabled={!unitChanged || !unitNumber || saveUnit.isPending}
       data-testid={`button-${testIdPrefix}-save-unit`}
     >
-      {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
+      {saveUnit.isPending ? t("property-rental.saving") : t("property-rental.saveUnitInfo")}
     </Button>
   );
   return (
     <div className="space-y-5 pt-3">
       <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Unit</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("property-rental.unit2")}
+        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <LabelledInput
-            label="Unit Name"
+            label={t("property-rental.unitName")}
             wrapperClassName=""
             value={unitNumber}
             onChange={(e) => setUnitNumber(e.target.value.toUpperCase())}
             data-testid={`input-${testIdPrefix}-edit-unit-number`}
           />
           <LabelledInput
-            label="Dimensions"
+            label={t("property-rental.dimensions")}
             wrapperClassName=""
             value={dimensions}
             onChange={(e) => setDimensions(e.target.value)}
@@ -128,17 +126,19 @@ function EditInfoForm({
         <div className="flex justify-end">{renderButton()}</div>
       </div>
       <div className="border-t pt-4 space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contract</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {t("property-rental.contract2")}
+        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <LabelledInput
-            label="Tenant Name *"
+            label={t("property-rental.tenantName")}
             wrapperClassName=""
             value={tenantName}
             onChange={(e) => setTenantName(e.target.value)}
             data-testid={`input-${testIdPrefix}-edit-tenant`}
           />
           <LabelledInput
-            label="Start Date *"
+            label={t("property-rental.startDate")}
             wrapperClassName=""
             type="date"
             value={startDate}
@@ -148,12 +148,12 @@ function EditInfoForm({
             {startDate && (
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                 <CalendarDays className="h-3 w-3 shrink-0" />
-                Charges on the {billingDayLabel(startDate)}
+                {tNode("property-rental.chargesOnThe", { billingDayLabel: billingDayLabel(startDate) })}
               </p>
             )}
           </LabelledInput>
           <LabelledNumericInput
-            label="Guarantee Amount"
+            label={t("property-rental.guaranteeAmount")}
             wrapperClassName=""
             step="0.01"
             value={guaranteeAmount}
@@ -161,11 +161,11 @@ function EditInfoForm({
             data-testid={`input-${testIdPrefix}-edit-guarantee`}
           />
           <LabelledInput
-            label="Guarantee Period"
+            label={t("property-rental.guaranteePeriod")}
             wrapperClassName=""
             value={guaranteePeriod}
             onChange={(e) => setGuaranteePeriod(e.target.value)}
-            placeholder="e.g. 3 MONTHS"
+            placeholder={t("property-rental.eG3Months")}
             data-testid={`input-${testIdPrefix}-edit-guarantee-period`}
           />
         </div>
@@ -179,33 +179,29 @@ function EditInfoForm({
             />
             <div>
               <Label htmlFor={`switch-edit-${testIdPrefix}-internal`} className="font-semibold cursor-pointer">
-                Internal Lease
+                {t("property-rental.internalLease")}
               </Label>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {unitType === "SHOP"
-                  ? "Show this Factory shop as a read-only internal lease in Properties → Rentals → Shops. If Properties uses another company, choose it under Share with Company."
-                  : "Toggle on to make this warehouse also appear in Shops Rented as a self-occupied property."}
+                {unitType === "SHOP" ? t("property-rental.showThisFactoryShop") : t("property-rental.toggleOnToMake")}
               </p>
             </div>
           </div>
         )}
         <div className="rounded-md border p-3 bg-sky-50 dark:bg-sky-950/20 space-y-2 mt-2">
           <div>
-            <Label className="font-semibold">Share with Company</Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              The selected company will see this contract as a read-only entry in their rental view.
-            </p>
+            <Label className="font-semibold">{t("property-rental.shareWithCompany")}</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("property-rental.theSelectedCompanyWill")}</p>
           </div>
           <Select
             value={linkedCompanyId !== null ? String(linkedCompanyId) : "none"}
             onValueChange={(v) => setLinkedCompanyId(v === "none" ? null : Number(v))}
             data-testid={`select-${testIdPrefix}-linked-company`}
           >
-            <SelectTrigger className="w-full" aria-label="Share with Company">
-              <SelectValue placeholder="No sharing" />
+            <SelectTrigger className="w-full" aria-label={t("property-rental.shareWithCompany")}>
+              <SelectValue placeholder={t("property-rental.noSharing")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">No sharing</SelectItem>
+              <SelectItem value="none">{t("property-rental.noSharing")}</SelectItem>
               {allCompanies.map((c) => (
                 <SelectItem key={c.id} value={String(c.id)}>
                   {c.name}
@@ -220,7 +216,7 @@ function EditInfoForm({
             disabled={hasContractChanged(contractChanged, tenantName, startDate, saveContract)}
             data-testid={`button-${testIdPrefix}-save-info`}
           >
-            {saveContract.isPending ? "Saving…" : "Save Contract Info"}
+            {saveContract.isPending ? t("property-rental.saving") : t("property-rental.saveContractInfo")}
           </Button>
         </DialogFooter>
       </div>

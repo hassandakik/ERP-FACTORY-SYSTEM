@@ -1,4 +1,5 @@
 import type ExcelJS from "exceljs";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 
 export type FinalizedReturnMatchExportRow = {
   reference: string;
@@ -27,17 +28,71 @@ export function buildFinalizedReturnMatchWorkbook(workbook: ExcelJS.Workbook, in
   const matched = input.rows.filter((row) => row.status === "matched");
   const issues = input.rows.filter((row) => row.status !== "matched");
   const headers: Array<{ header: string; key: string; width: number }> = [
-    { header: "Ref Number", key: "reference", width: 26 },
-    { header: "Article Number", key: "articleCode", width: 24 },
-    { header: "Bale Name", key: "productName", width: 36 },
-    { header: "Qty", key: "qty", width: 12 },
-    { header: "Match Status", key: "status", width: 20 },
-    { header: "Invoice Number", key: "invoiceNumber", width: 24 },
-    { header: "Container Number", key: "containerNumber", width: 28 },
-    { header: "Customer", key: "customerName", width: 34 },
-    { header: "Details", key: "details", width: 65 },
+    { header: factorySetupText("factory-setup.refNumber"), key: "reference", width: 26 },
+    { header: factorySetupText("factory-setup.articleNumber"), key: "articleCode", width: 24 },
+    { header: factorySetupText("factory-setup.baleName"), key: "productName", width: 36 },
+    { header: factorySetupText("factory-setup.qty"), key: "qty", width: 12 },
+    { header: factorySetupText("factory-setup.matchStatus"), key: "status", width: 20 },
+    { header: factorySetupText("factory-setup.invoiceNumber"), key: "invoiceNumber", width: 24 },
+    { header: factorySetupText("factory-setup.containerNumber"), key: "containerNumber", width: 28 },
+    { header: factorySetupText("factory-setup.customer"), key: "customerName", width: 34 },
+    { header: factorySetupText("factory-setup.details"), key: "details", width: 65 },
   ];
-  const populate = (name: string, rows: FinalizedReturnMatchExportRow[]) => {
+  const populate = createPopulate({ workbook, headers, input });
+
+  populate("Matched Bales", matched);
+  populate("Unmatched - Review", issues);
+
+  const summary = workbook.addWorksheet("Quantity Summary");
+  summary.getColumn(1).width = 26;
+  summary.getColumn(2).width = 40;
+  summary.getColumn(3).width = 28;
+  summary.getColumn(4).width = 18;
+  summary.addRow([factorySetupText("factory-setup.customer"), spreadsheetText(input.customerName)]);
+  summary.addRow([factorySetupText("factory-setup.sourceFile"), spreadsheetText(input.uploadedFile)]);
+  summary.addRow([factorySetupText("factory-setup.matchedReferences"), matched.length]);
+  summary.addRow([factorySetupText("factory-setup.unmatchedBlocked"), issues.length]);
+  summary.addRow([
+    factorySetupText("factory-setup.status"),
+    factorySetupText("factory-setup.previewOnlyNoStockInvoice"),
+  ]);
+  summary.addRow([]);
+  summary.addRow([
+    factorySetupText("factory-setup.articleNumber"),
+    factorySetupText("factory-setup.baleName"),
+    factorySetupText("factory-setup.invoiceNumber"),
+    factorySetupText("factory-setup.qtyMatched"),
+  ]);
+  summary.getRow(7).font = { bold: true };
+  summary.views = [{ state: "frozen", ySplit: 7 }];
+  const aggregate = new Map<string, { article: string; name: string; invoice: string; quantity: number }>();
+  for (const row of matched) {
+    const article = spreadsheetText(row.articleCode);
+    const name = spreadsheetText(row.productName);
+    const invoice = spreadsheetText(row.invoiceNumber);
+    const key = JSON.stringify([article, name, invoice]);
+    const entry = aggregate.get(key) ?? { article, name, invoice, quantity: 0 };
+    entry.quantity += 1;
+    aggregate.set(key, entry);
+  }
+  for (const entry of [...aggregate.values()].sort(
+    (a, b) => a.article.localeCompare(b.article) || a.invoice.localeCompare(b.invoice) || a.name.localeCompare(b.name)
+  )) {
+    summary.addRow([entry.article, entry.name, entry.invoice, entry.quantity]);
+  }
+  summary.addRow(["TOTAL", "", "", matched.length]).font = { bold: true };
+}
+
+function createPopulate({
+  workbook,
+  headers,
+  input,
+}: {
+  workbook: ExcelJS.Workbook;
+  headers: Array<{ header: string; key: string; width: number }>;
+  input: FinalizedReturnMatchExport;
+}) {
+  return (name: string, rows: FinalizedReturnMatchExportRow[]) => {
     const sheet = workbook.addWorksheet(name);
     sheet.columns = headers;
     sheet.views = [{ state: "frozen", ySplit: 1 }];
@@ -58,38 +113,4 @@ export function buildFinalizedReturnMatchWorkbook(workbook: ExcelJS.Workbook, in
       });
     }
   };
-
-  populate("Matched Bales", matched);
-  populate("Unmatched - Review", issues);
-
-  const summary = workbook.addWorksheet("Quantity Summary");
-  summary.getColumn(1).width = 26;
-  summary.getColumn(2).width = 40;
-  summary.getColumn(3).width = 28;
-  summary.getColumn(4).width = 18;
-  summary.addRow(["Customer", spreadsheetText(input.customerName)]);
-  summary.addRow(["Source file", spreadsheetText(input.uploadedFile)]);
-  summary.addRow(["Matched references", matched.length]);
-  summary.addRow(["Unmatched / blocked", issues.length]);
-  summary.addRow(["Status", "PREVIEW ONLY — no stock, invoice or voucher changes"]);
-  summary.addRow([]);
-  summary.addRow(["Article Number", "Bale Name", "Invoice Number", "Qty Matched"]);
-  summary.getRow(7).font = { bold: true };
-  summary.views = [{ state: "frozen", ySplit: 7 }];
-  const aggregate = new Map<string, { article: string; name: string; invoice: string; quantity: number }>();
-  for (const row of matched) {
-    const article = spreadsheetText(row.articleCode);
-    const name = spreadsheetText(row.productName);
-    const invoice = spreadsheetText(row.invoiceNumber);
-    const key = JSON.stringify([article, name, invoice]);
-    const entry = aggregate.get(key) ?? { article, name, invoice, quantity: 0 };
-    entry.quantity += 1;
-    aggregate.set(key, entry);
-  }
-  for (const entry of [...aggregate.values()].sort(
-    (a, b) => a.article.localeCompare(b.article) || a.invoice.localeCompare(b.invoice) || a.name.localeCompare(b.name)
-  )) {
-    summary.addRow([entry.article, entry.name, entry.invoice, entry.quantity]);
-  }
-  summary.addRow(["TOTAL", "", "", matched.length]).font = { bold: true };
 }

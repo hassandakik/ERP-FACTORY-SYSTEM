@@ -4,6 +4,8 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
+import type { ReprintBaleRow } from "@/pages/factory/factorylocationinventory/useFactoryLocationReprint";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
@@ -18,7 +20,33 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Printer } from "lucide-react";
+import { DataTable } from "@/components/ui/data-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+
+const PRINT_BARCODES_DIALOG_COLUMNS: DataTableColumn<ReprintBaleRow>[] = [
+  {
+    id: "referenceNo",
+    header: <FactoryStockMessage k="factory-stock.referenceNo" />,
+    className: "font-mono text-muted-foreground",
+    cell: (row) => row.bale.referenceNumber || row.bale.baleCode,
+  },
+  {
+    id: "kg",
+    header: "KG",
+    numeric: true,
+    className: "font-mono",
+    cell: (row) => Number(row.bale.weightKg ?? 0).toFixed(1),
+  },
+  {
+    id: "pcs",
+    header: <FactoryStockMessage k="factory-stock.pcs" />,
+    numeric: true,
+    className: "font-mono",
+    cell: (row) => row.bale.quantity,
+  },
+];
 
 export function PrintBarcodesDialog({
   handleDoPrint,
@@ -41,6 +69,7 @@ export function PrintBarcodesDialog({
   setReprintDialogOpen: FactoryLocationInventoryModel["setReprintDialogOpen"];
   setReprintProduct: FactoryLocationInventoryModel["setReprintProduct"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <Dialog
       open={reprintDialogOpen}
@@ -55,12 +84,15 @@ export function PrintBarcodesDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle data-testid="text-reprint-dialog-title">
-            Print Barcodes{reprintProduct ? ` — ${reprintProduct.productName}` : ""}
+            {tNode("factory-stock.printBarcodes2", { value: reprintProduct ? ` — ${reprintProduct.productName}` : "" })}
           </DialogTitle>
           <DialogDescription>
             {reprintLoading
-              ? "Loading bales…"
-              : `${reprintBales.length} bale(s) in stock at ${selectedLocation?.name ?? "selected location"}. Click Print to generate labels for all of them.`}
+              ? t("factory-stock.loadingBales2")
+              : t("factory-stock.baleSInStock", {
+                  count: String(reprintBales.length),
+                  name: String(selectedLocation?.name ?? t("factory-stock.selectedLocation")),
+                })}
           </DialogDescription>
         </DialogHeader>
         {reprintLoading ? (
@@ -71,31 +103,17 @@ export function PrintBarcodesDialog({
           </div>
         ) : reprintBales.length > 0 ? (
           <div className="overflow-auto max-h-[260px] rounded-md border max-sm:max-h-none max-sm:overflow-visible">
-            <table className="text-sm w-full">
-              <thead className="bg-muted/50">
-                <tr className="h-9">
-                  <th className="text-start px-3 font-medium">Reference No.</th>
-                  <th className="text-end px-3 font-medium">KG</th>
-                  <th className="text-end px-3 font-medium">Pcs</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reprintBales.map((row) => (
-                  <tr key={row.bale.id} className="border-t h-9" data-testid={`row-reprint-bale-${row.bale.id}`}>
-                    <td className="px-3 font-mono text-xs text-muted-foreground">
-                      {row.bale.referenceNumber || row.bale.baleCode}
-                    </td>
-                    <td className="px-3 text-end font-mono text-xs">{Number(row.bale.weightKg ?? 0).toFixed(1)}</td>
-                    <td className="px-3 text-end font-mono text-xs">{row.bale.quantity}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              columns={PRINT_BARCODES_DIALOG_COLUMNS}
+              rows={reprintBales}
+              rowKey={(row) => row.bale.id}
+              rowProps={(row) => ({ className: "h-9", "data-testid": `row-reprint-bale-${row.bale.id}` })}
+              mobileLayout="scroll"
+              wrapperClassName="rounded-none border-0"
+            />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground py-2">
-            No IN_STOCK bales found for this product at this location.
-          </p>
+          <p className="text-sm text-muted-foreground py-2">{t("factory-stock.noInStockBales")}</p>
         )}
         <DialogFooter className="gap-2">
           <Button
@@ -107,7 +125,7 @@ export function PrintBarcodesDialog({
             }}
             data-testid="button-reprint-cancel"
           >
-            Cancel
+            {t("factory-stock.cancel")}
           </Button>
           <Button
             onClick={voidAsync(handleDoPrint)}
@@ -115,7 +133,9 @@ export function PrintBarcodesDialog({
             data-testid="button-reprint-confirm"
           >
             <Printer className="h-4 w-4 me-1.5" />
-            Print {reprintBales.length > 0 ? `${reprintBales.length} Label(s)` : ""}
+            {tNode("factory-stock.print2", {
+              value: reprintBales.length > 0 ? t("factory-stock.labelS", { count: String(reprintBales.length) }) : "",
+            })}
           </Button>
         </DialogFooter>
       </DialogContent>

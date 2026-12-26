@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import { useJournalPageQuery } from "./useJournalPageQuery";
 import type { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
+import { transactionJournalText } from "@/i18n/catalog/transaction-journal";
 
 export const JOURNAL_PAGE_LIMIT = 50;
 
@@ -90,8 +91,8 @@ export function useTransactionJournalEntries({
         })
         .catch(() => {
           toast({
-            title: "Could not save hidden rows",
-            description: "The row visibility change may not persist after you reload the page.",
+            title: transactionJournalText("transaction-journal.couldNotSaveHidden"),
+            description: transactionJournalText("transaction-journal.theRowVisibilityChange"),
             variant: "destructive",
           });
         });

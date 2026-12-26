@@ -2,6 +2,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Container, DollarSign, Users } from "lucide-react";
 import type { SupplierWithStats } from "./supplierDisplay";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export function SuppliersSummaryStats({
   isLoading,
@@ -16,6 +18,7 @@ export function SuppliersSummaryStats({
   formatAmount: (amount: number | string | null | undefined) => string;
   totalBalance: number;
 }) {
+  const { t } = useModuleTranslation(suppliersCatalog);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {isLoading ? (
@@ -27,7 +30,7 @@ export function SuppliersSummaryStats({
               <Users className="w-5 h-5 text-blue-500" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Active Suppliers</p>
+              <p className="text-xs text-muted-foreground">{t("suppliers.activeSuppliers")}</p>
               <p className="text-2xl font-bold leading-tight" data-testid="text-active-suppliers">
                 {activeSuppliers.length}
               </p>
@@ -38,7 +41,7 @@ export function SuppliersSummaryStats({
               <Container className="w-5 h-5 text-violet-500" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total Containers</p>
+              <p className="text-xs text-muted-foreground">{t("suppliers.totalContainers")}</p>
               <p className="text-2xl font-bold leading-tight" data-testid="text-total-containers">
                 {totalContainers}
               </p>
@@ -49,7 +52,7 @@ export function SuppliersSummaryStats({
               <DollarSign className="w-5 h-5 text-warning-soft-foreground" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total Outstanding</p>
+              <p className="text-xs text-muted-foreground">{t("suppliers.totalOutstanding")}</p>
               <p className="text-xl font-bold leading-tight font-mono" data-testid="text-total-balance">
                 {formatAmount(totalBalance)}
               </p>

@@ -11,6 +11,8 @@ import type { BadgeVariant, DaybookEntry, DisplayDate, PayrollSummary } from "./
 import { apiNumber } from "./types";
 import { PayrollEarningsTable } from "./PayrollEarningsTable";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function PayrollPaymentView({
   entry,
@@ -25,6 +27,7 @@ export function PayrollPaymentView({
   badgeVariant: BadgeVariant;
   badgeClass: string | undefined;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const p = payrollSummary;
   const n = apiNumber;
 
@@ -33,50 +36,49 @@ export function PayrollPaymentView({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Payroll Payment</DialogTitle>
+        <DialogTitle>{t("factory-books.payrollPayment")}</DialogTitle>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
         {!p ? (
-          <p className="text-sm text-muted-foreground">Loading payroll details…</p>
+          <p className="text-sm text-muted-foreground">{t("factory-books.loadingPayrollDetails")}</p>
         ) : (
           <>
             {/* Worker + period card */}
             <div className="rounded-md border p-4">
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
-                  <p className="font-semibold text-base">{p.workerName || `Worker #${p.workerId}`}</p>
+                  <p className="font-semibold text-base">
+                    {p.workerName || t("factory-books.worker", { workerId: String(p.workerId) })}
+                  </p>
                   {p.workerPosition && <p className="text-xs text-muted-foreground">{p.workerPosition}</p>}
-                  {p.workerCode && <p className="text-xs text-muted-foreground">ID: {p.workerCode}</p>}
+                  {p.workerCode && (
+                    <p className="text-xs text-muted-foreground">
+                      {tNode("factory-books.id", { workerCode: p.workerCode })}
+                    </p>
+                  )}
                 </div>
                 <Badge variant={badgeVariant} className={badgeClass}>
                   {p.status}
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground mt-2">Period: {periodLabel}</p>
+              <p className="text-sm text-muted-foreground mt-2">{tNode("factory-books.period", { periodLabel })}</p>
             </div>
 
             {/* Account flow: From → To */}
             <div className="rounded-md border overflow-x-auto">
               <MobileCardsTable className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/40 border-b">
-                    <th
-                      className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide"
-                      colSpan={2}
-                    >
-                      Payment Accounts
-                    </th>
-                  </tr>
-                </thead>
+                <PaymentAccountsSection />
                 <tbody>
                   <tr className="border-b">
-                    <td className="px-3 py-2 text-muted-foreground w-1/3">Paid From</td>
-                    <td className="px-3 py-2 font-medium">{p.cashAccountName || "Cash"}</td>
+                    <td className="px-3 py-2 text-muted-foreground w-1/3">{t("factory-books.paidFrom")}</td>
+                    <td className="px-3 py-2 font-medium">{p.cashAccountName || t("factory-books.cash")}</td>
                   </tr>
                   <tr>
-                    <td className="px-3 py-2 text-muted-foreground">Paid To</td>
-                    <td className="px-3 py-2 font-medium">{p.workerName || `Worker #${p.workerId}`}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{t("factory-books.paidTo")}</td>
+                    <td className="px-3 py-2 font-medium">
+                      {p.workerName || t("factory-books.worker", { workerId: String(p.workerId) })}
+                    </td>
                   </tr>
                 </tbody>
               </MobileCardsTable>
@@ -88,16 +90,16 @@ export function PayrollPaymentView({
             {(n(p.presentDays) > 0 || n(p.absentDays) > 0) && (
               <div className="flex gap-4 text-sm">
                 <div className="flex-1 rounded-md border px-3 py-2 text-center">
-                  <p className="text-xs text-muted-foreground">Days Present</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-books.daysPresent")}</p>
                   <p className="font-semibold">{p.presentDays}</p>
                 </div>
                 <div className="flex-1 rounded-md border px-3 py-2 text-center">
-                  <p className="text-xs text-muted-foreground">Days Absent</p>
+                  <p className="text-xs text-muted-foreground">{t("factory-books.daysAbsent")}</p>
                   <p className="font-semibold">{p.absentDays}</p>
                 </div>
                 {apiNumber(p.totalWorkingDays) > 0 && (
                   <div className="flex-1 rounded-md border px-3 py-2 text-center">
-                    <p className="text-xs text-muted-foreground">Working Days</p>
+                    <p className="text-xs text-muted-foreground">{t("factory-books.workingDays")}</p>
                     <p className="font-semibold">{p.totalWorkingDays}</p>
                   </div>
                 )}
@@ -109,5 +111,21 @@ export function PayrollPaymentView({
         )}
       </div>
     </>
+  );
+}
+
+function PaymentAccountsSection() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <thead>
+      <tr className="bg-muted/40 border-b">
+        <th
+          className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide"
+          colSpan={2}
+        >
+          {t("factory-books.paymentAccounts")}
+        </th>
+      </tr>
+    </thead>
   );
 }

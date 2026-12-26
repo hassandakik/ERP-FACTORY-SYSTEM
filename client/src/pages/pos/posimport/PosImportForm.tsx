@@ -40,13 +40,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             </SelectContent>
           </Select>
           {saleCurrency !== "USD" && exchangeRate && (
-            <p className="text-sm text-muted-foreground">
-              {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
-                exchangeRate: formatNumber(exchangeRate, 6),
-                saleCurrency,
-                saleCurrency2: saleCurrency,
-              })}
-            </p>
+            <SaleCurrencyRate exchangeRate={exchangeRate} saleCurrency={saleCurrency} />
           )}
           {saleCurrency !== "USD" && !exchangeRate && (
             <p className="text-sm text-destructive">
@@ -56,21 +50,23 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
         </div>
       </div>
     );
-  const renderButton = () => <Button
-    onClick={model.handleValidate}
-    disabled={
-      !model.preview ||
-      !model.selectedLocation ||
-      (!isCreditSale && !model.selectedCashAccount) ||
-      (isCreditSale && !model.selectedCustomer) ||
-      model.validateMutation.isPending
-    }
-    variant="outline"
-    data-testid="button-validate"
-  >
-    {renderValidationState(isValidated, hasValidationErrors)}
-    {model.validateMutation.isPending ? "Validating..." : "Validate"}
-  </Button>;
+  const renderButton = () => (
+    <Button
+      onClick={model.handleValidate}
+      disabled={
+        !model.preview ||
+        !model.selectedLocation ||
+        (!isCreditSale && !model.selectedCashAccount) ||
+        (isCreditSale && !model.selectedCustomer) ||
+        model.validateMutation.isPending
+      }
+      variant="outline"
+      data-testid="button-validate"
+    >
+      {renderValidationState(isValidated, hasValidationErrors)}
+      {model.validateMutation.isPending ? t("pos.validating") : t("pos.validate")}
+    </Button>
+  );
   return (
     <Card>
       <CardHeader>
@@ -186,7 +182,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             data-testid="button-parse"
           >
             <FileSpreadsheet className="h-4 w-4 me-2" />
-            {model.parseMutation.isPending ? "Parsing..." : "Parse File"}
+            {model.parseMutation.isPending ? t("pos.parsing") : t("pos.parseFile")}
           </Button>
           {renderButton()}
 
@@ -201,11 +197,26 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             data-testid="button-import"
           >
             <Upload className="h-4 w-4 me-2" />
-            {model.importMutation.isPending || model.creditImportMutation.isPending ? "Importing..." : "Import"}
+            {model.importMutation.isPending || model.creditImportMutation.isPending
+              ? t("pos.importing")
+              : t("pos.import")}
           </Button>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function SaleCurrencyRate({ exchangeRate, saleCurrency }: { exchangeRate: number; saleCurrency: string }) {
+  const { tNode } = useModuleTranslation(posCatalog);
+  return (
+    <p className="text-sm text-muted-foreground">
+      {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
+        exchangeRate: formatNumber(exchangeRate, 6),
+        saleCurrency,
+        saleCurrency2: saleCurrency,
+      })}
+    </p>
   );
 }
 

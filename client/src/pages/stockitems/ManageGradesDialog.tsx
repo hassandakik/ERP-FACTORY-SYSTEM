@@ -8,6 +8,8 @@ import type { StockGrade } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -39,6 +41,7 @@ export function ManageGradesDialog({
   setNewGradeName: React.Dispatch<React.SetStateAction<string>>;
   createGradeMutation: UseMutationResult<Response, Error, string, unknown>;
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const rename = (id: number) => {
     const name = editingGradeName.trim();
     if (name) updateGradeMutation.mutate({ id, name });
@@ -56,12 +59,12 @@ export function ManageGradesDialog({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Tag className="h-4 w-4" /> Manage Grades
+            <Tag className="h-4 w-4" /> {t("stock-items.manageGrades")}
           </DialogTitle>
-          <DialogDescription>Add, rename, or remove stock grades.</DialogDescription>
+          <DialogDescription>{t("stock-items.addRenameOrRemove2")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 py-2 max-h-72 overflow-y-auto pe-1">
-          {stockGrades.length === 0 && <EmptyState title="No grades yet. Add one below." className="min-h-0 py-4" />}
+          {stockGrades.length === 0 && <EmptyState title={t("stock-items.noGradesYetAdd")} className="min-h-0 py-4" />}
           {stockGrades.map((grade) => (
             <div key={grade.id} className="flex items-center gap-2 group">
               {editingGradeId === grade.id ? (
@@ -81,7 +84,7 @@ export function ManageGradesDialog({
                     {...ICON_BUTTON}
                     onClick={() => rename(grade.id)}
                     disabled={updateGradeMutation.isPending}
-                    aria-label="Save"
+                    aria-label={t("stock-items.save")}
                     data-testid={`button-save-grade-${grade.id}`}
                   >
                     <Check className="h-4 w-4 text-success-soft-foreground" />
@@ -89,7 +92,7 @@ export function ManageGradesDialog({
                   <Button
                     {...ICON_BUTTON}
                     onClick={stopEditing}
-                    aria-label="Cancel"
+                    aria-label={t("stock-items.cancel")}
                     data-testid={`button-cancel-grade-${grade.id}`}
                   >
                     <X className="h-4 w-4" />
@@ -106,7 +109,7 @@ export function ManageGradesDialog({
                       setEditingGradeId(grade.id);
                       setEditingGradeName(grade.name);
                     }}
-                    aria-label="Edit"
+                    aria-label={t("stock-items.edit")}
                     data-testid={`button-edit-grade-${grade.id}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -114,10 +117,10 @@ export function ManageGradesDialog({
                   <Button
                     {...ICON_BUTTON}
                     onClick={voidAsync(async () => {
-                      if (await confirmDestructive("Delete")) deleteGradeMutation.mutate(grade.id);
+                      if (await confirmDestructive(t("stock-items.delete"))) deleteGradeMutation.mutate(grade.id);
                     })}
                     disabled={deleteGradeMutation.isPending}
-                    aria-label="Delete"
+                    aria-label={t("stock-items.delete")}
                     data-testid={`button-delete-grade-${grade.id}`}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -129,7 +132,7 @@ export function ManageGradesDialog({
         </div>
         <div className="flex gap-2 pt-2 border-t">
           <Input
-            placeholder="New grade name..."
+            placeholder={t("stock-items.newGradeName")}
             value={newGradeName}
             onChange={(event) => setNewGradeName(event.target.value)}
             onKeyDown={(event) => {
@@ -138,19 +141,32 @@ export function ManageGradesDialog({
             className="flex-1"
             data-testid="input-new-grade"
           />
-          <Button
-            onClick={() => {
-              if (newGradeName.trim()) createGradeMutation.mutate(newGradeName.trim());
-            }}
-            disabled={!newGradeName.trim() || createGradeMutation.isPending}
-            className="gap-1.5"
-            data-testid="button-add-grade"
-          >
-            <Plus className="h-4 w-4" />
-            Add
-          </Button>
+          <AddGradeButton createGradeMutation={createGradeMutation} newGradeName={newGradeName} />
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddGradeButton({
+  createGradeMutation,
+  newGradeName,
+}: {
+  createGradeMutation: UseMutationResult<Response, Error, string, unknown>;
+  newGradeName: string;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <Button
+      onClick={() => {
+        if (newGradeName.trim()) createGradeMutation.mutate(newGradeName.trim());
+      }}
+      disabled={!newGradeName.trim() || createGradeMutation.isPending}
+      className="gap-1.5"
+      data-testid="button-add-grade"
+    >
+      <Plus className="h-4 w-4" />
+      {t("stock-items.add")}
+    </Button>
   );
 }

@@ -1,5 +1,4 @@
 // Editor state and dialog for adding a new Production Bonus category-rate version.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { UseFormReturn } from "react-hook-form";
@@ -23,6 +22,9 @@ import {
   type CategoryRate,
   type CategoryResponse,
 } from "./productionBonusCategoryRatesApi";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Language = Parameters<typeof bonusText>[1];
 
@@ -51,6 +53,7 @@ export function useCategoryRateEditor({
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
   language: Language;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [initialValues, setInitialValues] = useState<CategoryRateValues>(emptyValues);
@@ -81,12 +84,15 @@ export function useCategoryRateEditor({
     },
     onSuccess: () => {
       setEditing(false);
-      toast({ title: "Category rate saved", description: bonusText("categorySavedToast", language) });
+      toast({
+        title: t("factory-production.categoryRateSaved"),
+        description: bonusText("categorySavedToast", language),
+      });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCategoryPreview.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCheckout.path] });
     },
-    onError: saveErrorToast(toast, { title: "Category rate not saved" }),
+    onError: saveErrorToast(toast, { title: t("factory-production.categoryRateNotSaved") }),
   });
   return { editing, setEditing, initialValues, effectiveFrom, openEditor, save };
 }
@@ -100,6 +106,7 @@ export function CategoryRateEditorDialog({
   data: CategoryResponse | undefined;
   language: Language;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { editing, setEditing, initialValues, effectiveFrom, save } = editor;
   const form = useFormDialogForm(categoryRateSchema, emptyValues);
   const category = form.watch("category");
@@ -111,28 +118,33 @@ export function CategoryRateEditorDialog({
         if (!open) setEditing(false);
       }}
       form={form}
-      title="Category bonus rate"
+      title={t("factory-production.categoryBonusRate")}
       description={bonusText("categoryEditHelp", language)}
       resetValues={initialValues}
       onSubmit={(values) => save.mutateAsync(values)}
       pending={save.isPending}
       submitDisabled={!knownCategory || !isBonusCategoryDate(effectiveFrom)}
-      submitLabel="Save rate"
+      submitLabel={t("factory-production.saveRate")}
       otherErrors="caller"
     >
       <CategorySelectField form={form} data={data} />
       <FormNumberField
         control={form.control}
         name="rate"
-        label="Amount per extra bale (USD)"
-        inputProps={{ "aria-label": "Category rate USD per extra bale", min: "0", max: "10000", step: "0.0001" }}
+        label={t("factory-production.amountPerExtraBale")}
+        inputProps={{
+          "aria-label": t("factory-production.categoryRateUsdPer"),
+          min: "0",
+          max: "10000",
+          step: "0.0001",
+        }}
       />
-      <FormCheckboxField control={form.control} name="enabled" label="Enabled" />
+      <FormCheckboxField control={form.control} name="enabled" label={t("factory-production.enabled")} />
       <FormTextField
         control={form.control}
         name="note"
-        label="Reason / note (optional)"
-        inputProps={{ "aria-label": "Category rate note", maxLength: 500 }}
+        label={t("factory-production.reasonNoteOptional")}
+        inputProps={{ "aria-label": t("factory-production.categoryRateNote"), maxLength: 500 }}
       />
     </FormDialog>
   );
@@ -145,17 +157,22 @@ function CategorySelectField({
   form: UseFormReturn<CategoryRateValues>;
   data: CategoryResponse | undefined;
 }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <FormField
       control={form.control}
       name="category"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Category</FormLabel>
+          <FormLabel>{t("factory-production.category")}</FormLabel>
           <Select value={field.value} onValueChange={field.onChange}>
             <FormControl>
-              <SelectTrigger ref={field.ref} onBlur={field.onBlur} aria-label="Production Targets category">
-                <SelectValue placeholder="Choose a Production Targets category" />
+              <SelectTrigger
+                ref={field.ref}
+                onBlur={field.onBlur}
+                aria-label={t("factory-production.productionTargetsCategory")}
+              >
+                <SelectValue placeholder={t("factory-production.chooseAProductionTargets")} />
               </SelectTrigger>
             </FormControl>
             <SelectContent>

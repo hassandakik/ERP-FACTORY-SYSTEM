@@ -1,11 +1,20 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import type { UniversalExcelColumn } from "@shared/universal-excel/engineAsCell";
 import { API } from "@/lib/api/endpoints";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { queueFactoryBrowserScan } from "@/lib/offline/factoryBrowserScanCapture";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type RefObject,
+} from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -13,8 +22,54 @@ import { formatNumber } from "@/lib/formatNumber";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { type DayBale, formatDisplay, toLocalDateStr } from "./DailyScanTypes";
 import { deriveDailyScanView, type SavedScan, type ScanFeedback } from "./getDailyScanPriority";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+function storeSavedScan({
+  savedScan,
+  dailyQueryKey,
+  onSelectedDay,
+}: {
+  savedScan: SavedScan;
+  dailyQueryKey: readonly unknown[];
+  onSelectedDay: boolean;
+}) {
+  if (!onSelectedDay) {
+    // Refresh the actual production day without creating an empty cached day.
+    void queryClient.invalidateQueries({
+      queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date],
+      exact: true,
+    });
+  } else {
+    queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
+      current.map((row) =>
+        row.reference_number === savedScan.reference_number
+          ? { ...row, scan_id: savedScan.id, scanned_at: savedScan.scanned_at }
+          : row
+      )
+    );
+  }
+}
+
+function queueDailyScan(baleId: number, companyId: number, businessDate: string, ref: string) {
+  return queueFactoryBrowserScan({
+    scanType: "daily",
+    companyId,
+    businessDate,
+    baleId,
+    referenceNumber: ref,
+  });
+}
+
+function weightPrefix(weightKg: DayBale["weight_kg"] | undefined) {
+  return weightKg
+    ? `${factoryProductionText("factory-production.kg9", { weight_kg: String(formatNumber(parseFloat(weightKg))) })} `
+    : "";
+}
 
 export function useDailyScanState() {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const today = toLocalDateStr(new Date());
   const [selectedDate, setSelectedDate] = useState(today);
   const [scanInput, setScanInput] = useState("");
@@ -49,15 +104,7 @@ export function useDailyScanState() {
     refetch,
   } = useQuery<DayBale[]>({
     queryKey: dailyQueryKey,
-    queryFn: async () => {
-      const params = new URLSearchParams({ date: selectedDate, profile: "day" });
-      const response = await fetch(`${API.factory.dailyBaleScans.path}?${params.toString()}`, {
-        credentials: "include",
-        cache: "no-cache",
-      });
-      if (!response.ok) throw new Error("Failed to load daily bale scan");
-      return response.json();
-    },
+    queryFn: createQueryFn({ selectedDate, mt }),
     staleTime: isToday ? 30_000 : 10 * 60_000,
     refetchInterval: isToday ? visibleTabInterval(90_000) : false,
     refetchIntervalInBackground: false,
@@ -73,89 +120,17 @@ export function useDailyScanState() {
   const totalBales = dayBales.length;
   const allDone = totalBales > 0 && unscanned.length === 0;
 
-  const handleScan = async (code = scanInput) => {
-    const ref = code.trim().toUpperCase();
-    if (!ref) return;
-
-    // The selected day is a view filter. Other production days need a server lookup.
-    const bale = baleByReference.get(ref);
-    if (bale?.scan_id != null) {
-      showFeedback({
-        type: "warn",
-        refCode: ref,
-        productName: bale?.product_name,
-        articleCode: bale?.article_code,
-        message: `Already scanned for ${formatDisplay(selectedDate)}`,
-      });
-      setScanInput("");
-      setTimeout(() => scanRef.current?.focus(), 50);
-      return;
-    }
-
-    setScanning(true);
-    setScanInput("");
-
-    try {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (!bale?.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate)
-          throw new Error("Prepare this production day online first.");
-        await queueFactoryBrowserScan({
-          scanType: "daily",
-          companyId: bale.company_id,
-          businessDate: bale.date_bale_produced,
-          baleId: bale.id,
-          referenceNumber: ref,
-        });
-      }
-      const saveRes = await apiRequest("POST", API.factory.dailyBaleScans.path, {
-        referenceNumber: ref,
-      });
-      const savedScan = (await saveRes.json()) as SavedScan;
-
-      if (!bale || savedScan.scan_date !== selectedDate) {
-        // Refresh the actual production day without creating an empty cached day.
-        void queryClient.invalidateQueries({
-          queryKey: [API.factory.dailyBaleScans.path, "day", savedScan.scan_date],
-          exact: true,
-        });
-      } else {
-        queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
-          current.map((row) =>
-            row.reference_number === savedScan.reference_number
-              ? { ...row, scan_id: savedScan.id, scanned_at: savedScan.scanned_at }
-              : row
-          )
-        );
-      }
-
-      showFeedback({
-        type: "success",
-        refCode: ref,
-        productName: bale?.product_name,
-        articleCode: bale?.article_code,
-        message: `${bale?.weight_kg ? formatNumber(parseFloat(bale.weight_kg)) + " kg · " : ""}Verified for ${formatDisplay(savedScan.scan_date)}`,
-      });
-    } catch (error) {
-      if (error instanceof Error && error.name === "OfflineQueued") {
-        showFeedback({
-          type: "warn",
-          refCode: ref,
-          productName: bale?.product_name,
-          articleCode: bale?.article_code,
-          message: "Saved offline — pending verification (not counted as scanned yet)",
-        });
-        return;
-      }
-      showFeedback({
-        type: "error",
-        refCode: ref,
-        message: getErrorDetails(error).optionalMessage || "Failed to record scan",
-      });
-    } finally {
-      setScanning(false);
-      setTimeout(() => scanRef.current?.focus(), 50);
-    }
-  };
+  const handleScan = createHandleScan({
+    scanInput,
+    baleByReference,
+    showFeedback,
+    mt,
+    selectedDate,
+    setScanInput,
+    scanRef,
+    setScanning,
+    dailyQueryKey,
+  });
 
   const removeMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -166,7 +141,7 @@ export function useDailyScanState() {
       queryClient.setQueryData<DayBale[]>(dailyQueryKey, (current = []) =>
         current.map((row) => (row.scan_id === id ? { ...row, scan_id: null, scanned_at: null } : row))
       ),
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    onError: saveErrorToast(toast, { title: mt("factory-production.removeFailed") }),
   });
 
   const removeMutate = removeMutation.mutate;
@@ -220,7 +195,10 @@ async function exportDailyScans({
   toast: ReturnType<typeof useToast>["toast"];
 }) {
   if (dayBales.length === 0) {
-    toast({ title: "Nothing to export", description: "No bales produced on this day." });
+    toast({
+      title: factoryProductionText("factory-production.nothingToExport"),
+      description: factoryProductionText("factory-production.noBalesProducedOn2"),
+    });
     return;
   }
 
@@ -228,25 +206,25 @@ async function exportDailyScans({
     const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
     const rows = buildDailyScanExportRows({ scanned, unscanned, scannedRefMap });
     await exportOperationalWorkbook({
-      title: "Factory Daily Scan",
+      title: factoryProductionText("factory-production.factoryDailyScan"),
       fileName: "daily-scan-" + selectedDate + ".xlsx",
       filters: [
-        { label: "Production date", value: formatDisplay(selectedDate) },
-        { label: "Scanned", value: scanned.length + "/" + totalBales },
+        { label: factoryProductionText("factory-production.productionDate2"), value: formatDisplay(selectedDate) },
+        { label: factoryProductionText("factory-production.scanned"), value: scanned.length + "/" + totalBales },
       ],
       sheets: [
         {
           name: formatDisplay(selectedDate).replaceAll("/", "-"),
           columns: [
             { key: "number", header: "#", type: "integer", width: 6 },
-            { key: "reference", header: "Ref Code", width: 18 },
-            { key: "article", header: "Article Code", width: 16 },
-            { key: "product", header: "Product Name", width: 32 },
-            { key: "weight", header: "Weight (kg)", type: "decimal", width: 14, numFmt: "#,##0.000" },
-            { key: "produced", header: "Date Produced", width: 16 },
-            { key: "worker", header: "Worker", width: 20 },
-            { key: "status", header: "Status", width: 12 },
-            { key: "scannedAt", header: "Scanned At", width: 14 },
+            { key: "reference", header: factoryProductionText("factory-production.refCode"), width: 18 },
+            { key: "article", header: factoryProductionText("factory-production.articleCode"), width: 16 },
+            { key: "product", header: factoryProductionText("factory-production.productName"), width: 32 },
+            weightColumn(),
+            { key: "produced", header: factoryProductionText("factory-production.dateProduced"), width: 16 },
+            { key: "worker", header: factoryProductionText("factory-production.worker"), width: 20 },
+            { key: "status", header: factoryProductionText("factory-production.status"), width: 12 },
+            { key: "scannedAt", header: factoryProductionText("factory-production.scannedAt"), width: 14 },
           ],
           rows,
           footer: {
@@ -257,7 +235,7 @@ async function exportDailyScans({
             weight: totalKg,
             produced: "",
             worker: "",
-            status: scanned.length + "/" + totalBales + " scanned",
+            status: `${scanned.length}/${totalBales} scanned`,
             scannedAt: "",
           },
         },
@@ -265,8 +243,9 @@ async function exportDailyScans({
     });
   } catch (error: unknown) {
     toast({
-      title: "Export failed",
-      description: error instanceof Error ? error.message : "Could not prepare daily scan workbook",
+      title: factoryProductionText("factory-production.exportFailed"),
+      description:
+        error instanceof Error ? error.message : factoryProductionText("factory-production.couldNotPrepareDaily"),
       variant: "destructive",
     });
   }
@@ -288,8 +267,121 @@ function buildDailyScanExportRows({
       weight: b.weight_kg ? Number(b.weight_kg) : null,
       produced: b.date_bale_produced || "",
       worker: b.worker_name || "",
-      status: scan ? "Scanned" : "Missing",
+      status: scan
+        ? factoryProductionText("factory-production.scanned")
+        : factoryProductionText("factory-production.missing"),
       scannedAt: scan ? new Date(scan.scanned_at).toLocaleTimeString("en-GB") : "",
     };
   });
+}
+
+function createQueryFn({ selectedDate, mt }: { selectedDate: string; mt: typeof factoryProductionText }) {
+  return async () => {
+    const params = new URLSearchParams({ date: selectedDate, profile: "day" });
+    const response = await fetch(`${API.factory.dailyBaleScans.path}?${params.toString()}`, {
+      credentials: "include",
+      cache: "no-cache",
+    });
+    if (!response.ok) throw new Error(mt("factory-production.failedToLoadDaily2"));
+    return response.json();
+  };
+}
+
+function createHandleScan({
+  scanInput,
+  baleByReference,
+  showFeedback,
+  mt,
+  selectedDate,
+  setScanInput,
+  scanRef,
+  setScanning,
+  dailyQueryKey,
+}: {
+  scanInput: string;
+  baleByReference: Map<string, DayBale>;
+  showFeedback: (fb: ScanFeedback) => void;
+  mt: typeof factoryProductionText;
+  selectedDate: string;
+  setScanInput: Dispatch<SetStateAction<string>>;
+  scanRef: RefObject<HTMLInputElement | null>;
+  setScanning: Dispatch<SetStateAction<boolean>>;
+  dailyQueryKey: readonly unknown[];
+}) {
+  return async (code = scanInput) => {
+    const ref = code.trim().toUpperCase();
+    if (!ref) return;
+
+    // The selected day is a view filter. Other production days need a server lookup.
+    const bale = baleByReference.get(ref);
+    if (bale?.scan_id != null) {
+      showFeedback({
+        type: "warn",
+        refCode: ref,
+        productName: bale?.product_name,
+        articleCode: bale?.article_code,
+        message: mt("factory-production.alreadyScannedFor", { selectedDate: String(formatDisplay(selectedDate)) }),
+      });
+      setScanInput("");
+      setTimeout(() => scanRef.current?.focus(), 50);
+      return;
+    }
+
+    setScanning(true);
+    setScanInput("");
+
+    try {
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+        if (!bale?.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate)
+          throw new Error(mt("factory-production.prepareThisProductionDay"));
+        await queueDailyScan(bale.id, bale.company_id, selectedDate, ref);
+      }
+      const saveRes = await apiRequest("POST", API.factory.dailyBaleScans.path, {
+        referenceNumber: ref,
+      });
+      const savedScan = (await saveRes.json()) as SavedScan;
+
+      storeSavedScan({ savedScan, dailyQueryKey, onSelectedDay: bale != null && savedScan.scan_date === selectedDate });
+
+      showFeedback({
+        type: "success",
+        refCode: ref,
+        productName: bale?.product_name,
+        articleCode: bale?.article_code,
+        message: mt("factory-production.verifiedFor", {
+          value: weightPrefix(bale?.weight_kg),
+          scan_date: String(formatDisplay(savedScan.scan_date)),
+        }),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "OfflineQueued") {
+        showFeedback({
+          type: "warn",
+          refCode: ref,
+          productName: bale?.product_name,
+          articleCode: bale?.article_code,
+          message: mt("factory-production.savedOfflinePendingVerificatio"),
+        });
+        return;
+      }
+      showFeedback({
+        type: "error",
+        refCode: ref,
+        message: getErrorDetails(error).optionalMessage || mt("factory-production.failedToRecordScan"),
+      });
+    } finally {
+      setScanning(false);
+      setTimeout(() => scanRef.current?.focus(), 50);
+    }
+  };
+}
+
+function weightColumn(): UniversalExcelColumn {
+  return {
+    key: "weight",
+    header: factoryProductionText("factory-production.weightKg2"),
+    type: "decimal",
+    width: 14,
+    numFmt: "#,##0.000",
+  };
 }

@@ -6,6 +6,10 @@
  * hook body — alongside TransferInventoryItem in ./useTransferFormDerived.
  */
 
+import type { Dispatch, SetStateAction } from "react";
+import type { useToast } from "@/hooks/use-toast";
+import type { getApiRequest } from "@/lib/factoryApi";
+
 export type TransferRevisionItem = {
   stockItemName?: string;
   sourceLocationName?: string;
@@ -56,8 +60,23 @@ export type ValidatedTransferImportItem = {
   rate?: string;
 };
 
+export type TransferImportPreview = {
+  items: { rowNum: number; barcode: string; quantity: number; sourceLocation?: string }[];
+  totalItems?: number;
+  fileName?: string;
+};
+
 export type TransferImportValidationResult = {
   errors: string[];
   warnings: string[];
   validatedItems: ValidatedTransferImportItem[];
 };
+
+/** What every part of the form needs to reach the server and report back. */
+export interface TransferFormServices {
+  modeApiRequest: ReturnType<typeof getApiRequest>;
+  toast: ReturnType<typeof useToast>["toast"];
+}
+
+/** A state setter, as handed from the hook that owns the state to a hook that updates it. */
+export type StateSetter<T> = Dispatch<SetStateAction<T>>;

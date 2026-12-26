@@ -11,8 +11,11 @@ import { AttendanceAdminApprovalDialog } from "../factoryattendance/components/A
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { Check, CheckCircle, ChevronsUpDown, Save, User, UserCheck, UserX, XCircle } from "lucide-react";
 import { usePerEmployeeViewState } from "./usePerEmployeeViewState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function PerEmployeeView() {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
     attendanceFailed,
     attendanceLoaded,
@@ -51,28 +54,30 @@ export function PerEmployeeView() {
         <CardContent className="pt-4">
           <div className="flex flex-wrap gap-3 items-end">
             <div className="flex flex-col gap-1 min-w-[200px]">
-              <Label className="text-xs text-muted-foreground">Employee</Label>
+              <Label className="text-xs text-muted-foreground">{t("factory-payroll.employee")}</Label>
               <Popover open={empComboOpen} onOpenChange={setEmpComboOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     role="combobox"
-                    aria-label="Employee"
+                    aria-label={t("factory-payroll.employee")}
                     aria-expanded={empComboOpen}
                     className="w-56 justify-between font-normal"
                     data-testid="select-employee"
                   >
                     <span className="truncate">
-                      {selectedEmp ? `${selectedEmp.firstName} ${selectedEmp.lastName}` : "Select employee"}
+                      {selectedEmp
+                        ? `${selectedEmp.firstName} ${selectedEmp.lastName}`
+                        : t("factory-payroll.selectEmployee")}
                     </span>
                     <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-72 p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Search employee…" />
+                    <CommandInput placeholder={t("factory-payroll.searchEmployee")} />
                     <CommandList>
-                      <CommandEmpty>No employees found.</CommandEmpty>
+                      <CommandEmpty>{t("factory-payroll.noEmployeesFound")}</CommandEmpty>
                       <CommandGroup>
                         {(empList ?? []).map((e) => (
                           <CommandItem
@@ -98,7 +103,7 @@ export function PerEmployeeView() {
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-xs text-muted-foreground" htmlFor="input-start-date">
-                From
+                {t("factory-payroll.from")}
               </Label>
               <Input
                 id="input-start-date"
@@ -112,7 +117,7 @@ export function PerEmployeeView() {
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-xs text-muted-foreground" htmlFor="input-end-date">
-                To
+                {t("factory-payroll.to")}
               </Label>
               <Input
                 id="input-end-date"
@@ -125,21 +130,14 @@ export function PerEmployeeView() {
               />
             </div>
             <div className="flex gap-2 ms-auto items-center flex-wrap">
-              <Button
-                variant="outline"
-                onClick={() => markAllDates(true)}
-                disabled={!empIdNum}
-                data-testid="button-select-all"
-              >
-                <UserCheck className="h-4 w-4 me-1" /> Select All
-              </Button>
+              <SelectAllButton markAllDates={markAllDates} empIdNum={empIdNum} />
               <Button
                 variant="outline"
                 onClick={() => markAllDates(false)}
                 disabled={!empIdNum}
                 data-testid="button-deselect-all"
               >
-                <UserX className="h-4 w-4 me-1" /> Deselect All
+                <UserX className="h-4 w-4 me-1" /> {t("factory-payroll.deselectAll")}
               </Button>
               {recordChanges.allowed && (
                 <SaveAttendanceButton {...{ attendanceLoaded, dates, empIdNum, handleSave, saveMutation }} />
@@ -149,23 +147,32 @@ export function PerEmployeeView() {
         </CardContent>
       </Card>
 
-      {empIdNum && attendanceFailed && <ErrorState onAction={() => void reloadAttendance()} actionLabel="Try again" />}
+      {empIdNum && attendanceFailed && (
+        <ErrorState onAction={() => void reloadAttendance()} actionLabel={t("factory-payroll.tryAgain")} />
+      )}
       {empIdNum && !attendanceFailed && (
         <>
           <div className="flex gap-4 text-sm">
             <span className="flex items-center gap-1.5 text-success-soft-foreground">
-              <CheckCircle className="h-4 w-4" /> Present: <strong>{presentCount}</strong>
+              <CheckCircle className="h-4 w-4" />{" "}
+              {tNode("factory-payroll.present3", { presentCount: <strong>{presentCount}</strong> })}
             </span>
             <span className="flex items-center gap-1.5 text-destructive-soft-foreground">
-              <XCircle className="h-4 w-4" /> Absent: <strong>{absentCount}</strong>
+              <XCircle className="h-4 w-4" />{" "}
+              {tNode("factory-payroll.absent3", { absentCount: <strong>{absentCount}</strong> })}
             </span>
           </div>
 
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">
-                {selectedEmp ? `${selectedEmp.firstName} ${selectedEmp.lastName}` : "Employee"} — {startDate} to{" "}
-                {endDate}
+                {tNode("factory-payroll.to2", {
+                  value: selectedEmp
+                    ? `${selectedEmp.firstName} ${selectedEmp.lastName}`
+                    : t("factory-payroll.employee"),
+                  startDate,
+                  endDate,
+                })}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -201,15 +208,8 @@ export function PerEmployeeView() {
         </>
       )}
 
-      {!empIdNum && (
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <User className="h-10 w-10 mx-auto mb-3 opacity-40" />
-            <p>Select an employee to view and edit attendance.</p>
-          </CardContent>
-        </Card>
-      )}
-      {approvalRequired && <Badge variant="secondary">Earlier dates require Admin approval to save</Badge>}
+      {!empIdNum && <SelectAnEmployeeToCard />}
+      {approvalRequired && <Badge variant="secondary">{t("factory-payroll.earlierDatesRequireAdmin")}</Badge>}
       <AttendanceAdminApprovalDialog
         open={approvalOpen}
         onOpenChange={setApprovalOpen}
@@ -218,6 +218,18 @@ export function PerEmployeeView() {
         dates={approvalDates}
       />
     </div>
+  );
+}
+
+function SelectAnEmployeeToCard() {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Card>
+      <CardContent className="py-12 text-center text-muted-foreground">
+        <User className="h-10 w-10 mx-auto mb-3 opacity-40" />
+        <p>{t("factory-payroll.selectAnEmployeeTo")}</p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -231,6 +243,7 @@ function SaveAttendanceButton({
   ReturnType<typeof usePerEmployeeViewState>,
   "attendanceLoaded" | "dates" | "empIdNum" | "handleSave" | "saveMutation"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Button
       onClick={handleSave}
@@ -238,7 +251,22 @@ function SaveAttendanceButton({
       data-testid="button-save-per-employee"
     >
       <Save className="h-4 w-4 me-1" />
-      {saveMutation.isPending ? "Saving…" : "Save"}
+      {saveMutation.isPending ? t("factory-payroll.saving2") : t("factory-payroll.save")}
+    </Button>
+  );
+}
+
+function SelectAllButton({
+  markAllDates,
+  empIdNum,
+}: {
+  markAllDates: ReturnType<typeof usePerEmployeeViewState>["markAllDates"];
+  empIdNum: ReturnType<typeof usePerEmployeeViewState>["empIdNum"];
+}) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return (
+    <Button variant="outline" onClick={() => markAllDates(true)} disabled={!empIdNum} data-testid="button-select-all">
+      <UserCheck className="h-4 w-4 me-1" /> {t("factory-payroll.selectAll")}
     </Button>
   );
 }

@@ -15,7 +15,7 @@ import {
   type ProfitReportView,
 } from "./useRetailSackProfitReport";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 const positiveId = (value: string) => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
 
@@ -27,11 +27,11 @@ function readSelection(params: URLSearchParams) {
 }
 
 function unavailableMessage(current: boolean, invalid: boolean, access: { allowed: boolean; pending: boolean }) {
-  if (!current) return "Open this report from its Retail company.";
-  if (invalid) return "This sack selection is invalid.";
+  if (!current) return retailText("retail.openThisReportFrom");
+  if (invalid) return retailText("retail.thisSackSelectionIs");
   if (access.allowed) return "";
-  if (access.pending) return "Checking report access…";
-  return "You need Retail analytics, cost and profit permissions to view sack profitability.";
+  if (access.pending) return retailText("retail.checkingReportAccess");
+  return retailText("retail.youNeedRetailAnalytics");
 }
 
 export default function RetailSackProfitability({ basePath }: { basePath: string }) {
@@ -86,14 +86,14 @@ function ReportHeader({ view }: { view: ProfitReportView }) {
   const subtitle = detail
     ? [
         detail.supplierName,
-        detail.baleType || "Unspecified bale type",
+        detail.baleType || t("retail.unspecifiedBaleType"),
         detail.articleCode,
         detail.importDate,
         detail.status,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Compare realized gross profit and remaining inventory at original sack cost.";
+    : t("retail.compareRealizedGrossProfit");
   function back() {
     if (sackId) open(applied, undefined, compared);
     else scope.navigate(scope.basePath);
@@ -104,14 +104,18 @@ function ReportHeader({ view }: { view: ProfitReportView }) {
   }
   return (
     <PageHeader
-      title={detail ? detail.sackReference + " profitability" : "Sack profitability"}
+      title={
+        detail
+          ? retailText("retail.sackreferenceProfitability", { sackReference: detail.sackReference })
+          : t("retail.sackProfitability")
+      }
       icon={<ChartNoAxesCombined className="h-6 w-6" />}
       subtitle={subtitle}
       onBack={back}
     >
       {sackId && (
         <Button variant="outline" onClick={back}>
-          {compared.length ? "Back to comparison" : "All sacks"}
+          {compared.length ? t("retail.backToComparison") : t("retail.allSacks")}
         </Button>
       )}
       <Button variant="outline" disabled={report.isFetching} onClick={refresh}>

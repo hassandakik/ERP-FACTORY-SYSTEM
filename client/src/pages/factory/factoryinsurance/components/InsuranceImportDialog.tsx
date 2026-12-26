@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRef, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation } from "@tanstack/react-query";
@@ -12,6 +11,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { InsuranceImportPreview } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface InsuranceImportDialogProps {
   open: boolean;
@@ -19,6 +21,7 @@ interface InsuranceImportDialogProps {
 }
 
 export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogProps) {
+  const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +43,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
 
   const previewMutation = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("Choose an .xlsx workbook first");
+      if (!file) throw new Error(t("factory-staff.chooseAnXlsxWorkbook"));
       const formData = new FormData();
       formData.append("file", file);
       formData.append("year", String(workbookYear));
@@ -50,32 +53,30 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         body: formData,
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body?.message || `Preview failed (${response.status})`);
+      if (!response.ok)
+        throw new Error(body?.message || t("factory-staff.previewFailed2", { status: String(response.status) }));
       return body as InsuranceImportPreview;
     },
     onSuccess: setPreview,
-    onError: saveErrorToast(toast, { title: "Workbook preview failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.workbookPreviewFailed") }),
   });
 
   const applyMutation = useMutation({
-    mutationFn: async () => {
-      if (!preview || preview.errors.length > 0 || preview.rows.length === 0) {
-        throw new Error("Fix workbook errors before importing");
-      }
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await apiRequest("POST", "/api/insurance/import/apply", { rows: preview.rows });
-      return response.json();
-    },
+    mutationFn: createApplyRequest({ preview, t, recordChanges }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({
-        title: "Insurance workbook imported",
-        description: `${result.createdMembers} member(s) created, ${result.updatedMembers} updated, ${result.monthlyAmountsUpserted} monthly amount(s) saved.`,
+        title: t("factory-staff.insuranceWorkbookImported"),
+        description: t("factory-staff.memberSCreatedUpdated", {
+          createdMembers: String(result.createdMembers),
+          updatedMembers: String(result.updatedMembers),
+          monthlyAmountsUpserted: String(result.monthlyAmountsUpserted),
+        }),
       });
       reset();
       onClose();
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-staff.importFailed") }),
   });
 
   return (
@@ -84,7 +85,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5" />
-            Import Insurance Excel
+            {t("factory-staff.importInsuranceExcel")}
           </DialogTitle>
         </DialogHeader>
 
@@ -94,7 +95,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
           <div className="grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
             <div className="space-y-1">
               <label htmlFor="insurance-import-year" className="text-sm font-medium">
-                Workbook year
+                {t("factory-staff.workbookYear")}
               </label>
               <NumericInput
                 id="insurance-import-year"
@@ -116,7 +117,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
                 setFile(event.target.files?.[0] ?? null);
                 setPreview(null);
               }}
-              aria-label="Workbook"
+              aria-label={t("factory-staff.workbook")}
               data-testid="input-insurance-import-file"
             />
             <Button
@@ -137,7 +138,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               ) : (
                 <Upload className="me-1 h-4 w-4" />
               )}
-              Preview
+              {t("factory-staff.preview")}
             </Button>
           </div>
 
@@ -146,7 +147,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
 
         <DialogFooter>
           <Button variant="outline" onClick={close} disabled={previewMutation.isPending || applyMutation.isPending}>
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           {recordChanges.allowed && (
             <Button
@@ -155,7 +156,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
               data-testid="button-apply-insurance-import"
             >
               {applyMutation.isPending && <Loader2 className="me-1 h-4 w-4 animate-spin" />}
-              Import {preview?.rows.length ?? 0} Rows
+              {tNode("factory-staff.importRows", { count: preview?.rows.length ?? 0 })}
             </Button>
           )}
         </DialogFooter>
@@ -165,11 +166,12 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
 }
 
 function TemplateDownloadButton() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button asChild variant="outline" size="sm" data-testid="button-download-insurance-template">
       <a href="/api/insurance/import/template" download="Insurance_Import_Template.xlsx">
         <Download className="h-4 w-4" />
-        Download Template
+        {t("factory-staff.downloadTemplate")}
       </a>
     </Button>
   );
@@ -180,15 +182,29 @@ function renderPreview(preview: InsuranceImportPreview | null) {
     preview && (
       <div className="space-y-3" data-testid="insurance-import-preview">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{preview.recognizedSheets.length} month sheet(s)</Badge>
-          <Badge variant="secondary">{preview.rows.length} valid row(s)</Badge>
-          {preview.errors.length > 0 && <Badge variant="destructive">{preview.errors.length} error(s)</Badge>}
-          {preview.warnings.length > 0 && <Badge variant="outline">{preview.warnings.length} warning(s)</Badge>}
+          <Badge variant="secondary">
+            <FactoryStaffMessage k="factory-staff.monthSheetS" params={{ count: preview.recognizedSheets.length }} />
+          </Badge>
+          <Badge variant="secondary">
+            <FactoryStaffMessage k="factory-staff.validRowS" params={{ count: preview.rows.length }} />
+          </Badge>
+          {preview.errors.length > 0 && (
+            <Badge variant="destructive">
+              <FactoryStaffMessage k="factory-staff.errorS" params={{ count: preview.errors.length }} />
+            </Badge>
+          )}
+          {preview.warnings.length > 0 && (
+            <Badge variant="outline">
+              <FactoryStaffMessage k="factory-staff.warningS" params={{ count: preview.warnings.length }} />
+            </Badge>
+          )}
         </div>
 
         {preview.recognizedSheets.length > 0 && (
           <div className="rounded-md border p-3">
-            <p className="text-sm font-medium">Recognized months</p>
+            <p className="text-sm font-medium">
+              <FactoryStaffMessage k="factory-staff.recognizedMonths" />
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {preview.recognizedSheets.map((sheet) => (
                 <Badge key={sheet.sheetName} variant="outline">
@@ -199,32 +215,19 @@ function renderPreview(preview: InsuranceImportPreview | null) {
           </div>
         )}
 
-        {preview.errors.length > 0 && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Workbook errors</AlertTitle>
-            <AlertDescription>
-              <ul className="mt-1 list-disc space-y-1 ps-5">
-                {preview.errors.slice(0, 20).map((issue, index) => (
-                  <li key={`${issue.sheetName}-${issue.row}-${index}`}>
-                    {issue.sheetName || "Workbook"}
-                    {issue.row ? ` row ${issue.row}` : ""}: {issue.message}
-                  </li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
+        {preview.errors.length > 0 && <AlertSection preview={preview} />}
 
         {preview.warnings.length > 0 && (
           <Alert>
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Warnings</AlertTitle>
+            <AlertTitle>
+              <FactoryStaffMessage k="factory-staff.warnings" />
+            </AlertTitle>
             <AlertDescription>
               <ul className="mt-1 list-disc space-y-1 ps-5">
                 {preview.warnings.slice(0, 20).map((issue, index) => (
                   <li key={`${issue.sheetName}-${index}`}>
-                    {issue.sheetName || "Workbook"}: {issue.message}
+                    {issue.sheetName || <FactoryStaffMessage k="factory-staff.workbook" />}: {issue.message}
                   </li>
                 ))}
               </ul>
@@ -235,9 +238,11 @@ function renderPreview(preview: InsuranceImportPreview | null) {
         {preview.errors.length === 0 && preview.rows.length > 0 && (
           <Alert className="border-success-soft-border text-success-soft-foreground">
             <CheckCircle2 className="h-4 w-4" />
-            <AlertTitle>Ready to import</AlertTitle>
+            <AlertTitle>
+              <FactoryStaffMessage k="factory-staff.readyToImport" />
+            </AlertTitle>
             <AlertDescription>
-              The workbook is valid. Importing saves each amount for its worksheet month.
+              <FactoryStaffMessage k="factory-staff.theWorkbookIsValid" />
             </AlertDescription>
           </Alert>
         )}
@@ -247,19 +252,61 @@ function renderPreview(preview: InsuranceImportPreview | null) {
 }
 
 function WorkbookFormatHelp() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="rounded-md border bg-muted/30 p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium">Workbook format</p>
+        <p className="font-medium">{t("factory-staff.workbookFormat")}</p>
         <TemplateDownloadButton />
       </div>
       <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
-        <li>Name sheets “January”, “February”, etc. The selected year below is used for plain month names.</li>
-        <li>Sheet names such as “January 2026” or “2026-01” keep their own year.</li>
-        <li>Each sheet needs columns named “Name” and “Monthly Amount”.</li>
-        <li>Optional columns: Start Date, Insurance Number, Nationality, Position, Date of Birth, Notes.</li>
-        <li>Existing names are updated without replacing their saved personal details.</li>
+        <li>{t("factory-staff.nameSheetsJanuaryFebruary")}</li>
+        <li>{t("factory-staff.sheetNamesSuchAs")}</li>
+        <li>{t("factory-staff.eachSheetNeedsColumns")}</li>
+        <li>{t("factory-staff.optionalColumnsStartDate")}</li>
+        <li>{t("factory-staff.existingNamesAreUpdated")}</li>
       </ul>
     </div>
   );
+}
+
+function AlertSection({ preview }: { preview: NonNullable<InsuranceImportPreview | null> }) {
+  return (
+    <Alert variant="destructive">
+      <AlertTriangle className="h-4 w-4" />
+      <AlertTitle>
+        <FactoryStaffMessage k="factory-staff.workbookErrors" />
+      </AlertTitle>
+      <AlertDescription>
+        <ul className="mt-1 list-disc space-y-1 ps-5">
+          {preview.errors.slice(0, 20).map((issue, index) => (
+            <li key={`${issue.sheetName}-${issue.row}-${index}`}>
+              {issue.sheetName || <FactoryStaffMessage k="factory-staff.workbook" />}
+              {issue.row ? ` ${factoryStaffText("factory-staff.row", { row: String(issue.row) })}` : ""}:{" "}
+              {issue.message}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function createApplyRequest({
+  preview,
+  t,
+  recordChanges,
+}: {
+  preview: InsuranceImportPreview | null;
+  t: typeof factoryStaffText;
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+}) {
+  return async () => {
+    if (!preview || preview.errors.length > 0 || preview.rows.length === 0) {
+      throw new Error(t("factory-staff.fixWorkbookErrorsBefore"));
+    }
+    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+    const response = await apiRequest("POST", "/api/insurance/import/apply", { rows: preview.rows });
+    return response.json();
+  };
 }

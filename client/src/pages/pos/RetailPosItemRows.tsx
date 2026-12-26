@@ -44,9 +44,9 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
               disabled={remaining === 0}
               className="min-w-0 flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={t("pos.retailErpPosWorkspace.addSizeToSale", {
-                name: String(item.name),
-                color: String(item.color),
-                size: String(item.size),
+                name: item.name,
+                color: item.color,
+                size: item.size,
               })}
             >
               <div className="truncate text-sm font-semibold" data-no-translate>
@@ -63,7 +63,7 @@ const RetailPosItemRows = memo(function RetailPosItemRows({
                   {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
                 </span>
                 <span className={remaining > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}>
-                  {remaining > 0 ? `Available ${remaining}` : "All in cart"}
+                  {remaining > 0 ? t("pos.available", { remaining }) : t("pos.allInCart")}
                 </span>
               </div>
             </button>
@@ -98,7 +98,7 @@ export function RetailPickerResults({
       : items.some((item) => item.quantity > 0)
         ? null
         : t("pos.retailErpPosWorkspace.noMatchingRetailVariants");
-  if (hasLocation && onRetry) return <ErrorState onAction={onRetry} actionLabel="Try again" />;
+  if (hasLocation && onRetry) return <ErrorState onAction={onRetry} actionLabel={t("pos.tryAgain")} />;
   if (message) return <div className="p-5 text-sm text-muted-foreground">{message}</div>;
   return <RetailPosItemRows items={items} cart={cart} onPick={onPick} />;
 }

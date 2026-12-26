@@ -1,3 +1,4 @@
+import { posText } from "@/i18n/catalog/pos";
 // Extracted from ./usePOSContainerTrackingState.tsx
 
 export interface PosUserContext {
@@ -49,18 +50,73 @@ export type ColumnKey =
 export const COLUMN_PREF_KEY = "pos-container-tracking-visible-columns-v3";
 
 export const COLUMN_DEFS: Array<{ key: ColumnKey; label: string }> = [
-  { key: "container", label: "Container #" },
-  { key: "supplier", label: "Supplier" },
-  { key: "status", label: "Status" },
+  {
+    key: "container",
+    get label() {
+      return posText("pos.container");
+    },
+  },
+  {
+    key: "supplier",
+    get label() {
+      return posText("pos.supplier");
+    },
+  },
+  {
+    key: "status",
+    get label() {
+      return posText("pos.status");
+    },
+  },
   { key: "eta", label: "ETA" },
-  { key: "portDeparture", label: "Left Port" },
-  { key: "daysSinceDeparture", label: "Days Since" },
-  { key: "truck", label: "Truck #" },
-  { key: "location", label: "Location" },
-  { key: "agent", label: "Agent" },
-  { key: "transporter", label: "Transporter" },
-  { key: "docs", label: "Docs" },
-  { key: "docsSent", label: "Docs Sent" },
+  {
+    key: "portDeparture",
+    get label() {
+      return posText("pos.leftPort");
+    },
+  },
+  {
+    key: "daysSinceDeparture",
+    get label() {
+      return posText("pos.daysSince");
+    },
+  },
+  {
+    key: "truck",
+    get label() {
+      return posText("pos.truck");
+    },
+  },
+  {
+    key: "location",
+    get label() {
+      return posText("pos.location2");
+    },
+  },
+  {
+    key: "agent",
+    get label() {
+      return posText("pos.agent");
+    },
+  },
+  {
+    key: "transporter",
+    get label() {
+      return posText("pos.transporter");
+    },
+  },
+  {
+    key: "docs",
+    get label() {
+      return posText("pos.docs");
+    },
+  },
+  {
+    key: "docsSent",
+    get label() {
+      return posText("pos.docsSent");
+    },
+  },
 ];
 
 export function containsSearch(row: PosContainerRow, search: string): boolean {

@@ -14,6 +14,8 @@ import { numberText, optionalText, requiredChoice, requiredText } from "@/compon
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 const employeeAdvanceSchema = z.object({
   employeeId: requiredChoice(),
@@ -34,35 +36,36 @@ export function FactoryEmployeeAdvancesTabDialog({
   ReturnType<typeof useFactoryEmployeeAdvancesTabState>,
   "addForm" | "addMutation" | "addOpen" | "cashAccounts" | "employees" | "setAddOpen"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const form = useFormDialogForm(employeeAdvanceSchema, addForm);
   return (
     <FormDialog
       open={addOpen}
       onOpenChange={setAddOpen}
       form={form}
-      title="Add Employee Advance"
-      description="Record an advance paid to an employee."
+      title={t("factory-payroll.addEmployeeAdvance")}
+      description={t("factory-payroll.recordAnAdvancePaid")}
       resetValues={() => ({ ...addForm })}
       onSubmit={(values) => addMutation.mutateAsync(values)}
       pending={addMutation.isPending}
-      submitLabel="Save Advance"
+      submitLabel={t("factory-payroll.saveAdvance")}
       otherErrors="caller"
       submitTestId="button-confirm-add-advance"
     >
       <FormSelectField
         control={form.control}
         name="employeeId"
-        label="Employee"
+        label={t("factory-payroll.employee")}
         required
         testId="select-add-employee"
-        placeholder="Select employee"
+        placeholder={t("factory-payroll.selectEmployee")}
         options={employees.map((e) => ({ value: String(e.id), label: `${e.firstName} ${e.lastName}` }))}
       />
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <FormTextField
           control={form.control}
           name="advanceDate"
-          label="Date"
+          label={t("factory-payroll.date")}
           required
           testId="input-advance-date"
           inputProps={{ type: "date" }}
@@ -70,7 +73,7 @@ export function FactoryEmployeeAdvancesTabDialog({
         <FormNumberField
           control={form.control}
           name="amount"
-          label="Amount"
+          label={t("factory-payroll.amount")}
           required
           testId="input-advance-amount"
           inputProps={{ placeholder: "0.00" }}
@@ -80,9 +83,9 @@ export function FactoryEmployeeAdvancesTabDialog({
       <FormTextareaField
         control={form.control}
         name="notes"
-        label="Notes"
+        label={t("factory-payroll.notes")}
         testId="input-advance-notes"
-        textareaProps={{ placeholder: "Optional notes...", rows: 2 }}
+        textareaProps={{ placeholder: t("factory-payroll.optionalNotes"), rows: 2 }}
       />
     </FormDialog>
   );
@@ -96,18 +99,19 @@ function CashAccountField({
   control: Control<z.infer<typeof employeeAdvanceSchema>>;
   cashAccounts: ReturnType<typeof useFactoryEmployeeAdvancesTabState>["cashAccounts"];
 }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <FormField
       control={control}
       name="cashAccountId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Cash Account</FormLabel>
+          <FormLabel>{t("factory-payroll.cashAccount")}</FormLabel>
           <UnifiedAccountPicker
             options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
             value={field.value}
             onChange={field.onChange}
-            placeholder="Select account"
+            placeholder={t("factory-payroll.selectAccount")}
             testId="select-cash-account"
           />
           <FormMessage />

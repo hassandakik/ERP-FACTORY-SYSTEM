@@ -11,8 +11,11 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { parseOtwEtaImport } from "./otwEtaCsv";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
 export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers: ContainerWithSupplier[]) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [importing, setImporting] = useState(false);
@@ -64,9 +67,16 @@ export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers:
       }
 
       void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      toast({ title: "Import complete", description: `${updated} ETA(s) updated, ${skipped} skipped.` });
+      toast({
+        title: t("factory-containers.importComplete"),
+        description: t("factory-containers.etaSUpdatedSkipped", { updated: String(updated), skipped: String(skipped) }),
+      });
     } catch (error) {
-      toast({ title: "Import failed", description: getErrorDetails(error).optionalMessage, variant: "destructive" });
+      toast({
+        title: t("factory-containers.importFailed"),
+        description: getErrorDetails(error).optionalMessage,
+        variant: "destructive",
+      });
     } finally {
       setImporting(false);
     }

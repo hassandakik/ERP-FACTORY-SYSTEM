@@ -13,6 +13,8 @@ import {
   generateWeeklyResultsSheetHtml,
   getWeekDays,
 } from "../factoryattendance/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 export interface AttendanceSheetPerson {
   id: number;
@@ -37,6 +39,7 @@ export function AttendanceSheetPrintDialog({
   notesMap: Record<number, string>;
   selectedDate: string;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
   const rows: WorkerRow[] = people.map((person) => ({
     id: person.id,
@@ -57,8 +60,7 @@ export function AttendanceSheetPrintDialog({
           ? generateWeeklyBlankSheetHtml(rows, weekDays, "", lang, "employee")
           : generateWeeklyResultsSheetHtml(rows, attendanceMap, notesMap, weekDays, selectedDate, "", lang, "employee");
       printDocument(html, {
-        onBlocked: () =>
-          toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" }),
+        onBlocked: createOnBlocked({ toast, t }),
       });
     } else if (kind === "excel-blank" || kind === "excel-results") {
       const results = kind === "excel-results";
@@ -74,8 +76,8 @@ export function AttendanceSheetPrintDialog({
         kind: "employee",
       }).catch((error: unknown) =>
         toast({
-          title: "Export failed",
-          description: error instanceof Error ? error.message : "Please try again.",
+          title: t("factory-staff.exportFailed"),
+          description: error instanceof Error ? error.message : t("factory-staff.pleaseTryAgain"),
           variant: "destructive",
         })
       );
@@ -92,4 +94,13 @@ export function AttendanceSheetPrintDialog({
       onChoose={choose}
     />
   );
+}
+
+function createOnBlocked({ toast, t }: { toast: ReturnType<typeof useToast>["toast"]; t: typeof factoryStaffText }) {
+  return () =>
+    toast({
+      title: t("factory-staff.printFailed"),
+      description: t("factory-staff.allowPopUpsTo"),
+      variant: "destructive",
+    });
 }

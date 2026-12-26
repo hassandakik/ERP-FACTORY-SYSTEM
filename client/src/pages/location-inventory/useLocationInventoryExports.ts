@@ -1,6 +1,7 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { InventoryLocation as Location } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export function useLocationInventoryExports(
   selectedLocationLocal: Location | null,
@@ -13,9 +14,13 @@ export function useLocationInventoryExports(
       await downloadFromUrl(`/api/locations/${selectedLocationLocal.id}/inventory/pdf?includeCost=${includeCost}`, {
         fileName: exportFileName(`${selectedLocationLocal.name} godown ${withCost ? "with cost" : "no cost"}`, "pdf"),
       });
-      toast({ title: "PDF Downloaded" });
+      toast({ title: locationInventoryText("location-inventory.pdfDownloaded") });
     } catch (error) {
-      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: locationInventoryText("location-inventory.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -33,9 +38,13 @@ export function useLocationInventoryExports(
           ),
         }
       );
-      toast({ title: "PDF Downloaded" });
+      toast({ title: locationInventoryText("location-inventory.pdfDownloaded") });
     } catch (error) {
-      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: locationInventoryText("location-inventory.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -45,9 +54,13 @@ export function useLocationInventoryExports(
       await downloadFromUrl(`/api/locations/${selectedLocationLocal.id}/inventory/export`, {
         fileName: exportFileName(`${selectedLocationLocal.name} inventory`, "xlsx"),
       });
-      toast({ title: "Export Successful" });
+      toast({ title: locationInventoryText("location-inventory.exportSuccessful") });
     } catch (error) {
-      toast({ title: "Export failed", description: getErrorDetails(error).message, variant: "destructive" });
+      toast({
+        title: locationInventoryText("location-inventory.exportFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      });
     }
   };
 

@@ -1,3 +1,4 @@
+import { retailText } from "@/i18n/catalog/retail";
 export const profitFilterKeys = [
   "search",
   "supplierId",
@@ -50,12 +51,10 @@ function reversedNumbers(min: string, max: string) {
 }
 
 export function profitFilterError(filters: ProfitFilters) {
-  if (reversedDates(filters.importFrom, filters.importTo))
-    return "The import end date must be on or after the start date.";
-  if (reversedDates(filters.offloadFrom, filters.offloadTo))
-    return "The offload end date must be on or after the start date.";
+  if (reversedDates(filters.importFrom, filters.importTo)) return retailText("retail.theImportEndDate");
+  if (reversedDates(filters.offloadFrom, filters.offloadTo)) return retailText("retail.theOffloadEndDate");
   if (reversedNumbers(filters.minQuantity, filters.maxQuantity))
-    return "Maximum remaining quantity must be at least the minimum.";
-  if (reversedNumbers(filters.minPrice, filters.maxPrice)) return "Maximum selling price must be at least the minimum.";
+    return retailText("retail.maximumRemainingQuantityMust");
+  if (reversedNumbers(filters.minPrice, filters.maxPrice)) return retailText("retail.maximumSellingPriceMust");
   return "";
 }

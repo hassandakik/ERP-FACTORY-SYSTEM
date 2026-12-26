@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
 import { RetailLocationManageDialog } from "./RetailLocationManageDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 const units = (value: number) => value.toLocaleString();
 
@@ -39,7 +39,7 @@ export function RetailInventoryOverview(props: {
   };
   const mutation = useMutation({
     mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
-      if (!canManageLocations || !props.companyId) throw new Error("Location management is not permitted.");
+      if (!canManageLocations || !props.companyId) throw new Error(t("retail.locationManagementIsNot"));
       const path = `${API.locations.list.path}/${action.location.id}`;
       if ("remove" in action) await apiRequest("DELETE", path);
       else await apiRequest("PATCH", path, { name: action.name });
@@ -67,20 +67,20 @@ export function RetailInventoryOverview(props: {
       ]) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
-      toast({ title: removed ? "Location deleted" : "Location renamed" });
+      toast({ title: removed ? t("retail.locationDeleted") : t("retail.locationRenamed") });
       close();
     },
     onError: saveErrorToast(toast, { title: t("retail.location.error") }),
   });
   const metrics = [
     {
-      label: "Stock units",
+      label: t("retail.stockUnits"),
       value: props.overview && units(props.overview.stockUnits),
       icon: Boxes,
       tone: "text-warning-soft-foreground bg-warning-soft",
     },
     {
-      label: "Inventory value (cost)",
+      label: t("retail.inventoryValueCost"),
       value: props.overview && formatDisplayUsd(props.overview.inventoryValue, 2),
       icon: Coins,
       tone: "text-success-soft-foreground bg-success-soft",
@@ -145,7 +145,10 @@ function renderRenameOrDeleteLocation({
         <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
       </div>
       <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {[{ id: 0, name: "All locations", code: "Company total" }, ...locations].map((location) => {
+        {[
+          { id: 0, name: retailText("retail.allLocations"), code: retailText("retail.companyTotal") },
+          ...locations,
+        ].map((location) => {
           const id = location.id === 0 ? "" : String(location.id);
           const stock =
             location.id === 0 ? overview : overview?.locations.find((entry) => entry.locationId === location.id);
@@ -165,7 +168,7 @@ function renderRenameOrDeleteLocation({
                 <span className="block truncate text-sm font-semibold">{location.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
                 <span className="mt-2 block text-sm font-semibold tabular-nums">
-                  {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
+                  {overview ? retailText("retail.valueUnits", { value: units(stock?.stockUnits ?? 0) }) : "—"}
                 </span>
                 <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
                   {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}

@@ -6,6 +6,7 @@ import { exportFileName } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { stockotwText } from "@/i18n/catalog/stockotw";
 
 export interface StockOtwExcelExportInput {
   filteredItems: GroupedStockItem[];
@@ -82,10 +83,10 @@ export async function exportStockOtwExcel({
   const statsRow = ws.getRow(4);
   statsRow.height = 20;
   const resolveOtwContainerCountContainer = () => [
-    `${otwContainerCount} container${otwContainerCount !== 1 ? "s" : ""} OTW`,
-    `${filteredItems.length} unique item${filteredItems.length !== 1 ? "s" : ""}`,
-    `Total qty: ${Math.round(totalQuantity).toLocaleString()}`,
-    ...(canExportCosts ? [`Total value: ${formatAmount(displayTotal)}`] : []),
+    stockotwText("stockotw.containersOtw", { count: otwContainerCount }),
+    stockotwText("stockotw.uniqueItems", { count: filteredItems.length }),
+    stockotwText("stockotw.totalQtyValue", { quantity: Math.round(totalQuantity).toLocaleString() }),
+    ...(canExportCosts ? [stockotwText("stockotw.totalValueAmount", { amount: formatAmount(displayTotal) })] : []),
   ];
   const statsText = resolveOtwContainerCountContainer().join("     |     ");
   ws.mergeCells(4, 1, 4, COLS);
@@ -127,7 +128,7 @@ export async function exportStockOtwExcel({
       item.stockItemName,
       item.gradeName ?? "",
       item.categoryName ?? "",
-      `${item.containerCount} container${item.containerCount !== 1 ? "s" : ""}`,
+      stockotwText("stockotw.containers", { count: item.containerCount, containerCount: item.containerCount }),
       uniqueSuppliers.join(", "),
       item.totalQuantity,
       ...(canExportCosts ? [null, project(item.totalCost)] : []),
@@ -226,7 +227,7 @@ function writeStockOtwFilters(
     ws.getRow(5).height = 16;
     ws.mergeCells(5, 1, 5, COLS);
     const fCell = ws.getCell("A5");
-    fCell.value = `Active filters: ${filters.join(" | ")}`;
+    fCell.value = stockotwText("stockotw.activeFilters", { filters: filters.join(" | ") });
     fCell.font = { italic: true, size: 9, color: { argb: "9CA3AF" } };
     fCell.alignment = mid;
   }

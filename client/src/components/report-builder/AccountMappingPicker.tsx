@@ -29,7 +29,7 @@ export function AccountMappingPicker({ catalog, adapter, members, onChange, disa
       onChange(toggleMember(members, r, catalog));
       requests.setError("");
     } catch {
-      requests.setError("Account selection limit or scope exceeded.");
+      requests.setError(t("report-builder.accountSelectionLimitOr"));
     }
   };
   return (

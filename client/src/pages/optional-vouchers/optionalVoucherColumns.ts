@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Voucher } from "../daybook/types";
+import { optionalVouchersText } from "@/i18n/catalog/optional-vouchers";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -13,7 +14,17 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const optionalVoucherColumns = defineLoadedTableColumns(
   ["date", "type", "description"] as const,
-  { date: "Date", type: "Type", description: "Description" },
+  {
+    get date() {
+      return optionalVouchersText("optional-vouchers.date");
+    },
+    get type() {
+      return optionalVouchersText("optional-vouchers.type");
+    },
+    get description() {
+      return optionalVouchersText("optional-vouchers.description");
+    },
+  },
   { date: "date", type: "text", description: "text" },
   {
     date: (row: Voucher) => text(row.voucherDate),

@@ -21,6 +21,8 @@ import {
   yesterdayStr,
 } from "./utils";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 const normalizeOverviewTab = (tab: string | null) => (tab === "ledger" ? "product-comparison" : tab || "production");
 
@@ -30,6 +32,7 @@ const normalizeOverviewTab = (tab: string | null) => (tab === "ledger" ? "produc
  * files without prop-drilling a dozen arguments each.
  */
 export function useDailyProductionReport(loadProductionData = true) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const search = useSearch();
   const initialTab = normalizeOverviewTab(new URLSearchParams(search).get("tab"));
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -130,7 +133,7 @@ export function useDailyProductionReport(loadProductionData = true) {
       const res = await fetch(`/api/factory/workers/attendance-report?startDate=${from}&endDate=${to}`, {
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to load attendance");
+      if (!res.ok) throw new Error(mt("factory-production.failedToLoadAttendance"));
       return res.json();
     },
     enabled: loadProductionData && canReadWorkerAttendanceReport && !!from && !!to,
@@ -163,13 +166,7 @@ export function useDailyProductionReport(loadProductionData = true) {
       payrollDateParam,
       payrollStartParam
     ),
-    queryFn: async () => {
-      const params = new URLSearchParams({ date: payrollDateParam, includeBreakdown: "true" });
-      if (payrollStartParam) params.set("startDate", payrollStartParam);
-      const res = await fetch(`/api/factory/monthly-salary-summary?${params}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
+    queryFn: createQueryFn({ payrollDateParam, payrollStartParam }),
     staleTime: 60_000,
     enabled: loadProductionData && canReadWorkerPayrollSummary,
   });
@@ -234,3 +231,19 @@ export function useDailyProductionReport(loadProductionData = true) {
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
+
+function createQueryFn({
+  payrollDateParam,
+  payrollStartParam,
+}: {
+  payrollDateParam: string;
+  payrollStartParam: string;
+}) {
+  return async () => {
+    const params = new URLSearchParams({ date: payrollDateParam, includeBreakdown: "true" });
+    if (payrollStartParam) params.set("startDate", payrollStartParam);
+    const res = await fetch(`/api/factory/monthly-salary-summary?${params}`, { credentials: "include" });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  };
+}

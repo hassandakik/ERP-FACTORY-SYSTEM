@@ -1,8 +1,10 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { API } from "@/lib/api/endpoints";
 import { loadCompleteStructuredList, type StructuredListPage } from "@/lib/completeStructuredList";
 import { readApiJson } from "@/lib/queryClientGetQueryFn";
 import type { PosSale } from "./types";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export interface FactoryPosSalesHistory {
   sales: PosSale[];
@@ -38,7 +40,15 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const factoryPosSalesColumns = defineLoadedTableColumns(
   ["saleNumber", "date", "customer", "status"] as const,
-  { saleNumber: "Sale #", date: "Date", customer: "Customer", status: "Status" },
+  labelSet(
+    {
+      saleNumber: "factory-sales.sale2",
+      date: "factory-sales.date",
+      customer: "factory-sales.customer",
+      status: "factory-sales.status",
+    },
+    factorySalesText
+  ),
   { saleNumber: "text", date: "date", customer: "text", status: "text" },
   {
     saleNumber: (row: PosSale) => text(row.saleNumber),

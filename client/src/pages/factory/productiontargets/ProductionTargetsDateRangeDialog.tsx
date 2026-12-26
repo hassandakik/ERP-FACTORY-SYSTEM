@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { localDateStr, parseLocalDate } from "../factoryProductionTargetsModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export type ProductionTargetsDateRange = { start: string; end: string };
 
@@ -43,6 +45,7 @@ export function ProductionTargetsDateRangeDialog({
   range,
   onApply,
 }: ProductionTargetsDateRangeDialogProps) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const isMobile = useIsMobile();
   const [selected, setSelected] = useState<ProductionTargetsDateRange>(range);
   const [firstDay, setFirstDay] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function ProductionTargetsDateRangeDialog({
       end: day < firstDay ? firstDay : day,
     };
     if (inclusiveDays(next.start, next.end) > MAX_RANGE_DAYS) {
-      setError("Select up to 31 days. Choose a closer end date.");
+      setError(t("factory-production.selectUpTo31"));
       return;
     }
     setSelected(next);
@@ -85,15 +88,7 @@ export function ProductionTargetsDateRangeDialog({
         className="w-[calc(100vw-1rem)] max-w-fit p-4 sm:p-5"
         data-testid="production-targets-range-dialog"
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CalendarDays className="h-5 w-5 text-primary" />
-            Choose Production Targets dates
-          </DialogTitle>
-          <DialogDescription>
-            Click the starting day, then the ending day. Each day's targets, absences, and production will be included.
-          </DialogDescription>
-        </DialogHeader>
+        <ChooseProductionTargetsDatesDialogHeader />
         <DialogBody className="max-h-[65vh]">
           <Calendar
             key={range.start}
@@ -110,9 +105,11 @@ export function ProductionTargetsDateRangeDialog({
           />
         </DialogBody>
         <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm" aria-live="polite">
-          <p className="text-xs text-muted-foreground">Selected date range (maximum 31 days)</p>
+          <p className="text-xs text-muted-foreground">{t("factory-production.selectedDateRangeMaximum")}</p>
           <p className="mt-1 font-semibold tabular-nums">
-            {firstDay ? `${firstDay} — select end date` : `${selected.start} — ${selected.end}`}
+            {firstDay
+              ? t("factory-production.selectEndDate", { firstDay: String(firstDay) })
+              : `${selected.start} — ${selected.end}`}
           </p>
           {error && (
             <p role="alert" className="mt-1 text-sm text-destructive">
@@ -122,17 +119,30 @@ export function ProductionTargetsDateRangeDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("factory-production.cancel")}
           </Button>
           <Button
             onClick={() => onApply(selected)}
             disabled={Boolean(firstDay) || Boolean(error)}
             data-testid="button-apply-production-targets-date-range"
           >
-            Apply range
+            {t("factory-production.applyRange")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ChooseProductionTargetsDatesDialogHeader() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <CalendarDays className="h-5 w-5 text-primary" />
+        {t("factory-production.chooseProductionTargetsDates")}
+      </DialogTitle>
+      <DialogDescription>{t("factory-production.clickTheStartingDay")}</DialogDescription>
+    </DialogHeader>
   );
 }

@@ -92,7 +92,7 @@ export default function RetailDashboard() {
       <PageHeader
         title={t("retail.retailDashboard.retailDashboard")}
         icon={<BarChart3 className="h-6 w-6" />}
-        subtitle="Sales, margin, inventory health, and variant-level reconciliation from the retail movement ledger."
+        subtitle={t("retail.salesMarginInventoryHealth")}
       >
         <RetailSackProfitabilityLink companyId={companyKey} basePath="/retail/reports" />
         <Button variant="outline" onClick={() => navigate("/retail/inventory")}>
@@ -108,10 +108,11 @@ export default function RetailDashboard() {
             title={t("retail.retailDashboard.retailDashboard")}
             period={{ from, to }}
             size="default"
-            sheetName="Best-selling products"
+            sheetName={t("retail.bestSellingProducts")}
             rows={data.bestSellingProducts}
             columns={
-              rankingSheet("Best-selling products", data.bestSellingProducts, productLabel, true, projection).columns
+              rankingSheet(t("retail.bestSellingProducts"), data.bestSellingProducts, productLabel, true, projection)
+                .columns
             }
             extraSheets={[
               rankingSheet("Best-selling brands", data.bestSellingBrands, brandLabel, true, projection),
@@ -193,7 +194,7 @@ export default function RetailDashboard() {
       {error ? (
         <Card>
           <CardContent className="p-6 text-sm text-destructive">
-            {error instanceof Error ? error.message : "Could not load retail reporting."}
+            {error instanceof Error ? error.message : t("retail.couldNotLoadRetail")}
           </CardContent>
         </Card>
       ) : null}
@@ -208,31 +209,7 @@ export default function RetailDashboard() {
 
       {data ? (
         <>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <RankingTable
-              title={t("retail.retailDashboard.bestSellingProducts")}
-              rows={data.bestSellingProducts}
-              label={productLabel}
-              showProfit
-            />
-            <RankingTable
-              title={t("retail.retailDashboard.bestSellingBrands")}
-              rows={data.bestSellingBrands}
-              label={brandLabel}
-              showProfit
-            />
-            <RankingTable
-              title={t("retail.retailDashboard.bestSellingSizes")}
-              rows={data.bestSellingSizes}
-              label={sizeLabel}
-            />
-            <RankingTable
-              title={t("retail.retailDashboard.salesByLocation")}
-              rows={data.salesByLocation}
-              label={locationLabel}
-              showProfit
-            />
-          </div>
+          <BestSellingProductsSection data={data} />
 
           <div className="grid gap-4 xl:grid-cols-3">
             <StockTable title={t("retail.retailDashboard.lowStockItems")} rows={data.lowStock} mode="low" />
@@ -248,8 +225,39 @@ export default function RetailDashboard() {
   );
 }
 
+function BestSellingProductsSection({ data }: { data: RetailDashboardData }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="grid gap-4 xl:grid-cols-2">
+      <RankingTable
+        title={t("retail.retailDashboard.bestSellingProducts")}
+        rows={data.bestSellingProducts}
+        label={productLabel}
+        showProfit
+      />
+      <RankingTable
+        title={t("retail.retailDashboard.bestSellingBrands")}
+        rows={data.bestSellingBrands}
+        label={brandLabel}
+        showProfit
+      />
+      <RankingTable
+        title={t("retail.retailDashboard.bestSellingSizes")}
+        rows={data.bestSellingSizes}
+        label={sizeLabel}
+      />
+      <RankingTable
+        title={t("retail.retailDashboard.salesByLocation")}
+        rows={data.salesByLocation}
+        label={locationLabel}
+        showProfit
+      />
+    </div>
+  );
+}
+
 function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
-  const { tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   return (
     <div
@@ -265,12 +273,11 @@ function DashboardAuditNotice({ audit }: { audit: RetailAudit }) {
         )}
         <div>
           <p className="font-medium">
-            {audit.ready ? "Retail reconciliation is clean" : "Retail reconciliation needs attention"}
+            {audit.ready ? t("retail.retailReconciliationIsClean") : t("retail.retailReconciliationNeedsAtten")}
           </p>
           <p className="text-sm text-muted-foreground">
-            {tNode("retail.retailDashboard.blockingError", { errors: audit.errors })}
-            {audit.errors === 1 ? "" : "s"} {tNode("retail.retailDashboard.warning", { warnings: audit.warnings })}
-            {audit.warnings === 1 ? "" : "s"}
+            {t("retail.blockingErrors", { count: audit.errors })} ·{" "}
+            {t("retail.auditWarnings", { count: audit.warnings })}
           </p>
         </div>
       </div>

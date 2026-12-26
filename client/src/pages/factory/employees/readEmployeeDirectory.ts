@@ -1,4 +1,5 @@
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { factoryStaffText } from "@/i18n/catalog/factory-staff";
 
 /** Read the bounded employee directory without mistaking a capped list for a complete one. */
 export async function readEmployeeDirectory<T extends { id: number }>(
@@ -16,10 +17,10 @@ export async function readEmployeeDirectory<T extends { id: number }>(
   checkAbort();
   const first = await read(url);
   checkAbort();
-  if (!first.ok) throw new Error("Failed to fetch employees");
+  if (!first.ok) throw new Error(factoryStaffText("factory-staff.failedToFetchEmployees"));
   const legacy: unknown = await first.json();
   checkAbort();
-  if (!validRows(legacy)) throw new Error("Invalid employee directory response");
+  if (!validRows(legacy)) throw new Error(factoryStaffText("factory-staff.invalidEmployeeDirectoryRespon"));
   const partial = { rows: legacy, complete: false };
   const more = first.headers.get("X-Has-More");
   if (more === "false") return { rows: legacy, complete: new Set(legacy.map((r) => r.id)).size === legacy.length };
@@ -33,7 +34,7 @@ export async function readEmployeeDirectory<T extends { id: number }>(
     checkAbort();
     const response = await loadResponse(read, url, page);
     checkAbort();
-    if (!response.ok) throw new Error("Failed to fetch employee directory page");
+    if (!response.ok) throw new Error(factoryStaffText("factory-staff.failedToFetchEmployee"));
     const body = await response.json();
     checkAbort();
     const isInvalidDirectoryPage = () =>

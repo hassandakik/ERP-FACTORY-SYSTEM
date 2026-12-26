@@ -1,6 +1,8 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ExportButton, ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 interface PaymentReceiptHeaderActionsProps {
   canPrint: boolean;
@@ -20,6 +22,7 @@ export function PaymentReceiptHeaderActions({
   handlePrint,
   handleExportVoucher,
 }: PaymentReceiptHeaderActionsProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <>
       {/* Print */}
@@ -57,14 +60,14 @@ export function PaymentReceiptHeaderActions({
                 options={[
                   {
                     id: "voucher-summary",
-                    label: "Summary",
+                    label: t("vouchers.summary"),
                     kind: "excel",
                     testId: "export-summary",
                     onSelect: () => handleExportVoucher?.(false),
                   },
                   {
                     id: "voucher-detailed",
-                    label: "Detailed",
+                    label: t("vouchers.detailed"),
                     kind: "excel",
                     testId: "export-detailed",
                     onSelect: () => handleExportVoucher?.(true),

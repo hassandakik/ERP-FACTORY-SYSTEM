@@ -1,4 +1,5 @@
 import type { OfflineOperation } from "./operationContract";
+import { panelsText } from "@/i18n/catalog/panels";
 
 /** Browser state never upgrades a LAN-posted voucher to cloud-applied by itself. */
 export type Phase9VisibleState = "local-only" | "staged" | "cloud-applied" | "conflict" | "blocked";
@@ -38,9 +39,19 @@ export function visiblePhase9Status(
 }
 
 export const PHASE9_STATE_LABELS: Record<Phase9VisibleState, string> = {
-  "local-only": "Local only · cloud apply unverified",
-  staged: "Staged · NOT cloud-applied",
-  "cloud-applied": "Cloud-applied · verified receipt",
-  conflict: "Conflict · operator review required",
-  blocked: "Blocked · operation not completed",
+  get "local-only"() {
+    return panelsText("panels.localOnlyCloudApplyUnverified");
+  },
+  get staged() {
+    return panelsText("panels.stagedNotCloudApplied");
+  },
+  get "cloud-applied"() {
+    return panelsText("panels.cloudAppliedVerifiedReceipt");
+  },
+  get conflict() {
+    return panelsText("panels.conflictOperatorReviewRequired");
+  },
+  get blocked() {
+    return panelsText("panels.blockedOperationNotCompleted");
+  },
 };

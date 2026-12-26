@@ -4,6 +4,8 @@ import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseNumericText } from "@/components/ui/numeric-input-value";
 import type { DataToolsLocation, DataToolsStockItem, LocationInventoryRow, SilentImportRow } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 export interface SilentAdjustmentImportInput {
   locationId: string;
@@ -43,6 +45,20 @@ async function postSilentLines(locationId: string, type: "Production" | "Consump
   return Number(data.applied) || rows.length;
 }
 
+/** Why the file could not be read. */
+const unreadableFile = (error: unknown) => ({
+  title: settingsDataToolsText("settings-data-tools.parseError"),
+  description: error instanceof Error ? error.message : settingsDataToolsText("settings-data-tools.failedToReadFile"),
+  variant: "destructive" as const,
+});
+
+/** The file holds no readable sheet. */
+const unreadableSheet = () => ({
+  title: settingsDataToolsText("settings-data-tools.importFailed"),
+  description: settingsDataToolsText("settings-data-tools.couldNotReadWorksheet"),
+  variant: "destructive" as const,
+});
+
 /** Excel import mode of the silent production / consumption dialog. */
 export function useSilentAdjustmentImport({
   locationId,
@@ -52,6 +68,7 @@ export function useSilentAdjustmentImport({
   setApplying,
   onApplied,
 }: SilentAdjustmentImportInput): SilentAdjustmentImportController {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   const { toast } = useToast();
   const [preview, setPreview] = useState<SilentImportRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -59,7 +76,7 @@ export function useSilentAdjustmentImport({
 
   const downloadTemplate = async () => {
     await writeSilentAdjustmentTemplate();
-    toast({ title: "Template Downloaded" });
+    toast({ title: t("settings-data-tools.templateDownloaded") });
   };
 
   const handleFile = async (file: File) => {
@@ -69,17 +86,13 @@ export function useSilentAdjustmentImport({
       const workbook = await readFile(file);
       const worksheet = workbook.getWorksheet(1);
       if (!worksheet) {
-        toast({ title: "Import failed", description: "Could not read worksheet", variant: "destructive" });
+        toast(unreadableSheet());
         return;
       }
       const rows = utils.sheet_to_json<SilentAdjustmentSheetRow>(worksheet);
       setPreview(buildSilentImportPreview(rows, stockItems, locationInventory));
     } catch (error: unknown) {
-      toast({
-        title: "Parse Error",
-        description: error instanceof Error ? error.message : "Failed to read file",
-        variant: "destructive",
-      });
+      toast(unreadableFile(error));
     } finally {
       setIsLoading(false);
     }
@@ -111,7 +124,7 @@ export function useSilentAdjustmentImport({
       void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
     } catch (error: unknown) {
       toast({
-        title: "Import failed",
+        title: t("settings-data-tools.importFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });

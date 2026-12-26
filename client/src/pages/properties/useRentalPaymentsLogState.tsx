@@ -1,6 +1,5 @@
 // Extracted from ./RentalPaymentsLog.tsx
 import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -20,6 +19,9 @@ import { useRentalPaymentsFilters } from "@/hooks/rental/useRentalPaymentsFilter
 import { type PaymentRow, type Props } from "./RentalPaymentsLogModel";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rentalPaymentsLogColumns } from "./rentalPaymentsLogColumns";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog, propertiesText } from "@/i18n/catalog/properties";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function usePaymentsLogColumnRules(
   rows: PaymentRow[],
@@ -27,14 +29,34 @@ function usePaymentsLogColumnRules(
   companyId: number | undefined,
   testIdPrefix: string
 ) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   return useToolbarColumnRules(
     rows,
     rentalPaymentsLogColumns,
     `${rentalModule}|${companyId ?? ""}`,
     `${testIdPrefix}-payments-log`,
-    "Payment column filters"
+    t("properties.paymentColumnFilters")
   );
 }
+
+/** The accounting entry goes with the payment. */
+const paymentDeletedMessage = () => ({
+  title: propertiesText("properties.paymentDeleted"),
+  description: propertiesText("properties.thePaymentAndIts"),
+});
+
+/** The browser refused the clipboard. */
+const copyRefusedMessage = () => ({
+  title: propertiesText("properties.couldNotCopy"),
+  description: propertiesText("properties.pleaseAllowClipboardAccess"),
+  variant: "destructive" as const,
+});
+
+/** How to use the copied history. */
+const historyCopiedMessage = () => ({
+  title: propertiesText("properties.fullHistoryCopied"),
+  description: propertiesText("properties.pasteIntoExcelTo"),
+});
 
 /** Clipboard copies of the visible rows, or of the reconciled full history when it is verified. */
 function usePaymentsLogCopy({
@@ -50,39 +72,26 @@ function usePaymentsLogCopy({
   depositBalance: number | null;
   canCopyFullHistory: boolean;
 }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const { toast } = useToast();
   const copyHistory = async () => {
     try {
       await navigator.clipboard.writeText(paymentHistoryTsv(filtered));
       toast({
-        title: "History copied",
-        description:
-          "Paste into Excel; cash receipts and non-cash adjustments have separate numeric columns and totals.",
+        title: t("properties.historyCopied"),
+        description: t("properties.pasteIntoExcelCash"),
       });
     } catch {
-      toast({
-        title: "Could not copy",
-        description: "Please allow clipboard access and try again.",
-        variant: "destructive",
-      });
+      toast(copyRefusedMessage());
     }
   };
   const copyFullHistory = async () => {
     if (!canCopyFullHistory || rentAndCashBalance === null || depositBalance === null) return;
     try {
-      await navigator.clipboard.writeText(
-        liveRentalLedgerHistoryTsv(payments, rentAndCashBalance, depositBalance)
-      );
-      toast({
-        title: "Full history copied",
-        description: "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
-      });
+      await navigator.clipboard.writeText(liveRentalLedgerHistoryTsv(payments, rentAndCashBalance, depositBalance));
+      toast(historyCopiedMessage());
     } catch {
-      toast({
-        title: "Could not copy",
-        description: "Please allow clipboard access and try again.",
-        variant: "destructive",
-      });
+      toast(copyRefusedMessage());
     }
   };
 
@@ -110,12 +119,13 @@ function PaymentsLogHeader({
   fullHistory: boolean;
   onCopy: () => void;
 }) {
+  const { t } = useModuleTranslation(propertiesCatalog);
   const section = RENTAL_SECTION_DEFINITIONS.payments;
   const SectionIcon = section.icon;
   return (
     <PageHeader
       title={section.title}
-      subtitle="Rental payments across all units, sorted by date."
+      subtitle={t("properties.rentalPaymentsAcrossAll")}
       icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
     >
       {isPropertiesPayments ? (
@@ -189,11 +199,11 @@ export function useRentalPaymentsLogState({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      toast({ title: "Payment deleted", description: "The payment and its accounting entry have been removed." });
+      toast(paymentDeletedMessage());
       setDeleteTarget(null);
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Delete failed", description: e.message, variant: "destructive" });
+    onError: (e: Error) => {
+      saveErrorToast(toast, { title: propertiesText("properties.deleteFailed") })(e);
       setDeleteTarget(null);
     },
   });
@@ -224,13 +234,13 @@ export function useRentalPaymentsLogState({
   const SectionIcon = RENTAL_SECTION_DEFINITIONS.payments.icon;
   // Full-history export is available only to the verified historical reporting company.
   const copyIsFull = isFullHistory;
-  const resolveCopyAllowed = () => !isLoading &&
+  const resolveCopyAllowed = () =>
+    !isLoading &&
     !paymentsError &&
     filtered.length > 0 &&
     clipboardIsUsd &&
     (!isFullHistory || (reconciliationReady && fullHistoryIsUsd));
-  const copyAllowed =
-    resolveCopyAllowed();
+  const copyAllowed = resolveCopyAllowed();
   const header = (
     <PaymentsLogHeader
       isPropertiesPayments={isPropertiesPayments}
@@ -277,4 +287,3 @@ export function useRentalPaymentsLogState({
     header,
   };
 }
-

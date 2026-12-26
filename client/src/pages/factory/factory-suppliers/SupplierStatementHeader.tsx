@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { StatementResponse, SupplierWithBalance } from "./factorySupplierTypes";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function SupplierStatementHeader({
   statementData,
@@ -37,10 +39,11 @@ export function SupplierStatementHeader({
   supplierIncludeOtw: boolean;
   setSupplierIncludeOtw: (val: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <PageHeader
       title={<span data-testid="text-statement-supplier-name">{statementData.supplier.name}</span>}
-      subtitle="Settlement Statement"
+      subtitle={t("factory-suppliers.settlementStatement")}
       onBack={() => {
         setStatementSupplierId(null);
         if (statementReturnToParent) {
@@ -52,14 +55,14 @@ export function SupplierStatementHeader({
         statementData.supplier.parentId ? (
           <Badge variant="outline" className="text-xs">
             <Link2 className="h-3 w-3 me-1" />
-            Linked Supplier
+            {t("factory-suppliers.linkedSupplier")}
           </Badge>
         ) : statementData?.supplier &&
           !statementData.supplier.parentId &&
           subAccountsByParent[statementData.supplier.id]?.length ? (
           <Badge variant="secondary" className="text-xs">
             <Building2 className="h-3 w-3 me-1" />
-            Broker
+            {t("factory-suppliers.broker")}
           </Badge>
         ) : undefined
       }
@@ -68,7 +71,7 @@ export function SupplierStatementHeader({
         <Button
           size="icon"
           variant="ghost"
-          title="Rename supplier"
+          title={t("factory-suppliers.renameSupplier")}
           data-testid="button-rename-linked-supplier"
           onClick={() => {
             setRenameDraft(statementData.supplier.name);
@@ -79,15 +82,7 @@ export function SupplierStatementHeader({
         </Button>
       )}
       {statementData.supplier.parentId && onDeleteSupplier && (
-        <Button
-          size="icon"
-          variant="ghost"
-          title="Delete supplier"
-          data-testid="button-delete-linked-supplier"
-          onClick={() => setShowDeleteConfirm(true)}
-        >
-          <Trash2 className="h-4 w-4 text-destructive" />
-        </Button>
+        <DeleteSupplier2Button setShowDeleteConfirm={setShowDeleteConfirm} />
       )}
       {!isBrokerStatement && (
         <label className="flex items-center gap-2 cursor-pointer select-none" data-testid="label-supplier-include-otw">
@@ -96,9 +91,26 @@ export function SupplierStatementHeader({
             onCheckedChange={setSupplierIncludeOtw}
             data-testid="switch-supplier-include-otw"
           />
-          <span className="text-xs font-normal text-muted-foreground">Include OTW containers</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {t("factory-suppliers.includeOtwContainers")}
+          </span>
         </label>
       )}
     </PageHeader>
+  );
+}
+
+function DeleteSupplier2Button({ setShowDeleteConfirm }: { setShowDeleteConfirm: Dispatch<SetStateAction<boolean>> }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      title={t("factory-suppliers.deleteSupplier2")}
+      data-testid="button-delete-linked-supplier"
+      onClick={() => setShowDeleteConfirm(true)}
+    >
+      <Trash2 className="h-4 w-4 text-destructive" />
+    </Button>
   );
 }

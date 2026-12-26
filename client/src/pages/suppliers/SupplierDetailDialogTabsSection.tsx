@@ -1,16 +1,61 @@
+import type { SupplierLedgerRow } from "@/pages/suppliers/supplierDisplay";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useLedgerRules } from "./useLedgerRules";
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog, SuppliersMessage, suppliersText } from "@/i18n/catalog/suppliers";
+
+type SupplierDetailDialogTabsRow = { txn: SupplierLedgerRow; isPayment: boolean };
+
+const DATE_TO_TYPE_COLUMNS: DataTableColumn<SupplierDetailDialogTabsRow>[] = [
+  {
+    id: "date",
+    header: uiLabel("date"),
+    className: "py-2.5 font-mono text-muted-foreground whitespace-nowrap",
+    cell: ({ txn }) => (txn.date ? format(new Date(txn.date), "dd MMM yyyy") : "-"),
+  },
+  {
+    id: "company",
+    header: uiLabel("company"),
+    className: "py-2.5",
+    cell: ({ txn }) => (
+      <Badge variant="secondary" className="text-xs">
+        {txn.companyName}
+      </Badge>
+    ),
+  },
+  {
+    id: "destination",
+    header: uiLabel("destination"),
+    className: "py-2.5",
+    cell: ({ txn }) => txn.destinationCompanyName || suppliersText("suppliers.unassigned"),
+  },
+  {
+    id: "type",
+    header: uiLabel("type"),
+    className: "py-2.5",
+    cell: ({ txn, isPayment }) => (
+      <Badge
+        variant="secondary"
+        className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
+      >
+        {isPayment ? <SuppliersMessage k="suppliers.payment" /> : txn.voucherType}
+      </Badge>
+    ),
+  },
+];
 
 export function SupplierDetailDialogTabsSection({
   destinationFilter,
@@ -58,6 +103,7 @@ export function SupplierDetailDialogTabsSection({
   | "companyFilter"
   | "dateFilter"
 >) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const poHeaders = useSupplierOrderMenus(sortedPOs, supplier, companyFilter, destinationFilter, dateFilter);
   const ledgerRules = useLedgerRules({
     displayedRows,
@@ -70,83 +116,71 @@ export function SupplierDetailDialogTabsSection({
   const shownLedgerRows = ledgerRules.filteredRows;
   const emptyLedgerMessage =
     hidePayments && filteredLedgerRows.length > 0
-      ? "All transactions are payments — toggle off to show them."
-      : "No transactions in this period";
+      ? t("suppliers.allTransactionsArePayments")
+      : t("suppliers.noTransactionsInThis");
   function renderSupplierLedger() {
     return (
-      <Table wrapperClassName="max-h-[calc(90vh-390px)]" mobileLayout="cards">
-        {renderTableHeader(destinationFilter)}
-        <TableBody>
-          {ledgerRules.noMatches ? (
-            <TableRow>
-              <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                No transactions match the column filters.
-              </TableCell>
-            </TableRow>
-          ) : displayedRows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                {emptyLedgerMessage}
-              </TableCell>
-            </TableRow>
-          ) : (
-            shownLedgerRows.map((txn, idx: number) => {
-              const isPayment = txn.voucherType === "Payment" || txn.debit > 0;
-              return (
-                <TableRow key={`${txn.type}-${txn.docNumber}-${idx}`} className="text-xs">
-                  <TableCell className="py-2.5 font-mono text-muted-foreground whitespace-nowrap">
-                    {txn.date ? format(new Date(txn.date), "dd MMM yyyy") : "-"}
-                  </TableCell>
-                  <TableCell className="py-2.5">
-                    <Badge variant="secondary" className="text-xs">
-                      {txn.companyName}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="py-2.5">{txn.destinationCompanyName || "Unassigned"}</TableCell>
-                  <TableCell className="py-2.5">
-                    <Badge
-                      variant="secondary"
-                      className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
-                    >
-                      {isPayment ? "Payment" : txn.voucherType}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="py-2.5">
-                    {txn.containerNumber ? (
-                      <button
-                        onClick={() => onContainerClick(txn)}
-                        className="font-mono text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
-                        data-testid={`link-container-${idx}`}
-                      >
-                        {txn.containerNumber}
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => onTransactionClick(txn)}
-                        className="text-xs text-muted-foreground hover:text-primary hover:underline cursor-pointer flex items-center gap-1"
-                        data-testid={`link-transaction-${idx}`}
-                      >
-                        {txn.docNumber || "-"}
-                        <ExternalLink className="h-3 w-3 shrink-0" />
-                      </button>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-2.5 text-end font-mono">
-                    {txn.debit > 0 ? formatAmount(txn.debit) : "—"}
-                  </TableCell>
-                  <TableCell className="py-2.5 text-end font-mono">
-                    {txn.credit > 0 ? formatAmount(txn.credit) : "—"}
-                  </TableCell>
-                  <TableCell className="py-2.5 text-end font-mono font-semibold">
-                    {formatAmount(destinationFilter === "all" ? txn.balance : (runningDestinationNet.get(txn) ?? 0))}
-                  </TableCell>
-                </TableRow>
+      <DataTable
+        columns={[
+          ...DATE_TO_TYPE_COLUMNS,
+          {
+            id: "ref",
+            header: t("suppliers.ref"),
+            className: "py-2.5",
+            cell: ({ txn }, idx) => {
+              return txn.containerNumber ? (
+                <button
+                  onClick={() => onContainerClick(txn)}
+                  className="font-mono text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
+                  data-testid={`link-container-${idx}`}
+                >
+                  {txn.containerNumber}
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => onTransactionClick(txn)}
+                  className="text-xs text-muted-foreground hover:text-primary hover:underline cursor-pointer flex items-center gap-1"
+                  data-testid={`link-transaction-${idx}`}
+                >
+                  {txn.docNumber || "-"}
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                </button>
               );
-            })
-          )}
-        </TableBody>
-      </Table>
+            },
+          },
+          {
+            id: "debit",
+            header: uiLabel("debit"),
+            numeric: true,
+            className: "py-2.5 font-mono",
+            cell: ({ txn }) => (txn.debit > 0 ? formatAmount(txn.debit) : "—"),
+          },
+          {
+            id: "credit",
+            header: uiLabel("credit"),
+            numeric: true,
+            className: "py-2.5 font-mono",
+            cell: ({ txn }) => (txn.credit > 0 ? formatAmount(txn.credit) : "—"),
+          },
+          {
+            id: "all",
+            header: destinationFilter === "all" ? t("suppliers.balance") : t("suppliers.net"),
+            numeric: true,
+            className: "py-2.5 font-mono font-semibold",
+            cell: ({ txn }) =>
+              formatAmount(destinationFilter === "all" ? txn.balance : (runningDestinationNet.get(txn) ?? 0)),
+          },
+        ]}
+        rows={shownLedgerRows.map((txn) => {
+          const isPayment = txn.voucherType === "Payment" || txn.debit > 0;
+          return { txn, isPayment };
+        })}
+        rowKey={({ txn }, idx) => `${txn.type}-${txn.docNumber}-${idx}`}
+        emptyMessage={ledgerRules.noMatches ? t("suppliers.noTransactionsMatchThe") : emptyLedgerMessage}
+        rowProps={() => ({ className: "text-xs" })}
+        wrapperClassName="max-h-[calc(90vh-390px)]"
+      />
     );
   }
   return (
@@ -156,14 +190,14 @@ export function SupplierDetailDialogTabsSection({
       className="flex-1 flex flex-col overflow-hidden min-h-0"
     >
       <div className="px-6 pt-3 pb-0 shrink-0 flex items-center gap-3 flex-wrap">
-        <TabsList className="min-w-0 flex-1" aria-label="Supplier details">
+        <TabsList className="min-w-0 flex-1" aria-label={t("suppliers.supplierDetails")}>
           <TabsTrigger value="transactions" data-testid="tab-transactions">
             <DollarSign className="h-3.5 w-3.5 me-1.5" />
-            Transactions
+            {t("suppliers.transactions")}
           </TabsTrigger>
           <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
             <FileText className="h-3.5 w-3.5 me-1.5" />
-            Purchase Orders {sortedPOs.length > 0 && `(${sortedPOs.length})`}
+            {tNode("suppliers.purchaseOrders", { value: sortedPOs.length > 0 && `(${sortedPOs.length})` })}
           </TabsTrigger>
         </TabsList>
         {dialogTab === "transactions" && (
@@ -175,7 +209,9 @@ export function SupplierDetailDialogTabsSection({
             data-testid="button-hide-payments"
           >
             <EyeOff className="h-3.5 w-3.5" />
-            {hidePayments ? `Payments hidden (${hiddenCount})` : "Hide Payments"}
+            {hidePayments
+              ? t("suppliers.paymentsHidden", { hiddenCount: String(hiddenCount) })
+              : t("suppliers.hidePayments")}
           </Button>
         )}
       </div>
@@ -189,10 +225,8 @@ export function SupplierDetailDialogTabsSection({
               <DollarSign className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">No transactions</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                No transactions found for the selected company, destination, or date
-              </p>
+              <p className="text-sm font-medium">{t("suppliers.noTransactions")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noTransactionsFoundFor")}</p>
             </div>
           </div>
         ) : (
@@ -232,10 +266,8 @@ export function SupplierDetailDialogTabsSection({
               <FileText className="w-5 h-5 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">No purchase orders</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                No purchase orders found for the selected company, destination, or date
-              </p>
+              <p className="text-sm font-medium">{t("suppliers.noPurchaseOrders")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noPurchaseOrdersFound")}</p>
             </div>
           </div>
         ) : (
@@ -243,25 +275,6 @@ export function SupplierDetailDialogTabsSection({
         )}
       </TabsContent>
     </Tabs>
-  );
-}
-
-function renderTableHeader(destinationFilter: string) {
-  return (
-    <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="h-9 text-xs font-semibold">{uiLabel("date")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">{uiLabel("company")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">{uiLabel("destination")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">{uiLabel("type")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold">Ref</TableHead>
-        <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("debit")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold text-end">{uiLabel("credit")}</TableHead>
-        <TableHead className="h-9 text-xs font-semibold text-end">
-          {destinationFilter === "all" ? "Balance" : "Net"}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 

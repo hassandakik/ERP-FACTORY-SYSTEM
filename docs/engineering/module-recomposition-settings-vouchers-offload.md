@@ -121,7 +121,15 @@ messages are unchanged, so the route manifests are unchanged. Test: `tests/silen
 calls both services directly on the real database; the existing route tests (`erp-stock-paths`,
 `body-id-tenant-scope`, `silent-transfer-tenant-scope`, `closing-stock-followups`, `factory-edge-policy`) pass.
 
-Left in Settings (not recomposed in this pass): the users/roles editors (`UserManagementForm` 24 props,
+### 1c. Settings shell (`Settings.tsx`, `SettingsSectionPanel.tsx`, `sections/`)
+
+The page now holds only navigation. `settingsNavigation.ts` lists the sections with their access rule and
+resolves the address; `useSettingsAccess` reads the user's rights; `SettingsSectionPanel` loads the chosen
+section through `settingsSectionImports.ts`. Each file in `sections/` is a separate download and owns the
+state its section needs, so opening one section neither loads nor mounts another. Access rules, tab names and
+addresses are unchanged. Test: `tests/ui/settings/settings-sections.test.tsx`.
+
+Left in Settings (not recomposed yet): the users/roles editors (`UserManagementForm` 24 props,
 `useRoleFormState` / `useUserDrawerFormState` 12 `useState`), `usePosWhatsAppSectionState` (36),
 `ExportCenter` (12 `useState`, a 22-attribute `DailyExportTab`), and 36 remaining `ReturnType<typeof use…>`
 prop contracts in smaller tabs.
@@ -209,9 +217,27 @@ Existing suites pass unchanged: `tests/ui/vouchers/*` (15 files), `layout-and-wh
 `erp-unification-behavior`, `normal-intercompany-voucher`, `cost-center-permission-denied`,
 `tests/ui/stocktransfer/*`, `whatsapp-dialog`, `mobile-responsive-pos`.
 
-Left in Vouchers: the stock-transfer form (`useStockTransferFormModel` returns 91,
-`useStockTransferFormEntryState` has 25 `useState`), the journal editor (23 props), and the downstream
-`PaymentReceiptTab` (48 flat props, now fed from one mapper).
+Second step, the forms inside the page:
+
+| Unit | Owns | Contract |
+|---|---|---|
+| `useStockTransferFormModel` | composes the hooks below; whether an import dialog is open | the page context plus the groups `lines`, `lookup`, `revisions` |
+| `useTransferLines` | the form, its lines and total, the POS source location | `lines` |
+| `useTransferLineLookup` | the row in focus, both search lists, the source's stock | `lookup` |
+| `useTransferRevisions` | revision history, save as revision, approval | `revisions` |
+| `useTransferHydration` | filling the form from the saved transfer | internal |
+| `useTransferSaveMutation`, `transferSaveRequests`, `submitTransfer` | checks, missing rates, and the three ways a transfer is sent | plain functions with explicit arguments |
+| `dialogs/TransferExcelImport` | the Excel import with its own state and mutations | `services`, `locations`, `open`, `setOpen` |
+| `JournalEntriesMobileCards`, `JournalEntriesEditorSection` | the journal lines on phone and desktop | `model`, `scheduleAccountBlur` (were 21 and 23 props) |
+| `paymentReceiptTabValues` | the Payment/Receipt form's props with their defaults | handed whole as `tab` to the hero, fields, source account and action bar (were up to 35 props each) |
+
+The seven stock-transfer pass-through files are deleted. The most `useState` in one function there went from
+25 to 8, and the flat 91-key bag is now 21 keys. The Excel import's file, preview and notes now live beside
+its dialog, which stays mounted with the form, so closing and reopening it keeps them as before. The two
+hook-level test files call the write hooks through `tests/ui/stockTransferWriteHooks.ts`; no assertion changed.
+
+Left in Vouchers: `PaymentReceiptTab` keeps its 48 flat props at the outside, because the page mapper and its
+tests are written against them; `useJournalFormModel` still returns one flat bag.
 
 ## 3. Raw-stock offload (4.2, `POST /api/factory/raw-stock/offload`)
 

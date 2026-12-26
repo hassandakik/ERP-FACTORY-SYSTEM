@@ -3,6 +3,7 @@ import { FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { type VoucherDetailData } from "./VoucherDetailParts";
+import { voucherListsText, VoucherListsMessage } from "@/i18n/catalog/voucher-lists";
 
 export function renderEntries(
   data: VoucherDetailData,
@@ -15,7 +16,7 @@ export function renderEntries(
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <FileText className="h-4 w-4" />
-            Ledger Entries
+            <VoucherListsMessage k="voucher-lists.ledgerEntries" />
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -27,8 +28,8 @@ export function renderEntries(
               columns={[
                 {
                   id: "account",
-                  header: "Account Name",
-                  footer: "Total",
+                  header: voucherListsText("voucher-lists.accountName"),
+                  footer: voucherListsText("voucher-lists.total"),
                   cell: (entry) => (
                     <>
                       <div className="font-medium">{entry.ledgerAccountName}</div>
@@ -40,7 +41,7 @@ export function renderEntries(
                 },
                 {
                   id: "debit",
-                  header: "Debit",
+                  header: voucherListsText("voucher-lists.debit"),
                   numeric: true,
                   width: "8rem",
                   className: "font-mono",
@@ -49,7 +50,7 @@ export function renderEntries(
                 },
                 {
                   id: "credit",
-                  header: "Credit",
+                  header: voucherListsText("voucher-lists.credit"),
                   numeric: true,
                   width: "8rem",
                   className: "font-mono",

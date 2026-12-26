@@ -2,6 +2,7 @@
 import { sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePolicy";
 import { parseRetailSupplierSpreadsheetFile } from "./retailSupplierImportSpreadsheet";
 import { useRetailSupplierImportForm } from "./useRetailSupplierImportForm";
+import { retailText } from "@/i18n/catalog/retail";
 
 export function useRetailSupplierImportSpreadsheet({
   selectedCompany,
@@ -34,12 +35,14 @@ export function useRetailSupplierImportSpreadsheet({
     setImportKey(`retail-supplier-${crypto.randomUUID()}`);
     if (!file) return;
     if (!/\.(xlsx|csv)$/i.test(file.name)) {
-      setFileError("Choose an .xlsx or .csv spreadsheet");
+      setFileError(retailText("retail.chooseAnXlsxOr"));
       return;
     }
     if (file.size > spreadsheetImportLimitBytes(selectedCompany?.role)) {
       setFileError(
-        `Spreadsheet must be ${sizeLimitLabel(spreadsheetImportLimitBytes(selectedCompany?.role))} or smaller`
+        retailText("retail.spreadsheetMustBeOr", {
+          sizeLimitLabel: sizeLimitLabel(spreadsheetImportLimitBytes(selectedCompany?.role)),
+        })
       );
       return;
     }
@@ -50,13 +53,15 @@ export function useRetailSupplierImportSpreadsheet({
       setFileName(file.name);
       const invalid = parsed.filter((row) => row.errors.length).length;
       toast({
-        title: invalid ? "Spreadsheet needs corrections" : "Spreadsheet preview ready",
+        title: invalid
+          ? retailText("retail.spreadsheetNeedsCorrections")
+          : retailText("retail.spreadsheetPreviewReady"),
         description: invalid
-          ? `${invalid} row(s) have validation errors. No stock was changed.`
-          : `${parsed.length} row(s) checked. No stock or ledger changes were made.`,
+          ? retailText("retail.rowSHaveValidation", { invalid })
+          : retailText("retail.rowSCheckedNo", { count: String(parsed.length) }),
       });
     } catch (error) {
-      setFileError(error instanceof Error ? error.message : "Could not read spreadsheet");
+      setFileError(error instanceof Error ? error.message : retailText("retail.couldNotReadSpreadsheet"));
     } finally {
       setBusy(false);
     }

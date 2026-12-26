@@ -17,7 +17,7 @@ import {
   type Kind,
 } from "./StockTransferOrderWaDeliveryReview";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { stockTransferOrderText, stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
 
 type Audit = {
   id: number;
@@ -49,12 +49,24 @@ type Reconciliation = {
 const base = deliveryReviewBase;
 
 const statusText: Record<Delivery["status"], string> = {
-  accepted: "Accepted by GREEN API",
-  verified: "Manually verified in WhatsApp",
-  sending: "Sending — do not retry",
-  pending: "Queued to send",
-  failed: "GREEN API upload failed",
-  uncertain: "Unknown result — manual review required",
+  get accepted() {
+    return stockTransferOrderText("stock-transfer-order.acceptedByGreenApi");
+  },
+  get verified() {
+    return stockTransferOrderText("stock-transfer-order.manuallyVerifiedInWhatsapp");
+  },
+  get sending() {
+    return stockTransferOrderText("stock-transfer-order.sendingDoNotRetry");
+  },
+  get pending() {
+    return stockTransferOrderText("stock-transfer-order.queuedToSend");
+  },
+  get failed() {
+    return stockTransferOrderText("stock-transfer-order.greenApiUploadFailed");
+  },
+  get uncertain() {
+    return stockTransferOrderText("stock-transfer-order.unknownResultManualReview");
+  },
 };
 
 function DeliveryReviewRow({
@@ -83,19 +95,7 @@ function DeliveryReviewRow({
   return (
     <div className="rounded-lg border p-3 space-y-2" data-testid={"sto-wa-delivery-" + delivery.recipientKind}>
       <div className="flex justify-between gap-2 items-start">
-        <div className="min-w-0">
-          <ApprovalGroupNote delivery={delivery} />
-          <p className="font-mono text-xs text-muted-foreground break-all">{delivery.recipientChatId}</p>
-          <p className="text-xs font-medium mt-1">
-            {delivery.status === "uncertain" && (
-              <AlertTriangle className="inline h-3.5 w-3.5 text-warning-soft-foreground me-1" />
-            )}
-            {["accepted", "verified"].includes(delivery.status) && (
-              <CheckCircle2 className="inline h-3.5 w-3.5 text-success-soft-foreground me-1" />
-            )}
-            {statusText[delivery.status]}
-          </p>
-        </div>
+        <DeliveryStatus delivery={delivery} />
         {canReconcile && (
           <Button
             size="sm"
@@ -111,7 +111,11 @@ function DeliveryReviewRow({
         {tNode("stock-transfer-order.automaticAttempts", {
           attemptCount: delivery.attemptCount,
           manualRetryCount: delivery.manualRetryCount,
-          value: delivery.providerMessageId ? " · Provider ID: " + delivery.providerMessageId : "",
+          value: delivery.providerMessageId
+            ? stockTransferOrderText("stock-transfer-order.providerIdProvidermessageid", {
+                providerMessageId: delivery.providerMessageId,
+              })
+            : "",
         })}
       </p>
       {delivery.lastError && <p className="text-xs text-warning-soft-foreground">{delivery.lastError}</p>}
@@ -127,6 +131,24 @@ function DeliveryReviewRow({
           onConfirm={() => mutation.mutate()}
         />
       )}
+    </div>
+  );
+}
+
+function DeliveryStatus({ delivery }: { delivery: Delivery }) {
+  return (
+    <div className="min-w-0">
+      <ApprovalGroupNote delivery={delivery} />
+      <p className="font-mono text-xs text-muted-foreground break-all">{delivery.recipientChatId}</p>
+      <p className="text-xs font-medium mt-1">
+        {delivery.status === "uncertain" && (
+          <AlertTriangle className="inline h-3.5 w-3.5 text-warning-soft-foreground me-1" />
+        )}
+        {["accepted", "verified"].includes(delivery.status) && (
+          <CheckCircle2 className="inline h-3.5 w-3.5 text-success-soft-foreground me-1" />
+        )}
+        {statusText[delivery.status]}
+      </p>
     </div>
   );
 }

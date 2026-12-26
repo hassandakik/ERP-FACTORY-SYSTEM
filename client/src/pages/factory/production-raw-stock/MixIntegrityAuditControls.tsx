@@ -2,9 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Download, Loader2, ShieldCheck } from "lucide-react";
 import type { MixIntegrityAudits } from "./useMixIntegrityAudits";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 /** Header actions that run and download the read-only mix integrity audits. */
 export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudits }) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const {
     canAuditHistoricalMixes,
     isAuditingMixes,
@@ -32,10 +35,8 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
           data-testid="mix-historical-audit-controls"
         >
           <div>
-            <p className="text-sm font-semibold">Historical Mix Cost Integrity</p>
-            <p className="text-xs text-muted-foreground">
-              Read-only audit of every active and deleted batch; no automatic repricing.
-            </p>
+            <p className="text-sm font-semibold">{t("factory-raw.historicalMixCostIntegrity")}</p>
+            <p className="text-xs text-muted-foreground">{t("factory-raw.readOnlyAuditOf")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -48,19 +49,12 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               className="gap-2"
             >
               {isAuditingMixes ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {isAuditingMixes ? "Auditing…" : "Audit All Batches"}
+              {isAuditingMixes ? t("factory-raw.auditing") : t("factory-raw.auditAllBatches")}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={auditExportLevel !== null}
-              onClick={voidAsync(() => handleDownloadHistoricalAudit("batches"))}
-              className="gap-2"
-              data-testid="button-download-mix-batch-audit"
-            >
-              <Download className="h-4 w-4" /> Batch CSV
-            </Button>
+            <BatchCsvButton
+              auditExportLevel={auditExportLevel}
+              handleDownloadHistoricalAudit={handleDownloadHistoricalAudit}
+            />
             <Button
               type="button"
               variant="outline"
@@ -70,7 +64,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               className="gap-2"
               data-testid="button-download-mix-source-audit"
             >
-              <Download className="h-4 w-4" /> Source CSV
+              <Download className="h-4 w-4" /> {t("factory-raw.sourceCsv")}
             </Button>
             <Button
               type="button"
@@ -86,7 +80,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               ) : (
                 <ShieldCheck className="h-4 w-4" />
               )}
-              {isAuditingDownstream ? "Auditing…" : "Audit Bale & GL"}
+              {isAuditingDownstream ? t("factory-raw.auditing") : t("factory-raw.auditBaleGl")}
             </Button>
             <Button
               type="button"
@@ -97,7 +91,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               className="gap-2"
               data-testid="button-export-mix-bale-gl-audit"
             >
-              <Download className="h-4 w-4" /> Bale/GL CSV
+              <Download className="h-4 w-4" /> {t("factory-raw.baleGlCsv")}
             </Button>
             <Button
               type="button"
@@ -109,7 +103,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               data-testid="button-audit-mix-lifecycle"
             >
               {isAuditingLifecycle ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {isAuditingLifecycle ? "Auditing…" : "Audit Used KG"}
+              {isAuditingLifecycle ? t("factory-raw.auditing") : t("factory-raw.auditUsedKg")}
             </Button>
             <Button
               type="button"
@@ -120,7 +114,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               className="gap-2"
               data-testid="button-export-mix-lifecycle-audit"
             >
-              <Download className="h-4 w-4" /> Lifecycle CSV
+              <Download className="h-4 w-4" /> {t("factory-raw.lifecycleCsv")}
             </Button>
           </div>
         </div>
@@ -132,10 +126,8 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
           data-testid="mix-phase4-audit-controls"
         >
           <div>
-            <p className="text-sm font-semibold">Raw Stock & Supplier Provenance</p>
-            <p className="text-xs text-muted-foreground">
-              Checks container ownership, adjustment-backed usage and historical valuation evidence.
-            </p>
+            <p className="text-sm font-semibold">{t("factory-raw.rawStockSupplierProvenance")}</p>
+            <p className="text-xs text-muted-foreground">{t("factory-raw.checksContainerOwnershipAdjust")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -151,7 +143,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               ) : (
                 <ShieldCheck className="me-2 h-4 w-4" />
               )}
-              {isAuditingProvenance ? "Auditing…" : "Audit Raw Stock"}
+              {isAuditingProvenance ? t("factory-raw.auditing") : t("factory-raw.auditRawStock")}
             </Button>
             {(["stock", "ownership", "adjustments"] as const).map((section) => (
               <Button
@@ -164,12 +156,39 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
                 data-testid={`button-export-mix-${section}-audit`}
               >
                 <Download className="me-1 h-4 w-4" />{" "}
-                {section === "stock" ? "Stock CSV" : section === "ownership" ? "Owner CSV" : "Adjustments CSV"}
+                {section === "stock"
+                  ? t("factory-raw.stockCsv")
+                  : section === "ownership"
+                    ? t("factory-raw.ownerCsv")
+                    : t("factory-raw.adjustmentsCsv")}
               </Button>
             ))}
           </div>
         </div>
       )}
     </>
+  );
+}
+
+function BatchCsvButton({
+  auditExportLevel,
+  handleDownloadHistoricalAudit,
+}: {
+  auditExportLevel: "batches" | "sources" | null;
+  handleDownloadHistoricalAudit: (level: "batches" | "sources") => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={auditExportLevel !== null}
+      onClick={voidAsync(() => handleDownloadHistoricalAudit("batches"))}
+      className="gap-2"
+      data-testid="button-download-mix-batch-audit"
+    >
+      <Download className="h-4 w-4" /> {t("factory-raw.batchCsv")}
+    </Button>
   );
 }

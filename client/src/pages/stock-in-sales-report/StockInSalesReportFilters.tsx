@@ -4,29 +4,34 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
 
 export function MultiSelectFilter<T extends { id: number; name: string }>({
   label,
-  singularLabel,
+  kind,
   items,
   selectedIds,
   onChange,
   testId,
 }: {
   label: string;
-  singularLabel: string;
+  kind: "location" | "group";
   items: T[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
   testId: string;
 }) {
+  const { t, tNode } = useModuleTranslation(stockInSalesReportCatalog);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5" data-testid={testId}>
           {selectedIds.length === 0
-            ? `All ${label}`
-            : `${selectedIds.length} ${singularLabel}${selectedIds.length === 1 ? "" : "s"}`}
+            ? t("stock-in-sales-report.all", { label })
+            : t(kind === "location" ? "stock-in-sales-report.locationsChosen" : "stock-in-sales-report.groupsChosen", {
+                count: selectedIds.length,
+              })}
           <ChevronDown className="h-3 w-3" />
         </Button>
       </PopoverTrigger>
@@ -39,7 +44,7 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
               className="h-4 w-4"
               data-testid={`${testId}-all`}
             />
-            <span className="text-sm font-medium">All {label}</span>
+            <span className="text-sm font-medium">{tNode("stock-in-sales-report.all", { label })}</span>
           </label>
           <div className="my-1 border-t" />
           {items.map((item) => {
@@ -62,7 +67,9 @@ export function MultiSelectFilter<T extends { id: number; name: string }>({
               </label>
             );
           })}
-          {items.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">No options available</p>}
+          {items.length === 0 && (
+            <p className="px-2 py-3 text-xs text-muted-foreground">{t("stock-in-sales-report.noOptionsAvailable")}</p>
+          )}
         </div>
       </PopoverContent>
     </Popover>

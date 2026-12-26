@@ -21,6 +21,8 @@ import type {
 } from "./entry-views/types";
 import { apiNumber } from "./entry-views/types";
 import { parseBalesMeta, currencySymbol, getFactoryTxTypeBadge } from "./daybookUtils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 // Stable empty default: `= []` is a new array each render while the query is disabled (not voucher-backed),
 // and the balance effect below depends on it and resets state with a new {} — an endless re-render loop.
@@ -36,19 +38,20 @@ export function useViewEntryModalModel({
     formatDisplayDate: (d: string) => string;
   }["entry"];
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { selectedCompany } = useCompany();
   const { formatAmount: formatCurrentLedgerBalance } = useCurrencyContext();
-  const isVoucherBacked = entry.referenceTable === "vouchers" && !!entry.referenceId;
-  const isBaleStockEntry = entry.txType === "BALE_STOCK_ENTRY";
-  const isBaleRemoval = entry.txType === "BALE_REMOVAL";
-  const hasBalesMeta = isBaleStockEntry || isBaleRemoval;
-  const isContainerImport = entry.txType === "CONTAINER_IMPORT" && !!entry.referenceId;
-  const { isPayrollPayment, isMixBatchCreated } = classifyEntry(entry);
-  const isLoadingCreated = entry.txType === "LOADING_CREATED" && !!entry.referenceId;
-  const isOffloadRawStock = entry.txType === "OFFLOAD_RAW_STOCK";
-  const isCommission = entry.txType === "COMMISSION";
-  const isWasteDisposal = entry.txType === "WASTE_DISPOSAL";
-  const isOtherCharge = entry.txType === "OTHER_CHARGE";
+  const entryKind = classifyEntry(entry);
+  const {
+    isVoucherBacked,
+    isContainerImport,
+    isPayrollPayment,
+    isMixBatchCreated,
+    isLoadingCreated,
+    isOffloadRawStock,
+    isCommission,
+    isOtherCharge,
+  } = entryKind;
 
   const metaContainerId = readMetaContainerId(entry);
 
@@ -138,7 +141,11 @@ export function useViewEntryModalModel({
     currentBalancesFetching
   );
   const displayCurrentBalance = (balance: string | null | undefined) =>
-    balancesLoading ? "Loading…" : balance == null ? "Unavailable" : formatCurrentLedgerBalance(balance);
+    balancesLoading
+      ? t("factory-books.loading")
+      : balance == null
+        ? t("factory-books.unavailable")
+        : formatCurrentLedgerBalance(balance);
 
   const { data: mixBatchSources = [] } = mixSourcesQuery;
   const bales = parseBalesMeta(entry);
@@ -160,18 +167,7 @@ export function useViewEntryModalModel({
 
   return {
     ...failure,
-    isVoucherBacked,
-    isBaleStockEntry,
-    isBaleRemoval,
-    hasBalesMeta,
-    isContainerImport,
-    isPayrollPayment,
-    isMixBatchCreated,
-    isLoadingCreated,
-    isOffloadRawStock,
-    isCommission,
-    isWasteDisposal,
-    isOtherCharge,
+    ...entryKind,
     metaContainerId,
     viewEntries,
     containerDetail: containerQuery.data,
@@ -198,10 +194,25 @@ export function useViewEntryModalModel({
 export type ViewEntryModalModel = ReturnType<typeof useViewEntryModalModel>;
 
 function classifyEntry(entry: DaybookEntry) {
+  const isBaleStockEntry = entry.txType === "BALE_STOCK_ENTRY";
+  const isBaleRemoval = entry.txType === "BALE_REMOVAL";
   const isPayrollPayment = entry.txType === "PAYROLL_PAYMENT" && !!entry.referenceId;
   const isMixBatchCreated =
     (entry.txType === "MIX_BATCH_CREATED" || entry.txType === "MIX_BATCH_TOPUP") && !!entry.referenceId;
-  return { isPayrollPayment, isMixBatchCreated };
+  return {
+    isVoucherBacked: entry.referenceTable === "vouchers" && !!entry.referenceId,
+    isBaleStockEntry,
+    isBaleRemoval,
+    hasBalesMeta: isBaleStockEntry || isBaleRemoval,
+    isContainerImport: entry.txType === "CONTAINER_IMPORT" && !!entry.referenceId,
+    isPayrollPayment,
+    isMixBatchCreated,
+    isLoadingCreated: entry.txType === "LOADING_CREATED" && !!entry.referenceId,
+    isOffloadRawStock: entry.txType === "OFFLOAD_RAW_STOCK",
+    isCommission: entry.txType === "COMMISSION",
+    isWasteDisposal: entry.txType === "WASTE_DISPOSAL",
+    isOtherCharge: entry.txType === "OTHER_CHARGE",
+  };
 }
 
 function calculateEntryTotals(entry: DaybookEntry, viewEntries: VoucherViewEntry[]) {

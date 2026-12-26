@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFiscalCloseReviewState } from "./useFiscalCloseReviewState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { fiscalCloseReviewCatalog } from "@/i18n/catalog/fiscal-close-review";
 
 export function FiscalCloseReviewEnforcementCard({
   changePolicy,
@@ -17,10 +19,11 @@ export function FiscalCloseReviewEnforcementCard({
   ReturnType<typeof useFiscalCloseReviewState>,
   "changePolicy" | "policy" | "policyConfirm" | "policyReason" | "setPolicyConfirm" | "setPolicyReason"
 >) {
+  const { t, tNode } = useModuleTranslation(fiscalCloseReviewCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Reviewed-close enforcement (Owner only)</CardTitle>
+        <CardTitle>{t("fiscal-close-review.reviewedCloseEnforcementOwner")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {policy.isError && <p className="text-destructive text-sm">{(policy.error as Error).message}</p>}
@@ -28,30 +31,27 @@ export function FiscalCloseReviewEnforcementCard({
           <>
             <p className="font-medium text-sm">
               {policy.data.enforceReviewedClose
-                ? "Required: every new close must use the dual-reviewed path"
-                : "Compatibility mode: the original close endpoint is still permitted"}
+                ? t("fiscal-close-review.requiredEveryNewClose")
+                : t("fiscal-close-review.compatibilityModeTheOriginal")}
             </p>
-            <p className="text-xs text-muted-foreground">
-              Defaults to compatibility mode for existing companies. A signed Owner change is audited. Reopening remains
-              a separate, reason-required Admin action.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("fiscal-close-review.defaultsToCompatibilityMode")}</p>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="review-policy-reason">Owner reason for policy change</Label>
+                <Label htmlFor="review-policy-reason">{t("fiscal-close-review.ownerReasonForPolicy")}</Label>
                 <Input
                   id="review-policy-reason"
                   value={policyReason}
                   onChange={(e) => setPolicyReason(e.target.value)}
-                  placeholder="Explain why the fiscal-close requirement changes"
+                  placeholder={t("fiscal-close-review.explainWhyTheFiscal")}
                 />
               </div>
               <div>
-                <Label htmlFor="review-policy-confirm">Type POLICY CHANGE to confirm</Label>
+                <Label htmlFor="review-policy-confirm">{t("fiscal-close-review.typePolicyChangeTo")}</Label>
                 <Input
                   id="review-policy-confirm"
                   value={policyConfirm}
                   onChange={(e) => setPolicyConfirm(e.target.value)}
-                  placeholder="POLICY CHANGE"
+                  placeholder={t("fiscal-close-review.policyChange")}
                 />
               </div>
             </div>
@@ -64,12 +64,15 @@ export function FiscalCloseReviewEnforcementCard({
               }}
             >
               {policy.data.enforceReviewedClose
-                ? "Disable mandatory reviewed-close (Owner)"
-                : "Require independent reviewed-close (Owner)"}
+                ? t("fiscal-close-review.disableMandatoryReviewedClose")
+                : t("fiscal-close-review.requireIndependentReviewedClos")}
             </Button>
             {policy.data.updatedAt && (
               <p className="text-xs text-muted-foreground">
-                Last change: {policy.data.updatedAt} · {policy.data.reason}
+                {tNode("fiscal-close-review.lastChange", {
+                  updatedAt: policy.data.updatedAt,
+                  reason: policy.data.reason,
+                })}
               </p>
             )}
           </>
@@ -82,10 +85,11 @@ export function FiscalCloseReviewEnforcementCard({
 export function FiscalCloseReviewRecordedClosesCard({
   history,
 }: Pick<ReturnType<typeof useFiscalCloseReviewState>, "history">) {
+  const { t, tNode } = useModuleTranslation(fiscalCloseReviewCatalog);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recorded reviewed fiscal closes</CardTitle>
+        <CardTitle>{t("fiscal-close-review.recordedReviewedFiscalCloses")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {history.isError && (
@@ -97,11 +101,11 @@ export function FiscalCloseReviewRecordedClosesCard({
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-start">
-                <th className="p-2">Recorded</th>
-                <th className="p-2">Closure / voucher</th>
-                <th className="p-2">Accounting reviewer</th>
-                <th className="p-2">Owner reviewer</th>
-                <th className="p-2">Status</th>
+                <th className="p-2">{t("fiscal-close-review.recorded")}</th>
+                <th className="p-2">{t("fiscal-close-review.closureVoucher")}</th>
+                <th className="p-2">{t("fiscal-close-review.accountingReviewer")}</th>
+                <th className="p-2">{t("fiscal-close-review.ownerReviewer")}</th>
+                <th className="p-2">{t("fiscal-close-review.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -109,12 +113,20 @@ export function FiscalCloseReviewRecordedClosesCard({
                 <tr key={item.id} className="border-b">
                   <td className="p-2">{item.certified_at}</td>
                   <td className="p-2">
-                    Closure #{item.fiscal_closure_id ?? "reopened"}
-                    <div className="text-xs">Voucher #{item.closing_voucher_id}</div>
+                    {tNode("fiscal-close-review.closure2", {
+                      fiscal_closure_id: item.fiscal_closure_id ?? t("fiscal-close-review.reopened"),
+                    })}
+                    <div className="text-xs">
+                      {tNode("fiscal-close-review.voucher2", { closing_voucher_id: item.closing_voucher_id })}
+                    </div>
                   </td>
                   <td className="p-2">{item.accounting_reviewer}</td>
                   <td className="p-2">{item.owner_reviewer}</td>
-                  <td className="p-2">{item.currently_closed ? "Closed" : "Reopened / no longer active"}</td>
+                  <td className="p-2">
+                    {item.currently_closed
+                      ? t("fiscal-close-review.closed")
+                      : t("fiscal-close-review.reopenedNoLongerActive")}
+                  </td>
                 </tr>
               ))}
             </tbody>

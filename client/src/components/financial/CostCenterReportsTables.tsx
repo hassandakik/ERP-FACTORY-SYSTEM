@@ -23,7 +23,7 @@ function CentersTable({ summary }: { summary: Summary }) {
     costCenterCenterColumns,
     costCenterRuleScope(summary),
     "cost-center-centers",
-    "Center column filters"
+    t("financial.centerColumnFilters")
   );
   return (
     <>
@@ -33,7 +33,7 @@ function CentersTable({ summary }: { summary: Summary }) {
         columns={[
           {
             id: "center",
-            header: "Company / Center",
+            header: t("financial.companyCenter"),
             cell: (x) => (
               <>
                 <span className="font-medium">
@@ -44,11 +44,11 @@ function CentersTable({ summary }: { summary: Summary }) {
               </>
             ),
           },
-          usdColumn<Summary["centers"][number]>("expense", "Expense USD", (x) => x.expense),
-          usdColumn<Summary["centers"][number]>("budget", "Budget USD", (x) => x.budget),
-          usdColumn<Summary["centers"][number]>("variance", "Variance USD", (x) => x.variance),
-          usdColumn<Summary["centers"][number]>("inventory", "Inventory USD", (x) => x.inventoryCost),
-          { id: "entries", header: "Entries", numeric: true, value: (x) => x.entries },
+          usdColumn<Summary["centers"][number]>("expense", t("financial.expenseUsd"), (x) => x.expense),
+          usdColumn<Summary["centers"][number]>("budget", t("financial.budgetUsd"), (x) => x.budget),
+          usdColumn<Summary["centers"][number]>("variance", t("financial.varianceUsd"), (x) => x.variance),
+          usdColumn<Summary["centers"][number]>("inventory", t("financial.inventoryUsd"), (x) => x.inventoryCost),
+          { id: "entries", header: t("financial.entries"), numeric: true, value: (x) => x.entries },
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.companyId + ":" + x.costCenterId}
@@ -58,12 +58,13 @@ function CentersTable({ summary }: { summary: Summary }) {
 }
 
 function DepartmentsTable({ summary }: { summary: Summary }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const rules = useToolbarColumnRules(
     summary.departments,
     costCenterDepartmentColumns,
     costCenterRuleScope(summary),
     "cost-center-departments",
-    "Department column filters"
+    t("financial.departmentColumnFilters")
   );
   return (
     <>
@@ -73,7 +74,7 @@ function DepartmentsTable({ summary }: { summary: Summary }) {
         columns={[
           {
             id: "department",
-            header: "Department / Parent Center",
+            header: t("financial.departmentParentCenter"),
             cell: (x) => (
               <>
                 {x.code} — {x.name}
@@ -81,11 +82,11 @@ function DepartmentsTable({ summary }: { summary: Summary }) {
               </>
             ),
           },
-          { id: "members", header: "Members", numeric: true, value: (x) => x.members },
-          usdColumn<Summary["departments"][number]>("expense", "Expense USD", (x) => x.expense),
-          usdColumn<Summary["departments"][number]>("budget", "Budget USD", (x) => x.budget),
-          usdColumn<Summary["departments"][number]>("variance", "Variance USD", (x) => x.variance),
-          usdColumn<Summary["departments"][number]>("inventory", "Inventory USD", (x) => x.inventoryCost),
+          { id: "members", header: t("financial.members"), numeric: true, value: (x) => x.members },
+          usdColumn<Summary["departments"][number]>("expense", t("financial.expenseUsd"), (x) => x.expense),
+          usdColumn<Summary["departments"][number]>("budget", t("financial.budgetUsd"), (x) => x.budget),
+          usdColumn<Summary["departments"][number]>("variance", t("financial.varianceUsd"), (x) => x.variance),
+          usdColumn<Summary["departments"][number]>("inventory", t("financial.inventoryUsd"), (x) => x.inventoryCost),
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.companyId + ":" + x.costCenterId}
@@ -95,12 +96,13 @@ function DepartmentsTable({ summary }: { summary: Summary }) {
 }
 
 function MonthsTable({ summary }: { summary: Summary }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const rules = useToolbarColumnRules(
     summary.months,
     costCenterMonthColumns,
     costCenterRuleScope(summary),
     "cost-center-months",
-    "Month column filters"
+    t("financial.monthColumnFilters")
   );
   return (
     <>
@@ -108,12 +110,12 @@ function MonthsTable({ summary }: { summary: Summary }) {
       <DataTable
         minimumWidth="640px"
         columns={[
-          { id: "month", header: "Month", value: (x) => x.month },
-          usdColumn<Summary["months"][number]>("expense", "Allocated expense", (x) => x.expense),
-          usdColumn<Summary["months"][number]>("unallocated", "Unallocated", (x) => x.unallocated),
-          usdColumn<Summary["months"][number]>("budget", "Budget", (x) => x.budget),
-          usdColumn<Summary["months"][number]>("variance", "Variance", (x) => x.variance),
-          usdColumn<Summary["months"][number]>("inventory", "Inventory costs", (x) => x.inventoryCost),
+          { id: "month", header: t("financial.month"), value: (x) => x.month },
+          usdColumn<Summary["months"][number]>("expense", t("financial.allocatedExpense"), (x) => x.expense),
+          usdColumn<Summary["months"][number]>("unallocated", t("financial.unallocated2"), (x) => x.unallocated),
+          usdColumn<Summary["months"][number]>("budget", t("financial.budget"), (x) => x.budget),
+          usdColumn<Summary["months"][number]>("variance", t("financial.variance"), (x) => x.variance),
+          usdColumn<Summary["months"][number]>("inventory", t("financial.inventoryCosts"), (x) => x.inventoryCost),
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.month}
@@ -123,12 +125,13 @@ function MonthsTable({ summary }: { summary: Summary }) {
 }
 
 function AccountsTable({ summary, consolidated }: { summary: Summary; consolidated: boolean }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const rules = useToolbarColumnRules(
     summary.accounts,
     costCenterAccountColumns,
     costCenterRuleScope(summary),
     "cost-center-accounts",
-    "Account column filters"
+    t("financial.accountColumnFilters")
   );
   return (
     <>
@@ -138,16 +141,16 @@ function AccountsTable({ summary, consolidated }: { summary: Summary; consolidat
         columns={[
           {
             id: "account",
-            header: "Account",
+            header: t("financial.account"),
             cell: (x) => (
               <>
                 {x.accountName} {consolidated && <span className="text-xs text-muted-foreground">({x.companyId})</span>}
               </>
             ),
           },
-          usdColumn<Summary["accounts"][number]>("expense", "Expense USD", (x) => x.expense),
-          usdColumn<Summary["accounts"][number]>("inventory", "Inventory USD", (x) => x.inventoryCost),
-          { id: "entries", header: "Entries", numeric: true, value: (x) => x.entries },
+          usdColumn<Summary["accounts"][number]>("expense", t("financial.expenseUsd"), (x) => x.expense),
+          usdColumn<Summary["accounts"][number]>("inventory", t("financial.inventoryUsd"), (x) => x.inventoryCost),
+          { id: "entries", header: t("financial.entries"), numeric: true, value: (x) => x.entries },
         ]}
         rows={rules.filteredRows}
         rowKey={(x) => x.companyId + ":" + (x.accountId ?? "factory")}

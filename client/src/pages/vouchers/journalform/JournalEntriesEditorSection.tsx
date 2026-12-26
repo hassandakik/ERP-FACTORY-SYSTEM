@@ -6,58 +6,36 @@ import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/f
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
-import { focusInput, journalAccountInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
+import { focusInput, journalAccountInput, type JournalLinesProps } from "./journalEntryInputs";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
 import { JournalEntriesTableHead } from "./JournalEntriesTableHead";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export function JournalEntriesEditorSection({
-  activeJournalRow,
-  appendJournal,
-  money,
-  filteredJournalAccounts,
-  formatAmount,
-  getAccountBalance,
-  handleJournalAccountSelect,
-  handleJournalKeyDown,
-  handleJournalTypeChange,
-  journalAccountHighlightedIndex,
-  journalAccountSearchTerm,
-  journalEntries,
-  journalFields,
-  journalForm,
-  model,
-  removeJournal,
-  scheduleAccountBlur,
-  setAccountPickersNeeded,
-  setActiveJournalRow,
-  setJournalAccountHighlightedIndex,
-  setJournalAccountSearchTerm,
-  setShowAccountSidebar,
-}: Pick<
-  ReturnType<typeof useJournalEntriesEditorState>,
-  | "activeJournalRow"
-  | "appendJournal"
-  | "money"
-  | "filteredJournalAccounts"
-  | "formatAmount"
-  | "getAccountBalance"
-  | "handleJournalAccountSelect"
-  | "handleJournalKeyDown"
-  | "handleJournalTypeChange"
-  | "journalAccountHighlightedIndex"
-  | "journalAccountSearchTerm"
-  | "journalEntries"
-  | "journalFields"
-  | "journalForm"
-  | "model"
-  | "removeJournal"
-  | "scheduleAccountBlur"
-  | "setAccountPickersNeeded"
-  | "setActiveJournalRow"
-  | "setJournalAccountHighlightedIndex"
-  | "setJournalAccountSearchTerm"
-  | "setShowAccountSidebar"
->) {
+export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: JournalLinesProps) {
+  const {
+    activeJournalRow,
+    appendJournal,
+    money,
+    filteredJournalAccounts,
+    formatAmount,
+    getAccountBalance,
+    handleJournalAccountSelect,
+    handleJournalKeyDown,
+    handleJournalTypeChange,
+    journalAccountHighlightedIndex,
+    journalAccountSearchTerm,
+    journalEntries,
+    journalFields,
+    journalForm,
+    removeJournal,
+    setAccountPickersNeeded,
+    setActiveJournalRow,
+    setJournalAccountHighlightedIndex,
+    setJournalAccountSearchTerm,
+    setShowAccountSidebar,
+  } = model;
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="voucher-journal-table hidden sm:block border rounded-xl overflow-hidden overflow-x-auto">
       <table className="w-full min-w-[500px]">
@@ -97,7 +75,7 @@ export function JournalEntriesEditorSection({
                                 setJournalAccountSearchTerm("");
                               }}
                               onBlur={() => scheduleAccountBlur(index)}
-                              placeholder="Type to search..."
+                              placeholder={t("vouchers.typeToSearch")}
                               data-testid={`input-journal-account-${index}`}
                               onKeyDown={(event) => {
                                 if (model.showAccountSidebar) {
@@ -146,17 +124,21 @@ export function JournalEntriesEditorSection({
                             />
                             {entry?.accountId > 0 && Number.isFinite(displayBalance) && (
                               <div className="text-xs text-muted-foreground ps-1">
-                                New Bal:{" "}
-                                <span
-                                  className={cn(
-                                    "font-mono",
-                                    displayBalance >= 0
-                                      ? "text-success-soft-foreground"
-                                      : "text-destructive-soft-foreground"
-                                  )}
-                                >
-                                  {formatAmount(Math.abs(displayBalance))} {displayBalance >= 0 ? "Dr" : "Cr"}
-                                </span>
+                                {tNode("vouchers.newBal", {
+                                  abs: (
+                                    <span
+                                      className={cn(
+                                        "font-mono",
+                                        displayBalance >= 0
+                                          ? "text-success-soft-foreground"
+                                          : "text-destructive-soft-foreground"
+                                      )}
+                                    >
+                                      {formatAmount(Math.abs(displayBalance))}{" "}
+                                      {displayBalance >= 0 ? t("vouchers.dr") : t("vouchers.cr")}
+                                    </span>
+                                  ),
+                                })}
                               </div>
                             )}
                           </div>
@@ -180,7 +162,7 @@ export function JournalEntriesEditorSection({
                             min="0"
                             placeholder="0.00"
                             className="font-mono text-end"
-                            aria-label={`Amount, line ${index + 1}`}
+                            aria-label={t("vouchers.amountLine", { value: String(index + 1) })}
                             data-testid={`input-journal-amount-${index}`}
                             onKeyDown={(event) => handleJournalKeyDown(event, index, "amount")}
                           />
@@ -201,9 +183,9 @@ export function JournalEntriesEditorSection({
                           <Input
                             {...narrationField}
                             value={narrationField.value ?? ""}
-                            placeholder="Optional note…"
+                            placeholder={t("vouchers.optionalNote2")}
                             className="text-sm h-8"
-                            aria-label={`Narration, line ${index + 1}`}
+                            aria-label={t("vouchers.narrationLine", { value: String(index + 1) })}
                             data-testid={`input-journal-narration-${index}`}
                           />
                         </FormControl>
@@ -218,7 +200,7 @@ export function JournalEntriesEditorSection({
                       variant="ghost"
                       size="icon"
                       onClick={() => removeJournal(index)}
-                      aria-label={`Remove line ${index + 1}`}
+                      aria-label={t("vouchers.removeLine", { value: String(index + 1) })}
                       data-testid={`button-journal-remove-${index}`}
                     >
                       <X className="h-4 w-4 text-muted-foreground" />
@@ -249,7 +231,7 @@ export function JournalEntriesEditorSection({
                 data-testid="button-journal-add-row"
               >
                 <Plus className="h-4 w-4 me-2" />
-                Add Row
+                {t("vouchers.addRow")}
               </Button>
             </td>
           </tr>

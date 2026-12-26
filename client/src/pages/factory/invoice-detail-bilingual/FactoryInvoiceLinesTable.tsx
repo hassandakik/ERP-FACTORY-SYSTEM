@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -12,10 +13,21 @@ import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./Factor
 import { formatNumber } from "@/lib/format/numbers";
 import type { OrderLine } from "../factoryinvoicedetail/types";
 import { FilteredInvoiceLines } from "./FilteredInvoiceLines";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 const lineColumns = defineLoadedTableColumns(
   ["article", "name", "quantity", "weightPerBale", "weight"] as const,
-  { article: "Article Code", name: "Bale Name", quantity: "Qty", weightPerBale: "Weight/Bale", weight: "Total Weight" },
+  labelSet(
+    {
+      article: "factory-sales.articleCode",
+      name: "factory-sales.baleName",
+      quantity: "factory-sales.qty",
+      weightPerBale: "factory-sales.weightBale",
+      weight: "factory-sales.totalWeight",
+    },
+    factorySalesText
+  ),
   { article: "text", name: "text", quantity: "number", weightPerBale: "number", weight: "number" },
   {
     article: (r: OrderLine) => r.articleCode || null,
@@ -41,6 +53,7 @@ export function FactoryInvoiceLinesTable({
   v: FactoryInvoiceView;
   order: NonNullable<FactoryInvoiceDetailPageModel["order"]>;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { selectedCompany } = useCompany();
   const canFilter =
     !!selectedCompany?.id &&
@@ -53,7 +66,7 @@ export function FactoryInvoiceLinesTable({
     lineColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, order.id, order.status, canFilter]),
     "factory-invoice-lines",
-    "Invoice line filters"
+    t("factory-sales.invoiceLineFilters")
   );
   const filtered = canFilter && rules.active;
   return (
@@ -74,14 +87,7 @@ export function FactoryInvoiceLinesTable({
                       {line.articleCode}
                     </TableCell>
                     <TableCell data-testid={`text-bale-name-${idx}`}>
-                      <button
-                        className="text-start hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
-                        onClick={() => m.setBaleRefArticle({ code: line.articleCode, name: line.baleName })}
-                        data-testid={`button-bale-refs-${idx}`}
-                        title="Click to see all reference numbers"
-                      >
-                        {line.baleName}
-                      </button>
+                      <ClickToSeeAllButton m={m} line={line} idx={idx} />
                     </TableCell>
                     <TableCell className="text-end font-mono" data-testid={`text-qty-${idx}`}>
                       {line.qty}
@@ -135,7 +141,7 @@ export function FactoryInvoiceLinesTable({
                                   disabled={!m.canChange}
                                   className="group flex items-center justify-end gap-1 w-full hover-elevate rounded-md px-1 py-0.5"
                                   data-testid={`button-edit-price-${idx}`}
-                                  title={m.recordChanges.reason ?? "Click to edit price"}
+                                  title={m.recordChanges.reason ?? t("factory-sales.clickToEditPrice")}
                                 >
                                   <span>
                                     {formatNumber(displayRate, { minimumFractionDigits: 0, maximumFractionDigits: 4 })}
@@ -178,17 +184,27 @@ function renderTableHeader(
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow>
         <TableHead className="w-[50px]">#</TableHead>
-        <TableHead>Article Code</TableHead>
-        <TableHead>Bale Name</TableHead>
-        <TableHead className="text-end">Qty</TableHead>
-        <TableHead className="text-end">Weight/Bale</TableHead>
-        <TableHead className="text-end">Total Weight</TableHead>
+        <TableHead>
+          <FactorySalesMessage k="factory-sales.articleCode" />
+        </TableHead>
+        <TableHead>
+          <FactorySalesMessage k="factory-sales.baleName" />
+        </TableHead>
+        <TableHead className="text-end">
+          <FactorySalesMessage k="factory-sales.qty" />
+        </TableHead>
+        <TableHead className="text-end">
+          <FactorySalesMessage k="factory-sales.weightBale" />
+        </TableHead>
+        <TableHead className="text-end">
+          <FactorySalesMessage k="factory-sales.totalWeight" />
+        </TableHead>
         {m.isAdmin &&
           (() => {
             const anyPerKg = v.sortedLines.some((l) => l.pricingMode === "per_kg");
             return (
               <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
-                {anyPerKg ? "Price/KG" : "Price/Bale"}
+                {anyPerKg ? factorySalesText("factory-sales.priceKg") : factorySalesText("factory-sales.priceBale2")}
                 {(v.isVerifiedStatus || order.status === "FINALIZED") && (
                   <Pencil className="inline ms-1 h-3 w-3 text-muted-foreground" />
                 )}
@@ -196,7 +212,9 @@ function renderTableHeader(
             );
           })()}
         {m.isAdmin && (
-          <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>Total Price</TableHead>
+          <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
+            <FactorySalesMessage k="factory-sales.totalPrice" />
+          </TableHead>
         )}
       </TableRow>
     </TableHeader>
@@ -211,8 +229,22 @@ function renderEmptyInvoice(m: FactoryInvoiceDetailPageModel) {
         className="text-center text-muted-foreground py-6"
         data-testid="text-no-lines"
       >
-        No order lines
+        <FactorySalesMessage k="factory-sales.noOrderLines" />
       </TableCell>
     </TableRow>
+  );
+}
+
+function ClickToSeeAllButton({ m, line, idx }: { m: FactoryInvoiceDetailPageModel; line: OrderLine; idx: number }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <button
+      className="text-start hover-elevate rounded-md px-1 -mx-1 py-0.5 font-medium underline-offset-2 hover:underline"
+      onClick={() => m.setBaleRefArticle({ code: line.articleCode, name: line.baleName })}
+      data-testid={`button-bale-refs-${idx}`}
+      title={t("factory-sales.clickToSeeAll")}
+    >
+      {line.baleName}
+    </button>
   );
 }

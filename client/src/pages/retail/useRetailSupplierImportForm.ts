@@ -21,7 +21,7 @@ import {
 } from "./retailSupplierImportTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 /** A fresh idempotency key for one supplier stock import. */
 function newSupplierImportKey() {
@@ -115,36 +115,22 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     refetch: recheckCatalog,
   } = useQuery<CatalogPreview>({
     queryKey: ["retail-supplier-catalog-preview", companyId, rows],
-    queryFn: async () => {
-      const response = await apiRequest("POST", "/api/retail/supplier-import/catalog-preview", {
-        rows: rows.map((row) => ({
-          rowNumber: row.rowNumber,
-          name: row.name,
-          brand: row.brand,
-          category: row.category,
-          size: row.size,
-          color: row.color,
-          sku: row.sku,
-          barcode: row.barcode,
-        })),
-      });
-      return response.json();
-    },
+    queryFn: async () => loadCatalogPreview(rows),
     enabled: enabled && rows.length > 0 && summary.invalidRows === 0,
     ...retailSupplierCatalogPreviewPolicy,
   });
   const needsRate = currency !== "USD";
   const validRate = !needsRate || (Number.isFinite(Number(exchangeRate)) && Number(exchangeRate) > 0);
   const resolvedInvoiceReference = resolveRetailSupplierInvoiceReference("", false, importKey);
-  const resolveHasMissingContext = () => !supplierId ||
+  const resolveHasMissingContext = () =>
+    !supplierId ||
     !locationId ||
     !invoiceDate.trim() ||
     !resolvedInvoiceReference ||
     /^SACK-ID-/i.test(sackReference.trim()) ||
     !validRate ||
     Boolean(invoiceFileError);
-  const hasMissingContext =
-    resolveHasMissingContext();
+  const hasMissingContext = resolveHasMissingContext();
   const readyForPosting =
     rows.length > 0 &&
     !busy &&
@@ -171,10 +157,16 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     }
     refreshAfterSupplierPurchase(companyId);
     toast({
-      title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
+      title: result.replayed
+        ? retailText("retail.purchaseAlreadyRecorded")
+        : retailText("retail.supplierStockReceived"),
       description: result.voucherId
-        ? `Voucher #${result.voucherId} · ${result.currency} ${result.purchaseTotal} supplier payable`
-        : `Stock receipt #${result.operationId} · ${result.currency} 0 · no accounting posting required`,
+        ? retailText("retail.voucherSupplierPayable", {
+            voucherId: result.voucherId,
+            currency: result.currency,
+            purchaseTotal: result.purchaseTotal,
+          })
+        : retailText("retail.stockReceipt0No", { operationId: result.operationId, currency: result.currency }),
     });
   };
   return {
@@ -239,4 +231,20 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     uploadedInvoiceCache,
     validRate,
   };
+}
+
+async function loadCatalogPreview(rows: RetailSupplierImportRow[]) {
+  const response = await apiRequest("POST", "/api/retail/supplier-import/catalog-preview", {
+    rows: rows.map((row) => ({
+      rowNumber: row.rowNumber,
+      name: row.name,
+      brand: row.brand,
+      category: row.category,
+      size: row.size,
+      color: row.color,
+      sku: row.sku,
+      barcode: row.barcode,
+    })),
+  });
+  return response.json();
 }

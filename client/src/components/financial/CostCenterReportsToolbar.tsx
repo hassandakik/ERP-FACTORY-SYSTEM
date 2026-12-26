@@ -2,6 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useCostCenterReportsState } from "./useCostCenterReportsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 export function CostCenterReportsToolbar({
   download,
@@ -10,6 +12,7 @@ export function CostCenterReportsToolbar({
   setView,
   view,
 }: Pick<ReturnType<typeof useCostCenterReportsState>, "download" | "exporting" | "setOffset" | "setView" | "view">) {
+  const { t } = useModuleTranslation(financialCatalog);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex gap-1 flex-wrap">
@@ -24,14 +27,14 @@ export function CostCenterReportsToolbar({
             }}
           >
             {tab === "centers"
-              ? "By Cost Center"
+              ? t("financial.byCostCenter")
               : tab === "departments"
-                ? "Departments"
+                ? t("financial.departments")
                 : tab === "accounts"
-                  ? "By Expense Account"
+                  ? t("financial.byExpenseAccount")
                   : tab === "months"
-                    ? "Monthly"
-                    : "Source Drill-down"}
+                    ? t("financial.monthly")
+                    : t("financial.sourceDrillDown")}
           </Button>
         ))}
       </div>

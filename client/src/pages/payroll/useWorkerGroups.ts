@@ -56,7 +56,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       setCreateWorkerGroupDialogOpen(false);
       env.toast({ title: t("payroll.groupCreated") });
     },
-    onError: env.showError("Save failed"),
+    onError: env.showError(t("payroll.saveFailed")),
   });
 
   const deleteWorkerGroupMutation = useMutation({
@@ -68,7 +68,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       env.toast({ title: t("payroll.groupDeleted") });
       void invalidateGroups();
     },
-    onError: env.showError("Delete failed"),
+    onError: env.showError(t("payroll.deleteFailed")),
   });
 
   const addWorkerToWorkerGroupMutation = useMutation({
@@ -77,7 +77,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       return env.apiRequest("POST", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
     onSuccess: invalidateGroups,
-    onError: env.showError("Update failed"),
+    onError: env.showError(t("payroll.updateFailed")),
   });
 
   const removeWorkerFromWorkerGroupMutation = useMutation({
@@ -86,7 +86,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}/members/${workerId}`);
     },
     onSuccess: invalidateGroups,
-    onError: env.showError("Update failed"),
+    onError: env.showError(t("payroll.updateFailed")),
   });
 
   return {

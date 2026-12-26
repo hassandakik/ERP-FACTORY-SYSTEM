@@ -19,6 +19,8 @@ import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog, accountsText, AccountsMessage } from "@/i18n/catalog/accounts";
 
 function CompactStatementBalance({
   balSide,
@@ -54,22 +56,16 @@ export function AccountStatementViewSection({
   nativeWallet,
   onClose,
   openPdf,
-  openWaRuleDialog,
   pdfLang,
-  periodFilter,
   selectedAccount,
   selectedVoucherIds,
-  sendWaStatement,
-  sendWaStatementMutation,
   setPdfLang,
-  setPeriodFilter,
-  onPeriodNavigate,
   setShowBulkDeleteConfirm,
   setShowDeletedVouchers,
   showDeletedVouchers,
   showNativeBalance,
-  showWhatsApp,
-  waRule,
+  period: { periodFilter, setPeriodFilter, onPeriodNavigate },
+  whatsApp: { openWaRuleDialog, waRule, sendWaStatement, sendWaStatementMutation, showWhatsApp },
 }: Pick<
   ReturnType<typeof useAccountStatementViewState>,
   | "appMode"
@@ -85,23 +81,18 @@ export function AccountStatementViewSection({
   | "nativeWallet"
   | "onClose"
   | "openPdf"
-  | "openWaRuleDialog"
   | "pdfLang"
-  | "periodFilter"
   | "selectedAccount"
   | "selectedVoucherIds"
-  | "sendWaStatement"
-  | "sendWaStatementMutation"
   | "setPdfLang"
-  | "setPeriodFilter"
-  | "onPeriodNavigate"
   | "setShowBulkDeleteConfirm"
   | "setShowDeletedVouchers"
   | "showDeletedVouchers"
   | "showNativeBalance"
-  | "showWhatsApp"
-  | "waRule"
+  | "period"
+  | "whatsApp"
 >) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const renderMessageCircle = () =>
     showWhatsApp && (
       <>
@@ -109,7 +100,7 @@ export function AccountStatementViewSection({
           size="icon"
           variant="ghost"
           onClick={openWaRuleDialog}
-          title="Configure WhatsApp rule"
+          title={t("accounts.configureWhatsappRule")}
           data-testid="button-wa-rule"
         >
           <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
@@ -120,7 +111,7 @@ export function AccountStatementViewSection({
             variant="ghost"
             disabled={sendWaStatementMutation.isPending}
             onClick={sendWaStatement}
-            title="Send statement via WhatsApp"
+            title={t("accounts.sendStatementViaWhatsapp")}
             data-testid="button-wa-send"
           >
             {sendWaStatementMutation.isPending ? (
@@ -134,17 +125,17 @@ export function AccountStatementViewSection({
     );
   return (
     <div className="account-ledger-desktop-header">
-      <nav className="account-ledger-breadcrumb" aria-label="Breadcrumb">
+      <nav className="account-ledger-breadcrumb" aria-label={t("accounts.breadcrumb")}>
         <span>{ledgerCompanyLabel}</span>
         <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
-        <span>Accounts</span>
+        <span>{t("accounts.accounts2")}</span>
         <ChevronRight className="h-3 w-3 rtl:-scale-x-100" aria-hidden="true" />
-        <strong>Ledger</strong>
+        <strong>{t("accounts.ledger")}</strong>
       </nav>
       {/* Compact account info bar */}
       <div className="account-ledger-account-bar">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <span className="text-xs text-muted-foreground shrink-0">Account</span>
+          <span className="text-xs text-muted-foreground shrink-0">{t("accounts.account")}</span>
           <span className="font-semibold truncate max-w-[240px]">{selectedAccount?.name}</span>
           {selectedAccount?.accountId && (
             <span className="font-mono text-xs text-muted-foreground shrink-0">#{selectedAccount.accountId}</span>
@@ -195,14 +186,20 @@ export function AccountStatementViewSection({
           <Button
             size="icon"
             variant="ghost"
-            title={isEurTab ? "Download EUR PDF Statement" : "Download PDF Statement"}
-            aria-label={isEurTab ? "Export PDF (EUR)" : "Export PDF"}
+            title={isEurTab ? t("accounts.downloadEurPdfStatement") : t("accounts.downloadPdfStatement")}
+            aria-label={isEurTab ? t("accounts.exportPdfEur") : t("accounts.exportPdf2")}
             data-testid="button-pdf-download"
             onClick={voidAsync(() => openPdf(pdfLang))}
           >
             <FileDown className="h-4 w-4" />
           </Button>
-          <Button size="icon" variant="ghost" onClick={onClose} title="Close" data-testid="button-close-ledger">
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onClose}
+            title={t("accounts.close")}
+            data-testid="button-close-ledger"
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -214,8 +211,10 @@ export function AccountStatementViewSection({
             <Landmark className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="account-ledger-subtitle">Account statement · #{selectedAccount.accountId}</p>
-            <h3>Ledger: {selectedAccount?.name}</h3>
+            <p className="account-ledger-subtitle">
+              {tNode("accounts.accountStatement", { accountId: selectedAccount.accountId })}
+            </p>
+            <h3>{tNode("accounts.ledger2", { name: selectedAccount?.name })}</h3>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -226,7 +225,7 @@ export function AccountStatementViewSection({
               onClick={() => setShowBulkDeleteConfirm(true)}
               data-testid="button-bulk-delete"
             >
-              <Trash2 className="h-4 w-4 me-1" /> Delete Selected ({selectedVoucherIds.size})
+              <Trash2 className="h-4 w-4 me-1" /> {tNode("accounts.deleteSelected", { size: selectedVoucherIds.size })}
             </Button>
           )}
           <ReportPeriodFilter
@@ -258,7 +257,11 @@ function renderDeletedToggle(
         data-testid="button-show-deleted"
       >
         <Clock className="h-4 w-4 me-1" />
-        {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
+        {showDeletedVouchers ? (
+          <AccountsMessage k="accounts.hideDeleted" />
+        ) : (
+          <AccountsMessage k="accounts.showDeleted" />
+        )}
       </Button>
     )
   );
@@ -269,8 +272,10 @@ function renderExportButton(isEurTab: boolean, exportExcel: () => void) {
     <Button
       size="icon"
       variant="ghost"
-      title={isEurTab ? "Export EUR Excel Statement" : "Export Excel Statement"}
-      aria-label={isEurTab ? "Export Excel (EUR)" : "Export Excel"}
+      title={
+        isEurTab ? accountsText("accounts.exportEurExcelStatement") : accountsText("accounts.exportExcelStatement")
+      }
+      aria-label={isEurTab ? accountsText("accounts.exportExcelEur") : accountsText("accounts.exportExcel")}
       data-testid="button-export-excel"
       onClick={exportExcel}
     >

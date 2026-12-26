@@ -49,14 +49,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       className="rounded-md border p-3 space-y-3"
       aria-label={t("offline-workspace.offlinePreparationScopeSelector.chooseOfflineDataScope")}
     >
-      <div>
-        <h4 className="text-sm font-semibold">
-          {t("offline-workspace.offlinePreparationScopeSelector.chooseBoundedDataToPrepare")}
-        </h4>
-        <p className="text-xs text-muted-foreground">
-          {t("offline-workspace.offlinePreparationScopeSelector.exactDatesAndFiltersStaySeparate")}
-        </p>
-      </div>
+      <ChooseBoundedDataToPrepareSection />
       <PagedPreparationFields model={paged} disabled={disabled} readiness={readiness} setSaved={setSaved} />
       <fieldset className="space-y-2 rounded border p-2">
         <legend className="px-1 text-xs font-medium">
@@ -73,7 +66,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         <DetailPreparationFields model={detail} disabled={disabled} readiness={readiness} setSaved={setSaved} />
       </fieldset>
       {inventory.enabled && (
-        <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>
+        <p className="text-xs text-muted-foreground">
+          {inventoryReady ?? t("offline-workspace.inventoryScopeNotPrepared")}
+        </p>
       )}
       <DaybookTailPreparationFields
         draft={paged.scope}
@@ -85,8 +80,24 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={persist}>
           {t("offline-workspace.offlinePreparationScopeSelector.savePreparationScope")}
         </Button>
-        <span className="text-xs text-muted-foreground">{saved ? "Exact preparation scope saved." : ""}</span>
+        <span className="text-xs text-muted-foreground">
+          {saved ? t("offline-workspace.exactPreparationScopeSaved") : ""}
+        </span>
       </div>
     </section>
+  );
+}
+
+function ChooseBoundedDataToPrepareSection() {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
+  return (
+    <div>
+      <h4 className="text-sm font-semibold">
+        {t("offline-workspace.offlinePreparationScopeSelector.chooseBoundedDataToPrepare")}
+      </h4>
+      <p className="text-xs text-muted-foreground">
+        {t("offline-workspace.offlinePreparationScopeSelector.exactDatesAndFiltersStaySeparate")}
+      </p>
+    </div>
   );
 }

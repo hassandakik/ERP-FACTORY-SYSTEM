@@ -20,6 +20,8 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { CustomerPurchaseHistory } from "./CustomerPurchaseHistory";
 
+import { type Dispatch, type SetStateAction } from "react";
+
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
  * and inspect one customer's purchases, receipts, returns and exchanges.
@@ -67,7 +69,11 @@ export default function RetailSalesHistory() {
 
   const renderErrorState = () =>
     historyQuery.isError && !historyQuery.data ? (
-      <ErrorState onAction={() => void historyQuery.refetch()} actionLabel="Try again" className="p-6 2xl:col-span-2" />
+      <ErrorState
+        onAction={() => void historyQuery.refetch()}
+        actionLabel={t("retail.tryAgain")}
+        className="p-6 2xl:col-span-2"
+      />
     ) : (
       (submittedFilters || customer) &&
       !historyQuery.isLoading &&
@@ -81,7 +87,7 @@ export default function RetailSalesHistory() {
       <PageHeader
         title={t("retail.retailSalesHistory.salesCustomerHistory")}
         icon={<History className="h-6 w-6" />}
-        subtitle="Search old receipts by number, customer, barcode/item or date. Returns and exchanges are refunded from the amount the customer actually paid."
+        subtitle={t("retail.searchOldReceiptsBy")}
       />
 
       <CustomerPurchaseHistory state={state} />
@@ -131,18 +137,7 @@ export default function RetailSalesHistory() {
                     onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label>{t("retail.retailSalesHistory.period")}</Label>
-                  <ReportPeriodFilter
-                    value={{
-                      fromDate: filters.dateFrom,
-                      toDate: filters.dateTo,
-                      preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
-                    }}
-                    onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
-                    data-testid="retail-history-period"
-                  />
-                </div>
+                <SalesPeriodFilter filters={filters} setFilters={setFilters} />
                 <div>
                   <Label htmlFor="retail-history-location">{t("retail.retailSalesHistory.location")}</Label>
                   <Select
@@ -203,9 +198,49 @@ export default function RetailSalesHistory() {
           total={historyQuery.data.total}
           pageSize={historyQuery.data.pageSize}
           onPageChange={setPage}
-          noun="sales"
+          noun={t("retail.sales")}
         />
       )}
+    </div>
+  );
+}
+
+function SalesPeriodFilter({
+  filters,
+  setFilters,
+}: {
+  filters: {
+    receipt: string;
+    search: string;
+    barcode: string;
+    dateFrom: string;
+    dateTo: string;
+    locationId: number | "";
+  };
+  setFilters: Dispatch<
+    SetStateAction<{
+      receipt: string;
+      search: string;
+      barcode: string;
+      dateFrom: string;
+      dateTo: string;
+      locationId: number | "";
+    }>
+  >;
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="sm:col-span-2">
+      <Label>{t("retail.retailSalesHistory.period")}</Label>
+      <ReportPeriodFilter
+        value={{
+          fromDate: filters.dateFrom,
+          toDate: filters.dateTo,
+          preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
+        }}
+        onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
+        data-testid="retail-history-period"
+      />
     </div>
   );
 }

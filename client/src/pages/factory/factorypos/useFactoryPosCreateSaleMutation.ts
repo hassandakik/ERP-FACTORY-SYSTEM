@@ -7,6 +7,8 @@ import { invalidateRefSacReports } from "../bales-hub/invalidateRefSacReports";
 import { invalidateRefSacStock } from "./factoryPosRefSacInvalidation";
 import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type SaleResponse = Record<string, unknown> & {
   hasRefSacs?: boolean;
@@ -54,6 +56,7 @@ function resetSaleForm(params: FactoryPosSaleMutationParams) {
 }
 
 export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationParams) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { ccPrefix, refSacCheckoutGate, toast, total } = params;
   return useMutation({
     onSettled: () => refSacCheckoutGate.finishCheckout(),
@@ -69,11 +72,18 @@ export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationPa
       storeSavedSale(params, data);
       resetSaleForm(params);
       void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      toast({ title: "Sale recorded", description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}` });
+      toast({
+        title: t("factory-sales.saleRecorded"),
+        description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}`,
+      });
       params.setShowPrintDialog(true);
     },
     onError: (err: ClientErrorLike) => {
-      toast({ title: "Sale failed", description: err.message || "Failed to create sale", variant: "destructive" });
+      toast({
+        title: t("factory-sales.saleFailed"),
+        description: err.message || t("factory-sales.failedToCreateSale"),
+        variant: "destructive",
+      });
     },
   });
 }

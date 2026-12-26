@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransporterDetail } from "./FactoryTransportersPaymentDialog";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type Transaction = TransporterDetail["transactions"][number];
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
@@ -14,11 +16,17 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const transporterStatementColumns = defineLoadedTableColumns(
   ["date", "type", "description"] as const,
-  { date: "Date", type: "Type", description: "Description" },
+  labelSet(
+    { date: "factory-loading.date", type: "factory-loading.type", description: "factory-loading.description" },
+    factoryLoadingText
+  ),
   { date: "date", type: "text", description: "text" },
   {
     date: (row: Transaction) => text(row.txDate)?.slice(0, 10) ?? null,
-    type: (row: Transaction) => (row.txType === "charge" ? "Charge" : "Payment"),
+    type: (row: Transaction) =>
+      row.txType === "charge"
+        ? factoryLoadingText("factory-loading.charge")
+        : factoryLoadingText("factory-loading.payment"),
     description: (row: Transaction) => text(row.description),
   }
 );

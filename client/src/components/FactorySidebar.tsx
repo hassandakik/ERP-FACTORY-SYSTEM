@@ -92,7 +92,7 @@ export function FactorySidebar({
       <ModuleHeader
         icon={Factory}
         label={t("shell.businessOs")}
-        tagline="Factory / Production"
+        tagline={t("shell.factoryProduction")}
         accent={MODULE_ACCENT.factory}
       />
 

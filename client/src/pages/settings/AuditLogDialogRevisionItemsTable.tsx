@@ -13,6 +13,8 @@ import {
 } from "./AuditLogUtils";
 import { describeRevisionItem, RevisionItemRow, revisionItemsGridColumns } from "./AuditLogRevisionItemRow";
 import { isSecurityAuditLog } from "./normalizeAuditChanges";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsEditLogCatalog, settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 
 export type AuditJson = unknown;
 
@@ -42,6 +44,7 @@ export type AuditItem = {
 };
 
 export function RevisionItemsTable({ items, label }: { items: AuditItem[]; label?: string }) {
+  const { t } = useModuleTranslation(settingsEditLogCatalog);
   if (items.length === 0) return null;
   const showRate = items.some((item) => item.rate !== undefined || item.unitPrice !== undefined);
   const showTotal = items.some((item) => item.totalAmount !== undefined);
@@ -54,13 +57,13 @@ export function RevisionItemsTable({ items, label }: { items: AuditItem[]; label
         <div
           className={`grid min-w-[680px] ${gridColumns} gap-2 bg-muted/40 px-3 py-2 text-[11px] font-medium text-muted-foreground`}
         >
-          <span>Item</span>
-          <span>Source</span>
-          <span className="text-end">Before</span>
-          <span className="text-end">After</span>
-          <span className="text-end">Change</span>
-          {showRate && <span className="text-end">Rate</span>}
-          {showTotal && <span className="text-end">Total</span>}
+          <span>{t("settings-edit-log.item")}</span>
+          <span>{t("settings-edit-log.source")}</span>
+          <span className="text-end">{t("settings-edit-log.before")}</span>
+          <span className="text-end">{t("settings-edit-log.after")}</span>
+          <span className="text-end">{t("settings-edit-log.change")}</span>
+          {showRate && <span className="text-end">{t("settings-edit-log.rate")}</span>}
+          {showTotal && <span className="text-end">{t("settings-edit-log.total")}</span>}
         </div>
         {items.map((item, index) => {
           const view = describeRevisionItem(item, index);
@@ -93,7 +96,7 @@ function entriesByAccount(entries: AuditEntry[]): Map<string, AuditEntry> {
   const seen = new Map<string, number>();
   return new Map(
     entries.map((entry) => {
-      const account = String(entry.account || "Unknown account");
+      const account = String(entry.account || settingsEditLogText("settings-edit-log.unknownAccount"));
       const line = (seen.get(account) ?? 0) + 1;
       seen.set(account, line);
       return [line === 1 ? account : `${account} (${line})`, entry];
@@ -126,36 +129,41 @@ export function compareEntries(oldArr: AuditEntry[], newArr: AuditEntry[]) {
   return { added, removed, changed };
 }
 
-const ACTION_VERBS: Record<string, string> = {
-  create: "created",
-  update: "updated",
-  delete: "deleted",
-  restore: "restored",
-  reverse: "reversed",
-  void: "voided",
-  return: "returned",
-  recalculate: "recalculated",
-  repair: "repaired",
-  import: "imported",
-  export: "exported",
-  send_whatsapp: "sent to WhatsApp",
-  send_email: "sent by email",
-  approve: "approved",
-  cancel: "cancelled",
-  offload: "offloaded",
-  transfer: "transferred",
-  adjust: "adjusted",
-  login: "logged in through",
-  permission_change: "changed permissions for",
-  settings_change: "changed settings for",
-};
+const SENTENCE_ACTIONS = [
+  "create",
+  "update",
+  "delete",
+  "restore",
+  "reverse",
+  "void",
+  "return",
+  "recalculate",
+  "repair",
+  "import",
+  "export",
+  "send_whatsapp",
+  "send_email",
+  "approve",
+  "cancel",
+  "offload",
+  "transfer",
+  "adjust",
+  "login",
+  "permission_change",
+  "settings_change",
+] as const;
+
+function sentenceKey(action: string) {
+  const known = SENTENCE_ACTIONS.find((name) => name === action);
+  return known ? (`settings-edit-log.sentence.${known}` as const) : "settings-edit-log.sentence.other";
+}
 
 function auditUserLabel(log: Record<string, unknown>): unknown {
   return log.username && log.username !== "unknown"
     ? log.username
     : log.userId
-      ? `User #${String(log.userId).slice(0, 8)}`
-      : "Unknown user";
+      ? settingsEditLogText("settings-edit-log.userNumber", { id: String(log.userId).slice(0, 8) })
+      : settingsEditLogText("settings-edit-log.unknownUser");
 }
 
 function auditVoucherType(changes: Record<string, AuditChangePair>): string {
@@ -175,16 +183,23 @@ export function getHeaderSentence(log: Record<string, unknown>): string {
   const user = auditUserLabel(log);
 
   if (isSecurityAuditLog(log)) {
-    return `${String(user)}: ${securityActionSummary(log)} on ${fmtDate(String(log.createdAt ?? ""))}.`;
+    return settingsEditLogText("settings-edit-log.securitySentence", {
+      user: String(user),
+      summary: securityActionSummary(log),
+      date: fmtDate(String(log.createdAt ?? "")),
+    });
   }
 
   const changes = normalizeAuditChanges(log);
   const actionKey = String(log.action ?? "").toLowerCase();
-  const verb = ACTION_VERBS[actionKey] || "recorded activity for";
   const subject = auditSubject(log, changes);
   const record = getRecordLabel(log);
   const recordPart = record && record !== tableShortName(String(log.tableName ?? "")) ? ` ${record}` : "";
-  return `${String(user)} ${verb} ${subject}${recordPart} on ${fmtDate(String(log.createdAt ?? ""))}.`;
+  return settingsEditLogText(sentenceKey(actionKey), {
+    user: String(user),
+    subject: `${subject}${recordPart}`,
+    date: fmtDate(String(log.createdAt ?? "")),
+  });
 }
 
 export function StructuredValue({
@@ -196,6 +211,7 @@ export function StructuredValue({
   value: AuditJson;
   depth?: number;
 }): ReactNode {
+  const { t, tNode } = useModuleTranslation(settingsEditLogCatalog);
   if (value === null || value === undefined || value === "") {
     return <span className="text-muted-foreground">—</span>;
   }
@@ -205,7 +221,7 @@ export function StructuredValue({
   }
 
   if (Array.isArray(value)) {
-    if (value.length === 0) return <span className="text-muted-foreground">None</span>;
+    if (value.length === 0) return <span className="text-muted-foreground">{t("settings-edit-log.none")}</span>;
     if (value.every((item) => item === null || ["string", "number", "boolean"].includes(typeof item))) {
       return (
         <span className="wrap-break-word whitespace-pre-wrap">{value.map((item) => String(item)).join(", ")}</span>
@@ -215,7 +231,9 @@ export function StructuredValue({
       <div className="space-y-2 min-w-0">
         {value.map((item, index) => (
           <div key={index} className="rounded-sm border bg-background/60 p-2 min-w-0">
-            <div className="text-[11px] font-medium text-muted-foreground mb-1">Item {index + 1}</div>
+            <div className="text-[11px] font-medium text-muted-foreground mb-1">
+              {tNode("settings-edit-log.item2", { value: index + 1 })}
+            </div>
             <StructuredValue field={`${field}_${index}`} value={item} depth={depth + 1} />
           </div>
         ))}

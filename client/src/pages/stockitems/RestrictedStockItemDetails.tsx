@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StockItemDetailsDialogProps } from "@/components/stockitemdetailsdialog/types";
 import { canSeeStockCost } from "@shared/customFinancialFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 type Item = {
   code: string;
@@ -23,6 +25,7 @@ export function RestrictedStockItemDetails({
   fields,
   companyId,
 }: StockItemDetailsDialogProps & { fields: string[]; companyId?: number }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const { data, isLoading, isError } = useQuery<Item>({
     queryKey: [API.stockItems.list.path + "/" + stockItemId, companyId, "restricted-details", fields],
     queryFn: async () => {
@@ -52,11 +55,9 @@ export function RestrictedStockItemDetails({
         <DialogHeader>
           <DialogTitle>{stockItemName}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          Only permitted stock master fields are displayed. Financial history and unreviewed actions are restricted.
-        </p>
-        {isLoading && <p>Loading…</p>}
-        {isError && <p role="alert">Could not load stock item.</p>}
+        <p className="text-sm text-muted-foreground">{t("stock-items.onlyPermittedStockMaster")}</p>
+        {isLoading && <p>{t("stock-items.loading")}</p>}
+        {isError && <p role="alert">{t("stock-items.couldNotLoadStock")}</p>}
         <dl className="space-y-2">
           {values.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3">

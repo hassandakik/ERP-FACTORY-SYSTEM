@@ -17,6 +17,8 @@ import { fmtKg, type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { InvoiceOrderRowTableCell } from "./InvoiceOrderRowTableCell";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 export {
   fmtKg,
   type EditableShippingField,
@@ -35,8 +37,6 @@ export function InvoiceOrderRow(props: InvoiceOrderRowProps) {
     onDragOver,
     onDrop,
     onDragEnd,
-    onMoveUp,
-    onMoveDown,
     formatDisplayDate,
     onRowClick,
     onToggleHideOrder,
@@ -66,15 +66,7 @@ export function InvoiceOrderRow(props: InvoiceOrderRowProps) {
       onClick={() => onRowClick(order)}
       data-testid={`row-order-${order.id}`}
     >
-      {/* Drag handle — only for top-level (non-indented) rows */}
-      <TableCell className="w-7 px-1" onClick={(e) => e.stopPropagation()}>
-        {!indented && !disableReorder && (
-          <>
-            <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
-            <MoveButtons label={order.customerName ?? "loading"} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
-          </>
-        )}
-      </TableCell>
+      <ReorderCell row={props} />
       <TableCell data-testid={`text-customer-name-${order.id}`}>
         {indented ? <span className="ps-5 text-muted-foreground/50 text-xs">↳</span> : order.customerName}
       </TableCell>
@@ -96,6 +88,26 @@ export function InvoiceOrderRow(props: InvoiceOrderRowProps) {
         unfinalizePending={unfinalizePending}
       />
     </TableRow>
+  );
+}
+
+/** Drag handle, only for top-level (non-indented) rows. */
+function ReorderCell({ row }: { row: InvoiceOrderRowProps }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const { order, indented, disableReorder = false, onMoveUp, onMoveDown } = row;
+  return (
+    <TableCell className="w-7 px-1" onClick={(e) => e.stopPropagation()}>
+      {!indented && !disableReorder && (
+        <>
+          <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
+          <MoveButtons
+            label={order.customerName ?? t("factory-sales.loading4")}
+            onMoveUp={onMoveUp}
+            onMoveDown={onMoveDown}
+          />
+        </>
+      )}
+    </TableCell>
   );
 }
 
@@ -185,6 +197,7 @@ function StatusCells({ row, state }: { row: InvoiceOrderRowProps; state: RowStat
 }
 
 function LoadingProgressCells({ row, state }: { row: InvoiceOrderRowProps; state: RowState }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { order, isColumnVisible } = row;
   const { remaining, expected, overloaded } = state;
   return (
@@ -211,7 +224,7 @@ function LoadingProgressCells({ row, state }: { row: InvoiceOrderRowProps; state
           ) : overloaded > 0 ? (
             <span className="text-warning-soft-foreground font-medium">+{overloaded}</span>
           ) : (
-            <span className="text-success-soft-foreground font-medium">Done</span>
+            <span className="text-success-soft-foreground font-medium">{t("factory-sales.done")}</span>
           )}
         </TableCell>
       )}

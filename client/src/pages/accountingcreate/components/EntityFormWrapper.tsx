@@ -22,7 +22,15 @@ import { EmployeeForm } from "./EmployeeForm";
 import { SupplierForm } from "./SupplierForm";
 import { StockGroupForm } from "./StockGroupForm";
 import { StockItemForm } from "./StockItemForm";
-import { accountingcreateText as t } from "@/i18n/catalog/accountingcreate";
+import { accountingcreateText as t, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
+
+/** Says why the record was not created, unless the app already told the user. */
+function reportCreateFailure(toast: ReturnType<typeof useToast>["toast"], error: ClientErrorLike) {
+  if (isHandledGlobally(error)) return;
+  toast(errorToast(t("accountingcreate.saveFailed"), error.message || t("accountingcreate.failedCreateRecord")));
+}
 
 export // Wrapper component to properly recreate form when entity changes
 function EntityFormWrapper({
@@ -32,6 +40,7 @@ function EntityFormWrapper({
   entityType: EntityType;
   config: (typeof entityConfig)[EntityType];
 }) {
+  const { t: mt } = useModuleTranslation(accountingcreateCatalog);
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
@@ -47,16 +56,16 @@ function EntityFormWrapper({
   const createMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: AccountingFormValues) => {
-      if (!selectedCompany?.id) throw new Error("No company selected");
+      if (!selectedCompany?.id) throw new Error(mt("accountingcreate.noCompanySelected"));
       const payload = buildMasterDataCreatePayload(entityType, data, selectedCompany.id);
       const res = await modeApiRequest("POST", config.endpoint, payload);
       return await res.json();
     },
     onSuccess: (data) => {
       toast({
-        title: t("accountingcreate.created", { label: String(config.label) }),
+        title: t("accountingcreate.created", { label: config.label }),
         description: t("accountingcreate.readyUse", {
-          name: String(data.name || data.legalName || data.code || t("accountingcreate.newRecord")),
+          name: data.name || data.legalName || data.code || t("accountingcreate.newRecord"),
         }),
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
@@ -81,8 +90,7 @@ function EntityFormWrapper({
         form.reset(getDefaultValues(entityType));
         return;
       }
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast(errorToast(t("accountingcreate.saveFailed"), error.message || t("accountingcreate.failedCreateRecord")));
+      reportCreateFailure(toast, error);
     },
   });
 

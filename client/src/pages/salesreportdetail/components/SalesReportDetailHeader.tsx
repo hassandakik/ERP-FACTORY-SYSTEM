@@ -14,6 +14,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { PLBasis, PLFilter } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 type ItemColumnId =
   | "qty"
@@ -52,6 +54,7 @@ interface SalesReportDetailHeaderProps {
 }
 
 export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
   const {
     handleBack,
     displayDate,
@@ -80,7 +83,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
   const renderFilterBasisToggle = () =>
     plFilter !== "all" && (
       <div className="flex items-center gap-1 rounded-md border p-1" data-testid="filter-basis-toggle">
-        <span className="text-xs text-muted-foreground px-1">by:</span>
+        <span className="text-xs text-muted-foreground px-1">{t("sales-report.by")}</span>
         <Button
           variant="ghost"
           size="sm"
@@ -88,7 +91,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
           onClick={() => setPlBasis("config")}
           data-testid="button-basis-config"
         >
-          Hassan's P/L
+          {t("sales-report.hassanSPL2")}
         </Button>
         <Button
           variant="ghost"
@@ -97,24 +100,16 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
           onClick={() => setPlBasis("cost")}
           data-testid="button-basis-cost"
         >
-          Cost P/L
+          {t("sales-report.costPL2")}
         </Button>
       </div>
     );
   const renderColumnPicker = () => (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" data-testid="button-toggle-columns">
-          <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
-          Columns
-          {hiddenColumns.size > 0 && (
-            <span className="ms-1 text-xs text-muted-foreground">({hiddenColumns.size} hidden)</span>
-          )}
-        </Button>
-      </PopoverTrigger>
+      <ColumnsMenuTrigger hiddenColumns={hiddenColumns} />
       <PopoverContent className="w-56 p-2" align="end" aria-labelledby="sales-detail-columns-title">
         <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
-          Show / hide columns
+          {t("sales-report.showHideColumns")}
         </p>
         <ColumnToggleList ITEM_COLUMNS={ITEM_COLUMNS} hiddenColumns={hiddenColumns} toggleColumn={toggleColumn} />
         {hiddenColumns.size > 0 && (
@@ -124,7 +119,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               onClick={() => setHiddenColumns(new Set())}
               data-testid="button-show-all-columns"
             >
-              Show all
+              {t("sales-report.showAll")}
             </button>
           </div>
         )}
@@ -134,19 +129,17 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
   return (
     <div className="space-y-3">
       <PageHeader
-        title={`Sales Details — ${displayDate}`}
+        title={t("sales-report.salesDetails", { displayDate })}
         onBack={handleBack}
         backButtonTestId="button-back-to-sales-report"
         meta={
           <>
             {isCreditSaleParam === "true" && (
-              <Badge variant="warning">Credit Sales{creditCustomerLabel ? ` · ${creditCustomerLabel}` : ""}</Badge>
+              <Badge variant="warning">
+                {tNode("sales-report.creditSales", { value: creditCustomerLabel ? ` · ${creditCustomerLabel}` : "" })}
+              </Badge>
             )}
-            <span>
-              All items sold{" "}
-              {grouping === "daily" ? "on this day" : grouping === "monthly" ? "this month" : "this year"}
-              {searchTerm && <span className="ms-1 text-muted-foreground/70">· filtered by "{searchTerm}"</span>}
-            </span>
+            <OnThisDaySection grouping={grouping} searchTerm={searchTerm} />
           </>
         }
       />
@@ -161,7 +154,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               data-testid="button-filter-all"
             >
               <LayoutList className="h-3.5 w-3.5 me-1" />
-              All
+              {t("sales-report.all")}
             </Button>
             <Button
               variant="ghost"
@@ -171,7 +164,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               data-testid="button-filter-gaining"
             >
               <TrendingUp className="h-3.5 w-3.5 me-1" />
-              Gaining
+              {t("sales-report.gaining")}
             </Button>
             <Button
               variant="ghost"
@@ -181,7 +174,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
               data-testid="button-filter-losing"
             >
               <TrendingDown className="h-3.5 w-3.5 me-1" />
-              Losing
+              {t("sales-report.losing")}
             </Button>
             <div className="w-px h-5 bg-border mx-0.5" />
             <Button
@@ -213,12 +206,12 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                 {expandedVouchers.size >= voucherGroups.length ? (
                   <>
                     <ChevronsDownUp className="h-3.5 w-3.5 me-1" />
-                    Collapse All
+                    {t("sales-report.collapseAll")}
                   </>
                 ) : (
                   <>
                     <ChevronsUpDown className="h-3.5 w-3.5 me-1" />
-                    Expand All
+                    {t("sales-report.expandAll")}
                   </>
                 )}
               </Button>
@@ -241,12 +234,12 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                 {expandedItems.size >= itemGroups.length ? (
                   <>
                     <ChevronsDownUp className="h-3.5 w-3.5 me-1" />
-                    Collapse All
+                    {t("sales-report.collapseAll")}
                   </>
                 ) : (
                   <>
                     <ChevronsUpDown className="h-3.5 w-3.5 me-1" />
-                    Expand All
+                    {t("sales-report.expandAll")}
                   </>
                 )}
               </Button>
@@ -257,6 +250,25 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+function OnThisDaySection({ grouping, searchTerm }: { grouping: string; searchTerm: string }) {
+  const { tNode, t } = useModuleTranslation(salesReportCatalog);
+  return (
+    <span>
+      {tNode("sales-report.allItemsSold", {
+        value:
+          grouping === "daily"
+            ? t("sales-report.onThisDay")
+            : grouping === "monthly"
+              ? t("sales-report.thisMonth")
+              : t("sales-report.thisYear"),
+      })}
+      {searchTerm && (
+        <span className="ms-1 text-muted-foreground/70">{tNode("sales-report.filteredBy", { searchTerm })}</span>
+      )}
+    </span>
   );
 }
 
@@ -283,4 +295,21 @@ function ColumnToggleList({
 
 function plToggleClass(active: boolean, tone: string) {
   return active ? `toggle-elevate toggle-elevated ${tone}` : "toggle-elevate";
+}
+
+function ColumnsMenuTrigger({ hiddenColumns }: { hiddenColumns: SalesReportDetailHeaderProps["hiddenColumns"] }) {
+  const { t, tNode } = useModuleTranslation(salesReportCatalog);
+  return (
+    <PopoverTrigger asChild>
+      <Button variant="outline" size="sm" data-testid="button-toggle-columns">
+        <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
+        {t("sales-report.columns")}
+        {hiddenColumns.size > 0 && (
+          <span className="ms-1 text-xs text-muted-foreground">
+            {tNode("sales-report.hidden", { size: hiddenColumns.size })}
+          </span>
+        )}
+      </Button>
+    </PopoverTrigger>
+  );
 }

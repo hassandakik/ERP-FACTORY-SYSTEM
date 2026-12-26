@@ -5,7 +5,7 @@ import type { ReportSourceColumn } from "@shared/reportBuilder/dataSources";
 import type { TemplateTable } from "@shared/reportBuilder/templateDefinition";
 import { parseFilterValue } from "./mappingModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 interface SectionProps {
   columns: readonly ReportSourceColumn[];
@@ -65,7 +65,7 @@ export function TableColumnsEditor({ columns, draft, update }: SectionProps) {
           <span className="text-xs">{c.field}</span>
           <Input
             className="min-w-24 flex-1"
-            aria-label={"Header for " + c.field}
+            aria-label={reportBuilderText("report-builder.headerForField", { field: c.field })}
             maxLength={200}
             value={c.header}
             onChange={(e) =>
@@ -106,12 +106,12 @@ export function TableFiltersEditor({ columns, draft, update, setError }: ErrorSe
   function addFilter() {
     try {
       const column = columns.find((c) => c.key === filterField);
-      if (!column) throw Error("Select filter field");
+      if (!column) throw Error(t("report-builder.selectFilterField"));
       const equals = parseFilterValue(column, filterValue, nullFilter);
       update({ filters: [...draft.filters.filter((f) => f.field !== filterField), { field: filterField, equals }] });
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid filter");
+      setError(e instanceof Error ? e.message : t("report-builder.invalidFilter"));
     }
   }
   return (

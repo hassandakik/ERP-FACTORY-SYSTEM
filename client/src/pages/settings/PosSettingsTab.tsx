@@ -1,20 +1,20 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Card } from "@/components/ui/card";
 
 import { Switch } from "@/components/ui/switch";
 
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { Upload, ShoppingCart } from "lucide-react";
 import { CompanyTimezoneCard } from "./CompanyTimezoneCard";
 import { PosTransferApprovalSettingsCard } from "./PosTransferApprovalSettingsCard";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsPreferencesCatalog } from "@/i18n/catalog/settings-preferences";
 
 export function PosSettingsTab() {
-  const { toast } = useToast();
+  const { t, tNode } = useModuleTranslation(settingsPreferencesCatalog);
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
@@ -29,7 +29,7 @@ export function PosSettingsTab() {
     },
   });
 
-  const toggleMutation = useMutation({
+  const toggleMutation = useSaveAction({
     mutationFn: async (enabled: boolean) => {
       const res = await modeApiRequest("POST", "/api/company-settings", {
         companyId: selectedCompany?.id,
@@ -37,18 +37,15 @@ export function PosSettingsTab() {
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
-      toast({ title: "Updated", description: "POS Excel Import setting has been saved." });
-    },
-    onError: saveErrorToast(toast, { title: "Update failed" }),
+    invalidate: [["/api/company-settings"], ["/api/company-settings", selectedCompany?.id]],
+    success: { title: t("settings-preferences.updated"), description: t("settings-preferences.posExcelImportSetting") },
+    errorTitle: t("settings-preferences.updateFailed"),
   });
 
   if (!selectedCompany) {
     return (
       <Card className="p-6">
-        <p className="text-muted-foreground">Select a company to configure POS settings.</p>
+        <p className="text-muted-foreground">{t("settings-preferences.selectACompanyTo")}</p>
       </Card>
     );
   }
@@ -60,11 +57,11 @@ export function PosSettingsTab() {
       <div className="flex items-center gap-2">
         <ShoppingCart className="h-5 w-5" />
         <h2 className="text-lg font-semibold" data-testid="text-pos-settings-title">
-          POS Settings
+          {t("settings-preferences.posSettings")}
         </h2>
       </div>
       <p className="text-sm text-muted-foreground">
-        Configure features available to POS users for {selectedCompany.name}.
+        {tNode("settings-preferences.configureFeaturesAvailableTo", { name: selectedCompany.name })}
       </p>
 
       <CompanyTimezoneCard />
@@ -77,12 +74,9 @@ export function PosSettingsTab() {
             </div>
             <div>
               <h3 className="font-semibold" data-testid="text-pos-excel-import-title">
-                POS Excel Import
+                {t("settings-preferences.posExcelImport")}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                Allow POS users to import sales from Excel files. When enabled, a "POS Import" option appears in their
-                sidebar.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("settings-preferences.allowPosUsersTo")}</p>
             </div>
           </div>
           <Switch

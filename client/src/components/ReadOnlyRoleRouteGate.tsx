@@ -21,11 +21,10 @@ import { Button } from "@/components/ui/button";
 import { decideReadOnlyRoleRoute } from "@shared/permissionPageCatalog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { shellCatalog } from "@/i18n/catalog/shell";
+import { shellText } from "@/i18n/catalog/shell";
 
-export const READ_ONLY_ROUTE_CHANGE_MESSAGE =
-  "This page changes existing records. Your role can view records but cannot edit, delete, approve, import or repair them.";
-export const READ_ONLY_ROUTE_CREATE_MESSAGE =
-  "This page creates a kind of record that is not available to Create Only users. You can still add the approved new records shown on other pages.";
+export const readOnlyRouteChangeMessage = () => shellText("shell.thisPageChangesExistingRecords");
+export const readOnlyRouteCreateMessage = () => shellText("shell.thisPageCreatesAKind");
 
 export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null | undefined; children: ReactNode }) {
   const { t } = useModuleTranslation(shellCatalog);
@@ -39,8 +38,7 @@ export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null 
   if (decision.kind === "redirect") return null;
   if (decision.kind === "allow") return <>{children}</>;
 
-  const message =
-    decision.reason === "unverified_create" ? READ_ONLY_ROUTE_CREATE_MESSAGE : READ_ONLY_ROUTE_CHANGE_MESSAGE;
+  const message = decision.reason === "unverified_create" ? readOnlyRouteCreateMessage() : readOnlyRouteChangeMessage();
   return (
     <section
       role="status"

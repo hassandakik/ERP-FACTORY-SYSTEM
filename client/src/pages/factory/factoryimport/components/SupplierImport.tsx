@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * SupplierImport — extracted sub-component.
  *
@@ -11,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { TableCell } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
@@ -21,8 +21,12 @@ import { EMPTY_SUPPLIER } from "../utils";
 import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function SupplierImport() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const [mode, setMode] = useState<"choose" | "csv" | "manual">("choose");
   const [rows, setRows] = useState<SupplierRow[]>([{ ...EMPTY_SUPPLIER }]);
   const [csvData, setCsvData] = useState<SupplierRow[]>([]);
@@ -36,9 +40,15 @@ export function SupplierImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      toast({ title: "Import complete", description: `${data.imported} created, ${data.updated} updated` });
+      toast({
+        title: t("factory-containers.importComplete"),
+        description: t("factory-containers.createdUpdated", {
+          imported: String(data.imported),
+          updated: String(data.updated),
+        }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,8 +116,8 @@ export function SupplierImport() {
   if (mode === "choose") {
     return (
       <ImportModeChooser
-        title="Import Supplier Balances"
-        description="Import opening balances for factory suppliers. Existing suppliers will be updated, new ones will be created."
+        title={t("factory-containers.importSupplierBalances")}
+        description={t("factory-containers.importOpeningBalancesFor")}
         templateType="suppliers"
         onFileUpload={handleFileUpload}
         onManual={() => setMode("manual")}
@@ -120,7 +130,9 @@ export function SupplierImport() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-lg">Preview Supplier Data ({csvData.length} rows)</CardTitle>
+            <CardTitle className="text-lg">
+              {tNode("factory-containers.previewSupplierDataRows", { count: csvData.length })}
+            </CardTitle>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -130,7 +142,7 @@ export function SupplierImport() {
                 }}
                 data-testid="button-back-csv"
               >
-                <X className="h-4 w-4 me-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> {t("factory-containers.cancel")}
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
@@ -138,36 +150,13 @@ export function SupplierImport() {
                 data-testid="button-confirm-import-suppliers"
               >
                 {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
-                Import {csvData.length} Suppliers
+                {tNode("factory-containers.importSuppliers", { count: csvData.length })}
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-md overflow-auto max-h-96">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Opening Balance</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Email</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {csvData.map((row, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell>{row.openingBalance}</TableCell>
-                    <TableCell>{row.contactPerson}</TableCell>
-                    <TableCell>{row.phone}</TableCell>
-                    <TableCell>{row.email}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <NameTable csvData={csvData} />
         </CardContent>
       </Card>
     );
@@ -175,8 +164,14 @@ export function SupplierImport() {
 
   return (
     <ManualEntryCard
-      title="Add Supplier Balances"
-      columns={["Name *", "Opening Balance", "Contact", "Phone", "Email"]}
+      title={t("factory-containers.addSupplierBalances")}
+      columns={[
+        factoryContainersText("factory-containers.name2"),
+        factoryContainersText("factory-containers.openingBalance"),
+        factoryContainersText("factory-containers.contact"),
+        factoryContainersText("factory-containers.phone"),
+        factoryContainersText("factory-containers.email"),
+      ]}
       rows={rows}
       onAdd={() => setRows([...rows, { ...EMPTY_SUPPLIER }])}
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
@@ -194,7 +189,7 @@ export function SupplierImport() {
             <Input
               value={row.name}
               onChange={(e) => onChange(i, "name", e.target.value)}
-              placeholder="Supplier name"
+              placeholder={t("factory-containers.supplierName")}
               data-testid={`input-supplier-name-${i}`}
             />
           </TableCell>
@@ -211,7 +206,7 @@ export function SupplierImport() {
             <Input
               value={row.contactPerson}
               onChange={(e) => onChange(i, "contactPerson", e.target.value)}
-              placeholder="Contact person"
+              placeholder={t("factory-containers.contactPerson")}
               data-testid={`input-supplier-contact-${i}`}
             />
           </TableCell>
@@ -219,7 +214,7 @@ export function SupplierImport() {
             <Input
               value={row.phone}
               onChange={(e) => onChange(i, "phone", e.target.value)}
-              placeholder="Phone"
+              placeholder={t("factory-containers.phone")}
               data-testid={`input-supplier-phone-${i}`}
             />
           </TableCell>
@@ -227,12 +222,34 @@ export function SupplierImport() {
             <Input
               value={row.email}
               onChange={(e) => onChange(i, "email", e.target.value)}
-              placeholder="Email"
+              placeholder={t("factory-containers.email")}
               data-testid={`input-supplier-email-${i}`}
             />
           </TableCell>
         </>
       )}
+    />
+  );
+}
+
+function NameTable({ csvData }: { csvData: SupplierRow[] }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <DataTable
+      columns={[
+        { id: "name", header: t("factory-containers.name"), className: "font-medium", cell: (row) => row.name },
+        {
+          id: "openingBalance",
+          header: t("factory-containers.openingBalance"),
+          cell: (row) => row.openingBalance,
+        },
+        { id: "contact", header: t("factory-containers.contact"), cell: (row) => row.contactPerson },
+        { id: "phone", header: t("factory-containers.phone"), cell: (row) => row.phone },
+        { id: "email", header: t("factory-containers.email"), cell: (row) => row.email },
+      ]}
+      rows={csvData}
+      rowKey={(_row, i) => i}
+      maxHeight="24rem"
     />
   );
 }

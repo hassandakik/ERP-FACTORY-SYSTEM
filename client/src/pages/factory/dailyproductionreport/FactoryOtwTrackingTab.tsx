@@ -11,14 +11,19 @@ import { FactoryOtwTrackingTable } from "./FactoryOtwTrackingTable";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 import { OtwTrackingSummary } from "./OtwTrackingSummary";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 const IMPORT_INPUT = {
   id: "otw-import-input",
-  "aria-label": "Choose File",
+  get "aria-label"() {
+    return factoryProductionText("factory-production.chooseFile");
+  },
   type: "file",
   accept: ".csv,.txt",
 } as const;
 
 export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = {}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const m = useFactoryOtwTrackingTabModel();
 
   if (m.isLoading) {
@@ -37,64 +42,41 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
     return (
       <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
         <Radio className="h-12 w-12 opacity-20" />
-        <p className="text-sm">No containers currently on the way.</p>
+        <p className="text-sm">{t("factory-production.noContainersCurrentlyOn")}</p>
       </div>
     );
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-6">
-      <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-slate-50 p-5 shadow-sm dark:border-blue-400/15 dark:bg-[hsl(var(--factory-hue)_58%_11%)] sm:p-6">
-        <div className="pointer-events-none absolute -end-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
-        <Ship
-          className="pointer-events-none absolute -bottom-4 end-10 hidden h-36 w-36 text-blue-500/10 lg:block"
-          strokeWidth={1}
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/15 shadow-lg shadow-blue-500/10">
-              <Truck className="h-7 w-7 text-blue-600 dark:text-blue-300" />
-            </div>
-            <div>
-              <div className="mb-1 flex flex-wrap items-center gap-2">
-                <SectionHeading>OTW Tracking</SectionHeading>
-                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-200">
-                  Incoming shipments
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Container visibility, delays, ETAs and documents in one place.
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300/40 bg-white/50 px-3 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-slate-950/25">
-            <CalendarDays className="h-4 w-4 text-blue-500" /> Active shipment overview
-          </span>
-        </div>
-      </header>
+      <OtwTrackingSection />
 
       <OtwTrackingSummary m={m} />
 
       <section
-        aria-label="OTW search and filters"
+        aria-label={t("factory-production.otwSearchAndFilters")}
         className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm sm:p-4"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchField
             value={m.search}
             onValueChange={m.setSearch}
-            placeholder="Search container # or supplier..."
+            placeholder={t("factory-production.searchContainerOrSupplier")}
             wrapperClassName="min-w-[210px] flex-[2_1_320px]"
             className="h-10 rounded-xl bg-background/80"
             data-testid="input-otw-search"
           />
           <div className="min-w-[150px] flex-[1_1_155px]">
             <Select value={m.supplierFilter} onValueChange={m.setSupplierFilter}>
-              <SelectTrigger className="h-10 rounded-xl" aria-label="Supplier" data-testid="select-supplier-filter">
-                <SelectValue placeholder="All suppliers" />
+              <SelectTrigger
+                className="h-10 rounded-xl"
+                aria-label={t("factory-production.supplier")}
+                data-testid="select-supplier-filter"
+              >
+                <SelectValue placeholder={t("factory-production.allSuppliers")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All suppliers</SelectItem>
+                <SelectItem value="all">{t("factory-production.allSuppliers")}</SelectItem>
                 {m.suppliers.map(([key, name]) => (
                   <SelectItem key={key} value={key}>
                     {name}
@@ -105,28 +87,36 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           </div>
           <div className="min-w-[130px] flex-[1_1_135px]">
             <Select value={m.delayedFilter} onValueChange={m.setDelayedFilter}>
-              <SelectTrigger className="h-10 rounded-xl" aria-label="Status" data-testid="select-delayed-filter">
-                <SelectValue placeholder="All statuses" />
+              <SelectTrigger
+                className="h-10 rounded-xl"
+                aria-label={t("factory-production.status")}
+                data-testid="select-delayed-filter"
+              >
+                <SelectValue placeholder={t("factory-production.allStatuses")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="on_time">On time</SelectItem>
-                <SelectItem value="delayed">Delayed</SelectItem>
-                <SelectItem value="overdue">Overdue</SelectItem>
-                <SelectItem value="eta_missing">ETA missing</SelectItem>
+                <SelectItem value="all">{t("factory-production.allStatuses")}</SelectItem>
+                <SelectItem value="on_time">{t("factory-production.onTime")}</SelectItem>
+                <SelectItem value="delayed">{t("factory-production.delayed")}</SelectItem>
+                <SelectItem value="overdue">{t("factory-production.overdue")}</SelectItem>
+                <SelectItem value="eta_missing">{t("factory-production.etaMissing")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="min-w-[135px] flex-[1_1_145px]">
             <Select value={m.sortOrder} onValueChange={m.setSortOrder}>
-              <SelectTrigger className="h-10 rounded-xl" aria-label="Sort" data-testid="select-sort-order">
+              <SelectTrigger
+                className="h-10 rounded-xl"
+                aria-label={t("factory-production.sort")}
+                data-testid="select-sort-order"
+              >
                 <CalendarDays className="me-1 h-4 w-4 shrink-0 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="DEFAULT">Default order</SelectItem>
-                <SelectItem value="ETA_ASC">Earliest ETA</SelectItem>
-                <SelectItem value="ETA_DESC">Latest ETA</SelectItem>
+                <SelectItem value="DEFAULT">{t("factory-production.defaultOrder")}</SelectItem>
+                <SelectItem value="ETA_ASC">{t("factory-production.earliestEta")}</SelectItem>
+                <SelectItem value="ETA_DESC">{t("factory-production.latestEta")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -137,7 +127,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             aria-expanded={m.showFilters}
             data-testid="button-otw-filters"
           >
-            <Filter className="me-1.5 h-4 w-4" /> Filters
+            <Filter className="me-1.5 h-4 w-4" /> {t("factory-production.filters")}
             {m.activeFilterCount > 0 && (
               <span className="ms-1.5 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
                 {m.activeFilterCount}
@@ -151,47 +141,59 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             onClick={m.clearFilters}
             data-testid="button-clear-filters"
           >
-            <RefreshCcw className="me-1.5 h-4 w-4" /> Reset
+            <RefreshCcw className="me-1.5 h-4 w-4" /> {t("factory-production.reset")}
           </Button>
         </div>
         {m.showFilters && (
           <div className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-border/60 bg-muted/20 p-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Freight</p>
+              <p className="text-xs font-medium text-muted-foreground">{t("factory-production.freight")}</p>
               <Select value={m.freightFilter} onValueChange={m.setFreightFilter}>
-                <SelectTrigger className="h-9" aria-label="Freight" data-testid="select-freight-filter">
+                <SelectTrigger
+                  className="h-9"
+                  aria-label={t("factory-production.freight")}
+                  data-testid="select-freight-filter"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All freight</SelectItem>
-                  <SelectItem value="has_freight">Has freight</SelectItem>
-                  <SelectItem value="no_freight">No freight</SelectItem>
+                  <SelectItem value="all">{t("factory-production.allFreight")}</SelectItem>
+                  <SelectItem value="has_freight">{t("factory-production.hasFreight")}</SelectItem>
+                  <SelectItem value="no_freight">{t("factory-production.noFreight")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Weight</p>
+              <p className="text-xs font-medium text-muted-foreground">{t("factory-production.weight")}</p>
               <Select value={m.weightFilter} onValueChange={m.setWeightFilter}>
-                <SelectTrigger className="h-9" aria-label="Weight" data-testid="select-weight-filter">
+                <SelectTrigger
+                  className="h-9"
+                  aria-label={t("factory-production.weight")}
+                  data-testid="select-weight-filter"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All weights</SelectItem>
-                  <SelectItem value="has_weight">Has weight</SelectItem>
-                  <SelectItem value="no_weight">No weight</SelectItem>
+                  <SelectItem value="all">{t("factory-production.allWeights")}</SelectItem>
+                  <SelectItem value="has_weight">{t("factory-production.hasWeight")}</SelectItem>
+                  <SelectItem value="no_weight">{t("factory-production.noWeight")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Documents</p>
+              <p className="text-xs font-medium text-muted-foreground">{t("factory-production.documents")}</p>
               <Select value={m.docsFilter} onValueChange={m.setDocsFilter}>
-                <SelectTrigger className="h-9" aria-label="Documents" data-testid="select-docs-filter">
+                <SelectTrigger
+                  className="h-9"
+                  aria-label={t("factory-production.documents")}
+                  data-testid="select-docs-filter"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All documents</SelectItem>
-                  <SelectItem value="received">Docs received</SelectItem>
-                  <SelectItem value="not_received">Docs pending</SelectItem>
+                  <SelectItem value="all">{t("factory-production.allDocuments")}</SelectItem>
+                  <SelectItem value="received">{t("factory-production.docsReceived")}</SelectItem>
+                  <SelectItem value="not_received">{t("factory-production.docsPending")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -210,7 +212,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                       variant="outline"
                       className="h-9"
                       disabled={m.importing}
-                      title="Import CSV to bulk-update ETA. Columns: Container #, Supplier, ETA (YYYY-MM-DD)"
+                      title={t("factory-production.importCsvToBulk")}
                       data-testid="button-import-csv"
                       onClick={() => document.getElementById("otw-import-input")?.click()}
                     >
@@ -219,7 +221,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                       ) : (
                         <Upload className="me-1.5 h-4 w-4" />
                       )}{" "}
-                      Import CSV
+                      {t("factory-production.importCsv")}
                     </Button>
                     <input {...IMPORT_INPUT} className="hidden" onChange={voidAsync(m.handleImportFile)} />
                   </>
@@ -232,5 +234,37 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
 
       <FactoryOtwTrackingTable m={m} onEdit={onEdit} />
     </div>
+  );
+}
+
+function OtwTrackingSection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-slate-50 p-5 shadow-sm dark:border-blue-400/15 dark:bg-[hsl(var(--factory-hue)_58%_11%)] sm:p-6">
+      <div className="pointer-events-none absolute -end-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
+      <Ship
+        className="pointer-events-none absolute -bottom-4 end-10 hidden h-36 w-36 text-blue-500/10 lg:block"
+        strokeWidth={1}
+      />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/15 shadow-lg shadow-blue-500/10">
+            <Truck className="h-7 w-7 text-blue-600 dark:text-blue-300" />
+          </div>
+          <div>
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <SectionHeading>{t("factory-production.otwTracking")}</SectionHeading>
+              <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-200">
+                {t("factory-production.incomingShipments")}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">{t("factory-production.containerVisibilityDelaysEtas")}</p>
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-xl border border-slate-300/40 bg-white/50 px-3 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-slate-950/25">
+          <CalendarDays className="h-4 w-4 text-blue-500" /> {t("factory-production.activeShipmentOverview")}
+        </span>
+      </div>
+    </header>
   );
 }

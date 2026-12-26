@@ -9,6 +9,7 @@ import type {
   StoredMixBatchSource,
   SupplierRawStock,
 } from "./editMixBatchSources";
+import { mixbatchesText } from "@/i18n/catalog/mixbatches";
 
 export interface SourceEditProblem {
   title: string;
@@ -29,8 +30,8 @@ function newSupplierSource(
   if (weight > available + 0.001) {
     return {
       problem: {
-        title: "Insufficient raw stock",
-        description: "This edit would make raw-material inventory negative.",
+        title: mixbatchesText("mixbatches.insufficientRawStock"),
+        description: mixbatchesText("mixbatches.thisEditWouldMake"),
       },
     };
   }
@@ -60,8 +61,8 @@ function newBatchSource(
   if (weight > available + 0.001) {
     return {
       problem: {
-        title: "Exceeds available",
-        description: `Only ${formatNumber(available)} kg available in this batch`,
+        title: mixbatchesText("mixbatches.exceedsAvailable"),
+        description: mixbatchesText("mixbatches.onlyKgAvailableIn", { available: formatNumber(available) }),
       },
     };
   }
@@ -88,11 +89,21 @@ export function newMixSource(
   existingBatches: FactoryMixBatch[] | undefined
 ): NewMixSourceResult {
   if (!selectedSourceId || !weightInput) {
-    return { problem: { title: "Missing information", description: "Please select a source and enter weight" } };
+    return {
+      problem: {
+        title: mixbatchesText("mixbatches.missingInformation"),
+        description: mixbatchesText("mixbatches.pleaseSelectASource"),
+      },
+    };
   }
   const weight = parseFloat(weightInput);
   if (isNaN(weight) || weight <= 0) {
-    return { problem: { title: "Invalid weight", description: "Please enter a valid weight greater than 0" } };
+    return {
+      problem: {
+        title: mixbatchesText("mixbatches.invalidWeight"),
+        description: mixbatchesText("mixbatches.pleaseEnterAValid"),
+      },
+    };
   }
   return addSourceType === "supplier"
     ? newSupplierSource(weight, selectedSourceId, supplierStock)

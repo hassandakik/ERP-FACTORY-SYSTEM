@@ -20,8 +20,11 @@ import { LoadingState } from "@/components/ui/page-state";
 import { FactoryDispatchCloseExcelDialog } from "./FactoryDispatchCloseExcelDialog";
 import { FactoryLoadingDispatchLifecycleDialog } from "./FactoryLoadingDispatchLifecycleDialog";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export default function FactoryLoadingDispatchLifecycle(props: Props & { compact?: boolean }) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const {
     canClose,
     canConfirmEnd,
@@ -115,16 +118,13 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <RotateCcw className="h-5 w-5" /> Reopen Dispatch
+              <RotateCcw className="h-5 w-5" /> {t("factory-loading.reopenDispatch")}
             </DialogTitle>
-            <DialogDescription>
-              Reopening restores scanning and plan editing, but keeps the previous signed closure and audit history. A
-              new closure revision will be created when you finish again.
-            </DialogDescription>
+            <DialogDescription>{t("factory-loading.reopeningRestoresScanningAnd")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" disabled={reopenMutation.isPending} onClick={() => setReopenOpen(false)}>
-              Cancel
+              {t("factory-loading.cancel")}
             </Button>
             <Button
               disabled={!supervisory || reopenMutation.isPending}
@@ -136,7 +136,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               ) : (
                 <UnlockKeyhole className="me-1.5 h-4 w-4" />
               )}
-              Reopen Trip
+              {t("factory-loading.reopenTrip")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -151,42 +151,43 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileClock className="h-5 w-5" /> Saved closure comparison
+              <FileClock className="h-5 w-5" /> {t("factory-loading.savedClosureComparison")}
             </DialogTitle>
-            <DialogDescription>
-              Historical snapshot as it was when the trip ended. Later stock/loading changes do not rewrite it.
-            </DialogDescription>
+            <DialogDescription>{t("factory-loading.historicalSnapshotAsIt")}</DialogDescription>
           </DialogHeader>
-          {frozen.isPending && <LoadingState title="Loading saved comparison…" />}
+          {frozen.isPending && <LoadingState title={t("factory-loading.loadingSavedComparison")} />}
           {frozen.isError && <p className="text-sm text-destructive-soft-foreground">{errorMessage(frozen.error)}</p>}
           {frozenClosureId && frozen.data && (
             <div className="space-y-3">
               <p className="text-sm font-semibold">
-                Closure #{frozen.data.revision} · {frozen.data.closedByUsername} ·{" "}
-                {formatDisplayDateTime(frozen.data.closedAt)}
+                {tNode("factory-loading.closure", {
+                  revision: frozen.data.revision,
+                  closedByUsername: frozen.data.closedByUsername,
+                  closedAt: formatDisplayDateTime(frozen.data.closedAt),
+                })}
               </p>
               <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">Verified {fmt(frozen.data.summary?.verifiedBales)}</Badge>
-                <Badge variant="secondary">Expected {fmt(frozen.data.summary?.expectedBales)}</Badge>
-                <Badge variant="secondary">Missing {fmt(frozen.data.summary?.missingBales)}</Badge>
-                <Badge variant="secondary">Scanned KG {fmt(frozen.data.summary?.verifiedWeightKg, 3)}</Badge>
+                <Badge variant="secondary">
+                  {tNode("factory-loading.verified2", { fmt: fmt(frozen.data.summary?.verifiedBales) })}
+                </Badge>
+                <Badge variant="secondary">
+                  {tNode("factory-loading.expected3", { fmt: fmt(frozen.data.summary?.expectedBales) })}
+                </Badge>
+                <Badge variant="secondary">
+                  {tNode("factory-loading.missing2", { fmt: fmt(frozen.data.summary?.missingBales) })}
+                </Badge>
+                <Badge variant="secondary">
+                  {tNode("factory-loading.scannedKg2", { fmt: fmt(frozen.data.summary?.verifiedWeightKg, 3) })}
+                </Badge>
               </div>
               {frozen.data.approvedWithDiscrepancies && (
                 <p className="rounded-lg bg-warning-soft p-2 text-sm text-warning-soft-foreground">
-                  Supervisor approval: {frozen.data.discrepancyReason}
+                  {tNode("factory-loading.supervisorApproval", { discrepancyReason: frozen.data.discrepancyReason })}
                 </p>
               )}
               <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
                 <MobileCardsTable className="w-full min-w-[500px] text-start text-xs">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-3 py-2">Article</th>
-                      <th className="px-3 py-2 text-end">Expected</th>
-                      <th className="px-3 py-2 text-end">Scanned</th>
-                      <th className="px-3 py-2 text-end">Missing</th>
-                      <th className="px-3 py-2 text-end">Extra</th>
-                    </tr>
-                  </thead>
+                  <ArticleSection />
                   <tbody>
                     {frozen.data.comparison.articles.map((row) => (
                       <tr key={row.articleCode} className="border-t dark:border-slate-700">
@@ -202,9 +203,9 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               </div>
               {(
                 [
-                  ["Missing exact references", frozen.data.comparison.missingBales],
-                  ["Unexpected references", frozen.data.comparison.unexpectedBales],
-                  ["Cross-trip differences", frozen.data.comparison.crossTripBales],
+                  [t("factory-loading.missingExactReferences"), frozen.data.comparison.missingBales],
+                  [t("factory-loading.unexpectedReferences"), frozen.data.comparison.unexpectedBales],
+                  [t("factory-loading.crossTripDifferences"), frozen.data.comparison.crossTripBales],
                 ] as const
               ).map(([title, rows]) =>
                 rows.length ? (
@@ -222,11 +223,26 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setFrozenClosureId(null)}>
-              Close
+              {t("factory-loading.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function ArticleSection() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <thead className="bg-muted">
+      <tr>
+        <th className="px-3 py-2">{t("factory-loading.article")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-loading.expected2")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-loading.scanned")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-loading.missing")}</th>
+        <th className="px-3 py-2 text-end">{t("factory-loading.extra")}</th>
+      </tr>
+    </thead>
   );
 }

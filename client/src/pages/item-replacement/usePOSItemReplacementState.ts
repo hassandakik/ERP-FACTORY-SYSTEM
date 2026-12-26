@@ -1,5 +1,4 @@
 // Extracted from ./POSItemReplacement.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -16,6 +15,18 @@ import {
   type StockItem,
 } from "./POSItemReplacementTypes";
 import { API } from "@/lib/api/endpoints";
+import { itemReplacementText } from "@/i18n/catalog/item-replacement";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** The last price the shop sold an item at, or none when it was never sold there or could not be read. */
+async function loadLastSoldPrice(locationId: number | null, stockItemId: number | undefined) {
+  if (!locationId || !stockItemId) return { sellingPrice: null };
+  const params = new URLSearchParams({ locationId: String(locationId), stockItemId: String(stockItemId) });
+  const response = await fetch(`/api/pos/item-replacements/last-sold-price?${params.toString()}`, {
+    credentials: "include",
+  });
+  return response.ok ? response.json() : { sellingPrice: null };
+}
 
 export function usePOSItemReplacementState() {
   const { toast } = useToast();
@@ -46,18 +57,7 @@ export function usePOSItemReplacementState() {
         locationId && replacementItem
           ? ["/api/pos/item-replacements/last-sold-price", locationId, replacementItem.id]
           : [],
-      queryFn: async () => {
-        if (!locationId || !replacementItem) return { sellingPrice: null };
-        const params = new URLSearchParams({
-          locationId: String(locationId),
-          stockItemId: String(replacementItem.id),
-        });
-        const response = await fetch(`/api/pos/item-replacements/last-sold-price?${params.toString()}`, {
-          credentials: "include",
-        });
-        if (!response.ok) return { sellingPrice: null };
-        return response.json();
-      },
+      queryFn: () => loadLastSoldPrice(locationId, replacementItem?.id),
       enabled: Boolean(locationId && replacementItem),
       staleTime: 60_000,
       refetchOnWindowFocus: false,
@@ -149,8 +149,12 @@ export function usePOSItemReplacementState() {
     },
     onSuccess: (result) => {
       toast({
-        title: "POS items corrected",
-        description: `${displayQty(result.replacedQuantity)} qty replaced across ${result.updatedVoucherIds.length} sale${result.updatedVoucherIds.length === 1 ? "" : "s"}.`,
+        title: itemReplacementText("item-replacement.posItemsCorrected"),
+        description: itemReplacementText("item-replacement.qtyReplacedAcrossSales", {
+          count: result.updatedVoucherIds.length,
+          displayQty: displayQty(result.replacedQuantity),
+          count2: result.updatedVoucherIds.length,
+        }),
       });
       setReplaceQuantities({});
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/item-replacements/candidates"] });
@@ -160,7 +164,7 @@ export function usePOSItemReplacementState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/sales-report"] });
       void refetchCandidates();
     },
-    onError: saveErrorToast(toast, { title: "Replacement failed" }),
+    onError: saveErrorToast(toast, { title: itemReplacementText("item-replacement.replacementFailed") }),
   });
 
   const updateQty = (row: ReplacementCandidate, value: string) => {

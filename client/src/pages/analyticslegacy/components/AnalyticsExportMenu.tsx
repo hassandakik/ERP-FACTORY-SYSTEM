@@ -5,18 +5,46 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { calculateNetAccountTotal } from "../accountMath";
 import { hierarchicalAccountRows, netProfitAccountRows, type AnalyticsExportRow } from "../analyticsExportRows";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
 
 const BALANCE_SECTIONS = {
-  assets: { title: "Asset Accounts", list: "assetAccounts" },
-  liabilities: { title: "Liability Accounts", list: "liabilityAccounts" },
-  cash: { title: "Cash Accounts", list: "cashAccounts" },
-  "loans-banks": { title: "Loans and Banks", list: "loansBanksAccounts" },
+  assets: {
+    get title() {
+      return analyticsText("analytics.assetAccounts");
+    },
+    list: "assetAccounts",
+  },
+  liabilities: {
+    get title() {
+      return analyticsText("analytics.liabilityAccounts");
+    },
+    list: "liabilityAccounts",
+  },
+  cash: {
+    get title() {
+      return analyticsText("analytics.cashAccounts");
+    },
+    list: "cashAccounts",
+  },
+  "loans-banks": {
+    get title() {
+      return analyticsText("analytics.loansAndBanks");
+    },
+    list: "loansBanksAccounts",
+  },
 } as const;
 
 const EXPENSE_TITLES: Record<string, string> = {
-  expenses: "All Expense Accounts",
-  "direct-expenses": "Direct Expense Accounts",
-  "indirect-expenses": "Indirect Expense Accounts",
+  get expenses() {
+    return analyticsText("analytics.allExpenseAccounts");
+  },
+  get "direct-expenses"() {
+    return analyticsText("analytics.directExpenseAccounts");
+  },
+  get "indirect-expenses"() {
+    return analyticsText("analytics.indirectExpenseAccounts");
+  },
 };
 
 /**
@@ -25,12 +53,13 @@ const EXPENSE_TITLES: Record<string, string> = {
  * and the table's total. Other sections have no export here.
  */
 export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyState }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   const projection = useUsdReportProjection();
   const { activeSection, expandedAccounts, periodFilter, periodExpenses } = analytics;
   let title: string | null = null;
   let rows: AnalyticsExportRow[] = [];
   let total = 0;
-  let amountHeader = "Balance";
+  let amountHeader = t("analytics.balance");
 
   if (activeSection in BALANCE_SECTIONS && !analytics.accountsFailed) {
     const section = BALANCE_SECTIONS[activeSection as keyof typeof BALANCE_SECTIONS];
@@ -43,7 +72,7 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
     title = EXPENSE_TITLES[activeSection];
     rows = netProfitAccountRows(report.accounts, expandedAccounts);
     if (report.stockAdjustmentExpense !== undefined)
-      rows.push({ name: "Stock Adjustment", depth: 0, balance: report.stockAdjustmentExpense });
+      rows.push({ name: t("analytics.stockAdjustment"), depth: 0, balance: report.stockAdjustmentExpense });
     rows.push(...report.otherManagementAdjustments.map((row) => ({ name: row.name, depth: 0, balance: row.amount })));
     total = report.total;
     amountHeader = "Net Expense";
@@ -56,10 +85,10 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
       period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
       rows={rows}
       columns={[
-        { header: "Account Name", value: (row) => `${"    ".repeat(row.depth)}${row.name}` },
+        { header: t("analytics.accountName"), value: (row) => `${"    ".repeat(row.depth)}${row.name}` },
         { header: amountHeader, value: (row) => projection.amount(row.balance), type: "money" },
       ]}
-      footer={["Total", projection.amount(total)]}
+      footer={[t("analytics.total2"), projection.amount(total)]}
       currencyCode={projection.currencyCode}
       resource="erp.analytics"
       data-testid="button-export-analytics"

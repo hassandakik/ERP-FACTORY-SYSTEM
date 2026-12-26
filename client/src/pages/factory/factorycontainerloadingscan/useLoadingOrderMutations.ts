@@ -10,6 +10,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 export type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
 
 export function useLoadingOrderMutations({
@@ -39,6 +41,7 @@ export function useLoadingOrderMutations({
   setLoadingNote,
   setShowFinalizeDialog,
 }: LoadingOrderMutationsInput) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   // Every mutation here changes an existing loading; read-only roles never run them.
   const recordChanges = useExistingRecordChangeAccess();
   const assertCanChange = () => {
@@ -69,9 +72,9 @@ export function useLoadingOrderMutations({
         });
       }
       setBaleToDelete(null);
-      toast({ title: "Bale removed" });
+      toast({ title: t("factory-loading.baleRemoved") });
     },
-    onError: saveErrorToast(toast, { title: "Remove failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.removeFailed") }),
   });
 
   const emptyContainerMutation = useMutation({
@@ -118,27 +121,13 @@ export function useLoadingOrderMutations({
   });
 
   const bulkImportMutation = useMutation({
-    mutationFn: async (
-      payload:
-        | { mode: "articleCode"; items: Array<{ articleCode: string; qty: number }> }
-        | { mode: "refNumber"; refNumbers: string[] }
-    ) => {
-      assertCanChange();
-      const body =
-        payload.mode === "refNumber"
-          ? {
-              locationId: parseInt(selectedLocationId),
-              refNumbers: payload.refNumbers,
-              allowBypassProforma: ignoreProformaRef.current || undefined,
-            }
-          : {
-              locationId: parseInt(selectedLocationId),
-              items: payload.items,
-              allowBypassProforma: ignoreProformaRef.current || undefined,
-            };
-      const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/bulk-import`, body);
-      return await res.json();
-    },
+    mutationFn: createBulkImportRequest({
+      assertCanChange,
+      selectedLocationId,
+      ignoreProformaRef,
+      modeApiRequest,
+      orderId,
+    }),
     onSuccess: (data) => {
       void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
@@ -160,17 +149,26 @@ export function useLoadingOrderMutations({
       setImportRefNumbers([]);
       const notFoundMsgs = (data.notFound || []).map(
         (n: { articleCode: string; requestedQty: number; foundQty: number }) =>
-          `${n.articleCode}: requested ${n.requestedQty}, found ${n.foundQty}`
+          t("factory-loading.requestedFound", {
+            articleCode: n.articleCode,
+            requested: String(n.requestedQty),
+            found: String(n.foundQty),
+          })
       );
       const notFoundRefMsgs =
-        (data.notFoundRefs || []).length > 0 ? `Not found: ${(data.notFoundRefs as string[]).join(", ")}` : undefined;
+        (data.notFoundRefs || []).length > 0
+          ? t("factory-loading.notFoundRefs", { refs: (data.notFoundRefs as string[]).join(", ") })
+          : undefined;
       toast({
-        title: `Import complete — ${data.added} bale${data.added === 1 ? "" : "s"} added`,
-        description: notFoundMsgs.length > 0 ? `Short: ${notFoundMsgs.join(", ")}` : notFoundRefMsgs,
+        title: t("factory-loading.importCompleteBalesAdded", { count: Number(data.added), added: String(data.added) }),
+        description:
+          notFoundMsgs.length > 0
+            ? t("factory-loading.short", { notFoundMsgs: String(notFoundMsgs.join(", ")) })
+            : notFoundRefMsgs,
       });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.importFailed") }),
   });
 
   const finalizeMutation = useMutation({
@@ -202,18 +200,21 @@ export function useLoadingOrderMutations({
         setPendingBypassOverloadRef(null);
         setShowFinalizeDialog(false);
         toast({
-          title: "Loading finalized — new loading opened",
-          description: `Loading #${nextLoading.id} is ready with only ${nextLoading.remainingBales} remaining bales.`,
+          title: t("factory-loading.loadingFinalizedNewLoading"),
+          description: t("factory-loading.loadingIsReadyWith", {
+            id: String(nextLoading.id),
+            remainingBales: String(nextLoading.remainingBales),
+          }),
         });
         navigate(`/factory/sales/loading/new?orderId=${nextLoading.id}`);
         return;
       }
       const carriedOverProforma = data?.carriedOverProforma;
       toast({
-        title: "Loading finalized",
+        title: t("factory-loading.loadingFinalized"),
         description: carriedOverProforma
-          ? `Loading sent for verification. Proforma "${carriedOverProforma.name}" was created for the remaining quantity.`
-          : "Loading has been sent for office verification",
+          ? t("factory-loading.loadingSentForVerification", { name: String(carriedOverProforma.name) })
+          : t("factory-loading.loadingHasBeenSent"),
       });
       setShowFinalizeDialog(false);
       navigate("/factory/invoicing?tab=invoices");
@@ -226,16 +227,15 @@ export function useLoadingOrderMutations({
       ) {
         setShowFinalizeDialog(false);
         toast({
-          title: "Continue in Dispatch Comparison",
-          description:
-            "Close and post all trips, reconcile the loading, then finalize one invoice with combined dispatch charges.",
+          title: t("factory-loading.continueInDispatchComparison"),
+          description: t("factory-loading.closeAndPostAll"),
         });
         navigate(`/factory/sales/loading/dispatch/${orderId}/compare`);
         return;
       }
       if ((error as Error & { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Finalize failed",
+        title: t("factory-loading.finalizeFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -252,9 +252,9 @@ export function useLoadingOrderMutations({
         { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );
-      toast({ title: "Note saved" });
+      toast({ title: t("factory-loading.noteSaved") });
     },
-    onError: saveErrorToast(toast, { title: "Failed to save note" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSaveNote") }),
   });
 
   return {
@@ -264,5 +264,41 @@ export function useLoadingOrderMutations({
     finalizeMutation,
     saveNoteMutation,
     canChangeExistingRecords: recordChanges.allowed,
+  };
+}
+
+function createBulkImportRequest({
+  assertCanChange,
+  selectedLocationId,
+  ignoreProformaRef,
+  modeApiRequest,
+  orderId,
+}: {
+  assertCanChange: () => void;
+  selectedLocationId: LoadingOrderMutationsInput["selectedLocationId"];
+  ignoreProformaRef: LoadingOrderMutationsInput["ignoreProformaRef"];
+  modeApiRequest: LoadingOrderMutationsInput["modeApiRequest"];
+  orderId: LoadingOrderMutationsInput["orderId"];
+}) {
+  return async (
+    payload:
+      | { mode: "articleCode"; items: Array<{ articleCode: string; qty: number }> }
+      | { mode: "refNumber"; refNumbers: string[] }
+  ) => {
+    assertCanChange();
+    const body =
+      payload.mode === "refNumber"
+        ? {
+            locationId: parseInt(selectedLocationId),
+            refNumbers: payload.refNumbers,
+            allowBypassProforma: ignoreProformaRef.current || undefined,
+          }
+        : {
+            locationId: parseInt(selectedLocationId),
+            items: payload.items,
+            allowBypassProforma: ignoreProformaRef.current || undefined,
+          };
+    const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/bulk-import`, body);
+    return await res.json();
   };
 }

@@ -9,6 +9,8 @@ import {
 import { confirmAction } from "@/components/ConfirmHost";
 import { saveVerifiedReport, usePanelWork, verifyDownloadedReport, type PanelWork } from "./reportPanelWork";
 import type { ReportPreviewAdapter, ReportPreviewPanelProps } from "./ReportPreviewPanel";
+import { reportBuilderText, reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
 type PageRequest = Pick<ReportPreviewPageCommand, "sheetIndex" | "row" | "column">;
 type RunRequest = Pick<GenerateReportCommand, "templateId" | "versionId" | "reportingDate" | "timezone" | "mode">;
@@ -55,7 +57,7 @@ function publishAllowed(run: ReportGenerationResult, gate: PublishGate) {
 
 async function readVerifiedPage(adapter: ReportPreviewAdapter, result: ReportGenerationResult, at: PageRequest) {
   const response = await adapter.readPage({ runId: result.runId, ...at });
-  if (previewPageMismatch(response, result, at)) throw Error("Preview mismatch");
+  if (previewPageMismatch(response, result, at)) throw Error(reportBuilderText("report-builder.previewMismatch"));
   return response;
 }
 
@@ -73,8 +75,8 @@ function usePublishAction(
       const gate = { canPublish, published, publishedHere, acknowledgeWarnings };
       if (!run || !adapter.publish || !publishAllowed(run, gate)) return;
       const confirmed = await confirmAction({
-        title: "Publish this exact saved draft version?",
-        description: "Future reports are validated again.",
+        title: reportBuilderText("report-builder.publishThisExactSaved"),
+        description: reportBuilderText("report-builder.futureReportsAreValidated"),
       });
       if (!confirmed) return;
       const response = await adapter.publish({
@@ -83,7 +85,8 @@ function usePublishAction(
         previewRunId: run.runId,
         acknowledgeWarnings,
       });
-      if (response.id !== versionId || response.state !== "published") throw Error("Publication response mismatch");
+      if (response.id !== versionId || response.state !== "published")
+        throw Error(reportBuilderText("report-builder.publicationResponseMismatch"));
       if (work.alive.current) {
         setPublishedHere(true);
         onPublished?.();
@@ -99,8 +102,8 @@ function createVerifiedDownload(adapter: ReportPreviewAdapter, run: ReportGenera
       const result = await adapter.download({ runId: run.runId });
       await verifyDownloadedReport(result, {
         sha256: run.artifactSha256,
-        mismatch: "Download mismatch",
-        integrityFailure: "Download integrity failure",
+        mismatch: reportBuilderText("report-builder.downloadMismatch"),
+        integrityFailure: reportBuilderText("report-builder.downloadIntegrityFailure"),
       });
       if (!work.alive.current) return;
       saveVerifiedReport(result);
@@ -108,12 +111,13 @@ function createVerifiedDownload(adapter: ReportPreviewAdapter, run: ReportGenera
 }
 
 export function usePreviewActions(props: PreviewProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { templateId, versionId, adapter, disabled } = props;
   const [date, setDate] = useState(""),
     [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   const [run, setRun] = useState<ReportGenerationResult | null>(null),
     [page, setPage] = useState<ReportPreviewPage | null>(null);
-  const work = usePanelWork(disabled, "Report request failed or access is no longer available.");
+  const work = usePanelWork(disabled, t("report-builder.reportRequestFailedOr"));
   const active = work.alive;
   const publishing = usePublishAction(props, run, work);
   async function loadPage(result: ReportGenerationResult, sheetIndex: number, row: number, column: number) {
@@ -127,7 +131,7 @@ export function usePreviewActions(props: PreviewProps) {
       publishing.setAcknowledgeWarnings(false);
       const request = { templateId, versionId, reportingDate: date, timezone, mode };
       const result = await adapter.generate(request);
-      if (runMismatch(result, request)) throw Error("Run mismatch");
+      if (runMismatch(result, request)) throw Error(reportBuilderText("report-builder.runMismatch"));
       if (!active.current) return;
       setRun(result);
       if (runHasReadableArtifact(result)) await loadPage(result, 0, 1, 1);

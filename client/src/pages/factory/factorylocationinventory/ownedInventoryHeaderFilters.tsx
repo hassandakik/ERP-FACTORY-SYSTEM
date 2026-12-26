@@ -1,6 +1,7 @@
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useMemo } from "react";
 import type { FactoryBaleProduct } from "./types";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export const factoryOwnedInventoryFields = ["product", "category", "bales", "total_kg"] as const;
 export type FactoryOwnedInventoryField = (typeof factoryOwnedInventoryFields)[number];
@@ -10,7 +11,12 @@ export function factoryOwnedInventoryColumns(nameFor: FactoryOwnedName) {
   const number = (value: number) => (Number.isFinite(value) ? String(value) : null);
   return defineLoadedTableColumns<FactoryBaleProduct, FactoryOwnedInventoryField>(
     factoryOwnedInventoryFields,
-    { product: "Product", category: "Category", bales: "Bales", total_kg: "Total KG" },
+    {
+      product: factoryStockText("factory-stock.product"),
+      category: factoryStockText("factory-stock.category"),
+      bales: factoryStockText("factory-stock.bales2"),
+      total_kg: factoryStockText("factory-stock.totalKg"),
+    },
     { product: "text", category: "text", bales: "number", total_kg: "number" },
     {
       product: (row) =>

@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Voucher, ViewVoucherEntry } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
+import { DaybookMessage } from "@/i18n/catalog/daybook";
 
 /** Some view-entry payloads name the counterparty instead of filling accountName. */
 type NamedViewVoucherEntry = ViewVoucherEntry & {
@@ -33,7 +34,9 @@ export function appendDaybookExpandedEntries({
                 <Skeleton className="h-4 w-3/4" />
               </div>
             ) : expandedEntries.filter((e: ViewVoucherEntry) => !e.isStockItem && !e.stockItemId).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No ledger entries found.</p>
+              <p className="text-sm text-muted-foreground">
+                <DaybookMessage k="daybook.noLedgerEntriesFound" />
+              </p>
             ) : (
               <div className="space-y-0.5">
                 {expandedEntries
@@ -48,25 +51,26 @@ export function appendDaybookExpandedEntries({
                       </span>
                       <div className="flex items-center gap-4 shrink-0 ms-4">
                         {parseFloat(e.debitAmount || "0") > 0 && !hideAmounts && (
-                          <span className="font-mono text-xs font-medium text-success-soft-foreground">
-                            Dr{" "}
-                            {formatTransactionAmount && e.transactionCurrency
-                              ? formatTransactionAmount(
-                                  e.transactionDebitAmount || e.debitAmount,
-                                  e.transactionCurrency
-                                )
-                              : formatAmount(parseFloat(e.debitAmount))}
-                          </span>
+                          <EntryDebitAmount
+                            formatTransactionAmount={formatTransactionAmount}
+                            e={e}
+                            formatAmount={formatAmount}
+                          />
                         )}
                         {parseFloat(e.creditAmount || "0") > 0 && !hideAmounts && (
                           <span className="font-mono text-xs font-medium text-destructive-soft-foreground">
-                            Cr{" "}
-                            {formatTransactionAmount && e.transactionCurrency
-                              ? formatTransactionAmount(
-                                  e.transactionCreditAmount || e.creditAmount,
-                                  e.transactionCurrency
-                                )
-                              : formatAmount(parseFloat(e.creditAmount))}
+                            <DaybookMessage
+                              k="daybook.cr"
+                              params={{
+                                value:
+                                  formatTransactionAmount && e.transactionCurrency
+                                    ? formatTransactionAmount(
+                                        e.transactionCreditAmount || e.creditAmount,
+                                        e.transactionCurrency
+                                      )
+                                    : formatAmount(parseFloat(e.creditAmount)),
+                              }}
+                            />
                           </span>
                         )}
                       </div>
@@ -226,3 +230,27 @@ type ExpandedEntryOptions = {
     formatTransactionAmount: DaybookTableProps["formatTransactionAmount"];
   }["formatAmount"];
 };
+
+function EntryDebitAmount({
+  formatTransactionAmount,
+  e,
+  formatAmount,
+}: {
+  formatTransactionAmount: ((amt: number | string | null | undefined, currency: string) => string) | undefined;
+  e: NamedViewVoucherEntry;
+  formatAmount: (amt: number | string | null | undefined) => string;
+}) {
+  return (
+    <span className="font-mono text-xs font-medium text-success-soft-foreground">
+      <DaybookMessage
+        k="daybook.dr"
+        params={{
+          value:
+            formatTransactionAmount && e.transactionCurrency
+              ? formatTransactionAmount(e.transactionDebitAmount || e.debitAmount, e.transactionCurrency)
+              : formatAmount(parseFloat(e.debitAmount)),
+        }}
+      />
+    </span>
+  );
+}

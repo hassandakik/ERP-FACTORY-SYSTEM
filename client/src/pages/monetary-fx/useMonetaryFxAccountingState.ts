@@ -1,5 +1,4 @@
 // Extracted from ./MonetaryFxAccounting.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -8,6 +7,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Account, Domain, RateMatrix, RealizedList, Valuation } from "./monetaryFxAccountingTypes";
 import { load } from "./MonetaryFxAccountingHelpers";
+import { monetaryFxText } from "@/i18n/catalog/monetary-fx";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useMonetaryFxAccountingState() {
   const [location] = useLocation();
@@ -59,21 +60,16 @@ export function useMonetaryFxAccountingState() {
     retry: false,
   });
   const recognize = useMutation({
-    mutationFn: async (matchId: number) => {
-      const response = await apiRequest("POST", `/api/accounting/monetary-fx/realized/${matchId}/recognize`, {
-        reason: `Recognize realized FX for match #${matchId}`,
-      });
-      return response.json();
-    },
+    mutationFn: async (matchId: number) => sendRecognize(matchId),
     onSuccess: async () => {
       toast({
-        title: "Realized FX journal posted",
-        description: "Matched invoice and settlement originals remain unchanged.",
+        title: monetaryFxText("monetary-fx.realizedFxJournalPosted"),
+        description: monetaryFxText("monetary-fx.matchedInvoiceAndSettlement"),
       });
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/realized"] });
       await qc.invalidateQueries({ queryKey: ["/api/accounting/monetary-fx/cash-bank"] });
     },
-    onError: saveErrorToast(toast, { title: "FX recognition refused" }),
+    onError: saveErrorToast(toast, { title: monetaryFxText("monetary-fx.fxRecognitionRefused") }),
   });
   return {
     voucher,
@@ -91,4 +87,11 @@ export function useMonetaryFxAccountingState() {
     realized,
     recognize,
   };
+}
+
+async function sendRecognize(matchId: number) {
+  const response = await apiRequest("POST", `/api/accounting/monetary-fx/realized/${matchId}/recognize`, {
+    reason: `Recognize realized FX for match #${matchId}`,
+  });
+  return response.json();
 }

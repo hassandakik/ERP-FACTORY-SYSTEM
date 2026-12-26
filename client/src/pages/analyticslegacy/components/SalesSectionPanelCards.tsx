@@ -1,5 +1,5 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,7 @@ export function SalesByLocationCard({ analytics }: { analytics: AnalyticsLegacyS
           ))}
         </div>
       ) : salesFailed ? (
-        <ErrorState onAction={() => void refetchSales()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetchSales()} actionLabel={t("analytics.tryAgain")} />
       ) : salesData.length === 0 ? (
         <EmptyState title={t("analytics.noSalesDataAvailable")} />
       ) : (
@@ -85,43 +85,55 @@ function LocationTable({ salesData, setSelectedLocationForDetails }: LocationLis
   const currency = useCurrencyContext();
   return (
     <div className="hidden md:block">
-      <Table mobileLayout="cards" data-mobile-card-density="compact">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead>{t("analytics.location")}</TableHead>
-            <TableHead className="text-end">{t("analytics.balesSold")}</TableHead>
-            <TableHead className="text-end">{t("analytics.totalSales")}</TableHead>
-            <TableHead className="text-end">{t("analytics.transactions")}</TableHead>
-            <TableHead className="text-end">{t("analytics.actions")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {byName(salesData).map((location) => (
-            <TableRow key={location.locationId}>
-              <TableCell className="font-medium">{location.locationName}</TableCell>
-              <TableCell className="text-end font-mono">{formatNumber(location.totalQuantity ?? 0)}</TableCell>
-              <TableCell className="text-end font-mono">{formatLocationSalesTotal([location], currency)}</TableCell>
-              <TableCell className="text-end">{location.totalTransactions}</TableCell>
-              <TableCell className="text-end">
-                <Button size="sm" variant="outline" onClick={() => setSelectedLocationForDetails(location.locationId)}>
-                  {t("analytics.viewDetails")}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableBody className="font-semibold border-t-2 bg-muted/40">
-          <TableRow>
-            <TableCell>{t("analytics.totalLabel")}</TableCell>
-            <TableCell className="text-end font-mono">
-              {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
-            </TableCell>
-            <TableCell className="text-end font-mono">{formatLocationSalesTotal(salesData, currency)}</TableCell>
-            <TableCell className="text-end">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
-            <TableCell />
-          </TableRow>
-        </TableBody>
-      </Table>
+      <DataTable
+        rows={byName(salesData)}
+        rowKey={(location) => location.locationId}
+        columns={[
+          {
+            id: "location",
+            header: t("analytics.location"),
+            className: "font-medium",
+            cell: (location) => location.locationName,
+            footer: t("analytics.totalLabel"),
+          },
+          {
+            id: "balesSold",
+            header: t("analytics.balesSold"),
+            align: "end",
+            className: "font-mono",
+            cell: (location) => formatNumber(location.totalQuantity ?? 0),
+            footer: formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0)),
+            footerClassName: "font-mono",
+          },
+          {
+            id: "totalSales",
+            header: t("analytics.totalSales"),
+            align: "end",
+            className: "font-mono",
+            cell: (location) => formatLocationSalesTotal([location], currency),
+            footer: formatLocationSalesTotal(salesData, currency),
+            footerClassName: "font-mono",
+          },
+          {
+            id: "transactions",
+            header: t("analytics.transactions"),
+            align: "end",
+            cell: (location) => location.totalTransactions,
+            footer: salesData.reduce((s, l) => s + l.totalTransactions, 0),
+          },
+          {
+            id: "actions",
+            header: t("analytics.actions"),
+            align: "end",
+            cell: (location) => (
+              <Button size="sm" variant="outline" onClick={() => setSelectedLocationForDetails(location.locationId)}>
+                {t("analytics.viewDetails")}
+              </Button>
+            ),
+            phone: "actions",
+          },
+        ]}
+      />
     </div>
   );
 }

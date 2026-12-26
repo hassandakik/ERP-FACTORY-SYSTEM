@@ -6,6 +6,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryProformasModel>;
 
@@ -22,6 +24,7 @@ export function AssignProformaDestinationDialog({
   destinationValue: Model["destinationValue"];
   assignDestinationMutation: Model["assignDestinationMutation"];
 }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(destinationSchema, { destination: "" });
   return (
     <FormDialog
@@ -30,11 +33,14 @@ export function AssignProformaDestinationDialog({
         if (!open) setDestinationProforma(null);
       }}
       form={form}
-      title={destinationProforma?.destination ? "Change Destination" : "Assign Destination"}
+      title={
+        destinationProforma?.destination ? t("factory-sales.changeDestination") : t("factory-sales.assignDestination")
+      }
       description={
         <>
-          {destinationProforma?.name || "This proforma"} will use agreed prices saved for the selected destination.
-          Linking it will not change any existing item prices or quantities.
+          {tNode("factory-sales.willUseAgreedPrices", {
+            name: destinationProforma?.name || t("factory-sales.thisProforma"),
+          })}
         </>
       }
       resetValues={() => ({ destination: destinationValue })}
@@ -43,7 +49,7 @@ export function AssignProformaDestinationDialog({
         await assignDestinationMutation.mutateAsync({ id: destinationProforma.id, destination: values.destination });
       }}
       pending={assignDestinationMutation.isPending}
-      submitLabel="Save Destination"
+      submitLabel={t("factory-sales.saveDestination")}
       otherErrors="caller"
       contentClassName="max-w-md"
       submitTestId="button-save-proforma-destination"
@@ -51,11 +57,11 @@ export function AssignProformaDestinationDialog({
       <FormTextField
         control={form.control}
         name="destination"
-        label="Destination"
+        label={t("factory-sales.destination2")}
         required
         testId="input-assign-proforma-destination"
-        description="Saved prices for this destination can be applied separately in Edit Proforma."
-        inputProps={{ placeholder: "e.g. L'SHI, MALI, KINSHASA", list: "assign-proforma-destinations", autoFocus: true }}
+        description={t("factory-sales.savedPricesForThis")}
+        inputProps={{ placeholder: t("factory-sales.eGLShi"), list: "assign-proforma-destinations", autoFocus: true }}
       />
       <datalist id="assign-proforma-destinations">
         <option value="L'SHI" />

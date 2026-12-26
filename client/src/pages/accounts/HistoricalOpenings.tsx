@@ -15,7 +15,7 @@ export default function HistoricalOpenings() {
     <div className="space-y-4">
       <PageHeader
         title={t("accounts.historicalOpening")}
-        subtitle="Record the native currency and historical rate of opening values that were saved without them."
+        subtitle={t("accounts.recordTheNativeCurrency")}
         icon={<History className="h-5 w-5" />}
       />
       <HistoricalOpeningResolver />

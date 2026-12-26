@@ -9,14 +9,28 @@ import {
 import type { HeaderSelection, StockItemHeaderField, StockItemHeaders } from "@shared/stockItemHeaderFilters";
 import type { StockItemsFilterState } from "./stockItemsFeatureTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export const stockItemHeaderLabels: Record<StockItemHeaderField, string> = {
-  name: "Name",
-  group: "Group",
-  grade: "Grade",
-  category: "Category",
-  aliases: "Aliases",
-  status: "Status",
+  get name() {
+    return stockItemsText("stock-items.name2");
+  },
+  get group() {
+    return stockItemsText("stock-items.group");
+  },
+  get grade() {
+    return stockItemsText("stock-items.grade");
+  },
+  get category() {
+    return stockItemsText("stock-items.category");
+  },
+  get aliases() {
+    return stockItemsText("stock-items.aliases");
+  },
+  get status() {
+    return stockItemsText("stock-items.status");
+  },
 };
 
 type HeaderFilters = Pick<
@@ -40,10 +54,10 @@ export function StockItemsHeaderFilter({
   filters: HeaderFilters;
   surface: "table" | "toolbar";
 }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const filters = parseStockItemHeaders(model.headerFilterQuery || undefined) ?? emptyStockItemHeaders;
   function save(next: StockItemHeaders) {
-    if (!stockItemHeadersFit(next))
-      return "Too many checked values. Narrow the list or exclude only the values you don’t want.";
+    if (!stockItemHeadersFit(next)) return t("stock-items.tooManyCheckedValues");
     model.setHeaderFilterQuery(encodeStockItemHeaders(next) ?? "");
   }
   function apply(selection?: HeaderSelection) {
@@ -101,7 +115,7 @@ export function StockItemsHeaderFilter({
         if (model.selectedGradeFilter !== null) params.set("gradeId", String(model.selectedGradeFilter));
         if (model.selectedCategoryFilter !== null) params.set("categoryId", String(model.selectedCategoryFilter));
         if (model.headerFilterQuery) params.set("headerFilters", model.headerFilterQuery);
-        const fallbackError = "Could not load column values";
+        const fallbackError = t("stock-items.couldNotLoadColumn");
         const result = await fetchContinuousJson<ColumnFilterOptionsPage>(`/api/stock-items?${params}`, {
           signal,
           fallbackError,

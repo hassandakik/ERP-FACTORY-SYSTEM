@@ -8,7 +8,7 @@ import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
 import { EditMixBatchSourceRateCell } from "./EditMixBatchSourceRateCell";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { mixbatchesCatalog, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
+import { mixbatchesText, mixbatchesCatalog, MixbatchesMessage } from "@/i18n/catalog/mixbatches";
 
 const ACTIONS_HEADING = (
   <span className="sr-only">
@@ -16,7 +16,13 @@ const ACTIONS_HEADING = (
   </span>
 );
 
-const WEIGHT_FIELD = { step: "0.001", min: "0.001", "aria-label": "Weight (kg)" } as const;
+const WEIGHT_FIELD = {
+  step: "0.001",
+  min: "0.001",
+  get "aria-label"() {
+    return mixbatchesText("mixbatches.weightKg");
+  },
+} as const;
 
 export function EditMixBatchDialogContent({
   handleRemoveSource,

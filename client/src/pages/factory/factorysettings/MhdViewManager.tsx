@@ -1,3 +1,4 @@
+import type { MessageParamValue } from "@shared/i18n/messageFormat";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,17 @@ import { useCompany } from "@/contexts/CompanyContext";
 
 import { useToast } from "@/hooks/use-toast";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { translateApplicationText, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
+import {
+  translateApplicationText,
+  type ApplicationTranslationKey,
+  type ApplicationMessageKey,
+} from "@/i18n/applicationTranslations";
 import { Download, FileUp, Loader2, Save } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { exportFileName } from "@/lib/exportFile";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 type InputRow = { articleCode: string; itemName: string };
 type Product = { id: number; articleCode: string; name: string };
@@ -28,11 +35,12 @@ const normalize = (value: string) => value.trim().toUpperCase();
 async function mhdRequest(url: string, options?: RequestInit): Promise<MhdData> {
   const response = await fetch(url, { credentials: "include", ...options });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || "MHD View request failed");
+  if (!response.ok) throw new Error(payload.message || factorySetupText("factory-setup.mhdViewRequestFailed"));
   return payload as MhdData;
 }
 
 export function MhdViewManager() {
+  const { t: mt } = useModuleTranslation(factorySetupCatalog);
   const t =
     useOptionalApplicationLanguage()?.t ?? ((key: ApplicationTranslationKey) => translateApplicationText(key, "en"));
   const { selectedCompany } = useCompany();
@@ -60,8 +68,8 @@ export function MhdViewManager() {
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet("MHD View");
       worksheet.columns = [
-        { header: "Article Code", key: "articleCode", width: 28 },
-        { header: "Item Name", key: "itemName", width: 50 },
+        { header: mt("factory-setup.articleCode2"), key: "articleCode", width: 28 },
+        { header: mt("factory-setup.itemName"), key: "itemName", width: 50 },
       ];
       worksheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
       worksheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1C2541" } };
@@ -118,10 +126,12 @@ export function MhdViewManager() {
         const code = row.getCell(1).text.trim();
         const itemName = row.getCell(2).text.trim();
         if (!code && !itemName) return;
-        if (!code) errors.push(`Row ${rowNumber}: Article Code is required.`);
-        else if (seen.has(normalize(code))) errors.push(`Row ${rowNumber}: Duplicate Article Code ${code}.`);
-        else if (!known.has(normalize(code))) errors.push(`Row ${rowNumber}: Unknown Article Code ${code}.`);
-        else if (itemName.length > 250) errors.push(`Row ${rowNumber}: Item Name is too long.`);
+        if (!code) errors.push(factorySetupText("factory-setup.rowArticleCodeIsRequired", { rowNumber }));
+        else if (seen.has(normalize(code)))
+          errors.push(factorySetupText("factory-setup.rowDuplicateArticleCode", { rowNumber, code }));
+        else if (!known.has(normalize(code)))
+          errors.push(factorySetupText("factory-setup.rowUnknownArticleCode", { rowNumber, code }));
+        else if (itemName.length > 250) errors.push(factorySetupText("factory-setup.rowItemNameIsToo", { rowNumber }));
         seen.add(normalize(code));
         parsed.push({ articleCode: code, itemName });
       });
@@ -166,13 +176,7 @@ export function MhdViewManager() {
       </p>
       <div className="max-h-72 overflow-auto rounded-lg border">
         <MobileCardsTable className="w-full text-start text-sm">
-          <thead>
-            <tr className="bg-muted">
-              <th className="p-2">{t("mhd.order")}</th>
-              <th className="p-2">{t("mhd.articleCode")}</th>
-              <th className="p-2">{t("mhd.nameOptional")}</th>
-            </tr>
-          </thead>
+          <OrderSection t={t} />
           <tbody>
             {activePreview.slice(0, 250).map((row, index) => (
               <tr key={index} className="border-t">
@@ -268,5 +272,21 @@ export function MhdViewManager() {
         {preview && renderMobileCardsTable(preview)}
       </CardContent>
     </Card>
+  );
+}
+
+function OrderSection({
+  t,
+}: {
+  t: (key: ApplicationMessageKey, params?: Readonly<Record<string, MessageParamValue>> | undefined) => string;
+}) {
+  return (
+    <thead>
+      <tr className="bg-muted">
+        <th className="p-2">{t("mhd.order")}</th>
+        <th className="p-2">{t("mhd.articleCode")}</th>
+        <th className="p-2">{t("mhd.nameOptional")}</th>
+      </tr>
+    </thead>
   );
 }

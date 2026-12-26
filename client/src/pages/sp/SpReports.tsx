@@ -14,8 +14,11 @@ import {
 } from "@/components/ui/dialog";
 import { useSpReportsState } from "./useSpReportsState";
 import { SpReportsTabsSection } from "./SpReportsTabsSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog } from "@/i18n/catalog/sp";
 
 export default function SpReports() {
+  const { t, tNode } = useModuleTranslation(spCatalog);
   const {
     accounts,
     completeMonth,
@@ -58,7 +61,7 @@ export default function SpReports() {
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <PageHeader title="Reports" subtitle="Profit & Loss and Sales Form export" />
+      <PageHeader title={t("sp.reports")} subtitle={t("sp.profitLossAndSales")} />
 
       <SpReportsTabsSection
         accounts={accounts}
@@ -102,18 +105,15 @@ export default function SpReports() {
           <Dialog open={editProfitOpen} onOpenChange={setEditProfitOpen}>
             <DialogContent data-testid="dialog-sp-developer-profit-correction">
               <DialogHeader>
-                <DialogTitle>Correct Net Profit — {selectedMonth}</DialogTitle>
-                <DialogDescription>
-                  Only developers can set the final monthly profit. The original POS sales stay unchanged. The closing
-                  Journal will include a balanced correction.
-                </DialogDescription>
+                <DialogTitle>{tNode("sp.correctNetProfit", { selectedMonth })}</DialogTitle>
+                <DialogDescription>{t("sp.onlyDevelopersCanSet")}</DialogDescription>
               </DialogHeader>
               <div className="space-y-3">
                 <div className="text-sm">
-                  Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} />
+                  {t("sp.originalProfit")} <ViewUsd value={developerCorrection?.sourceNetProfit} />
                 </div>
                 <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
-                  Correct final profit (USD)
+                  {t("sp.correctFinalProfitUsd")}
                 </label>
                 <NumericInput
                   id="sp-correct-net-profit"
@@ -123,7 +123,7 @@ export default function SpReports() {
                   data-testid="input-sp-correct-profit"
                 />
                 <label className="block text-sm font-medium" htmlFor="sp-correct-profit-reason">
-                  Reason (developer audit only)
+                  {t("sp.reasonDeveloperAuditOnly")}
                 </label>
                 <Input
                   id="sp-correct-profit-reason"
@@ -132,14 +132,13 @@ export default function SpReports() {
                   onChange={(event) => setCorrectionReason(event.target.value)}
                   data-testid="input-sp-profit-correction-reason"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Any difference posts to a suspense ledger at the monthly close and must be reconciled later.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("sp.anyDifferencePostsTo")}</p>
                 {developerCorrection?.correction && (
                   <div className="text-xs text-muted-foreground" data-testid="sp-profit-correction-audit">
-                    Previous correction: {developerCorrection.correction.reason}
-                    {" — "}
-                    {developerCorrection.correction.actorName || "Developer"}
+                    {tNode("sp.previousCorrection", {
+                      reason: developerCorrection.correction.reason,
+                      actorName: developerCorrection.correction.actorName || t("sp.developer"),
+                    })}
                   </div>
                 )}
               </div>
@@ -167,6 +166,7 @@ function ProfitCorrectionFooter({
   ReturnType<typeof useSpReportsState>,
   "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctedProfit"
 >) {
+  const { t } = useModuleTranslation(spCatalog);
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
@@ -181,7 +181,7 @@ function ProfitCorrectionFooter({
         onClick={() => saveProfitCorrection.mutate()}
         data-testid="button-sp-save-correct-profit"
       >
-        {saveProfitCorrection.isPending ? "Saving..." : "Confirm profit correction"}
+        {saveProfitCorrection.isPending ? t("sp.saving") : t("sp.confirmProfitCorrection")}
       </Button>
     </DialogFooter>
   );

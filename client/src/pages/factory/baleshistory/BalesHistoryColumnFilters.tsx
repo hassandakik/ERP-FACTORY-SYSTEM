@@ -13,6 +13,8 @@ import {
   baleHistoryHeaderKinds,
   baleHistoryHeaderLabels,
 } from "@shared/factoryBaleListHeaders";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function BalesHistoryColumnFilters({
   rules: { state, unfilteredTotal },
@@ -21,10 +23,11 @@ export function BalesHistoryColumnFilters({
   rules: { state: ServerHeaderState; unfilteredTotal: number | null };
   shown: number;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const all = unfilteredTotal ?? shown;
   return (
     <div className="px-3 pt-2">
-      <ColumnFilterToolbar testId="bales-history-column-filters" label="Bale column filters">
+      <ColumnFilterToolbar testId="bales-history-column-filters" label={t("factory-stock.baleColumnFilters")}>
         {baleHistoryHeaderFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -35,7 +38,7 @@ export function BalesHistoryColumnFilters({
             state={state}
             testId={`bales-history-filter-${field}`}
             facetKey="bales-history-header-facet"
-            fallbackError="Could not load column values"
+            fallbackError={t("factory-stock.couldNotLoadColumn")}
           />
         ))}
       </ColumnFilterToolbar>
@@ -45,9 +48,9 @@ export function BalesHistoryColumnFilters({
           role="status"
           data-testid="bales-history-filtered"
         >
-          <span>{`Showing ${shown} of ${all} bales. The overview cards keep the list without column filters.`}</span>
+          <span>{t("factory-stock.showingOfBalesThe", { shown: String(shown), all: String(all) })}</span>
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-            Clear column filters
+            {t("factory-stock.clearColumnFilters")}
           </Button>
         </div>
       )}

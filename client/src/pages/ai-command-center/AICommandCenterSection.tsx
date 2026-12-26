@@ -21,6 +21,8 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog } from "@/i18n/catalog/ai-command-center";
 
+import { type Dispatch, type SetStateAction } from "react";
+
 export function AICommandCenterSection({
   activeTask,
   activeTaskId,
@@ -97,7 +99,7 @@ export function AICommandCenterSection({
             size="sm"
             variant="outline"
             onClick={voidAsync(async () => {
-              if (await confirmDestructive("Confirm")) cancelTask.mutate(task.id);
+              if (await confirmDestructive(t("ai-command-center.confirm"))) cancelTask.mutate(task.id);
             })}
             disabled={cancelTask.isPending}
             data-testid="button-cancel-task"
@@ -183,26 +185,7 @@ export function AICommandCenterSection({
           )}
 
           {/* Completed — show result summary */}
-          {activeTask?.status === "completed" && (
-            <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
-              <div className="flex items-center gap-2">
-                <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
-                <span className="text-sm font-medium text-success-soft-foreground">
-                  {t("ai-command-center.taskCompleted")}
-                </span>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setActiveTaskId(null)}
-                data-testid="button-clear-task"
-                className="text-xs gap-1 text-muted-foreground"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t("ai-command-center.newTask")}
-              </Button>
-            </div>
-          )}
+          {activeTask?.status === "completed" && <CompletedTaskBanner setActiveTaskId={setActiveTaskId} />}
         </TabsContent>
 
         {/* ── Approvals tab ──────────────────────────────────────────── */}
@@ -234,7 +217,11 @@ export function AICommandCenterSection({
             </div>
           )}
           {tasksQuery.isError && !tasksQuery.data && (
-            <ErrorState onAction={() => void tasksQuery.refetch()} actionLabel="Try again" className="py-16" />
+            <ErrorState
+              onAction={() => void tasksQuery.refetch()}
+              actionLabel={t("ai-command-center.tryAgain")}
+              className="py-16"
+            />
           )}
           {renderEmptyTasks(tasksQuery, allTasks)}
           {allTasks.length > 0 && (
@@ -283,6 +270,28 @@ export function AICommandCenterSection({
           })}
         </p>
       </div>
+    </div>
+  );
+}
+
+function CompletedTaskBanner({ setActiveTaskId }: { setActiveTaskId: Dispatch<SetStateAction<number | null>> }) {
+  const { t } = useModuleTranslation(aiCommandCenterCatalog);
+  return (
+    <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
+      <div className="flex items-center gap-2">
+        <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
+        <span className="text-sm font-medium text-success-soft-foreground">{t("ai-command-center.taskCompleted")}</span>
+      </div>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setActiveTaskId(null)}
+        data-testid="button-clear-task"
+        className="text-xs gap-1 text-muted-foreground"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        {t("ai-command-center.newTask")}
+      </Button>
     </div>
   );
 }

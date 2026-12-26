@@ -9,39 +9,9 @@ import { useSupplierProfitCheckItemEditing } from "./useSupplierProfitCheckItemE
 import { useSupplierProfitCheckStatusFilter } from "./useSupplierProfitCheckStatusFilter";
 import { voidAsync } from "@/lib/voidAsync";
 import { profitStatus } from "./safeModel";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
-export function useSupplierProfitCheckResults({
-  activeStatuses,
-  autosaveTimerRef,
-  colVisibility,
-  extraCostPerBale,
-  importedRows,
-  isLoading,
-  manualAvgPrices,
-  manualPoPrices,
-  periodFilter,
-  proformaId,
-  proformaNotes,
-  proformaRef,
-  qtyMap,
-  qtyVersion,
-  queryEnabled,
-  recordChanges,
-  rows,
-  savedProforma,
-  search,
-  selectedSupplier,
-  sellPriceSource,
-  setActiveStatuses,
-  setAutosaveStatus,
-  setColVisibility,
-  setIsSaving,
-  setSavedProforma,
-  setShowConfirmModal,
-  sourceType,
-  supplierId,
-  toast,
-}: Pick<
+type ProfitCheckResultsInputs = Pick<
   Awaited<ReturnType<typeof useSupplierProfitCheckState>> &
     Awaited<ReturnType<typeof useSupplierProfitCheckItemEditing>>,
   | "activeStatuses"
@@ -74,7 +44,40 @@ export function useSupplierProfitCheckResults({
   | "sourceType"
   | "supplierId"
   | "toast"
->) {
+>;
+
+export function useSupplierProfitCheckResults({
+  activeStatuses,
+  autosaveTimerRef,
+  colVisibility,
+  extraCostPerBale,
+  importedRows,
+  isLoading,
+  manualAvgPrices,
+  manualPoPrices,
+  periodFilter,
+  proformaId,
+  proformaNotes,
+  proformaRef,
+  qtyMap,
+  qtyVersion,
+  queryEnabled,
+  recordChanges,
+  rows,
+  savedProforma,
+  search,
+  selectedSupplier,
+  sellPriceSource,
+  setActiveStatuses,
+  setAutosaveStatus,
+  setColVisibility,
+  setIsSaving,
+  setSavedProforma,
+  setShowConfirmModal,
+  sourceType,
+  supplierId,
+  toast,
+}: ProfitCheckResultsInputs) {
   const computedRows = useMemo<ComputedRow[]>(() => {
     const existingIds = new Set(rows.map((row) => row.stockItemId));
     const allRows = [...rows, ...importedRows.filter((row) => !existingIds.has(row.stockItemId))];
@@ -128,7 +131,7 @@ export function useSupplierProfitCheckResults({
           const response = await apiRequest("PUT", `/api/supplier-profit-check/proforma/${targetId}/update-items`, {
             items,
           });
-          if (!response.ok) throw new Error("Save failed");
+          if (!response.ok) throw new Error(supplierprofitcheckText("supplierprofitcheck.saveFailed"));
           setAutosaveStatus("saved");
           setTimeout(() => setAutosaveStatus("idle"), 2500);
         } catch {
@@ -195,7 +198,10 @@ export function useSupplierProfitCheckResults({
       const data = (await response.json()) as SaveProformaResult;
       setSavedProforma(data);
       setShowConfirmModal(false);
-      toast({ title: "Proforma saved", description: `Reference: ${data.reference}` });
+      toast({
+        title: supplierprofitcheckText("supplierprofitcheck.proformaSaved2"),
+        description: supplierprofitcheckText("supplierprofitcheck.reference", { reference: String(data.reference) }),
+      });
       try {
         await downloadFromUrl(`/api/supplier-profit-check/proforma/${data.id}/export-supplier`, {
           fileName: exportFileName(`proforma ${data.reference}`, "xlsx"),
@@ -204,7 +210,11 @@ export function useSupplierProfitCheckResults({
         /* manual download remains available */
       }
     } catch (error: unknown) {
-      toast({ title: "Save failed", description: errorMessage(error, "Save failed"), variant: "destructive" });
+      toast({
+        title: supplierprofitcheckText("supplierprofitcheck.saveFailed"),
+        description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.saveFailed")),
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -227,7 +237,11 @@ export function useSupplierProfitCheckResults({
         fileName: exportFileName(`proforma ${savedProforma.reference}`, "xlsx"),
       });
     } catch (error: unknown) {
-      toast({ title: "Export failed", description: errorMessage(error, "Export failed"), variant: "destructive" });
+      toast({
+        title: supplierprofitcheckText("supplierprofitcheck.exportFailed"),
+        description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.exportFailed")),
+        variant: "destructive",
+      });
     }
   }, [savedProforma, toast]);
 
@@ -249,7 +263,11 @@ export function useSupplierProfitCheckResults({
         }),
       });
     } catch (error: unknown) {
-      toast({ title: "Export failed", description: errorMessage(error, "Export failed"), variant: "destructive" });
+      toast({
+        title: supplierprofitcheckText("supplierprofitcheck.exportFailed"),
+        description: errorMessage(error, supplierprofitcheckText("supplierprofitcheck.exportFailed")),
+        variant: "destructive",
+      });
     }
   }, [itemsWithQty, qtyMap, selectedSupplier, periodFilter, savedProforma, toast]);
   return {

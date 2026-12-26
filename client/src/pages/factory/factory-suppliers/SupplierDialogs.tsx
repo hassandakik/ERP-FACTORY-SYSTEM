@@ -14,6 +14,8 @@ import { Layers } from "lucide-react";
 import type { SupplierDialogsProps } from "./SupplierDialogsTypes";
 import { SupplierBulkFxDialogForm } from "./SupplierBulkFxDialogForm";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 export function SupplierDialogs({
   createOpen,
@@ -33,15 +35,12 @@ export function SupplierDialogs({
   paymentDialogSupplier,
   setPaymentDialogSupplier,
   paymentForm,
-  setPaymentForm,
   ledgerAccounts,
   paymentMutation,
   fxConversionOpen,
   setFxConversionOpen,
   fxConversionForm,
-  setFxConversionForm,
   fxSourceType,
-  setFxSourceType,
   fxConversionMutation,
   wrapAdminAction,
   bulkFxOpen,
@@ -58,6 +57,7 @@ export function SupplierDialogs({
   setEditObComm,
   updateObCommissionMutation,
 }: SupplierDialogsProps) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <>
       <SupplierFormDialog
@@ -82,7 +82,6 @@ export function SupplierDialogs({
         paymentDialogSupplier={paymentDialogSupplier}
         setPaymentDialogSupplier={setPaymentDialogSupplier}
         paymentForm={paymentForm}
-        setPaymentForm={setPaymentForm}
         allSuppliers={allSuppliers}
         ledgerAccounts={ledgerAccounts}
         paymentMutation={paymentMutation}
@@ -90,9 +89,7 @@ export function SupplierDialogs({
         fxConversionOpen={fxConversionOpen}
         setFxConversionOpen={setFxConversionOpen}
         fxConversionForm={fxConversionForm}
-        setFxConversionForm={setFxConversionForm}
         fxSourceType={fxSourceType}
-        setFxSourceType={setFxSourceType}
         fxConversionMutation={fxConversionMutation}
         wrapAdminAction={wrapAdminAction}
       />
@@ -110,12 +107,12 @@ export function SupplierDialogs({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Layers className="h-5 w-5 text-blue-500" />
-              Bulk FX Settlement — {bulkFxBrokerName}
+              {mtNode("factory-suppliers.bulkFxSettlement2", { bulkFxBrokerName })}
             </DialogTitle>
             <DialogDescription>
               {bulkFxPreview
-                ? "Review the breakdown below. Each supplier's account will be debited by the amount shown."
-                : "Enter a total amount in a foreign currency. It will be split across all linked suppliers, capped at each supplier's outstanding balance."}
+                ? mt("factory-suppliers.reviewTheBreakdownBelow")
+                : mt("factory-suppliers.enterATotalAmount")}
             </DialogDescription>
           </DialogHeader>
 
@@ -123,7 +120,7 @@ export function SupplierDialogs({
             <div className="space-y-4">
               <div className="rounded-md border p-3 space-y-2 bg-muted/40">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Total to settle</span>
+                  <span className="text-muted-foreground">{mt("factory-suppliers.totalToSettle")}</span>
                   <span className="font-semibold tabular-nums">
                     {bulkFxForm.fromCurrencyCode}{" "}
                     {formatNumber(parseFloat(bulkFxPreview.totalAllocated), {
@@ -132,19 +129,12 @@ export function SupplierDialogs({
                     })}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">≈ USD equivalent</span>
-                  <span className="font-semibold tabular-nums text-success-soft-foreground">
-                    $
-                    {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                </div>
+                <UsdEquivalentSection bulkFxPreview={bulkFxPreview} />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Account deductions</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  {mt("factory-suppliers.accountDeductions")}
+                </p>
                 <div className="rounded-md border divide-y text-sm max-h-64 overflow-y-auto">
                   {bulkFxPreview.transfers.map(
                     (t: {
@@ -161,12 +151,13 @@ export function SupplierDialogs({
                             <div className="font-medium">{t.supplierName}</div>
                             {overpaid && (
                               <div className="text-xs text-warning-soft-foreground">
-                                incl. {bulkFxForm.fromCurrencyCode}{" "}
-                                {formatNumber(parseFloat(t.overpayment || "0"), {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}{" "}
-                                overpayment (will show as CR)
+                                {mtNode("factory-suppliers.inclOverpaymentWillShow", {
+                                  fromCurrencyCode: bulkFxForm.fromCurrencyCode,
+                                  overpayment: formatNumber(parseFloat(t.overpayment || "0"), {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  }),
+                                })}
                               </div>
                             )}
                           </div>
@@ -195,14 +186,21 @@ export function SupplierDialogs({
               </div>
               <DialogFooter className="gap-2 flex-wrap">
                 <Button variant="outline" onClick={() => setBulkFxPreview(null)} disabled={bulkFxMutation.isPending}>
-                  Back to Edit
+                  {mt("factory-suppliers.backToEdit")}
                 </Button>
                 <Button
-                  onClick={() => wrapAdminAction(() => bulkFxMutation.mutate(undefined), "Record Bulk FX Settlement")}
+                  onClick={() =>
+                    wrapAdminAction(
+                      () => bulkFxMutation.mutate(undefined),
+                      mt("factory-suppliers.recordBulkFxSettlement")
+                    )
+                  }
                   disabled={bulkFxMutation.isPending}
                   data-testid="button-bulk-fx-confirm"
                 >
-                  {bulkFxMutation.isPending ? "Recording..." : "Confirm & Record Settlement"}
+                  {bulkFxMutation.isPending
+                    ? mt("factory-suppliers.recording")
+                    : mt("factory-suppliers.confirmRecordSettlement")}
                 </Button>
               </DialogFooter>
             </div>
@@ -224,5 +222,25 @@ export function SupplierDialogs({
         wrapAdminAction={wrapAdminAction}
       />
     </>
+  );
+}
+
+function UsdEquivalentSection({
+  bulkFxPreview,
+}: {
+  bulkFxPreview: NonNullable<SupplierDialogsProps["bulkFxPreview"]>;
+}) {
+  const { t: mt } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <div className="flex justify-between text-sm">
+      <span className="text-muted-foreground">{mt("factory-suppliers.usdEquivalent")}</span>
+      <span className="font-semibold tabular-nums text-success-soft-foreground">
+        $
+        {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </span>
+    </div>
   );
 }

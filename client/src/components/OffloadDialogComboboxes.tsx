@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { Location } from "@shared/schema";
 import type { LedgerAccountOption } from "./offloadDialogTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { offloadCatalog } from "@/i18n/catalog/offload";
+import { offloadText, offloadCatalog } from "@/i18n/catalog/offload";
 
 export interface AccountComboboxProps {
   value: string;
@@ -24,10 +24,12 @@ export function AccountCombobox({
   value,
   onValueChange,
   accounts,
-  placeholder = "Select account",
+  placeholder = offloadText("offload.selectAccount"),
   disabled = false,
   testId,
 }: AccountComboboxProps) {
+  // Subscribes so the default texts above follow the language.
+  useModuleTranslation(offloadCatalog);
   return (
     <UnifiedAccountPicker
       options={accounts.map((account) => ({ value: String(account.id), name: account.name }))}
@@ -52,13 +54,13 @@ export function LocationCombobox({
   value,
   onValueChange,
   locations,
-  placeholder = "Select location",
+  placeholder = offloadText("offload.selectLocation2"),
   testId,
 }: LocationComboboxProps) {
   const { t } = useModuleTranslation(offloadCatalog);
   const [open, setOpen] = useState(false);
   const selectedLocation = locations.find((location) => location.id.toString() === value);
-  const trigger = { role: "combobox", "aria-expanded": open, "aria-label": "Destination Location" };
+  const trigger = { role: "combobox", "aria-expanded": open, "aria-label": t("offload.destinationLocation") };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

@@ -5,6 +5,8 @@ import { useCan } from "@/hooks/useCan";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { profitHref } from "./retailSackProfitabilityFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function useSackProfitabilityAccess(companyId?: number) {
   const { selectedCompany, isCheckingCompanySession } = useCompany();
@@ -37,6 +39,7 @@ export function RetailSackProfitabilityLink({
   sackId?: number;
   basePath?: string;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const access = useSackProfitabilityAccess(companyId);
   if (!access.allowed) return null;
   const params = new URLSearchParams();
@@ -45,7 +48,7 @@ export function RetailSackProfitabilityLink({
     <Button variant="outline" size={sackId ? "sm" : "default"} className={sackId ? undefined : "h-11 gap-2"} asChild>
       <Link href={profitHref(basePath, companyId, params)}>
         <ChartNoAxesCombined className="h-4 w-4" />
-        {sackId ? "View sack profitability" : "Sack Profitability"}
+        {sackId ? t("retail.viewSackProfitability") : t("retail.sackProfitability2")}
       </Link>
     </Button>
   );

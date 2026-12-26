@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface EdgeStatus {
   mode: "lan" | "cloud";
@@ -50,6 +52,7 @@ function loadLanEdgeStatus(): Promise<EdgeStatus | null> {
  * switching an accounting write to a different database is never safe.
  */
 export function FactoryLanOriginBadge() {
+  const { t: mt } = useModuleTranslation(panelsCatalog);
   const [status, setStatus] = useState<EdgeStatus | null>(null);
   const language = useOptionalApplicationLanguage();
   const t = language?.t ?? ((key: keyof typeof applicationEnglishTranslations) => applicationEnglishTranslations[key]);
@@ -75,7 +78,7 @@ export function FactoryLanOriginBadge() {
       <strong>{t("edge.lanServer")}</strong>
       <span className="ms-1">· {status.writeMode === "read-only" ? t("edge.readOnly") : t("edge.lanPrimary")}</span>
       <p className="text-muted-foreground">{t("edge.replicationNotConfigured")}</p>
-      <p className="font-mono text-muted-foreground">{status.siteId?.slice(0, 8) ?? "unknown"}</p>
+      <p className="font-mono text-muted-foreground">{status.siteId?.slice(0, 8) ?? mt("panels.unknown")}</p>
     </div>
   );
 }

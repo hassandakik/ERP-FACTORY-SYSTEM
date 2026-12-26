@@ -14,6 +14,10 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rentalDueMonth, rentalScheduleColumns } from "./rentalScheduleColumns";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountingOpenItemsCatalog } from "@/i18n/catalog/accounting-open-items";
+
+import { type UseQueryResult } from "@tanstack/react-query";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
@@ -21,19 +25,18 @@ function isRental(view: Result): view is RentalView {
 
 /** Rental due schedule of one contract; column rules never touch its totals. */
 function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; rentalModule: string; scope: string }) {
+  const { t, tNode } = useModuleTranslation(accountingOpenItemsCatalog);
   const rentRules = useToolbarColumnRules(
     rent.items,
     rentalScheduleColumns,
     scope,
     "open-items-rental",
-    "Rental schedule column filters"
+    t("accounting-open-items.rentalScheduleColumnFilters")
   );
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          Rental {rentalModule} · {rent.currency}
-        </CardTitle>
+        <CardTitle>{tNode("accounting-open-items.rental", { rentalModule, currency: rent.currency })}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -51,12 +54,12 @@ function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; r
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-start">
-                <th className="p-2">Due month</th>
-                <th className="p-2">Due date</th>
-                <th className="p-2 text-end">Expected</th>
-                <th className="p-2 text-end">Paid</th>
-                <th className="p-2 text-end">Unpaid</th>
-                <th className="p-2">Status</th>
+                <th className="p-2">{t("accounting-open-items.dueMonth")}</th>
+                <th className="p-2">{t("accounting-open-items.dueDate")}</th>
+                <th className="p-2 text-end">{t("accounting-open-items.expected")}</th>
+                <th className="p-2 text-end">{t("accounting-open-items.paid")}</th>
+                <th className="p-2 text-end">{t("accounting-open-items.unpaid")}</th>
+                <th className="p-2">{t("accounting-open-items.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -83,6 +86,7 @@ function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; r
 }
 
 export default function AccountingOpenItems() {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
   const accountingOpenItemsData = useAccountingOpenItemsData();
   const {
     isFactory,
@@ -118,17 +122,17 @@ export default function AccountingOpenItems() {
         ? `/properties/voucher-detail/${id}`
         : `/voucher-detail/${id}`;
   const optionsLabel: Record<Domain, string> = {
-    customer: "Customers",
-    supplier: "ERP suppliers",
-    factory_supplier: "Factory suppliers",
-    rentals: "Rentals",
+    customer: t("accounting-open-items.customers"),
+    supplier: t("accounting-open-items.erpSuppliers"),
+    factory_supplier: t("accounting-open-items.factorySuppliers"),
+    rentals: t("accounting-open-items.rentals"),
   };
 
   return (
     <div className="space-y-4 p-3 sm:p-5" data-testid="page-accounting-open-items">
       <PageHeader
-        title="Open-item reconciliation"
-        subtitle="Match payments to posted charges; accounting entries, currencies and balances remain unchanged."
+        title={t("accounting-open-items.openItemReconciliation")}
+        subtitle={t("accounting-open-items.matchPaymentsToPosted")}
       >
         <OpenItemsExportMenu
           asOfDate={asOfDate}
@@ -142,7 +146,7 @@ export default function AccountingOpenItems() {
       <Card>
         <CardContent className="grid gap-3 pt-5 sm:grid-cols-4">
           <div className="space-y-1">
-            <Label htmlFor="open-item-domain">Area</Label>
+            <Label htmlFor="open-item-domain">{t("accounting-open-items.area")}</Label>
             <Select
               value={domain}
               onValueChange={(value) => {
@@ -163,50 +167,44 @@ export default function AccountingOpenItems() {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="open-item-party"> {domain === "rentals" ? "Rental contract ID" : "Party ID"} </Label>
+            <Label htmlFor="open-item-party">
+              {" "}
+              {domain === "rentals"
+                ? t("accounting-open-items.rentalContractId")
+                : t("accounting-open-items.partyId")}{" "}
+            </Label>
             <NumericInput
               id="open-item-party"
               min={1}
               value={partyId}
               onChange={(e) => setPartyId(e.target.value)}
-              placeholder="Enter ID"
+              placeholder={t("accounting-open-items.enterId")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="open-item-date">As of date (optional)</Label>
+            <Label htmlFor="open-item-date">{t("accounting-open-items.asOfDateOptional")}</Label>
             <BrowseDateNavigation
               value={asOfDate}
               onChange={setAsOfDate}
               scopeKey={`open-items:${domain}:${partyId}:${rentalModule}`}
               active={!chargeId && !settlementId && !amount && !reason && !apply.isPending && !unmatch.isPending}
-              navigationLabel="Open items as-of date"
+              navigationLabel={t("accounting-open-items.openItemsAsOf")}
             >
               <Input id="open-item-date" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
             </BrowseDateNavigation>
           </div>
-          <div className="flex items-end">
-            <Button
-              variant="outline"
-              disabled={!ready || query.isFetching}
-              onClick={voidAsync(() => query.refetch())}
-              className="w-full"
-            >
-              Refresh
-            </Button>
-          </div>
+          <RefreshOpenItems ready={ready} query={query} />
         </CardContent>
       </Card>
-      {query.isLoading && ready && <p className="text-sm text-muted-foreground">Loading entries…</p>}
+      {query.isLoading && ready && (
+        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
+      )}
       {query.isError && (
         <p className="text-sm text-destructive" role="alert">
           {(query.error as Error).message}
         </p>
       )}
-      {!ready && (
-        <p className="text-sm text-muted-foreground">
-          Select an area and enter the corresponding ID to view its items.
-        </p>
-      )}
+      {!ready && <p className="text-sm text-muted-foreground">{t("accounting-open-items.selectAnAreaAnd")}</p>}
       {rent && (
         <RentalScheduleCard
           rent={rent}
@@ -231,6 +229,22 @@ export default function AccountingOpenItems() {
           asOfDate={asOfDate}
         />
       )}
+    </div>
+  );
+}
+
+function RefreshOpenItems({ ready, query }: { ready: boolean; query: UseQueryResult<Result, Error> }) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <div className="flex items-end">
+      <Button
+        variant="outline"
+        disabled={!ready || query.isFetching}
+        onClick={voidAsync(() => query.refetch())}
+        className="w-full"
+      >
+        {t("accounting-open-items.refresh")}
+      </Button>
     </div>
   );
 }

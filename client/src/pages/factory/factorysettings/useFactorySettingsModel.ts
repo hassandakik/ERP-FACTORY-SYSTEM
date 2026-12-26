@@ -39,7 +39,6 @@ export function useFactorySettingsModel() {
     setReplaceStr,
     setSettings,
     settings,
-    toast,
   } = useFactorySettingsMaintenanceTools();
   const {
     handleNumberChange,
@@ -60,7 +59,6 @@ export function useFactorySettingsModel() {
     setReplaceStr,
     setSettings,
     settings,
-    toast,
   });
   const { handleEnableAll } = useFactorySettingsModelPart3({ mutation, setSettings, settings });
 

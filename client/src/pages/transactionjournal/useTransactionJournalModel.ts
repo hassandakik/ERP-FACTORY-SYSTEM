@@ -9,10 +9,12 @@
 import { useCallback, useState } from "react";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
-import type { CompanyOption, JournalVoucher } from "./types";
+import type { CompanyOption, JournalVoucher, SummaryRow } from "./types";
 import { daybookVoucherPreviewPath, type DaybookVoucherTarget } from "../daybook/DaybookVoucherPreview";
 import { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
 import { useTransactionJournalEntries } from "./useTransactionJournalEntries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 export { JOURNAL_PAGE_LIMIT } from "./useTransactionJournalEntries";
 
 export interface CompanySummary {
@@ -25,6 +27,7 @@ export interface CompanySummary {
 }
 
 export function useTransactionJournalModel(defaultCompanyId?: number) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const filterState = useTransactionJournalFilterState(defaultCompanyId);
   const {
     setLocation,
@@ -110,7 +113,7 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
   const openInCompany = async (companyId: number, path: string) => {
     const ready = await ensureCompanyForNavigation(companyId, selectedCompany, contextCompanies, selectCompany);
     if (!ready) {
-      toast({ title: "Could not switch company", variant: "destructive" });
+      toast({ title: t("transaction-journal.couldNotSwitchCompany"), variant: "destructive" });
       return;
     }
     closePreview();
@@ -127,17 +130,17 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
     }
     const tab = window.open("about:blank", "_blank");
     if (!tab) {
-      toast({ title: "Allow pop-ups to open the comparison", variant: "destructive" });
+      toast({ title: t("transaction-journal.allowPopUpsTo"), variant: "destructive" });
       return;
     }
     tab.opener = null;
     void (async () => {
       const ready = await ensureCompanyForNavigation(companyId, selectedCompany, contextCompanies, selectCompany);
-      if (!ready) throw new Error("Company switch failed");
+      if (!ready) throw new Error(t("transaction-journal.companySwitchFailed"));
       tab.location.replace(path);
     })().catch(() => {
       tab.close();
-      toast({ title: "Could not switch to the PO company", variant: "destructive" });
+      toast({ title: t("transaction-journal.couldNotSwitchTo"), variant: "destructive" });
     });
   };
 
@@ -148,21 +151,10 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
   const visibleVouchers = showHidden ? allVouchers : allVouchers.filter((v) => !hiddenRowIds.has(v.id));
 
   // ── Summary aggregation ──
-  const summaryByCompany = (data?.summary || []).reduce<Record<number, CompanySummary>>((acc, row) => {
-    if (!acc[row.companyId]) {
-      acc[row.companyId] = { name: row.companyName, count: 0, usdDr: 0, usdCr: 0, cfaDr: 0, cfaCr: 0 };
-    }
-    const entry = acc[row.companyId];
-    entry.count += Number(row.voucherCount);
-    if (row.currency === "USD") {
-      entry.usdDr += parseFloat(row.totalDebits || "0");
-      entry.usdCr += parseFloat(row.totalCredits || "0");
-    } else {
-      entry.cfaDr += parseFloat(row.totalDebits || "0");
-      entry.cfaCr += parseFloat(row.totalCredits || "0");
-    }
-    return acc;
-  }, {});
+  const summaryByCompany = (data?.summary || []).reduce<Record<number, CompanySummary>>(
+    (acc, row) => addToCompanySummary(acc, row),
+    {}
+  );
 
   const totalVouchers = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 0;
@@ -237,3 +229,19 @@ export function useTransactionJournalModel(defaultCompanyId?: number) {
 }
 
 export type TransactionJournalModel = ReturnType<typeof useTransactionJournalModel>;
+
+function addToCompanySummary(acc: Record<number, CompanySummary>, row: SummaryRow) {
+  if (!acc[row.companyId]) {
+    acc[row.companyId] = { name: row.companyName, count: 0, usdDr: 0, usdCr: 0, cfaDr: 0, cfaCr: 0 };
+  }
+  const entry = acc[row.companyId];
+  entry.count += Number(row.voucherCount);
+  if (row.currency === "USD") {
+    entry.usdDr += parseFloat(row.totalDebits || "0");
+    entry.usdCr += parseFloat(row.totalCredits || "0");
+  } else {
+    entry.cfaDr += parseFloat(row.totalDebits || "0");
+    entry.cfaCr += parseFloat(row.totalCredits || "0");
+  }
+  return acc;
+}

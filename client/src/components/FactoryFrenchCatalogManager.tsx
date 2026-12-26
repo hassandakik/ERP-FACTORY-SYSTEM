@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Download, Languages, Pencil, Search, Upload } from "lucide-react";
@@ -14,7 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { jsonRequest, type FrenchCatalogRow, type PreviewRow } from "./FactoryFrenchCatalogManagerHelpers";
@@ -122,11 +122,11 @@ export function FactoryFrenchCatalogManager() {
         body: form,
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload?.message || "Unable to preview workbook");
+      if (!response.ok) throw new Error(payload?.message || t("product-names.unableToPreviewWorkbook"));
       setPreviewRows(payload.rows ?? []);
       toast({
         title: t("product-names.workbookPreviewReady"),
-        description: t("product-names.rowsReadyApply", { readyRows: String(payload.readyRows ?? 0) }),
+        description: t("product-names.rowsReadyApply", { readyRows: payload.readyRows ?? 0 }),
       });
     } catch (error) {
       toast({
@@ -147,8 +147,8 @@ export function FactoryFrenchCatalogManager() {
       toast({
         title: t("product-names.frenchTranslations"),
         description: t("product-names.productsCategories", {
-          updatedProducts: String(result.updatedProducts),
-          updatedCategories: String(result.updatedCategories),
+          updatedProducts: result.updatedProducts,
+          updatedCategories: result.updatedCategories,
         }),
       });
       setPreviewRows([]);
@@ -233,27 +233,7 @@ export function FactoryFrenchCatalogManager() {
           </div>
         )}
 
-        <Table>
-          <CodeTableHeader />
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell className="font-mono">{row.articleCode}</TableCell>
-                <TableCell>{row.nameEn}</TableCell>
-                <TableCell>
-                  {row.nameFr || <span className="text-muted-foreground">{t("product-names.manquante")}</span>}
-                </TableCell>
-                <TableCell>{row.categoryNameFr || "—"}</TableCell>
-                <TableCell>{row.nameFr ? t("product-names.complTe") : t("product-names.manquante")}</TableCell>
-                <TableCell>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => startEdit(row)}>
-                    <Pencil /> {t("product-names.modifier")}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <FrenchCatalogTable rows={rows} onEdit={startEdit} />
 
         <Dialog open={Boolean(editing)} onOpenChange={(next) => !next && setEditing(null)}>
           <DialogContent>
@@ -290,18 +270,37 @@ export function FactoryFrenchCatalogManager() {
   );
 }
 
-function CodeTableHeader() {
+function FrenchCatalogTable({ rows, onEdit }: { rows: FrenchCatalogRow[]; onEdit: (row: FrenchCatalogRow) => void }) {
   const { t } = useModuleTranslation(productNamesCatalog);
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("product-names.code")}</TableHead>
-        <TableHead>{t("product-names.anglais")}</TableHead>
-        <TableHead>{t("product-names.franAis")}</TableHead>
-        <TableHead>{t("product-names.catGorieFr")}</TableHead>
-        <TableHead>{t("product-names.tat")}</TableHead>
-        <TableHead>{ACTIONS_HEADING}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      columns={[
+        { id: "code", header: t("product-names.code"), className: "font-mono", cell: (row) => row.articleCode },
+        { id: "english", header: t("product-names.anglais"), cell: (row) => row.nameEn },
+        {
+          id: "french",
+          header: t("product-names.franAis"),
+          cell: (row) => row.nameFr || <span className="text-muted-foreground">{t("product-names.manquante")}</span>,
+        },
+        { id: "category", header: t("product-names.catGorieFr"), cell: (row) => row.categoryNameFr || "—" },
+        {
+          id: "state",
+          header: t("product-names.tat"),
+          cell: (row) => (row.nameFr ? t("product-names.complTe") : t("product-names.manquante")),
+        },
+        {
+          id: "actions",
+          header: ACTIONS_HEADING,
+          phone: "actions",
+          cell: (row) => (
+            <Button type="button" size="sm" variant="ghost" onClick={() => onEdit(row)}>
+              <Pencil /> {t("product-names.modifier")}
+            </Button>
+          ),
+        },
+      ]}
+      rows={rows}
+      rowKey={(row) => row.id}
+    />
   );
 }

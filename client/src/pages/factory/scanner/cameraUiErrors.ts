@@ -1,21 +1,18 @@
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 /**
  * Presentation-only camera error messages. No decoder, scan transport,
  * permissions or offline queue behavior belongs in this helper.
  */
-export function factoryCameraErrorMessage(
-  error: unknown,
-  fallback = "Camera unavailable. Try manual entry.",
-): string {
-  const name = error && typeof error === "object" && "name" in error
-    ? String(error.name) : "";
+export function factoryCameraErrorMessage(error: unknown, fallback = "Camera unavailable. Try manual entry."): string {
+  const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Camera permission denied. Allow camera access in browser settings, then retry.";
+    return factorySetupText("factory-setup.cameraPermissionDeniedAllow");
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "No compatible rear camera was found. You can enter a barcode manually.";
+    return factorySetupText("factory-setup.noCompatibleRearCamera");
   }
   if (name === "NotReadableError" || name === "AbortError") {
-    return "Camera is already in use by another app. Close it and retry.";
+    return factorySetupText("factory-setup.cameraIsAlreadyIn");
   }
   return error instanceof Error ? error.message : fallback;
 }

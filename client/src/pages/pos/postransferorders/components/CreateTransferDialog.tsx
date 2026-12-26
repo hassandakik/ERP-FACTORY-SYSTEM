@@ -118,8 +118,8 @@ export function CreateTransferDialog({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(err.message || "Failed to create transfer");
+        const err = await res.json().catch(() => ({ message: t("pos.unknownError") }));
+        throw new Error(err.message || t("pos.failedToCreateTransfer"));
       }
       return res.json();
     },

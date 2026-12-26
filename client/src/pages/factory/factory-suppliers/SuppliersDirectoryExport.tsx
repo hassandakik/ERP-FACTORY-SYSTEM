@@ -1,6 +1,8 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SuppliersModel } from "./FactorySuppliersDirectoryMetric";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 type DirectorySupplier = SuppliersModel["filteredTopLevel"][number];
 
@@ -12,19 +14,22 @@ export function SuppliersDirectoryExport({
   model: SuppliersModel;
   suppliers: readonly DirectorySupplier[];
 }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
-      title="Brokers and Suppliers"
+      title={t("factory-suppliers.brokersAndSuppliers")}
       rows={suppliers}
       columns={[
-        { header: "Supplier", value: (supplier) => supplier.name },
+        { header: t("factory-suppliers.supplier"), value: (supplier) => supplier.name },
         {
-          header: "Role",
+          header: t("factory-suppliers.role"),
           value: (supplier) =>
-            model.subAccountsByParent[supplier.id]?.length || supplier.isBroker ? "Broker" : "Supplier",
+            model.subAccountsByParent[supplier.id]?.length || supplier.isBroker
+              ? factorySuppliersText("factory-suppliers.broker")
+              : factorySuppliersText("factory-suppliers.supplier"),
         },
-        { header: "Containers", value: (supplier) => supplier.totalContainers, type: "number" },
+        { header: t("factory-suppliers.containers2"), value: (supplier) => supplier.totalContainers, type: "number" },
         {
           header: "OTW",
           value: (supplier) =>
@@ -34,24 +39,24 @@ export function SuppliersDirectoryExport({
           type: "number",
         },
         {
-          header: "Weight (kg)",
+          header: t("factory-suppliers.weightKg"),
           value: (supplier) => parseFloat(supplier.totalKg || "0") || null,
           type: "number",
         },
         {
-          header: "Last container",
+          header: t("factory-suppliers.lastContainer"),
           value: (supplier) => (supplier.lastContainerDate ? model.formatDate(supplier.lastContainerDate) : null),
         },
         {
           // Positive = we owe them (the card shows it as a negative, red amount).
-          header: "Balance (" + projection.currencyCode + " equivalent)",
+          header: t("factory-suppliers.balanceEquivalent", { currencyCode: String(projection.currencyCode) }),
           value: (supplier) =>
             supplier.usdEquivalentBalance == null ? null : projection.amount(-Number(supplier.usdEquivalentBalance)),
           type: "money",
           numberFormatOptions: { currencyCode: projection.currencyCode },
         },
         {
-          header: "Missing FX rates",
+          header: t("factory-suppliers.missingFxRates"),
           value: (supplier) =>
             supplier.usdEquivalentBalance == null ? (supplier.usdEquivalentMissingRates || []).join(", ") : null,
         },

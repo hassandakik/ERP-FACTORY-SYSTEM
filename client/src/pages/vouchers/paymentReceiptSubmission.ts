@@ -3,6 +3,7 @@
 import { draftInCurrency } from "./voucherMoney";
 import type { toast as showToast } from "@/hooks/use-toast";
 import type { VoucherFormData } from "./voucherTypes";
+import { vouchersText } from "@/i18n/catalog/vouchers";
 
 export type PaymentReceiptSubmissionCheck =
   { ok: true; validEntries: VoucherFormData["entries"] } | { ok: false; title: string; description: string };
@@ -25,16 +26,16 @@ export function checkPaymentReceiptSubmission(options: {
   ) {
     return {
       ok: false,
-      title: "Approved USD/ZMW rate required",
-      description: "Enter a company exchange rate effective on the voucher date before posting.",
+      title: vouchersText("vouchers.approvedUsdZmwRate"),
+      description: vouchersText("vouchers.enterACompanyExchange"),
     };
   }
   const validEntries = data.entries.filter((entry) => entry.accountId > 0 && parseFloat(entry.amount || "0") > 0);
   if (validEntries.length === 0) {
     return {
       ok: false,
-      title: "Validation Error",
-      description: "Please add at least one entry with an account and a positive amount.",
+      title: vouchersText("vouchers.validationError"),
+      description: vouchersText("vouchers.pleaseAddAtLeast2"),
     };
   }
   const totalDebits = validEntries.reduce((sum, entry) => {
@@ -44,8 +45,8 @@ export function checkPaymentReceiptSubmission(options: {
   if (isNaN(totalDebits) || totalDebits <= 0) {
     return {
       ok: false,
-      title: "Validation Error",
-      description: "Invalid amounts detected. Please check your entries.",
+      title: vouchersText("vouchers.validationError"),
+      description: vouchersText("vouchers.invalidAmountsDetectedPlease"),
     };
   }
   return { ok: true, validEntries };
@@ -92,16 +93,16 @@ export async function submitPaymentReceipt<Mirror>(
     intercompanyMirror = deps.buildIntercompanyMirror();
   } catch (error) {
     toast({
-      title: "Verify linked company transfer",
-      description: error instanceof Error ? error.message : "Verify the actual bank/cash accounts.",
+      title: vouchersText("vouchers.verifyLinkedCompanyTransfer"),
+      description: error instanceof Error ? error.message : vouchersText("vouchers.verifyTheActualBank"),
       variant: "destructive",
     });
     return;
   }
   if (intercompanyMirror && deps.isWalletPayment) {
     toast({
-      title: "Choose a normal bank/cash account",
-      description: "FX wallet settlement cannot also post a paired intercompany cash transfer.",
+      title: vouchersText("vouchers.chooseANormalBank"),
+      description: vouchersText("vouchers.fxWalletSettlementCannot"),
       variant: "destructive",
     });
     return;

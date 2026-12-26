@@ -12,8 +12,11 @@ import { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StockEntryHistoryWorkerEntries } from "./StockEntryHistoryWorkerEntries";
 import { activationProps } from "@/lib/keyboardActivation";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export default function StockEntryHistory({ onActiveDateChange }: StockEntryHistoryProps = {}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const seh = useStockEntryHistoryModel({ onActiveDateChange });
 
   const failed = loadFailure(seh);
@@ -25,8 +28,8 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             <History className="h-4 w-4 text-sky-500" />
           </div>
           <div>
-            <h2 className="text-base font-bold leading-tight">Stock Entry History</h2>
-            <p className="text-xs text-muted-foreground leading-tight">Browse recorded bale entries</p>
+            <h2 className="text-base font-bold leading-tight">{t("stock-items.stockEntryHistory")}</h2>
+            <p className="text-xs text-muted-foreground leading-tight">{t("stock-items.browseRecordedBaleEntries")}</p>
           </div>
         </div>
 
@@ -40,7 +43,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             data-remote-control-safe="true"
             data-remote-control-action="toggle-view"
           >
-            <AlignJustify className="w-3 h-3 me-1" /> Condensed
+            <AlignJustify className="w-3 h-3 me-1" /> {t("stock-items.condensed")}
           </Button>
           <Button
             variant={seh.viewMode === "detailed" ? "default" : "ghost"}
@@ -51,7 +54,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             data-remote-control-safe="true"
             data-remote-control-action="toggle-view"
           >
-            <List className="w-3 h-3 me-1" /> Detailed
+            <List className="w-3 h-3 me-1" /> {t("stock-items.detailed")}
           </Button>
         </div>
       </div>
@@ -73,17 +76,11 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         includeUnassigned={seh.includeUnassigned}
         onIncludeUnassignedChange={seh.setIncludeUnassigned}
       />
-      {!seh.dateRangeValid && (
-        <p className="text-xs text-destructive">Choose a valid From and To date (From must be on or before To).</p>
-      )}
+      {!seh.dateRangeValid && <p className="text-xs text-destructive">{t("stock-items.chooseAValidFrom")}</p>}
 
       <StockEntryHistorySummary seh={seh} />
 
-      {seh.hasNextPage && (
-        <p className="text-xs text-muted-foreground">
-          Worker and product subtotals show loaded groups; the totals above cover the entire filtered period.
-        </p>
-      )}
+      {seh.hasNextPage && <p className="text-xs text-muted-foreground">{t("stock-items.workerAndProductSubtotals")}</p>}
       {seh.viewMode === "condensed" && (
         <div className="rounded-xl border overflow-x-auto">
           <MobileCardsTable className="w-full text-sm">
@@ -118,7 +115,9 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                       )}
                     </td>
                     <td className="px-3 py-2 font-semibold">
-                      {workerGroup.workerName || <span className="italic text-muted-foreground">Unassigned</span>}
+                      {workerGroup.workerName || (
+                        <span className="italic text-muted-foreground">{t("stock-items.unassigned")}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-end text-muted-foreground">
                       {targetInfo ? target : <span className="text-xs text-muted-foreground">—</span>}
@@ -172,7 +171,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
             onClick={() => void seh.fetchNextPage({ cancelRefetch: false })}
             disabled={seh.isFetching}
           >
-            {seh.isFetchingNextPage ? "Loading more entries…" : "Load more entries"}
+            {seh.isFetchingNextPage ? t("stock-items.loadingMoreEntries") : t("stock-items.loadMoreEntries")}
           </Button>
         </div>
       )}
@@ -181,18 +180,27 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
 }
 
 function CondensedHistoryTableHead() {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   return (
     <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
       <tr className="text-start">
         <td className="px-3 py-2.5 w-6" />
-        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">No. Workers</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {t("stock-items.noWorkers")}
+        </th>
         <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">{uiLabel("worker")}</th>
-        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Target</th>
-        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Shortage</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {t("stock-items.target")}
+        </th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {t("stock-items.shortage")}
+        </th>
         <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
           {uiLabel("bales")}
         </th>
-        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Total kg</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {t("stock-items.totalKg")}
+        </th>
       </tr>
     </thead>
   );
@@ -203,16 +211,17 @@ type HistoryModel = ReturnType<typeof useStockEntryHistoryModel>;
 /** Shown instead of the entries when none could be loaded; a failed later page keeps what is on screen. */
 function loadFailure(seh: HistoryModel) {
   if (!seh.isError || seh.historyPages) return null;
-  return <ErrorState onAction={() => void seh.refetch()} actionLabel="Try again" />;
+  return <ErrorState onAction={() => void seh.refetch()} actionLabel={stockItemsText("stock-items.tryAgain")} />;
 }
 
 /** The table's one row while loading, after a failure, or when nothing matches. */
 function HistoryStateRow({ seh, failed }: { seh: HistoryModel; failed: React.ReactNode }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   if (!seh.isLoading && !failed && seh.workerGroups.length > 0) return null;
   return (
     <tr>
       <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-        {seh.isLoading ? "Loading…" : (failed ?? "No stock entry records found for the selected filters.")}
+        {seh.isLoading ? t("stock-items.loading") : (failed ?? t("stock-items.noStockEntryRecords"))}
       </td>
     </tr>
   );

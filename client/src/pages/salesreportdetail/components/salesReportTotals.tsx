@@ -3,6 +3,7 @@ import { TableCell, TableFooter, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import { profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
+import { SalesReportMessage } from "@/i18n/catalog/sales-report";
 
 export function renderTableFooter(
   voucherGroups: SalesReportBySaleViewProps["voucherGroups"],
@@ -16,8 +17,29 @@ export function renderTableFooter(
         <TableCell></TableCell>
         <TableCell />
         <TableCell>
-          Total ({voucherGroups.length} sale{voucherGroups.length !== 1 ? "s" : ""}
-          {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
+          <SalesReportMessage
+            k="sales-report.totalSales3"
+            params={{
+              count: voucherGroups.length,
+              value:
+                plFilter !== "all" ? (
+                  <SalesReportMessage
+                    k="sales-report.only"
+                    params={{
+                      value: String(
+                        plFilter === "gain" ? (
+                          <SalesReportMessage k="sales-report.gaining2" />
+                        ) : (
+                          <SalesReportMessage k="sales-report.losing2" />
+                        )
+                      ),
+                    }}
+                  />
+                ) : (
+                  ""
+                ),
+            }}
+          />
         </TableCell>
         {col("qty") && (
           <TableCell className="text-end font-mono">

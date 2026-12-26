@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { MoneyInput } from "@/components/ui/decimal-input";
 import type { Customer, CustomerFormData } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 interface FactoryCustomerFormDialogsProps {
   isCreateOpen: boolean;
@@ -38,6 +40,7 @@ export function FactoryCustomerFormDialogs({
   onCreate,
   onUpdate,
 }: FactoryCustomerFormDialogsProps) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const createFormId = useId();
   const editFormId = useId();
 
@@ -56,9 +59,9 @@ export function FactoryCustomerFormDialogs({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              Add Customer
+              {t("factory-sales.addCustomer")}
             </DialogTitle>
-            <DialogDescription>A unique customer code will be generated automatically.</DialogDescription>
+            <DialogDescription>{t("factory-sales.aUniqueCustomerCode")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -68,19 +71,19 @@ export function FactoryCustomerFormDialogs({
               <Input
                 value={formData.legalName}
                 onChange={(e) => setFormData({ ...formData, legalName: e.target.value })}
-                placeholder="Customer name"
+                placeholder={t("factory-sales.customerName")}
                 id={`${createFormId}-name`}
                 data-testid="input-customer-name"
               />
             </div>
             <div>
               <label htmlFor={`${createFormId}-phone`} className="text-sm font-medium mb-1 block">
-                Phone
+                {t("factory-sales.phone")}
               </label>
               <Input
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Phone number"
+                placeholder={t("factory-sales.phoneNumber")}
                 id={`${createFormId}-phone`}
                 data-testid="input-customer-phone"
               />
@@ -123,7 +126,7 @@ export function FactoryCustomerFormDialogs({
                 className="text-sm font-medium mb-1 block flex items-center gap-1"
               >
                 <Clock className="h-3.5 w-3.5" />
-                Payment Terms
+                {t("factory-sales.paymentTerms")}
               </label>
               <Select
                 value={formData.paymentTermsDays || "none"}
@@ -132,14 +135,14 @@ export function FactoryCustomerFormDialogs({
                 }
               >
                 <SelectTrigger id={`${createFormId}-terms`} data-testid="select-payment-terms">
-                  <SelectValue placeholder="No payment terms" />
+                  <SelectValue placeholder={t("factory-sales.noPaymentTerms")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No payment terms</SelectItem>
-                  <SelectItem value="30">Net 30 days</SelectItem>
-                  <SelectItem value="45">Net 45 days</SelectItem>
-                  <SelectItem value="60">Net 60 days</SelectItem>
-                  <SelectItem value="90">Net 90 days</SelectItem>
+                  <SelectItem value="none">{t("factory-sales.noPaymentTerms")}</SelectItem>
+                  <SelectItem value="30">{t("factory-sales.net30Days")}</SelectItem>
+                  <SelectItem value="45">{t("factory-sales.net45Days")}</SelectItem>
+                  <SelectItem value="60">{t("factory-sales.net60Days")}</SelectItem>
+                  <SelectItem value="90">{t("factory-sales.net90Days")}</SelectItem>
                 </SelectContent>
               </Select>
               {formData.paymentTermsDays && !["30", "45", "60", "90"].includes(formData.paymentTermsDays) && (
@@ -147,15 +150,13 @@ export function FactoryCustomerFormDialogs({
                   min={1}
                   value={formData.paymentTermsDays}
                   onChange={(e) => setFormData({ ...formData, paymentTermsDays: e.target.value })}
-                  placeholder="Days"
+                  placeholder={t("factory-sales.days")}
                   className="mt-2"
-                  aria-label="Custom payment terms in days"
+                  aria-label={t("factory-sales.customPaymentTermsIn")}
                   data-testid="input-custom-payment-terms"
                 />
               )}
-              <p className="text-xs text-muted-foreground mt-1">
-                A WhatsApp reminder will be sent when this customer has an outstanding balance past their due date.
-              </p>
+              <p className="text-xs text-muted-foreground mt-1">{t("factory-sales.aWhatsappReminderWill")}</p>
             </div>
             <div className="flex justify-end gap-2">
               <Button
@@ -171,11 +172,11 @@ export function FactoryCustomerFormDialogs({
                 type="button"
                 onClick={onCreate}
                 pending={createPending || saving}
-                pendingLabel="Creating…"
+                pendingLabel={t("factory-sales.creating2")}
                 disabled={!formData.legalName.trim()}
                 data-testid="button-submit-customer"
               >
-                Create Customer
+                {t("factory-sales.createCustomer")}
               </FormSubmitButton>
             </div>
           </div>
@@ -195,9 +196,11 @@ export function FactoryCustomerFormDialogs({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="h-5 w-5" />
-              Edit Customer
+              {t("factory-sales.editCustomer")}
             </DialogTitle>
-            <DialogDescription>{editingCustomer ? `Editing ${editingCustomer.legalName}` : ""}</DialogDescription>
+            <DialogDescription>
+              {editingCustomer ? t("factory-sales.editing2", { legalName: String(editingCustomer.legalName) }) : ""}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -207,19 +210,19 @@ export function FactoryCustomerFormDialogs({
               <Input
                 value={formData.legalName}
                 onChange={(e) => setFormData({ ...formData, legalName: e.target.value })}
-                placeholder="Customer name"
+                placeholder={t("factory-sales.customerName")}
                 id={`${editFormId}-name`}
                 data-testid="input-edit-customer-name"
               />
             </div>
             <div>
               <label htmlFor={`${editFormId}-phone`} className="text-sm font-medium mb-1 block">
-                Phone
+                {t("factory-sales.phone")}
               </label>
               <Input
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Phone number"
+                placeholder={t("factory-sales.phoneNumber")}
                 id={`${editFormId}-phone`}
                 data-testid="input-edit-customer-phone"
               />
@@ -227,7 +230,7 @@ export function FactoryCustomerFormDialogs({
             <div>
               <label htmlFor={`${editFormId}-terms`} className="text-sm font-medium mb-1 block flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
-                Payment Terms
+                {t("factory-sales.paymentTerms")}
               </label>
               <Select
                 value={
@@ -244,15 +247,15 @@ export function FactoryCustomerFormDialogs({
                 }}
               >
                 <SelectTrigger id={`${editFormId}-terms`} data-testid="select-edit-payment-terms">
-                  <SelectValue placeholder="No payment terms" />
+                  <SelectValue placeholder={t("factory-sales.noPaymentTerms")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No payment terms</SelectItem>
-                  <SelectItem value="30">Net 30 days</SelectItem>
-                  <SelectItem value="45">Net 45 days</SelectItem>
-                  <SelectItem value="60">Net 60 days</SelectItem>
-                  <SelectItem value="90">Net 90 days</SelectItem>
-                  <SelectItem value="custom">Custom...</SelectItem>
+                  <SelectItem value="none">{t("factory-sales.noPaymentTerms")}</SelectItem>
+                  <SelectItem value="30">{t("factory-sales.net30Days")}</SelectItem>
+                  <SelectItem value="45">{t("factory-sales.net45Days")}</SelectItem>
+                  <SelectItem value="60">{t("factory-sales.net60Days")}</SelectItem>
+                  <SelectItem value="90">{t("factory-sales.net90Days")}</SelectItem>
+                  <SelectItem value="custom">{t("factory-sales.custom")}</SelectItem>
                 </SelectContent>
               </Select>
               {formData.paymentTermsDays && !["30", "45", "60", "90"].includes(formData.paymentTermsDays) && (
@@ -260,15 +263,13 @@ export function FactoryCustomerFormDialogs({
                   min={1}
                   value={formData.paymentTermsDays}
                   onChange={(e) => setFormData({ ...formData, paymentTermsDays: e.target.value })}
-                  placeholder="Number of days"
+                  placeholder={t("factory-sales.numberOfDays")}
                   className="mt-2"
-                  aria-label="Custom payment terms in days"
+                  aria-label={t("factory-sales.customPaymentTermsIn")}
                   data-testid="input-edit-custom-payment-terms"
                 />
               )}
-              <p className="text-xs text-muted-foreground mt-1">
-                A WhatsApp reminder is sent at 9 AM when this customer has an outstanding balance past their due date.
-              </p>
+              <p className="text-xs text-muted-foreground mt-1">{t("factory-sales.aWhatsappReminderIs")}</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button
@@ -284,7 +285,7 @@ export function FactoryCustomerFormDialogs({
                 type="button"
                 onClick={onUpdate}
                 pending={updatePending || saving}
-                pendingLabel="Saving…"
+                pendingLabel={t("factory-sales.saving")}
                 disabled={!formData.legalName.trim()}
                 data-testid="button-submit-edit-customer"
               >

@@ -79,8 +79,8 @@ export function AgentListPanel({
           !loadError && (
             <EmptyState
               icon={Users}
-              title={hasAnyAgents ? "No results" : "No agents yet"}
-              description={hasAnyAgents ? "Try a different search" : "Use Add Account to pin an account as an agent"}
+              title={hasAnyAgents ? t("agents.noResults") : t("agents.noAgentsYet")}
+              description={hasAnyAgents ? t("agents.tryADifferentSearch") : t("agents.useAddAccountTo")}
             />
           )
         ) : (
@@ -137,7 +137,7 @@ export function AgentListPanel({
                 <ConfirmDialog
                   title={t("agents.removeFromAgentLedger")}
                   description={t("agents.thisRemovesTheAccountFromThe")}
-                  confirmText="Remove"
+                  confirmText={t("agents.remove")}
                   onConfirm={() => onRemove(account.id)}
                   trigger={
                     <Button
@@ -146,7 +146,7 @@ export function AgentListPanel({
                       size="icon"
                       className="shrink-0 text-muted-foreground opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100"
                       data-testid={`button-remove-agent-${account.id}`}
-                      aria-label={t("agents.removeFromAgentLedger2", { name: String(account.name) })}
+                      aria-label={t("agents.removeFromAgentLedger2", { name: account.name })}
                       title={t("agents.removeFromAgentLedger")}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

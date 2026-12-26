@@ -1,3 +1,5 @@
+import { labelSet } from "@/i18n/labelSet";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
@@ -12,9 +14,12 @@ import { Banknote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog, factoryStaffText, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
 
 interface EmployeeAdvanceRow {
   id: number;
@@ -40,9 +45,69 @@ export function toEmployeeAdvanceRow(row: RawAdvanceRow): EmployeeAdvanceRow {
 }
 
 const columns = defineLoadedTableColumns(
-  ["date", "status"] as const, { date: "Date", status: "Status" }, { date: "date", status: "text" },
-  { date: (r: EmployeeAdvanceRow) => r.advanceDate?.slice(0, 10) || null, status: (r: EmployeeAdvanceRow) => r.fullyPaid ? "Repaid" : "Outstanding" }
+  ["date", "status"] as const,
+  labelSet({ date: "factory-staff.date2", status: "factory-staff.status" }, factoryStaffText),
+  { date: "date", status: "text" },
+  {
+    date: (r: EmployeeAdvanceRow) => r.advanceDate?.slice(0, 10) || null,
+    status: (r: EmployeeAdvanceRow) =>
+      r.fullyPaid ? factoryStaffText("factory-staff.repaid") : factoryStaffText("factory-staff.outstanding"),
+  }
 );
+
+const STATUS_TO_NOTES_COLUMNS: DataTableColumn<EmployeeAdvanceRow>[] = [
+  {
+    id: "status",
+    header: <FactoryStaffMessage k="factory-staff.status" />,
+    cell: (adv) => (
+      <Badge variant={adv.fullyPaid ? "outline" : "default"} className="text-xs">
+        {adv.fullyPaid ? (
+          <FactoryStaffMessage k="factory-staff.repaid" />
+        ) : (
+          <FactoryStaffMessage k="factory-staff.outstanding" />
+        )}
+      </Badge>
+    ),
+  },
+  {
+    id: "notes",
+    header: <FactoryStaffMessage k="factory-staff.notes" />,
+    className: "max-w-xs truncate text-xs text-muted-foreground",
+    cell: (adv) => adv.notes || "—",
+  },
+];
+
+function employeeAdvancesCardColumns({
+  formatDate,
+  formatAmount,
+}: {
+  formatDate: (value: string) => string;
+  formatAmount: (value: string) => string;
+}): DataTableColumn<EmployeeAdvanceRow>[] {
+  return [
+    {
+      id: "date",
+      header: factoryStaffText("factory-staff.date2"),
+      className: "whitespace-nowrap text-xs text-muted-foreground",
+      cell: (adv) => formatDate(adv.advanceDate),
+    },
+    {
+      id: "amount",
+      header: factoryStaffText("factory-staff.amount"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (adv) => formatAmount(adv.amount),
+    },
+    {
+      id: "remaining",
+      header: factoryStaffText("factory-staff.remaining2"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (adv) => formatAmount(adv.remainingBalance),
+    },
+    ...STATUS_TO_NOTES_COLUMNS,
+  ];
+}
 
 export function EmployeeAdvancesCard({
   employeeId,
@@ -53,6 +118,7 @@ export function EmployeeAdvancesCard({
   formatDate: (value: string) => string;
   formatAmount: (value: string) => string;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const { selectedCompany } = useCompany();
   const {
     data: advances,
@@ -60,67 +126,56 @@ export function EmployeeAdvancesCard({
     isError,
     refetch,
   } = useQuery<EmployeeAdvanceRow[]>({
-    queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id, "employee", employeeId, selectedCompany?.role),
+    queryKey: companyQueryKey(
+      "/api/factory/employee-advances",
+      selectedCompany?.id,
+      "employee",
+      employeeId,
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/employee-advances?employeeId=${employeeId}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load advances");
+      if (!res.ok) throw new Error(t("factory-staff.failedToLoadAdvances"));
       const rows = (await res.json()) as RawAdvanceRow[];
       return rows.map(toEmployeeAdvanceRow);
     },
   });
-  const rules = useToolbarColumnRules(isLoading || isError ? [] : advances ?? [], columns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employeeId]), "employee-advance-history", "Advance column filters");
+  const rules = useToolbarColumnRules(
+    isLoading || isError ? [] : (advances ?? []),
+    columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employeeId]),
+    "employee-advance-history",
+    t("factory-staff.advanceColumnFilters")
+  );
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
           <Banknote className="h-4 w-4" />
-          Advances Given
+          {t("factory-staff.advancesGiven")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="px-3">{rules.controls}</div>
-        {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No advances match the column filters.</p>}
+        {rules.noMatches && (
+          <p className="p-3 text-sm text-muted-foreground">{t("factory-staff.noAdvancesMatchThe")}</p>
+        )}
         {isLoading ? (
           <LoadingState className="border-0" />
         ) : isError ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+          <ErrorState onAction={() => void refetch()} actionLabel={t("factory-staff.tryAgain")} className="border-0" />
         ) : !advances?.length ? (
-          <EmptyState title="No advances given" className="border-0" />
+          <EmptyState title={t("factory-staff.noAdvancesGiven")} className="border-0" />
         ) : (
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-end">Amount</TableHead>
-                <TableHead className="text-end">Remaining</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Notes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rules.filteredRows.map((adv) => (
-                <TableRow key={adv.id} data-testid={`row-employee-advance-${adv.id}`}>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(adv.advanceDate)}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-sm tabular-nums">{formatAmount(adv.amount)}</TableCell>
-                  <TableCell className="text-end font-mono text-sm tabular-nums">
-                    {formatAmount(adv.remainingBalance)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={adv.fullyPaid ? "outline" : "default"} className="text-xs">
-                      {adv.fullyPaid ? "Repaid" : "Outstanding"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-xs truncate text-xs text-muted-foreground">{adv.notes || "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={employeeAdvancesCardColumns({ formatDate, formatAmount })}
+            rows={rules.filteredRows}
+            rowKey={(adv) => adv.id}
+            rowProps={(adv) => ({ "data-testid": `row-employee-advance-${adv.id}` })}
+          />
         )}
       </CardContent>
     </Card>

@@ -7,6 +7,7 @@ import {
 } from "./useAnalyticsLegacyWithExpenseParents";
 import type { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 import { useAnalyticsLegacyStockAndContainers } from "./useAnalyticsLegacyStockAndContainers";
+import { analyticsText } from "@/i18n/catalog/analytics";
 
 export function useAnalyticsLegacyProfitAndLoss(filters: ReturnType<typeof useAnalyticsLegacySalesData>) {
   const { accounts, appMode, plEndDate, plStartDate, selectedCompany } = filters;
@@ -32,7 +33,7 @@ export function useAnalyticsLegacyProfitAndLoss(filters: ReturnType<typeof useAn
         fetch(`${base}/indirect-expenses${indirectSuffix}`, { credentials: "include", cache: "no-store" }),
       ]);
       if (!directResponse.ok || !indirectResponse.ok) {
-        throw new Error("Could not load expenses for the selected period");
+        throw new Error(analyticsText("analytics.couldNotLoadExpenses2"));
       }
       return {
         direct: (await directResponse.json()) as ExpensePeriodBreakdown,

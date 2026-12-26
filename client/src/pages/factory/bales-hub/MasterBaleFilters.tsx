@@ -7,6 +7,8 @@ import { MobileFilters } from "@/components/ui/mobile-filters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import type { MasterBaleOptions } from "@shared/factoryMasterBaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 const allPeriod: PeriodFilterValue = { fromDate: "", toDate: "", preset: "all_time" };
 
 export function useMasterBaleFilters(setPage: (page: number) => void) {
@@ -51,14 +53,15 @@ export function MasterBaleFilters({
   model: ReturnType<typeof useMasterBaleFilters>;
   options?: MasterBaleOptions;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { search, from, to, location, product, period, changePeriod, clearFilters, onSearch, onLocation } = model;
   const searchFilter = (
     <div className="space-y-1">
-      <Label htmlFor="master-search">Search</Label>
+      <Label htmlFor="master-search">{t("factory-stock.search")}</Label>
       <SearchField
         id="master-search"
-        aria-label="Search"
-        placeholder="Reference or product"
+        aria-label={t("factory-stock.search")}
+        placeholder={t("factory-stock.referenceOrProduct")}
         maxLength={120}
         value={search}
         onValueChange={onSearch}
@@ -67,7 +70,7 @@ export function MasterBaleFilters({
   );
   return (
     <MobileFilters
-      label="Master bale filters"
+      label={t("factory-stock.masterBaleFilters")}
       quick={searchFilter}
       activeCount={[product, location, from || to].filter(Boolean).length}
       canClear={Boolean(search || product || location || from || to)}
@@ -79,13 +82,13 @@ export function MasterBaleFilters({
           {layout === "inline" && searchFilter}
           {renderProductFilter(model, options)}
           <div className="space-y-1">
-            <Label htmlFor="master-filter-location">Location</Label>
+            <Label htmlFor="master-filter-location">{t("factory-stock.location")}</Label>
             <Select value={location || "all"} onValueChange={onLocation}>
               <SelectTrigger id="master-filter-location" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All locations</SelectItem>
+                <SelectItem value="all">{t("factory-stock.allLocations")}</SelectItem>
                 {options?.locations.map((l) => (
                   <SelectItem key={l.id} value={String(l.id)}>
                     {l.name}
@@ -95,7 +98,7 @@ export function MasterBaleFilters({
             </Select>
           </div>
           <div className="space-y-1">
-            <span className="text-sm font-medium">Period</span>
+            <span className="text-sm font-medium">{t("factory-stock.period")}</span>
             <ReportPeriodFilter value={period} onChange={changePeriod} />
           </div>
           {layout === "inline" && (
@@ -105,7 +108,7 @@ export function MasterBaleFilters({
               disabled={!search && !product && !location && !from && !to}
               onClick={clearFilters}
             >
-              Clear filters
+              {t("factory-stock.clearFilters")}
             </Button>
           )}
         </div>
@@ -118,13 +121,17 @@ function renderProductFilter(model: ReturnType<typeof useMasterBaleFilters>, opt
   const { product, onProduct } = model;
   return (
     <div className="space-y-1">
-      <Label htmlFor="master-filter-product">Product</Label>
+      <Label htmlFor="master-filter-product">
+        <FactoryStockMessage k="factory-stock.product" />
+      </Label>
       <Select value={product || "all"} onValueChange={onProduct}>
         <SelectTrigger id="master-filter-product" className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All products</SelectItem>
+          <SelectItem value="all">
+            <FactoryStockMessage k="factory-stock.allProducts" />
+          </SelectItem>
           {options?.products.map((p) => (
             <SelectItem key={p.id} value={String(p.id)}>
               {p.code} — {p.name}

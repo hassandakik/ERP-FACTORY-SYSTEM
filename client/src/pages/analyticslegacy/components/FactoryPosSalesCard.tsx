@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { EmptyState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { analyticsCatalog, AnalyticsMessage } from "@/i18n/catalog/analytics";
+import { analyticsCatalog, AnalyticsMessage, analyticsText } from "@/i18n/catalog/analytics";
 
 type SalesCardProps = Pick<
   ReturnType<typeof useSalesSectionPanelState>,
@@ -40,7 +40,10 @@ export function FactoryPosSalesCard({
             rows={factoryPosSummary.byCustomer ?? []}
             rowKey={(row, idx) => row.customerId ?? `${row.customerName}-${idx}`}
             onRowClick={(row) =>
-              setSelectedPosCustomer({ customerId: row.customerId, customerName: row.customerName || "Walk-in / Cash" })
+              setSelectedPosCustomer({
+                customerId: row.customerId,
+                customerName: row.customerName || t("analytics.walkInCash"),
+              })
             }
             rowProps={(row, idx) => ({
               className: "cursor-pointer hover:bg-muted/50",
@@ -80,7 +83,7 @@ function customerColumns(
   return [
     {
       id: "customer",
-      header: "Customer",
+      header: analyticsText("analytics.customer"),
       className: "font-medium",
       cell: (row, idx) => (
         <>
@@ -91,7 +94,7 @@ function customerColumns(
               event.stopPropagation();
               setSelectedPosCustomer({
                 customerId: row.customerId,
-                customerName: row.customerName || "Walk-in / Cash",
+                customerName: row.customerName || analyticsText("analytics.walkInCash"),
               });
             }}
             data-testid={`button-pos-customer-${row.customerId ?? `walk-in-${idx}`}`}
@@ -103,35 +106,35 @@ function customerColumns(
     },
     {
       id: "transactions",
-      header: "Transactions",
+      header: analyticsText("analytics.transactions"),
       headerClassName: "text-end hidden sm:table-cell",
       className: "text-end hidden sm:table-cell",
       cell: (row) => <>{row.sales}</>,
     },
     {
       id: "total",
-      header: "Total Sales",
+      header: analyticsText("analytics.totalSales"),
       headerClassName: "text-end",
       className: "text-end font-mono",
       cell: (row) => <>{formatAmount(parseFloat(row.totalAmount))}</>,
     },
     {
       id: "cash",
-      header: "Cash Sales",
+      header: analyticsText("analytics.cashSales"),
       headerClassName: "text-end hidden sm:table-cell",
       className: "text-end font-mono text-success-soft-foreground hidden sm:table-cell",
       cell: (row) => <>{formatAmount(parseFloat(row.cashSales))}</>,
     },
     {
       id: "credit",
-      header: "Credit Sales",
+      header: analyticsText("analytics.creditSales"),
       headerClassName: "text-end hidden sm:table-cell",
       className: "text-end font-mono text-primary hidden sm:table-cell",
       cell: (row) => <>{formatAmount(parseFloat(row.creditSales))}</>,
     },
     {
       id: "deposits",
-      header: "Deposit Collected",
+      header: analyticsText("analytics.depositCollected"),
       headerClassName: "text-end hidden sm:table-cell",
       className: "text-end font-mono hidden sm:table-cell",
       cell: (row) => <>{formatAmount(parseFloat(row.depositAmount))}</>,

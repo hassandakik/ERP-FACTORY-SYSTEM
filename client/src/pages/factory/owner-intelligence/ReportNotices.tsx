@@ -8,7 +8,11 @@ import { factoryCatalog } from "@/i18n/catalog/factory";
 import { useCellFormat } from "./useCellFormat";
 
 const STYLE: Record<Severity, { icon: typeof Info; tone: string; badge: "destructive" | "warning" | "info" }> = {
-  critical: { icon: CircleAlert, tone: "text-destructive", badge: "destructive" },
+  critical: {
+    icon: CircleAlert,
+    tone: "text-destructive",
+    badge: "destructive",
+  },
   warning: { icon: AlertTriangle, tone: "text-warning-soft-foreground", badge: "warning" },
   info: { icon: Info, tone: "text-info-soft-foreground", badge: "info" },
 };

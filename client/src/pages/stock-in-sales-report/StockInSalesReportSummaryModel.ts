@@ -1,3 +1,4 @@
+import { summaryExportColumns } from "./summaryExportColumns";
 import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
 import { exportFileName } from "@/lib/exportFile";
@@ -19,6 +20,8 @@ import {
   type StockInSalesResponse,
   type ReportGrouping,
 } from "./StockInSalesReportSummaryModelModel";
+import { stockInSalesReportText, stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 export {
   EMPTY_METRICS,
   type LocationOption,
@@ -30,6 +33,7 @@ export {
 } from "./StockInSalesReportSummaryModelModel";
 
 export function useStockInSalesReportSummaryModel() {
+  useModuleTranslation(stockInSalesReportCatalog);
   const [, navigate] = useLocation();
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
@@ -66,8 +70,7 @@ export function useStockInSalesReportSummaryModel() {
   const sortedLocations = useMemo(() => [...locations].sort((a, b) => a.name.localeCompare(b.name)), [locations]);
   const sortedStockGroups = useMemo(() => [...stockGroups].sort((a, b) => a.name.localeCompare(b.name)), [stockGroups]);
   const grouping = useMemo(() => resolveGrouping(periodFilter), [periodFilter]);
-  const periodColumnLabel: "Day" | "Year" | "Month" =
-    grouping === "daily" ? "Day" : grouping === "yearly" ? "Year" : "Month";
+  const periodColumnLabel = periodHeading(grouping);
 
   const queryUrl = useMemo(() => {
     const params = new URLSearchParams();
@@ -147,48 +150,41 @@ export function useStockInSalesReportSummaryModel() {
     setIsExporting(true);
     try {
       const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
-      const exportRows = rows.map((row) => ({
-        period: formatPeriodLabel(row),
-        openingStockQty: row.openingStockQty,
-        stockInQty: row.stockInQty,
-        stockOutQty: row.stockOutQty,
-        closingStockQty: row.closingStockQty,
-        closingStockValue: row.closingStockValue,
-        totalSales: row.totalSales,
-        costProfit: row.costProfit,
-      }));
+      const exportRows = rows.map((row) => summaryExportRows(formatPeriodLabel, row));
       await exportOperationalWorkbook({
-        title: "Stock & Sales Report",
+        title: stockInSalesReportText("stock-in-sales-report.stockSalesReport"),
         fileName: erpReportFileName("stock-in-sales-report", "xlsx", new Date(), "-"),
         companyName: selectedCompany?.name,
         currencyCode: "USD",
         filters: [
-          { label: "Period", value: periodFilter.fromDate + " — " + periodFilter.toDate },
-          { label: "Locations", value: selectedLocations.join(",") || "All" },
-          { label: "Groups", value: selectedStockGroups.join(",") || "All" },
-          { label: "Search", value: debouncedSearch || "All" },
+          {
+            label: stockInSalesReportText("stock-in-sales-report.period"),
+            value: periodFilter.fromDate + " — " + periodFilter.toDate,
+          },
+          {
+            label: stockInSalesReportText("stock-in-sales-report.locations"),
+            value: selectedLocations.join(",") || "All",
+          },
+          {
+            label: stockInSalesReportText("stock-in-sales-report.groups2"),
+            value: selectedStockGroups.join(",") || "All",
+          },
+          { label: stockInSalesReportText("stock-in-sales-report.search"), value: debouncedSearch || "All" },
         ],
         sheets: [
           {
-            name: "Stock & Sales Report",
-            columns: [
-              { key: "period", header: periodColumnLabel, width: 22 },
-              { key: "openingStockQty", header: "Opening Qty", type: "decimal", width: 16 },
-              { key: "stockInQty", header: "Stock In", type: "decimal", width: 16 },
-              { key: "stockOutQty", header: "Stock Out", type: "decimal", width: 16 },
-              { key: "closingStockQty", header: "Closing Qty", type: "decimal", width: 16 },
-              { key: "closingStockValue", header: "Closing Value", type: "money", width: 18 },
-              { key: "totalSales", header: "Sales", type: "money", width: 18 },
-              { key: "costProfit", header: "Gross Profit", type: "money", width: 18 },
-            ],
+            name: stockInSalesReportText("stock-in-sales-report.stockSalesReport"),
+            columns: summaryExportColumns(periodColumnLabel),
             rows: exportRows,
           },
         ],
       });
     } catch (exportError: unknown) {
       toast({
-        title: "Export failed",
-        description: (exportError instanceof Error ? exportError.message : "") || "Unable to create the Excel file.",
+        title: stockInSalesReportText("stock-in-sales-report.exportFailed"),
+        description:
+          (exportError instanceof Error ? exportError.message : "") ||
+          stockInSalesReportText("stock-in-sales-report.unableToCreateThe"),
         variant: "destructive",
       });
     } finally {
@@ -268,6 +264,31 @@ export function useStockInSalesReportSummaryModel() {
 
 export type StockInSalesReportSummaryModel = ReturnType<typeof useStockInSalesReportSummaryModel>;
 
+function summaryExportRows(
+  formatPeriodLabel: (row: StockInSalesRow) => string,
+  row: StockInSalesRow
+): {
+  period: string;
+  openingStockQty: number;
+  stockInQty: number;
+  stockOutQty: number;
+  closingStockQty: number;
+  closingStockValue: number;
+  totalSales: number;
+  costProfit: number;
+} {
+  return {
+    period: formatPeriodLabel(row),
+    openingStockQty: row.openingStockQty,
+    stockInQty: row.stockInQty,
+    stockOutQty: row.stockOutQty,
+    closingStockQty: row.closingStockQty,
+    closingStockValue: row.closingStockValue,
+    totalSales: row.totalSales,
+    costProfit: row.costProfit,
+  };
+}
+
 export function resolveGrouping(period: PeriodFilterValue): ReportGrouping {
   if (["today", "yesterday", "this_week", "this_month", "last_1_month"].includes(period.preset)) {
     return "daily";
@@ -287,4 +308,9 @@ export function resolveGrouping(period: PeriodFilterValue): ReportGrouping {
   }
 
   return "monthly";
+}
+
+function periodHeading(grouping: ReportGrouping): string {
+  if (grouping === "daily") return stockInSalesReportText("stock-in-sales-report.day");
+  return stockInSalesReportText(grouping === "yearly" ? "stock-in-sales-report.year" : "stock-in-sales-report.month");
 }

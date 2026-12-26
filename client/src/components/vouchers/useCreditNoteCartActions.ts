@@ -1,18 +1,16 @@
+import { useSaveAction } from "@/hooks/use-save-action";
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreditNoteTabState.ts
 import { searchAny } from "@shared/searchNormalization";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 import { format } from "date-fns";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import { nextCreditNoteRowKey } from "./CreditNoteTabTypes";
 import type { useCreditNoteFormState } from "./useCreditNoteFormState";
 import { API } from "@/lib/api/endpoints";
 import { vouchersText, vouchersText as t } from "@/i18n/catalog/vouchers";
 import { expectedVersionField } from "@/lib/voucherEditVersion";
-import { useSaveErrorText } from "@/hooks/use-save-error-text";
 
 function useHighlightedItemInView(itemListRef: RefObject<HTMLElement | null>, highlightedIndex: number) {
   useEffect(() => {
@@ -110,7 +108,7 @@ export function useCreditNoteCartActions({
 
   useHighlightedItemInView(itemListRef, highlightedIndex);
 
-  const createCreditNoteMutation = useMutation({
+  const createCreditNoteMutation = useSaveAction({
     mutationFn: async (data: {
       noteType: string;
       voucherDate: string;
@@ -131,20 +129,17 @@ export function useCreditNoteCartActions({
       const response = await apiRequest("POST", "/api/credit-notes", data);
       return response.json();
     },
-    onSuccess: (data) => {
-      toast({ title: t("vouchers.created"), description: data.message || t("vouchers.creditDebitNote") });
+    invalidate: [[API.vouchers.root.path]],
+    success: (data) => ({ title: t("vouchers.created"), description: data.message || t("vouchers.creditDebitNote") }),
+    onSaved: () => {
       resetForm();
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast(errorToast(t("vouchers.saveFailed"), error.message || t("vouchers.failedCreateCredit")));
-    },
+    errorTitle: t("vouchers.saveFailed"),
+    errorFallback: t("vouchers.failedCreateCredit"),
   });
 
-  const saveErrorText = useSaveErrorText();
-  const updateCreditNoteMutation = useMutation({
+  const updateCreditNoteMutation = useSaveAction({
     mutationFn: async (data: {
       voucherDate: string;
       cashAccountId: number;
@@ -164,18 +159,18 @@ export function useCreditNoteCartActions({
       });
       return response.json();
     },
-    onSuccess: (data) => {
-      toast({ title: t("vouchers.updated"), description: data.message || t("vouchers.creditDebitNoteUpdated") });
+    invalidate: [[API.vouchers.root.path], [`/api/credit-notes/${editingVoucherId}`]],
+    success: (data) => ({
+      title: t("vouchers.updated"),
+      description: data.message || t("vouchers.creditDebitNoteUpdated"),
+    }),
+    onSaved: () => {
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
-      void queryClient.invalidateQueries({ queryKey: [`/api/credit-notes/${editingVoucherId}`] });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast(errorToast(t("vouchers.updateFailed"), saveErrorText(error, t("vouchers.failedUpdateCredit"))));
-    },
+    errorTitle: t("vouchers.updateFailed"),
+    errorFallback: t("vouchers.failedUpdateCredit"),
   });
 
   const resetForm = () => {

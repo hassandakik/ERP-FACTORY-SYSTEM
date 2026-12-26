@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
@@ -20,8 +19,17 @@ import {
   type Statement,
 } from "./CashBankReconciliationTypes";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  cashBankReconciliationCatalog,
+  cashBankReconciliationText,
+  type CashBankReconciliationMessageKey,
+} from "@/i18n/catalog/cash-bank-reconciliation";
+import { doneToast } from "@/lib/errorToast";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useCashBankReconciliationState() {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   const [location] = useLocation();
   const factory = location.startsWith("/factory/");
   const properties = location.startsWith("/properties/");
@@ -74,35 +82,32 @@ export function useCashBankReconciliationState() {
     enabled: !!statementId,
     retry: false,
   });
-  const buildForm = () => {
-    if (!current || !file) throw new Error("Select an account and a CSV/XLSX statement first");
-    const data = new FormData();
-    data.set("file", file);
-    data.set("accountKind", current.accountKind);
-    data.set("accountId", String(current.accountId));
-    for (const [k, v] of Object.entries(form)) data.set(k, v);
-    return data;
-  };
   const previewMutation = useMutation({
-    mutationFn: () => upload("/api/accounting/cash-bank/preview", buildForm()) as Promise<Preview>,
+    mutationFn: () =>
+      upload("/api/accounting/cash-bank/preview", statementFormData(current, file, form)) as Promise<Preview>,
     onSuccess: (out) => setPreview(out),
-    onError: saveErrorToast(toast, { title: "Statement preview failed" }),
+    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.statementPreviewFailed") }),
   });
   const importMutation = useMutation({
-    mutationFn: () => upload("/api/accounting/cash-bank/import", buildForm()) as Promise<{ statementId: number }>,
+    mutationFn: () =>
+      upload("/api/accounting/cash-bank/import", statementFormData(current, file, form)) as Promise<{
+        statementId: number;
+      }>,
     onSuccess: async (out) => {
-      toast({ title: "Statement imported (no ledger vouchers created)" });
+      toast({ title: t("cash-bank-reconciliation.statementImportedNoLedger") });
       setStatementId(out.statementId);
       setPreview(null);
       setFile(null);
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-statements"] });
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: "Import refused" }),
+    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.importRefused") }),
   });
+  const announce = (title: CashBankReconciliationMessageKey, description: CashBankReconciliationMessageKey) =>
+    toast(doneToast(t(title), t(description)));
   const matchMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedLine || !selectedEntry) throw new Error("Select one statement line and one voucher entry");
+      if (!selectedLine || !selectedEntry) throw new Error(t("cash-bank-reconciliation.selectOneStatementLine"));
       const response = await apiRequest("POST", "/api/accounting/cash-bank/matches", {
         statementLineId: selectedLine,
         voucherEntryId: selectedEntry,
@@ -111,17 +116,20 @@ export function useCashBankReconciliationState() {
       return response.json();
     },
     onSuccess: async () => {
-      toast({ title: "Bank movement matched", description: "Existing accounting vouchers were not changed" });
+      announce(
+        "cash-bank-reconciliation.bankMovementMatched",
+        "cash-bank-reconciliation.existingAccountingVouchersWere"
+      );
       setSelectedLine(null);
       setSelectedEntry(null);
       setReason("");
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: "Match refused" }),
+    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.matchRefused") }),
   });
   const reviewMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedLine) throw new Error("Select a statement movement first");
+      if (!selectedLine) throw new Error(t("cash-bank-reconciliation.selectAStatementMovement"));
       const result = await apiRequest("POST", `/api/accounting/cash-bank/lines/${selectedLine}/review`, {
         category: reviewCategory || null,
         note: reviewNote || null,
@@ -129,26 +137,21 @@ export function useCashBankReconciliationState() {
       return result.json();
     },
     onSuccess: async () => {
-      toast({
-        title: "Bank transaction reviewed",
-        description: "This classification does not post an accounting voucher",
-      });
+      announce(
+        "cash-bank-reconciliation.bankTransactionReviewed",
+        "cash-bank-reconciliation.thisClassificationDoesNot"
+      );
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: "Review not saved" }),
+    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.reviewNotSaved") }),
   });
   const unmatchMutation = useMutation({
-    mutationFn: async (matchId: number) => {
-      const response = await apiRequest("POST", `/api/accounting/cash-bank/matches/${matchId}/void`, {
-        reason: `Unmatch bank reconciliation #${matchId}`,
-      });
-      return response.json();
-    },
+    mutationFn: async (matchId: number) => sendUnmatch(matchId),
     onSuccess: async () => {
-      toast({ title: "Match cancelled", description: "The statement and voucher were preserved" });
+      announce("cash-bank-reconciliation.matchCancelled", "cash-bank-reconciliation.theStatementAndVoucher");
       await queryClient.invalidateQueries({ queryKey: ["cash-bank-detail"] });
     },
-    onError: saveErrorToast(toast, { title: "Unmatch refused" }),
+    onError: saveErrorToast(toast, { title: t("cash-bank-reconciliation.unmatchRefused") }),
   });
 
   const selected = detail.data?.lines.find((l) => l.id === selectedLine);
@@ -211,6 +214,13 @@ export function useCashBankReconciliationState() {
   };
 }
 
+async function sendUnmatch(matchId: number) {
+  const response = await apiRequest("POST", `/api/accounting/cash-bank/matches/${matchId}/void`, {
+    reason: `Unmatch bank reconciliation #${matchId}`,
+  });
+  return response.json();
+}
+
 export function CashBankReconciliationSection({
   reviewCategory,
   reviewMutation,
@@ -222,28 +232,29 @@ export function CashBankReconciliationSection({
   ReturnType<typeof useCashBankReconciliationState>,
   "reviewCategory" | "reviewMutation" | "reviewNote" | "selectedLine" | "setReviewCategory" | "setReviewNote"
 >) {
+  const { t } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
     <div className="rounded-md border p-3 space-y-2">
-      <Label>Classify selected transaction (no accounting posting)</Label>
+      <Label>{t("cash-bank-reconciliation.classifySelectedTransactionNo")}</Label>
       <Select
         value={reviewCategory || "__none__"}
         onValueChange={(value) => setReviewCategory(value === "__none__" ? "" : value)}
         disabled={!selectedLine}
       >
-        <SelectTrigger className="h-9 w-full text-sm" aria-label="Review category">
-          <SelectValue placeholder="Not classified" />
+        <SelectTrigger className="h-9 w-full text-sm" aria-label={t("cash-bank-reconciliation.reviewCategory")}>
+          <SelectValue placeholder={t("cash-bank-reconciliation.notClassified")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">Not classified</SelectItem>
-          <SelectItem value="bank_fee">Bank fee / charge</SelectItem>
-          <SelectItem value="transfer">Bank / cash transfer</SelectItem>
-          <SelectItem value="unidentified_receipt">Unidentified receipt</SelectItem>
-          <SelectItem value="unidentified_payment">Unidentified payment</SelectItem>
-          <SelectItem value="other">Other investigation</SelectItem>
+          <SelectItem value="__none__">{t("cash-bank-reconciliation.notClassified")}</SelectItem>
+          <SelectItem value="bank_fee">{t("cash-bank-reconciliation.bankFeeCharge")}</SelectItem>
+          <SelectItem value="transfer">{t("cash-bank-reconciliation.bankCashTransfer")}</SelectItem>
+          <SelectItem value="unidentified_receipt">{t("cash-bank-reconciliation.unidentifiedReceipt")}</SelectItem>
+          <SelectItem value="unidentified_payment">{t("cash-bank-reconciliation.unidentifiedPayment")}</SelectItem>
+          <SelectItem value="other">{t("cash-bank-reconciliation.otherInvestigation")}</SelectItem>
         </SelectContent>
       </Select>
       <Input
-        placeholder="Investigation note"
+        placeholder={t("cash-bank-reconciliation.investigationNote")}
         disabled={!selectedLine}
         value={reviewNote}
         onChange={(e) => setReviewNote(e.target.value)}
@@ -254,7 +265,7 @@ export function CashBankReconciliationSection({
         disabled={!selectedLine || reviewMutation.isPending}
         onClick={() => reviewMutation.mutate()}
       >
-        Save review
+        {t("cash-bank-reconciliation.saveReview")}
       </Button>
     </div>
   );
@@ -264,16 +275,26 @@ function confirmUnmatch(line: Detail["lines"][number], unmatch: (id: number) => 
   const id = line.matchId;
   if (id === null) return;
   void confirmAction({
-    title: "Unmatch bank transaction?",
-    description: "This removes the match and keeps the statement and voucher.",
-    confirmText: "Unmatch",
+    title: cashBankReconciliationText("cash-bank-reconciliation.unmatchBankTransaction"),
+    description: cashBankReconciliationText("cash-bank-reconciliation.thisRemovesTheMatch"),
+    confirmText: cashBankReconciliationText("cash-bank-reconciliation.unmatch"),
     tone: "destructive",
     details: [
-      { label: "Match", value: id },
-      { label: "Date", value: String(line.date) },
-      { label: "Amount", value: String(line.amount) },
+      { label: cashBankReconciliationText("cash-bank-reconciliation.match"), value: id },
+      { label: cashBankReconciliationText("cash-bank-reconciliation.date"), value: String(line.date) },
+      { label: cashBankReconciliationText("cash-bank-reconciliation.amount"), value: String(line.amount) },
     ],
   }).then((ok) => {
     if (ok) unmatch(id);
   });
+}
+
+function statementFormData(current: Account | undefined | null, file: File | null, form: Record<string, string>) {
+  if (!current || !file) throw new Error(cashBankReconciliationText("cash-bank-reconciliation.selectAnAccountAnd"));
+  const data = new FormData();
+  data.set("file", file);
+  data.set("accountKind", current.accountKind);
+  data.set("accountId", String(current.accountId));
+  for (const [k, v] of Object.entries(form)) data.set(k, v);
+  return data;
 }

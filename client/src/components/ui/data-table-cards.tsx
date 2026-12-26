@@ -18,6 +18,8 @@ interface DataTableCardsProps<Row> {
   rowKey: (row: Row, index: number) => React.Key;
   handlers: DataTableRowHandlers<Row>;
   state: React.ReactNode;
+  /** Totals show with the rows, and beside an empty list when the table asks for it. */
+  showTotals: boolean;
   testId?: string;
   ariaLabel?: string;
   className?: string;
@@ -37,9 +39,36 @@ function valueProps(props: DataTableCellProps | undefined): {
 function CardValue<Row>({ column, row, index }: { column: DataTableColumn<Row>; row: Row; index: number }) {
   const { rest, className } = valueProps(column.cellProps?.(row, index));
   return (
-    <span {...rest} className={cn("min-w-0 wrap-break-word", cellClassName(column, row, index), className)}>
+    <span
+      {...rest}
+      className={cn(
+        "min-w-0 wrap-break-word",
+        cellClassName(column, row, index),
+        className,
+        // Desktop column caps (`truncate`, `whitespace-nowrap`) would push a long value out of the card.
+        "whitespace-normal! overflow-visible!"
+      )}
+    >
       {renderCellContent(column, row, index)}
     </span>
+  );
+}
+
+/** The column footers as one labelled totals card. */
+function CardTotals<Row>({ totals }: { totals: DataTableColumn<Row>[] }) {
+  return (
+    <div className="min-w-0 rounded-lg border bg-muted/40 p-3" data-data-table-totals="">
+      <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2">
+        {totals.map((column) => (
+          <div key={column.id} className="min-w-0">
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              {columnLabel(column)}
+            </dt>
+            <dd className={cn("mt-0.5 text-sm font-semibold", column.numeric && "tabular-nums")}>{column.footer}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -53,6 +82,7 @@ export function DataTableCards<Row>({
   rowKey,
   handlers,
   state,
+  showTotals,
   testId,
   ariaLabel,
   className,
@@ -64,13 +94,20 @@ export function DataTableCards<Row>({
   return (
     <div data-data-table="cards" className={cn("min-w-0", className)}>
       {state ? (
-        <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-          {state}
+        <div className="grid min-w-0 gap-3">
+          <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+            {state}
+          </div>
+          {showTotals && totals.length > 0 ? <CardTotals totals={totals} /> : null}
         </div>
       ) : (
         <ul role="list" aria-label={ariaLabel} data-testid={testId} className="grid min-w-0 gap-3">
           {rows.map((row, index) => {
-            const { className: rowClass, "aria-selected": rowSelected, ...rowAttributes } = handlers.rowAttributes(row, index);
+            const {
+              className: rowClass,
+              "aria-selected": rowSelected,
+              ...rowAttributes
+            } = handlers.rowAttributes(row, index);
             return (
               <li
                 key={rowKey(row, index)}
@@ -133,19 +170,8 @@ export function DataTableCards<Row>({
             );
           })}
           {totals.length > 0 ? (
-            <li className="min-w-0 rounded-lg border bg-muted/40 p-3" data-data-table-totals="">
-              <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2">
-                {totals.map((column) => (
-                  <div key={column.id} className="min-w-0">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                      {columnLabel(column)}
-                    </dt>
-                    <dd className={cn("mt-0.5 text-sm font-semibold", column.numeric && "tabular-nums")}>
-                      {column.footer}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+            <li className="min-w-0">
+              <CardTotals totals={totals} />
             </li>
           ) : null}
         </ul>

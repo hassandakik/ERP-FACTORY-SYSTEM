@@ -10,6 +10,7 @@ import {
 } from "./offlinePrepBuildPacks";
 import { beginOfflinePrepRun } from "./beginOfflinePrepRun";
 import { downloadOfflinePrepDatasets } from "./downloadOfflinePrepDatasets";
+import { panelsText } from "@/i18n/catalog/panels";
 
 export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProgress) => void): Promise<PrepProgress> {
   const offlinePrepRun = beginOfflinePrepRun(companyId, onProgress);
@@ -45,7 +46,7 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   const { pageChunks } = downloadOfflinePrepDatasetsResult;
   total += pageChunks.length;
   for (const chunk of pageChunks) {
-    emit("preparing", `Pre-caching page: ${chunk.label}…`);
+    emit("preparing", panelsText("panels.preCachingPage", { label: chunk.label }));
     try {
       await chunk.loader();
       results.push({
@@ -70,7 +71,7 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   await cacheSupplierLedgers();
 
   // Step 3: Verify
-  emit("verifying", "Verifying offline package…");
+  emit("verifying", panelsText("panels.verifyingOfflinePackage"));
   const completed = results.filter((r) => r.success).length;
   const failed = results.filter((r) => !r.success).length;
   const status: OfflineMeta["status"] = getStatus(failed, completed);
@@ -104,7 +105,9 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   const finalProgress: PrepProgress = {
     phase: finalPhase,
     currentLabel:
-      status === "ready" ? "All datasets downloaded — device is offline-ready" : `Done with ${failed} error(s)`,
+      status === "ready"
+        ? panelsText("panels.allDatasetsDownloadedDevice")
+        : panelsText("panels.doneWithErrorS", { failed }),
     totalDatasets: total,
     completedDatasets: completed,
     failedDatasets: failed,
@@ -119,37 +122,47 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
 
   // Keep progress in sync with the supplier ledgers discovered after download.
   async function cacheSupplierLedgers() {
-    try {
-      const supplierEntities = await db.factorySuppliers.where("companyId").equals(companyId).toArray();
-      if (supplierEntities.length > 0) {
-        total += supplierEntities.length;
-        for (const entity of supplierEntities) {
-          const { supplierId, label, datasetId } = supplierLedgerIdentity(entity);
-          emit("preparing", `Caching ledger: ${label}…`);
-          if (supplierId === undefined) {
-            total -= 1;
-            continue;
-          }
-          try {
-            const r = await fetch(`/api/factory/suppliers/${supplierId}/broker-statement`, { credentials: "include" });
-            results.push({
-              datasetId,
-              label,
-              packId: "factory",
-              success: r.ok,
-              count: r.ok ? 1 : 0,
-              error: r.ok ? undefined : `HTTP ${r.status}`,
-            });
-          } catch {
-            // Non-fatal: network down or route not yet visited — SW cache miss is fine
-            results.push({ datasetId, label, packId: "factory", success: true, count: 0 });
-          }
+    total = await saveSupplierLedgers(companyId, total, emit, results);
+  }
+}
+
+async function saveSupplierLedgers(
+  companyId: number,
+  total: number,
+  emit: (phase: PrepProgress["phase"], label: string) => void,
+  results: DatasetResult[]
+) {
+  try {
+    const supplierEntities = await db.factorySuppliers.where("companyId").equals(companyId).toArray();
+    if (supplierEntities.length > 0) {
+      total += supplierEntities.length;
+      for (const entity of supplierEntities) {
+        const { supplierId, label, datasetId } = supplierLedgerIdentity(entity);
+        emit("preparing", panelsText("panels.cachingLedger", { label }));
+        if (supplierId === undefined) {
+          total -= 1;
+          continue;
+        }
+        try {
+          const r = await fetch(`/api/factory/suppliers/${supplierId}/broker-statement`, { credentials: "include" });
+          results.push({
+            datasetId,
+            label,
+            packId: "factory",
+            success: r.ok,
+            count: r.ok ? 1 : 0,
+            error: r.ok ? undefined : `HTTP ${r.status}`,
+          });
+        } catch {
+          // Non-fatal: network down or route not yet visited — SW cache miss is fine
+          results.push({ datasetId, label, packId: "factory", success: true, count: 0 });
         }
       }
-    } catch {
-      // Non-fatal — supplier ledger pre-cache is a best-effort step
     }
+  } catch {
+    // Non-fatal — supplier ledger pre-cache is a best-effort step
   }
+  return total;
 }
 
 function supplierLedgerIdentity(entity: { id: string | number; data: string }) {
@@ -160,7 +173,9 @@ function supplierLedgerIdentity(entity: { id: string | number; data: string }) {
     /* skip */
   }
   const supplierId = toPositiveInteger(supplier.id);
-  const label = isNonEmptyString(supplier.name) ? supplier.name : `Supplier ${supplierId ?? entity.id}`;
+  const label = isNonEmptyString(supplier.name)
+    ? supplier.name
+    : panelsText("panels.supplier2", { supplierId: supplierId ?? entity.id });
   const datasetId = `ledger_${supplierId ?? entity.id}`;
   return { supplierId, label, datasetId };
 }

@@ -10,6 +10,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export function BalesHistoryTable({
   filtered,
@@ -72,40 +74,38 @@ export function BalesHistoryTable({
   updateStatus: UseMutationResult<Response, Error, { id: number; status: string }, unknown>;
   wrapAdminAction: (fn: () => void, label?: string) => void;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div>
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 border-b border-border/60">
           <TableRow>
             <TableHead className="w-10">
-              <Checkbox
-                checked={filtered.length > 0 && filtered.every((r) => selectedIds.has(r.bale.id))}
-                onCheckedChange={() => toggleSelectAll(filtered)}
-                aria-label="Select all"
-                data-testid="checkbox-select-all"
-              />
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Ref #</TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Product
+              <SelectAllSection filtered={filtered} selectedIds={selectedIds} toggleSelectAll={toggleSelectAll} />
             </TableHead>
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Article
+              {t("factory-stock.ref")}
+            </TableHead>
+            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-stock.product")}
+            </TableHead>
+            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("factory-stock.article")}
             </TableHead>
             <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Qty
+              {t("factory-stock.qty")}
             </TableHead>
             <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Weight (kg)
+              {t("factory-stock.weightKg")}
             </TableHead>
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Status
+              {t("factory-stock.status")}
             </TableHead>
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Last Printed
+              {t("factory-stock.lastPrinted")}
             </TableHead>
             <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Actions
+              {t("factory-stock.actions")}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -136,5 +136,25 @@ export function BalesHistoryTable({
         />
       </Table>
     </div>
+  );
+}
+
+function SelectAllSection({
+  filtered,
+  selectedIds,
+  toggleSelectAll,
+}: {
+  filtered: BaleRow[];
+  selectedIds: Set<number>;
+  toggleSelectAll: (filteredItems: BaleRow[]) => void;
+}) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <Checkbox
+      checked={filtered.length > 0 && filtered.every((r) => selectedIds.has(r.bale.id))}
+      onCheckedChange={() => toggleSelectAll(filtered)}
+      aria-label={t("factory-stock.selectAll")}
+      data-testid="checkbox-select-all"
+    />
   );
 }

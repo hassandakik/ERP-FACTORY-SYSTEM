@@ -1,5 +1,5 @@
 import { searchAny } from "@shared/searchNormalization";
-import { useMemo, useState } from "react";
+import { type SetStateAction, type Dispatch, useMemo, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { salesReportDetailColumns } from "./salesReportDetailColumns";
@@ -12,6 +12,8 @@ import { LOCATION_PALETTE } from "./utils";
 import { projectSalesReportItemToZmw } from "./projectSalesReportItemToZmw";
 import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
 import { loadSalesReport } from "./loadSalesReport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 /**
  * A failed refresh withholds the report (an authorization refusal, a company
@@ -24,6 +26,7 @@ function visibleReportItems(items: SalesReportItem[], isError: boolean, error: u
 }
 
 export function useSalesReportDetailModel() {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const handleBack = useBackToParent();
   const { selectedCompany } = useCompany();
   const { formatAmount: formatBaseAmount, formatAmountRaw, selectedCurrency, exchangeRate } = useCurrencyContext();
@@ -35,14 +38,14 @@ export function useSalesReportDetailModel() {
   const [expandedVouchers, setExpandedVouchers] = useState<Set<number>>(new Set());
 
   const ITEM_COLUMNS = [
-    { id: "qty" as const, label: "Qty" },
-    { id: "costPrice" as const, label: "Cost Price" },
-    { id: "pricePerBale" as const, label: "Price / Bale" },
-    { id: "costProfitBale" as const, label: "Cost Profit / Bale" },
-    { id: "hassanPrice" as const, label: "Hassan's Price" },
-    { id: "hassanProfitBale" as const, label: "Hassan's Profit / Bale" },
-    { id: "hassanProfitTotal" as const, label: "Hassan's Profit" },
-    { id: "costProfitTotal" as const, label: "Cost Profit" },
+    { id: "qty" as const, label: t("sales-report.qty") },
+    { id: "costPrice" as const, label: t("sales-report.costPrice") },
+    { id: "pricePerBale" as const, label: t("sales-report.priceBale") },
+    { id: "costProfitBale" as const, label: t("sales-report.costProfitBale") },
+    { id: "hassanPrice" as const, label: t("sales-report.hassanSPrice") },
+    { id: "hassanProfitBale" as const, label: t("sales-report.hassanSProfitBale") },
+    { id: "hassanProfitTotal" as const, label: t("sales-report.hassanSProfit") },
+    { id: "costProfitTotal" as const, label: t("sales-report.costProfit") },
   ];
   type ItemColumnId = (typeof ITEM_COLUMNS)[number]["id"];
   // Keep the Cost Profit total available in the selector, but off by default.
@@ -115,14 +118,15 @@ export function useSalesReportDetailModel() {
     return !searchTerm || searchAny(searchTerm, item.stockItemName, item.locationName);
   });
   const lineColumns = useMemo(() => salesReportDetailColumns(allCompanies), [allCompanies]);
-  const resolveSalesReportDetailSelected = () => `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`;
-  const resolvePendingScopedItems = () => isPending ? [] : scopedItems;
+  const resolveSalesReportDetailSelected = () =>
+    `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`;
+  const resolvePendingScopedItems = () => (isPending ? [] : scopedItems);
   const lineRules = useToolbarColumnRules(
     resolvePendingScopedItems(),
     lineColumns,
     resolveSalesReportDetailSelected(),
     "sales-report-lines",
-    "Sale line column filters"
+    t("sales-report.saleLineColumnFilters")
   );
   const ruledItems = isPending ? scopedItems : lineRules.filteredRows;
   // Apply the P/L filter to the column-filtered lines
@@ -153,12 +157,7 @@ export function useSalesReportDetailModel() {
   const multipleLocations = allLocKeys.length > 1;
 
   const toggleItem = (key: string) => {
-    setExpandedItems((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    toggleExpandedItem(setExpandedItems, key);
   };
 
   const toggleLocation = (key: string) => {
@@ -250,6 +249,15 @@ export function useSalesReportDetailModel() {
     lineRules,
     toggleVoucher,
   };
+}
+
+function toggleExpandedItem(setExpandedItems: Dispatch<SetStateAction<Set<string>>>, key: string) {
+  setExpandedItems((prev) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
 }
 
 function buildCreditCustomerNames(isCreditSaleParam: string | null, filteredItems: SalesReportItem[]) {

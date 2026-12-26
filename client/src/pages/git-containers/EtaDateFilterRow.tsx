@@ -2,6 +2,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { activationProps } from "@/lib/keyboardActivation";
+import { gitContainersText } from "@/i18n/catalog/git-containers";
 
 export function EtaDateRow({
   checked,
@@ -31,7 +32,9 @@ export function EtaDateRow({
         <button
           type="button"
           aria-expanded={expanded}
-          aria-label={`${expanded ? "Collapse" : "Expand"} ${label}`}
+          aria-label={gitContainersText(expanded ? "git-containers.collapseRow" : "git-containers.expandRow", {
+            label,
+          })}
           className="shrink-0 text-muted-foreground hover:text-foreground"
           onClick={(e) => {
             e.stopPropagation();

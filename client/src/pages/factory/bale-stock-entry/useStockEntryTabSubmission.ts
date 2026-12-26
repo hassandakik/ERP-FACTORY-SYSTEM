@@ -10,6 +10,28 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { printLabels } from "./StockEntryPrinting";
 import { eligibleProductionPositions } from "./StockEntryProductionPositions";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+
+type UseStockEntryTabSubmissionOptions = Pick<
+  Awaited<ReturnType<typeof useStockEntryTabFormState>>,
+  | "baleProducts"
+  | "cart"
+  | "reviewDraft"
+  | "entryDate"
+  | "modeApiRequest"
+  | "productionPositionByProduct"
+  | "productionPositions"
+  | "productionPositionsLoading"
+  | "selectedCustomerId"
+  | "selectedLocationId"
+  | "selectedLogoId"
+  | "setCart"
+  | "setConfirmDialogOpen"
+  | "setProductionPositionByProduct"
+  | "toast"
+  | "tr"
+>;
 
 export function useStockEntryTabSubmission({
   baleProducts,
@@ -28,25 +50,8 @@ export function useStockEntryTabSubmission({
   setProductionPositionByProduct,
   toast,
   tr,
-}: Pick<
-  Awaited<ReturnType<typeof useStockEntryTabFormState>>,
-  | "baleProducts"
-  | "cart"
-  | "reviewDraft"
-  | "entryDate"
-  | "modeApiRequest"
-  | "productionPositionByProduct"
-  | "productionPositions"
-  | "productionPositionsLoading"
-  | "selectedCustomerId"
-  | "selectedLocationId"
-  | "selectedLogoId"
-  | "setCart"
-  | "setConfirmDialogOpen"
-  | "setProductionPositionByProduct"
-  | "toast"
-  | "tr"
->) {
+}: UseStockEntryTabSubmissionOptions) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const { selectedCompany } = useCompany();
   const totalKg = cart.reduce((sum, item) => sum + item.qty * item.weightPerBaleKg, 0);
 
@@ -68,9 +73,8 @@ export function useStockEntryTabSubmission({
   const stockEntryMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline())
-        throw new Error("Save an offline draft instead of posting production without a connection.");
-      if (reviewDraft.busy) throw new Error("Wait until the draft operation finishes.");
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error(t("factory-production.saveAnOfflineDraft"));
+      if (reviewDraft.busy) throw new Error(t("factory-production.waitUntilTheDraft"));
       if (cart.length > MAX_ITEMS_PER_ENTRY) {
         throw new Error(tr("factory.stockEntry.baleLimit"));
       }
@@ -101,11 +105,15 @@ export function useStockEntryTabSubmission({
       const allocated = Number(data.autoPrioritySummary?.allocated ?? 0);
       const leftInStock = Number(data.autoPrioritySummary?.leftInStock ?? data.bales.length - allocated);
       toast({
-        title: "Stock Entry Recorded",
+        title: t("factory-production.stockEntryRecorded"),
         description:
           allocated > 0
-            ? `${data.bales.length} bale(s) received; ${allocated} automatically loaded, ${leftInStock} kept unallocated in stock.`
-            : `${data.bales.length} bale(s) received into inventory; no automatic loading required.`,
+            ? t("factory-production.baleSReceivedAutomatically", {
+                count: String(data.bales.length),
+                allocated: String(allocated),
+                leftInStock: String(leftInStock),
+              })
+            : t("factory-production.baleSReceivedInto", { count: String(data.bales.length) }),
       });
       if (data.automaticPriorityModeEnabled && allocated > 0) {
         void queryClient.invalidateQueries({
@@ -140,7 +148,11 @@ export function useStockEntryTabSubmission({
       preOpenedWindowsRef.current = null;
       if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
       if (preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
-      toast({ title: "Stock Entry failed — labels not printed", description: error.message, variant: "destructive" });
+      toast({
+        title: t("factory-production.stockEntryFailedLabels"),
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
   return {
@@ -175,22 +187,25 @@ function confirmStockEntry({
 >) {
   if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
     toast({
-      title: "Connection required to post production",
-      description:
-        "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected.",
+      title: factoryProductionText("factory-production.connectionRequiredToPost"),
+      description: factoryProductionText("factory-production.saveAnOfflineDraft2"),
     });
     return;
   }
   if (!selectedLocationId) {
     toast({
-      title: "Missing information",
-      description: "Please select a warehouse location",
+      title: factoryProductionText("factory-production.missingInformation"),
+      description: factoryProductionText("factory-production.pleaseSelectAWarehouse"),
       variant: "destructive",
     });
     return;
   }
   if (cart.length === 0) {
-    toast({ title: "Missing information", description: "Please add items to the cart", variant: "destructive" });
+    toast({
+      title: factoryProductionText("factory-production.missingInformation"),
+      description: factoryProductionText("factory-production.pleaseAddItemsTo"),
+      variant: "destructive",
+    });
     return;
   }
   if (cart.length > MAX_ITEMS_PER_ENTRY) {
@@ -203,8 +218,8 @@ function confirmStockEntry({
   }
   if (cart.some((item) => !!item.finalizedBy) && productionPositionsLoading) {
     toast({
-      title: "Production positions are still loading",
-      description: "The worker-to-position assignments must be loaded before Stock Entry can be saved.",
+      title: factoryProductionText("factory-production.productionPositionsAreStill"),
+      description: factoryProductionText("factory-production.theWorkerToPosition"),
       variant: "destructive",
     });
     return;
@@ -230,16 +245,19 @@ function checkProductionPositions({
     const selectedIsValid = selectedId != null && eligible.some((position) => position.id === selectedId);
     if (eligible.length > 1 && !selectedIsValid) {
       toast({
-        title: "Production Position required",
-        description: `${item.product.name} is assigned to a worker who belongs to multiple production positions. Choose the correct position first.`,
+        title: factoryProductionText("factory-production.productionPositionRequired"),
+        description: factoryProductionText("factory-production.isAssignedToA", { name: String(item.product.name) }),
         variant: "destructive",
       });
       return false;
     }
     if (selectedId != null && !selectedIsValid) {
       toast({
-        title: "Production Position changed",
-        description: `The saved position for ${item.product.name} is no longer valid on ${entryDate}. Choose it again.`,
+        title: factoryProductionText("factory-production.productionPositionChanged"),
+        description: factoryProductionText("factory-production.theSavedPositionFor", {
+          name: String(item.product.name),
+          entryDate: String(entryDate),
+        }),
         variant: "destructive",
       });
       return false;

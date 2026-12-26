@@ -1,15 +1,55 @@
 // Extracted from ./FactoryEmployeeBonusesTabSection.tsx
+import type { BonusRecord } from "@/pages/factory/payroll-hub/useFactoryEmployeeBonusesTabState";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatFixed } from "@/lib/format";
 import { CalendarDays, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import {
   bonusDate,
   bonusName,
   dateLabel,
   useFactoryEmployeeBonusesTabState,
 } from "./useFactoryEmployeeBonusesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog, factoryPayrollText, FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
+
+const EMPLOYEE_NAME_TO_DATE_COLUMNS: DataTableColumn<BonusRecord>[] = [
+  {
+    id: "employeeName",
+    header: (
+      <span className="flex items-center gap-2">
+        <UserRound className="h-4 w-4 text-success-soft-foreground" />
+        <FactoryPayrollMessage k="factory-payroll.employeeName" />
+      </span>
+    ),
+    get label() {
+      return factoryPayrollText("factory-payroll.employeeName");
+    },
+    headerClassName: "min-w-40",
+    className: "py-3.5 font-semibold",
+    cellProps: (b) => ({ "data-testid": `bonus-name-${b.id}` }),
+    cell: (b) => bonusName(b),
+  },
+  {
+    id: "date",
+    header: (
+      <span className="flex items-center gap-2">
+        <CalendarDays className="h-4 w-4 text-success-soft-foreground" />
+        <FactoryPayrollMessage k="factory-payroll.date" />
+      </span>
+    ),
+    get label() {
+      return factoryPayrollText("factory-payroll.date");
+    },
+    headerClassName: "min-w-36",
+    className: "py-3.5 text-sm text-muted-foreground",
+    cellProps: (b) => ({ "data-testid": `bonus-date-${b.id}` }),
+    cell: (b) => dateLabel(bonusDate(b)),
+  },
+];
 
 export function FactoryEmployeeBonusesTabSectionContent({
   recordChanges,
@@ -43,74 +83,57 @@ export function FactoryEmployeeBonusesTabSectionContent({
   >,
   "recordChanges" | "setDeleteConfirm" | "shownBonuses" | "visibleColumns"
 >) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <>
       <div className="hidden overflow-x-auto rounded-xl border border-border/80 shadow-sm sm:block">
-        <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 bg-slate-100/90 dark:bg-slate-900/90">
-            <TableRow>
-              <EmployeeColumnHeader />
-              <TableHead className="min-w-36 py-3 text-xs font-semibold uppercase tracking-wide">
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-success-soft-foreground" />
-                  Date
-                </span>
-              </TableHead>
-              {visibleColumns.amount && (
-                <TableHead className="text-end text-xs font-semibold uppercase tracking-wide">Amount</TableHead>
-              )}
-              {visibleColumns.notes && (
-                <TableHead className="text-xs font-semibold uppercase tracking-wide">Notes</TableHead>
-              )}
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {shownBonuses.map((b) => (
-              <TableRow
-                key={b.id}
-                className="even:bg-muted/20 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/15"
-                data-testid={`row-bonus-${b.id}`}
-              >
-                <TableCell className="py-3.5 font-semibold" data-testid={`bonus-name-${b.id}`}>
-                  {bonusName(b)}
-                </TableCell>
-                <TableCell className="py-3.5 text-sm text-muted-foreground" data-testid={`bonus-date-${b.id}`}>
-                  {dateLabel(bonusDate(b))}
-                </TableCell>
-                {visibleColumns.amount && (
-                  <TableCell className="py-3.5 text-end font-mono font-semibold tabular-nums text-success-soft-foreground">
-                    {formatFixed(b.amount)}
-                  </TableCell>
-                )}
-                {visibleColumns.notes && (
-                  <TableCell
-                    className="max-w-72 truncate py-3.5 text-sm text-muted-foreground"
-                    title={b.notes || undefined}
-                  >
-                    {b.notes || "—"}
-                  </TableCell>
-                )}
-                <TableCell>
-                  {recordChanges.allowed && (
+        <DataTable
+          columns={[
+            ...EMPLOYEE_NAME_TO_DATE_COLUMNS,
+            Boolean(visibleColumns.amount) && {
+              id: "amount",
+              header: t("factory-payroll.amount"),
+              numeric: true,
+              className: "py-3.5 font-mono font-semibold text-success-soft-foreground",
+              cell: (b) => formatFixed(b.amount),
+            },
+            Boolean(visibleColumns.notes) && {
+              id: "notes",
+              header: t("factory-payroll.notes"),
+              className: "max-w-72 truncate py-3.5 text-sm text-muted-foreground",
+              cellProps: (b) => ({ title: b.notes || undefined }),
+              cell: (b) => b.notes || "—",
+            },
+            {
+              id: "actions",
+              header: "",
+              label: t("factory-payroll.actions"),
+              phone: "actions",
+              cell: (b) => {
+                return (
+                  recordChanges.allowed && (
                     <Button
                       size="icon"
                       variant="ghost"
                       className="hover:bg-destructive/10"
-                      aria-label={"Reverse bonus for " + bonusName(b)}
+                      aria-label={t("factory-payroll.reverseBonusFor", { bonusName: String(bonusName(b)) })}
                       onClick={() => setDeleteConfirm(b)}
                       data-testid={`button-delete-bonus-${b.id}`}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                  )
+                );
+              },
+            },
+          ]}
+          rows={shownBonuses}
+          rowKey={(b) => b.id}
+          rowProps={(b) => ({
+            className: "even:bg-muted/20 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/15",
+            "data-testid": `row-bonus-${b.id}`,
+          })}
+        />
       </div>
 
       <div className="sm:hidden space-y-2">
@@ -135,7 +158,12 @@ export function FactoryEmployeeBonusesTabSectionContent({
                     </span>
                   )}
                   {recordChanges.allowed && (
-                    <Button aria-label="Delete" size="icon" variant="ghost" onClick={() => setDeleteConfirm(b)}>
+                    <Button
+                      aria-label={t("factory-payroll.delete")}
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setDeleteConfirm(b)}
+                    >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   )}
@@ -146,16 +174,5 @@ export function FactoryEmployeeBonusesTabSectionContent({
         ))}
       </div>
     </>
-  );
-}
-
-function EmployeeColumnHeader() {
-  return (
-    <TableHead className="min-w-40 py-3 text-xs font-semibold uppercase tracking-wide">
-      <span className="flex items-center gap-2">
-        <UserRound className="h-4 w-4 text-success-soft-foreground" />
-        Employee Name
-      </span>
-    </TableHead>
   );
 }

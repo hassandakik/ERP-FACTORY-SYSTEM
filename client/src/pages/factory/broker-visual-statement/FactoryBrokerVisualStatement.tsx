@@ -10,10 +10,13 @@ import {
 import { BrokerStatementExportMenu } from "./BrokerStatementExportMenu";
 import { FactoryBrokerContainersCard } from "./FactoryBrokerContainersCard";
 import { FactoryBrokerPaymentsCard } from "./FactoryBrokerPaymentsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function FactoryBrokerVisualStatement() {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const {
     allCurrencies,
     brokerId,
@@ -42,20 +45,15 @@ export default function FactoryBrokerVisualStatement() {
       <div className="flex items-center gap-3 flex-wrap">
         <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
         <div>
-          <PageHeader
-            title="Broker Statement"
-            subtitle="Container-level view of goods cost, freight, commission, and payments"
-          >
-            <BrokerStatementExportMenu
-              allCurrencies={allCurrencies}
-              containerTotals={containerTotals}
-              formatDisplayDate={formatDisplayDate}
-              from={from}
-              paymentTotals={paymentTotals}
-              statement={statement}
-              to={to}
-            />
-          </PageHeader>
+          <BrokerStatementPageHeader
+            allCurrencies={allCurrencies}
+            containerTotals={containerTotals}
+            formatDisplayDate={formatDisplayDate}
+            from={from}
+            paymentTotals={paymentTotals}
+            statement={statement}
+            to={to}
+          />
         </div>
       </div>
 
@@ -70,13 +68,17 @@ export default function FactoryBrokerVisualStatement() {
         to={to}
       />
 
-      {suppliersFailed && <ErrorState onAction={() => void retrySuppliers()} actionLabel="Try again" />}
+      {suppliersFailed && (
+        <ErrorState onAction={() => void retrySuppliers()} actionLabel={t("factory-suppliers.tryAgain")} />
+      )}
 
       {!brokerId && !suppliersFailed && <ChooseBrokerHint />}
 
       {brokerId && isLoading && <StatementSkeleton />}
 
-      {brokerId && error && <ErrorState onAction={() => void refetch()} actionLabel="Try again" />}
+      {brokerId && error && (
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-suppliers.tryAgain")} />
+      )}
 
       {statement && (
         <div className="space-y-6">
@@ -111,6 +113,39 @@ export default function FactoryBrokerVisualStatement() {
   );
 }
 
+function BrokerStatementPageHeader({
+  allCurrencies,
+  containerTotals,
+  formatDisplayDate,
+  from,
+  paymentTotals,
+  statement,
+  to,
+}: {
+  allCurrencies: ReturnType<typeof useFactoryBrokerVisualStatementState>["allCurrencies"];
+  containerTotals: ReturnType<typeof useFactoryBrokerVisualStatementState>["containerTotals"];
+  formatDisplayDate: ReturnType<typeof useFactoryBrokerVisualStatementState>["formatDisplayDate"];
+  from: ReturnType<typeof useFactoryBrokerVisualStatementState>["from"];
+  paymentTotals: ReturnType<typeof useFactoryBrokerVisualStatementState>["paymentTotals"];
+  statement: ReturnType<typeof useFactoryBrokerVisualStatementState>["statement"];
+  to: ReturnType<typeof useFactoryBrokerVisualStatementState>["to"];
+}) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return (
+    <PageHeader title={t("factory-suppliers.brokerStatement")} subtitle={t("factory-suppliers.containerLevelViewOf")}>
+      <BrokerStatementExportMenu
+        allCurrencies={allCurrencies}
+        containerTotals={containerTotals}
+        formatDisplayDate={formatDisplayDate}
+        from={from}
+        paymentTotals={paymentTotals}
+        statement={statement}
+        to={to}
+      />
+    </PageHeader>
+  );
+}
+
 function StatementSkeleton() {
   return (
     <div className="space-y-3">
@@ -122,5 +157,6 @@ function StatementSkeleton() {
 }
 
 function ChooseBrokerHint() {
-  return <p className="text-sm text-muted-foreground">Select a broker to view the statement.</p>;
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  return <p className="text-sm text-muted-foreground">{t("factory-suppliers.selectABrokerTo")}</p>;
 }

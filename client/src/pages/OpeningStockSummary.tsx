@@ -78,7 +78,8 @@ export default function OpeningStockSummary() {
 
   const renderOpeningRows = () => {
     if (isLoading) return <LoadingRows />;
-    if (isError && !data) return <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />;
+    if (isError && !data)
+      return <ErrorState onAction={() => void refetch()} actionLabel={t("stock-summary.tryAgain")} className="m-4" />;
     if (groups.active && allGroups.length > 0 && groups.filteredRows.length === 0)
       return <p className="p-6 text-center text-sm text-muted-foreground">{t("stock.opening.noMatches")}</p>;
     if (allGroups.length)
@@ -96,35 +97,7 @@ export default function OpeningStockSummary() {
       title={t("stock.opening.openingStockSummary")}
       subtitle={selectedCompany?.name}
       icon={<Package className="h-5 w-5" />}
-      headerActions={
-        <RowsExportMenu
-          title={t("stock.opening.openingStockSummary")}
-          rows={data?.stockGroups ?? []}
-          columns={[
-            { header: "Particulars", value: (group) => group.name },
-            { header: "Opening Quantity (BL)", value: (group) => group.opening.quantity || null, type: "number" },
-            { header: "Opening Rate", value: (group) => group.opening.rate || null, type: "number" },
-            { header: "Opening Value", value: (group) => group.opening.value || null, type: "number" },
-            { header: "Closing Quantity (BL)", value: (group) => group.closing.quantity || null, type: "number" },
-            { header: "Closing Rate", value: (group) => group.closing.rate || null, type: "number" },
-            { header: "Closing Value", value: (group) => group.closing.value || null, type: "number" },
-          ]}
-          footer={
-            data?.grandTotal
-              ? [
-                  "Grand Total",
-                  data.grandTotal.opening.quantity,
-                  openingRate || null,
-                  data.grandTotal.opening.value || null,
-                  data.grandTotal.closing.quantity,
-                  closingRate || null,
-                  data.grandTotal.closing.value || null,
-                ]
-              : undefined
-          }
-          resource="erp.inventory"
-        />
-      }
+      headerActions={<OpeningStockExportMenu data={data} openingRate={openingRate} closingRate={closingRate} />}
     >
       {allGroups.length > 0 && (
         <ColumnFilterToolbar testId="opening-stock-groups-filters" label={t("stock.opening.filters")}>
@@ -156,6 +129,55 @@ export default function OpeningStockSummary() {
         )}
       </Card>
     </ErpPage>
+  );
+}
+
+function OpeningStockExportMenu({
+  data,
+  openingRate,
+  closingRate,
+}: {
+  data: OpeningStockData | undefined;
+  openingRate: number;
+  closingRate: number;
+}) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+  return (
+    <RowsExportMenu
+      title={t("stock.opening.openingStockSummary")}
+      rows={data?.stockGroups ?? []}
+      columns={[
+        { header: t("stock-summary.particulars"), value: (group) => group.name },
+        {
+          header: t("stock-summary.openingQuantityBl"),
+          value: (group) => group.opening.quantity || null,
+          type: "number",
+        },
+        { header: t("stock-summary.openingRate"), value: (group) => group.opening.rate || null, type: "number" },
+        { header: t("stock-summary.openingValue"), value: (group) => group.opening.value || null, type: "number" },
+        {
+          header: t("stock-summary.closingQuantityBl"),
+          value: (group) => group.closing.quantity || null,
+          type: "number",
+        },
+        { header: t("stock-summary.closingRate"), value: (group) => group.closing.rate || null, type: "number" },
+        { header: t("stock-summary.closingValue"), value: (group) => group.closing.value || null, type: "number" },
+      ]}
+      footer={
+        data?.grandTotal
+          ? [
+              "Grand Total",
+              data.grandTotal.opening.quantity,
+              openingRate || null,
+              data.grandTotal.opening.value || null,
+              data.grandTotal.closing.quantity,
+              closingRate || null,
+              data.grandTotal.closing.value || null,
+            ]
+          : undefined
+      }
+      resource="erp.inventory"
+    />
   );
 }
 

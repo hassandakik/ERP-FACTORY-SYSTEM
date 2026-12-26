@@ -12,6 +12,7 @@ import type {
 import { STORAGE_KEY } from "../stocktransferorder/utils";
 import { useStockTransferOrderFormState } from "./useStockTransferOrderFormState";
 import { API } from "@/lib/api/endpoints";
+import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function isGloballyHandledError(error: unknown): boolean {
   return (
@@ -24,7 +25,7 @@ export function isGloballyHandledError(error: unknown): boolean {
 
 async function fetchVoucherHeader(editVoucherId: number | null) {
   const response = await fetch(`/api/vouchers/${editVoucherId}`, { credentials: "include" });
-  if (!response.ok) throw new Error("Failed to fetch voucher");
+  if (!response.ok) throw new Error(stockTransferOrderText("stock-transfer-order.failedToFetchVoucher"));
   return (await response.json()) as ExistingVoucherHeader;
 }
 
@@ -32,7 +33,7 @@ async function fetchRevisions(transferId: number) {
   const response = await fetch(`/api/stock-transfers/${transferId}/revisions`, {
     credentials: "include",
   });
-  if (!response.ok) throw new Error("Failed to fetch revisions");
+  if (!response.ok) throw new Error(stockTransferOrderText("stock-transfer-order.failedToFetchRevisions"));
   return (await response.json()) as StockTransferRevision[];
 }
 
@@ -44,7 +45,7 @@ async function fetchLocationSummary(selectedLocationIds: number[]): Promise<Loca
   const response = await fetch(`/api/location-summary?${params.toString()}`, {
     credentials: "include",
   });
-  if (!response.ok) throw new Error("Failed to fetch location summary");
+  if (!response.ok) throw new Error(stockTransferOrderText("stock-transfer-order.failedToFetchLocation"));
   return response.json();
 }
 
@@ -98,29 +99,8 @@ export function useStockTransferOrderQueries() {
     setMobileQty,
     mobileSelectedItemId,
     setMobileSelectedItemId,
-    historyDialogOpen,
-    setHistoryDialogOpen,
-    historyItem,
-    setHistoryItem,
-    historyLocation,
-    setHistoryLocation,
-    historyPeriod,
-    setHistoryPeriod,
-    detailOpen,
-    setDetailOpen,
-    detailYear,
-    setDetailYear,
-    detailMonth,
-    setDetailMonth,
-    detailMonthName,
-    setDetailMonthName,
-    detailDirection,
-    setDetailDirection,
     locations,
-    historyData,
-    historyLoading,
-    detailData,
-    detailLoading,
+    stockMovement,
     existingTransfer,
   } = formState;
 
@@ -176,13 +156,6 @@ export function useStockTransferOrderQueries() {
     draft,
     ...draft,
     destinationLocationId,
-    detailData,
-    detailDirection,
-    detailLoading,
-    detailMonth,
-    detailMonthName,
-    detailOpen,
-    detailYear,
     editDataLoaded,
     editVoucherId,
     existingTransfer,
@@ -190,12 +163,6 @@ export function useStockTransferOrderQueries() {
     expandedGroups,
     focusedCell,
     formatAmount,
-    historyData,
-    historyDialogOpen,
-    historyItem,
-    historyLoading,
-    historyLocation,
-    historyPeriod,
     isLoading,
     isOptional,
     isProcessing,
@@ -218,18 +185,9 @@ export function useStockTransferOrderQueries() {
     selectedCompany,
     selectedLocationIds,
     setDestinationLocationId,
-    setDetailDirection,
-    setDetailMonth,
-    setDetailMonthName,
-    setDetailOpen,
-    setDetailYear,
     setEditDataLoaded,
     setExpandedGroups,
     setFocusedCell,
-    setHistoryDialogOpen,
-    setHistoryItem,
-    setHistoryLocation,
-    setHistoryPeriod,
     setIsOptional,
     setIsProcessing,
     setLocationDialogOpen,
@@ -246,6 +204,7 @@ export function useStockTransferOrderQueries() {
     setTransferDate,
     setValidationErrors,
     stockItems,
+    stockMovement,
     summaryData,
     toast,
     transferDate,

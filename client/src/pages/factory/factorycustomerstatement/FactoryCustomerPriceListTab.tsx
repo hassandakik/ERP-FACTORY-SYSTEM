@@ -7,6 +7,8 @@ import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementS
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { labelled } from "../shared/factoryA11yProps";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 export function FactoryCustomerPriceListTab({
   addPriceDestination,
   deletePriceMutation,
@@ -39,63 +41,64 @@ export function FactoryCustomerPriceListTab({
   | "selectPriceDestination"
   | "setNewDestination"
 >) {
-  const renderDownload = () => <div className="flex flex-wrap items-center gap-2">
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={voidAsync(handlePriceListTemplateDownload)}
-      data-testid="button-download-pricelist-template"
-    >
-      <Download className="h-4 w-4 me-2" /> Download Template
-    </Button>
-    {recordChanges.allowed && (
-      <>
-        <input
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          ref={fileInputRef}
-          onChange={handleExcelUpload}
-          className="hidden"
-          {...labelled("Upload Excel", "input-upload-pricelist")}
-        />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-          data-testid="button-upload-excel-pricelist"
-        >
-          <Upload className="h-4 w-4 me-2" /> Upload Excel
-        </Button>
-      </>
-    )}
-    {recordChanges.allowed && hasPriceEdits && (
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  const renderDownload = () => (
+    <div className="flex flex-wrap items-center gap-2">
       <Button
+        variant="outline"
         size="sm"
-        onClick={handleSavePrices}
-        disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-        data-testid="button-save-pricelist"
+        onClick={voidAsync(handlePriceListTemplateDownload)}
+        data-testid="button-download-pricelist-template"
       >
-        <Save className="h-4 w-4 me-2" />
-        {savePricesMutation.isPending ? "Saving…" : "Save"}
+        <Download className="h-4 w-4 me-2" /> {t("factory-sales.downloadTemplate2")}
       </Button>
-    )}
-  </div>;
+      {recordChanges.allowed && (
+        <>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            ref={fileInputRef}
+            onChange={handleExcelUpload}
+            className="hidden"
+            {...labelled(t("factory-sales.uploadExcel"), "input-upload-pricelist")}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+            data-testid="button-upload-excel-pricelist"
+          >
+            <Upload className="h-4 w-4 me-2" /> {t("factory-sales.uploadExcel")}
+          </Button>
+        </>
+      )}
+      {recordChanges.allowed && hasPriceEdits && (
+        <Button
+          size="sm"
+          onClick={handleSavePrices}
+          disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+          data-testid="button-save-pricelist"
+        >
+          <Save className="h-4 w-4 me-2" />
+          {savePricesMutation.isPending ? t("factory-sales.saving") : t("factory-sales.save")}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold">Saved Agreed Prices by Destination</p>
-          <p className="text-xs text-muted-foreground">
-            New proformas use only agreed prices for their own customer and destination.
-          </p>
+          <p className="text-sm font-semibold">{t("factory-sales.savedAgreedPricesBy")}</p>
+          <p className="text-xs text-muted-foreground">{t("factory-sales.newProformasUseOnly")}</p>
         </div>
         {renderDownload()}
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/20 p-3">
         <div className="min-w-[200px] flex-1 sm:max-w-[320px]">
           <label htmlFor="customer-price-destination" className="mb-1 block text-xs font-semibold">
-            Price list destination
+            {t("factory-sales.priceListDestination")}
           </label>
           <Select
             value={priceDestination}
@@ -107,7 +110,7 @@ export function FactoryCustomerPriceListTab({
               data-testid="select-price-destination"
               className="h-9 w-full"
             >
-              <SelectValue placeholder="Select destination" />
+              <SelectValue placeholder={t("factory-sales.selectDestination")} />
             </SelectTrigger>
             <SelectContent>
               {(priceDestinationsQuery.data ?? []).map((destination) => (
@@ -116,7 +119,7 @@ export function FactoryCustomerPriceListTab({
                 </SelectItem>
               ))}
               {resolvePriceDestination(priceDestination, priceDestinationsQuery)}
-              <SelectItem value={LEGACY_PRICE_DESTINATION}>Legacy / Unassigned (old prices)</SelectItem>
+              <SelectItem value={LEGACY_PRICE_DESTINATION}>{t("factory-sales.legacyUnassignedOldPrices")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -124,14 +127,14 @@ export function FactoryCustomerPriceListTab({
           <div className="flex min-w-[220px] flex-1 items-end gap-2">
             <div className="flex-1">
               <label htmlFor="customer-new-price-destination" className="mb-1 block text-xs font-semibold">
-                Add another destination
+                {t("factory-sales.addAnotherDestination")}
               </label>
               <Input
                 id="customer-new-price-destination"
                 data-testid="input-new-price-destination"
                 value={newDestination}
                 onChange={(e) => setNewDestination(e.target.value)}
-                placeholder="e.g. L'SHI, MALI"
+                placeholder={t("factory-sales.eGLShi2")}
                 maxLength={120}
                 disabled={savePricesMutation.isPending || deletePriceMutation.isPending}
                 onKeyDown={(e) => {
@@ -149,22 +152,20 @@ export function FactoryCustomerPriceListTab({
               onClick={addPriceDestination}
               disabled={!newDestination.trim() || savePricesMutation.isPending || deletePriceMutation.isPending}
             >
-              Use
+              {t("factory-sales.use")}
             </Button>
           </div>
         )}
         {priceDestinationsQuery.isError && (
           <p role="alert" className="w-full text-xs text-destructive">
-            Failed to load customer destinations. Please refresh and retry.
+            {t("factory-sales.failedToLoadCustomer")}
           </p>
         )}
         {priceDestination === LEGACY_PRICE_DESTINATION ? (
-          <p className="w-full text-xs text-warning-soft-foreground">
-            Older customer-wide prices are separate and are not applied to new destination-linked proformas.
-          </p>
+          <p className="w-full text-xs text-warning-soft-foreground">{t("factory-sales.olderCustomerWidePrices")}</p>
         ) : priceDestination ? (
           <p className="w-full text-xs text-muted-foreground">
-            Only {priceDestination} prices will change here. Existing proforma line prices remain unchanged.
+            {tNode("factory-sales.onlyPricesWillChange", { priceDestination })}
           </p>
         ) : null}
       </div>

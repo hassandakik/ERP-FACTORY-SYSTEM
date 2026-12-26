@@ -12,8 +12,11 @@ import { SuppliersContent } from "./SuppliersContent";
 import { supplierDirectoryColumns } from "./supplierColumns";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
+  const { t } = useModuleTranslation(suppliersCatalog);
   const {
     refetch,
     isError,
@@ -63,7 +66,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     supplierDirectoryColumns,
     `suppliers:${selectedCompany?.id ?? "none"}`,
     "suppliers",
-    "Suppliers"
+    t("suppliers.suppliers")
   );
   const shownSuppliers = supplierRules.filteredRows;
 
@@ -80,14 +83,17 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         </Button>
       )}
       <RowsExportMenu
-        title="Suppliers"
+        title={t("suppliers.suppliers")}
         rows={shownSuppliers}
         columns={[
-          { header: "Supplier", value: (supplier) => supplier.legalName },
-          { header: "Status", value: (supplier) => (supplier.active ? "Active" : "Inactive") },
-          { header: "Containers", value: (supplier) => supplier.containerCount, type: "number" },
+          { header: t("suppliers.supplier"), value: (supplier) => supplier.legalName },
           {
-            header: "Balance",
+            header: t("suppliers.status"),
+            value: (supplier) => (supplier.active ? t("suppliers.active") : t("suppliers.inactive")),
+          },
+          { header: t("suppliers.containers2"), value: (supplier) => supplier.containerCount, type: "number" },
+          {
+            header: t("suppliers.balance"),
             value: (supplier) => (supplier.balance === 0 ? null : Math.abs(supplier.balance)),
             type: "number",
           },
@@ -104,16 +110,12 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
 
   const renderSuppliersContent = () =>
     isError && suppliers.length === 0 ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
+      <ErrorState onAction={() => void refetch()} actionLabel={t("suppliers.tryAgain")} className="py-16" />
     ) : suppliers.length === 0 ? (
       <EmptyState
         icon={Truck}
-        title="No suppliers found"
-        description={
-          isProperties
-            ? "Use Add Supplier above to create your first supplier"
-            : "Create suppliers in the Master Data page"
-        }
+        title={t("suppliers.noSuppliersFound")}
+        description={isProperties ? t("suppliers.useAddSupplierAbove") : t("suppliers.createSuppliersInThe")}
         className="py-16"
       />
     ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
@@ -122,8 +124,8 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           <Search className="w-5 h-5 text-muted-foreground" />
         </div>
         <div>
-          <p className="text-sm font-medium">No results</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Try adjusting your search or filter</p>
+          <p className="text-sm font-medium">{t("suppliers.noResults")}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.tryAdjustingYourSearch")}</p>
         </div>
       </div>
     ) : (
@@ -142,8 +144,8 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
       ) : (
         <PageHeader
-          title="Suppliers"
-          subtitle="Manage supplier accounts and track container shipments"
+          title={t("suppliers.suppliers")}
+          subtitle={t("suppliers.manageSupplierAccountsAnd")}
           showBackButton={false}
         >
           {headerActions}
@@ -162,10 +164,10 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => setFilter("searchTerm", value)}
-        searchPlaceholder="Search suppliers..."
+        searchPlaceholder={t("suppliers.searchSuppliers")}
         searchTestId="input-supplier-search"
         mobileFilters
-        filterLabel="Supplier filters"
+        filterLabel={t("suppliers.supplierFilters")}
         activeFilterCount={hasActiveFilters ? 1 : 0}
         onResetFilters={resetFilters}
         filters={
@@ -176,13 +178,13 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
             data-testid="button-toggle-zero-balance"
           >
             {hideZeroBalance ? <EyeOff className="h-4 w-4 me-2" /> : <Eye className="h-4 w-4 me-2" />}
-            {hideZeroBalance ? "Hide Zero" : "Show All"}
+            {hideZeroBalance ? t("suppliers.hideZero") : t("suppliers.showAll")}
           </Button>
         }
         actions={
           hasActiveFilters ? (
             <Button variant="outline" type="button" onClick={resetFilters} data-testid="button-reset-filters">
-              Reset filters
+              {t("suppliers.resetFilters")}
             </Button>
           ) : undefined
         }

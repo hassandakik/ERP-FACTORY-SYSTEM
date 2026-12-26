@@ -16,8 +16,11 @@ import { MonetaryFxExportMenu } from "./MonetaryFxExportMenu";
 import { currency } from "./MonetaryFxAccountingHelpers";
 import { useMonetaryFxAccountingState } from "./useMonetaryFxAccountingState";
 import { MonetaryFxAccountingCard } from "./MonetaryFxAccountingCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { monetaryFxCatalog } from "@/i18n/catalog/monetary-fx";
 
 export default function MonetaryFxAccounting() {
+  const { t, tNode } = useModuleTranslation(monetaryFxCatalog);
   const {
     voucher,
     accounts,
@@ -38,8 +41,8 @@ export default function MonetaryFxAccounting() {
   return (
     <div className="space-y-5 p-3 sm:p-5" data-testid="unified-monetary-fx">
       <PageHeader
-        title="Multi-Currency Accounting"
-        subtitle="Dated foreign-exchange rates, monetary cash/bank valuation and separately recognized invoice/payment exchange differences — ERP, Factory and Rentals."
+        title={t("monetary-fx.multiCurrencyAccounting")}
+        subtitle={t("monetary-fx.datedForeignExchangeRates")}
       >
         <MonetaryFxExportMenu
           asOfDate={asOfDate}
@@ -51,7 +54,7 @@ export default function MonetaryFxAccounting() {
       <Card>
         <CardContent className="grid gap-3 pt-5 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="fx-asof">As-of date</Label>
+            <Label htmlFor="fx-asof">{t("monetary-fx.asOfDate")}</Label>
             <BrowseDateNavigation value={asOfDate} onChange={setAsOfDate} scopeKey="monetary-fx">
               <Input id="fx-asof" value={asOfDate} type="date" onChange={(e) => setAsOfDate(e.target.value)} />
             </BrowseDateNavigation>
@@ -66,70 +69,28 @@ export default function MonetaryFxAccounting() {
                 void realized.refetch();
               }}
             >
-              Refresh FX analysis
+              {t("monetary-fx.refreshFxAnalysis")}
             </Button>
           </div>
         </CardContent>
       </Card>
+      <RecordedRatesCard rates={rates} />
       <Card>
         <CardHeader>
-          <CardTitle>Recorded company exchange rates</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Stored company rates effective on or before the selected business date. A blank rate means no verified rate
-            is recorded; no market or future rates are substituted. Factory costing retains its separate rate
-            convention.
-          </p>
-          {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
-          <DataTable
-            columns={[
-              { id: "currency", header: "Currency", className: "font-medium", cell: (row) => row.currency },
-              {
-                id: "perUnit",
-                header: "USD per unit",
-                numeric: true,
-                cell: (row) => row.rate?.rateBasePerUnit ?? "Missing",
-              },
-              {
-                id: "perUsd",
-                header: "Units per USD",
-                numeric: true,
-                cell: (row) => row.rate?.rateUnitPerBase ?? "Missing",
-              },
-              { id: "date", header: "Effective date", value: (row) => row.rate?.effectiveDate },
-              {
-                id: "source",
-                header: "Stored direction",
-                className: "text-xs text-muted-foreground",
-                cell: (row) => row.rate?.source ?? "No recorded rate",
-              },
-            ]}
-            rows={rates.data?.rates ?? []}
-            rowKey={(row) => row.currency}
-            emptyMessage=""
-          />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>1. Cash and Bank — dated monetary revaluation</CardTitle>
+          <CardTitle>{t("monetary-fx.t1CashAndBank")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Original transactions and native balances never change. When a company rate is saved, one automatic FX
-            revaluation journal brings cash, bank, customer and loan balances to the new rate.
-          </p>
-          <Label htmlFor="fx-account">Cash or bank account</Label>
+          <p className="text-sm text-muted-foreground">{t("monetary-fx.originalTransactionsAndNative")}</p>
+          <Label htmlFor="fx-account">{t("monetary-fx.cashOrBankAccount")}</Label>
           <Select
             value={account || "__none__"}
             onValueChange={(value) => setAccount(value === "__none__" ? "" : value)}
           >
             <SelectTrigger id="fx-account" className="h-10 w-full">
-              <SelectValue placeholder="Select bank or cash account..." />
+              <SelectValue placeholder={t("monetary-fx.selectBankOrCash")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Select bank or cash account...</SelectItem>
+              <SelectItem value="__none__">{t("monetary-fx.selectBankOrCash")}</SelectItem>
               {(accounts.data ?? []).map((a) => (
                 <SelectItem key={a.accountKind + ":" + a.accountId} value={a.accountKind + ":" + a.accountId}>
                   {a.name} ({a.accountKind})
@@ -143,32 +104,50 @@ export default function MonetaryFxAccounting() {
             <>
               <DataTable
                 columns={[
-                  { id: "currency", header: "Currency", className: "font-medium", cell: (b) => b.currency },
-                  { id: "native", header: "Native balance", numeric: true, cell: (b) => b.nativeBalance },
-                  { id: "historical", header: "Historical USD", numeric: true, cell: (b) => b.historicalUsdBasis },
+                  {
+                    id: "currency",
+                    header: t("monetary-fx.currency"),
+                    className: "font-medium",
+                    cell: (b) => b.currency,
+                  },
+                  { id: "native", header: t("monetary-fx.nativeBalance"), numeric: true, cell: (b) => b.nativeBalance },
+                  {
+                    id: "historical",
+                    header: t("monetary-fx.historicalUsd"),
+                    numeric: true,
+                    cell: (b) => b.historicalUsdBasis,
+                  },
                   {
                     id: "rate",
-                    header: "Dated USD / unit",
+                    header: t("monetary-fx.datedUsdUnit"),
                     numeric: true,
-                    cell: (b) => b.rate?.rateBasePerUnit ?? "Missing",
+                    cell: (b) => b.rate?.rateBasePerUnit ?? t("monetary-fx.missing"),
                   },
-                  { id: "translated", header: "Translated USD", numeric: true, cell: (b) => currency(b.translatedUsd) },
+                  {
+                    id: "translated",
+                    header: t("monetary-fx.translatedUsd"),
+                    numeric: true,
+                    cell: (b) => currency(b.translatedUsd),
+                  },
                   {
                     id: "difference",
-                    header: "Unrealized difference",
+                    header: t("monetary-fx.unrealizedDifference"),
                     numeric: true,
                     cell: (b) => currency(b.unrealizedDifferenceUsd),
                   },
                   {
                     id: "evidence",
-                    header: "Evidence",
+                    header: t("monetary-fx.evidence"),
                     phone: "wide",
                     className: "text-xs",
                     cell: (b) => (
                       <>
                         {b.rate && (
                           <span>
-                            {b.rate.source} · effective {b.rate.effectiveDate}
+                            {tNode("monetary-fx.effective", {
+                              source: b.rate.source,
+                              effectiveDate: b.rate.effectiveDate,
+                            })}
                           </span>
                         )}
                         {b.issues.map((issue, i) => (
@@ -187,22 +166,23 @@ export default function MonetaryFxAccounting() {
               />
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                 <div>
-                  <p className="text-muted-foreground">Historical USD</p>
+                  <p className="text-muted-foreground">{t("monetary-fx.historicalUsd")}</p>
                   <p className="font-semibold">{valuation.data.totals.historicalUsd}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Translated USD</p>
+                  <p className="text-muted-foreground">{t("monetary-fx.translatedUsd")}</p>
                   <p className="font-semibold">{currency(valuation.data.totals.translatedUsd)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Unrealized USD difference</p>
+                  <p className="text-muted-foreground">{t("monetary-fx.unrealizedUsdDifference")}</p>
                   <p className="font-semibold">{currency(valuation.data.totals.unrealizedDifferenceUsd)}</p>
                 </div>
               </div>
               {valuation.data.totals.unresolvedCurrencies.length > 0 && (
                 <p className="text-destructive text-sm">
-                  Total withheld until all currency evidence and dated rates are available:
-                  {" " + valuation.data.totals.unresolvedCurrencies.join(", ")}
+                  {tNode("monetary-fx.totalWithheldUntilAll", {
+                    value: " " + valuation.data.totals.unresolvedCurrencies.join(", "),
+                  })}
                 </p>
               )}
             </>
@@ -220,5 +200,52 @@ export default function MonetaryFxAccounting() {
         voucher={voucher}
       />
     </div>
+  );
+}
+
+function RecordedRatesCard({ rates }: { rates: ReturnType<typeof useMonetaryFxAccountingState>["rates"] }) {
+  const { t } = useModuleTranslation(monetaryFxCatalog);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("monetary-fx.recordedCompanyExchangeRates")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <p className="text-sm text-muted-foreground">{t("monetary-fx.storedCompanyRatesEffective")}</p>
+        {rates.isError && <p className="text-sm text-destructive">{(rates.error as Error).message}</p>}
+        <DataTable
+          columns={[
+            {
+              id: "currency",
+              header: t("monetary-fx.currency"),
+              className: "font-medium",
+              cell: (row) => row.currency,
+            },
+            {
+              id: "perUnit",
+              header: t("monetary-fx.usdPerUnit"),
+              numeric: true,
+              cell: (row) => row.rate?.rateBasePerUnit ?? t("monetary-fx.missing"),
+            },
+            {
+              id: "perUsd",
+              header: t("monetary-fx.unitsPerUsd"),
+              numeric: true,
+              cell: (row) => row.rate?.rateUnitPerBase ?? t("monetary-fx.missing"),
+            },
+            { id: "date", header: t("monetary-fx.effectiveDate"), value: (row) => row.rate?.effectiveDate },
+            {
+              id: "source",
+              header: t("monetary-fx.storedDirection"),
+              className: "text-xs text-muted-foreground",
+              cell: (row) => row.rate?.source ?? t("monetary-fx.noRecordedRate"),
+            },
+          ]}
+          rows={rates.data?.rates ?? []}
+          rowKey={(row) => row.currency}
+          emptyMessage=""
+        />
+      </CardContent>
+    </Card>
   );
 }

@@ -5,6 +5,7 @@ import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 type Row = Record<string, unknown>;
 type ComparisonItem = {
@@ -14,6 +15,7 @@ type ComparisonItem = {
 };
 
 export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t, tNode } = useModuleTranslation(savedReportCatalog);
 
   const saved = savedComparison(reads, now);
@@ -40,7 +42,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       <div className="overflow-auto rounded-md border">
         <ErpListTable
           pageKey="offline-sales-comparison"
-          scrollLabel="Sales comparison"
+          scrollLabel={mt("offline-workspace.salesComparison")}
           mobileLayout="scroll"
           className="w-full text-sm"
         >

@@ -6,6 +6,8 @@ import { StockEntryCart } from "./StockEntryCart";
 import { StockEntryScanner } from "./StockEntryScanner";
 import { StockEntryProductionPositions } from "./StockEntryProductionPositions";
 import { useStockEntryTabState } from "./useStockEntryTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function StockEntryTabSection({
   allCustomers,
@@ -71,6 +73,7 @@ export function StockEntryTabSection({
   | "workerCategoryFilter"
   | "workers"
 >) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="stock-entry-main min-w-0 space-y-4 xl:col-span-8">
       <Card className="border-none shadow-none bg-transparent">
@@ -80,10 +83,7 @@ export function StockEntryTabSection({
               <div className="stock-entry-heading-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sky-500">
                 <Package className="h-5 w-5" />
               </div>
-              <div className="min-w-0">
-                <CardTitle className="text-lg font-extrabold tracking-tight sm:text-xl">New Production Entry</CardTitle>
-                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Scan products to add production bales</p>
-              </div>
+              <NewProductionEntrySection />
             </div>
             <div className="flex items-center gap-2">
               {showHistory && onOpenHistory && (
@@ -95,7 +95,7 @@ export function StockEntryTabSection({
                   data-testid="button-stock-entry-history"
                 >
                   <History className="h-3.5 w-3.5" />
-                  History
+                  {t("factory-production.history")}
                 </Button>
               )}
               <Button
@@ -109,7 +109,7 @@ export function StockEntryTabSection({
                 data-testid="button-quick-create"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Quick Create Product
+                {t("factory-production.quickCreateProduct")}
               </Button>
             </div>
           </div>
@@ -159,6 +159,18 @@ export function StockEntryTabSection({
           />
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function NewProductionEntrySection() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="min-w-0">
+      <CardTitle className="text-lg font-extrabold tracking-tight sm:text-xl">
+        {t("factory-production.newProductionEntry")}
+      </CardTitle>
+      <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{t("factory-production.scanProductsToAdd")}</p>
     </div>
   );
 }

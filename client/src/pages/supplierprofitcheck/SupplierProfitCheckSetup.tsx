@@ -25,7 +25,27 @@ import {
 } from "./SupplierProfitCheckSetupOtwContainerPicker";
 import { voidAsync } from "@/lib/voidAsync";
 import { SavedProformaBanner } from "./SavedProformaBanner";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog, SupplierprofitcheckMessage } from "@/i18n/catalog/supplierprofitcheck";
+/** Forgets the imported item list. */
+function ClearImportedItemsButton({ model }: { model: ProfitModel }) {
+  const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => model.setImportedRows([])}
+      className="shrink-0 text-muted-foreground"
+      data-testid="button-clear-import"
+      title={t("supplierprofitcheck.clearImportedItems")}
+    >
+      <X className="w-4 h-4 me-1.5" /> {tNode("supplierprofitcheck.clearImport", { count: model.importedRows.length })}
+    </Button>
+  );
+}
+
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
+  const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
   const saveStatus = renderAutosaveStatus(model);
   const renderButton = () =>
     model.loaded &&
@@ -35,7 +55,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       <Button
         onClick={() => {
           if (model.itemsWithQty.length === 0) {
-            model.toast({ title: "Enter qty for at least one item", variant: "destructive" });
+            model.toast({ title: t("supplierprofitcheck.enterQtyForAt"), variant: "destructive" });
             return;
           }
           model.setShowConfirmModal(true);
@@ -44,7 +64,8 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         className="bg-amber-500 text-white shrink-0"
         data-testid="button-create-proforma"
       >
-        <Save className="w-4 h-4 me-2" /> Create Proforma ({model.itemsWithQty.length})
+        <Save className="w-4 h-4 me-2" />{" "}
+        {tNode("supplierprofitcheck.createProforma", { count: model.itemsWithQty.length })}
       </Button>
     );
   const headerActions = (
@@ -57,7 +78,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           className="shrink-0"
           data-testid="button-add-item"
         >
-          <Plus className="w-4 h-4 me-1.5" /> Add Item
+          <Plus className="w-4 h-4 me-1.5" /> {t("supplierprofitcheck.addItem")}
         </Button>
       )}
       <Button
@@ -66,22 +87,11 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         onClick={() => model.importFileRef.current?.click()}
         className="shrink-0"
         data-testid="button-import-excel"
-        title="Import item codes from Excel to check profit"
+        title={t("supplierprofitcheck.importItemCodesFrom")}
       >
-        <FileSpreadsheet className="w-4 h-4 me-1.5" /> Import Excel
+        <FileSpreadsheet className="w-4 h-4 me-1.5" /> {t("supplierprofitcheck.importExcel")}
       </Button>
-      {model.importedRows.length > 0 && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => model.setImportedRows([])}
-          className="shrink-0 text-muted-foreground"
-          data-testid="button-clear-import"
-          title="Clear imported items"
-        >
-          <X className="w-4 h-4 me-1.5" /> Clear Import ({model.importedRows.length})
-        </Button>
-      )}
+      {model.importedRows.length > 0 && <ClearImportedItemsButton model={model} />}
       {renderButton()}
       {model.loaded && model.savedProforma && (
         <>
@@ -91,7 +101,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={voidAsync(model.handleExportSupplier)}
             data-testid="button-export-supplier-bar"
           >
-            <Download className="w-4 h-4 me-1.5" /> Supplier Excel
+            <Download className="w-4 h-4 me-1.5" /> {t("supplierprofitcheck.supplierExcel")}
           </Button>
           <Button
             variant="outline"
@@ -99,7 +109,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={voidAsync(model.handleExportInternal)}
             data-testid="button-export-internal-bar"
           >
-            <FileText className="w-4 h-4 me-1.5" /> Analysis Excel
+            <FileText className="w-4 h-4 me-1.5" /> {t("supplierprofitcheck.analysisExcel")}
           </Button>
         </>
       )}
@@ -115,8 +125,8 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         </div>
       ) : (
         <PageHeader
-          title="Supplier Profit Check"
-          subtitle="Analyze item profitability before ordering"
+          title={t("supplierprofitcheck.supplierProfitCheck")}
+          subtitle={t("supplierprofitcheck.analyzeItemProfitabilityBefore")}
           icon={<BarChart2 className="h-5 w-5 text-warning-soft-foreground" />}
           meta={saveStatus}
         >
@@ -125,7 +135,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       )}
       <HiddenFileInput
         ref={model.importFileRef}
-        aria-label="Import Excel"
+        aria-label={t("supplierprofitcheck.importExcel")}
         accept=".xlsx,.xls,.csv"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -142,7 +152,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           <div className="flex flex-wrap gap-4 items-end max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:**:[[role=combobox]]:w-full max-sm:[&_button]:w-full">
             <div className="space-y-1.5 min-w-[180px] flex-1">
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Supplier
+                {t("supplierprofitcheck.supplier")}
               </label>
               <Select
                 value={model.supplierId}
@@ -151,8 +161,8 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   model.setOtwContainerIds([]);
                 }}
               >
-                <SelectTrigger aria-label="Supplier" data-testid="select-supplier">
-                  <SelectValue placeholder="Select supplier…" />
+                <SelectTrigger aria-label={t("supplierprofitcheck.supplier")} data-testid="select-supplier">
+                  <SelectValue placeholder={t("supplierprofitcheck.selectSupplier")} />
                 </SelectTrigger>
                 <SelectContent>
                   {model.suppliers.map((supplier) => (
@@ -166,7 +176,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 
             <div className="space-y-1.5 shrink-0">
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Sales Date Range
+                {t("supplierprofitcheck.salesDateRange")}
               </label>
               <PeriodFilter
                 value={model.periodFilter}
@@ -178,7 +188,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 
             <div className="space-y-1.5 min-w-[160px] shrink-0">
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Item Source
+                {t("supplierprofitcheck.itemSource")}
               </label>
               <Select
                 value={model.sourceType}
@@ -188,13 +198,13 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   model.setOtwContainerIds([]);
                 }}
               >
-                <SelectTrigger aria-label="Item Source" data-testid="select-source-type">
+                <SelectTrigger aria-label={t("supplierprofitcheck.itemSource")} data-testid="select-source-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Supplier Items</SelectItem>
-                  <SelectItem value="proforma">Existing Proforma</SelectItem>
-                  <SelectItem value="otw_containers">Containers OTW</SelectItem>
+                  <SelectItem value="all">{t("supplierprofitcheck.allSupplierItems")}</SelectItem>
+                  <SelectItem value="proforma">{t("supplierprofitcheck.existingProforma")}</SelectItem>
+                  <SelectItem value="otw_containers">{t("supplierprofitcheck.containersOtw")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -202,11 +212,11 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             {model.sourceType === "proforma" && (
               <div className="space-y-1.5 min-w-[160px] shrink-0">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Select Proforma
+                  {t("supplierprofitcheck.selectProforma")}
                 </label>
                 <Select value={model.proformaId} onValueChange={model.setProformaId}>
-                  <SelectTrigger aria-label="Select Proforma" data-testid="select-proforma">
-                    <SelectValue placeholder="Select proforma…" />
+                  <SelectTrigger aria-label={t("supplierprofitcheck.selectProforma")} data-testid="select-proforma">
+                    <SelectValue placeholder={t("supplierprofitcheck.selectProforma2")} />
                   </SelectTrigger>
                   <SelectContent>
                     {model.proformas.map((proforma) => (
@@ -221,7 +231,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 
             <div className="space-y-1.5 min-w-[180px] shrink-0">
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                <MapPin className="w-3 h-3" /> Sell Price Source
+                <MapPin className="w-3 h-3" /> {t("supplierprofitcheck.sellPriceSource")}
               </label>
               <Select
                 value={model.sellPriceSource}
@@ -232,12 +242,15 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
                   else model.setSelectedLocationId("");
                 }}
               >
-                <SelectTrigger aria-label="Sell Price Source" data-testid="select-sell-price-source">
+                <SelectTrigger
+                  aria-label={t("supplierprofitcheck.sellPriceSource")}
+                  data-testid="select-sell-price-source"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="avg">Average Sell Price</SelectItem>
-                  <SelectItem value="location_group">Location Group Price</SelectItem>
+                  <SelectItem value="avg">{t("supplierprofitcheck.averageSellPrice")}</SelectItem>
+                  <SelectItem value="location_group">{t("supplierprofitcheck.locationGroupPrice")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -245,16 +258,19 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             {model.sellPriceSource === "location_group" && (
               <div className="space-y-1.5 min-w-[180px] shrink-0">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Location Group
+                  {t("supplierprofitcheck.locationGroup")}
                 </label>
                 {model.locationGroups.length === 0 ? (
                   <div className="h-9 flex items-center px-3 rounded-md border text-xs text-muted-foreground">
-                    No groups configured
+                    {t("supplierprofitcheck.noGroupsConfigured")}
                   </div>
                 ) : (
                   <Select value={model.selectedLocationId} onValueChange={model.setSelectedLocationId}>
-                    <SelectTrigger aria-label="Location Group" data-testid="select-location-group">
-                      <SelectValue placeholder="Select group…" />
+                    <SelectTrigger
+                      aria-label={t("supplierprofitcheck.locationGroup")}
+                      data-testid="select-location-group"
+                    >
+                      <SelectValue placeholder={t("supplierprofitcheck.selectGroup")} />
                     </SelectTrigger>
                     <SelectContent>
                       {model.locationGroups.map((group) => (
@@ -288,7 +304,13 @@ function renderAutosaveStatus(model: { autosaveStatus: "idle" | "error" | "savin
       >
         {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
         {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
-        {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
+        {model.autosaveStatus === "saving" ? (
+          <SupplierprofitcheckMessage k="supplierprofitcheck.saving2" />
+        ) : model.autosaveStatus === "saved" ? (
+          <SupplierprofitcheckMessage k="supplierprofitcheck.saved" />
+        ) : (
+          <SupplierprofitcheckMessage k="supplierprofitcheck.saveFailed" />
+        )}
       </span>
     )
   );

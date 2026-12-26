@@ -6,8 +6,11 @@ import { getQueryFn } from "@/lib/queryClient";
 import SpSetupPanel from "@/pages/sp/SpSetupPanel";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spCatalog } from "@/i18n/catalog/sp";
 
 export default function SpSetup() {
+  const { t } = useModuleTranslation(spCatalog);
   const { data: user, isLoading } = useQuery<AuthMe>({
     queryKey: [API.auth.me.path],
     queryFn: getQueryFn({ on401: "returnNull" }),
@@ -22,7 +25,7 @@ export default function SpSetup() {
 
   return (
     <div className="space-y-4" data-testid="sp-administration-hub">
-      <PageHeader title="Supplier Partner Setup" subtitle="Configure and repair Supplier Partner accounts and links." />
+      <PageHeader title={t("sp.supplierPartnerSetup")} subtitle={t("sp.configureAndRepairSupplier")} />
 
       <SpSetupPanel />
     </div>

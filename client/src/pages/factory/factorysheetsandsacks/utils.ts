@@ -1,3 +1,5 @@
+import { labelSet } from "@/i18n/labelSet";
+import { factoryStockText } from "@/i18n/catalog/factory-stock";
 /**
  * Pure helpers and lookup tables for the FactorySheetsAndSacks page.
  *
@@ -5,19 +7,79 @@
  */
 
 export const TYPES = ["Sheet", "Sack", "Other"] as const;
+/** What the user reads for each stored type. */
+export const TYPE_LABELS: Readonly<Record<string, string>> = labelSet(
+  { Sheet: "factory-stock.sheet", Sack: "factory-stock.sack", Other: "factory-stock.other" },
+  factoryStockText
+);
 
 export const COLOR_PRESETS = [
-  { label: "None", value: "" },
-  { label: "Purple", value: "#9b59b6" },
-  { label: "Green", value: "#27ae60" },
-  { label: "Yellow", value: "#f1c40f" },
-  { label: "Orange", value: "#e67e22" },
-  { label: "Red", value: "#e74c3c" },
-  { label: "Blue", value: "#2980b9" },
-  { label: "White", value: "#dde3ea" },
-  { label: "Black", value: "#2c3e50" },
-  { label: "Olive", value: "#6d7d3b" },
-  { label: "Teal", value: "#16a085" },
+  {
+    get label() {
+      return factoryStockText("factory-stock.none");
+    },
+    value: "",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.purple");
+    },
+    value: "#9b59b6",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.green");
+    },
+    value: "#27ae60",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.yellow");
+    },
+    value: "#f1c40f",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.orange");
+    },
+    value: "#e67e22",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.red");
+    },
+    value: "#e74c3c",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.blue");
+    },
+    value: "#2980b9",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.white");
+    },
+    value: "#dde3ea",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.black");
+    },
+    value: "#2c3e50",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.olive");
+    },
+    value: "#6d7d3b",
+  },
+  {
+    get label() {
+      return factoryStockText("factory-stock.teal");
+    },
+    value: "#16a085",
+  },
 ] as const;
 
 export function fmtInt(n: string | number | null | undefined) {

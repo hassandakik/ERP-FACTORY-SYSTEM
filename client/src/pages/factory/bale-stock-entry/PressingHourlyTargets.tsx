@@ -19,6 +19,8 @@ import {
 import { hourlyTargetActions } from "./pressingHourlyTargetActions";
 import { PressingHourlyTargetsHeader } from "./PressingHourlyTargetsHeader";
 import { PressingHourlyTargetsTable } from "./PressingHourlyTargetsTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type HourlyTargetsState = ReturnType<typeof usePressingHourlyTargetsState>;
 
@@ -43,6 +45,7 @@ function WeeklyScheduleDialog({
   | "scheduleDrafts"
   | "setScheduleDrafts"
 > & { saveDailySchedule: () => Promise<void> }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <Dialog
       open={scheduleOpen}
@@ -54,11 +57,10 @@ function WeeklyScheduleDialog({
         <DialogHeader className="shrink-0 border-b border-border/60 bg-muted/20 px-4 pb-4 pt-5 sm:px-5">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <CalendarClock className="h-5 w-5 text-info-soft-foreground" />
-            Weekly KG schedule
+            {mt("factory-production.weeklyKgSchedule")}
           </DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
-            Select Monday–Saturday and set each hour's KG target per worker. Save each day separately; it repeats every
-            week from today in Beirut time. Sunday is excluded, and previous days retain their history.
+            {mt("factory-production.selectMondaySaturdayAnd")}
           </DialogDescription>
         </DialogHeader>
         <PressingHourlyTargetsDayPicker
@@ -74,12 +76,12 @@ function WeeklyScheduleDialog({
         />
         <DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t border-border/60 bg-muted/20 px-4 py-4 sm:flex-row sm:justify-end sm:px-5">
           <Button type="button" variant="outline" disabled={savingSchedule} onClick={() => setScheduleOpen(false)}>
-            Cancel
+            {mt("factory-production.cancel")}
           </Button>
           <Button type="button" disabled={savingSchedule || !data?.canEdit} onClick={() => void saveDailySchedule()}>
             {savingSchedule
               ? "Saving…"
-              : "Save " + (SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "day") + " schedule"}
+              : `Save ${SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name ?? "day"} schedule`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -97,6 +99,7 @@ export default function PressingHourlyTargets(props: {
   onDayChange?: (day: string) => void;
   onDataChange?: (data: PressingHourlySnapshot | undefined, companyId: number) => void;
 }) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const state = usePressingHourlyTargetsState(props);
 
   const { save, openDailySchedule, saveDailySchedule } = hourlyTargetActions(state);
@@ -121,12 +124,12 @@ export default function PressingHourlyTargets(props: {
       />
       {state.hourly.isError && (
         <ErrorState
-          description="Could not load hourly targets. Try Refresh."
-          actionLabel="Retry"
+          description={mt("factory-production.couldNotLoadHourly")}
+          actionLabel={mt("factory-production.retry")}
           onAction={() => void state.hourly.refetch()}
         />
       )}
-      {state.hourly.isLoading && <LoadingState title="Loading hourly production…" />}
+      {state.hourly.isLoading && <LoadingState title={mt("factory-production.loadingHourlyProduction")} />}
       {state.data && (
         <PressingHourlyTargetsTable
           t={state.t}

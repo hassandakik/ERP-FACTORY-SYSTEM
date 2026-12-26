@@ -5,8 +5,28 @@ import { truckSuppliedBy } from "./gitTruckHeaders";
 import { STATUS_BADGE as STATUS_BADGE_MAP } from "./types";
 import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** Column headings with their filters. */
+function TruckLocationHeadings({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
+  return (
+    <thead>
+      <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-card">
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("location", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("agent", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("transporter", "desktop")}</th>
+        <th className="px-3 py-3 text-center">{m.columnMenus.render("status", "desktop")}</th>
+      </tr>
+    </thead>
+  );
+}
 
 export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
+  const { tNode } = useModuleTranslation(gitMockupCatalog);
   return (
     <div
       className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
@@ -14,17 +34,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
     >
       <div className="w-full overflow-x-auto">
         <MobileCardsTable className="w-full min-w-[860px] border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-card">
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("location", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("agent", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("transporter", "desktop")}</th>
-              <th className="px-3 py-3 text-center">{m.columnMenus.render("status", "desktop")}</th>
-            </tr>
-          </thead>
+          <TruckLocationHeadings m={m} />
           <tbody>
             {m.visibleGroups.flatMap(({ shop, count, supplierGroups }, shopIndex) => {
               const shopHeader = (
@@ -41,7 +51,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                         {shop}
                       </span>
                       <span className="absolute end-3 hidden rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex">
-                        {count} container{count !== 1 ? "s" : ""}
+                        {tNode("git-mockup.containers3", { count: Number(count), count2: count })}
                       </span>
                     </div>
                   </td>

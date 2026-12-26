@@ -1,6 +1,5 @@
+import { ProductionTargetRowFilters } from "./ProductionTargetRowFilters";
 import { CalendarDays } from "lucide-react";
-import { SearchField } from "@/components/ui/search-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ProductionTargetDefaultsDialog } from "../productiontargets/ProductionTargetDefaultsDialog";
 import { ProductionTargetsEditorDialog } from "../productiontargets/ProductionTargetsEditorDialog";
 import { ProductionExcelRangeDialog } from "../productiontargets/ProductionExcelRangeDialog";
@@ -14,13 +13,15 @@ import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsS
 import { FactoryProductionTargetsSection } from "./FactoryProductionTargetsSection";
 import { FactoryProductionTargetsReportCapture } from "./FactoryProductionTargetsReportCapture";
 import { FactoryProductionTargetsContent } from "./FactoryProductionTargetsContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export default function FactoryProductionTargets() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  const state = useFactoryProductionTargetsState();
   const {
     busy,
     canManageBonuses,
-    categoryFilter,
-    categoryOptions,
     collapsedGroups,
     customRange,
     dateRangeOpen,
@@ -40,9 +41,7 @@ export default function FactoryProductionTargets() {
     productionReportRef,
     referenceDate,
     rows,
-    search,
     sendWhatsappMutation,
-    setCategoryFilter,
     setCollapsedGroups,
     setCustomRange,
     setDateRangeOpen,
@@ -51,13 +50,10 @@ export default function FactoryProductionTargets() {
     setExcelRangeOpen,
     setPeriodType,
     setReferenceDate,
-    setSearch,
-    setStatusFilter,
-    statusFilter,
     totals,
     tr,
     workerTotals,
-  } = useFactoryProductionTargetsState();
+  } = state;
 
   return (
     <div className="production-targets-modern space-y-4">
@@ -87,9 +83,7 @@ export default function FactoryProductionTargets() {
         {period.start}
         {period.end !== period.start ? ` — ${period.end}` : ""}
         <span className="ms-3">
-          {periodType === "daily"
-            ? tr("useEditorToManageTargets")
-            : "Targets and attendance are summed from each date in this period; edit individual days in Daily view."}
+          {periodType === "daily" ? tr("useEditorToManageTargets") : t("factory-production.targetsAndAttendanceAre")}
         </span>
       </div>
 
@@ -111,51 +105,7 @@ export default function FactoryProductionTargets() {
         <ProductionBonusesLauncher onOpen={() => navigate("/factory/production-bonuses?date=" + referenceDate)} />
       )}
 
-      <div className="pt-filters">
-        <div className="pt-filter-search relative">
-          <SearchField
-            value={search}
-            onValueChange={setSearch}
-            placeholder={tr("searchPlaceholder")}
-            aria-label={tr("searchPlaceholder")}
-            showClear={false}
-            clearOnEscape={false}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger
-              className="w-full sm:w-[180px]"
-              aria-label="Filter category"
-              data-testid="select-production-category-filter"
-            >
-              <SelectValue placeholder="All categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
-              {categoryOptions.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger
-              className="w-full sm:w-[160px]"
-              aria-label="Filter attendance"
-              data-testid="select-production-attendance-filter"
-            >
-              <SelectValue placeholder="All statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="present">{tr("present")}</SelectItem>
-              <SelectItem value="absent">{tr("absent")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      <ProductionTargetRowFilters state={state} />
 
       <FactoryProductionTargetsSection
         finalized={finalized}
@@ -217,4 +167,3 @@ export default function FactoryProductionTargets() {
     </div>
   );
 }
-

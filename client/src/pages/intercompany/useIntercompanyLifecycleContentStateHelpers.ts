@@ -1,4 +1,5 @@
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { intercompanyText } from "@/i18n/catalog/intercompany";
 // Extracted from ./useIntercompanyLifecycleContentState.ts
 
 export const API = "/api/intercompany-container-trading/lifecycle";
@@ -36,9 +37,11 @@ type Lifecycle = {
 };
 
 export async function load(companyId: number): Promise<Lifecycle> {
-  if (!companyId) throw new Error("Select a company");
+  if (!companyId) throw new Error(intercompanyText("intercompany.selectACompany"));
   const response = await fetch(API, { credentials: "include" });
-  const value = await response.json().catch(() => ({ message: "Cannot read intercompany lifecycle" }));
-  if (!response.ok) throw new Error(value.message || "Cannot read intercompany lifecycle");
+  const value = await response
+    .json()
+    .catch(() => ({ message: intercompanyText("intercompany.cannotReadIntercompanyLifecycl") }));
+  if (!response.ok) throw new Error(value.message || intercompanyText("intercompany.cannotReadIntercompanyLifecycl"));
   return value as Lifecycle;
 }

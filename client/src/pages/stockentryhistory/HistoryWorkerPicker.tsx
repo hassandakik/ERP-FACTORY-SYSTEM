@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { StockEntryWorker } from "./derived";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 interface Props {
   workers: StockEntryWorker[];
@@ -24,6 +26,7 @@ export function HistoryWorkerPicker({
   className,
   onAssign,
 }: Props) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const displayName = workerName || placeholder;
@@ -67,7 +70,7 @@ export function HistoryWorkerPicker({
       <SelectContent>
         {workerId != null && !active.some((worker) => worker.id === workerId) && (
           <SelectItem value={String(workerId)} disabled>
-            {workerName || "Inactive worker"}
+            {workerName || t("stock-items.inactiveWorker")}
           </SelectItem>
         )}
         {active.map((worker) => (

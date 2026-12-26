@@ -15,12 +15,15 @@ import {
   globalJournalColumnLabels,
 } from "@shared/globalJournalColumnHeaders";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 export function JournalColumnFilters({ model }: { model: TransactionJournalModel }) {
+  const { t } = useModuleTranslation(transactionJournalCatalog);
   const { columnFilters } = model;
   return (
     <div className="px-3 pt-1 sm:px-4">
-      <ColumnFilterToolbar testId="journal-column-filters" label="All Daybook column filters">
+      <ColumnFilterToolbar testId="journal-column-filters" label={t("transaction-journal.allDaybookColumnFilters")}>
         {globalJournalColumnFields.map((field) => (
           <ServerHeaderFilterMenu
             key={field}
@@ -31,7 +34,7 @@ export function JournalColumnFilters({ model }: { model: TransactionJournalModel
             state={columnFilters}
             testId={`journal-column-desktop-${field}`}
             facetKey="journal-header-facet"
-            fallbackError="Could not load All Daybook column values"
+            fallbackError={t("transaction-journal.couldNotLoadAll2")}
           />
         ))}
         {columnFilters.query && (
@@ -42,7 +45,7 @@ export function JournalColumnFilters({ model }: { model: TransactionJournalModel
             onClick={() => columnFilters.setQuery("")}
             data-testid="journal-column-filters-clear"
           >
-            Clear column filters
+            {t("transaction-journal.clearColumnFilters")}
           </Button>
         )}
       </ColumnFilterToolbar>

@@ -63,11 +63,13 @@ function ManualContents({ view }: { view: SackContentsView }) {
     setForm((previous) => ({ ...previous, [field]: value }));
   return (
     <section className="space-y-2 rounded-md border p-3">
-      <h5 className="font-medium">{edit === null ? "Add a product to this sack manually" : "Edit item #" + edit}</h5>
+      <h5 className="font-medium">
+        {edit === null ? t("retail.addAProductTo") : t("retail.editItemNumber", { edit })}
+      </h5>
       <div className="grid gap-2 sm:grid-cols-3">
         {fields.map(([key, label, max]) => (
           <label key={key} className="text-sm">
-            {label}
+            {label()}
             <Input
               disabled={editLocked}
               value={form[key]}
@@ -98,7 +100,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
       <ItemPhotos view={view} />
       <div className="flex gap-2">
         <Button disabled={busy || !valid} onClick={saveItem}>
-          {update.isPending ? "Saving…" : edit === null ? "Add item" : "Save changes"}
+          {update.isPending ? t("retail.saving") : edit === null ? t("retail.addItem") : t("retail.saveChanges")}
         </Button>
         {edit !== null && (
           <Button

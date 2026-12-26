@@ -1,4 +1,5 @@
 import { allocateSackInvoiceCents, MAX_INVOICE_SACKS } from "@shared/retailSackInvoiceAllocation";
+import { retailText } from "@/i18n/catalog/retail";
 
 export type SackInvoiceLine = {
   articleCode: string;
@@ -36,9 +37,10 @@ const normalized = (value: unknown) =>
     .replace(/[\s_.-]+/g, "");
 function cents(value: unknown, label: string) {
   const text = cellText(value);
-  if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Invalid " + label);
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error(retailText("retail.invalidLabel", { label }));
   const amount = Math.round(Number(text) * 100);
-  if (!Number.isSafeInteger(amount) || Math.abs(amount) > 1e12) throw new Error("Invalid " + label);
+  if (!Number.isSafeInteger(amount) || Math.abs(amount) > 1e12)
+    throw new Error(retailText("retail.invalidLabel", { label }));
   return amount;
 }
 
@@ -48,8 +50,7 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     const keys = row.map(normalized);
     return ["articlecode", "product", "qty", "price/bale", "total"].every((key) => keys.includes(key));
   });
-  if (header < 0)
-    throw new Error("Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)");
+  if (header < 0) throw new Error(retailText("retail.commercialInvoiceColumnsNot"));
   const keys = rows[header].map(normalized);
   const col = (key: string) => keys.indexOf(key);
   const meta = (key: string) => {
@@ -68,8 +69,8 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
   const date = meta("date");
   const status = meta("status");
   if (!reference || reference.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(date))
-    throw new Error("Invoice number and ISO invoice date are required");
-  if (status && status.toLowerCase() !== "finalized") throw new Error("Only finalized invoices can be used");
+    throw new Error(retailText("retail.invoiceNumberAndIso"));
+  if (status && status.toLowerCase() !== "finalized") throw new Error(retailText("retail.onlyFinalizedInvoicesCan"));
   const lines: SackInvoiceLine[] = [];
   let quantity = 0;
   let goodsCents = 0;
@@ -80,7 +81,7 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     const label = normalized(name);
     if (label === "totals" || label === "total") {
       if (Number(cellText(row[col("qty")])) !== quantity || cents(row[col("total")], "goods total") !== goodsCents)
-        throw new Error("Invoice item totals do not reconcile");
+        throw new Error(retailText("retail.invoiceItemTotalsDo"));
       totalsIndex = i;
       break;
     }
@@ -88,17 +89,17 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     if (row.every((value) => !cellText(value))) continue;
     const articleCode = cellText(row[col("articlecode")]);
     const qty = Number(cellText(row[col("qty")]));
-    const unit = cents(row[col("price/bale")], "price per bale on row " + (i + 1));
-    const total = cents(row[col("total")], "total on row " + (i + 1));
+    const unit = cents(row[col("price/bale")], retailText("retail.pricePerBaleOnRow", { number: i + 1 }));
+    const total = cents(row[col("total")], retailText("retail.totalOnRowNumber", { number: i + 1 }));
     if (hasInvalidBaleAmounts(articleCode, name, qty, unit, total))
-      throw new Error("Invalid bale line on row " + (i + 1));
+      throw new Error(retailText("retail.invalidBaleLineOnRow", { number: i + 1 }));
     quantity += qty;
     goodsCents += total;
     if (quantity > 50000 || lines.length >= 5000 || goodsCents > 1e12)
-      throw new Error("Commercial invoice exceeds import limits");
+      throw new Error(retailText("retail.commercialInvoiceExceedsImport"));
     lines.push({ articleCode, name, quantity: qty, unitCost: unit / 100, total: total / 100 });
   }
-  if (!lines.length || totalsIndex < 0) throw new Error("Invoice bale lines or reconciled Totals row missing");
+  if (!lines.length || totalsIndex < 0) throw new Error(retailText("retail.invoiceBaleLinesOr"));
   const { chargeCents, grandTotal } = reconcileInvoiceCharges(rows, totalsIndex, col, goodsCents);
   return {
     reference,
@@ -132,11 +133,12 @@ function reconcileInvoiceCharges(
     }
   }
   if (!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || !inTotalRange(grandTotal))
-    throw new Error("Invoice grand total does not reconcile with goods and additional charges");
+    throw new Error(retailText("retail.invoiceGrandTotalDoes"));
   return { chargeCents, grandTotal };
 }
 function checkSubtotal(value: unknown, subtotalSeen: boolean, goodsCents: number) {
-  if (subtotalSeen || cents(value, "subtotal") !== goodsCents) throw new Error("Invoice subtotal does not reconcile");
+  if (subtotalSeen || cents(value, "subtotal") !== goodsCents)
+    throw new Error(retailText("retail.invoiceSubtotalDoesNot"));
 }
 function inTotalRange(value: number) {
   return value >= 0 && value <= 1e12;
@@ -155,7 +157,8 @@ function hasInvalidBaleAmounts(articleCode: string, name: string, qty: number, u
 }
 
 export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoiceBatch {
-  if (invoice.quantity > MAX_INVOICE_SACKS) throw Error("Maximum " + MAX_INVOICE_SACKS + " physical sacks per invoice");
+  if (invoice.quantity > MAX_INVOICE_SACKS)
+    throw Error(retailText("retail.maximumMaxInvoiceSacksPhysical", { MAX_INVOICE_SACKS }));
   const sacks = invoice.lines.flatMap((line) =>
     Array.from({ length: line.quantity }, () => ({
       name: line.name,
@@ -171,7 +174,7 @@ export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoi
     sacks.length !== invoice.quantity ||
     costs.reduce((sum, value) => sum + value, 0) !== Math.round(invoice.total * 100)
   )
-    throw Error("Sack invoice totals do not reconcile");
+    throw Error(retailText("retail.sackInvoiceTotalsDo"));
   return {
     invoice,
     sacks: sacks.map((sack, index) => ({

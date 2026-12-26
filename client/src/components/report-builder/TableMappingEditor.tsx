@@ -24,7 +24,7 @@ export function TableMappingEditor({ table, definition, catalog, disabled, onApp
     try {
       if (onApply(checkedTable(draft, columns))) setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid table mapping");
+      setError(e instanceof Error ? e.message : t("report-builder.invalidTableMapping"));
     }
   };
   return (

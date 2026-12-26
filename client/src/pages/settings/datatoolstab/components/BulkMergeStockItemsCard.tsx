@@ -8,7 +8,8 @@ import { useState, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -16,6 +17,8 @@ import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } f
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
 
 async function downloadTemplate() {
   const { utils, writeFile } = await import("@/lib/excelHelper");
@@ -40,7 +43,41 @@ function mergePairsFromRows(rows: Array<Record<string, unknown>>): BulkMergePair
   return parsed;
 }
 
+/** Code pairs read from the file. */
+function ParsedMergeRows({ parsedRows }: { parsedRows: BulkMergePairRow[] }) {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "number",
+          header: "#",
+          headerClassName: "w-8",
+          className: "text-muted-foreground tabular-nums",
+          phone: "hidden",
+          cell: (_row, i) => i + 1,
+        },
+        {
+          id: "oldCodeToRemove",
+          header: t("settings-data-tools.oldCodeToRemove"),
+          className: "font-mono text-sm",
+          cell: (row) => row.oldCode,
+        },
+        {
+          id: "keepCode",
+          header: t("settings-data-tools.keepCode"),
+          className: "font-mono text-sm",
+          cell: (row) => row.keepCode,
+        },
+      ]}
+      rows={parsedRows.slice(0, 20)}
+      rowKey={(_row, i) => i}
+    />
+  );
+}
+
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
+  const { t, tNode } = useModuleTranslation(settingsDataToolsCatalog);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [parsedRows, setParsedRows] = useState<BulkMergePairRow[]>([]);
@@ -60,11 +97,10 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
     try {
       const wb = await readFile(file);
       const ws = wb.worksheets[0];
-      if (!ws) throw new Error("No worksheet found in file");
+      if (!ws) throw new Error(settingsDataToolsText("settings-data-tools.noWorksheetFoundIn"));
       const rows = utils.sheet_to_json(ws);
       const parsed = mergePairsFromRows(rows);
-      if (parsed.length === 0)
-        throw new Error("No valid rows found. Check that the file has old_code and keep_code columns.");
+      if (parsed.length === 0) throw new Error(settingsDataToolsText("settings-data-tools.noValidRowsFound"));
       setParsedRows(parsed);
     } catch (err) {
       setParseError(getErrorDetails(err).message);
@@ -78,14 +114,23 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
     try {
       const res = await apiRequest("POST", "/api/stock-items/bulk-merge", { pairs: parsedRows });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Bulk merge failed");
+      if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.bulkMergeFailed"));
       setResults(data.results ?? []);
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
-      toast({ title: `Bulk merge done — ${succeeded} of ${data.results.length} merged` });
+      toast({
+        title: t("settings-data-tools.bulkMergeDoneOf", {
+          succeeded: String(succeeded),
+          count: String(data.results.length),
+        }),
+      });
     } catch (err) {
-      toast({ title: "Bulk merge failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("settings-data-tools.bulkMergeFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setIsRunning(false);
     }
@@ -106,42 +151,23 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const renderTableHeader = () => (
     <div className="space-y-3">
       <p className="text-sm font-medium">
-        {parsedRows.length} pair{parsedRows.length !== 1 ? "s" : ""} ready to merge
+        {tNode("settings-data-tools.pairsReadyToMerge", { count: parsedRows.length })}
       </p>
-      <div className="border rounded-md overflow-hidden">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-8">#</TableHead>
-              <TableHead>Old code (to remove)</TableHead>
-              <TableHead>Keep code</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {parsedRows.slice(0, 20).map((row, i) => (
-              <TableRow key={i}>
-                <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                <TableCell className="font-mono text-sm">{row.oldCode}</TableCell>
-                <TableCell className="font-mono text-sm">{row.keepCode}</TableCell>
-              </TableRow>
-            ))}
-            {parsedRows.length > 20 && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
-                  …and {parsedRows.length - 20} more rows
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <ParsedMergeRows parsedRows={parsedRows} />
+      {parsedRows.length > 20 && (
+        <p className="px-3 py-2 text-center text-xs text-muted-foreground">
+          {tNode("settings-data-tools.andMoreRows", { value: parsedRows.length - 20 })}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={voidAsync(handleRun)} disabled={isRunning} data-testid="button-bulk-merge-run">
           {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-          {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
+          {isRunning
+            ? t("settings-data-tools.merging")
+            : t("settings-data-tools.mergePairs", { count: parsedRows.length, count2: String(parsedRows.length) })}
         </Button>
         <Button variant="outline" onClick={reset} disabled={isRunning} data-testid="button-bulk-merge-reset">
-          Clear
+          {t("settings-data-tools.clear")}
         </Button>
       </div>
     </div>
@@ -156,7 +182,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           data-testid="button-bulk-merge-template"
         >
           <FileDown className="h-4 w-4 me-2" />
-          Download Template
+          {t("settings-data-tools.downloadTemplate")}
         </Button>
         <Button
           variant="outline"
@@ -165,12 +191,12 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           data-testid="button-bulk-merge-upload"
         >
           <Upload className="h-4 w-4 me-2" />
-          Upload Excel File
+          {t("settings-data-tools.uploadExcelFile")}
         </Button>
         <input
           ref={fileInputRef}
           type="file"
-          aria-label="Excel File"
+          aria-label={t("settings-data-tools.excelFile")}
           accept=".xlsx,.xls"
           className="hidden"
           onChange={voidAsync(handleFileChange)}
@@ -178,7 +204,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
         />
       </div>
 
-      {fileName && <p className="text-sm text-muted-foreground">File: {fileName}</p>}
+      {fileName && <p className="text-sm text-muted-foreground">{tNode("settings-data-tools.file", { fileName })}</p>}
 
       {parseError && (
         <Alert variant="destructive">
@@ -193,57 +219,56 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           <div className="flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1.5">
               <Check className="h-4 w-4 text-success-soft-foreground" />
-              <span>
-                <strong>{succeeded}</strong> merged
-              </span>
+              <span>{tNode("settings-data-tools.merged", { succeeded: <strong>{succeeded}</strong> })}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <X className="h-4 w-4 text-warning-soft-foreground" />
-              <span>
-                <strong>{skipped}</strong> skipped
-              </span>
+              <span>{tNode("settings-data-tools.skipped", { skipped: <strong>{skipped}</strong> })}</span>
             </span>
             {errored > 0 && (
               <span className="flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4 text-destructive" />
                 <span>
-                  <strong>{errored}</strong> error{errored !== 1 ? "s" : ""}
+                  {tNode("settings-data-tools.errors", { count: Number(errored), errored: <strong>{errored}</strong> })}
                 </span>
               </span>
             )}
           </div>
 
           {(skipped > 0 || errored > 0) && (
-            <div className="border rounded-md overflow-hidden">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Old code</TableHead>
-                    <TableHead>Keep code</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Reason</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {results
-                    .filter((r) => r.status !== "success")
-                    .map((r, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-mono text-sm">{r.oldCode}</TableCell>
-                        <TableCell className="font-mono text-sm">{r.keepCode}</TableCell>
-                        <TableCell>
-                          <Badge variant={r.status === "error" ? "destructive" : "secondary"}>{r.status}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{r.reason ?? "—"}</TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={[
+                {
+                  id: "oldCode",
+                  header: t("settings-data-tools.oldCode"),
+                  className: "font-mono text-sm",
+                  cell: (r) => r.oldCode,
+                },
+                {
+                  id: "keepCode",
+                  header: t("settings-data-tools.keepCode"),
+                  className: "font-mono text-sm",
+                  cell: (r) => r.keepCode,
+                },
+                {
+                  id: "status",
+                  header: t("settings-data-tools.status"),
+                  cell: (r) => <Badge variant={r.status === "error" ? "destructive" : "secondary"}>{r.status}</Badge>,
+                },
+                {
+                  id: "reason",
+                  header: t("settings-data-tools.reason"),
+                  className: "text-sm text-muted-foreground",
+                  cell: (r) => r.reason ?? "—",
+                },
+              ]}
+              rows={results.filter((r) => r.status !== "success")}
+              rowKey={(_r, i) => i}
+            />
           )}
 
           <Button variant="outline" size="sm" onClick={reset} data-testid="button-bulk-merge-done">
-            Start another batch
+            {t("settings-data-tools.startAnotherBatch")}
           </Button>
         </div>
       )}
@@ -263,16 +288,14 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
 // ── Merge History / Unmerge Card ─────────────────────────────────────────────
 
 function BulkMergeHeader() {
+  const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <CardHeader>
       <CardTitle className="flex items-center gap-2">
         <FileSpreadsheet className="h-4 w-4" />
-        Bulk Merge via Excel
+        {t("settings-data-tools.bulkMergeViaExcel")}
       </CardTitle>
-      <CardDescription>
-        Upload a two-column Excel file (old_code → keep_code) to merge many duplicate items at once. Each pair runs the
-        same safe merge logic as the single-item merge above.
-      </CardDescription>
+      <CardDescription>{t("settings-data-tools.uploadATwoColumn")}</CardDescription>
     </CardHeader>
   );
 }

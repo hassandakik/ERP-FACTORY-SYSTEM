@@ -1,9 +1,9 @@
 // Extracted from ./SpPOImport.tsx
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -14,6 +14,7 @@ import { requestId, spImportWords, spPost, type ParsedFile, type Validation } fr
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 export function useSpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -104,8 +105,7 @@ export function useSpPOImportData() {
       selectContainer(0, data.containers);
       toast({ title: copy.fileParsed, description: copy.parsedHint });
     },
-    onError: (error: Error) =>
-      toast({ title: copy.excelParseFailed, description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: copy.excelParseFailed }),
   });
 
   const validateMutation = useMutation({
@@ -122,10 +122,9 @@ export function useSpPOImportData() {
         variant: data.errors.length ? "destructive" : "default",
       });
     },
-    onError: (error: Error) =>
-      toast({ title: copy.validationFailed, description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: copy.validationFailed }),
   });
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async () => {
       // Golden Coast retired the generic SP mutation after September 1.
       // Keep ordinary Supplier Partners on the legacy SP importer, but send
@@ -136,14 +135,12 @@ export function useSpPOImportData() {
         importKey
       );
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      toast({ title: copy.containerImported, description: copy.posted });
+    invalidate: [["/api/sp/containers"], ["/api/sp/report/payable"], [API.vouchers.root.path]],
+    success: { title: copy.containerImported, description: copy.posted },
+    onSaved: () => {
       navigate("/containers");
     },
-    onError: (error: Error) => toast({ title: copy.importFailed, description: error.message, variant: "destructive" }),
+    errorTitle: copy.importFailed,
   });
   return {
     navigate,

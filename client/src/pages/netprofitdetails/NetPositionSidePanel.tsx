@@ -10,6 +10,8 @@ import type { AccountDisplayLayout } from "../accounts/DisplayAccountGroups";
 import { type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
 import { CategoryGroup, type AccountItem } from "./CategoryGroup";
 import { activationProps } from "@/lib/keyboardActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 export type { AccountItem, BreakdownItem } from "./CategoryGroup";
 
 export function SidePanel({
@@ -40,6 +42,7 @@ export function SidePanel({
   informationalGroup?: ReactNode;
   groupExpansion?: { open: boolean };
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const [manual, setManual] = useState<{
     command: typeof groupExpansion;
     panelOpen: boolean;
@@ -107,76 +110,75 @@ export function SidePanel({
   const displayTotal = isEquity ? Math.abs(total) : total;
   const totalSide = getTotalSide(isEquity, total);
 
-  const renderCategoryGroup = () => open && (
-        <CardContent className="pt-3 pb-4 flex-1 space-y-2">
-          {sortedCategories.length > 0 || informationalGroup ? (
-            <>
-              {sortedCategories.map(([cat, catAccounts]) => {
-                const groupOpen = Object.hasOwn(current.groups, cat)
-                  ? current.groups[cat]
-                  : (groupExpansion?.open ?? false);
-                return (
-                  <CategoryGroup
-                    key={cat}
-                    category={layoutGroupNames.get(cat) || cat}
-                    accounts={catAccounts}
-                    side={side}
-                    formatAmount={formatAmount}
-                    groupKey={layoutGroupNames.has(cat) ? cat.slice("display:".length) : null}
-                    groupSiblings={groupKeys}
-                    actions={orderActions}
-                    onFxClick={onFxClick}
-                    open={groupOpen}
-                    onToggle={() => setManual({ ...current, groups: { ...current.groups, [cat]: !groupOpen } })}
-                  />
-                );
-              })}
-              {informationalGroup}
-              <div
-                className={`flex justify-between items-center px-3 py-2.5 rounded-md border font-semibold text-sm mt-2 ${footerBg}`}
-              >
-                <span className="text-muted-foreground">
-                  {isAsset ? "Total Assets" : isEquity ? "Net Equity Balance" : "Total Liabilities"}
-                </span>
-                <span className={`font-mono tabular-nums ${totalColor}`}>
-                  {formatAmount(displayTotal)}
-                  {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
-                </span>
-              </div>
-            </>
-          ) : (
-            <EmptyState title="No data recorded" />
-          )}
-        </CardContent>
-      );
-  const renderArrowDownRight = () => <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${iconBg}`}>
-              {isAsset ? (
-                <ArrowUpRight className="h-4 w-4" />
-              ) : isEquity ? (
-                <Scale className="h-4 w-4" />
-              ) : (
-                <ArrowDownRight className="h-4 w-4" />
-              )}
+  const renderCategoryGroup = () =>
+    open && (
+      <CardContent className="pt-3 pb-4 flex-1 space-y-2">
+        {sortedCategories.length > 0 || informationalGroup ? (
+          <>
+            {sortedCategories.map(([cat, catAccounts]) => {
+              const groupOpen = Object.hasOwn(current.groups, cat)
+                ? current.groups[cat]
+                : (groupExpansion?.open ?? false);
+              return (
+                <CategoryGroup
+                  key={cat}
+                  category={layoutGroupNames.get(cat) || cat}
+                  accounts={catAccounts}
+                  side={side}
+                  formatAmount={formatAmount}
+                  groupKey={layoutGroupNames.has(cat) ? cat.slice("display:".length) : null}
+                  groupSiblings={groupKeys}
+                  actions={orderActions}
+                  onFxClick={onFxClick}
+                  open={groupOpen}
+                  onToggle={() => setManual({ ...current, groups: { ...current.groups, [cat]: !groupOpen } })}
+                />
+              );
+            })}
+            {informationalGroup}
+            <div
+              className={`flex justify-between items-center px-3 py-2.5 rounded-md border font-semibold text-sm mt-2 ${footerBg}`}
+            >
+              <span className="text-muted-foreground">
+                {isAsset
+                  ? t("netprofitdetails.totalAssets")
+                  : isEquity
+                    ? t("netprofitdetails.netEquityBalance")
+                    : t("netprofitdetails.totalLiabilities")}
+              </span>
+              <span className={`font-mono tabular-nums ${totalColor}`}>
+                {formatAmount(displayTotal)}
+                {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
+              </span>
             </div>
-            <div>
-              <div className={`font-semibold text-base ${totalColor}`}>{title}</div>
-              {subtitle && <div className="text-xs text-muted-foreground mt-0.5">{subtitle}</div>}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
-              {formatAmount(displayTotal)}
-              {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
-            </span>
-            {open ? (
-              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-            ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
-            )}
-          </div>
-        </div>;
+          </>
+        ) : (
+          <EmptyState title={t("netprofitdetails.noDataRecorded")} />
+        )}
+      </CardContent>
+    );
+  const renderArrowDownRight = () => (
+    <div className="flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-3">
+        <PositionSideIcon iconBg={iconBg} isAsset={isAsset} isEquity={isEquity} />
+        <div>
+          <div className={`font-semibold text-base ${totalColor}`}>{title}</div>
+          {subtitle && <div className="text-xs text-muted-foreground mt-0.5">{subtitle}</div>}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
+          {formatAmount(displayTotal)}
+          {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
+        </span>
+        {open ? (
+          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
+        )}
+      </div>
+    </div>
+  );
   return (
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
       <div
@@ -207,4 +209,18 @@ function getIconBg(isAsset: boolean, isEquity: boolean) {
     : isEquity
       ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
       : "bg-destructive-soft text-destructive-soft-foreground";
+}
+
+function PositionSideIcon({ iconBg, isAsset, isEquity }: { iconBg: string; isAsset: boolean; isEquity: boolean }) {
+  return (
+    <div className={`p-2 rounded-lg ${iconBg}`}>
+      {isAsset ? (
+        <ArrowUpRight className="h-4 w-4" />
+      ) : isEquity ? (
+        <Scale className="h-4 w-4" />
+      ) : (
+        <ArrowDownRight className="h-4 w-4" />
+      )}
+    </div>
+  );
 }

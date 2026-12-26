@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, X } from "lucide-react";
 import type { useTransferWhatsAppState } from "./useTransferWhatsAppState";
 import { type LocationItem } from "./useTransferWhatsAppState";
+import { SettingsWhatsappMessage } from "@/i18n/catalog/settings-whatsapp";
 
 export function renderTransferLocationRow(
   {
@@ -27,7 +28,9 @@ export function renderTransferLocationRow(
           {chatId ? (
             <p className="text-xs text-muted-foreground font-mono truncate mt-0.5">{matchedChat?.name ?? chatId}</p>
           ) : (
-            <p className="text-xs text-muted-foreground mt-0.5">Uses company fallback</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              <SettingsWhatsappMessage k="settings-whatsapp.usesCompanyFallback" />
+            </p>
           )}
         </div>
       </div>
@@ -41,7 +44,7 @@ export function renderTransferLocationRow(
             data-testid={`button-clear-loc-transfer-wa-${loc.id}`}
           >
             <X className="h-3.5 w-3.5 me-1" />
-            Clear
+            <SettingsWhatsappMessage k="settings-whatsapp.clear" />
           </Button>
         )}
         <Button
@@ -51,7 +54,11 @@ export function renderTransferLocationRow(
           data-testid={`button-set-loc-transfer-wa-${loc.id}`}
         >
           <MapPin className={`h-3.5 w-3.5 me-1.5 ${chatId ? "text-success-soft-foreground" : ""}`} />
-          {chatId ? "Change" : "Set Group"}
+          {chatId ? (
+            <SettingsWhatsappMessage k="settings-whatsapp.change" />
+          ) : (
+            <SettingsWhatsappMessage k="settings-whatsapp.setGroup" />
+          )}
         </Button>
       </div>
     </div>

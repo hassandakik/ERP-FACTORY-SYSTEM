@@ -210,7 +210,7 @@ export function RetailPaymentPanel({
           <div className="font-semibold">{money(credit)}</div>
         </div>
         <div>
-          <div className="text-xs text-muted-foreground">{over > 0 ? "Over" : "Remaining"}</div>
+          <div className="text-xs text-muted-foreground">{over > 0 ? t("pos.over") : t("pos.remaining")}</div>
           <div className={Math.abs(allocated - total) > 0.005 ? "font-semibold text-destructive" : "font-semibold"}>
             {money(over > 0 ? over : remaining)}
           </div>

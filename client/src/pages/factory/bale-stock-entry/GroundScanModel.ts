@@ -5,6 +5,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { normalizeGroundScanReference, STORAGE_KEY } from "../groundscan/utils";
 import { useGroundScanState } from "./useGroundScanState";
 import { exportGroundScanWorkbook } from "./groundScanExport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 type GroundScanItemMap = ReturnType<typeof useGroundScanState>["itemByReference"];
 
@@ -47,7 +49,30 @@ function baleFieldsFromLookup(data: ReferenceLookup) {
   };
 }
 
+const discardNotice = () => ({
+  title: factoryProductionText("factory-production.localScansDiscarded"),
+  description: factoryProductionText("factory-production.yourLocallyStoredScans"),
+});
+
+function uploadSummary(inserted: number, skipped: number) {
+  const skippedNote =
+    skipped > 0 ? factoryProductionText("factory-production.skippedDuplicates", { skipped: String(skipped) }) : "";
+  return factoryProductionText("factory-production.balesUploaded", { inserted: String(inserted), value: skippedNote });
+}
+
+/** Saves a looked-up bale as found on the ground at the chosen location. */
+async function recordGroundScan(
+  referenceNumber: string,
+  locationId: string,
+  lookup: Parameters<typeof baleFieldsFromLookup>[0]
+) {
+  const bale = baleFieldsFromLookup(lookup);
+  await apiRequest("POST", "/api/factory/ground-scan-items", { locationId, referenceNumber, ...bale });
+  return bale;
+}
+
 export function useGroundScanModel() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const {
     clearMutation,
     exporting,
@@ -80,10 +105,10 @@ export function useGroundScanModel() {
   const scanInFlight = useRef(false);
 
   function showDuplicate(value: string) {
-    const message = `This bale has already been scanned: ${value}`;
+    const message = t("factory-production.thisBaleHasAlready", { value: String(value) });
     setScanError(message);
     setScanInput("");
-    toast({ title: "Duplicate scan", description: message, variant: "destructive" });
+    toast({ title: t("factory-production.duplicateScan"), description: message, variant: "destructive" });
     setTimeout(() => scanRef.current?.focus(), 50);
   }
 
@@ -105,35 +130,25 @@ export function useGroundScanModel() {
 
       if (!res.ok) {
         if (res.status === 404) {
-          setScanError(`Not found: ${value}`);
+          setScanError(t("factory-production.notFound", { value: String(value) }));
           toast({
-            title: "Bale not found",
-            description: `No bale with ref code "${value}" found.`,
+            title: t("factory-production.baleNotFound"),
+            description: t("factory-production.noBaleWithRef", { value: String(value) }),
             variant: "destructive",
           });
         } else {
-          setScanError("Lookup failed — try again");
+          setScanError(t("factory-production.lookupFailedTryAgain"));
         }
         setScanInput("");
         return;
       }
 
-      const { articleCode, productName, weightKg, status, isInLoadingOrder } = baleFieldsFromLookup(await res.json());
-
-      await apiRequest("POST", "/api/factory/ground-scan-items", {
-        locationId: selectedLocationId,
-        referenceNumber: value,
-        articleCode,
-        productName,
-        weightKg,
-        status,
-        isInLoadingOrder,
-      });
+      const { productName, status } = await recordGroundScan(value, selectedLocationId, await res.json());
       // apiRequest rejects HTTP errors before returning; handle 409/4xx in the
       // catch below instead of treating every business rejection as a network fault.
       setScanInput("");
       setScanError("");
-      toast({ title: "Bale scanned", description: `${productName} — ${status}` });
+      toast({ title: t("factory-production.baleScanned"), description: `${productName} — ${status}` });
       await invalidate();
     } catch (error) {
       const details = getErrorDetails(error);
@@ -144,13 +159,13 @@ export function useGroundScanModel() {
       } else if (matchesDetails500()) {
         // Show actual validation/permission errors returned by the server.
         const resolveScanDetailsMessageRejected = () =>
-          setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
+          setScanError(details.message || t("factory-production.scanRejectedHttp", { status: String(details.status) }));
         resolveScanDetailsMessageRejected();
-        toast({ title: "Scan rejected", description: details.message, variant: "destructive" });
+        toast({ title: t("factory-production.scanRejected"), description: details.message, variant: "destructive" });
       } else if (details.status) {
-        setScanError(`Server error (HTTP ${details.status}) — retry or contact support`);
+        setScanError(t("factory-production.serverErrorHttpRetry", { status: String(details.status) }));
       } else {
-        setScanError("Connection problem — check the network and retry");
+        setScanError(t("factory-production.connectionProblemCheckThe"));
       }
     } finally {
       scanInFlight.current = false;
@@ -173,11 +188,15 @@ export function useGroundScanModel() {
       setLocalBales([]);
       void invalidate();
       toast({
-        title: "Upload complete",
-        description: `${inserted} bales uploaded${skipped > 0 ? `, ${skipped} skipped (duplicates)` : ""}.`,
+        title: t("factory-production.uploadComplete"),
+        description: uploadSummary(inserted, skipped),
       });
     } catch (e) {
-      toast({ title: "Upload failed", description: getErrorDetails(e).message, variant: "destructive" });
+      toast({
+        title: t("factory-production.uploadFailed"),
+        description: getErrorDetails(e).message,
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
@@ -186,7 +205,7 @@ export function useGroundScanModel() {
   function handleMigrateDiscard() {
     localStorage.removeItem(STORAGE_KEY);
     setLocalBales([]);
-    toast({ title: "Local scans discarded", description: "Your locally stored scans have been cleared." });
+    toast(discardNotice());
   }
 
   async function exportExcel() {
@@ -195,7 +214,11 @@ export function useGroundScanModel() {
     try {
       return await exportGroundScanWorkbook({ selectedLocationId, stockLocations });
     } catch (err) {
-      toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("factory-production.exportFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setExporting(false);
     }

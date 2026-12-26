@@ -4,6 +4,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { type ImportedPriceRow, type ImportPreview } from "./useSupplierProfitCheckModel";
 import { effectivePoPrice, effectiveSellPrice } from "./safeModel";
 import { useSupplierProfitCheckOverrides, parsedPositiveOrNull } from "./useSupplierProfitCheckOverrides";
+import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 interface ImportMatch {
   inputIndex: number;
@@ -14,6 +15,24 @@ interface ImportMatch {
 
 interface ExtendedImportPreview extends ImportPreview {
   matches?: ImportMatch[];
+}
+
+/** Adds up the quantities of a stock item listed more than once; the last price wins. */
+function importedValuesByStockItem(matches: ImportMatch[], parsed: ImportedPriceRow[]) {
+  const byStockItem = new Map<number, { qty: number; poPrice?: number; avgPrice?: number }>();
+  for (const match of matches) {
+    const imported = parsed[match.inputIndex];
+    if (!imported) continue;
+    const current = byStockItem.get(match.stockItemId) ?? { qty: 0 };
+    const addImportedValues = () => {
+      if (imported.qty && imported.qty > 0) current.qty += imported.qty;
+      if (imported.costPrice && imported.costPrice > 0) current.poPrice = imported.costPrice;
+      if (imported.sellPrice && imported.sellPrice > 0) current.avgPrice = imported.sellPrice;
+    };
+    addImportedValues();
+    byStockItem.set(match.stockItemId, current);
+  }
+  return byStockItem;
 }
 
 export function useSupplierProfitCheckSafeModel() {
@@ -67,21 +86,7 @@ export function useSupplierProfitCheckSafeModel() {
   const handleConfirmImport = useCallback(async () => {
     const preview = base.importPreview as ExtendedImportPreview | null;
     if (!preview) return;
-    const matches = preview.matches ?? [];
-    const parsed = base.importParsed as ImportedPriceRow[];
-    const byStockItem = new Map<number, { qty: number; poPrice?: number; avgPrice?: number }>();
-    for (const match of matches) {
-      const imported = parsed[match.inputIndex];
-      if (!imported) continue;
-      const current = byStockItem.get(match.stockItemId) ?? { qty: 0 };
-      const addImportedValues = () => {
-        if (imported.qty && imported.qty > 0) current.qty += imported.qty;
-        if (imported.costPrice && imported.costPrice > 0) current.poPrice = imported.costPrice;
-        if (imported.sellPrice && imported.sellPrice > 0) current.avgPrice = imported.sellPrice;
-      };
-      addImportedValues();
-      byStockItem.set(match.stockItemId, current);
-    }
+    const byStockItem = importedValuesByStockItem(preview.matches ?? [], base.importParsed as ImportedPriceRow[]);
     base.handleConfirmImport();
     if (byStockItem.size > 0) {
       base.setQtyMap((previous) => {
@@ -104,9 +109,10 @@ export function useSupplierProfitCheckSafeModel() {
       try {
         await persistBulkOverrides(overrides);
       } catch (error) {
-        const resolveDescription = () => error instanceof Error ? error.message : "Failed to save imported prices";
+        const resolveDescription = () =>
+          error instanceof Error ? error.message : supplierprofitcheckText("supplierprofitcheck.failedToSaveImported");
         base.toast({
-          title: "Imported prices were not saved",
+          title: supplierprofitcheckText("supplierprofitcheck.importedPricesWereNot"),
           description: resolveDescription(),
           variant: "destructive",
         });
@@ -118,8 +124,9 @@ export function useSupplierProfitCheckSafeModel() {
       await persistBulkOverrides(allManualOverrides());
     } catch (error) {
       base.toast({
-        title: "Save failed",
-        description: error instanceof Error ? error.message : "Failed to save price overrides",
+        title: supplierprofitcheckText("supplierprofitcheck.saveFailed"),
+        description:
+          error instanceof Error ? error.message : supplierprofitcheckText("supplierprofitcheck.failedToSavePrice"),
         variant: "destructive",
       });
       return;
@@ -152,8 +159,9 @@ export function useSupplierProfitCheckSafeModel() {
       });
     } catch (error) {
       base.toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Export failed",
+        title: supplierprofitcheckText("supplierprofitcheck.exportFailed"),
+        description:
+          error instanceof Error ? error.message : supplierprofitcheckText("supplierprofitcheck.exportFailed"),
         variant: "destructive",
       });
     }

@@ -1,3 +1,4 @@
+import type { CustomerLoadingProduct } from "@/pages/factory/bales-hub/customerLoadingTypes";
 // Extracted from ./CustomerLoading.tsx to keep that module under the source-size cap.
 import { Columns3, Package, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,24 +10,42 @@ import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { SearchField } from "@/components/ui/search-field";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { PaginationBar } from "@/components/PaginationBar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 export { CustomerLoadingSection } from "./CustomerLoadingSection";
 
 const FILTER_TRIGGER_CLASS = "h-10 min-w-0 border-border bg-white shadow-sm dark:bg-slate-900/60";
 const STATUS_TRIGGER = {
   className: FILTER_TRIGGER_CLASS,
-  "aria-label": "Status",
+  get "aria-label"() {
+    return factoryStockText("factory-stock.status");
+  },
   "data-testid": "customer-loading-status-filter",
 } as const;
-const CATEGORY_TRIGGER = { className: FILTER_TRIGGER_CLASS, "aria-label": "Category" } as const;
-const WEIGHT_TRIGGER = { className: FILTER_TRIGGER_CLASS, "aria-label": "Weight" } as const;
+const CATEGORY_TRIGGER = {
+  className: FILTER_TRIGGER_CLASS,
+  get "aria-label"() {
+    return factoryStockText("factory-stock.category");
+  },
+} as const;
+const WEIGHT_TRIGGER = {
+  className: FILTER_TRIGGER_CLASS,
+  get "aria-label"() {
+    return factoryStockText("factory-stock.weight");
+  },
+} as const;
 const ZERO_STOCK_TRIGGER = {
   className: FILTER_TRIGGER_CLASS,
-  "aria-label": "Zero stock",
+  get "aria-label"() {
+    return factoryStockText("factory-stock.zeroStock");
+  },
   "data-testid": "customer-loading-zero-stock-filter",
 } as const;
 const NEGATIVE_STOCK_TRIGGER = {
   className: FILTER_TRIGGER_CLASS,
-  "aria-label": "Negative stock",
+  get "aria-label"() {
+    return factoryStockText("factory-stock.negativeStock");
+  },
   "data-testid": "customer-loading-negative-stock-filter",
 } as const;
 
@@ -72,6 +91,7 @@ export function CustomerLoadingProductToolbar({
   | "weightFilter"
   | "weights"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const searchField = (
     <SearchField
       value={search}
@@ -79,7 +99,7 @@ export function CustomerLoadingProductToolbar({
         setSearch(v);
         setPage(1);
       }}
-      placeholder="Search name, Arabic, or code..."
+      placeholder={t("factory-stock.searchNameArabicOr")}
       wrapperClassName="sm:col-span-2 lg:col-span-3 2xl:col-span-1"
       className="h-10 border-border bg-white shadow-sm dark:bg-slate-900/60"
       data-testid="customer-loading-search"
@@ -93,14 +113,13 @@ export function CustomerLoadingProductToolbar({
             <Package className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-white">Product List</h2>
-              <span className="rounded-full border border-violet-200 bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:bg-violet-500/20 dark:text-violet-200">
-                {formatNumber(filteredProducts.length)} products
-              </span>
-            </div>
+            <ProductListSection filteredProducts={filteredProducts} />
             <div className="text-xs text-muted-foreground">
-              {filteredProducts.length} of {products.length} products · {selectedProductIds.size} selected
+              {tNode("factory-stock.ofProductsSelected", {
+                count: filteredProducts.length,
+                count2: products.length,
+                size: selectedProductIds.size,
+              })}
             </div>
           </div>
         </div>
@@ -111,14 +130,14 @@ export function CustomerLoadingProductToolbar({
           data-testid="customer-loading-columns-button"
         >
           <Columns3 className="me-2 h-4 w-4" />
-          Columns
+          {t("factory-stock.columns")}
         </Button>
       </div>
       <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <SlidersHorizontal className="h-3.5 w-3.5" /> Search & filters
+        <SlidersHorizontal className="h-3.5 w-3.5" /> {t("factory-stock.searchFilters")}
       </div>
       <MobileFilters
-        label="Search & filters"
+        label={t("factory-stock.searchFilters")}
         quick={searchField}
         activeCount={
           [
@@ -153,9 +172,9 @@ export function CustomerLoadingProductToolbar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                <SelectItem value="LOADED">Loaded</SelectItem>
-                <SelectItem value="NEVER_LOADED">Never loaded</SelectItem>
+                <SelectItem value="ALL">{t("factory-stock.allStatuses")}</SelectItem>
+                <SelectItem value="LOADED">{t("factory-stock.loaded2")}</SelectItem>
+                <SelectItem value="NEVER_LOADED">{t("factory-stock.neverLoaded")}</SelectItem>
               </SelectContent>
             </Select>
             <Select
@@ -169,7 +188,7 @@ export function CustomerLoadingProductToolbar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All categories</SelectItem>
+                <SelectItem value="ALL">{t("factory-stock.allCategories")}</SelectItem>
                 {categories.map((category) => (
                   <SelectItem key={category} value={category}>
                     {category}
@@ -188,10 +207,10 @@ export function CustomerLoadingProductToolbar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All weights</SelectItem>
+                <SelectItem value="ALL">{t("factory-stock.allWeights")}</SelectItem>
                 {weights.map((weight) => (
                   <SelectItem key={weight} value={weight}>
-                    {formatNumber(Number(weight), 2)} kg
+                    {tNode("factory-stock.kg3", { weight: formatNumber(Number(weight), 2) })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -207,8 +226,8 @@ export function CustomerLoadingProductToolbar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="SHOW_ZERO">Show 0</SelectItem>
-                <SelectItem value="HIDE_ZERO">Hide 0</SelectItem>
+                <SelectItem value="SHOW_ZERO">{t("factory-stock.show0")}</SelectItem>
+                <SelectItem value="HIDE_ZERO">{t("factory-stock.hide0")}</SelectItem>
               </SelectContent>
             </Select>
             <Select
@@ -222,8 +241,8 @@ export function CustomerLoadingProductToolbar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="SHOW_NEGATIVE">Show Negative</SelectItem>
-                <SelectItem value="HIDE_NEGATIVE">Hide Negative</SelectItem>
+                <SelectItem value="SHOW_NEGATIVE">{t("factory-stock.showNegative")}</SelectItem>
+                <SelectItem value="HIDE_NEGATIVE">{t("factory-stock.hideNegative")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -239,6 +258,7 @@ export function CustomerLoadingPagination({
   safePage,
   setPage,
 }: Pick<ReturnType<typeof useCustomerLoadingState>, "filteredProducts" | "pageCount" | "safePage" | "setPage">) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <PaginationBar
       page={safePage}
@@ -246,7 +266,21 @@ export function CustomerLoadingPagination({
       total={filteredProducts.length}
       pageSize={PAGE_SIZE}
       onPageChange={setPage}
-      noun="products"
+      noun={t("factory-stock.products2")}
     />
+  );
+}
+
+function ProductListSection({ filteredProducts }: { filteredProducts: CustomerLoadingProduct[] }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="text-lg font-bold tracking-tight text-foreground dark:text-white">
+        {t("factory-stock.productList")}
+      </h2>
+      <span className="rounded-full border border-violet-200 bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:bg-violet-500/20 dark:text-violet-200">
+        {tNode("factory-stock.products", { count: formatNumber(filteredProducts.length) })}
+      </span>
+    </div>
   );
 }

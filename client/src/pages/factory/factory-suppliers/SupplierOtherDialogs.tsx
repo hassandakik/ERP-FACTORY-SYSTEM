@@ -1,12 +1,21 @@
+import { Package } from "lucide-react";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { numberText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
 type FactorySuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Package } from "lucide-react";
+
+const openingCommissionSchema = z.object({
+  amount: numberText(),
+  currencyCode: z.string(),
+  personName: z.string(),
+  notes: z.string(),
+});
 
 interface SupplierOtherDialogsProps {
   editObComm: null | { rawStockId: number; amount: string; currencyCode: string; personName: string; notes: string };
@@ -21,90 +30,77 @@ export function SupplierOtherDialogs({
   updateObCommissionMutation,
   wrapAdminAction,
 }: SupplierOtherDialogsProps) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
+  const startValues = {
+    amount: editObComm?.amount ?? "",
+    currencyCode: editObComm?.currencyCode ?? "",
+    personName: editObComm?.personName ?? "",
+    notes: editObComm?.notes ?? "",
+  };
+  const form = useFormDialogForm(openingCommissionSchema, startValues);
   return (
-    <Dialog
+    <FormDialog
       open={!!editObComm}
       onOpenChange={(open) => {
         if (!open) setEditObComm(null);
       }}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <Package className="h-5 w-5" />
+          {t("factory-suppliers.editObCommission")}
+        </span>
+      }
+      resetValues={startValues}
+      onSubmit={(values) =>
+        wrapAdminAction(
+          () =>
+            editObComm &&
+            updateObCommissionMutation.mutate({
+              rawStockId: editObComm.rawStockId,
+              commissionAmount: values.amount,
+              commissionCurrencyCode: values.currencyCode,
+              commissionPersonName: values.personName,
+              // The statement does not return the saved notes, so an empty box means "unchanged".
+              commissionNotes: values.notes || undefined,
+            }),
+          t("factory-suppliers.saveCommission")
+        )
+      }
+      pending={updateObCommissionMutation.isPending}
+      submitLabel={t("factory-suppliers.save")}
+      pendingLabel={t("factory-suppliers.saving")}
+      otherErrors="caller"
+      contentClassName="max-w-sm"
     >
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            Edit OB Commission
-          </DialogTitle>
-        </DialogHeader>
-        {editObComm && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="factory-supplier-otherdialogs-11">Amount</Label>
-                <NumericInput
-                  id="factory-supplier-otherdialogs-11"
-                  step="0.01"
-                  value={editObComm.amount}
-                  onChange={(e) => setEditObComm((p) => (p ? { ...p, amount: e.target.value } : null))}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="factory-supplier-otherdialogs-12">Currency</Label>
-                <Input
-                  id="factory-supplier-otherdialogs-12"
-                  value={editObComm.currencyCode}
-                  onChange={(e) =>
-                    setEditObComm((p) => (p ? { ...p, currencyCode: e.target.value.toUpperCase() } : null))
-                  }
-                  maxLength={10}
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="factory-supplier-otherdialogs-13">Person / Broker</Label>
-              <Input
-                id="factory-supplier-otherdialogs-13"
-                value={editObComm.personName}
-                onChange={(e) => setEditObComm((p) => (p ? { ...p, personName: e.target.value } : null))}
-                placeholder="Name (optional)"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="factory-supplier-otherdialogs-14">Notes</Label>
-              <Input
-                id="factory-supplier-otherdialogs-14"
-                value={editObComm.notes}
-                onChange={(e) => setEditObComm((p) => (p ? { ...p, notes: e.target.value } : null))}
-                placeholder="Notes (optional)"
-              />
-            </div>
-          </div>
-        )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setEditObComm(null)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={updateObCommissionMutation.isPending || !editObComm?.amount}
-            onClick={() =>
-              wrapAdminAction(
-                () =>
-                  editObComm &&
-                  updateObCommissionMutation.mutate({
-                    rawStockId: editObComm.rawStockId,
-                    commissionAmount: editObComm.amount,
-                    commissionCurrencyCode: editObComm.currencyCode,
-                    commissionPersonName: editObComm.personName,
-                    // The statement does not return the saved notes, so an empty box means "unchanged".
-                    commissionNotes: editObComm.notes || undefined,
-                  }),
-                "Save Commission"
-              )
-            }
-          >
-            {updateObCommissionMutation.isPending ? "Saving..." : "Save"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
+        <FormNumberField
+          control={form.control}
+          name="amount"
+          label={t("factory-suppliers.amount2")}
+          required
+          inputProps={{ step: "0.01" }}
+        />
+        <FormTextField
+          control={form.control}
+          name="currencyCode"
+          label={t("factory-suppliers.currency")}
+          transform={(value) => value.toUpperCase()}
+          inputProps={{ maxLength: 10 }}
+        />
+      </div>
+      <FormTextField
+        control={form.control}
+        name="personName"
+        label={t("factory-suppliers.personBroker")}
+        inputProps={{ placeholder: t("factory-suppliers.nameOptional") }}
+      />
+      <FormTextField
+        control={form.control}
+        name="notes"
+        label={t("factory-suppliers.notes")}
+        inputProps={{ placeholder: t("factory-suppliers.notesOptional") }}
+      />
+    </FormDialog>
   );
 }

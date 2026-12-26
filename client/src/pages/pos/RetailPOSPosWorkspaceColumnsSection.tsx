@@ -148,7 +148,7 @@ export function RetailPOSPosWorkspaceColumnsSection({
             disabled={!canCompleteSale}
             onClick={() => saleMutation.mutate()}
             pending={saleMutation.isPending}
-            pendingLabel="Completing sale…"
+            pendingLabel={mt("pos.completingSale")}
             label={mt("pos.retailPOSPosWorkspaceColumnsSection.completeSale")}
           />
           {lastSale && (

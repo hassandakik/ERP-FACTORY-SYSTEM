@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { Link } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import SalesReportLegacy from "./SalesReportLegacy";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { salesReportCatalog } from "@/i18n/catalog/sales-report";
 
 declare global {
   // Compatibility binding for the pre-existing Sales Report implementation.
@@ -11,6 +13,7 @@ declare global {
 }
 
 export default function SalesReport() {
+  const { t } = useModuleTranslation(salesReportCatalog);
   const { selectedCompany } = useCompany();
   globalThis.selectedCompany = selectedCompany;
 
@@ -26,13 +29,13 @@ export default function SalesReport() {
   return (
     <div className="min-w-0">
       {selectedCompany?.companyType !== "retail" && (
-        <nav aria-label="Related sales reports" className="mb-3 flex flex-wrap items-center gap-2">
+        <nav aria-label={t("sales-report.relatedSalesReports")} className="mb-3 flex flex-wrap items-center gap-2">
           <Link
             href="/stock-in-sales-report"
             className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
             data-testid="link-sales-report-stock-in-sales"
           >
-            Stock &amp; Sales Report
+            {t("sales-report.stockSalesReport")}
           </Link>
           {selectedCompany?.companyType === "erp" && (
             <Link
@@ -40,7 +43,7 @@ export default function SalesReport() {
               className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
               data-testid="link-sales-report-market-analysis"
             >
-              Market Price Analysis
+              {t("sales-report.marketPriceAnalysis")}
             </Link>
           )}
         </nav>

@@ -14,8 +14,11 @@ import {
 } from "./AdvancedRestrictionsSection";
 import { AdvancedRestrictionsContent } from "./AdvancedRestrictionsContent";
 import { PressingOperatorPresetCard } from "./PressingOperatorPresetCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
 
 export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
+  const { t, tNode } = useModuleTranslation(settingsUsersCatalog);
   const {
     advancedOpen,
     emptyContainerGranted,
@@ -50,10 +53,10 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Shield className="h-4 w-4" />
-                Advanced Restrictions
+                {t("settings-users.advancedRestrictions")}
                 {restrictionCount > 0 && (
                   <Badge variant="secondary" className="text-xs font-normal ms-1">
-                    {restrictionCount} active
+                    {tNode("settings-users.active", { restrictionCount })}
                   </Badge>
                 )}
               </CardTitle>
@@ -80,22 +83,19 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
         <CollapsibleContent>
           <CardContent className="space-y-5 pt-0">
             {isPrivileged ? (
-              <p className="text-sm text-muted-foreground">
-                Admin / Owner / Developer accounts always have full access to all pages.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("settings-users.adminOwnerDeveloperAccounts")}</p>
             ) : (
               <>
                 <div className="flex items-start gap-2 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 px-3 py-2 text-xs text-blue-700 dark:text-blue-300">
                   <User className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <span>
-                    These restrictions apply to <strong>{user.username}</strong> personally — they override any
-                    role-level defaults for this user only.
+                    {tNode("settings-users.theseRestrictionsApplyTo", { username: <strong>{user.username}</strong> })}
                   </span>
                 </div>
                 {hasFactoryAccess && !isViewOnly && (
                   <div className="space-y-2 rounded-md border p-3" data-testid="section-container-loading-actions">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Container Loading Actions
+                      {t("settings-users.containerLoadingActions")}
                     </p>
                     <label className="flex cursor-pointer items-start gap-3">
                       <Checkbox
@@ -110,10 +110,9 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                         data-testid="checkbox-allow-empty-container"
                       />
                       <span className="space-y-1">
-                        <span className="block text-sm font-medium">Allow Empty Container</span>
+                        <span className="block text-sm font-medium">{t("settings-users.allowEmptyContainer")}</span>
                         <span className="block text-xs text-muted-foreground">
-                          Allow this user to return all scanned bales from an open container to stock. Does not grant
-                          administrator rights. Off by default.
+                          {t("settings-users.allowThisUserTo")}
                         </span>
                       </span>
                     </label>
@@ -139,9 +138,7 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
                     data-testid="view-only-all-erp-pages"
                   >
-                    View Only can browse all standard ERP business-data pages automatically. Older saved ERP page
-                    selections do not limit this role. Dashboard, Settings, Create Voucher, and privileged developer
-                    tools remain unavailable; all business write actions are blocked.
+                    {t("settings-users.viewOnlyCanBrowse")}
                   </div>
                 )}
 
@@ -165,11 +162,9 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
 
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Factory Financial & Cost Fields
+                    {t("settings-users.factoryFinancialCostFields")}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Checked fields and financial columns will be hidden from this user.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("settings-users.checkedFieldsAndFinancial")}</p>
                   <div className="space-y-1.5 border rounded-md p-3">
                     {FACTORY_COST_FIELDS.map((field) => (
                       <CheckboxRow
@@ -186,33 +181,30 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
 
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Export &amp; Print Visibility
+                    {t("settings-users.exportPrintVisibility")}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Checked items will be hidden from this user's exports, PDFs, prints, invoices, proformas, and
-                    reports.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("settings-users.checkedItemsWillBe")}</p>
                   <div className="space-y-1.5 border rounded-md p-3">
                     <CheckboxRow
                       checked={hiddenCostFields.includes("hide_export_selling_price")}
                       onCheckedChange={() => toggleCostField("hide_export_selling_price")}
                       data-testid="checkbox-cost-hide_export_selling_price"
                     >
-                      Hide Selling Prices in Exports/Prints
+                      {t("settings-users.hideSellingPricesIn")}
                     </CheckboxRow>
                     <CheckboxRow
                       checked={hiddenCostFields.includes("hide_export_cost_price")}
                       onCheckedChange={() => toggleCostField("hide_export_cost_price")}
                       data-testid="checkbox-cost-hide_export_cost_price"
                     >
-                      Hide Cost / Production Prices in Exports/Prints
+                      {t("settings-users.hideCostProductionPrices")}
                     </CheckboxRow>
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Daybook Restrictions
+                    {t("settings-users.daybookRestrictions")}
                   </p>
                   <div className="border rounded-md p-3">
                     <CheckboxRow
@@ -220,18 +212,16 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                       onCheckedChange={() => toggleCostField("daybook_own_only")}
                       data-testid="checkbox-daybook-own-only"
                     >
-                      Show only entries they created
+                      {t("settings-users.showOnlyEntriesThey")}
                     </CheckboxRow>
                   </div>
                 </div>
 
                 <div className="space-y-2 pt-2 border-t">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    ERP Cost &amp; Profit Fields
+                    {t("settings-users.erpCostProfitFields")}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Checked items will be hidden from this user in the ERP system (sales detail, exports, prints).
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("settings-users.checkedItemsWillBe2")}</p>
                   <div className="space-y-1.5 border rounded-md p-3">
                     {ERP_COST_FIELDS.map((field) => (
                       <CheckboxRow
@@ -270,19 +260,20 @@ function RestrictionSummary({
   | "hiddenErpCostFields"
   | "emptyContainerGranted"
 >) {
+  const { t } = useModuleTranslation(settingsUsersCatalog);
   const pageCount = relevantPageCount;
   const tabCount = hiddenTabCount;
   const fieldCount = hiddenFieldCount;
   const erpCount = isPrivileged ? 0 : hiddenErpCostFields.length;
   const parts: string[] = [];
-  if (pageCount > 0) parts.push(`${pageCount} page${pageCount !== 1 ? "s" : ""} explicitly allowed`);
-  if (tabCount > 0) parts.push(`${tabCount} tab${tabCount !== 1 ? "s" : ""} hidden`);
-  if (fieldCount > 0) parts.push(`${fieldCount} Factory field${fieldCount !== 1 ? "s" : ""} hidden`);
-  if (erpCount > 0) parts.push(`${erpCount} ERP field${erpCount !== 1 ? "s" : ""} hidden`);
-  if (emptyContainerGranted) parts.push("Empty Container allowed");
+  if (pageCount > 0) parts.push(t("settings-users.pagesAllowed", { count: pageCount }));
+  if (tabCount > 0) parts.push(t("settings-users.tabsHidden", { count: tabCount }));
+  if (fieldCount > 0) parts.push(t("settings-users.factoryFieldsHidden", { count: fieldCount }));
+  if (erpCount > 0) parts.push(t("settings-users.erpFieldsHidden", { count: erpCount }));
+  if (emptyContainerGranted) parts.push(t("settings-users.emptyContainerAllowed"));
   return (
     <p className="text-xs text-muted-foreground font-normal mt-1">
-      {parts.length > 0 ? parts.join(" · ") : "No additional restrictions active"}
+      {parts.length > 0 ? parts.join(" · ") : t("settings-users.noAdditionalRestrictionsActive")}
     </p>
   );
 }

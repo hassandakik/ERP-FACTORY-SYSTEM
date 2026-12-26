@@ -1,4 +1,5 @@
 // Extracted from ./AgentCard.tsx to keep that module under the source-size cap.
+import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Check, Coins, Plus, Trash2, Truck, Wallet, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -6,6 +7,30 @@ import { useAgentCardState } from "./useAgentCardState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
+
+/** Opens the manual entry form. */
+function AddManualEntryButton({
+  setShowAdjForm,
+  agentName,
+}: {
+  setShowAdjForm: Dispatch<SetStateAction<boolean>>;
+  agentName: string;
+}) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
+  return (
+    <button
+      type="button"
+      onClick={() => setShowAdjForm(true)}
+      className="flex items-center justify-center h-5 w-5 rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+      title={t("git-mockup.addManualEntry")}
+      data-testid={`button-adj-add-${agentName}`}
+    >
+      <Plus className="h-3 w-3" />
+    </button>
+  );
+}
 
 export function AgentCardSection({
   adjustments,
@@ -37,6 +62,7 @@ export function AgentCardSection({
   | "setShowAdjForm"
   | "showAdjForm"
 >) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="border-b">
       {adjustments.length > 0 && (
@@ -49,7 +75,7 @@ export function AgentCardSection({
             value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && saveAdj()}
-            placeholder="Description (e.g. Peage, Road fees…)"
+            placeholder={t("git-mockup.descriptionEGPeage")}
             className="flex-1 min-w-[140px] text-xs rounded-sm border border-input bg-background px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-ring"
             data-testid={`input-adj-desc-${agentName}`}
           />
@@ -60,7 +86,7 @@ export function AgentCardSection({
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && saveAdj()}
-            placeholder="Amount"
+            placeholder={t("git-mockup.amount")}
             className="w-24 text-xs rounded-sm border border-input bg-background px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-ring text-end"
             data-testid={`input-adj-amount-${agentName}`}
           />
@@ -74,7 +100,7 @@ export function AgentCardSection({
               )}
               data-testid={`button-adj-debit-${agentName}`}
             >
-              Dr
+              {t("git-mockup.dr")}
             </button>
             <button
               type="button"
@@ -87,7 +113,7 @@ export function AgentCardSection({
               )}
               data-testid={`button-adj-credit-${agentName}`}
             >
-              Cr
+              {t("git-mockup.cr")}
             </button>
           </div>
           <button
@@ -97,7 +123,7 @@ export function AgentCardSection({
             className="px-2.5 py-1 rounded-sm bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50 shrink-0"
             data-testid={`button-adj-save-${agentName}`}
           >
-            {createAdjMutation.isPending ? "…" : "Save"}
+            {createAdjMutation.isPending ? "…" : t("git-mockup.save")}
           </button>
           <button
             type="button"
@@ -108,22 +134,14 @@ export function AgentCardSection({
               setNewType("debit");
             }}
             className="p-1 text-muted-foreground hover:text-foreground"
-            title="Cancel"
+            title={t("git-mockup.cancel")}
           >
             <XIcon className="h-3 w-3" />
           </button>
         </div>
       ) : (
         <div className="px-3 py-1.5 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setShowAdjForm(true)}
-            className="flex items-center justify-center h-5 w-5 rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-            title="Add manual entry"
-            data-testid={`button-adj-add-${agentName}`}
-          >
-            <Plus className="h-3 w-3" />
-          </button>
+          <AddManualEntryButton setShowAdjForm={setShowAdjForm} agentName={agentName} />
         </div>
       )}
     </div>
@@ -141,6 +159,7 @@ export function AgentCardStats({
   ReturnType<typeof useAgentCardState>,
   "activePreviewRows" | "agentName" | "balanceKind" | "containerCount" | "displayBalance" | "upcomingDuty"
 >) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 dark:border-violet-500/15 dark:bg-slate-950/70 lg:grid-cols-4">
@@ -149,7 +168,7 @@ export function AgentCardStats({
           <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-muted-foreground">Account Balance</p>
+          <p className="text-[11px] font-medium text-muted-foreground">{t("git-mockup.accountBalance")}</p>
           <p
             className={cn(
               "truncate text-lg font-bold tabular-nums",
@@ -159,7 +178,7 @@ export function AgentCardStats({
             )}
             data-testid={`agent-balance-${agentName}`}
           >
-            {displayBalance === null ? "Unavailable" : formatUsd(Math.abs(displayBalance), 0)}
+            {displayBalance === null ? t("git-mockup.unavailable") : formatUsd(Math.abs(displayBalance), 0)}
             {balanceKind && <span className="ms-1 text-xs font-semibold">({balanceKind})</span>}
           </p>
         </div>
@@ -169,7 +188,7 @@ export function AgentCardStats({
           <Boxes className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-muted-foreground">Containers</p>
+          <p className="text-[11px] font-medium text-muted-foreground">{t("git-mockup.containers")}</p>
           <p className="text-lg font-bold tabular-nums text-foreground">{containerCount}</p>
         </div>
       </div>
@@ -178,7 +197,7 @@ export function AgentCardStats({
           <Truck className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-muted-foreground">In Transit</p>
+          <p className="text-[11px] font-medium text-muted-foreground">{t("git-mockup.inTransit")}</p>
           <p className="text-lg font-bold tabular-nums text-foreground">{activePreviewRows.length}</p>
         </div>
       </div>
@@ -187,7 +206,7 @@ export function AgentCardStats({
           <Coins className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-muted-foreground">Upcoming Duty</p>
+          <p className="text-[11px] font-medium text-muted-foreground">{t("git-mockup.upcomingDuty")}</p>
           <p className="truncate text-lg font-bold tabular-nums text-foreground">{formatUsd(upcomingDuty, 0)}</p>
         </div>
       </div>
@@ -202,6 +221,7 @@ export function AgentCardNoteEditor({
   saveNote,
   setDraftNote,
 }: Pick<ReturnType<typeof useAgentCardState>, "agentName" | "cancelNote" | "draftNote" | "saveNote" | "setDraftNote">) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   return (
     <div className="flex-1 flex items-start gap-1.5">
       <textarea
@@ -215,20 +235,24 @@ export function AgentCardNoteEditor({
           }
           if (e.key === "Escape") cancelNote();
         }}
-        placeholder="e.g. Peage $400 · Road fees $530"
+        placeholder={t("git-mockup.eGPeage400")}
         rows={2}
         className="flex-1 text-xs rounded-sm border border-warning-soft-border bg-white dark:bg-amber-950/30 px-2 py-1 text-warning-soft-foreground resize-none focus:outline-hidden focus:ring-1 focus:ring-amber-400"
         data-testid={`input-note-${agentName}`}
       />
       <button
         onClick={saveNote}
-        title="Save"
+        title={t("git-mockup.save")}
         className="mt-0.5 text-success-soft-foreground hover:text-success-soft-foreground"
         data-testid={`button-save-note-${agentName}`}
       >
         <Check className="h-4 w-4" />
       </button>
-      <button onClick={cancelNote} title="Cancel" className="mt-0.5 text-muted-foreground hover:text-foreground">
+      <button
+        onClick={cancelNote}
+        title={t("git-mockup.cancel")}
+        className="mt-0.5 text-muted-foreground hover:text-foreground"
+      >
         <XIcon className="h-4 w-4" />
       </button>
     </div>
@@ -239,6 +263,7 @@ function AgentAdjustmentList({
   adjustments,
   deleteAdjMutation,
 }: Pick<ReturnType<typeof useAgentCardState>, "adjustments" | "deleteAdjMutation">) {
+  const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="px-3 pt-2 space-y-1">
@@ -263,15 +288,15 @@ function AgentAdjustmentList({
                 : "text-destructive-soft-foreground border-destructive"
             )}
           >
-            {a.type === "debit" ? "Dr" : "Cr"}
+            {a.type === "debit" ? t("git-mockup.dr") : t("git-mockup.cr")}
           </Badge>
           <button
             onClick={voidAsync(async () => {
-              if (await confirmDestructive("Delete")) deleteAdjMutation.mutate(a.id);
+              if (await confirmDestructive(t("git-mockup.delete"))) deleteAdjMutation.mutate(a.id);
             })}
             disabled={deleteAdjMutation.isPending}
             className="shrink-0 text-muted-foreground hover:text-destructive-soft-foreground transition-colors disabled:opacity-40"
-            title="Remove"
+            title={t("git-mockup.remove")}
             data-testid={`button-delete-adj-${a.id}`}
           >
             <Trash2 className="h-3 w-3" />

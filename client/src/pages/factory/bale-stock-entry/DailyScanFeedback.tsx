@@ -1,6 +1,8 @@
 // The result panel for the last Daily Scan entry. Extracted from ./DailyScan.tsx.
 import { X, CheckCircle2, AlertCircle } from "lucide-react";
 import type { useDailyScanState } from "./useDailyScanState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type LastScan = NonNullable<ReturnType<typeof useDailyScanState>["lastScan"]>;
 
@@ -26,6 +28,7 @@ const TONES = {
 };
 
 export function DailyScanFeedback({ lastScan, onDismiss }: { lastScan: LastScan; onDismiss: () => void }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const tone = lastScan.type === "success" ? TONES.success : lastScan.type === "warn" ? TONES.warn : TONES.error;
   const Icon = lastScan.type === "success" ? CheckCircle2 : AlertCircle;
   return (
@@ -48,7 +51,7 @@ export function DailyScanFeedback({ lastScan, onDismiss }: { lastScan: LastScan;
       <button
         type="button"
         onClick={onDismiss}
-        aria-label="Dismiss scan message"
+        aria-label={t("factory-production.dismissScanMessage")}
         className="shrink-0 text-muted-foreground hover:text-foreground"
         data-testid="button-scan-feedback-dismiss"
       >

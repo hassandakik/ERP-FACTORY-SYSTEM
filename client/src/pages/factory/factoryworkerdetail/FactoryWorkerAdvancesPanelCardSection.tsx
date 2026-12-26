@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { ViewUsd } from "@/components/ViewUsd";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 import { FactoryWorkerAdvancesPanelCardSectionCardContent } from "./FactoryWorkerAdvancesPanelCardSectionCardContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkerAdvancesPanelCardSection({
   advanceAmount,
@@ -69,10 +71,11 @@ export function FactoryWorkerAdvancesPanelCardSection({
   | "workerAdvances"
   | "wrapAdminAction"
 >) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Card>
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
-        <CardTitle className="text-sm">Advance History</CardTitle>
+        <CardTitle className="text-sm">{t("factory-staff.advanceHistory")}</CardTitle>
         <div className="flex items-center gap-2 flex-wrap">
           {(() => {
             const allOutstanding = (workerAdvances || []).filter((a) => !a.fullyPaid);
@@ -82,19 +85,11 @@ export function FactoryWorkerAdvancesPanelCardSection({
             const loanBal = manualRepayment.reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
             return (
               <>
-                {salaryBal > 0 && (
-                  <Badge
-                    variant="outline"
-                    className="border-warning text-warning-soft-foreground"
-                    data-testid="badge-advance-salary-balance"
-                  >
-                    Salary Ded: <ViewUsd value={salaryBal} />
-                  </Badge>
-                )}
+                {salaryBal > 0 && <SalaryDedSection salaryBal={salaryBal} />}
                 {canChangeExistingRecords && loanBal > 0 && (
                   <>
                     <Badge variant="info" data-testid="badge-advance-loan-balance">
-                      Loan: <ViewUsd value={loanBal} />
+                      {t("factory-staff.loan2")} <ViewUsd value={loanBal} />
                     </Badge>
                     <Button
                       size="sm"
@@ -114,7 +109,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
                       }}
                       data-testid="button-bulk-repay-all"
                     >
-                      <RotateCcw className="h-4 w-4 me-1" /> Repay All Loans
+                      <RotateCcw className="h-4 w-4 me-1" /> {t("factory-staff.repayAllLoans")}
                     </Button>
                   </>
                 )}
@@ -128,7 +123,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
               onClick={() => setShowAdvanceForm(true)}
               data-testid="button-new-advance"
             >
-              <Plus className="h-4 w-4 me-1" /> Add Advance
+              <Plus className="h-4 w-4 me-1" /> {t("factory-staff.addAdvance")}
             </Button>
           )}
         </div>
@@ -161,5 +156,18 @@ export function FactoryWorkerAdvancesPanelCardSection({
         wrapAdminAction={wrapAdminAction}
       />
     </Card>
+  );
+}
+
+function SalaryDedSection({ salaryBal }: { salaryBal: number }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  return (
+    <Badge
+      variant="outline"
+      className="border-warning text-warning-soft-foreground"
+      data-testid="badge-advance-salary-balance"
+    >
+      {t("factory-staff.salaryDed")} <ViewUsd value={salaryBal} />
+    </Badge>
   );
 }

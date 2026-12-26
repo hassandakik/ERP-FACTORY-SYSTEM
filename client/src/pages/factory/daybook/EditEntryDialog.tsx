@@ -1,105 +1,93 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryDaybookDialogs.tsx
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
+import { daybookEntryEditSchema } from "./daybookEntryEdit";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
-export const COST_EDIT_TX_LABELS: Record<string, string> = {
-  OFFLOAD_RAW_STOCK: "Total inclusive cost (base material)",
-  FREIGHT: "Freight charge",
-  COMMISSION: "Commission",
-  DUTY: "Duty",
-  OTHER_CHARGE: "Other charge / additional charge",
-};
+export const COST_EDIT_TX_LABELS: Record<string, string> = labelSet(
+  {
+    OFFLOAD_RAW_STOCK: "factory-books.totalInclusiveCostBase",
+    FREIGHT: "factory-books.freightCharge",
+    COMMISSION: "factory-books.commission",
+    DUTY: "factory-books.duty",
+    OTHER_CHARGE: "factory-books.otherChargeAdditionalCharge",
+  },
+  factoryBooksText
+);
 
 export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { editEntry } = model;
+  const isVoucherBacked = editEntry?.referenceTable === "vouchers" || (editEntry?.id ?? 0) < 0;
+  const startValues = {
+    description: editEntry?.description ?? "",
+    txDate: editEntry?.txDate ?? "",
+    amountCurrency: editEntry?.amountCurrency ?? "",
+    amountUsd: editEntry?.amountUsd ?? "",
+  };
+  const form = useFormDialogForm(daybookEntryEditSchema, startValues);
   return (
-    <Dialog
+    <FormDialog
       open={editEntry !== null}
       onOpenChange={(open) => {
         if (!open) model.setEditEntry(null);
       }}
+      form={form}
+      title={t("factory-books.editDaybookEntry")}
+      description={t("factory-books.modifyTheEntryDetails")}
+      resetValues={startValues}
+      onSubmit={(values) => model.wrapAdminAction(() => model.handleEditSubmit(values), t("factory-books.editEntry"))}
+      pending={model.editMutation.isPending}
+      submitLabel={t("factory-books.update")}
+      pendingLabel={t("factory-books.updating")}
+      otherErrors="caller"
+      contentTestId="dialog-edit-daybook"
+      cancelTestId="button-cancel-edit"
+      submitTestId="button-submit-edit"
     >
-      <DialogContent data-testid="dialog-edit-daybook">
-        <DialogHeader>
-          <DialogTitle>Edit Daybook Entry</DialogTitle>
-          <DialogDescription>
-            Modify the entry details. The confirmed edit is recorded in the audit trail.
-          </DialogDescription>
-        </DialogHeader>
-        {editEntry &&
-          (() => {
-            const isVoucherBacked = editEntry.referenceTable === "vouchers" || editEntry.id < 0;
-            return (
-              <div className="space-y-4">
-                {isVoucherBacked && (
-                  <div
-                    className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
-                    data-testid="note-voucher-sync"
-                  >
-                    Saving will update the description on the linked voucher, so Accounts statements stay in sync. To
-                    change amounts, use the source record edit button.
-                  </div>
-                )}
-                <div>
-                  <Label className="text-sm font-medium">Description</Label>
-                  <Textarea
-                    value={model.editDescription}
-                    onChange={(e) => model.setEditDescription(e.target.value)}
-                    data-testid="input-edit-description"
-                  />
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Date</Label>
-                  <Input
-                    type="date"
-                    value={model.editTxDate}
-                    onChange={(e) => model.setEditTxDate(e.target.value)}
-                    data-testid="input-edit-tx-date"
-                  />
-                </div>
-                {!isVoucherBacked && (
-                  <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
-                    <div>
-                      <Label className="text-sm font-medium">Amount ({editEntry.currencyCode})</Label>
-                      <NumericInput
-                        step="0.01"
-                        value={model.editAmountCurrency}
-                        onChange={(e) => model.setEditAmountCurrency(e.target.value)}
-                        data-testid="input-edit-amount-currency"
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-sm font-medium">Amount (USD)</Label>
-                      <NumericInput
-                        step="0.01"
-                        value={model.editAmountUsd}
-                        onChange={(e) => model.setEditAmountUsd(e.target.value)}
-                        data-testid="input-edit-amount-usd"
-                      />
-                    </div>
-                  </div>
-                )}
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={() => model.setEditEntry(null)} data-testid="button-cancel-edit">
-                    Cancel
-                  </Button>
-                  <Button
-                    disabled={model.editMutation.isPending}
-                    onClick={() => model.wrapAdminAction(model.handleEditSubmit, "Edit Entry")}
-                    data-testid="button-submit-edit"
-                  >
-                    {model.editMutation.isPending ? "Updating…" : "Update"}
-                  </Button>
-                </div>
-              </div>
-            );
-          })()}
-      </DialogContent>
-    </Dialog>
+      {isVoucherBacked && (
+        <div
+          className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+          data-testid="note-voucher-sync"
+        >
+          {t("factory-books.savingWillUpdateThe")}
+        </div>
+      )}
+      <FormTextareaField
+        control={form.control}
+        name="description"
+        label={t("factory-books.description")}
+        testId="input-edit-description"
+      />
+      <FormTextField
+        control={form.control}
+        name="txDate"
+        label={t("factory-books.date")}
+        testId="input-edit-tx-date"
+        inputProps={{ type: "date" }}
+      />
+      {!isVoucherBacked && (
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
+          <FormNumberField
+            control={form.control}
+            name="amountCurrency"
+            label={t("factory-books.amount", { currencyCode: String(editEntry?.currencyCode) })}
+            testId="input-edit-amount-currency"
+            inputProps={{ step: "0.01" }}
+          />
+          <FormNumberField
+            control={form.control}
+            name="amountUsd"
+            label={t("factory-books.amountUsd")}
+            testId="input-edit-amount-usd"
+            inputProps={{ step: "0.01" }}
+          />
+        </div>
+      )}
+    </FormDialog>
   );
 }

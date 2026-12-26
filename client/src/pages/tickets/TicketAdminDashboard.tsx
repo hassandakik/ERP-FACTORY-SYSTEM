@@ -1,13 +1,48 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { safeNumber } from "./TicketAdminDashboardHelpers";
+import { safeNumber, type Report } from "./TicketAdminDashboardHelpers";
 import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { TicketAdminDashboardContent } from "./TicketAdminDashboardContent";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
+
+/** Assigned, finalized and overdue tickets per employee. */
+function EmployeeResolutionTable({ employees = [] }: { employees?: Report["byEmployee"] }) {
+  const { t } = useModuleTranslation(ticketsCatalog);
+  return (
+    <DataTable
+      columns={[
+        {
+          id: "employee",
+          header: t("tickets.ticketAdminDashboard.employee"),
+          value: (row) => row.username ?? row.user_id,
+        },
+        { id: "tickets", header: t("tickets.ticketAdminDashboard.tickets"), value: (row) => row.count },
+        {
+          id: "finalized",
+          header: t("tickets.ticketAdminDashboard.finalized"),
+          value: (row) => row.finalized,
+        },
+        {
+          id: "overdue",
+          header: t("tickets.ticketAdminDashboard.overdueHeading"),
+          value: (row) => row.overdue,
+        },
+        {
+          id: "resolution",
+          header: t("tickets.ticketAdminDashboard.avgResolution"),
+          value: (row) => (row.avg_resolution_hours === null ? "—" : row.avg_resolution_hours + " h"),
+        },
+      ]}
+      rows={employees}
+      rowKey={(row) => row.user_id}
+      emptyMessage={t("tickets.ticketAdminDashboard.noEmployeeResultsForTheseFilters")}
+    />
+  );
+}
 
 export default function TicketAdminDashboard({
   onBack,
@@ -143,39 +178,46 @@ export default function TicketAdminDashboard({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <MobileCardsTable className="w-full min-w-[620px] text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    {["Ticket", "Subject", "Assigned employee", "Status", "Hours overdue", "Open"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-start font-medium">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.data?.overdueCases.map((t) => (
-                    <tr key={t.id} className="border-t">
-                      <td className="p-3 font-medium">{t.ticket_number}</td>
-                      <td className="max-w-[260px] break-words p-3">{t.title}</td>
-                      <td className="p-3">{t.username ?? t.assigned_to}</td>
-                      <td className="p-3">{t.status}</td>
-                      <td className="p-3 tabular-nums">{t.overdue_hours}</td>
-                      <td className="p-3">
-                        <Button size="sm" variant="outline" onClick={() => onOpenTicket(t.id)}>
-                          {mt("tickets.ticketAdminDashboard.view")}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
+              <DataTable
+                columns={[
+                  {
+                    id: "ticket",
+                    header: mt("tickets.ticketAdminDashboard.ticket"),
+                    value: (row) => row.ticket_number,
+                  },
+                  {
+                    id: "subject",
+                    header: mt("tickets.ticketAdminDashboard.subject"),
+                    value: (row) => row.title,
+                    className: "max-w-[260px] break-words",
+                  },
+                  {
+                    id: "assigned",
+                    header: mt("tickets.ticketAdminDashboard.assignedEmployee"),
+                    value: (row) => row.username ?? row.assigned_to,
+                  },
+                  { id: "status", header: mt("tickets.ticketAdminDashboard.status"), value: (row) => row.status },
+                  {
+                    id: "overdue",
+                    header: mt("tickets.ticketAdminDashboard.hoursOverdue"),
+                    value: (row) => row.overdue_hours,
+                  },
+                  {
+                    id: "open",
+                    header: mt("tickets.ticketAdminDashboard.open"),
+                    phone: "actions",
+                    cell: (row) => (
+                      <Button size="sm" variant="outline" onClick={() => onOpenTicket(row.id)}>
+                        {mt("tickets.ticketAdminDashboard.view")}
+                      </Button>
+                    ),
+                  },
+                ]}
+                rows={report.data?.overdueCases ?? []}
+                rowKey={(row) => row.id}
+                emptyMessage={mt("tickets.ticketAdminDashboard.noOverdueTicketsMatchYourFilters")}
+              />
             </div>
-            {report.data?.overdueCases.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">
-                {mt("tickets.ticketAdminDashboard.noOverdueTicketsMatchYourFilters")}
-              </p>
-            )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div className="border-b p-4">
@@ -185,60 +227,27 @@ export default function TicketAdminDashboard({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <MobileCardsTable className="w-full min-w-[540px] text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    {["Employee", "Tickets", "Finalized", "Overdue", "Avg. resolution"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-start font-medium">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.data?.byEmployee.map((e) => (
-                    <tr key={e.user_id} className="border-t">
-                      <td className="p-3">{e.username ?? e.user_id}</td>
-                      <td className="p-3">{e.count}</td>
-                      <td className="p-3">{e.finalized}</td>
-                      <td className="p-3">{e.overdue}</td>
-                      <td className="p-3">{e.avg_resolution_hours === null ? "—" : e.avg_resolution_hours + " h"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
+              <EmployeeResolutionTable employees={report.data?.byEmployee} />
             </div>
-            {report.data?.byEmployee.length === 0 && (
-              <p className="p-4 text-sm text-muted-foreground">
-                {mt("tickets.ticketAdminDashboard.noEmployeeResultsForTheseFilters")}
-              </p>
-            )}
           </div>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div className="border-b p-4">
               <h3 className="font-semibold">{mt("tickets.ticketAdminDashboard.dailyTicketCreationMostRecent31")}</h3>
             </div>
             <div className="overflow-x-auto">
-              <MobileCardsTable className="w-full min-w-[380px] text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    {["UTC day", "Created", "Currently finalized"].map((h) => (
-                      <th key={h} scope="col" className="p-3 text-start font-medium">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.data?.byCreatedDay.map((d) => (
-                    <tr className="border-t" key={d.day}>
-                      <td className="p-3">{d.day}</td>
-                      <td className="p-3">{d.created}</td>
-                      <td className="p-3">{d.finalized}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MobileCardsTable>
+              <DataTable
+                columns={[
+                  { id: "day", header: mt("tickets.ticketAdminDashboard.utcDay"), value: (row) => row.day },
+                  { id: "created", header: mt("tickets.ticketAdminDashboard.created"), value: (row) => row.created },
+                  {
+                    id: "finalized",
+                    header: mt("tickets.ticketAdminDashboard.currentlyFinalized"),
+                    value: (row) => row.finalized,
+                  },
+                ]}
+                rows={report.data?.byCreatedDay ?? []}
+                rowKey={(row) => row.day}
+              />
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

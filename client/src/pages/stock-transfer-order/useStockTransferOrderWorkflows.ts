@@ -9,6 +9,8 @@ import { API } from "@/lib/api/endpoints";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
 import { transferOrderLine } from "./stockTransferOrderSubmit";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 export function useStockTransferOrderWorkflows({
   editVoucherId,
@@ -26,6 +28,7 @@ export function useStockTransferOrderWorkflows({
   validateOrder,
   setValidationErrors,
 }: UseStockTransferOrderWorkflowsInput) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const {
     toast,
     navigate,
@@ -45,6 +48,7 @@ export function useStockTransferOrderWorkflows({
     downloadImportTemplate,
     handleImportFile,
   } = useStockTransferOrderRevisionAndImport({ existingTransfer, locations, stockItems, orderItems, summaryData });
+  const refuse = (title: string, description: string) => toast({ title, description, variant: "destructive" });
 
   const applyImport = () => {
     const updated = [...orderItems];
@@ -80,7 +84,7 @@ export function useStockTransferOrderWorkflows({
     setImportDialogOpen(false);
     setImportPreview([]);
     toast({
-      title: "Import Applied",
+      title: t("stock-transfer-order.importApplied"),
       description: `${importPreview.filter((row) => row.status !== "not_found").length} items updated`,
     });
   };
@@ -131,11 +135,7 @@ export function useStockTransferOrderWorkflows({
     const errors = validateOrder();
     if (errors.length > 0) {
       setValidationErrors(errors);
-      toast({
-        title: "Cannot Save",
-        description: "Please fix validation errors first",
-        variant: "destructive",
-      });
+      refuse(t("stock-transfer-order.cannotSave"), t("stock-transfer-order.pleaseFixValidationErrors"));
       return;
     }
     setRevisionDialogOpen(true);
@@ -145,11 +145,7 @@ export function useStockTransferOrderWorkflows({
   const confirmSaveAsRevision = async () => {
     const revisionItems = computeRevisionItems();
     if (revisionItems.length === 0) {
-      toast({
-        title: "No Changes",
-        description: "No differences found compared to the saved order",
-        variant: "destructive",
-      });
+      refuse(t("stock-transfer-order.noChanges"), t("stock-transfer-order.noDifferencesFoundCompared"));
       setRevisionDialogOpen(false);
       return;
     }
@@ -165,11 +161,7 @@ export function useStockTransferOrderWorkflows({
         `Stock Transfer Order - ${nonZeroItems.length} items`;
 
       if (nonZeroItems.length === 0) {
-        toast({
-          title: "Cannot Save",
-          description: "All items have been removed — cannot save an empty transfer as a revision",
-          variant: "destructive",
-        });
+        refuse(t("stock-transfer-order.cannotSave"), t("stock-transfer-order.allItemsHaveBeen"));
         setRevisionDialogOpen(false);
         return;
       }
@@ -199,13 +191,16 @@ export function useStockTransferOrderWorkflows({
       setRevisionNote("");
       setRevisionDialogOpen(false);
       toast({
-        title: "Revision Saved",
-        description: `Rev ${revisionCount + 1} recorded and order updated`,
+        title: t("stock-transfer-order.revisionSaved"),
+        description: t("stock-transfer-order.revRecordedAndOrder", { value: String(revisionCount + 1) }),
       });
       navigate("/daybook");
     } catch (error) {
-      const description = error instanceof Error ? saveErrorText(error, error.message) : "Failed to save revision";
-      toast({ title: "Save failed", description, variant: "destructive" });
+      const description =
+        error instanceof Error
+          ? saveErrorText(error, error.message)
+          : stockTransferOrderText("stock-transfer-order.failedToSaveRevision");
+      toast({ title: t("stock-transfer-order.saveFailed"), description, variant: "destructive" });
     } finally {
       setIsSavingRevision(false);
     }

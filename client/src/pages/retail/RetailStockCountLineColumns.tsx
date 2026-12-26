@@ -7,10 +7,22 @@ import { cn } from "@/lib/utils";
 import type { RetailStockCountSession, RetailStockCountSessionLine } from "@/pages/pos/retailTypes";
 
 import { LINE_STATUS_LABELS, lineStatusClass } from "./useRetailStockCountState";
-import { RetailMessage } from "@/i18n/catalog/retail";
+import { RetailMessage, retailText } from "@/i18n/catalog/retail";
 
-const COUNT_INPUT = { type: "number", min: "0", step: "1", "aria-label": "Counted" } as const;
-const RECOUNT_CHECKBOX = { type: "checkbox", "aria-label": "Recount" } as const;
+const COUNT_INPUT = {
+  type: "number",
+  min: "0",
+  step: "1",
+  get "aria-label"() {
+    return retailText("retail.counted");
+  },
+} as const;
+const RECOUNT_CHECKBOX = {
+  type: "checkbox",
+  get "aria-label"() {
+    return retailText("retail.recount");
+  },
+} as const;
 
 export type CountLineDisplay = RetailStockCountSessionLine & { difference: number | null; statusLabel: string };
 export type CountLineField =
@@ -41,7 +53,7 @@ export function countLineColumns({
     {
       id: "product",
       header: header("product"),
-      label: "Product",
+      label: retailText("retail.product"),
       cellProps: untranslated,
       cell: (line) => (
         <>
@@ -52,12 +64,24 @@ export function countLineColumns({
         </>
       ),
     },
-    { id: "color", header: header("color"), label: "Color", cellProps: untranslated, cell: (line) => line.color },
-    { id: "size", header: header("size"), label: "Size", cellProps: untranslated, cell: (line) => line.size },
+    {
+      id: "color",
+      header: header("color"),
+      label: retailText("retail.color"),
+      cellProps: untranslated,
+      cell: (line) => line.color,
+    },
+    {
+      id: "size",
+      header: header("size"),
+      label: retailText("retail.size"),
+      cellProps: untranslated,
+      cell: (line) => line.size,
+    },
     {
       id: "barcode",
       header: header("barcode"),
-      label: "Barcode",
+      label: retailText("retail.barcode"),
       className: "text-xs",
       cellProps: untranslated,
       cell: (line) => line.barcode,
@@ -65,39 +89,22 @@ export function countLineColumns({
     {
       id: "expected",
       header: header("expected"),
-      label: "Expected",
+      label: retailText("retail.expected"),
       align: "end",
       cell: (line) => line.expectedQuantity,
     },
     {
       id: "counted",
       header: header("counted"),
-      label: "Counted",
+      label: retailText("retail.counted"),
       align: "end",
       cell: (line) =>
-        canCount ? (
-          <Input
-            {...COUNT_INPUT}
-            defaultValue={line.countedQuantity ?? ""}
-            className="h-8 w-24 text-end"
-            onBlur={(event) => {
-              const raw = event.target.value;
-              if (raw === "") return;
-              const value = Number(raw);
-              if (!Number.isFinite(value) || value < 0) return;
-              if (value === line.countedQuantity) return;
-              lineMutation.mutate({ line, countedQuantity: value });
-            }}
-            data-testid="stock-count-line-quantity"
-          />
-        ) : (
-          (line.countedQuantity ?? "—")
-        ),
+        canCount ? <CountedQuantityInput line={line} lineMutation={lineMutation} /> : (line.countedQuantity ?? "—"),
     },
     {
       id: "difference",
       header: header("difference"),
-      label: "Difference",
+      label: retailText("retail.difference"),
       align: "end",
       className: (line) => (line.difference ? "font-medium" : undefined),
       cell: (line) => (line.difference === null ? "—" : line.difference > 0 ? `+${line.difference}` : line.difference),
@@ -105,7 +112,7 @@ export function countLineColumns({
     {
       id: "status",
       header: header("status"),
-      label: "Status",
+      label: retailText("retail.status"),
       className: (line) => cn(lineStatusClass(line.status)),
       cell: (line) => (
         <>
@@ -121,14 +128,14 @@ export function countLineColumns({
     {
       id: "notes",
       header: header("notes"),
-      label: "Notes",
+      label: retailText("retail.notes"),
       className: "text-xs text-muted-foreground",
       cellProps: untranslated,
       cell: (line) => line.notes ?? "",
     },
     {
       id: "recount",
-      header: "Recount",
+      header: retailText("retail.recount"),
       cell: (line) => (
         <input
           {...RECOUNT_CHECKBOX}
@@ -140,4 +147,23 @@ export function countLineColumns({
       ),
     },
   ];
+}
+
+function CountedQuantityInput({ line, lineMutation }: { line: CountLineDisplay; lineMutation: LineMutation }) {
+  return (
+    <Input
+      {...COUNT_INPUT}
+      defaultValue={line.countedQuantity ?? ""}
+      className="h-8 w-24 text-end"
+      onBlur={(event) => {
+        const raw = event.target.value;
+        if (raw === "") return;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0) return;
+        if (value === line.countedQuantity) return;
+        lineMutation.mutate({ line, countedQuantity: value });
+      }}
+      data-testid="stock-count-line-quantity"
+    />
+  );
 }

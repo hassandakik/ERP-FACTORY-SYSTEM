@@ -18,6 +18,44 @@ import type { QueryObserverResult } from "@tanstack/query-core";
 import type { WaChat } from "@/pages/settings/PosWhatsAppSectionInstanceStateBadge";
 import type { usePosWhatsAppSectionState } from "./usePosWhatsAppSectionState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog, settingsWhatsappText } from "@/i18n/catalog/settings-whatsapp";
+
+/** Search and reload of the WhatsApp groups. */
+function PosGroupSearchBar({
+  chatSearch,
+  setChatSearch,
+  refetchChats,
+  chatsLoading,
+}: {
+  chatSearch: string;
+  setChatSearch: Dispatch<SetStateAction<string>>;
+  refetchChats: (options?: RefetchOptions) => Promise<QueryObserverResult<WaChat[], Error>>;
+  chatsLoading: boolean;
+}) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
+  return (
+    <div className="flex items-center gap-2">
+      <SearchField
+        placeholder={t("settings-whatsapp.searchGroups")}
+        value={chatSearch}
+        onValueChange={setChatSearch}
+        wrapperClassName="flex-1"
+        data-testid="input-chat-search"
+      />
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={voidAsync(() => refetchChats())}
+        disabled={chatsLoading}
+        data-testid="button-refresh-chats"
+        title={t("settings-whatsapp.refreshGroups2")}
+      >
+        <RefreshCw className={`h-4 w-4 ${chatsLoading ? "animate-spin" : ""}`} />
+      </Button>
+    </div>
+  );
+}
 
 export function PosWhatsAppGroupDialog({
   dialogOpen,
@@ -52,6 +90,7 @@ export function PosWhatsAppGroupDialog({
   handleSaveGroup: () => void;
   saveGroupMutation: ReturnType<typeof usePosWhatsAppSectionState>["saveGroupMutation"];
 }) {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <Dialog
       open={dialogOpen}
@@ -61,38 +100,24 @@ export function PosWhatsAppGroupDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Set WhatsApp Group</DialogTitle>
+          <DialogTitle>{t("settings-whatsapp.setWhatsappGroup")}</DialogTitle>
           <DialogDescription>
-            Choose the group for <strong>{editingLocation?.name}</strong>. Stock reports will be sent here when a shift
-            ends with low stock.
+            {tNode("settings-whatsapp.chooseTheGroupFor", { name: <strong>{editingLocation?.name}</strong> })}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2">
-          <SearchField
-            placeholder="Search groups…"
-            value={chatSearch}
-            onValueChange={setChatSearch}
-            wrapperClassName="flex-1"
-            data-testid="input-chat-search"
-          />
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={voidAsync(() => refetchChats())}
-            disabled={chatsLoading}
-            data-testid="button-refresh-chats"
-            title="Refresh groups"
-          >
-            <RefreshCw className={`h-4 w-4 ${chatsLoading ? "animate-spin" : ""}`} />
-          </Button>
-        </div>
+        <PosGroupSearchBar
+          chatSearch={chatSearch}
+          setChatSearch={setChatSearch}
+          refetchChats={refetchChats}
+          chatsLoading={chatsLoading}
+        />
 
         <div className="border rounded-md overflow-y-auto max-h-64">
           {chatsLoading ? (
             <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading groups…
+              {t("settings-whatsapp.loadingGroups")}
             </div>
           ) : (
             <>
@@ -102,20 +127,24 @@ export function PosWhatsAppGroupDialog({
                 data-testid="option-no-group"
               >
                 <X className="h-3.5 w-3.5 text-muted-foreground" />
-                No group (disabled)
+                {t("settings-whatsapp.noGroupDisabled")}
                 {!selectedChatId && <Check className="h-4 w-4 ms-auto text-success-soft-foreground" />}
               </button>
               {chatsError && (
                 <p className="text-center text-destructive text-sm py-3 px-3">
-                  Could not load WhatsApp groups:{" "}
-                  {chatsErrorDetail instanceof Error ? chatsErrorDetail.message : "Connection failed"}. Please refresh.
+                  {tNode("settings-whatsapp.couldNotLoadWhatsapp", {
+                    value:
+                      chatsErrorDetail instanceof Error
+                        ? chatsErrorDetail.message
+                        : t("settings-whatsapp.connectionFailed"),
+                  })}
                 </p>
               )}
               {!chatsError && filteredChats.length === 0 && (
                 <p className="text-center text-muted-foreground text-sm py-4 px-3">
                   {waChats.filter((c) => c.type === "group").length === 0
-                    ? "No WhatsApp groups found. Make sure the POS API instance is connected and has groups."
-                    : "No groups match your search."}
+                    ? settingsWhatsappText("settings-whatsapp.noPosGroups")
+                    : settingsWhatsappText("settings-whatsapp.noGroupsMatchYour")}
                 </p>
               )}
               {filteredChats.map((chat) => (
@@ -138,17 +167,19 @@ export function PosWhatsAppGroupDialog({
 
         {selectedChatId && (
           <p className="text-xs text-muted-foreground">
-            Selected ID: <code className="font-mono">{selectedChatId}</code>
+            {tNode("settings-whatsapp.selectedId", {
+              selectedChatId: <code className="font-mono">{selectedChatId}</code>,
+            })}
           </p>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setDialogOpen(false)} data-testid="button-cancel-wa-group">
-            Cancel
+            {t("settings-whatsapp.cancel")}
           </Button>
           <Button onClick={handleSaveGroup} disabled={saveGroupMutation.isPending} data-testid="button-save-wa-group">
             {saveGroupMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-1" /> : null}
-            Save
+            {t("settings-whatsapp.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

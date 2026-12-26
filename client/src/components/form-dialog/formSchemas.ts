@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formDialogText } from "@/i18n/catalog/form-dialog";
 
 /**
  * Field schemas for dialog forms. Messages are fixed English sentences listed
@@ -7,14 +8,30 @@ import { z } from "zod";
  * amounts are never turned into floats on the way to the server.
  */
 export const FORM_MESSAGES = {
-  required: "This field is required.",
-  number: "Enter a number.",
-  wholeNumber: "Enter a whole number.",
-  positive: "Enter a number greater than zero.",
-  nonNegative: "Enter zero or a positive number.",
-  select: "Select an option.",
-  unchanged: "Enter a different value.",
-  invalidForm: "Check the highlighted fields.",
+  get required() {
+    return formDialogText("form-dialog.thisFieldIsRequired");
+  },
+  get number() {
+    return formDialogText("form-dialog.enterANumber");
+  },
+  get wholeNumber() {
+    return formDialogText("form-dialog.enterAWholeNumber");
+  },
+  get positive() {
+    return formDialogText("form-dialog.enterANumberGreater");
+  },
+  get nonNegative() {
+    return formDialogText("form-dialog.enterZeroOrA");
+  },
+  get select() {
+    return formDialogText("form-dialog.selectAnOption");
+  },
+  get unchanged() {
+    return formDialogText("form-dialog.enterADifferentValue");
+  },
+  get invalidForm() {
+    return formDialogText("form-dialog.checkTheHighlightedFields");
+  },
 } as const;
 
 const NUMBER_TEXT = /^-?(\d+\.?\d*|\.\d+)$/;

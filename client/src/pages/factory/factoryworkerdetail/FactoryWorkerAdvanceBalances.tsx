@@ -1,6 +1,8 @@
 // Extracted from ./FactoryWorkerAdvancesPanel.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export function FactoryWorkerAdvanceBalances({
   salaryDeductionBal,
@@ -11,12 +13,15 @@ export function FactoryWorkerAdvanceBalances({
   loanBal: number;
   totalOwed: number;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <Card>
         <CardHeader className="pb-1 pt-3 px-4">
-          <CardTitle className="text-xs font-medium text-muted-foreground">Salary Advance Remaining</CardTitle>
+          <CardTitle className="text-xs font-medium text-muted-foreground">
+            {t("factory-staff.salaryAdvanceRemaining")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
@@ -26,13 +31,15 @@ export function FactoryWorkerAdvanceBalances({
             {formatDisplayUsd(salaryDeductionBal, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {salaryDeductionBal > 0 ? "Worker owes company" : "No outstanding"}
+            {salaryDeductionBal > 0 ? t("factory-staff.workerOwesCompany") : t("factory-staff.noOutstanding")}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="pb-1 pt-3 px-4">
-          <CardTitle className="text-xs font-medium text-muted-foreground">Loan Remaining</CardTitle>
+          <CardTitle className="text-xs font-medium text-muted-foreground">
+            {t("factory-staff.loanRemaining")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
@@ -42,13 +49,13 @@ export function FactoryWorkerAdvanceBalances({
             {formatDisplayUsd(loanBal, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {loanBal > 0 ? "Worker owes company" : "No outstanding"}
+            {loanBal > 0 ? t("factory-staff.workerOwesCompany") : t("factory-staff.noOutstanding")}
           </p>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="pb-1 pt-3 px-4">
-          <CardTitle className="text-xs font-medium text-muted-foreground">Total Balance</CardTitle>
+          <CardTitle className="text-xs font-medium text-muted-foreground">{t("factory-staff.totalBalance")}</CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
@@ -58,7 +65,7 @@ export function FactoryWorkerAdvanceBalances({
             {formatDisplayUsd(totalOwed, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {totalOwed > 0 ? "Worker owes company" : "All settled"}
+            {totalOwed > 0 ? t("factory-staff.workerOwesCompany") : t("factory-staff.allSettled")}
           </p>
         </CardContent>
       </Card>

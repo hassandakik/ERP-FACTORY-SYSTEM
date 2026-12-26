@@ -1,3 +1,4 @@
+import { labelSet } from "@/i18n/labelSet";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { searchAny } from "@shared/searchNormalization";
@@ -14,6 +15,8 @@ import type { DataTableColumn } from "@/components/ui/data-table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const useView = scopedHistoryViewState("factory-container-tracking");
 
@@ -32,10 +35,13 @@ interface InvoiceContainerRow {
 
 const LIST_KEY = "/api/factory/invoice-container-tracking";
 
-const INVOICE_STATUS_LABELS: Record<string, string> = {
-  VERIFIED: "Verified",
-  FINALIZED: "Finalized",
-};
+const INVOICE_STATUS_LABELS: Record<string, string> = labelSet(
+  {
+    VERIFIED: "factory-production.verified",
+    FINALIZED: "factory-production.finalized",
+  },
+  factoryProductionText
+);
 
 function InvoiceStatus({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -63,7 +69,9 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
   },
   {
     id: "container",
-    header: "Container #",
+    get header() {
+      return factoryProductionText("factory-production.container");
+    },
     phone: "title",
     className: "font-mono font-medium text-sm whitespace-nowrap",
     cellProps: (row) => ({ "data-testid": `text-container-num-${row.id}` }),
@@ -71,21 +79,27 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
   },
   {
     id: "customer",
-    header: "Customer",
+    get header() {
+      return factoryProductionText("factory-production.customer");
+    },
     className: "whitespace-nowrap text-sm",
     cellProps: (row) => ({ "data-testid": `text-customer-${row.id}` }),
     cell: (row) => row.customerName ?? <span className="text-muted-foreground">—</span>,
   },
   {
     id: "invoice",
-    header: "Invoice",
+    get header() {
+      return factoryProductionText("factory-production.invoice2");
+    },
     className: "whitespace-nowrap text-sm text-muted-foreground",
     cellProps: (row) => ({ "data-testid": `text-invoice-${row.id}` }),
     cell: (row) => row.invoiceNumber ?? "—",
   },
   {
     id: "cost",
-    header: "Cost",
+    get header() {
+      return factoryProductionText("factory-production.cost");
+    },
     numeric: true,
     className: "text-sm",
     cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
@@ -110,13 +124,17 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
   },
   {
     id: "status",
-    header: "Invoice Status",
+    get header() {
+      return factoryProductionText("factory-production.invoiceStatus");
+    },
     cellProps: (row) => ({ "data-testid": `text-invoice-status-${row.id}` }),
     cell: (row) => <InvoiceStatus status={row.status} />,
   },
   {
     id: "tracking",
-    header: "Manual Tracking Link",
+    get header() {
+      return factoryProductionText("factory-production.manualTrackingLink");
+    },
     cellProps: (row) => ({ "data-testid": `cell-tracking-${row.id}` }),
     cell: (row) =>
       row.trackingLink ? (
@@ -139,7 +157,9 @@ const TRACKING_COLUMNS: DataTableColumn<InvoiceContainerRow>[] = [
 /** Cost is shown in the viewing currency; the stored USD amount is unchanged. */
 function trackingColumns(currencyCode: string): DataTableColumn<InvoiceContainerRow>[] {
   return TRACKING_COLUMNS.map((column) =>
-    column.id === "cost" ? { ...column, header: `Cost (${currencyCode})` } : column
+    column.id === "cost"
+      ? { ...column, header: factoryProductionText("factory-production.cost4", { currencyCode: String(currencyCode) }) }
+      : column
   );
 }
 
@@ -149,18 +169,21 @@ function exportColumns(
 ): RowsExportColumn<InvoiceContainerRow>[] {
   return [
     { header: "#", value: (row) => rows.indexOf(row) + 1, type: "number" },
-    { header: "Container #", value: (row) => row.containerNumber },
-    { header: "Customer", value: (row) => row.customerName },
-    { header: "Invoice", value: (row) => row.invoiceNumber },
+    { header: factoryProductionText("factory-production.container"), value: (row) => row.containerNumber },
+    { header: factoryProductionText("factory-production.customer"), value: (row) => row.customerName },
+    { header: factoryProductionText("factory-production.invoice2"), value: (row) => row.invoiceNumber },
     {
-      header: `Cost (${projection.currencyCode})`,
+      header: factoryProductionText("factory-production.cost4", { currencyCode: String(projection.currencyCode) }),
       value: (row) => projection.amount(row.grandTotal),
       type: "money",
       numberFormatOptions: { currencyCode: projection.currencyCode },
     },
     { header: "ETA", value: (row) => (row.eta ? formatTrackingDay(row.eta) : null) },
-    { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
-    { header: "Manual Tracking Link", value: (row) => row.trackingLink },
+    {
+      header: factoryProductionText("factory-production.invoiceStatus"),
+      value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status,
+    },
+    { header: factoryProductionText("factory-production.manualTrackingLink"), value: (row) => row.trackingLink },
   ];
 }
 
@@ -171,7 +194,16 @@ function exportColumns(
  */
 export const containerTrackingColumns = defineLoadedTableColumns(
   ["container", "customer", "invoice", "eta", "status"] as const,
-  { container: "Container #", customer: "Customer", invoice: "Invoice", eta: "ETA", status: "Invoice Status" },
+  labelSet(
+    {
+      container: "factory-production.container",
+      customer: "factory-production.customer",
+      invoice: "factory-production.invoice2",
+      eta: "factory-production.eta",
+      status: "factory-production.invoiceStatus",
+    },
+    factoryProductionText
+  ),
   { container: "text", customer: "text", invoice: "text", eta: "date", status: "text" },
   {
     container: (r: InvoiceContainerRow) => r.containerNumber || null,
@@ -183,6 +215,7 @@ export const containerTrackingColumns = defineLoadedTableColumns(
 );
 
 export default function FactoryContainerTracking() {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const projection = useUsdReportProjection();
   const [search, setSearch] = useView("search", "");
   const { selectedCompany } = useCompany();
@@ -207,7 +240,7 @@ export default function FactoryContainerTracking() {
     containerTrackingColumns,
     String(selectedCompany?.id ?? ""),
     "container-tracking",
-    "Container column filters"
+    t("factory-production.containerColumnFilters")
   );
   const visible = rules.filteredRows;
 
@@ -217,15 +250,15 @@ export default function FactoryContainerTracking() {
         <SearchField
           value={search}
           onValueChange={setSearch}
-          placeholder="Search container, customer, invoice…"
+          placeholder={t("factory-production.searchContainerCustomerInvoice")}
           wrapperClassName="flex-1 min-w-[200px] max-w-sm"
           data-testid="input-tracking-search"
         />
         <span className="text-xs text-muted-foreground">
-          {visible.length} container{visible.length !== 1 ? "s" : ""}
+          {tNode("factory-production.containers", { count: visible.length })}
         </span>
         <RowsExportMenu
-          title="Container Tracking"
+          title={t("factory-production.containerTracking")}
           rows={visible}
           columns={exportColumns(visible, projection)}
           resource="factory.customer_orders"
@@ -242,16 +275,9 @@ export default function FactoryContainerTracking() {
           ))}
         </div>
       ) : isError && !allRowsData ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("factory-production.tryAgain")} />
       ) : visible.length === 0 ? (
-        <EmptyState
-          icon={Ship}
-          title={
-            allRows.length === 0
-              ? "No verified or finalized invoices with a container number yet"
-              : "No containers match your search"
-          }
-        />
+        <NoVerifiedOrFinalizedSection allRows={allRows} />
       ) : (
         <DataTable
           rows={visible}
@@ -261,5 +287,19 @@ export default function FactoryContainerTracking() {
         />
       )}
     </div>
+  );
+}
+
+function NoVerifiedOrFinalizedSection({ allRows }: { allRows: InvoiceContainerRow[] }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <EmptyState
+      icon={Ship}
+      title={
+        allRows.length === 0
+          ? t("factory-production.noVerifiedOrFinalized")
+          : t("factory-production.noContainersMatchYour2")
+      }
+    />
   );
 }

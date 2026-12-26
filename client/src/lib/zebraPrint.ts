@@ -3,6 +3,8 @@ import { readQzCredential, signQzMessage } from "./qzWorkstationCredentials";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { isNativeStickerZpl } from "./nativeStickerZpl";
 import { setHybridA4Printer, setNativeStickerPrinter } from "./baleLabelFastPrintSettings";
+import type { PrintData, QzTray } from "./qzTrayTypes";
+import { panelsText } from "@/i18n/catalog/panels";
 
 const PRINT_MODE_KEY = "LABEL_PRINT_MODE";
 const PRINTER_NAME_KEY = "LABEL_PRINTER_NAME";
@@ -11,23 +13,6 @@ const STICKER_PRINTER_KEY = "LABEL_STICKER_PRINTER_NAME";
 export type PrintMode = "BROWSER" | "ZEBRA_RAW" | "QZ_DUAL";
 export type PrinterRole = "paper" | "sticker";
 
-type PrintData =
-  { type: "raw"; format: "plain"; data: string } |
-  { type: "raw"; format: "command"; flavor: "plain"; data: string } |
-  { type: "pixel"; format: "pdf"; flavor: "base64"; data: string };
-
-interface QzTray {
-  api: { setSha256Type: (hash: (message: string) => Promise<string>) => void };
-  security: {
-    setCertificatePromise: (factory: () => Promise<string>, options?: { rejectOnFailure: boolean }) => void;
-    setSignatureAlgorithm: (algorithm: "SHA512") => void;
-    setSignaturePromise: (factory: (message: string) => Promise<string>) => void;
-  };
-  websocket: { isActive: () => boolean; connect: () => Promise<void>; disconnect: () => Promise<void> };
-  printers: { find: () => Promise<string[]> };
-  configs: { create: (printer: string, options: Record<string, unknown>) => unknown };
-  print: (config: unknown, data: PrintData[]) => Promise<void>;
-}
 type WindowWithQz = Window & typeof globalThis & { qz?: QzTray };
 export function getPrintMode(): PrintMode {
   const mode = localStorage.getItem(PRINT_MODE_KEY);
@@ -48,7 +33,8 @@ export function getAssignedPrinter(role: PrinterRole): string {
 }
 export function setAssignedPrinter(role: PrinterRole, name: string): void {
   if (getAssignedPrinter(role) !== name) {
-    printerDiscovery = undefined; earlyDiscovery = undefined;
+    printerDiscovery = undefined;
+    earlyDiscovery = undefined;
     // Fast modes require qualification for the exact physical assignment.
     if (role === "sticker") setNativeStickerPrinter("");
     else setHybridA4Printer("");
@@ -160,7 +146,8 @@ function parseRequest(message: string): QzRequest | null {
   }
 }
 function matchesPrint(request: QzRequest, job: AuthorizedLabel): boolean {
-  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1) return false;
+  if (request.call !== "print" || !Array.isArray(request.params?.data) || request.params.data.length !== 1)
+    return false;
   const printer = request.params.printer;
   if (printer && typeof printer === "object" && (printer.file || printer.host || printer.port)) return false;
   const item = request.params.data[0];
@@ -228,13 +215,11 @@ async function getConnection(signed: boolean): Promise<QzTray> {
   }
   if (!qz.websocket.isActive()) {
     try {
-      await qzDeadline(qz.websocket.connect(), 20_000, "QZ Tray connection timed out.");
+      await qzDeadline(qz.websocket.connect(), 20_000, panelsText("panels.qzTrayConnectionTimed"));
     } catch (error) {
-      throw new Error(
-        "Cannot connect to QZ Tray. Check that QZ Tray is installed, running and trusted on this PC. " +
-          getErrorDetails(error).message,
-        { cause: error }
-      );
+      throw new Error(panelsText("panels.cannotConnectToQzTray", { message: getErrorDetails(error).message }), {
+        cause: error,
+      });
     }
   }
   connectionIdentity = identity;
@@ -256,7 +241,7 @@ async function discoverPrinters(qz: QzTray): Promise<string[]> {
   discoveryAuthorization = auth;
   printerDiscovery = undefined;
   try {
-    const names = await qzDeadline(qz.printers.find(), 15_000, "Printer discovery timed out.");
+    const names = await qzDeadline(qz.printers.find(), 15_000, panelsText("panels.printerDiscoveryTimedOut"));
     printerDiscovery = { names: [...names], expires: Date.now() + PRINTER_DISCOVERY_TTL };
     return names;
   } finally {
@@ -313,7 +298,9 @@ function validateConnectionPrinters(names: string[], useRecentDiscovery: boolean
       guard?.();
       for (const name of names)
         if (!name || !printers.includes(name))
-          throw new Error("Assigned printer is missing: " + (name || "not configured"));
+          throw new Error(
+            panelsText("panels.assignedPrinterIsMissingConfigured", { configured: name || "not configured" })
+          );
     },
     guard
   );
@@ -410,12 +397,13 @@ async function sendAuthorizedLabel(qz: QzTray, config: unknown, data: PrintData,
   const auth: Authorization = { job, claimed: false };
   activePrints.add(auth);
   try {
-    await qzDeadline(qz.print(config, [data]), 60_000,
-      "QZ Tray did not confirm job submission. Check the printer queue.");
+    await qzDeadline(qz.print(config, [data]), 60_000, panelsText("panels.qzTrayDidNot"));
   } catch (error) {
     printerDiscovery = undefined;
     throw error;
-  } finally { discardAuthorization(auth); }
+  } finally {
+    discardAuthorization(auth);
+  }
 }
 
 /** Send separate jobs concurrently under one exclusive signed session. Each
@@ -439,28 +427,45 @@ async function submitLabelPdf(qz: QzTray, request: LabelPdfPrintRequest): Promis
     jobName: "Factory " + format + " label",
   });
   beforeSend?.();
-  await sendAuthorizedLabel(qz, config, { type: "pixel", format: "pdf", flavor: "base64", data: pdf }, { printer, data: pdf });
+  await sendAuthorizedLabel(
+    qz,
+    config,
+    { type: "pixel", format: "pdf", flavor: "base64", data: pdf },
+    { printer, data: pdf }
+  );
 }
 
 async function submitNativeSticker(qz: QzTray, request: NativeStickerPrintRequest): Promise<void> {
   const { printer, nativeZpl, beforeSend } = request;
-  if (!isDualPrinterMode() || !printer || printer !== getAssignedPrinter("sticker") ||
-      printer === getAssignedPrinter("paper") || !isNativeStickerZpl(nativeZpl))
+  if (
+    !isDualPrinterMode() ||
+    !printer ||
+    printer !== getAssignedPrinter("sticker") ||
+    printer === getAssignedPrinter("paper") ||
+    !isNativeStickerZpl(nativeZpl)
+  )
     throw new Error("Native ZPL is restricted to the assigned sticker printer and verified sticker graphics.");
   const config = qz.configs.create(printer, { altPrinting: false, copies: 1, jobName: "Factory native sticker label" });
   beforeSend?.();
-  await sendAuthorizedLabel(qz, config, { type: "raw", format: "command", flavor: "plain", data: nativeZpl },
-    { printer, data: nativeZpl, kind: "native-sticker" });
+  await sendAuthorizedLabel(
+    qz,
+    config,
+    { type: "raw", format: "command", flavor: "plain", data: nativeZpl },
+    { printer, data: nativeZpl, kind: "native-sticker" }
+  );
 }
 
 /** A resolved entry means QZ accepted that job, not physical completion.
  * Keep each signed submission independent, never retry a physical job. */
 export function printLabelRequests(requests: LabelPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
-  return withQz(true, async qz => {
-    if (new Set(requests.map(request => request.printer)).size !== requests.length)
+  return withQz(true, async (qz) => {
+    if (new Set(requests.map((request) => request.printer)).size !== requests.length)
       throw new Error("Choose different printers for concurrent label jobs.");
-    return Promise.allSettled(requests.map(request => "nativeZpl" in request
-      ? submitNativeSticker(qz, request) : submitLabelPdf(qz, request)));
+    return Promise.allSettled(
+      requests.map((request) =>
+        "nativeZpl" in request ? submitNativeSticker(qz, request) : submitLabelPdf(qz, request)
+      )
+    );
   });
 }
 export function printLabelPdfs(requests: LabelPdfPrintRequest[]): Promise<PromiseSettledResult<void>[]> {
@@ -475,5 +480,6 @@ export async function printLabelPdf(
   beforeSend?: () => void
 ): Promise<void> {
   const [result] = await printLabelPdfs([{ printer, format, pdf, beforeSend }]);
-  if (!result || result.status === "rejected") throw result?.status === "rejected" ? result.reason : new Error("QZ Tray did not acknowledge the test print.");
+  if (!result || result.status === "rejected")
+    throw result?.status === "rejected" ? result.reason : new Error("QZ Tray did not acknowledge the test print.");
 }

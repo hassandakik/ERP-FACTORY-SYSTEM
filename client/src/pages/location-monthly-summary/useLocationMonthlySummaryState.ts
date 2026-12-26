@@ -26,6 +26,7 @@ import {
   type MonthlyDetailResponse,
   type LocationMonthlySummaryData,
 } from "./LocationMonthlySummaryData";
+import { monthlySummaryText } from "@/i18n/catalog/monthly-summary";
 export { type MonthlyData } from "./LocationMonthlySummaryData";
 
 export function toSafeNumber(value: unknown): number {
@@ -116,7 +117,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
         `/api/locations/${locationId}/stock-items/${stockItemId}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
         { credentials: "include" }
       );
-      if (!res.ok) throw new Error("Failed to fetch detail");
+      if (!res.ok) throw new Error(monthlySummaryText("monthly-summary.failedToFetchDetail"));
       return res.json();
     },
     enabled: detailOpen && !isAllLocationsMode && stockItemId > 0 && locationId > 0 && detailMonth > 0,
@@ -148,7 +149,7 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
     queryKey,
     queryFn: async () => {
       const response = await fetch(apiUrl, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch");
+      if (!response.ok) throw new Error(monthlySummaryText("monthly-summary.failedToFetch"));
       return response.json();
     },
     enabled: stockItemId > 0,

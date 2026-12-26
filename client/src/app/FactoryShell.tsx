@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, useRef } from "react";
+import { Suspense, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -29,6 +29,10 @@ import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { WorkspacePermissionRouteGate } from "@/components/CustomRouteGate";
 import "@/styles/mobile/factory-mobile-operations.css";
 import "@/styles/factory-unified-theme.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
+
+import { useCommandPaletteLauncher } from "@/components/useCommandPaletteLauncher";
 
 const CommandPalette = lazy(() =>
   import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
@@ -97,8 +101,7 @@ export function FactoryShell({
   handleLogout,
   leaveConfirmDialog,
 }: FactoryShellProps) {
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteLoaded, setPaletteLoaded] = useState(false);
+  const { t: mt } = useModuleTranslation(shellCatalog);
   const [currentLocation] = useLocation();
   const { selectedCompany } = useCompany();
   const { language, t } = useApplicationLanguage();
@@ -116,24 +119,7 @@ export function FactoryShell({
   useVisualViewportMetrics();
   const hasAdminSearch = canUseAdminSearch(user);
 
-  // The command palette is optional. Load its route catalogue only after the
-  // operator asks for it, while preserving Ctrl+/ and Cmd+/ from first paint.
-  useEffect(() => {
-    if (!hasAdminSearch) return;
-    const openFromShortcut = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key !== "/") return;
-      event.preventDefault();
-      setPaletteLoaded(true);
-      setPaletteOpen((open) => !open);
-    };
-    window.addEventListener("keydown", openFromShortcut);
-    return () => window.removeEventListener("keydown", openFromShortcut);
-  }, [hasAdminSearch]);
-
-  const openPalette = () => {
-    setPaletteLoaded(true);
-    setPaletteOpen(true);
-  };
+  const palette = useCommandPaletteLauncher(hasAdminSearch);
 
   return (
     <PhoneSheetDialogs>
@@ -150,19 +136,19 @@ export function FactoryShell({
                 accentColor={MODULE_ACCENT.factory}
                 user={{ username: user.username, role: user.role ?? "" }}
                 onLogout={handleLogout}
-                onSearchOpen={openPalette}
+                onSearchOpen={palette.show}
               />
               <main
                 id="main-content"
                 tabIndex={-1}
-                aria-label="Factory and inventory workspace"
+                aria-label={mt("shell.factoryAndInventoryWorkspace")}
                 data-factory-workspace="true"
                 className={`flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}
-                  loadingTitle="Loading factory workspace"
-                  loadingDescription="Preparing the latest factory and inventory information."
+                  loadingTitle={mt("shell.loadingFactoryWorkspace")}
+                  loadingDescription={mt("shell.preparingTheLatestFactory")}
                   className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
                 >
                   <FactoryCatalogLanguageSwitch />
@@ -188,11 +174,11 @@ export function FactoryShell({
             </div>
           </div>
         </SidebarProvider>
-        {paletteLoaded && (
+        {palette.wanted && (
           <Suspense fallback={null}>
             <CommandPalette
-              open={paletteOpen}
-              onOpenChange={setPaletteOpen}
+              open={palette.open}
+              onOpenChange={palette.setOpen}
               hasErpAccess={false}
               hasFactoryAccess={true}
               isAdminOwner={hasAdminSearch}

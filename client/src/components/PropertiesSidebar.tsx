@@ -38,7 +38,7 @@ import {
   type NavSection,
 } from "@/components/sidebar/sidebarPrimitives";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { shellCatalog } from "@/i18n/catalog/shell";
+import { shellCatalog, shellText } from "@/i18n/catalog/shell";
 
 /**
  * Same layout as the ERP sidebar (pinned links, then collapsed groups, then
@@ -90,7 +90,11 @@ export function getPropertiesVisibleNavSections(isDeveloper: boolean, canUseInve
     items: section.items.filter((item) =>
       canNavigateProperties(item.url, null, {
         companyType: "properties",
-        role: isDeveloper ? "Developer" : canUseInventory ? "Owner" : "User",
+        role: isDeveloper
+          ? shellText("shell.developer")
+          : canUseInventory
+            ? shellText("shell.owner")
+            : shellText("shell.user"),
       })
     ),
   })).filter((section) => section.items.length > 0);
@@ -239,7 +243,7 @@ function BusinessOsModuleHeader() {
     <ModuleHeader
       icon={Building2}
       label={t("shell.businessOs")}
-      tagline="Properties / Rentals"
+      tagline={t("shell.propertiesRentals")}
       accent={MODULE_ACCENT.properties}
     />
   );

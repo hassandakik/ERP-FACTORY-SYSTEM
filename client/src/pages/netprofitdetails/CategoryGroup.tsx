@@ -3,6 +3,8 @@ import { positionDestination } from "@/lib/netPositionNavigation";
 // Extracted from ./NetPositionSidePanel.tsx
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { InlineOrderButtons, inlineDrag, type InlineOrderActions } from "@/components/accounts/InlineOrderButtons";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netprofitdetailsCatalog } from "@/i18n/catalog/netprofitdetails";
 
 export interface AccountItem {
   id?: number;
@@ -45,6 +47,7 @@ export function CategoryGroup({
   open: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useModuleTranslation(netprofitdetailsCatalog);
   const { selectedCompany } = useCompany();
   const properties = window.location.pathname.startsWith("/properties");
   const accountKeys = accounts.filter((a) => a.id != null).map((a) => `ledger:${a.id}`);
@@ -73,17 +76,7 @@ export function CategoryGroup({
           className="flex-1 flex items-center justify-between px-3 py-2 text-sm font-semibold hover-elevate"
           data-testid={`button-category-${category.toLowerCase().replace(/\s+/g, "-")}`}
         >
-          <div className="flex items-center gap-2">
-            {open ? (
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
-            )}
-            <span className="text-foreground">{category}</span>
-            <span className="text-xs font-normal text-muted-foreground bg-background/60 rounded-sm px-1.5 py-0.5">
-              {accounts.length}
-            </span>
-          </div>
+          <CategoryGroupTitle accounts={accounts} category={category} open={open} />
           <span className={`font-mono font-bold tabular-nums ${color}`}>{formatAmount(Math.abs(total))}</span>
         </button>
         <InlineOrderButtons label={category} nodeKey={groupKey || null} siblingKeys={groupSiblings} actions={actions} />
@@ -118,7 +111,9 @@ export function CategoryGroup({
                   >
                     <span>{acc.name}</span>
                     {isCreditOnAsset && (
-                      <span className="text-xs text-destructive-soft-foreground font-normal ms-1">(Cr)</span>
+                      <span className="text-xs text-destructive-soft-foreground font-normal ms-1">
+                        {t("netprofitdetails.cr")}
+                      </span>
                     )}
                     {side === "equity" && acc.balanceSide && (
                       <span className="text-xs text-muted-foreground font-normal ms-1">({acc.balanceSide})</span>
@@ -129,7 +124,9 @@ export function CategoryGroup({
                   <span className="text-foreground flex items-center gap-1">
                     {acc.name}
                     {isCreditOnAsset && (
-                      <span className="text-xs text-destructive-soft-foreground font-normal">(Cr)</span>
+                      <span className="text-xs text-destructive-soft-foreground font-normal">
+                        {t("netprofitdetails.cr")}
+                      </span>
                     )}
                     {side === "equity" && acc.balanceSide && (
                       <span className="text-xs text-muted-foreground font-normal ms-1">({acc.balanceSide})</span>
@@ -152,6 +149,30 @@ export function CategoryGroup({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function CategoryGroupTitle({
+  accounts,
+  category,
+  open,
+}: {
+  accounts: AccountItem[];
+  category: string;
+  open: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      {open ? (
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+      ) : (
+        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
+      )}
+      <span className="text-foreground">{category}</span>
+      <span className="text-xs font-normal text-muted-foreground bg-background/60 rounded-sm px-1.5 py-0.5">
+        {accounts.length}
+      </span>
     </div>
   );
 }

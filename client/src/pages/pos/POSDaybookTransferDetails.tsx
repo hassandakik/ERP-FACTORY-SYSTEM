@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import type { VoucherWithItems } from "./posdaybook/types";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
 
@@ -34,40 +35,41 @@ export function POSDaybookTransferDetails({ transfer }: { transfer: VoucherWithI
           </div>
         )}
       </div>
-      <div className="overflow-x-auto rounded-md border">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{posDaybookTransferText.item}</TableHead>
-              <TableHead className="hidden sm:table-cell">{posDaybookTransferText.source}</TableHead>
-              <TableHead className="text-end">{posDaybookTransferText.quantity}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {transfer.items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  <div className="font-medium">{item.stockItemName || item.stockItemCode}</div>
-                  <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {item.sourceLocationName || transfer.sourceLocationName}
-                </TableCell>
-                <TableCell className="text-end tabular-nums">
-                  {item.quantity} {item.stockItemUom || ""}
-                </TableCell>
-              </TableRow>
-            ))}
-            {transfer.items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  {posDaybookTransferText.noItems}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        columns={[
+          {
+            id: "posdaybooktransfertextItem",
+            header: posDaybookTransferText.item,
+            cell: (item) => (
+              <>
+                <div className="font-medium">{item.stockItemName || item.stockItemCode}</div>
+                <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
+              </>
+            ),
+          },
+          {
+            id: "posdaybooktransfertextSource",
+            header: posDaybookTransferText.source,
+            headerClassName: "hidden sm:table-cell",
+            className: "hidden sm:table-cell",
+            cell: (item) => item.sourceLocationName || transfer.sourceLocationName,
+          },
+          {
+            id: "posdaybooktransfertextQuantity",
+            header: posDaybookTransferText.quantity,
+            numeric: true,
+            cell: (item) => (
+              <>
+                {item.quantity} {item.stockItemUom || ""}
+              </>
+            ),
+          },
+        ]}
+        rows={transfer.items}
+        rowKey={(item) => item.id}
+        emptyMessage={posDaybookTransferText.noItems}
+        mobileLayout="scroll"
+      />
     </div>
   );
 }

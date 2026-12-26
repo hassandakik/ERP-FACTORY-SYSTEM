@@ -9,6 +9,7 @@
 
 import { resolveFactoryOffloadValuationKg } from "@shared/factoryOffloadValuation";
 import type { AdditionalCharge, OffloadContainer, OffloadFormFields, OffloadPayload } from "./offloadDialogTypes";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 /** Account combobox values are "SUP:<supplierId>" or a bare ledger account id. */
 export function parseAccountValue(val: string): { type: "supplier" | "ledger"; id: number } | null {
@@ -294,7 +295,7 @@ export function buildOffloadPayload(fields: OffloadFormFields, idempotencyKey: s
       .map((c) => {
         const p = parseAccountValue(c.ledgerAccountId);
         return {
-          description: c.description || "Additional Charge",
+          description: c.description || factoryRawText("factory-raw.additionalCharge"),
           amount: c.amount,
           currencyCode: c.currencyCode || "USD",
           fxRateToUsd: c.fxRate || (c.currencyCode === "USD" ? "1" : undefined),

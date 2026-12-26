@@ -1,5 +1,8 @@
+import { GROUP_LABELS } from "../utils";
 import { useId } from "react";
 import { formatCount } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 type PieSlice = { name: string; value: number; color: string };
 
@@ -52,6 +55,7 @@ function shade(color: string, amount: number) {
 
 /** Shared full 3D-style pie (legacy export name kept for callers). */
 export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; total: number }) {
+  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   const id = "production-pie-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const positive = slices.filter((slice) => Number.isFinite(slice.value) && slice.value > 0);
   const sum = positive.reduce((acc, slice) => acc + slice.value, 0);
@@ -71,7 +75,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         viewBox="0 0 152 116"
         preserveAspectRatio="xMidYMin meet"
         role="group"
-        aria-label="Production 3D pie chart"
+        aria-label={t("factory-production.production3dPieChart")}
       >
         <defs>
           {segments.map((segment) => (
@@ -96,7 +100,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
           )}
         </g>
         {segments.map((segment) => {
-          const label = `${segment.name}: ${formatCount(segment.value)} kg (${((segment.value / sum) * 100).toFixed(1)}%)`;
+          const label = `${GROUP_LABELS[segment.name] ?? segment.name}: ${formatCount(segment.value)} kg (${((segment.value / sum) * 100).toFixed(1)}%)`;
           return (
             <path
               key={segment.name}
@@ -116,8 +120,8 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         })}
       </svg>
       <div className="production-donut-total">
-        <span>{formatCount(total)} kg</span>
-        <small>Total</small>
+        <span>{tNode("factory-production.kg2", { total: formatCount(total) })}</span>
+        <small>{t("factory-production.total")}</small>
       </div>
     </div>
   );

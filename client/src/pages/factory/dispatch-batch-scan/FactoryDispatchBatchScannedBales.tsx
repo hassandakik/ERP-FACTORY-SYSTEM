@@ -7,6 +7,8 @@ import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table
 import { EmptyState } from "@/components/ui/page-state";
 import { ScanLine, Trash2 } from "lucide-react";
 import type { AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 type ScannedBalesProps = {
   canScan: boolean;
@@ -19,27 +21,51 @@ function scannedBaleColumns(
   setRemoveScanId: ScannedBalesProps["setRemoveScanId"]
 ): DataTableColumnInput<AuditScan>[] {
   return [
-    { id: "reference", header: "Reference", className: "font-mono text-sm", cell: (sc) => sc.baleReference },
-    { id: "article", header: "Article", className: "font-mono text-sm", cell: (sc) => sc.articleCode || "—" },
+    {
+      id: "reference",
+      header: factoryLoadingText("factory-loading.reference"),
+      className: "font-mono text-sm",
+      cell: (sc) => sc.baleReference,
+    },
+    {
+      id: "article",
+      header: factoryLoadingText("factory-loading.article"),
+      className: "font-mono text-sm",
+      cell: (sc) => sc.articleCode || "—",
+    },
     {
       id: "product",
-      header: "Product",
+      header: factoryLoadingText("factory-loading.product"),
       className: "text-muted-foreground text-sm",
       cell: (sc) => sc.productName || "—",
     },
-    { id: "weight", header: "Weight (kg)", align: "end", cell: (sc) => formatNumber(sc.weightKg) },
-    { id: "price", header: "Price", align: "end", cell: (sc) => formatNumber(sc.priceUsed) },
+    {
+      id: "weight",
+      header: factoryLoadingText("factory-loading.weightKg"),
+      align: "end",
+      cell: (sc) => formatNumber(sc.weightKg),
+    },
+    {
+      id: "price",
+      header: factoryLoadingText("factory-loading.price"),
+      align: "end",
+      cell: (sc) => formatNumber(sc.priceUsed),
+    },
     {
       id: "amount",
-      header: "Amount",
+      header: factoryLoadingText("factory-loading.amount"),
       align: "end",
       className: "font-medium",
       cell: (sc) => formatNumber(sc.amount),
     },
     canScan && {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
-      label: "Actions",
+      header: (
+        <span className="sr-only">
+          <FactoryLoadingMessage k="factory-loading.actions" />
+        </span>
+      ),
+      label: factoryLoadingText("factory-loading.actions"),
       phone: "actions",
       cell: (sc) => (
         <Button
@@ -48,7 +74,7 @@ function scannedBaleColumns(
           className="text-muted-foreground"
           onClick={() => setRemoveScanId(sc.id)}
           data-testid={`button-remove-scan-${sc.id}`}
-          aria-label="Remove"
+          aria-label={factoryLoadingText("factory-loading.remove2")}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </Button>
@@ -66,19 +92,22 @@ export const FactoryDispatchBatchScannedBales = memo(function FactoryDispatchBat
   rideScans,
   setRemoveScanId,
 }: ScannedBalesProps) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const columns = useMemo(() => scannedBaleColumns(canScan, setRemoveScanId), [canScan, setRemoveScanId]);
   return (
     <div className="flex-1 min-w-0 overflow-auto px-3 pb-3 sm:px-4 sm:pb-4">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Scanned Bales ({rideScans.length})</CardTitle>
+          <CardTitle className="text-sm">
+            {tNode("factory-loading.scannedBales3", { count: rideScans.length })}
+          </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {rideScans.length === 0 ? (
             <EmptyState
               icon={ScanLine}
-              title="No bales scanned yet"
-              description={canScan ? "Scan a barcode above to get started" : undefined}
+              title={t("factory-loading.noBalesScannedYet")}
+              description={canScan ? t("factory-loading.scanABarcodeAbove") : undefined}
               className="border-0"
             />
           ) : (

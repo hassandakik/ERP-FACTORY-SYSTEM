@@ -7,6 +7,7 @@ import { StockEntrySidebar } from "./StockEntrySidebar";
 import type { StockEntryTabProps } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 import { StockEntryTabSection } from "./StockEntryTabSection";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function StockEntryTab(props: StockEntryTabProps) {
   const {
@@ -181,7 +182,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
           setAdminAuthOpen(open);
           if (!open) setPendingCreateName("");
         }}
-        action="create a new bale product"
+        action={factoryProductionText("factory-production.createANewBaleProduct")}
         onAuthorized={(credentials) => {
           setPendingAdminAuth(credentials);
           setAdminAuthOpen(false);

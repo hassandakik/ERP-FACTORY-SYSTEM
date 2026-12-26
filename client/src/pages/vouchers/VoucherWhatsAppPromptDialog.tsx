@@ -16,6 +16,8 @@ import type { AppMode } from "@/lib/factoryApi";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import { useSendWaStatementMutation } from "../vouchersPageSupport";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function VoucherWhatsAppPromptDialog({
   prompt,
@@ -26,6 +28,7 @@ export function VoucherWhatsAppPromptDialog({
   setPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
   appMode: AppMode;
 }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   const { toast } = useToast();
   const sendStatement = useSendWaStatementMutation({
     appMode,
@@ -42,22 +45,21 @@ export function VoucherWhatsAppPromptDialog({
     >
       <AlertDialogContent data-testid="dialog-whatsapp-prompt">
         <AlertDialogHeader>
-          <AlertDialogTitle>Send Statement via WhatsApp?</AlertDialogTitle>
+          <AlertDialogTitle>{t("vouchers.sendStatementViaWhatsapp")}</AlertDialogTitle>
           <AlertDialogDescription>
-            A WhatsApp statement is configured for this account. Would you like to send the{" "}
-            <strong>{prompt?.month}</strong> statement now, or skip and send it manually later?
+            {tNode("vouchers.aWhatsappStatementIs", { month: <strong>{prompt?.month}</strong> })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel data-testid="button-whatsapp-skip" onClick={() => setPrompt(null)}>
-            Skip for Now
+            {t("vouchers.skipForNow")}
           </AlertDialogCancel>
           <AlertDialogAction
             data-testid="button-whatsapp-send"
             disabled={sendStatement.isPending}
             onClick={() => prompt && sendStatement.mutate(prompt)}
           >
-            {sendStatement.isPending ? "Sending..." : "Send Now"}
+            {sendStatement.isPending ? t("vouchers.sending") : t("vouchers.sendNow")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

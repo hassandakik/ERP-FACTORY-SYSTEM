@@ -8,6 +8,8 @@ import { CustomNetPositionPayrollBreakdown } from "./CustomNetPositionPayrollBre
 import { useCustomNetPositionData } from "./useCustomNetPositionData";
 import { useCustomNetPositionPayrollSplit } from "./useCustomNetPositionPayrollSplit";
 import { FactoryFxDisplayAmount } from "./FactoryFxDisplayAmount";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 export function CustomNetPositionView({
   data,
@@ -20,6 +22,7 @@ export function CustomNetPositionView({
   asOf: string;
   onFxClick?: (side: "gain" | "loss") => void;
 }) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const visibility = useCustomNetPositionData(data, asOf);
   const { storageKey, hiddenKeys, setHiddenKeys, payrollData, isPayrollError } = visibility;
   const { payrollRow, payrollMatchesReport, splitPayroll, payrollEmployees, toggleKey } =
@@ -134,14 +137,14 @@ export function CustomNetPositionView({
                         className="text-primary hover:underline text-xs font-medium inline-flex items-center gap-1"
                         onClick={() => onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
                       >
-                        History <ExternalLink className="h-3 w-3" />
+                        {t("factory-books.history")} <ExternalLink className="h-3 w-3" />
                       </button>
                     )}
                     {a.id && (
                       <button
                         type="button"
                         onClick={() => window.open(`/factory/ledger-monthly/${a.id}`, "_blank")}
-                        aria-label={`Open ${a.name} ledger in a new tab`}
+                        aria-label={t("factory-books.openLedgerInA", { name: String(a.name) })}
                         className="text-muted-foreground hover:text-foreground shrink-0"
                         data-testid={`link-ledger-forus-${a.id}`}
                       >
@@ -158,12 +161,7 @@ export function CustomNetPositionView({
                 </div>
               );
             })}
-            <div className="flex justify-between items-center px-3 py-2 rounded-md bg-success-soft mt-1">
-              <span className="text-xs font-semibold text-success-soft-foreground">Visible subtotal</span>
-              <span className="shrink-0 whitespace-nowrap font-mono font-bold text-success-soft-foreground">
-                {formatAmount(visibleForUsTotal)}
-              </span>
-            </div>
+            <VisibleSubtotalSection formatAmount={formatAmount} visibleForUsTotal={visibleForUsTotal} />
           </div>
 
           {/* What We Owe */}
@@ -172,8 +170,7 @@ export function CustomNetPositionView({
 
             {payrollRow && !payrollMatchesReport && (isPayrollError || !!payrollData) && (
               <p role="status" className="text-xs text-warning-soft-foreground px-3 py-1">
-                Employee breakdown unavailable or inconsistent for this date; Payroll Payable is shown as one reconciled
-                account.
+                {t("factory-books.employeeBreakdownUnavailableOr")}
               </p>
             )}
             {/* Regular onUs account rows */}
@@ -209,14 +206,14 @@ export function CustomNetPositionView({
                         className="text-primary hover:underline text-xs font-medium inline-flex items-center gap-1"
                         onClick={() => onFxClick(a.code === "FX_UNREALIZED_GAIN" ? "gain" : "loss")}
                       >
-                        History <ExternalLink className="h-3 w-3" />
+                        {t("factory-books.history")} <ExternalLink className="h-3 w-3" />
                       </button>
                     )}
                     {a.id && (
                       <button
                         type="button"
                         onClick={() => window.open(`/factory/ledger-monthly/${a.id}`, "_blank")}
-                        aria-label={`Open ${a.name} ledger in a new tab`}
+                        aria-label={t("factory-books.openLedgerInA", { name: String(a.name) })}
                         className="text-muted-foreground hover:text-foreground shrink-0"
                         data-testid={`link-ledger-onus-${a.id}`}
                       >
@@ -245,7 +242,9 @@ export function CustomNetPositionView({
             )}
 
             <div className="flex justify-between items-center px-3 py-2 rounded-md bg-destructive-soft mt-1">
-              <span className="text-xs font-semibold text-destructive-soft-foreground">Visible subtotal</span>
+              <span className="text-xs font-semibold text-destructive-soft-foreground">
+                {t("factory-books.visibleSubtotal")}
+              </span>
               <span className="shrink-0 whitespace-nowrap font-mono font-bold text-destructive-soft-foreground">
                 {formatAmount(visibleOnUsTotal)}
               </span>
@@ -258,20 +257,42 @@ export function CustomNetPositionView({
 }
 
 function AssetsHeading() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="flex items-center gap-1.5 mb-2">
       <Plus className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
-      <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">What We Have</span>
+      <span className="text-xs font-semibold text-success-soft-foreground uppercase tracking-wide">
+        {t("factory-books.whatWeHave")}
+      </span>
     </div>
   );
 }
 
 function LiabilitiesHeading() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="flex items-center gap-1.5 mb-2">
       <Minus className="h-3.5 w-3.5 text-destructive-soft-foreground shrink-0" />
       <span className="text-xs font-semibold text-destructive-soft-foreground uppercase tracking-wide">
-        What We Owe
+        {t("factory-books.whatWeOwe")}
+      </span>
+    </div>
+  );
+}
+
+function VisibleSubtotalSection({
+  formatAmount,
+  visibleForUsTotal,
+}: {
+  formatAmount: (n: number) => string;
+  visibleForUsTotal: number;
+}) {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div className="flex justify-between items-center px-3 py-2 rounded-md bg-success-soft mt-1">
+      <span className="text-xs font-semibold text-success-soft-foreground">{t("factory-books.visibleSubtotal")}</span>
+      <span className="shrink-0 whitespace-nowrap font-mono font-bold text-success-soft-foreground">
+        {formatAmount(visibleForUsTotal)}
       </span>
     </div>
   );

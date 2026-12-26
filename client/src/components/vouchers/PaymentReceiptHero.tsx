@@ -1,89 +1,17 @@
 // Extracted from ./PaymentReceiptTab.tsx
-import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
-import { UseFormReturn, UseFieldArrayReturn, type SubmitHandler } from "react-hook-form";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { BookOpen } from "lucide-react";
-import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import { Account } from "@/components/AccountSidebar";
-import { type VoucherEntry } from "@/components/vouchers/VoucherEntriesTable";
-import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
-import { type FxWalletSummary } from "@/components/vouchers/FxWalletPayment";
-import type { usePaymentReceiptTabModel } from "./PaymentReceiptTabModel";
+import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
+import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-export interface PaymentReceiptTabProps {
-  form: UseFormReturn<VoucherFormData>;
-  fieldArray: UseFieldArrayReturn<VoucherFormData, "entries", "id">;
-  entries: VoucherEntry[];
-  total: number;
-  paymentAccountId: number;
-  paymentAccountType: string;
-  paymentAccountName: string;
-  accountBalance: number;
-  accountCurrencyBalances?: { currency: string; balance: number }[] | null;
-  allAccounts: CombinedAccount[];
-  payFromAccounts?: CombinedAccount[];
-  sidebarAccounts: Account[];
-  filteredSidebarAccounts: Account[];
-  sidebarSearchValue: string;
-  setSidebarSearchValue: (value: string) => void;
-  sidebarHighlightedIndex: number;
-  setSidebarHighlightedIndex: (index: number) => void;
-  selectedAccountId: number | null;
-  selectedAccountType: string | null;
-  handleSidebarAccountSelect: (account: Account) => void;
-  handleAmountCommit: (rowIndex: number) => void;
-  handlePrint: () => void;
-  handleExportVoucher?: (detailed: boolean) => void;
-  onSubmit: SubmitHandler<VoucherFormData>;
-  activeTab: "payment" | "receipt";
-  activeRowIndex: number | null;
-  setActiveRowIndex: (index: number | null) => void;
-  onCreateAccount?: () => void;
-  isFactoryCompany?: boolean;
-  onAutoCreateAccount?: (name: string) => Promise<Account | null>;
-  isAutoCreating?: boolean;
-  isEditMode?: boolean;
-  originalTotal?: number;
-  isPending?: boolean;
-  fxWallet?: FxWalletSummary;
-  fxWalletsLoading?: boolean;
-  fxPaymentRate?: string;
-  onFxPaymentRateChange?: (value: string) => void;
-  fxPayoutCurrency?: "EUR" | "USD";
-  fxSupplierEurBalance?: number | null;
-  fxSupplierEurBasis?: "broker-statement" | "native-ledger" | null;
-  fxSupplierBalanceLoading?: boolean;
-  onFxPayoutCurrencyChange?: (currency: "EUR" | "USD") => void;
-  voucherNumber?: string;
-  onAccountPickerOpen?: () => void;
-  onAccountSearchChange?: (term: string) => void;
-  effectiveDate?: string | null;
-  /** The currency the voucher posts in: how its typed amounts read and compare with balances. */
-  money: VoucherMoney;
-  onEffectiveDateChange?: (v: string) => void;
-}
-
-export function PaymentReceiptHero({
-  m,
-  isEditMode,
-  voucherNumber,
-  form,
-  onEffectiveDateChange,
-  effectiveDate,
-}: {
-  m: ReturnType<typeof usePaymentReceiptTabModel>;
-  isEditMode: boolean;
-  voucherNumber: string | undefined;
-  form: PaymentReceiptTabProps["form"];
-  onEffectiveDateChange: ((v: string) => void) | undefined;
-  effectiveDate: string | null | undefined;
-}) {
+export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab: PaymentReceiptTabValues }) {
+  const { isEditMode, voucherNumber, form, onEffectiveDateChange, effectiveDate } = tab;
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <div

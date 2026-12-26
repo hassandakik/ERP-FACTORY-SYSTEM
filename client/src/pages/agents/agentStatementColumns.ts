@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { GroupedVoucher } from "./agentStatementMath";
+import { agentsText } from "@/i18n/catalog/agents";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -14,7 +15,17 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const agentStatementColumns = defineLoadedTableColumns(
   ["date", "type", "particulars"] as const,
-  { date: "Date", type: "Type", particulars: "Particulars" },
+  {
+    get date() {
+      return agentsText("agents.date");
+    },
+    get type() {
+      return agentsText("agents.type");
+    },
+    get particulars() {
+      return agentsText("agents.particulars");
+    },
+  },
   { date: "date", type: "text", particulars: "text" },
   {
     date: (row: GroupedVoucher) => text(row.voucherDate)?.slice(0, 10) ?? null,

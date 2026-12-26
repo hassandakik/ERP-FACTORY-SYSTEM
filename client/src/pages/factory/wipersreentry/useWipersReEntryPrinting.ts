@@ -10,6 +10,8 @@ import type { A4DesignColor, LabelData } from "@/lib/labelHtml";
 import { exportCreatedBalesWorkbook } from "./exportWorkbook";
 import { preparePriorityWipersLabels, printLabelsInBrowser } from "./printUtils";
 import { useWipersReEntryData } from "./useWipersReEntryData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 export { useWipersReEntryData } from "./useWipersReEntryData";
 
 export function useWipersReEntryPrinting({
@@ -23,6 +25,7 @@ export function useWipersReEntryPrinting({
   Awaited<ReturnType<typeof useWipersReEntryData>>,
   "createdBales" | "entryDate" | "modeApiRequest" | "setDesignPickerOpen" | "setPendingLabels" | "toast"
 >) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const companyName = useOptionalCompany()?.selectedCompany?.name;
   const openBrowserPrint = (entries: LabelData[], format: "A4" | "A5" | "sticker", designColor?: A4DesignColor) => {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
@@ -41,17 +44,18 @@ export function useWipersReEntryPrinting({
       try {
         const zpl = buildZplBatch(labels, true);
         await printRawZpl(zpl);
-        toast({ title: "Labels sent to Zebra printer" });
+        toast({ title: t("factory-raw.labelsSentToZebra") });
         return;
       } catch (err) {
         toast({
-          title: "Zebra failed",
-          description: getErrorDetails(err).message + " — using browser print",
+          title: t("factory-raw.zebraFailed"),
+          description: t("factory-raw.usingBrowserPrint", { message: String(getErrorDetails(err).message) }),
           variant: "destructive",
         });
       }
     }
-    if (isZebraMode() && format === "sticker" && requiresColorLabelPrinting(labels)) toast({ title: "Color labels use browser printing", description: "Zebra RAW is monochrome; use a color printer to retain the logo panel and priority markings." });
+    if (isZebraMode() && format === "sticker" && requiresColorLabelPrinting(labels))
+      toast({ title: t("factory-raw.colorLabelsUseBrowser"), description: t("factory-raw.zebraRawIsMonochrome") });
     openBrowserPrint(labels, format);
   };
 
@@ -73,8 +77,8 @@ export function useWipersReEntryPrinting({
       await exportCreatedBalesWorkbook(createdBales, entryDate);
     } catch (err) {
       toast({
-        title: "Export failed",
-        description: getErrorDetails(err).optionalMessage || "Could not generate Excel file.",
+        title: t("factory-raw.exportFailed"),
+        description: getErrorDetails(err).optionalMessage || t("factory-raw.couldNotGenerateExcel"),
         variant: "destructive",
       });
     }

@@ -1,3 +1,4 @@
+import { erpInventoryAccountingText } from "@/i18n/catalog/erp-inventory-accounting";
 // Extracted from ./ErpInventoryAccounting.tsx
 
 export type Kind = "sale" | "purchase_order" | "offload" | "inventory_movement" | "credit_debit_note" | "transfer";
@@ -64,19 +65,19 @@ export interface Readiness {
 export async function get<T>(url: string): Promise<T> {
   const r = await fetch(url, { credentials: "include" });
   const v = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(v.message || "Unable to retrieve the inventory audit");
+  if (!r.ok) throw new Error(v.message || erpInventoryAccountingText("erp-inventory-accounting.unableToRetrieveThe"));
   return v as T;
 }
 
 export function sourceLabel(k: Kind) {
   return (
     {
-      sale: "Sales / COGS",
-      purchase_order: "Purchase / GIT",
-      offload: "Offload / stock-in",
-      inventory_movement: "Inventory adjustment",
-      credit_debit_note: "Credit / debit note",
-      transfer: "Stock transfer",
+      sale: erpInventoryAccountingText("erp-inventory-accounting.salesCogs"),
+      purchase_order: erpInventoryAccountingText("erp-inventory-accounting.purchaseGit"),
+      offload: erpInventoryAccountingText("erp-inventory-accounting.offloadStockIn"),
+      inventory_movement: erpInventoryAccountingText("erp-inventory-accounting.inventoryAdjustment"),
+      credit_debit_note: erpInventoryAccountingText("erp-inventory-accounting.creditDebitNote"),
+      transfer: erpInventoryAccountingText("erp-inventory-accounting.stockTransfer"),
     } as const
   )[k];
 }

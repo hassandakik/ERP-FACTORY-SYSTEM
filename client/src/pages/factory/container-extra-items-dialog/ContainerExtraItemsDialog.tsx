@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraItemPolicy";
 
 /**
@@ -31,6 +32,9 @@ import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -49,6 +53,7 @@ export function ContainerExtraItemsDialog({
   customerId?: number | null;
   status?: string | null;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const { toast } = useToast();
   const appMode = useAppMode();
   const recordChanges = useExistingRecordChangeAccess();
@@ -65,18 +70,14 @@ export function ContainerExtraItemsDialog({
     queryKey: [endpoint],
     queryFn: async () => {
       const response = await fetch(endpoint, { credentials: "include" });
-      if (!response.ok) throw new Error("Could not load this container's extra items");
+      if (!response.ok) throw new Error(t("factory-containers.couldNotLoadThis"));
       return response.json();
     },
     enabled,
   });
   const { data: products = [] } = useQuery<Product[]>({
     queryKey: [API.factory.baleProducts.path, "picker"],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/bale-products?profile=picker", { credentials: "include" });
-      if (!response.ok) throw new Error("Could not load article catalog");
-      return response.json();
-    },
+    queryFn: createQueryFn({ t }),
     enabled,
     staleTime: 60_000,
   });
@@ -84,7 +85,7 @@ export function ContainerExtraItemsDialog({
     queryKey: [endpoint, "prices"],
     queryFn: async () => {
       const response = await fetch(`${endpoint}/prices`, { credentials: "include" });
-      if (!response.ok) throw new Error("Could not load saved agreed prices");
+      if (!response.ok) throw new Error(t("factory-containers.couldNotLoadSaved"));
       return response.json();
     },
     enabled,
@@ -115,14 +116,16 @@ export function ContainerExtraItemsDialog({
     },
     onSuccess: () => {
       refresh();
-      toast({ title: "Container item saved", description: "Only this loading's expected items were changed." });
+      toast({
+        title: t("factory-containers.containerItemSaved"),
+        description: t("factory-containers.onlyThisLoadingS"),
+      });
       setSelectedCode("");
       setQuantity("1");
       setPriceInput("");
       setSearch("");
     },
-    onError: (error: Error) =>
-      toast({ title: "Could not save extra item", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.couldNotSaveExtra") }),
   });
   const remove = useMutation({
     mutationFn: async (articleCode: string) => {
@@ -130,88 +133,77 @@ export function ContainerExtraItemsDialog({
     },
     onSuccess: () => {
       refresh();
-      toast({ title: "Extra item removed from this container" });
+      toast({ title: t("factory-containers.extraItemRemovedFrom") });
     },
-    onError: (error: Error) =>
-      toast({ title: "Could not remove item", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.couldNotRemoveItem") }),
   });
   if (!authorized || !orderId || !customerId || !editable) return null;
 
   const validQty = Number.isSafeInteger(Number(quantity)) && Number(quantity) > 0 && Number(quantity) <= 100000;
   const hasAgreedPrice = price !== undefined && Number(price) > 0;
 
-  const renderProductFields = (product: NonNullable<typeof selectedProduct>) => <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
-    <p className="text-sm font-medium">
-      {product.articleCode} — {product.name}
-    </p>
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="w-32 space-y-1">
-        <Label htmlFor="container-extra-qty">Extra bales</Label>
-        <NumericInput
-          id="container-extra-qty"
-          min="1"
-          max="100000"
-          step="1"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          data-testid="input-container-extra-qty"
-        />
-      </div>
-      <div className="min-w-[160px] flex-1 space-y-1">
-        <Label htmlFor="container-extra-price">Price per bale (optional)</Label>
-        <Input
-          id="container-extra-price"
-          value={priceInput}
-          inputMode="decimal"
-          placeholder={suggestedPrice > 0 ? suggestedPrice.toFixed(2) + " auto" : "0.00"}
-          onChange={(e) => setPriceInput(e.target.value)}
-          data-testid="input-container-extra-price"
-        />
-      </div>
-      <Button
-        disabled={!validQty || !manualPriceValid || save.isPending}
-        onClick={() => save.mutate()}
-        data-testid="button-save-container-extra"
-      >
-        {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-        Save to this container
-      </Button>
-    </div>
-    <p className="text-xs text-muted-foreground">
-      {hasAgreedPrice
-        ? "Agreed price: $" + Number(price).toFixed(2)
-        : selling > 0
-          ? "No agreed price · Selling price: $" + selling.toFixed(2)
-          : "No agreed or selling price"}
-      {" · Leave blank to use automatic price, or enter a manual price (including 0)."}
-    </p>
-    {!manualPriceValid && (
-      <p className="text-xs text-destructive">Enter a valid non-negative price with up to 4 decimals.</p>
-    )}
-    {!suggestedPrice && !priceInput.trim() && (
-      <p className="text-xs text-warning-soft-foreground">
-        No price set. You can still save now, then edit the price later.
+  const renderProductFields = (product: NonNullable<typeof selectedProduct>) => (
+    <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+      <p className="text-sm font-medium">
+        {product.articleCode} — {product.name}
       </p>
-    )}
-    <p className="text-xs text-muted-foreground">
-      Saving an existing row replaces its extra quantity; it does not change the master's requested quantity.
-    </p>
-  </div>;
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-32 space-y-1">
+          <Label htmlFor="container-extra-qty">{t("factory-containers.extraBales")}</Label>
+          <ContainerExtraQtySection quantity={quantity} setQuantity={setQuantity} />
+        </div>
+        <div className="min-w-[160px] flex-1 space-y-1">
+          <Label htmlFor="container-extra-price">{t("factory-containers.pricePerBaleOptional")}</Label>
+          <Input
+            id="container-extra-price"
+            value={priceInput}
+            inputMode="decimal"
+            placeholder={
+              suggestedPrice > 0
+                ? t("factory-containers.auto2", { suggestedPrice: String(suggestedPrice.toFixed(2)) })
+                : "0.00"
+            }
+            onChange={(e) => setPriceInput(e.target.value)}
+            data-testid="input-container-extra-price"
+          />
+        </div>
+        <Button
+          disabled={!validQty || !manualPriceValid || save.isPending}
+          onClick={() => save.mutate()}
+          data-testid="button-save-container-extra"
+        >
+          {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+          {t("factory-containers.saveToThisContainer")}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {tNode("factory-containers.leaveBlankToUse", {
+          value: hasAgreedPrice
+            ? t("factory-containers.agreedPrice", { price: String(Number(price).toFixed(2)) })
+            : selling > 0
+              ? t("factory-containers.noAgreedPriceSelling", { selling: String(selling.toFixed(2)) })
+              : t("factory-containers.noAgreedOrSelling"),
+        })}
+      </p>
+      {!manualPriceValid && <p className="text-xs text-destructive">{t("factory-containers.enterAValidNon")}</p>}
+      {!suggestedPrice && !priceInput.trim() && (
+        <p className="text-xs text-warning-soft-foreground">{t("factory-containers.noPriceSetYou")}</p>
+      )}
+      <p className="text-xs text-muted-foreground">{t("factory-containers.savingAnExistingRow")}</p>
+    </div>
+  );
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" data-testid="button-add-container-items">
           <Plus className="me-1.5 h-4 w-4" />
-          Add Container Items
+          {t("factory-containers.addContainerItems")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" data-testid="dialog-container-extra-items">
         <DialogHeader>
-          <DialogTitle>Additional items for Loading #{orderId}</DialogTitle>
-          <DialogDescription>
-            These quantities apply only to this container's expected list and comparison. The original proforma stays
-            unchanged. Prices use the customer agreed rate, catalog selling rate, or a manual amount.
-          </DialogDescription>
+          <DialogTitle>{tNode("factory-containers.additionalItemsForLoading", { orderId })}</DialogTitle>
+          <DialogDescription>{t("factory-containers.theseQuantitiesApplyOnly")}</DialogDescription>
         </DialogHeader>
 
         <ContainerExtraExcelPanel endpoint={endpoint} products={products} prices={prices} onImported={refresh} />
@@ -227,12 +219,12 @@ export function ContainerExtraItemsDialog({
           setPriceInput={setPriceInput}
           selectedCode={selectedCode}
         />
-        {selectedProduct && (
-          renderProductFields(selectedProduct)
-        )}
+        {selectedProduct && renderProductFields(selectedProduct)}
 
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Items added to this container ({extras.length})</h3>
+          <h3 className="text-sm font-semibold">
+            {tNode("factory-containers.itemsAddedToThis", { count: extras.length })}
+          </h3>
           {extras.map((item) => (
             <div key={item.articleCode} className="flex items-center gap-3 rounded-lg border p-2 text-sm">
               <div className="min-w-0 flex-1">
@@ -240,10 +232,15 @@ export function ContainerExtraItemsDialog({
                   {item.articleCode} — {item.productName}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  +{item.expectedQty} bales •{" "}
-                  {Number(item.pricePerBale) > 0
-                    ? formatUsd(Number(item.pricePerBale), 2) + " / bale"
-                    : "Unpriced — edit to set price"}
+                  {tNode("factory-containers.bales", {
+                    expectedQty: item.expectedQty,
+                    value:
+                      Number(item.pricePerBale) > 0
+                        ? t("factory-containers.bale2", {
+                            pricePerBale: String(formatUsd(Number(item.pricePerBale), 2)),
+                          })
+                        : t("factory-containers.unpricedEditToSet"),
+                  })}
                 </p>
               </div>
               <Button
@@ -256,24 +253,54 @@ export function ContainerExtraItemsDialog({
                   setPriceInput(String(item.pricePerBale));
                 }}
               >
-                Edit
+                {t("factory-containers.edit")}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Remove ${item.articleCode}`}
+                aria-label={t("factory-containers.remove2", { articleCode: String(item.articleCode) })}
                 disabled={remove.isPending}
                 onClick={voidAsync(async () => {
-                  if (await confirmDestructive("Remove")) remove.mutate(item.articleCode);
+                  if (await confirmDestructive(t("factory-containers.remove"))) remove.mutate(item.articleCode);
                 })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}
-          {!extras.length && <p className="text-sm text-muted-foreground">No extra items added to this container.</p>}
+          {!extras.length && (
+            <p className="text-sm text-muted-foreground">{t("factory-containers.noExtraItemsAdded")}</p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+function ContainerExtraQtySection({
+  quantity,
+  setQuantity,
+}: {
+  quantity: string;
+  setQuantity: Dispatch<SetStateAction<string>>;
+}) {
+  return (
+    <NumericInput
+      id="container-extra-qty"
+      min="1"
+      max="100000"
+      step="1"
+      value={quantity}
+      onChange={(e) => setQuantity(e.target.value)}
+      data-testid="input-container-extra-qty"
+    />
+  );
+}
+
+function createQueryFn({ t }: { t: typeof factoryContainersText }) {
+  return async () => {
+    const response = await fetch("/api/factory/bale-products?profile=picker", { credentials: "include" });
+    if (!response.ok) throw new Error(t("factory-containers.couldNotLoadArticle"));
+    return response.json();
+  };
 }

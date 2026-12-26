@@ -8,6 +8,9 @@ import { ENTRY_TYPE_BADGE } from "./VoucherEntriesTableTypes";
 import { VoucherAmountInputCell, VoucherNarrationInputCell, VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
 import { useVoucherEntriesTableState } from "./useVoucherEntriesTableState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import type { VoucherMoney } from "@/pages/vouchers/voucherMoney";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 export function VoucherEntriesTableSection({
   activeRow,
@@ -49,25 +52,12 @@ export function VoucherEntriesTableSection({
   | "setSidebarSearchValue"
   | "total"
 >) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="voucher-entries-table hidden sm:block border rounded-md overflow-x-auto">
       <table className="w-full">
         {/* Below the form's sticky save footer (z-20), which it otherwise paints over on short screens. */}
-        <thead className="bg-muted sticky top-0 z-10">
-          <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            <th className="text-center px-2 py-2 font-semibold w-8">#</th>
-            <th className="text-start px-2 py-2 font-semibold min-w-[10rem]">Account</th>
-            <th className="text-start px-2 py-2 font-semibold w-24 hidden lg:table-cell">Type</th>
-            <th className="text-end px-2 py-2 font-semibold w-[22%] min-w-[6.5rem]">
-              Amount{money.currency === "USD" ? "" : ` (${money.currency})`}
-            </th>
-            <th className="text-start px-2 py-2 font-semibold w-[24%] hidden md:table-cell">Narration</th>
-            <th className="text-end px-2 py-2 font-semibold w-28 hidden lg:table-cell">Running</th>
-            <th className="w-10">
-              <span className="sr-only">Remove</span>
-            </th>
-          </tr>
-        </thead>
+        <EntriesTableHead money={money} />
         <tbody>
           {fields.map((field, index) => {
             const entry = entries[index];
@@ -96,9 +86,9 @@ export function VoucherEntriesTableSection({
                         <FormControl>
                           <Input
                             {...accountField}
-                            placeholder="Type to search..."
+                            placeholder={t("vouchers.typeToSearch")}
                             className="text-sm h-8"
-                            aria-label={`Account, line ${index + 1}`}
+                            aria-label={t("vouchers.accountLine", { value: String(index + 1) })}
                             data-testid={`input-account-${index}`}
                             onChange={(event) => {
                               accountField.onChange(event);
@@ -177,16 +167,20 @@ export function VoucherEntriesTableSection({
                   data-testid="button-add-row"
                 >
                   <Plus className="h-3.5 w-3.5 me-1.5" />
-                  Add Row
+                  {t("vouchers.addRow")}
                 </Button>
                 <p className="text-[11px] text-muted-foreground hidden xl:block pointer-coarse:hidden">
-                  <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">Tab</kbd> next field
-                  <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-2">↵</kbd> new row
-                  <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-2">↑↓</kbd> move
+                  <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">Tab</kbd>{" "}
+                  {tNode("vouchers.nextFieldNewRow", {
+                    kbd: <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-2">↵</kbd>,
+                    kbd2: <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-2">↑↓</kbd>,
+                  })}
                 </p>
                 {hasAnyAmount && (
                   <div className="text-end xl:hidden">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider">Subtotal</div>
+                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
+                      {t("vouchers.subtotal")}
+                    </div>
                     <div className="text-sm font-semibold font-mono tabular-nums">{money.format(total)}</div>
                   </div>
                 )}
@@ -196,5 +190,26 @@ export function VoucherEntriesTableSection({
         </tfoot>
       </table>
     </div>
+  );
+}
+
+function EntriesTableHead({ money }: { money: VoucherMoney }) {
+  const { t, tNode } = useModuleTranslation(vouchersCatalog);
+  return (
+    <thead className="bg-muted sticky top-0 z-10">
+      <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
+        <th className="text-center px-2 py-2 font-semibold w-8">#</th>
+        <th className="text-start px-2 py-2 font-semibold min-w-[10rem]">{t("vouchers.account")}</th>
+        <th className="text-start px-2 py-2 font-semibold w-24 hidden lg:table-cell">{t("vouchers.type")}</th>
+        <th className="text-end px-2 py-2 font-semibold w-[22%] min-w-[6.5rem]">
+          {tNode("vouchers.amount2", { value: money.currency === "USD" ? "" : ` (${money.currency})` })}
+        </th>
+        <th className="text-start px-2 py-2 font-semibold w-[24%] hidden md:table-cell">{t("vouchers.narration2")}</th>
+        <th className="text-end px-2 py-2 font-semibold w-28 hidden lg:table-cell">{t("vouchers.running")}</th>
+        <th className="w-10">
+          <span className="sr-only">{t("vouchers.remove2")}</span>
+        </th>
+      </tr>
+    </thead>
   );
 }

@@ -1,4 +1,5 @@
 // Extracted from ./Suppliers.tsx
+import type { SupplierWithStats } from "./supplierDisplay";
 import { ErpRecordAction } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,37 @@ import { getAvatarColor, getInitials } from "./supplierDisplay";
 import { useSuppliersState } from "./useSuppliersState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
+
+/** Supplier name with its containers. */
+function SupplierNameCell({ supplier }: { supplier: SupplierWithStats }) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="font-semibold text-sm" data-testid={`button-supplier-name-${supplier.id}`}>
+          {supplier.legalName}
+        </span>
+        {!supplier.active && (
+          <Badge variant="secondary" className="text-xs">
+            {t("suppliers.inactive")}
+          </Badge>
+        )}
+      </div>
+      {supplier.containerCount > 0 ? (
+        <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-containers-${supplier.id}`}>
+          {tNode("suppliers.containers", {
+            count: Number(supplier.containerCount),
+            containerCount: supplier.containerCount,
+          })}
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.noContainers")}</p>
+      )}
+    </div>
+  );
+}
 
 export function SuppliersContent({
   formatAmount,
@@ -19,6 +51,7 @@ export function SuppliersContent({
   ReturnType<typeof useSuppliersState>,
   "formatAmount" | "handleSupplierClick" | "isProperties" | "navigate" | "recordChanges" | "sortedSuppliers"
 >) {
+  const { t } = useModuleTranslation(suppliersCatalog);
   return (
     <div className="space-y-2">
       {sortedSuppliers.map((supplier) => (
@@ -36,25 +69,7 @@ export function SuppliersContent({
           </div>
 
           {/* Name + meta */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm" data-testid={`button-supplier-name-${supplier.id}`}>
-                {supplier.legalName}
-              </span>
-              {!supplier.active && (
-                <Badge variant="secondary" className="text-xs">
-                  Inactive
-                </Badge>
-              )}
-            </div>
-            {supplier.containerCount > 0 ? (
-              <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-containers-${supplier.id}`}>
-                {supplier.containerCount} container{supplier.containerCount !== 1 ? "s" : ""}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground mt-0.5">No containers</p>
-            )}
-          </div>
+          <SupplierNameCell supplier={supplier} />
 
           {/* Balance */}
           <div className="shrink-0 text-end hidden sm:block">
@@ -72,7 +87,9 @@ export function SuppliersContent({
                 data-testid={`text-balance-${supplier.id}`}
               >
                 {formatAmount(Math.abs(supplier.balance))}
-                <span className="ms-1 opacity-70 text-[11px]">{supplier.balance > 0 ? "Cr" : "Dr"}</span>
+                <span className="ms-1 opacity-70 text-[11px]">
+                  {supplier.balance > 0 ? t("suppliers.cr") : t("suppliers.dr")}
+                </span>
               </span>
             )}
           </div>
@@ -98,7 +115,7 @@ export function SuppliersContent({
               size="icon"
               onClick={() => navigate(`${isProperties ? "/properties" : ""}/suppliers/${supplier.id}/proformas`)}
               data-testid={`button-proformas-supplier-${supplier.id}`}
-              title="Proformas"
+              title={t("suppliers.proformas")}
             >
               <FileText className="h-4 w-4" />
             </Button>
@@ -112,8 +129,8 @@ export function SuppliersContent({
               permitted={recordChanges.allowed}
               deniedReason={recordChanges.reason}
               data-testid={`button-edit-supplier-${supplier.id}`}
-              title={recordChanges.reason ?? "Edit"}
-              aria-label={recordChanges.reason ?? "Edit supplier"}
+              title={recordChanges.reason ?? t("suppliers.edit")}
+              aria-label={recordChanges.reason ?? t("suppliers.editSupplier")}
             >
               <Edit className="h-4 w-4" />
             </ErpRecordAction>

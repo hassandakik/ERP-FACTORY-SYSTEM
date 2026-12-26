@@ -21,7 +21,7 @@ import {
   type Split,
 } from "./CostCenterHistoricalTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog } from "@/i18n/catalog/financial";
+import { financialCatalog, financialText } from "@/i18n/catalog/financial";
 export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { t } = useModuleTranslation(financialCatalog);
   const { selectedCompany } = useCompany();
@@ -121,7 +121,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
   });
   const applyWrite = useMutation({
     mutationFn: () => {
-      if (!canWrite || !preview || !preview.candidateCount) throw new Error("Create a new dry-run preview first");
+      if (!canWrite || !preview || !preview.candidateCount) throw new Error(financialText("financial.createANewDry"));
       return writeCostCenterApi<{ sourceCount: number; allocatedUsdTotal: string }>(
         "POST",
         baseUrl + "/historical/" + preview.batchId + "/apply",

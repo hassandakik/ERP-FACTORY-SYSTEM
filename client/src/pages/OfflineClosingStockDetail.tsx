@@ -5,6 +5,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { savedReportCatalog } from "@/i18n/catalog/saved-report";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 
 export function parseOfflineClosingStockDetailRoute(path: string, search: string) {
   const match = /^\/closing-stock\/(\d+)$/.exec(path);
@@ -30,6 +31,7 @@ export function OfflineClosingStockDetail({
   groupId: number;
   requestedName: string;
 }) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
   const { t } = useModuleTranslation(savedReportCatalog);
 
   const saved = parseCompleteSavedInventoryGeneration(reads, now);
@@ -67,7 +69,7 @@ export function OfflineClosingStockDetail({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-closing-stock-detail-heading">
       <h2 id="offline-closing-stock-detail-heading" className="text-xl font-semibold">
-        {available ? groupName : "Closing Stock Items"}
+        {available ? groupName : mt("offline-workspace.closingStockItems")}
       </h2>
       <p className="text-sm text-muted-foreground">{t("saved.closeDetail.itemScope")}</p>
       {!available ? (
@@ -77,32 +79,50 @@ export function OfflineClosingStockDetail({
           <p className="text-sm text-muted-foreground">
             {t("saved.closeDetail.captureScope", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
-          <ErpListTable companyId={companyId} pageKey="offline-closing-stock-detail" scrollLabel="Saved stock items">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("saved.closeDetail.code")}</TableHead>
-                <TableHead>{t("saved.closeDetail.item")}</TableHead>
-                <TableHead>{t("saved.closeDetail.category")}</TableHead>
-                <TableHead>{t("saved.closeDetail.quantity")}</TableHead>
-                <TableHead>{t("saved.closeDetail.unit")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[...items.entries()]
-                .sort(([, a], [, b]) => a.name.localeCompare(b.name))
-                .map(([id, item]) => (
-                  <TableRow key={id}>
-                    <TableCell>{item.code}</TableCell>
-                    <TableCell>{item.name}</TableCell>
-                    <TableCell>{item.category ?? "—"}</TableCell>
-                    <TableCell>{item.quantity}</TableCell>
-                    <TableCell>{item.unit}</TableCell>
-                  </TableRow>
-                ))}
-            </TableBody>
-          </ErpListTable>
+          <SavedClosingStockTable companyId={companyId} items={items} />
         </>
       )}
     </section>
+  );
+}
+
+function SavedClosingStockTable({
+  companyId,
+  items,
+}: {
+  companyId: number;
+  items: Map<number, { code: string; name: string; quantity: number; unit: string; category: string | null }>;
+}) {
+  const { t: mt } = useModuleTranslation(offlineWorkspaceCatalog);
+  const { t } = useModuleTranslation(savedReportCatalog);
+  return (
+    <ErpListTable
+      companyId={companyId}
+      pageKey="offline-closing-stock-detail"
+      scrollLabel={mt("offline-workspace.savedStockItems")}
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("saved.closeDetail.code")}</TableHead>
+          <TableHead>{t("saved.closeDetail.item")}</TableHead>
+          <TableHead>{t("saved.closeDetail.category")}</TableHead>
+          <TableHead>{t("saved.closeDetail.quantity")}</TableHead>
+          <TableHead>{t("saved.closeDetail.unit")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {[...items.entries()]
+          .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+          .map(([id, item]) => (
+            <TableRow key={id}>
+              <TableCell>{item.code}</TableCell>
+              <TableCell>{item.name}</TableCell>
+              <TableCell>{item.category ?? "—"}</TableCell>
+              <TableCell>{item.quantity}</TableCell>
+              <TableCell>{item.unit}</TableCell>
+            </TableRow>
+          ))}
+      </TableBody>
+    </ErpListTable>
   );
 }

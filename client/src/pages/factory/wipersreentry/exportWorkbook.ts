@@ -1,5 +1,6 @@
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import type { CreatedBale } from "./types";
+import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 /** Export actual created bales, not a stock-import template. */
 export async function exportCreatedBalesWorkbook(createdBales: CreatedBale[], entryDate: string): Promise<void> {
@@ -11,18 +12,24 @@ export async function exportCreatedBalesWorkbook(createdBales: CreatedBale[], en
     "Entry Date": b.stockEntryDate || entryDate,
   }));
   await exportOperationalWorkbook({
-    title: "Factory Wipers Re-entry",
+    title: factoryRawText("factory-raw.factoryWipersReEntry"),
     fileName: "wipers-re-entry-" + entryDate + ".xlsx",
-    filters: [{ label: "Entry date", value: entryDate }],
+    filters: [{ label: factoryRawText("factory-raw.entryDate2"), value: entryDate }],
     sheets: [
       {
         name: "WipersReEntry",
         columns: [
-          { key: "Reference", header: "Reference", width: 22 },
-          { key: "Product", header: "Product", width: 34 },
-          { key: "Article Code", header: "Article Code", width: 20 },
-          { key: "Weight (kg)", header: "Weight (kg)", type: "decimal", width: 17, numFmt: "#,##0.000" },
-          { key: "Entry Date", header: "Entry Date", width: 17 },
+          { key: "Reference", header: factoryRawText("factory-raw.reference"), width: 22 },
+          { key: "Product", header: factoryRawText("factory-raw.product"), width: 34 },
+          { key: "Article Code", header: factoryRawText("factory-raw.articleCode"), width: 20 },
+          {
+            key: "Weight (kg)",
+            header: factoryRawText("factory-raw.weightKg"),
+            type: "decimal",
+            width: 17,
+            numFmt: "#,##0.000",
+          },
+          { key: "Entry Date", header: factoryRawText("factory-raw.entryDate"), width: 17 },
         ],
         rows,
       },

@@ -1,15 +1,16 @@
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { CheckCircle2, Download, Upload } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 import { StockRenamePreview } from "./StockRenamePreview";
 
 type StockItemLite = {
@@ -39,13 +40,8 @@ function normalizeHeader(value: string): string {
   return value.toLowerCase().replace(/[\s_-]+/g, "");
 }
 
-function isGloballyHandledError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null || !("_handledGlobally" in error)) return false;
-  return Boolean((error as { _handledGlobally?: unknown })._handledGlobally);
-}
-
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown file import error";
+  return error instanceof Error ? error.message : stockItemsText("stock-items.unknownFileImportError");
 }
 
 const SPREADSHEET_FILE = { type: "file", accept: ".xlsx,.xls,.csv" } as const;
@@ -84,27 +80,19 @@ export function StockNameUpdateImport() {
   const notFoundCount = rows.filter((row) => row.status === "not_found").length;
   const blockingProblemCount = rows.filter((row) => ["duplicate", "invalid"].includes(row.status)).length;
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/stock-items/update-names-by-code", {
         rows: changeRows.map((row) => ({ code: row.code, newName: row.newName })),
       });
       return response.json() as Promise<RenameResult>;
     },
-    onSuccess: (data) => {
+    invalidate: [[API.stockItems.list.path], [API.stockItems.light.path]],
+    success: (data) => ({ title: t("stock.rename.namesUpdated"), description: data.message }),
+    onSaved: (data) => {
       setResult(data);
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      toast({ title: t("stock.rename.namesUpdated"), description: data.message });
     },
-    onError: (error: Error) => {
-      if (isGloballyHandledError(error)) return;
-      toast({
-        title: t("stock.rename.updateFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("stock.rename.updateFailed"),
   });
 
   const downloadTemplate = async () => {
@@ -131,13 +119,13 @@ export function StockNameUpdateImport() {
       const workbook = await read(await nextFile.arrayBuffer());
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawRows = utils.sheet_to_json<Record<string, unknown>>(worksheet);
-      if (rawRows.length === 0) throw new Error("The file has no data rows");
+      if (rawRows.length === 0) throw new Error(t("stock-items.theFileHasNo"));
 
       const headers = Object.keys(rawRows[0] ?? {});
       const codeHeader = headers.find((header) => ["code", "itemcode"].includes(normalizeHeader(header)));
       const nameHeader = headers.find((header) => ["newname", "name", "itemname"].includes(normalizeHeader(header)));
       if (!codeHeader || !nameHeader) {
-        throw new Error('Expected columns "Code" and "New Name"');
+        throw new Error(t("stock-items.expectedColumnsCodeAnd"));
       }
 
       const parsed = rawRows.map((raw, index) => ({
@@ -171,7 +159,11 @@ export function StockNameUpdateImport() {
       const missing = preview.filter((row) => row.status === "not_found").length;
       toast({
         title: t("stock.rename.previewReady"),
-        description: `${ready} name change${ready === 1 ? "" : "s"} ready to apply${missing > 0 ? `; ${missing} missing code${missing === 1 ? "" : "s"} will be ignored` : ""}`,
+        description: t("stock-items.nameChangesReadyTo", {
+          count: Number(ready),
+          ready,
+          value: missing > 0 ? t("stock-items.missingCodesWillBe", { count: Number(missing), missing }) : "",
+        }),
       });
     } catch (error: unknown) {
       toast({
@@ -202,7 +194,7 @@ export function StockNameUpdateImport() {
             data-testid="input-update-stock-names-file"
           />
           <p className="text-xs text-muted-foreground">
-            {itemsLoading ? "Loading current item codes..." : 'Required columns: "Code" and "New Name".'}
+            {itemsLoading ? t("stock-items.loadingCurrentItemCodes") : t("stock-items.requiredColumnsCodeAnd")}
           </p>
         </div>
         <Button
@@ -237,7 +229,9 @@ export function StockNameUpdateImport() {
               data-testid="button-update-stock-names-by-code"
             >
               <Upload className="h-4 w-4" />
-              {mutation.isPending ? "Updating..." : `Apply ${changeRows.length} Name Changes`}
+              {mutation.isPending
+                ? t("stock-items.updating")
+                : t("stock-items.applyNameChanges", { count: String(changeRows.length) })}
             </Button>
           </div>
         </>

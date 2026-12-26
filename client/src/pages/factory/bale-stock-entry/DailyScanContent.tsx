@@ -1,3 +1,4 @@
+import type { DayBale } from "@/pages/factory/bale-stock-entry/DailyScanTypes";
 // Extracted from ./DailyScan.tsx. Memoized: the scan input re-renders the page on
 // every keystroke, and this content can hold thousands of bale rows.
 import { memo } from "react";
@@ -10,6 +11,12 @@ import { cn } from "@/lib/utils";
 import { formatDisplay } from "./DailyScanTypes";
 import { StatusBadge } from "./getDailyScanPriority";
 import { useDailyScanState } from "./useDailyScanState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import {
+  factoryProductionCatalog,
+  factoryProductionText,
+  FactoryProductionMessage,
+} from "@/i18n/catalog/factory-production";
 
 type DailyScanState = ReturnType<typeof useDailyScanState>;
 type UnscannedBale = DailyScanState["unscanned"][number];
@@ -37,29 +44,44 @@ function baleColumns<Row extends Bale>(muted: boolean): DataTableColumn<Row>[] {
     },
     {
       id: "ref",
-      header: "Ref Code",
+      header: factoryProductionText("factory-production.refCode"),
       className: muted ? "font-mono font-medium text-muted-foreground" : "font-mono font-medium",
       cell: (b) => b.reference_number,
     },
-    { id: "article", header: "Article Code", className: cn("text-sm", tone), cell: (b) => b.article_code ?? dash },
-    { id: "product", header: "Product Name", className: cn("text-sm", tone), cell: (b) => b.product_name ?? dash },
+    {
+      id: "article",
+      header: factoryProductionText("factory-production.articleCode"),
+      className: cn("text-sm", tone),
+      cell: (b) => b.article_code ?? dash,
+    },
+    {
+      id: "product",
+      header: factoryProductionText("factory-production.productName"),
+      className: cn("text-sm", tone),
+      cell: (b) => b.product_name ?? dash,
+    },
     {
       id: "weight",
-      header: "Weight (kg)",
+      header: factoryProductionText("factory-production.weightKg2"),
       align: "end",
       className: cn("font-mono text-sm", tone),
       cell: (b) => (b.weight_kg ? formatNumber(parseFloat(b.weight_kg)) : dash),
     },
     {
       id: "produced",
-      header: "Date Produced",
+      header: factoryProductionText("factory-production.dateProduced"),
       className: "text-sm text-muted-foreground",
       cell: (b) => producedOn(b.date_bale_produced),
     },
-    { id: "worker", header: "Worker", className: "text-sm text-muted-foreground", cell: (b) => b.worker_name ?? dash },
+    {
+      id: "worker",
+      header: factoryProductionText("factory-production.worker"),
+      className: "text-sm text-muted-foreground",
+      cell: (b) => b.worker_name ?? dash,
+    },
     {
       id: "status",
-      header: "Status",
+      header: factoryProductionText("factory-production.status"),
       cell: (b) => <StatusBadge status={b.status} isInLoadingOrder={b.is_in_loading_order} isDeleted={b.is_deleted} />,
     },
   ];
@@ -74,7 +96,7 @@ function scannedBaleColumns({
     ...baleColumns<ScannedBale>(true),
     {
       id: "scannedAt",
-      header: "Scanned At",
+      header: factoryProductionText("factory-production.scannedAt"),
       align: "end",
       className: "text-sm text-muted-foreground",
       cell: (b) => {
@@ -84,8 +106,12 @@ function scannedBaleColumns({
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
-      label: "Actions",
+      header: (
+        <span className="sr-only">
+          <FactoryProductionMessage k="factory-production.actions" />
+        </span>
+      ),
+      label: factoryProductionText("factory-production.actions"),
       phone: "actions",
       className: "w-10",
       cell: (b) => {
@@ -95,7 +121,9 @@ function scannedBaleColumns({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Remove scan ${b.reference_number}`}
+            aria-label={factoryProductionText("factory-production.removeScan", {
+              reference_number: String(b.reference_number),
+            })}
             onClick={() => removeScan(scanRow.id)}
             disabled={removePending}
             data-testid={`button-remove-scan-${scanRow.id}`}
@@ -133,25 +161,21 @@ export const DailyScanContent = memo(function DailyScanContent({
   | "totalBales"
   | "unscanned"
 >) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="space-y-4">
       {/* ── All-done banner ── */}
       {allDone && (
         <div className="daily-scan-success flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft px-4 py-3 text-sm text-success-soft-foreground">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          All {totalBales} bales verified for {formatDisplay(selectedDate)}
+          {tNode("factory-production.allBalesVerifiedFor", { totalBales, selectedDate: formatDisplay(selectedDate) })}
         </div>
       )}
 
       {/* ── Unscanned section (top) ── */}
       {unscanned.length > 0 && (
         <div className="space-y-2">
-          <div className="daily-scan-alert flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-            <span className="text-sm font-medium">
-              Unverified — {unscanned.length} bale{unscanned.length !== 1 ? "s" : ""} remaining
-            </span>
-          </div>
+          <UnverifiedBalesRemainingSection unscanned={unscanned} />
           <DataTable
             wrapperClassName="daily-scan-table"
             columns={baleColumns<UnscannedBale>(false)}
@@ -173,7 +197,7 @@ export const DailyScanContent = memo(function DailyScanContent({
           >
             {showScanned ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-            Scanned — {scanned.length} bale{scanned.length !== 1 ? "s" : ""} · {formatNumber(scannedKg)} kg
+            {tNode("factory-production.scannedBalesKg", { count: scanned.length, scannedKg: formatNumber(scannedKg) })}
           </button>
 
           {showScanned && (
@@ -190,3 +214,15 @@ export const DailyScanContent = memo(function DailyScanContent({
     </div>
   );
 });
+
+function UnverifiedBalesRemainingSection({ unscanned }: { unscanned: DayBale[] }) {
+  const { tNode } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="daily-scan-alert flex items-center gap-2">
+      <AlertCircle className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+      <span className="text-sm font-medium">
+        {tNode("factory-production.unverifiedBalesRemaining", { count: unscanned.length })}
+      </span>
+    </div>
+  );
+}

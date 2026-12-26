@@ -37,7 +37,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
     model.isEurTab && model.fxWalletId ? (
       <FxAgentEurStatement
         walletId={model.fxWalletId}
-        periodFilter={model.periodFilter}
+        periodFilter={model.period.periodFilter}
         hideBalances={model.hideBalances}
       />
     ) : model.transactionsLoading ? (
@@ -103,21 +103,15 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           nativeWallet={model.nativeWallet}
           onClose={model.onClose}
           openPdf={model.openPdf}
-          openWaRuleDialog={model.openWaRuleDialog}
-          periodFilter={model.periodFilter}
           phonePdfLanguage={model.phonePdfLanguage}
+          period={model.period}
           selectedAccount={model.selectedAccount}
           selectedVoucherIds={model.selectedVoucherIds}
-          sendWaStatement={model.sendWaStatement}
-          sendWaStatementMutation={model.sendWaStatementMutation}
-          setPeriodFilter={model.setPeriodFilter}
-          onPeriodNavigate={model.onPeriodNavigate}
           setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}
           setShowDeletedVouchers={model.setShowDeletedVouchers}
           showDeletedVouchers={model.showDeletedVouchers}
           showNativeBalance={model.showNativeBalance}
-          showWhatsApp={model.showWhatsApp}
-          waRule={model.waRule}
+          whatsApp={model.whatsApp}
         />
       ) : (
         <AccountStatementViewSection
@@ -134,22 +128,16 @@ export function AccountStatementView(props: AccountStatementViewProps) {
           nativeWallet={model.nativeWallet}
           onClose={model.onClose}
           openPdf={model.openPdf}
-          openWaRuleDialog={model.openWaRuleDialog}
           pdfLang={model.pdfLang}
-          periodFilter={model.periodFilter}
+          period={model.period}
           selectedAccount={model.selectedAccount}
           selectedVoucherIds={model.selectedVoucherIds}
-          sendWaStatement={model.sendWaStatement}
-          sendWaStatementMutation={model.sendWaStatementMutation}
           setPdfLang={model.setPdfLang}
-          setPeriodFilter={model.setPeriodFilter}
-          onPeriodNavigate={model.onPeriodNavigate}
           setShowBulkDeleteConfirm={model.setShowBulkDeleteConfirm}
           setShowDeletedVouchers={model.setShowDeletedVouchers}
           showDeletedVouchers={model.showDeletedVouchers}
           showNativeBalance={model.showNativeBalance}
-          showWhatsApp={model.showWhatsApp}
-          waRule={model.waRule}
+          whatsApp={model.whatsApp}
         />
       )}
 
@@ -166,7 +154,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         <ErrorState
           title={t("accounts.failedLoadAccount")}
           description={model.transactionError}
-          actionLabel="Retry"
+          actionLabel={t("accounts.retry")}
           onAction={props.onRetryTransactions}
           actionPending={props.transactionsFetching}
         />
@@ -223,26 +211,26 @@ function StatementTotals({ model }: StatementProps) {
   return model.isPhone ? (
     <MobileStatementSummary
       {...{
-        transactionCount: model.transactionCount,
+        transactionCount: model.totals.transactionCount,
         showNativeBalance: model.showNativeBalance,
         openingBalance: model.openingBalance,
-        openingSide: model.openingSide,
+        openingSide: model.totals.openingSide,
         formatAmount: model.formatAmount,
         displayClosingBalance: model.displayClosingBalance,
         balSide: model.balSide,
-        totalDebit: model.totalDebit,
-        totalCredit: model.totalCredit,
+        totalDebit: model.totals.totalDebit,
+        totalCredit: model.totals.totalCredit,
       }}
     />
   ) : (
     <AccountStatementDesktopKpis
-      transactionCount={model.transactionCount}
+      transactionCount={model.totals.transactionCount}
       showNativeBalance={model.showNativeBalance}
       openingBalance={model.openingBalance}
-      openingSide={model.openingSide}
+      openingSide={model.totals.openingSide}
       formatAmount={model.formatAmount}
-      totalDebit={model.totalDebit}
-      totalCredit={model.totalCredit}
+      totalDebit={model.totals.totalDebit}
+      totalCredit={model.totals.totalCredit}
       balSide={model.balSide}
       displayClosingBalance={model.displayClosingBalance}
     />

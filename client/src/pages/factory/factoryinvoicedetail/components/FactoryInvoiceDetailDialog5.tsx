@@ -1,90 +1,69 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ArrowLeftRight } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { useFactoryInvoiceDetailModel } from "../useFactoryInvoiceDetailModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryInvoiceDetailModel>;
 
+const exchangeSchema = z.object({ newBaleReference: requiredText() });
+
 export function FactoryInvoiceDetailDialog5({ model }: { model: Model }) {
-  const {
-    exchangeBale,
-    setExchangeBale,
-    newRefInput,
-    setNewRefInput,
-    exchangeMutation,
-  } = model;
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const { exchangeBale, setExchangeBale, exchangeMutation } = model;
+  const form = useFormDialogForm(exchangeSchema, { newBaleReference: "" });
   return (
-    <Dialog
-              open={exchangeBale !== null}
-              onOpenChange={(open) => {
-                if (!open) {
-                  setExchangeBale(null);
-                  setNewRefInput("");
-                }
-              }}
-            >
-              <DialogContent className="max-w-sm">
-                <DialogHeader>
-                  <DialogTitle className="text-base flex items-center gap-2">
-                    <ArrowLeftRight className="h-4 w-4" />
-                    Exchange Bale
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
-                    <span className="text-muted-foreground">Removing: </span>
-                    <span className="font-mono font-medium">{exchangeBale?.reference}</span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">Replacement bale reference</label>
-                    <Input
-                      placeholder="e.g. REF12345"
-                      value={newRefInput}
-                      onChange={(e) => setNewRefInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && newRefInput.trim() && exchangeBale) {
-                          exchangeMutation.mutate({
-                            orderBaleId: exchangeBale.orderBaleId,
-                            newBaleReference: newRefInput.trim(),
-                          });
-                        }
-                      }}
-                      data-testid="input-exchange-bale-ref"
-                      autoFocus
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      The replacement bale must be in stock. Price is preserved.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setExchangeBale(null);
-                        setNewRefInput("");
-                      }}
-                      data-testid="button-cancel-exchange"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        if (exchangeBale && newRefInput.trim())
-                          exchangeMutation.mutate({
-                            orderBaleId: exchangeBale.orderBaleId,
-                            newBaleReference: newRefInput.trim(),
-                          });
-                      }}
-                      disabled={!newRefInput.trim() || exchangeMutation.isPending}
-                      data-testid="button-confirm-exchange"
-                    >
-                      <ArrowLeftRight className="me-2 h-4 w-4" />
-                      {exchangeMutation.isPending ? "Exchanging…" : "Exchange"}
-                    </Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+    <FormDialog
+      open={exchangeBale !== null}
+      onOpenChange={(open) => {
+        if (!open) setExchangeBale(null);
+      }}
+      form={form}
+      title={
+        <span className="text-base flex items-center gap-2">
+          <ArrowLeftRight className="h-4 w-4" />
+          {t("factory-sales.exchangeBale")}
+        </span>
+      }
+      resetValues={{ newBaleReference: "" }}
+      onSubmit={async (values) => {
+        if (!exchangeBale) return;
+        await exchangeMutation.mutateAsync({
+          orderBaleId: exchangeBale.orderBaleId,
+          newBaleReference: values.newBaleReference,
+        });
+      }}
+      pending={exchangeMutation.isPending}
+      submitLabel={
+        <>
+          <ArrowLeftRight className="me-2 h-4 w-4" />
+          {t("factory-sales.exchange")}
+        </>
+      }
+      pendingLabel={t("factory-sales.exchanging")}
+      otherErrors="caller"
+      confirmDiscard={false}
+      contentClassName="max-w-sm"
+      cancelTestId="button-cancel-exchange"
+      submitTestId="button-confirm-exchange"
+    >
+      <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+        <span className="text-muted-foreground">{t("factory-sales.removing2")} </span>
+        <span className="font-mono font-medium">{exchangeBale?.reference}</span>
+      </div>
+      <FormTextField
+        control={form.control}
+        name="newBaleReference"
+        label={t("factory-sales.replacementBaleReference")}
+        required
+        description={t("factory-sales.theReplacementBaleMust")}
+        testId="input-exchange-bale-ref"
+        inputProps={{ placeholder: t("factory-sales.eGRef12345"), autoFocus: true }}
+      />
+    </FormDialog>
   );
 }

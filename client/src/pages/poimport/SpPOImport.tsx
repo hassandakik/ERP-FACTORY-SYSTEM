@@ -1,10 +1,12 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Validation } from "./SpPOImportSpPost";
 import type { SpExcelImportContainer } from "../../../../shared/spContainerExcelImport";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { CheckCircle, Download, Upload, XCircle } from "lucide-react";
 import { isDiscountOrNegativeLine, money } from "./SpPOImportSpPost";
 import { useSpPOImportData } from "./useSpPOImportData";
@@ -53,46 +55,48 @@ export default function SpPOImport() {
     companyMatches &&
     !validateMutation.isPending;
   const canImport = resolveImportActions(canValidate, validation, importMutation);
-  const renderCopyItemsTotal = (activeSelected: NonNullable<typeof selected>) => <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md bg-muted p-4">
-    <div>
-      <p className="text-xs text-muted-foreground">{copy.itemsTotal}</p>
-      <p className="font-semibold">{money(activeSelected.itemsTotal)}</p>
+  const renderCopyItemsTotal = (activeSelected: NonNullable<typeof selected>) => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md bg-muted p-4">
+      <div>
+        <p className="text-xs text-muted-foreground">{copy.itemsTotal}</p>
+        <p className="font-semibold">{money(activeSelected.itemsTotal)}</p>
+      </div>
+      {activeSelected.charges.freight !== 0 && (
+        <div className={activeSelected.charges.freight < 0 ? "text-destructive-soft-foreground" : undefined}>
+          <p className="text-xs">{copy.freight}</p>
+          <p>{money(activeSelected.charges.freight)}</p>
+        </div>
+      )}
+      {activeSelected.charges.surcharge !== 0 && (
+        <div className={activeSelected.charges.surcharge < 0 ? "text-destructive-soft-foreground" : undefined}>
+          <p className="text-xs">{copy.surcharge}</p>
+          <p>{money(activeSelected.charges.surcharge)}</p>
+        </div>
+      )}
+      {activeSelected.charges.fumigation !== 0 && (
+        <div className={activeSelected.charges.fumigation < 0 ? "text-destructive-soft-foreground" : undefined}>
+          <p className="text-xs">{copy.fumigation}</p>
+          <p>{money(activeSelected.charges.fumigation)}</p>
+        </div>
+      )}
+      {activeSelected.charges.documentCharges !== 0 && (
+        <div className={activeSelected.charges.documentCharges < 0 ? "text-destructive-soft-foreground" : undefined}>
+          <p className="text-xs">{copy.documents}</p>
+          <p>{money(activeSelected.charges.documentCharges)}</p>
+        </div>
+      )}
+      {activeSelected.charges.discount !== 0 && (
+        <div className="text-destructive-soft-foreground">
+          <p className="text-xs">{copy.discount}</p>
+          <p>{money(-Math.abs(activeSelected.charges.discount))}</p>
+        </div>
+      )}
+      <div>
+        <p className="text-xs text-muted-foreground">{copy.grandTotal}</p>
+        <p className="text-xl font-bold">{money(activeSelected.grandTotal)}</p>
+      </div>
     </div>
-    {activeSelected.charges.freight !== 0 && (
-      <div className={activeSelected.charges.freight < 0 ? "text-destructive-soft-foreground" : undefined}>
-        <p className="text-xs">{copy.freight}</p>
-        <p>{money(activeSelected.charges.freight)}</p>
-      </div>
-    )}
-    {activeSelected.charges.surcharge !== 0 && (
-      <div className={activeSelected.charges.surcharge < 0 ? "text-destructive-soft-foreground" : undefined}>
-        <p className="text-xs">{copy.surcharge}</p>
-        <p>{money(activeSelected.charges.surcharge)}</p>
-      </div>
-    )}
-    {activeSelected.charges.fumigation !== 0 && (
-      <div className={activeSelected.charges.fumigation < 0 ? "text-destructive-soft-foreground" : undefined}>
-        <p className="text-xs">{copy.fumigation}</p>
-        <p>{money(activeSelected.charges.fumigation)}</p>
-      </div>
-    )}
-    {activeSelected.charges.documentCharges !== 0 && (
-      <div className={activeSelected.charges.documentCharges < 0 ? "text-destructive-soft-foreground" : undefined}>
-        <p className="text-xs">{copy.documents}</p>
-        <p>{money(activeSelected.charges.documentCharges)}</p>
-      </div>
-    )}
-    {activeSelected.charges.discount !== 0 && (
-      <div className="text-destructive-soft-foreground">
-        <p className="text-xs">{copy.discount}</p>
-        <p>{money(-Math.abs(activeSelected.charges.discount))}</p>
-      </div>
-    )}
-    <div>
-      <p className="text-xs text-muted-foreground">{copy.grandTotal}</p>
-      <p className="text-xl font-bold">{money(activeSelected.grandTotal)}</p>
-    </div>
-  </div>;
+  );
   return (
     <div className="space-y-4">
       <PageHeader title={copy.pageHeading}>
@@ -173,33 +177,20 @@ export default function SpPOImport() {
                 {selected.poNumbers.length} {copy.poCount}
               </span>
             </div>
-            <div className="rounded-md border overflow-x-auto">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{copy.poNumber}</TableHead>
-                    <TableHead>{copy.itemName}</TableHead>
-                    <TableHead className="text-end">{copy.quantity}</TableHead>
-                    <TableHead className="text-end">{copy.rate}</TableHead>
-                    <TableHead className="text-end">{copy.lineTotal}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {selected.lines.map((line, index) => (
-                    <TableRow
-                      key={index}
-                      className={isDiscountOrNegativeLine(line) ? "text-destructive-soft-foreground" : undefined}
-                    >
-                      <TableCell>{line.poNumber}</TableCell>
-                      <TableCell>{line.description}</TableCell>
-                      <TableCell className="text-end">{line.qty}</TableCell>
-                      <TableCell className="text-end">{money(line.unitRateUsd)}</TableCell>
-                      <TableCell className="text-end">{money(line.lineTotal)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columns={[
+                { id: "copyPonumber", header: copy.poNumber, cell: (line) => line.poNumber },
+                { id: "copyItemname", header: copy.itemName, cell: (line) => line.description },
+                { id: "copyQuantity", header: copy.quantity, align: "end", cell: (line) => line.qty },
+                { id: "copyRate", header: copy.rate, align: "end", cell: (line) => money(line.unitRateUsd) },
+                { id: "copyLinetotal", header: copy.lineTotal, align: "end", cell: (line) => money(line.lineTotal) },
+              ]}
+              rows={selected.lines}
+              rowKey={(_line, index) => index}
+              rowProps={(line) => ({
+                className: isDiscountOrNegativeLine(line) ? "text-destructive-soft-foreground" : undefined,
+              })}
+            />
             {renderCopyItemsTotal(selected)}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => navigate("/containers")}>
@@ -227,7 +218,7 @@ export default function SpPOImport() {
 function resolveImportActions(
   canValidate: boolean,
   validation: Validation | null,
-  importMutation: UseMutationResult<{ id?: number; container?: { id: number } }, Error, void, unknown>
+  importMutation: UseMutationResult<{ id?: number; container?: { id: number } }, ClientErrorLike, void, unknown>
 ) {
   const canImport = canValidate && validation !== null && validation.errors.length === 0 && !importMutation.isPending;
   return canImport;

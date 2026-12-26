@@ -2,6 +2,8 @@
 import { Weight, TrendingUp, UsersRound } from "lucide-react";
 import { approx40KgText } from "../pressing-scanner/pressingKpiFormatting";
 import { countText, kgText, usePressingHistoryReportState } from "./usePressingHistoryReportState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 export function PressingHistoryReportContent({
   allWorkerBales,
@@ -16,8 +18,12 @@ export function PressingHistoryReportContent({
   ReturnType<typeof usePressingHistoryReportState>,
   "allWorkerBales" | "allWorkerKg" | "canSeeEveryone" | "filters" | "selectWorker" | "t" | "update" | "workers"
 >) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Pressing production KPIs">
+    <div
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      aria-label={mt("factory-production.pressingProductionKpis")}
+    >
       {workers.map((worker, index) => {
         const selected = !!worker.userId && filters.userId === worker.userId;
         const theme = [
@@ -65,7 +71,7 @@ export function PressingHistoryReportContent({
               <strong className="text-3xl font-extrabold leading-none tracking-tight tabular-nums">
                 {countText(worker.bales)}
               </strong>
-              <span className="text-xs text-muted-foreground">Total items</span>
+              <span className="text-xs text-muted-foreground">{mt("factory-production.totalItems")}</span>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
               <div className="min-w-0">
@@ -83,7 +89,7 @@ export function PressingHistoryReportContent({
                   <TrendingUp className={"h-4 w-4 shrink-0 " + theme.icon} />
                   <strong className="text-sm tabular-nums">{approx40KgText(worker.kg)}</strong>
                 </div>
-                <div className="mt-1 text-[11px] text-muted-foreground">Approx. (KG ÷ 40)</div>
+                <div className="mt-1 text-[11px] text-muted-foreground">{mt("factory-production.approxKg40")}</div>
               </div>
             </div>
           </button>
@@ -99,17 +105,12 @@ export function PressingHistoryReportContent({
           (!filters.userId ? "ring-1 ring-emerald-500/35" : "")
         }
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-lg bg-success-soft px-2.5 py-1 text-xs font-bold text-success-soft-foreground">
-            All pressing workers
-          </span>
-          <UsersRound className="h-4 w-4 text-success-soft-foreground" />
-        </div>
+        <AllPressingWorkersSection />
         <div className="mt-4 flex items-baseline gap-2">
           <strong className="text-3xl font-extrabold leading-none tracking-tight tabular-nums">
             {countText(allWorkerBales)}
           </strong>
-          <span className="text-xs text-muted-foreground">Total items</span>
+          <span className="text-xs text-muted-foreground">{mt("factory-production.totalItems")}</span>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
           <div className="min-w-0">
@@ -124,10 +125,22 @@ export function PressingHistoryReportContent({
               <TrendingUp className="h-4 w-4 shrink-0 text-success-soft-foreground" />
               <strong className="text-sm tabular-nums">{approx40KgText(allWorkerKg)}</strong>
             </div>
-            <div className="mt-1 text-[11px] text-muted-foreground">Approx. (KG ÷ 40)</div>
+            <div className="mt-1 text-[11px] text-muted-foreground">{mt("factory-production.approxKg40")}</div>
           </div>
         </div>
       </button>
+    </div>
+  );
+}
+
+function AllPressingWorkersSection() {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="rounded-lg bg-success-soft px-2.5 py-1 text-xs font-bold text-success-soft-foreground">
+        {mt("factory-production.allPressingWorkers")}
+      </span>
+      <UsersRound className="h-4 w-4 text-success-soft-foreground" />
     </div>
   );
 }

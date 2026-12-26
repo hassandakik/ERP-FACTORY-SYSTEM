@@ -23,15 +23,15 @@ export function ClosedOffloadCostCorrection({ offload }: { offload: OffloadDetai
         open={open}
         onOpenChange={setOpen}
         form={form}
-        title={t("offload-detail.correctLandedCost", { containerNumber: String(offload.containerNumber) })}
+        title={t("offload-detail.correctLandedCost", { containerNumber: offload.containerNumber })}
         description={t("offload-detail.originalOffload")}
-        submitLabel="Post correction"
+        submitLabel={t("offload-detail.postCorrection")}
         pending={m.isPending}
         onSubmit={async (values) => {
           if (
             await confirmAction({
-              title: "Post correction",
-              description: "Post this landed cost correction in the current period?",
+              title: t("offload-detail.postCorrection"),
+              description: t("offload-detail.postThisLandedCost"),
             })
           )
             m.mutate(values);

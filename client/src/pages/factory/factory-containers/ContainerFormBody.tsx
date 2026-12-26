@@ -7,6 +7,8 @@ import type { FactorySupplier } from "@shared/schema";
 import type { ApiListRow } from "@shared/apiTypes";
 import { ContainerFormCharges } from "./ContainerFormCharges";
 import { ContainerFormPricing } from "./ContainerFormPricing";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 type FormData = {
   containerNumber: string;
@@ -53,7 +55,12 @@ export interface ContainerFormBodyProps {
   ledgerAccounts: ApiListRow[];
 }
 
-const ARRIVAL_INPUT = { "aria-label": "Arrival Date", "data-testid": "input-container-arrival" } as const;
+const ARRIVAL_INPUT = {
+  get "aria-label"() {
+    return factoryContainersText("factory-containers.arrivalDate");
+  },
+  "data-testid": "input-container-arrival",
+} as const;
 
 export function ContainerFormBody({
   formData,
@@ -73,6 +80,7 @@ export function ContainerFormBody({
   brokerMismatch,
   ledgerAccounts,
 }: ContainerFormBodyProps) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const updateOtherChargeLine = (idx: number, field: keyof OtherChargeLine, value: string) =>
     setOtherChargeLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
 
@@ -81,21 +89,13 @@ export function ContainerFormBody({
       {/* ── Section 1: Basic ───────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Basic</p>
+          <p className="text-sm font-semibold">{t("factory-containers.basic")}</p>
           <Separator className="flex-1" />
         </div>
-        <div>
-          <Label>Container Number *</Label>
-          <Input
-            value={formData.containerNumber}
-            onChange={(e) => setFormData((f) => ({ ...f, containerNumber: e.target.value }))}
-            placeholder="e.g., CNTR-2024-001"
-            data-testid="input-container-number"
-          />
-        </div>
+        <ContainerNumberSection formData={formData} setFormData={setFormData} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label>Arrival Date</Label>
+            <Label>{t("factory-containers.arrivalDate")}</Label>
             <Input
               type="date"
               value={formData.arrivalDate}
@@ -104,16 +104,16 @@ export function ContainerFormBody({
             />
           </div>
           <div>
-            <Label>Status</Label>
+            <Label>{t("factory-containers.status")}</Label>
             <Select value={formData.status} onValueChange={(val) => setFormData((f) => ({ ...f, status: val }))}>
-              <SelectTrigger aria-label="Status" data-testid="select-container-status">
+              <SelectTrigger aria-label={t("factory-containers.status")} data-testid="select-container-status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="PENDING">Pending</SelectItem>
-                <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
-                <SelectItem value="AVAILABLE">Available</SelectItem>
-                <SelectItem value="OFFLOADED">Offloaded</SelectItem>
+                <SelectItem value="PENDING">{t("factory-containers.pending")}</SelectItem>
+                <SelectItem value="IN_TRANSIT">{t("factory-containers.inTransit")}</SelectItem>
+                <SelectItem value="AVAILABLE">{t("factory-containers.available")}</SelectItem>
+                <SelectItem value="OFFLOADED">{t("factory-containers.offloaded")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -123,12 +123,13 @@ export function ContainerFormBody({
       {/* ── Section 2: Supplier & Broker ───────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Supplier &amp; Broker</p>
+          <p className="text-sm font-semibold">{t("factory-containers.supplierBroker")}</p>
           <Separator className="flex-1" />
         </div>
         <div>
           <Label>
-            Broker / Commission To <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            {t("factory-containers.brokerCommissionTo")}{" "}
+            <span className="text-muted-foreground text-xs font-normal">{t("factory-containers.optional")}</span>
           </Label>
           <Select
             value={formData.commissionSupplierId || "__none__"}
@@ -141,11 +142,11 @@ export function ContainerFormBody({
               }));
             }}
           >
-            <SelectTrigger aria-label="Broker" data-testid="select-container-broker">
-              <SelectValue placeholder="Select broker..." />
+            <SelectTrigger aria-label={t("factory-containers.broker")} data-testid="select-container-broker">
+              <SelectValue placeholder={t("factory-containers.selectBroker")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">None</SelectItem>
+              <SelectItem value="__none__">{t("factory-containers.none")}</SelectItem>
               {activeSuppliers.map((s) => (
                 <SelectItem key={s.id} value={s.id.toString()}>
                   {s.name}
@@ -155,7 +156,7 @@ export function ContainerFormBody({
           </Select>
         </div>
         <div>
-          <Label>Purchase Supplier</Label>
+          <Label>{t("factory-containers.purchaseSupplier")}</Label>
           <Select
             value={formData.supplierId || "__none__"}
             onValueChange={(val) => {
@@ -174,44 +175,50 @@ export function ContainerFormBody({
               );
             }}
           >
-            <SelectTrigger aria-label="Purchase Supplier" data-testid="select-container-supplier">
-              <SelectValue placeholder="Select supplier..." />
+            <SelectTrigger
+              aria-label={t("factory-containers.purchaseSupplier")}
+              data-testid="select-container-supplier"
+            >
+              <SelectValue placeholder={t("factory-containers.selectSupplier")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">None</SelectItem>
+              <SelectItem value="__none__">{t("factory-containers.none")}</SelectItem>
               {activeSuppliers.map((s) => (
                 <SelectItem key={s.id} value={s.id.toString()}>
                   {s.name}
-                  {s.parentId ? " (linked)" : ""}
+                  {s.parentId ? ` ${t("factory-containers.linked")}` : ""}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           {formData.commissionSupplierId && (
-            <p className="text-xs text-muted-foreground mt-1">
-              Changing the purchase supplier selects its linked broker automatically. You may override the commission
-              recipient.
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">{t("factory-containers.changingThePurchaseSupplier")}</p>
           )}
         </div>
         {selectedSupplier?.parentId && !brokerMismatch && formData.commissionSupplierId && (
           <div className="rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-            Linked to Broker:{" "}
-            <span className="font-medium text-foreground">
-              {activeSuppliers.find((s) => s.id === selectedSupplier.parentId)?.name ?? `#${selectedSupplier.parentId}`}
-            </span>
+            {tNode("factory-containers.linkedToBroker", {
+              name: (
+                <span className="font-medium text-foreground">
+                  {activeSuppliers.find((s) => s.id === selectedSupplier.parentId)?.name ??
+                    `#${selectedSupplier.parentId}`}
+                </span>
+              ),
+            })}
           </div>
         )}
         {brokerMismatch && (
           <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
-              This supplier belongs to{" "}
-              <strong>
-                {activeSuppliers.find((s) => s.id === selectedSupplier?.parentId)?.name ??
-                  `Broker #${selectedSupplier?.parentId}`}
-              </strong>
-              . Commission will be assigned to the explicitly selected recipient.
+              {tNode("factory-containers.thisSupplierBelongsTo", {
+                name: (
+                  <strong>
+                    {activeSuppliers.find((s) => s.id === selectedSupplier?.parentId)?.name ??
+                      `Broker #${selectedSupplier?.parentId}`}
+                  </strong>
+                ),
+              })}
             </span>
           </div>
         )}
@@ -242,6 +249,27 @@ export function ContainerFormBody({
         setOtherChargeLines={setOtherChargeLines}
         currency={currency}
         otherChargeLines={otherChargeLines}
+      />
+    </div>
+  );
+}
+
+function ContainerNumberSection({
+  formData,
+  setFormData,
+}: {
+  formData: ContainerFormBodyProps["formData"];
+  setFormData: ContainerFormBodyProps["setFormData"];
+}) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
+  return (
+    <div>
+      <Label>{t("factory-containers.containerNumber")}</Label>
+      <Input
+        value={formData.containerNumber}
+        onChange={(e) => setFormData((f) => ({ ...f, containerNumber: e.target.value }))}
+        placeholder={t("factory-containers.eGCntr2024")}
+        data-testid="input-container-number"
       />
     </div>
   );

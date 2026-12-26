@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useCurrencyContext, Currency } from "@/contexts/CurrencyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { currencyCatalog } from "@/i18n/catalog/currency";
 
 interface ExchangeRateInputProps {
   value: number | null;
@@ -76,17 +78,39 @@ export function ExchangeRateInput({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {showLabel && <Label className="text-xs text-muted-foreground whitespace-nowrap">1 {baseCurrency} =</Label>}
-      <NumericInput
-        value={inputValue}
-        onChange={handleInputChange}
+      <ExchangeRateField
+        inputValue={inputValue}
+        handleInputChange={handleInputChange}
         disabled={disabled}
-        className="w-24 text-end"
-        placeholder={dailyRate?.toString() || "Rate"}
-        step="any"
-        min="0"
-        data-testid="input-exchange-rate"
+        dailyRate={dailyRate}
       />
       {showLabel && <span className="text-xs text-muted-foreground">{rateLabel}</span>}
     </div>
+  );
+}
+
+function ExchangeRateField({
+  inputValue,
+  handleInputChange,
+  disabled,
+  dailyRate,
+}: {
+  inputValue: string;
+  handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  disabled: boolean;
+  dailyRate: number | null;
+}) {
+  const { t } = useModuleTranslation(currencyCatalog);
+  return (
+    <NumericInput
+      value={inputValue}
+      onChange={handleInputChange}
+      disabled={disabled}
+      className="w-24 text-end"
+      placeholder={dailyRate?.toString() || t("currency.rate")}
+      step="any"
+      min="0"
+      data-testid="input-exchange-rate"
+    />
   );
 }

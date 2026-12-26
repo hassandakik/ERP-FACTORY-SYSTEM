@@ -1,7 +1,10 @@
 // Extracted from ./CompaniesTabCompaniesTab.tsx
 import { useCompaniesTabState, type CompanyFormValues } from "./useCompaniesTabState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
 
 export function useCompaniesTabModel() {
+  const { t } = useModuleTranslation(settingsSystemCatalog);
   const {
     refetchCompanies,
     isCompaniesError,
@@ -31,7 +34,7 @@ export function useCompaniesTabModel() {
     if (data.companyType !== "properties" && data.parentCompanyId === undefined) {
       companyForm.setError("parentCompanyId", {
         type: "manual",
-        message: "Choose a parent company or explicitly select Standalone / No Parent.",
+        message: t("settings-system.chooseAParentCompany"),
       });
       return;
     }

@@ -6,19 +6,18 @@ import { fmtKg, fmtNum } from "../utils";
 import { DiffCell } from "./DiffCell";
 import { WorkerSummaryHover } from "./WorkerSummaryHover";
 import { useProductionArticleColumnRules } from "../productionComparisonColumnRules";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 
 export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const rules = useProductionArticleColumnRules(m);
   return (
     <>
       {rules.controls}
       {/* ── Bale comparison table ── */}
       {rules.filteredRows.length === 0 ? (
-        <div className="rounded-xl border p-12 text-center text-sm text-muted-foreground">
-          {m.mergedAll.length === 0
-            ? "No production data found for either period."
-            : "No products match the active filters."}
-        </div>
+        <NoProductionDataFoundSection m={m} />
       ) : (
         <div className="space-y-2">
           {/* Phones read one card per product by default; the full matrix stays one tap away. */}
@@ -42,43 +41,43 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                       rowSpan={2}
                       className="px-4 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-[200px] border-e border-border/50 align-bottom"
                     >
-                      Product
+                      {t("factory-production.product")}
                     </th>
                     <th
                       rowSpan={2}
                       className="px-3 py-3 text-end text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[180px]"
                     >
-                      Product (Arabic)
+                      {t("factory-production.productArabic")}
                     </th>
                     <th
                       rowSpan={2}
                       className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
                     >
-                      Category
+                      {t("factory-production.category")}
                     </th>
                     <th
                       rowSpan={2}
                       className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom"
                     >
-                      Grade
+                      {t("factory-production.grade")}
                     </th>
                     <th
                       rowSpan={2}
                       className="px-3 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground border-e border-border/50 align-bottom min-w-[100px]"
                     >
-                      Workers
+                      {t("factory-production.workers2")}
                     </th>
                     <th
                       colSpan={3}
                       className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 border-b border-border/50 border-e border-border/50"
                     >
-                      Quantity (Bales)
+                      {t("factory-production.quantityBales")}
                     </th>
                     <th
                       colSpan={3}
                       className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 border-b border-border/50"
                     >
-                      Weight (kg)
+                      {t("factory-production.weightKg2")}
                     </th>
                   </tr>
                   {/* Sub-header row */}
@@ -90,7 +89,7 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                       {m.labelB}
                     </th>
                     <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">
-                      Diff
+                      {t("factory-production.diff")}
                     </th>
                     <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">
                       {m.labelA}
@@ -98,7 +97,9 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                     <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
                       {m.labelB}
                     </th>
-                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">Diff</th>
+                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">
+                      {t("factory-production.diff")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,6 +166,17 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
   );
 }
 
+function NoProductionDataFoundSection({ m }: { m: ProductionComparisonModel }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <div className="rounded-xl border p-12 text-center text-sm text-muted-foreground">
+      {m.mergedAll.length === 0
+        ? t("factory-production.noProductionDataFound")
+        : t("factory-production.noProductsMatchThe")}
+    </div>
+  );
+}
+
 function renderComparisonViewButton(m: ProductionComparisonModel) {
   return (
     <Button
@@ -175,7 +187,11 @@ function renderComparisonViewButton(m: ProductionComparisonModel) {
       onClick={() => m.setPhoneTableView((current) => !current)}
       data-testid="button-comparison-table-view"
     >
-      {m.phoneTableView ? "Card view" : "Table view"}
+      {m.phoneTableView ? (
+        <FactoryProductionMessage k="factory-production.cardView" />
+      ) : (
+        <FactoryProductionMessage k="factory-production.tableView" />
+      )}
     </Button>
   );
 }

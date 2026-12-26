@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, FileDown, Printer, RotateCcw, UserCheck, UserX } from "lucide-react";
 import type { AttendanceStatus } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export type AttendancePrintKind = "blank" | "results" | "excel-blank" | "excel-results";
 
@@ -26,6 +28,7 @@ export function AttendanceActionsMenu({
   onReset: () => void;
   onPrint: (kind: AttendancePrintKind) => void;
 }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -36,7 +39,7 @@ export function AttendanceActionsMenu({
           disabled={disabled}
           className="rounded-xl"
         >
-          Actions
+          {t("factory-staff.actions")}
           <ChevronDown className="ms-1 h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -45,34 +48,34 @@ export function AttendanceActionsMenu({
           <>
             <DropdownMenuItem data-testid="menu-mark-all-present" onClick={() => onMarkAll("Present")}>
               <UserCheck className="me-2 h-4 w-4" />
-              Mark All Present
+              {t("factory-staff.markAllPresent")}
             </DropdownMenuItem>
             <DropdownMenuItem data-testid="menu-mark-all-absent" onClick={() => onMarkAll("Absent")}>
               <UserX className="me-2 h-4 w-4" />
-              Mark All Absent
+              {t("factory-staff.markAllAbsent")}
             </DropdownMenuItem>
             <DropdownMenuItem data-testid="menu-reset" onClick={onReset}>
               <RotateCcw className="me-2 h-4 w-4" />
-              Reset
+              {t("factory-staff.reset")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
         <DropdownMenuItem data-testid="menu-print-blank" onClick={() => onPrint("blank")}>
           <Printer className="me-2 h-4 w-4" />
-          Print Blank Sheet
+          {t("factory-staff.printBlankSheet")}
         </DropdownMenuItem>
         <DropdownMenuItem data-testid="menu-export-excel-blank" onClick={() => onPrint("excel-blank")}>
           <FileDown className="me-2 h-4 w-4" />
-          Blank Excel
+          {t("factory-staff.blankExcel")}
         </DropdownMenuItem>
         <DropdownMenuItem data-testid="menu-export-pdf" onClick={() => onPrint("results")}>
           <Printer className="me-2 h-4 w-4" />
-          Print Results
+          {t("factory-staff.printResults")}
         </DropdownMenuItem>
         <DropdownMenuItem data-testid="menu-export-excel" onClick={() => onPrint("excel-results")}>
           <FileDown className="me-2 h-4 w-4" />
-          Export Excel
+          {t("factory-staff.exportExcel")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

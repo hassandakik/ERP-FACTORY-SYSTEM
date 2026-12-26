@@ -75,48 +75,41 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
     validRate,
   } = useRetailSupplierImportDialogState(props);
 
-  const renderPrinter = () => <div className="flex justify-end gap-2">
-    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-      {t("retail.retailSupplierImportDialogView.close")}
-    </Button>
-    {purchaseResult && (
-      <Button type="button" variant="outline" onClick={startNextDelivery}>
-        {t("retail.retailSupplierImportDialogView.newSupplierImport")}
+  const renderPrinter = () => (
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        {t("retail.retailSupplierImportDialogView.close")}
       </Button>
-    )}
-    {purchaseResult && receiptLabelItems.length > 0 && (
-      <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
-        <Printer className="me-2 h-4 w-4" />
-        {t("retail.retailSupplierImportDialogView.printSackLabels")}
+      {purchaseResult && (
+        <Button type="button" variant="outline" onClick={startNextDelivery}>
+          {t("retail.retailSupplierImportDialogView.newSupplierImport")}
+        </Button>
+      )}
+      {purchaseResult && receiptLabelItems.length > 0 && (
+        <Button type="button" variant="outline" onClick={() => setReceiptLabelsOpen(true)}>
+          <Printer className="me-2 h-4 w-4" />
+          {t("retail.retailSupplierImportDialogView.printSackLabels")}
+        </Button>
+      )}
+      <Button
+        type="button"
+        disabled={!readyForPosting || saveMutation.isPending || Boolean(purchaseResult)}
+        onClick={() => saveMutation.mutate()}
+      >
+        {saveMutation.isPending
+          ? t("retail.processing")
+          : purchaseResult
+            ? t("retail.purchaseRecorded")
+            : t("retail.confirmSupplierPurchase")}
       </Button>
-    )}
-    <Button
-      type="button"
-      disabled={!readyForPosting || saveMutation.isPending || Boolean(purchaseResult)}
-      onClick={() => saveMutation.mutate()}
-    >
-      {saveMutation.isPending
-        ? "Processing…"
-        : purchaseResult
-          ? "Purchase recorded"
-          : "Confirm supplier purchase"}
-    </Button>
-  </div>;
+    </div>
+  );
   return (
     <>
       <Dialog open={open && !receiptLabelsOpen && !historyOpen} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
           <DialogHeader>
-            <div className="flex items-center justify-between gap-2">
-              <DialogTitle className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5" />
-                {t("retail.retailSupplierImportDialogView.supplierStockImport")}
-              </DialogTitle>
-              <Button type="button" size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
-                <History className="me-2 h-4 w-4" />
-                {t("retail.retailSupplierImportDialogView.importHistory")}
-              </Button>
-            </div>
+            <SupplierImportHeading setHistoryOpen={setHistoryOpen} />
           </DialogHeader>
 
           <RetailSupplierImportDetailsFields
@@ -179,7 +172,9 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
               <div className="flex items-center gap-2 text-destructive">
                 <AlertTriangle className="h-4 w-4" />
                 <strong>
-                  {purchaseResult ? "Posted receipt needs reconciliation" : "Supplier import needs attention"}
+                  {purchaseResult
+                    ? t("retail.postedReceiptNeedsReconciliati")
+                    : t("retail.supplierImportNeedsAttention")}
                 </strong>
               </div>
               <p>{postingError}</p>
@@ -237,5 +232,25 @@ export function RetailSupplierImportDialog(props: { open: boolean; onOpenChange:
         purpose="supplier-receipt"
       />
     </>
+  );
+}
+
+function SupplierImportHeading({
+  setHistoryOpen,
+}: {
+  setHistoryOpen: ReturnType<typeof useRetailSupplierImportDialogState>["setHistoryOpen"];
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <DialogTitle className="flex items-center gap-2">
+        <FileSpreadsheet className="h-5 w-5" />
+        {t("retail.retailSupplierImportDialogView.supplierStockImport")}
+      </DialogTitle>
+      <Button type="button" size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
+        <History className="me-2 h-4 w-4" />
+        {t("retail.retailSupplierImportDialogView.importHistory")}
+      </Button>
+    </div>
   );
 }

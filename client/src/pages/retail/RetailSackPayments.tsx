@@ -87,19 +87,23 @@ async function reversePayment(view: PaymentView, p: Payment) {
   const { post, reviewIsCurrent, attempt } = view;
 
   const reversalDate = await promptText({
-    title: "Reversal date",
-    description: "Enter the accounting date (YYYY-MM-DD).",
-    label: "Date (YYYY-MM-DD)",
+    title: retailText("retail.reversalDate"),
+    description: retailText("retail.enterTheAccountingDate"),
+    label: retailText("retail.dateYyyyMmDd"),
   });
   if (!reversalDate || !reviewIsCurrent()) return;
   if (
     (await confirmAction({
-      title: "Reverse both payment vouchers?",
-      description: `Reverse USD ${p.amount} for ${p.transferReference} in both companies on ${reversalDate}.`,
-      confirmText: "Reverse both vouchers",
+      title: retailText("retail.reverseBothPaymentVouchers"),
+      description: retailText("retail.reverseUsdForIn", {
+        amount: p.amount,
+        transferReference: p.transferReference,
+        reversalDate,
+      }),
+      confirmText: retailText("retail.reverseBothVouchers"),
       details: [
-        { label: "Retail voucher", value: p.retailVoucherId },
-        { label: "Factory voucher", value: p.factoryVoucherId },
+        { label: retailText("retail.retailVoucher"), value: p.retailVoucherId },
+        { label: retailText("retail.factoryVoucher"), value: p.factoryVoucherId },
       ],
       tone: "warning",
     })) &&
@@ -140,8 +144,8 @@ function NewPayment({ view }: { view: PaymentView }) {
     <details>
       <summary className="cursor-pointer">{t("retail.retailSackPayments.recordAPayment")}</summary>
       <fieldset disabled={view.editLocked} className="grid gap-2 mt-2 sm:grid-cols-2">
-        {accountPicker("Paid from Retail", data.paymentAccounts.retail, retail, setRetail, changed)}
-        {accountPicker("Received by Factory", data.paymentAccounts.factory, factory, setFactory, changed)}
+        {accountPicker(t("retail.paidFromRetail"), data.paymentAccounts.retail, retail, setRetail, changed)}
+        {accountPicker(t("retail.receivedByFactory"), data.paymentAccounts.factory, factory, setFactory, changed)}
         <PaymentEvidence view={view} />
         {Object.entries(data.settlement.remainingByReceipt)
           .filter(([, v]) => (cents(v) ?? 0n) > 0n)
@@ -183,9 +187,9 @@ async function recordPayment(view: PaymentView) {
     f &&
     r &&
     (await confirmAction({
-      title: "Confirm the transfer in both companies?",
-      description: `Record USD ${total} paid from ${r.name} and received into ${f.name} on ${date}. Confirm both cash movements occurred.`,
-      confirmText: "Post paired payment",
+      title: retailText("retail.confirmTheTransferIn"),
+      description: retailText("retail.recordUsdPaidFrom", { total, name: r.name, name2: f.name, date }),
+      confirmText: retailText("retail.postPairedPayment"),
       tone: "warning",
     })) &&
     reviewIsCurrent()

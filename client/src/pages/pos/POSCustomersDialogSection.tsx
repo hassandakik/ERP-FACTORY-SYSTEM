@@ -11,13 +11,20 @@ import { EmptyState } from "@/components/ui/page-state";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { POSCustomerLedgerRow } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 type StatementDisplayRow = POSCustomerLedgerRow & { runningBalance: number; description: string };
 
 const statementColumns = defineLoadedTableColumns(
   ["date", "description"] as const,
-  { date: "Date", description: "Description" },
+  {
+    get date() {
+      return posText("pos.date");
+    },
+    get description() {
+      return posText("pos.description");
+    },
+  },
   { date: "date", description: "text" },
   {
     date: (row: StatementDisplayRow) => row.voucherDate || null,
@@ -85,7 +92,7 @@ export function POSCustomersDialogSection({
                   </span>
                 </span>
                 <Badge variant="secondary" className={drCrClass(statementCustomer?.balanceSide || "Dr")}>
-                  {statementCustomer?.balanceSide || "Dr"}
+                  {statementCustomer?.balanceSide || mt("pos.dr")}
                 </Badge>
               </div>
             </div>
@@ -175,7 +182,7 @@ export function POSCustomersDialogSection({
                           <span
                             className={`text-xs font-semibold ms-1 ${drCrClass(t.runningBalance >= 0 ? "Dr" : "Cr")}`}
                           >
-                            {t.runningBalance >= 0 ? "Dr" : "Cr"}
+                            {t.runningBalance >= 0 ? mt("pos.dr") : mt("pos.cr")}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -199,7 +206,7 @@ export function POSCustomersDialogSection({
                       <span
                         className={`text-xs font-semibold ms-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
                       >
-                        {statementCustomer?.balanceSide || "Dr"}
+                        {statementCustomer?.balanceSide || mt("pos.dr")}
                       </span>
                     </TableHead>
                   </TableRow>

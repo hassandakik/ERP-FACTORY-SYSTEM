@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { readJson, uploadFile, type Conversation, type Detail } from "./TicketConversationApi";
 import { TicketAttachmentList, TicketCaseHistory, TicketCommentList } from "./TicketConversationPanels";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { ticketsCatalog } from "@/i18n/catalog/tickets";
+import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
 
 export async function uploadInitialTicketEvidence(ticketId: number, file: File) {
   await uploadFile(ticketId, file);
@@ -131,7 +131,7 @@ export default function TicketConversation({
               </span>
               <span className="rounded bg-muted px-2 py-1">
                 {tNode("tickets.ticketConversation.assigned", {
-                  userNames: userNames.get(current.ticket.assignedTo) ?? "Employee",
+                  userNames: userNames.get(current.ticket.assignedTo) ?? ticketsText("tickets.employee"),
                 })}
               </span>
             </div>

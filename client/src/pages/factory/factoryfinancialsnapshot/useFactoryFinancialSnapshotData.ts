@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { CardKey, NetPositionData, PinnedRow, SnapshotData } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 /** Where each card keeps its pinned accounts. */
 const PINS: Record<CardKey, string> = {
@@ -16,20 +18,18 @@ const PINS: Record<CardKey, string> = {
 };
 
 function getFinancialSnapshotErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "An unexpected error occurred";
+  return error instanceof Error && error.message
+    ? error.message
+    : factoryBooksText("factory-books.anUnexpectedErrorOccurred");
 }
 
 export function useFactoryFinancialSnapshotData() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
   const { toast } = useToast();
   // Pinning or unpinning accounts changes the company's saved snapshot layout; read-only roles only view it.
   const recordChanges = useExistingRecordChangeAccess();
 
-  const [cashBankExpanded, setCashBankExpanded] = useState(false);
-  const [agentExpanded, setAgentExpanded] = useState(false);
-  const [freightExpanded, setFreightExpanded] = useState(false);
-  const [supplierExpanded, setSupplierExpanded] = useState(false);
-  const [customerExpanded, setCustomerExpanded] = useState(false);
-  const [advanceExpanded, setAdvanceExpanded] = useState(false);
+  const sections = useSnapshotSections();
 
   const [pickerFor, setPickerFor] = useState<CardKey | null>(null);
   const [pickerSearch, setPickerSearch] = useState("");
@@ -56,7 +56,11 @@ export function useFactoryFinancialSnapshotData() {
     },
     onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
     onError: (err: unknown) =>
-      toast({ title: "Save failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),
+      toast({
+        title: t("factory-books.saveFailed"),
+        description: getFinancialSnapshotErrorMessage(err),
+        variant: "destructive",
+      }),
   });
 
   const removeAccountMutation = useMutation({
@@ -66,22 +70,15 @@ export function useFactoryFinancialSnapshotData() {
     },
     onSuccess: (_data, { type }) => queryClient.invalidateQueries({ queryKey: [PINS[type]] }),
     onError: (err: unknown) =>
-      toast({ title: "Delete failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),
+      toast({
+        title: t("factory-books.deleteFailed"),
+        description: getFinancialSnapshotErrorMessage(err),
+        variant: "destructive",
+      }),
   });
   return {
     recordChanges,
-    cashBankExpanded,
-    setCashBankExpanded,
-    agentExpanded,
-    setAgentExpanded,
-    freightExpanded,
-    setFreightExpanded,
-    supplierExpanded,
-    setSupplierExpanded,
-    customerExpanded,
-    setCustomerExpanded,
-    advanceExpanded,
-    setAdvanceExpanded,
+    sections,
     pickerFor,
     setPickerFor,
     pickerSearch,
@@ -100,5 +97,29 @@ export function useFactoryFinancialSnapshotData() {
     refetchAll: () => queries.forEach((query) => void query.refetch()),
     addAccountMutation,
     removeAccountMutation,
+  };
+}
+
+/** Which cards of the snapshot are open. */
+function useSnapshotSections() {
+  const [cashBankExpanded, setCashBankExpanded] = useState(false);
+  const [agentExpanded, setAgentExpanded] = useState(false);
+  const [freightExpanded, setFreightExpanded] = useState(false);
+  const [supplierExpanded, setSupplierExpanded] = useState(false);
+  const [customerExpanded, setCustomerExpanded] = useState(false);
+  const [advanceExpanded, setAdvanceExpanded] = useState(false);
+  return {
+    cashBankExpanded,
+    setCashBankExpanded,
+    agentExpanded,
+    setAgentExpanded,
+    freightExpanded,
+    setFreightExpanded,
+    supplierExpanded,
+    setSupplierExpanded,
+    customerExpanded,
+    setCustomerExpanded,
+    advanceExpanded,
+    setAdvanceExpanded,
   };
 }

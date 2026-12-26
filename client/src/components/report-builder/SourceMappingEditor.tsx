@@ -23,7 +23,7 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
   const descriptor = catalog.sources.find((s) => s.id === source);
   function add() {
     try {
-      if (!source || !descriptor) throw Error("Select a source");
+      if (!source || !descriptor) throw Error(t("report-builder.selectASource"));
       const key = newEditorKey(
         "source",
         definition.bindings.map((b) => b.key)
@@ -39,7 +39,7 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
       });
       if (apply({ kind: "replace-bindings", bindings: [...definition.bindings, binding] })) draft.resetAfterAdd();
     } catch (e) {
-      draft.setError(e instanceof Error ? e.message : "Invalid source selection");
+      draft.setError(e instanceof Error ? e.message : t("report-builder.invalidSourceSelection"));
     }
   }
   return (

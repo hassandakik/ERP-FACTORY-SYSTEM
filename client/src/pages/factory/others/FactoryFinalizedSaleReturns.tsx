@@ -10,8 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useFactoryFinalizedSaleReturnsState } from "./useFactoryFinalizedSaleReturnsState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 export default function FactoryFinalizedSaleReturns() {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const model = useFactoryFinalizedSaleReturnsState();
   const confirmingReturn = useRef(false);
   const { detail } = model;
@@ -71,7 +74,7 @@ export default function FactoryFinalizedSaleReturns() {
                     />
                     <strong>{bale.referenceNumber}</strong>
                     <span>
-                      {formatFixed(bale.priceUsed)} · {bale.weightKg} kg
+                      {tNode("factory-setup.kg3", { priceUsed: formatFixed(bale.priceUsed), weightKg: bale.weightKg })}
                     </span>
                     <span className="ms-auto text-muted-foreground">
                       {bale.status === "IN_STOCK" ? model.copy.alreadyInStock : bale.status}
@@ -135,26 +138,23 @@ export default function FactoryFinalizedSaleReturns() {
             renderSaleReturnsHistory(filteredHistory, model.copy)}
         </div>
         <Input
-          aria-label="Search return history"
+          aria-label={t("factory-setup.searchReturnHistory")}
           value={historySearch}
           onChange={(e) => {
             setHistorySearch(e.target.value);
             setHistoryPage(1);
           }}
-          placeholder="Search all return history"
+          placeholder={t("factory-setup.searchAllReturnHistory")}
         />
-        {model.historyQuery.isError && (
-          <p role="alert" className="text-destructive">
-            {model.historyQuery.error?.message}{" "}
-            <Button variant="outline" size="sm" onClick={() => void model.historyQuery.refetch()}>
-              Retry
-            </Button>
-          </p>
-        )}
-        {model.historyQuery.isFetching && <p role="status">Loading complete return history…</p>}
+        {model.historyQuery.isError && <RetryNote model={model} />}
+        {model.historyQuery.isFetching && <p role="status">{t("factory-setup.loadingCompleteReturnHistory")}</p>}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span>
-            {filteredHistory.length} matching groups · Page {currentHistoryPage} / {historyPages}
+            {tNode("factory-setup.matchingGroupsPage", {
+              count: filteredHistory.length,
+              currentHistoryPage,
+              historyPages,
+            })}
           </span>
           <Button
             size="sm"
@@ -162,7 +162,7 @@ export default function FactoryFinalizedSaleReturns() {
             disabled={currentHistoryPage <= 1}
             onClick={() => setHistoryPage(currentHistoryPage - 1)}
           >
-            Previous
+            {t("factory-setup.previous")}
           </Button>
           <Button
             size="sm"
@@ -170,7 +170,7 @@ export default function FactoryFinalizedSaleReturns() {
             disabled={currentHistoryPage >= historyPages}
             onClick={() => setHistoryPage(currentHistoryPage + 1)}
           >
-            Next
+            {t("factory-setup.next")}
           </Button>
         </div>
         <div className="overflow-x-auto rounded border">
@@ -219,13 +219,25 @@ export default function FactoryFinalizedSaleReturns() {
   );
 }
 
+function RetryNote({ model }: { model: ReturnType<typeof useFactoryFinalizedSaleReturnsState> }) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  return (
+    <p role="alert" className="text-destructive">
+      {model.historyQuery.error?.message}{" "}
+      <Button variant="outline" size="sm" onClick={() => void model.historyQuery.refetch()}>
+        {t("factory-setup.retry")}
+      </Button>
+    </p>
+  );
+}
+
 function renderSaleReturnsHistory(
   filteredHistory: ReturnType<typeof useFactoryFinalizedSaleReturnsState>["history"],
   copy: ReturnType<typeof useFactoryFinalizedSaleReturnsState>["copy"]
 ) {
   return (
     <RowsExportMenu
-      title="Sale Returns History"
+      title={factorySetupText("factory-setup.saleReturnsHistory")}
       rows={filteredHistory}
       columns={[
         {

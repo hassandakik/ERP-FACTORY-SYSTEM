@@ -4,9 +4,12 @@ import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transactionJournalCatalog } from "@/i18n/catalog/transaction-journal";
 
 /** Phone quick search; rendered only inside the phone filter row. */
 export function JournalPhoneSearch({ model }: { model: TransactionJournalModel }) {
+  const { t: mt } = useModuleTranslation(transactionJournalCatalog);
   const { t } = useApplicationLanguage();
   return (
     <div className="flex min-w-0 items-center gap-1.5">
@@ -16,7 +19,7 @@ export function JournalPhoneSearch({ model }: { model: TransactionJournalModel }
         value={model.searchInput}
         onValueChange={model.setSearchInput}
         onKeyDown={(e) => e.key === "Enter" && model.handleSearch()}
-        placeholder="Voucher # or narration…"
+        placeholder={mt("transaction-journal.voucherOrNarration")}
         aria-label={t("mobileFilters.search")}
         enterKeyHint="search"
         showClear={false}

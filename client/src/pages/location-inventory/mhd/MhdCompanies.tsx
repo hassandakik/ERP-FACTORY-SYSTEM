@@ -4,6 +4,8 @@ import type { Company } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function MhdCompanies({
   companies,
@@ -14,6 +16,7 @@ export function MhdCompanies({
   ids: number[];
   onChange: (ids: number[]) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const labels = useReportControlLabels();
   const [search, setSearch] = useState("");
   const selected = companies.filter((c) => ids.includes(c.id));
@@ -21,8 +24,12 @@ export function MhdCompanies({
   return (
     <Popover onOpenChange={() => setSearch("")}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="max-w-full" aria-label="Companies">
-          <span className="truncate">Companies · {selected.length === 1 ? selected[0].name : selected.length}</span>
+        <Button variant="outline" size="sm" className="max-w-full" aria-label={t("location-inventory.companies")}>
+          <span className="truncate">
+            {tNode("location-inventory.companies2", {
+              value: selected.length === 1 ? selected[0].name : selected.length,
+            })}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="max-w-[90vw] p-2 text-sm">
@@ -39,13 +46,13 @@ export function MhdCompanies({
             disabled={companies.length > 20}
             onClick={() => onChange(companies.map((c) => c.id))}
           >
-            Select all
+            {t("location-inventory.selectAll")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onChange([])}>
-            Clear all
+            {t("location-inventory.clearAll")}
           </Button>
         </div>
-        {companies.length > 20 && <p>Select up to 20 companies per comparison.</p>}
+        {companies.length > 20 && <p>{t("location-inventory.selectUpTo20")}</p>}
         <div className="max-h-[40vh] overflow-auto">
           {visible.map((c) => (
             <label key={c.id} className="flex items-center gap-2 rounded p-2 hover:bg-muted">
@@ -58,7 +65,7 @@ export function MhdCompanies({
               {c.name}
             </label>
           ))}
-          {!visible.length && <p className="p-2">No companies found</p>}
+          {!visible.length && <p className="p-2">{t("location-inventory.noCompaniesFound")}</p>}
         </div>
       </PopoverContent>
     </Popover>

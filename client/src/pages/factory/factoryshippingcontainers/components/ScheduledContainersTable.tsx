@@ -10,11 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useScheduledContainersTableState } from "./useScheduledContainersTableState";
 import { ScheduledContainersTableTableRow } from "./ScheduledContainersTableTableRow";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 /** The column heading names an edit field that has no placeholder of its own. */
 const editCell = (label: string) => ({ "aria-label": label, className: "h-7 text-xs" });
 
 export function ScheduledContainersTable() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const model = useScheduledContainersTableState();
   const { editing } = model;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
@@ -25,22 +28,12 @@ export function ScheduledContainersTable() {
     scheduledColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]),
     "shipping-scheduled",
-    "Scheduled container filters"
+    t("factory-loading.scheduledContainerFilters")
   );
   const shown = canFilter ? rules.filteredRows : model.activeRows;
   const renderChevronRight = () => (
     <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
-      <button
-        type="button"
-        className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
-        onClick={() => model.setExpanded((value) => !value)}
-        aria-expanded={model.expanded}
-        data-testid="button-toggle-scheduled"
-      >
-        {model.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
-        <span>Scheduled Containers</span>
-        <span className="text-xs text-muted-foreground">({model.activeRows.length})</span>
-      </button>
+      <ScheduledContainersSection model={model} />
       {model.canAddRow && (
         <Button
           size="sm"
@@ -51,7 +44,7 @@ export function ScheduledContainersTable() {
           disabled={model.adding}
           data-testid="button-add-scheduled"
         >
-          <Plus className="h-3.5 w-3.5 me-1" /> Add Row
+          <Plus className="h-3.5 w-3.5 me-1" /> {t("factory-loading.addRow")}
         </Button>
       )}
     </div>
@@ -64,7 +57,7 @@ export function ScheduledContainersTable() {
           <div className="overflow-x-auto">
             <div className="px-3 pt-2">{rules.controls}</div>
             {rules.noMatches && (
-              <p className="px-3 py-2 text-sm text-muted-foreground">No scheduled rows match the column filters.</p>
+              <p className="px-3 py-2 text-sm text-muted-foreground">{t("factory-loading.noScheduledRowsMatch")}</p>
             )}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               {renderTableHeader()}
@@ -73,22 +66,22 @@ export function ScheduledContainersTable() {
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin inline me-2" />
-                      Loading…
+                      {t("factory-loading.loading3")}
                     </TableCell>
                   </TableRow>
                 ) : model.isError && model.activeRows.length === 0 && !model.adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-destructive">
-                      Could not load scheduled containers.
+                      {t("factory-loading.couldNotLoadScheduled")}
                       <Button size="sm" variant="outline" className="ms-3" onClick={() => void model.refetch()}>
-                        Retry
+                        {t("factory-loading.retry")}
                       </Button>
                     </TableCell>
                   </TableRow>
                 ) : model.activeRows.length === 0 && !model.adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      No active rows. Click "Add Row" to start.
+                      {t("factory-loading.noActiveRowsClick")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -102,7 +95,7 @@ export function ScheduledContainersTable() {
                               value={editing.date}
                               onChange={(e) => model.setEditing({ ...editing, date: e.target.value })}
                               onKeyDown={model.handleEditKey}
-                              {...editCell("Date")}
+                              {...editCell(t("factory-loading.date"))}
                               data-testid={`input-scheduled-date-${row.id}`}
                             />
                           </TableCell>
@@ -112,7 +105,7 @@ export function ScheduledContainersTable() {
                               onChange={(e) => model.setEditing({ ...editing, shippingCompany: e.target.value })}
                               onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
-                              placeholder="e.g. Maersk"
+                              placeholder={t("factory-loading.eGMaersk")}
                               data-testid={`input-scheduled-company-${row.id}`}
                             />
                           </TableCell>
@@ -122,7 +115,7 @@ export function ScheduledContainersTable() {
                               value={editing.scheduledContainers}
                               onChange={(e) => model.setEditing({ ...editing, scheduledContainers: e.target.value })}
                               onKeyDown={model.handleEditKey}
-                              {...editCell("Scheduled Containers")}
+                              {...editCell(t("factory-loading.scheduledContainers"))}
                               data-testid={`input-scheduled-count-${row.id}`}
                             />
                           </TableCell>
@@ -132,7 +125,7 @@ export function ScheduledContainersTable() {
                               onChange={(e) => model.setEditing({ ...editing, note: e.target.value })}
                               onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
-                              placeholder="Optional note"
+                              placeholder={t("factory-loading.optionalNote")}
                               data-testid={`input-scheduled-note-${row.id}`}
                             />
                           </TableCell>
@@ -142,14 +135,14 @@ export function ScheduledContainersTable() {
                               onChange={(e) => model.setEditing({ ...editing, details: e.target.value })}
                               onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
-                              placeholder="Type anything"
+                              placeholder={t("factory-loading.typeAnything")}
                               data-testid={`input-scheduled-details-${row.id}`}
                             />
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <Button
-                                aria-label="Save"
+                                aria-label={t("factory-loading.save")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => model.saveMutation.mutate(editing)}
@@ -159,7 +152,7 @@ export function ScheduledContainersTable() {
                                 <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                               </Button>
                               <Button
-                                aria-label="Cancel"
+                                aria-label={t("factory-loading.cancel")}
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => model.setEditing(null)}
@@ -186,7 +179,7 @@ export function ScheduledContainersTable() {
                             <div className="flex items-center justify-end gap-1">
                               {model.recordChanges.allowed && (
                                 <Button
-                                  aria-label="Delete"
+                                  aria-label={t("factory-loading.delete")}
                                   size="icon"
                                   variant="ghost"
                                   onClick={(e) => {
@@ -224,15 +217,42 @@ export function ScheduledContainersTable() {
   );
 }
 
+function ScheduledContainersSection({ model }: { model: ReturnType<typeof useScheduledContainersTableState> }) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <button
+      type="button"
+      className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
+      onClick={() => model.setExpanded((value) => !value)}
+      aria-expanded={model.expanded}
+      data-testid="button-toggle-scheduled"
+    >
+      {model.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+      <span>{t("factory-loading.scheduledContainers")}</span>
+      <span className="text-xs text-muted-foreground">({model.activeRows.length})</span>
+    </button>
+  );
+}
+
 function renderTableHeader() {
   return (
     <TableHeader>
       <TableRow>
-        <TableHead className="text-xs w-36">Date</TableHead>
-        <TableHead className="text-xs">Shipping Company</TableHead>
-        <TableHead className="text-xs w-40">Scheduled Containers</TableHead>
-        <TableHead className="text-xs">Note</TableHead>
-        <TableHead className="text-xs">Details</TableHead>
+        <TableHead className="text-xs w-36">
+          <FactoryLoadingMessage k="factory-loading.date" />
+        </TableHead>
+        <TableHead className="text-xs">
+          <FactoryLoadingMessage k="factory-loading.shippingCompany" />
+        </TableHead>
+        <TableHead className="text-xs w-40">
+          <FactoryLoadingMessage k="factory-loading.scheduledContainers" />
+        </TableHead>
+        <TableHead className="text-xs">
+          <FactoryLoadingMessage k="factory-loading.note" />
+        </TableHead>
+        <TableHead className="text-xs">
+          <FactoryLoadingMessage k="factory-loading.details" />
+        </TableHead>
         <ActionsHead className="text-xs w-40" />
       </TableRow>
     </TableHeader>

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { EyeOff, Eye, Check, Copy, FileCode, Plus, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FilePatchDraft } from "./chatWidgetTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 // Built by concatenation so the literal `</script>` never appears contiguously
 // in the bundle. Written inline it would end the enclosing script block early
@@ -18,6 +20,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
 
 // ── Inline Code Block with copy + live preview ───────────────────────
 export function CodeBlock({ code, lang }: { code: string; lang: string }) {
+  const { t } = useModuleTranslation(chatCatalog);
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const normalizedLang = lang.toLowerCase().trim();
@@ -41,7 +44,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   return (
     <div className="my-2 rounded-md border border-border overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-1.5 bg-muted/60 border-b border-border gap-2">
-        <span className="text-xs font-mono text-muted-foreground">{normalizedLang || "code"}</span>
+        <span className="text-xs font-mono text-muted-foreground">{normalizedLang || t("chat.code2")}</span>
         <div className="flex items-center gap-1">
           {isPreviewable && (
             <button
@@ -50,7 +53,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
               type="button"
             >
               {showPreview ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-              {showPreview ? "Hide" : "Preview"}
+              {showPreview ? t("chat.hide") : t("chat.preview2")}
             </button>
           )}
           <button
@@ -59,7 +62,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
             type="button"
           >
             {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
-            {copied ? "Copied!" : "Copy"}
+            {copied ? t("chat.copied") : t("chat.copy")}
           </button>
         </div>
       </div>
@@ -70,14 +73,14 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
         <div className="border-t border-border">
           <div className="px-3 py-1.5 bg-muted/40 text-xs text-muted-foreground flex items-center gap-1.5">
             <Eye className="h-3 w-3" />
-            Live Preview
+            {t("chat.livePreview")}
           </div>
           <iframe
             srcDoc={getPreviewSrcdoc()}
             className="w-full bg-white"
             style={{ height: "280px", border: "none" }}
             sandbox="allow-scripts"
-            title="Code preview"
+            title={t("chat.codePreview")}
           />
         </div>
       )}
@@ -141,105 +144,91 @@ export interface FileDiffCardProps {
   pushResult: PushResult | null;
 }
 
-export function FileDiffCard({ draft }: FileDiffCardProps) {
-  const [showFullDiff, setShowFullDiff] = useState(false);
+const DIFF_CONTEXT_LINES = 3;
 
-  const diffLines = computeLineDiff(draft.originalContent, draft.newContent);
-  const CONTEXT = 3;
-  const visibleSet = new Set<number>();
+type DiffSegment = { isSkip: true; count: number } | { isSkip: false; item: DiffLine & { idx: number } };
+
+/** The changed lines with a little context; longer unchanged runs become one counted gap. */
+function diffSegments(diffLines: DiffLine[]): DiffSegment[] {
+  const visible = new Set<number>();
   diffLines.forEach((dl, idx) => {
-    if (dl.type !== "same") {
-      for (let k = Math.max(0, idx - CONTEXT); k <= Math.min(diffLines.length - 1, idx + CONTEXT); k++) {
-        visibleSet.add(k);
-      }
-    }
+    if (dl.type === "same") return;
+    const last = Math.min(diffLines.length - 1, idx + DIFF_CONTEXT_LINES);
+    for (let k = Math.max(0, idx - DIFF_CONTEXT_LINES); k <= last; k++) visible.add(k);
   });
 
+  const segments: DiffSegment[] = [];
+  let prevIdx = -1;
+  diffLines.forEach((dl, idx) => {
+    if (!visible.has(idx)) return;
+    if (prevIdx !== -1 && idx > prevIdx + 1) segments.push({ isSkip: true, count: idx - prevIdx - 1 });
+    segments.push({ isSkip: false, item: { ...dl, idx } });
+    prevIdx = idx;
+  });
+  const trailingSkip = diffLines.length - 1 - prevIdx;
+  if (visible.size > 0 && trailingSkip > 0) segments.push({ isSkip: true, count: trailingSkip });
+  return segments;
+}
+
+function DiffRow({ line }: { line: DiffLine }) {
+  return (
+    <div
+      className={cn(
+        "px-3 py-px whitespace-pre",
+        line.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
+        line.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
+        line.type === "same" && "text-muted-foreground"
+      )}
+    >
+      <span className="select-none opacity-50 me-2 w-3 inline-block">
+        {line.type === "add" ? "+" : line.type === "remove" ? "-" : " "}
+      </span>
+      {line.line}
+    </div>
+  );
+}
+
+function DiffBody({ diffLines }: { diffLines: DiffLine[] }) {
+  const { t } = useModuleTranslation(chatCatalog);
+  const [showFullDiff, setShowFullDiff] = useState(false);
+  return (
+    <div className="overflow-hidden">
+      <pre
+        className={cn(
+          "overflow-x-auto text-xs font-mono leading-5 overflow-y-auto transition-all",
+          showFullDiff ? "max-h-[480px]" : "max-h-64"
+        )}
+      >
+        {diffSegments(diffLines).map((seg, si) =>
+          seg.isSkip ? (
+            <div key={`skip-${si}`} className="px-3 py-0.5 text-muted-foreground/50 bg-muted/20 text-xs select-none">
+              ... {seg.count} unchanged {seg.count === 1 ? "line" : "lines"} ...
+            </div>
+          ) : (
+            <DiffRow key={seg.item.idx} line={seg.item} />
+          )
+        )}
+      </pre>
+      {diffLines.length > 20 && (
+        <button
+          type="button"
+          className="w-full text-xs text-muted-foreground py-1 bg-muted/20 border-t border-border hover:bg-muted/40 transition-colors"
+          onClick={() => setShowFullDiff((v) => !v)}
+        >
+          {showFullDiff ? t("chat.collapseDiff") : t("chat.showFullDiffLines", { count: String(diffLines.length) })}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function FileDiffCard({ draft }: FileDiffCardProps) {
+  const { t } = useModuleTranslation(chatCatalog);
+  const diffLines = computeLineDiff(draft.originalContent, draft.newContent);
   const added = diffLines.filter((l) => l.type === "add").length;
   const removed = diffLines.filter((l) => l.type === "remove").length;
   const hasChanges = added > 0 || removed > 0;
 
-  type Segment = { isSkip: true; count: number } | { isSkip: false; item: DiffLine & { idx: number } };
-  const segments: Segment[] = [];
-  let prevIdx = -1;
-  diffLines.forEach((dl, idx) => {
-    if (!visibleSet.has(idx)) return;
-    if (prevIdx !== -1 && idx > prevIdx + 1) {
-      segments.push({ isSkip: true, count: idx - prevIdx - 1 });
-    }
-    segments.push({ isSkip: false, item: { ...dl, idx } });
-    prevIdx = idx;
-  });
-  if (diffLines.length > 0 && prevIdx < diffLines.length - 1 && visibleSet.size > 0) {
-    const trailingSkip = diffLines.length - 1 - prevIdx;
-    if (trailingSkip > 0) segments.push({ isSkip: true, count: trailingSkip });
-  }
-
-  const resolveHasChangesClassName = () =>
-    hasChanges ? (
-      <div className="overflow-hidden">
-        <pre
-          className={cn(
-            "overflow-x-auto text-xs font-mono leading-5 overflow-y-auto transition-all",
-            showFullDiff ? "max-h-[480px]" : "max-h-64"
-          )}
-        >
-          {segments.length === 0
-            ? diffLines.map((dl, idx) => (
-                <div
-                  key={idx}
-                  className={cn(
-                    "px-3 py-px whitespace-pre",
-                    dl.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
-                    dl.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
-                    dl.type === "same" && "text-muted-foreground"
-                  )}
-                >
-                  <span className="select-none opacity-50 me-2 w-3 inline-block">
-                    {dl.type === "add" ? "+" : dl.type === "remove" ? "-" : " "}
-                  </span>
-                  {dl.line}
-                </div>
-              ))
-            : segments.map((seg, si) =>
-                seg.isSkip ? (
-                  <div
-                    key={`skip-${si}`}
-                    className="px-3 py-0.5 text-muted-foreground/50 bg-muted/20 text-xs select-none"
-                  >
-                    ... {seg.count} unchanged {seg.count === 1 ? "line" : "lines"} ...
-                  </div>
-                ) : (
-                  <div
-                    key={seg.item.idx}
-                    className={cn(
-                      "px-3 py-px whitespace-pre",
-                      seg.item.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
-                      seg.item.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
-                      seg.item.type === "same" && "text-muted-foreground"
-                    )}
-                  >
-                    <span className="select-none opacity-50 me-2 w-3 inline-block">
-                      {seg.item.type === "add" ? "+" : seg.item.type === "remove" ? "-" : " "}
-                    </span>
-                    {seg.item.line}
-                  </div>
-                )
-              )}
-        </pre>
-        {diffLines.length > 20 && (
-          <button
-            type="button"
-            className="w-full text-xs text-muted-foreground py-1 bg-muted/20 border-t border-border hover:bg-muted/40 transition-colors"
-            onClick={() => setShowFullDiff((v) => !v)}
-          >
-            {showFullDiff ? "Collapse diff" : `Show full diff (${diffLines.length} lines)`}
-          </button>
-        )}
-      </div>
-    ) : (
-      <div className="px-3 py-3 text-xs text-muted-foreground">No changes detected.</div>
-    );
   return (
     <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">
@@ -266,7 +255,11 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
       <div className="px-3 py-2 bg-muted/20 border-b border-border">
         <p className="text-xs text-muted-foreground leading-relaxed">{draft.description}</p>
       </div>
-      {resolveHasChangesClassName()}
+      {hasChanges ? (
+        <DiffBody diffLines={diffLines} />
+      ) : (
+        <div className="px-3 py-3 text-xs text-muted-foreground">{t("chat.noChangesDetected")}</div>
+      )}
     </div>
   );
 }

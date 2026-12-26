@@ -2,6 +2,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsWhatsappCatalog, settingsWhatsappText } from "@/i18n/catalog/settings-whatsapp";
 
 export type WebhookReadiness = {
   ready: boolean;
@@ -19,29 +21,51 @@ export type WebhookReadiness = {
 };
 
 function mainConnectionLabel(isFetching: boolean, state: string | undefined): string {
-  if (isFetching) return "Checking main WhatsApp…";
-  if (state === "authorized") return "Main WhatsApp authorized";
-  if (state === "invalidCredentials") return "Main credentials rejected (401/403)";
-  if (state === "notAuthorized") return "Main WhatsApp disconnected";
-  return state ? "Main WhatsApp unavailable: " + state : "Main connection not verified";
+  if (isFetching) return settingsWhatsappText("settings-whatsapp.checkingMainWhatsapp");
+  if (state === "authorized") return settingsWhatsappText("settings-whatsapp.mainWhatsappAuthorized");
+  if (state === "invalidCredentials") return settingsWhatsappText("settings-whatsapp.mainCredentialsRejected401");
+  if (state === "notAuthorized") return settingsWhatsappText("settings-whatsapp.mainWhatsappDisconnected");
+  return state
+    ? settingsWhatsappText("settings-whatsapp.mainUnavailable", { state })
+    : settingsWhatsappText("settings-whatsapp.mainConnectionNotVerified");
 }
 
 /** What GREEN API reported about its callback destination, bearer and notification types. */
 function WebhookProviderChecks({ readiness }: { readiness: WebhookReadiness }) {
+  const { t, tNode } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <>
       <p>
-        Callback URL: {readiness.endpointMatches ? "Correct ERP endpoint" : "Different or missing endpoint"}
-        {readiness.webhookHost ? " (host: " + readiness.webhookHost + ")" : ""}
+        {tNode("settings-whatsapp.callbackUrl", {
+          value: readiness.endpointMatches
+            ? t("settings-whatsapp.correctErpEndpoint")
+            : t("settings-whatsapp.differentOrMissingEndpoint"),
+          value2: readiness.webhookHost ? t("settings-whatsapp.webhookHost", { host: readiness.webhookHost }) : "",
+        })}
       </p>
-      <p>Callback bearer: {readiness.tokenMatches ? "Matches ERP" : "Does not match ERP"}</p>
-      <p>Incoming notifications: {readiness.incomingWebhookEnabled ? "Enabled" : "Disabled"}</p>
-      <p>Outgoing phone notifications: {readiness.outgoingPhoneWebhookEnabled ? "Enabled" : "Disabled"}</p>
       <p>
-        Authorized approval number is the linked GREEN API phone:{" "}
-        {readiness.selfApprovalAccount
-          ? "Yes (outgoing phone notifications required)"
-          : "No (incoming notifications required)"}
+        {tNode("settings-whatsapp.callbackBearer", {
+          value: readiness.tokenMatches ? t("settings-whatsapp.matchesErp") : t("settings-whatsapp.doesNotMatchErp"),
+        })}
+      </p>
+      <p>
+        {tNode("settings-whatsapp.incomingNotifications", {
+          value: readiness.incomingWebhookEnabled ? t("settings-whatsapp.enabled") : t("settings-whatsapp.disabled"),
+        })}
+      </p>
+      <p>
+        {tNode("settings-whatsapp.outgoingPhoneNotifications", {
+          value: readiness.outgoingPhoneWebhookEnabled
+            ? t("settings-whatsapp.enabled")
+            : t("settings-whatsapp.disabled"),
+        })}
+      </p>
+      <p>
+        {tNode("settings-whatsapp.authorizedApprovalNumberIs", {
+          value: readiness.selfApprovalAccount
+            ? t("settings-whatsapp.yesOutgoingPhoneNotifications")
+            : t("settings-whatsapp.noIncomingNotificationsRequire"),
+        })}
       </p>
     </>
   );
@@ -49,6 +73,7 @@ function WebhookProviderChecks({ readiness }: { readiness: WebhookReadiness }) {
 
 /** Live authorization state of the main WhatsApp instance used for Stock Transfer Order approvals. */
 export function MainConnectionStatus({ mainConnection }: { mainConnection: UseQueryResult<{ state: string }> }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <>
       <Badge variant={mainConnection.data?.state === "authorized" ? "secondary" : "outline"}>
@@ -64,13 +89,13 @@ export function MainConnectionStatus({ mainConnection }: { mainConnection: UseQu
         data-testid="sto-wa-check-main-connection"
       >
         {mainConnection.isFetching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
-        Check main WhatsApp
+        {t("settings-whatsapp.checkMainWhatsapp")}
       </Button>
       {mainConnection.data?.state && mainConnection.data.state !== "authorized" && (
         <p className="text-xs text-warning-soft-foreground">
           {mainConnection.data.state === "invalidCredentials"
-            ? "GREEN API rejected the main instance ID or API token. Update MAIN credentials in Settings → Export Center → Daily Export → WhatsApp Export, then check status. The POS instance is separate."
-            : "The main WhatsApp instance is not authorized. Reconnect it in GREEN API, then check status before requesting an approval."}
+            ? t("settings-whatsapp.greenApiRejectedThe")
+            : t("settings-whatsapp.theMainWhatsappInstance")}
         </p>
       )}
     </>
@@ -85,10 +110,11 @@ export function WebhookReadinessPanel({
   webhookReadiness: UseQueryResult<WebhookReadiness>;
   canConfigure: boolean;
 }) {
+  const { t } = useModuleTranslation(settingsWhatsappCatalog);
   return (
     <div className="rounded-lg border p-3 space-y-2" data-testid="sto-wa-webhook-readiness">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-medium text-sm">GREEN API callback verification</p>
+        <p className="font-medium text-sm">{t("settings-whatsapp.greenApiCallbackVerification")}</p>
         <Button
           variant="outline"
           size="sm"
@@ -99,31 +125,26 @@ export function WebhookReadinessPanel({
           data-testid="sto-wa-verify-green-webhook"
         >
           {webhookReadiness.isFetching && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-          Verify webhook
+          {t("settings-whatsapp.verifyWebhook")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Saving the ERP token alone does not configure GREEN API notifications. This checks its actual callback
-        destination, bearer and message type without changing settings.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("settings-whatsapp.savingTheErpToken")}</p>
       {webhookReadiness.data && (
         <div className="text-sm space-y-1" data-testid="sto-wa-webhook-results">
           <p className={webhookReadiness.data.ready ? "text-success-soft-foreground" : "text-warning-soft-foreground"}>
-            {webhookReadiness.data.ready ? "Callback configuration matches" : "Callback not ready"}:{" "}
-            {webhookReadiness.data.message}
+            {webhookReadiness.data.ready
+              ? t("settings-whatsapp.callbackConfigurationMatches")
+              : t("settings-whatsapp.callbackNotReady")}
+            : {webhookReadiness.data.message}
           </p>
           {webhookReadiness.data.providerChecked && <WebhookProviderChecks readiness={webhookReadiness.data} />}
           {!webhookReadiness.data.ready && (
-            <p className="text-xs text-muted-foreground">
-              GREEN API must send callbacks to this ERP's /api/stock-transfer-order/wa-approval/webhook with the
-              matching Bearer token. If another webhook URL exists, preserve it through a verified fan-out instead of
-              overwriting other integrations.
-            </p>
+            <p className="text-xs text-muted-foreground">{t("settings-whatsapp.greenApiMustSend")}</p>
           )}
         </div>
       )}
       {webhookReadiness.isError && (
-        <p className="text-xs text-destructive">Could not read GREEN API webhook settings.</p>
+        <p className="text-xs text-destructive">{t("settings-whatsapp.couldNotReadGreen")}</p>
       )}
     </div>
   );

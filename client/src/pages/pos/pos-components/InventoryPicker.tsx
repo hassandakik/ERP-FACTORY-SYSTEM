@@ -3,7 +3,11 @@ import { Search, Package } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { InventoryItem } from "./posTypes";
-import { getPosPickerInventory, getPosKeyboardHighlightedIndex, stepPosKeyboardHighlight } from "../utils/posCalculations";
+import {
+  getPosPickerInventory,
+  getPosKeyboardHighlightedIndex,
+  stepPosKeyboardHighlight,
+} from "../utils/posCalculations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -34,7 +38,7 @@ export function InventoryPicker({
   mobile = false,
   canSellNegativeStock = false,
 }: InventoryPickerProps) {
-const { t } = useModuleTranslation(posCatalog);
+  const { t } = useModuleTranslation(posCatalog);
 
   const [localSearch, setLocalSearch] = useState("");
   const pickerId = useId();
@@ -95,7 +99,9 @@ const { t } = useModuleTranslation(posCatalog);
       <div className={`shrink-0 ${mobile ? "px-4 pt-4 pb-3" : "px-3 pt-3 pb-2"}`}>
         <div data-pos-inventory-heading="true" className="flex items-center gap-1.5 mb-2">
           <Package className={`text-primary shrink-0 ${mobile ? "h-5 w-5" : "h-4 w-4"}`} />
-          <p className={`font-bold text-foreground tracking-wide ${mobile ? "text-base" : "text-sm"}`}>{t("pos.inventoryPicker.items")}</p>
+          <p className={`font-bold text-foreground tracking-wide ${mobile ? "text-base" : "text-sm"}`}>
+            {t("pos.inventoryPicker.items")}
+          </p>
         </div>
         <div
           data-pos-product-search="true"
@@ -117,10 +123,14 @@ const { t } = useModuleTranslation(posCatalog);
             onKeyDown={(event) => {
               if (event.key === "ArrowDown" && filteredInventory.length > 0) {
                 event.preventDefault();
-                setHighlightedIndex((index) => stepPosKeyboardHighlight(filteredInventory, index, 1, canSellNegativeStock));
+                setHighlightedIndex((index) =>
+                  stepPosKeyboardHighlight(filteredInventory, index, 1, canSellNegativeStock)
+                );
               } else if (event.key === "ArrowUp" && filteredInventory.length > 0) {
                 event.preventDefault();
-                setHighlightedIndex((index) => stepPosKeyboardHighlight(filteredInventory, index, -1, canSellNegativeStock));
+                setHighlightedIndex((index) =>
+                  stepPosKeyboardHighlight(filteredInventory, index, -1, canSellNegativeStock)
+                );
               } else if (event.key === "Enter" && filteredInventory.length > 0) {
                 event.preventDefault();
                 selectHighlighted();
@@ -137,11 +147,7 @@ const { t } = useModuleTranslation(posCatalog);
               else changeSearch(code);
             }}
           />
-          {effectiveSearch && (
-            <button type="button" className="text-muted-foreground" onClick={clearSearch} aria-label={t("pos.inventoryPicker.clearSearch")}>
-              ×
-            </button>
-          )}
+          {effectiveSearch && <ClearInventorySearch clearSearch={clearSearch} />}
         </div>
       </div>
       {/* List */}
@@ -156,17 +162,7 @@ const { t } = useModuleTranslation(posCatalog);
         {filteredInventory.map((item, index) => {
           const isOut = item.stock === 0;
           const isLow = !isOut && item.stock < 10;
-          const renderMobile = () => <span
-                className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
-                  isOut
-                    ? "bg-destructive-soft text-destructive-soft-foreground"
-                    : isLow
-                      ? "bg-warning-soft text-warning-soft-foreground"
-                      : "bg-success-soft text-success-soft-foreground"
-                }`}
-              >
-                {isOut ? "Out" : isLow ? `${Math.round(item.stock)} Low` : Math.round(item.stock).toLocaleString()}
-              </span>;
+          const renderMobile = () => <InventoryStockBadge isLow={isLow} isOut={isOut} item={item} mobile={mobile} />;
           return (
             <button
               key={item.stockItemId ?? item.code}
@@ -214,5 +210,50 @@ const { t } = useModuleTranslation(posCatalog);
         })}
       </div>
     </Card>
+  );
+}
+
+function InventoryStockBadge({
+  isLow,
+  isOut,
+  item,
+  mobile,
+}: {
+  isLow: boolean;
+  isOut: boolean;
+  item: InventoryItem;
+  mobile: boolean;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <span
+      className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
+        isOut
+          ? "bg-destructive-soft text-destructive-soft-foreground"
+          : isLow
+            ? "bg-warning-soft text-warning-soft-foreground"
+            : "bg-success-soft text-success-soft-foreground"
+      }`}
+    >
+      {isOut
+        ? t("pos.out")
+        : isLow
+          ? t("pos.low", { round: Math.round(item.stock) })
+          : Math.round(item.stock).toLocaleString()}
+    </span>
+  );
+}
+
+function ClearInventorySearch({ clearSearch }: { clearSearch: () => void }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <button
+      type="button"
+      className="text-muted-foreground"
+      onClick={clearSearch}
+      aria-label={t("pos.inventoryPicker.clearSearch")}
+    >
+      ×
+    </button>
   );
 }

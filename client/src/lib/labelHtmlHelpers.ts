@@ -2,6 +2,7 @@
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
+import { shellText } from "@/i18n/catalog/shell";
 
 export function formatLabelNum(val: string | number): string {
   const n = typeof val === "string" ? parseFloat(val) : val;
@@ -77,7 +78,7 @@ export function validatePriorityLabelColor(label: LabelData): string | null {
   if (raw == null || raw.trim() === "") return null;
   const color = resolvePriorityLabelColor(raw);
   if (!color) {
-    throw new Error(`Unrecognized Priority Scan label color for ${label.referenceNumber}. Printing cancelled.`);
+    throw new Error(shellText("shell.unrecognizedPriorityScanLabel", { referenceNumber: label.referenceNumber }));
   }
   return color;
 }
@@ -157,7 +158,10 @@ let paletteRequest: { scope: ReturnType<typeof labelBannerCompanyScope>; promise
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
 
-const pendingBannerFetches = new Map<string, { scope: ReturnType<typeof labelBannerCompanyScope>; url: string; promise: Promise<string | undefined> }>();
+const pendingBannerFetches = new Map<
+  string,
+  { scope: ReturnType<typeof labelBannerCompanyScope>; url: string; promise: Promise<string | undefined> }
+>();
 const BANNER_CACHE_MAX_CHARS = 16 * 1024 * 1024;
 const BANNER_CACHE_MAX_ENTRIES = 24;
 let bannerScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
@@ -216,16 +220,24 @@ function fetchBannerForPrint(slug: string): Promise<string | undefined> {
       const response = await fetch(url, { credentials: "include" });
       if (!response.ok) return;
       const blob = await response.blob();
-      if (!blob.type.startsWith("image/") || blob.size > BANNER_CACHE_MAX_CHARS * .75) return;
+      if (!blob.type.startsWith("image/") || blob.size > BANNER_CACHE_MAX_CHARS * 0.75) return;
       const b64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onloadend = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Label artwork was not decoded."));
+        reader.onloadend = () =>
+          typeof reader.result === "string"
+            ? resolve(reader.result)
+            : reject(new Error("Label artwork was not decoded."));
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
       // A replaced/reverted banner may have finished its older fetch late.
-      if (scope !== labelBannerCompanyScope() || scope.transitioning || missingBanners.has(slug) ||
-          _getBannerNetworkUrl(slug) !== url) return;
+      if (
+        scope !== labelBannerCompanyScope() ||
+        scope.transitioning ||
+        missingBanners.has(slug) ||
+        _getBannerNetworkUrl(slug) !== url
+      )
+        return;
       rememberBanner(slug, b64);
       return _bannerBase64Cache[slug];
     } catch {
@@ -249,8 +261,15 @@ export function _prefetchBanner(slug: string): void {
 export function prefetchVersionedLabelBanner(slug: string, timestamp: number): Promise<string | undefined> {
   resetBannerCacheAfterCompanySwitch();
   const scope = labelBannerCompanyScope();
-  if (!scope.companyId || scope.transitioning || !Number.isFinite(timestamp) || timestamp <= 0 ||
-      _bannerTimestamps[slug] !== timestamp || missingBanners.has(slug)) return Promise.resolve(undefined);
+  if (
+    !scope.companyId ||
+    scope.transitioning ||
+    !Number.isFinite(timestamp) ||
+    timestamp <= 0 ||
+    _bannerTimestamps[slug] !== timestamp ||
+    missingBanners.has(slug)
+  )
+    return Promise.resolve(undefined);
   return fetchBannerForPrint(slug);
 }
 
@@ -259,13 +278,19 @@ export function currentVersionedLabelBanners(): Array<{ slug: string; timestamp:
   if (!labelBannerCompanyScope().companyId || labelBannerCompanyScope().transitioning) return [];
   return Object.entries(_bannerTimestamps).flatMap(([slug, timestamp]) =>
     typeof timestamp === "number" && timestamp > 0 && Number.isFinite(timestamp) && !missingBanners.has(slug)
-      ? [{ slug, timestamp }] : []);
+      ? [{ slug, timestamp }]
+      : []
+  );
 }
 
 export function isCurrentVersionedLabelBanner(slug: string, timestamp: number): boolean {
   resetBannerCacheAfterCompanySwitch();
-  return !labelBannerCompanyScope().transitioning && !!labelBannerCompanyScope().companyId &&
-    !missingBanners.has(slug) && _bannerTimestamps[slug] === timestamp;
+  return (
+    !labelBannerCompanyScope().transitioning &&
+    !!labelBannerCompanyScope().companyId &&
+    !missingBanners.has(slug) &&
+    _bannerTimestamps[slug] === timestamp
+  );
 }
 
 export function setBannerTimestamps(

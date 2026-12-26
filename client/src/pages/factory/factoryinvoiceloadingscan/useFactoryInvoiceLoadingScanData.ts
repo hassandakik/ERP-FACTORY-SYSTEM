@@ -1,5 +1,4 @@
 // Extracted from ./useFactoryInvoiceLoadingScanState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
@@ -12,6 +11,9 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LoadingSummaryResponse } from "./types";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 class LoadingSummaryError extends Error {
   constructor(
@@ -33,6 +35,7 @@ const retryLoadingSummary = (failures: number, error: Error) =>
   failures < 1 && !(error instanceof LoadingSummaryError && error.status === 404);
 
 export function useFactoryInvoiceLoadingScanData() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const [, navigate] = useLocation();
   const [, params] = useRoute("/factory/invoices/:id/loading-scan");
   const invoiceId = params?.id ? parseInt(params.id) : null;
@@ -44,8 +47,8 @@ export function useFactoryInvoiceLoadingScanData() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("factory-loading.exportFailed"),
+        description: error instanceof Error ? error.message : t("factory-loading.pleaseTryAgain"),
         variant: "destructive",
       });
     }
@@ -138,21 +141,17 @@ export function useFactoryInvoiceLoadingScanData() {
   }, []);
 
   const createSessionMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/factory/invoices/${invoiceId}/loading-sessions`, {
-        truckNo: truckNo || undefined,
-        driverName: driverName || undefined,
-        notes: notes || undefined,
-      });
-      return res.json();
-    },
+    mutationFn: createSessionRequest({ invoiceId, truckNo, driverName, notes }),
     onSuccess: (data) => {
       setActiveSessionId(data.session.id);
       setShowStartForm(false);
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
-      toast({ title: "Session started", description: `Loading session #${data.session.id} is now open.` });
+      toast({
+        title: t("factory-loading.sessionStarted"),
+        description: t("factory-loading.loadingSessionIsNow", { id: String(data.session.id) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
   });
   return {
     navigate,
@@ -193,5 +192,26 @@ export function useFactoryInvoiceLoadingScanData() {
     error,
     flashFeedback,
     createSessionMutation,
+  };
+}
+
+function createSessionRequest({
+  invoiceId,
+  truckNo,
+  driverName,
+  notes,
+}: {
+  invoiceId: number | null;
+  truckNo: string;
+  driverName: string;
+  notes: string;
+}) {
+  return async () => {
+    const res = await apiRequest("POST", `/api/factory/invoices/${invoiceId}/loading-sessions`, {
+      truckNo: truckNo || undefined,
+      driverName: driverName || undefined,
+      notes: notes || undefined,
+    });
+    return res.json();
   };
 }

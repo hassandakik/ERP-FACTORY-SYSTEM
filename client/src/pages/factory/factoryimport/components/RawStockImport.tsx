@@ -1,4 +1,3 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /**
  * RawStockImport — extracted sub-component.
  *
@@ -11,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { TableCell } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
@@ -21,8 +21,21 @@ import { EMPTY_RAW_STOCK } from "../utils";
 import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+const entryColumns = () => [
+  factoryContainersText("factory-containers.container3"),
+  factoryContainersText("factory-containers.supplier"),
+  factoryContainersText("factory-containers.receivedKg3"),
+  factoryContainersText("factory-containers.usedKg"),
+  factoryContainersText("factory-containers.costKg3"),
+  factoryContainersText("factory-containers.arrivalDate"),
+];
 
 export function RawStockImport() {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const [mode, setMode] = useState<"choose" | "csv" | "manual">("choose");
   const [rows, setRows] = useState<RawStockRow[]>([{ ...EMPTY_RAW_STOCK }]);
   const [csvData, setCsvData] = useState<RawStockRow[]>([]);
@@ -36,9 +49,12 @@ export function RawStockImport() {
     },
     onSuccess: (data) => {
       setResult(data);
-      toast({ title: "Import complete", description: `${data.imported} raw stock records imported` });
+      toast({
+        title: t("factory-containers.importComplete"),
+        description: t("factory-containers.rawStockRecordsImported", { imported: String(data.imported) }),
+      });
     },
-    onError: saveErrorToast(toast, { title: "Import failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -107,8 +123,8 @@ export function RawStockImport() {
   if (mode === "choose") {
     return (
       <ImportModeChooser
-        title="Import Raw Stock Balances"
-        description="Import opening raw material inventory. Containers will be created automatically if they don't exist."
+        title={t("factory-containers.importRawStockBalances")}
+        description={t("factory-containers.importOpeningRawMaterial")}
         templateType="raw-stock"
         onFileUpload={handleFileUpload}
         onManual={() => setMode("manual")}
@@ -121,7 +137,9 @@ export function RawStockImport() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-lg">Preview Raw Stock Data ({csvData.length} rows)</CardTitle>
+            <CardTitle className="text-lg">
+              {tNode("factory-containers.previewRawStockData", { count: csvData.length })}
+            </CardTitle>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -131,7 +149,7 @@ export function RawStockImport() {
                 }}
                 data-testid="button-back-csv-rawstock"
               >
-                <X className="h-4 w-4 me-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> {t("factory-containers.cancel")}
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
@@ -139,38 +157,30 @@ export function RawStockImport() {
                 data-testid="button-confirm-import-rawstock"
               >
                 {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
-                Import {csvData.length} Records
+                {tNode("factory-containers.importRecords", { count: csvData.length })}
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-md overflow-auto max-h-96">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Container #</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>Received Kg</TableHead>
-                  <TableHead>Used Kg</TableHead>
-                  <TableHead>Cost/Kg</TableHead>
-                  <TableHead>Arrival Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {csvData.map((row, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="font-medium">{row.containerNumber}</TableCell>
-                    <TableCell>{row.supplierName}</TableCell>
-                    <TableCell>{row.receivedKg}</TableCell>
-                    <TableCell>{row.usedKg}</TableCell>
-                    <TableCell>{row.costPerKg}</TableCell>
-                    <TableCell>{row.arrivalDate}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columns={[
+              {
+                id: "containerNumber",
+                header: t("factory-containers.container"),
+                className: "font-medium",
+                cell: (row) => row.containerNumber,
+              },
+              { id: "supplier", header: t("factory-containers.supplier"), cell: (row) => row.supplierName },
+              { id: "receivedKg", header: t("factory-containers.receivedKg"), cell: (row) => row.receivedKg },
+              { id: "usedKg", header: t("factory-containers.usedKg"), cell: (row) => row.usedKg },
+              { id: "costKg", header: t("factory-containers.costKg2"), cell: (row) => row.costPerKg },
+              { id: "arrivalDate", header: t("factory-containers.arrivalDate"), cell: (row) => row.arrivalDate },
+            ]}
+            rows={csvData}
+            rowKey={(_row, i) => i}
+            maxHeight="24rem"
+          />
         </CardContent>
       </Card>
     );
@@ -178,8 +188,8 @@ export function RawStockImport() {
 
   return (
     <ManualEntryCard
-      title="Add Raw Stock Records"
-      columns={["Container # *", "Supplier", "Received Kg *", "Used Kg", "Cost/Kg *", "Arrival Date"]}
+      title={t("factory-containers.addRawStockRecords")}
+      columns={entryColumns()}
       rows={rows}
       onAdd={() => setRows([...rows, { ...EMPTY_RAW_STOCK }])}
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
@@ -197,7 +207,7 @@ export function RawStockImport() {
             <Input
               value={row.containerNumber}
               onChange={(e) => onChange(i, "containerNumber", e.target.value)}
-              placeholder="Container number"
+              placeholder={t("factory-containers.containerNumber3")}
               data-testid={`input-rawstock-container-${i}`}
             />
           </TableCell>
@@ -205,7 +215,7 @@ export function RawStockImport() {
             <Input
               value={row.supplierName}
               onChange={(e) => onChange(i, "supplierName", e.target.value)}
-              placeholder="Supplier name"
+              placeholder={t("factory-containers.supplierName")}
               data-testid={`input-rawstock-supplier-${i}`}
             />
           </TableCell>

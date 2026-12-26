@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { trackingHubTabImports } from "./trackingHubTabImports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { trackingHubCatalog } from "@/i18n/catalog/tracking-hub";
 
 const TrackingContainersTab = lazy(trackingHubTabImports["containers-otw"]);
 const GITMockup = lazy(trackingHubTabImports["git-tracking"]);
@@ -24,6 +26,7 @@ function TabFallback() {
 }
 
 export default function TrackingHub() {
+  const { t } = useModuleTranslation(trackingHubCatalog);
   const [activeTab, setTab] = useHubQueryState({
     key: "section",
     legacyQueryKey: "tab",
@@ -36,8 +39,8 @@ export default function TrackingHub() {
     <div className="flex flex-col h-full overflow-hidden bg-background">
       <div className="shrink-0 px-3 pt-2 sm:px-4">
         <PageHeader
-          title="Tracking"
-          subtitle="Containers, shipments and offload tracking"
+          title={t("tracking-hub.tracking")}
+          subtitle={t("tracking-hub.containersShipmentsAndOffload")}
           icon={<Truck className="h-5 w-5" aria-hidden="true" />}
         />
       </div>
@@ -50,15 +53,15 @@ export default function TrackingHub() {
           }}
           className="flex flex-col flex-1 overflow-hidden"
         >
-          <TabsList className="mt-3 mb-2 shrink-0 px-3 sm:px-0" aria-label="Tracking sections">
+          <TabsList className="mt-3 mb-2 shrink-0 px-3 sm:px-0" aria-label={t("tracking-hub.trackingSections")}>
             <TabsTrigger value="containers-otw" data-testid="tab-tracking-containers-otw">
-              Containers OTW
+              {t("tracking-hub.containersOtw")}
             </TabsTrigger>
             <TabsTrigger value="git-tracking" data-testid="tab-tracking-git">
-              GIT Tracking
+              {t("tracking-hub.gitTracking")}
             </TabsTrigger>
             <TabsTrigger value="transporter-statement" data-testid="tab-tracking-transporter-statement">
-              Transporter Statement
+              {t("tracking-hub.transporterStatement")}
             </TabsTrigger>
           </TabsList>
 

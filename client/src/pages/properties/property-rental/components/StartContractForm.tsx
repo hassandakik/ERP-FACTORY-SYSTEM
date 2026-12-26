@@ -22,6 +22,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { StartContractOpeningAmountField } from "./StartContractOpeningAmountField";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
 
 /** ZMW when the user is viewing ZMW; otherwise the company base currency when it is a lease currency, else USD. */
 function defaultContractCurrency(baseCurrency: string, selectedCurrency: string, displayCurrency: string | null) {
@@ -61,6 +63,7 @@ export function StartContractForm({
   onClose: () => void;
   unitType: "WAREHOUSE" | "SHOP";
 }) {
+  const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
   const { toast } = useToast();
   const { baseCurrency, selectedCurrency, displayCurrency } = useCurrencyContext();
@@ -78,7 +81,7 @@ export function StartContractForm({
     queryKey: [API.companies.list.path],
     queryFn: async () => {
       const res = await fetch(API.companies.list.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load companies");
+      if (!res.ok) throw new Error(propertyRentalText("property-rental.failedToLoadCompanies"));
       return res.json();
     },
     enabled: unitType === "SHOP" && apiBase === "/api/factory/rental" && !isCreateOnly,
@@ -105,7 +108,7 @@ export function StartContractForm({
     },
     onSuccess: () => {
       pendingCreate.current = null;
-      toast({ title: "Contract started" });
+      toast({ title: t("property-rental.contractStarted") });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onClose();
     },
@@ -113,7 +116,7 @@ export function StartContractForm({
       // A contract insert may have committed before a later ledger-row error.
       // Refetch the unit so the operator cannot keep working from stale "Vacant" state.
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      toast({ title: "Save failed", description: e.message, variant: "destructive" });
+      toast({ title: t("property-rental.saveFailed"), description: e.message, variant: "destructive" });
     },
   });
   const renderButton = () => (
@@ -122,22 +125,22 @@ export function StartContractForm({
       disabled={!form.tenantName || !form.rentalAmount || start.isPending}
       data-testid={`button-${testIdPrefix}-start-contract`}
     >
-      {start.isPending ? "Starting…" : "Start Contract"}
+      {start.isPending ? t("property-rental.starting") : t("property-rental.startContract")}
     </Button>
   );
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">This unit is vacant. Start a new lease:</p>
+      <p className="text-sm text-muted-foreground">{t("property-rental.thisUnitIsVacant")}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <LabelledInput
-          label="Tenant Name *"
+          label={t("property-rental.tenantName")}
           wrapperClassName=""
           value={form.tenantName}
           onChange={(e) => setForm((f) => ({ ...f, tenantName: e.target.value }))}
           data-testid={`input-${testIdPrefix}-tenant-name`}
         />
         <LabelledInput
-          label="Start Date *"
+          label={t("property-rental.startDate")}
           wrapperClassName=""
           type="date"
           value={form.startDate}
@@ -147,17 +150,17 @@ export function StartContractForm({
           {form.startDate && (
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <CalendarDays className="h-3 w-3 shrink-0" />
-              Charges on the {billingDayLabel(form.startDate)}
+              {tNode("property-rental.chargesOnThe", { billingDayLabel: billingDayLabel(form.startDate) })}
             </p>
           )}
         </LabelledInput>
         <div>
-          <Label>Currency</Label>
+          <Label>{t("property-rental.currency")}</Label>
           <Select value={form.currency} onValueChange={(v) => setForm((f) => ({ ...f, currency: v }))}>
             <SelectTrigger
               className="w-full"
               data-testid={`select-${testIdPrefix}-contract-currency`}
-              aria-label="Currency"
+              aria-label={t("property-rental.currency")}
             >
               <SelectValue />
             </SelectTrigger>
@@ -171,7 +174,7 @@ export function StartContractForm({
           </Select>
         </div>
         <LabelledNumericInput
-          label="Monthly Rental Amount *"
+          label={t("property-rental.monthlyRentalAmount")}
           wrapperClassName=""
           step="0.01"
           value={form.rentalAmount}
@@ -180,7 +183,7 @@ export function StartContractForm({
         />
         <StartContractOpeningAmountField testIdPrefix={testIdPrefix} form={form} setForm={setForm} />
         <LabelledNumericInput
-          label="Guarantee Amount"
+          label={t("property-rental.guaranteeAmount")}
           wrapperClassName=""
           step="0.01"
           value={form.guaranteeAmount}
@@ -188,15 +191,15 @@ export function StartContractForm({
           data-testid={`input-${testIdPrefix}-guarantee-amount`}
         />
         <LabelledInput
-          label="Guarantee Period"
+          label={t("property-rental.guaranteePeriod")}
           wrapperClassName=""
           value={form.guaranteePeriod}
           onChange={(e) => setForm((f) => ({ ...f, guaranteePeriod: e.target.value }))}
-          placeholder="e.g. 3 MONTHS"
+          placeholder={t("property-rental.eG3Months")}
           data-testid={`input-${testIdPrefix}-guarantee-period`}
         />
         <LabelledTextarea
-          label="Notes"
+          label={t("property-rental.notes")}
           wrapperClassName="sm:col-span-2"
           rows={2}
           value={form.notes}
@@ -213,35 +216,32 @@ export function StartContractForm({
             />
             <div>
               <Label htmlFor={`switch-${testIdPrefix}-internal`} className="font-semibold cursor-pointer">
-                Internal Lease
+                {t("property-rental.internalLease")}
               </Label>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {unitType === "SHOP"
-                  ? "Show this Factory shop in Properties Rentals as a read-only internal lease; Factory remains the accounting source."
-                  : "This warehouse is occupied by your own company. It will also appear in Shops Rented for tracking."}
+                  ? t("property-rental.showThisFactoryShop2")
+                  : t("property-rental.thisWarehouseIsOccupied")}
               </p>
             </div>
           </div>
         )}
         {!isCreateOnly && unitType === "SHOP" && apiBase === "/api/factory/rental" && isInternal && (
           <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
-            <Label>Properties company (optional)</Label>
-            <p className="text-xs text-muted-foreground">
-              Leave empty to show this lease in Properties for the same company. Choose a destination company only if
-              Properties is managed under a different company.
-            </p>
+            <Label>{t("property-rental.propertiesCompanyOptional")}</Label>
+            <p className="text-xs text-muted-foreground">{t("property-rental.leaveEmptyToShow")}</p>
             <Select
               value={linkedCompanyId === null ? "none" : String(linkedCompanyId)}
               onValueChange={(value) => setLinkedCompanyId(value === "none" ? null : Number(value))}
             >
               <SelectTrigger
-                aria-label="Properties company (optional)"
+                aria-label={t("property-rental.propertiesCompanyOptional")}
                 data-testid={`select-${testIdPrefix}-internal-target`}
               >
-                <SelectValue placeholder="Same company" />
+                <SelectValue placeholder={t("property-rental.sameCompany")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Same company</SelectItem>
+                <SelectItem value="none">{t("property-rental.sameCompany")}</SelectItem>
                 {allCompanies.map((company) => (
                   <SelectItem key={company.id} value={String(company.id)}>
                     {company.name}
@@ -254,7 +254,7 @@ export function StartContractForm({
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          {t("property-rental.cancel")}
         </Button>
         {renderButton()}
       </DialogFooter>

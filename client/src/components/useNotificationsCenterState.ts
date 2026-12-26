@@ -122,7 +122,7 @@ export function useNotificationsCenterState() {
       if (typeParam) params.set("type", typeParam);
       if (beforeId != null) params.set("beforeId", String(beforeId));
       const r = await fetch(`/api/notifications?${params}`, { credentials: "include", signal });
-      if (!r.ok) throw new Error("Unable to load notifications");
+      if (!r.ok) throw new Error(panelsText("panels.unableToLoadNotifications"));
       return r.json();
     },
     ...liveCountQueryPolicy(60_000),
@@ -222,8 +222,8 @@ export function useNotificationsCenterState() {
       toast({
         title: failed ? t("panels.someRequestsCouldNot") : t("panels.intercompanyRequests"),
         description: failed
-          ? t("panels.dismissedCouldNot", { dismissed: String(dismissed), failed: String(failed) })
-          : t("panels.pendingRequests", { count: Number(dismissed), dismissed: String(dismissed) }),
+          ? t("panels.dismissedCouldNot", { dismissed, failed })
+          : t("panels.pendingRequests", { count: Number(dismissed), dismissed }),
         variant: failed ? "destructive" : "default",
       });
     },

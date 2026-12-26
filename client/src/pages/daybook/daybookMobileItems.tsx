@@ -20,6 +20,7 @@ import { Voucher } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
 import { activationProps } from "@/lib/keyboardActivation";
+import { daybookText, DaybookMessage } from "@/i18n/catalog/daybook";
 
 export function buildDaybookMobileItems({
   daybookMobileWindow,
@@ -94,7 +95,8 @@ export function buildDaybookMobileItems({
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {formatDisplayDate(parseISO(rowDate))}
             <span className="ms-1.5 font-normal normal-case opacity-70">
-              · {dayRows.length} {dayRows.length === 1 ? "entry" : "entries"}
+              · {dayRows.length}{" "}
+              {dayRows.length === 1 ? <DaybookMessage k="daybook.entry" /> : <DaybookMessage k="daybook.entries" />}
             </span>
           </span>
           {!hideAmounts && (
@@ -116,7 +118,8 @@ export function buildDaybookMobileItems({
       const voucherLocked = isVoucherMutationBlocked(voucher);
       const lockLabel = voucherLockLabel(voucher);
       const vDesc = mobileVoucherDescription(voucher, accountNameCache);
-      const renderMobileIconButton = () => <div
+      const renderMobileIconButton = () => (
+        <div
           key={`m-${dvid}`}
           data-history-row={dvid}
           data-testid={`row-voucher-mobile-${voucher.id}`}
@@ -133,17 +136,17 @@ export function buildDaybookMobileItems({
               <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>
               {isDvPendingSync && (
                 <Badge variant="warning" className="text-xs">
-                  Pending
+                  <DaybookMessage k="daybook.pending" />
                 </Badge>
               )}
               {voucher.optional && (
                 <Badge variant="outline" className="text-xs">
-                  Optional
+                  <DaybookMessage k="daybook.optional" />
                 </Badge>
               )}
               {isDvHidden && (
                 <Badge variant="outline" className="text-xs text-muted-foreground">
-                  Hidden
+                  <DaybookMessage k="daybook.hidden" />
                 </Badge>
               )}
               {voucherLocked && (
@@ -160,13 +163,7 @@ export function buildDaybookMobileItems({
             {renderVoucherAmount(hideAmounts, voucher, formatAmount)}
             {!isDvPendingSync && (
               <div className="flex gap-0.5">
-                <MobileIconButton
-                  onClick={() => handleView(voucher)}
-                  label={`View ${voucher.voucherNumber}`}
-                  testId={`button-view-mobile-${voucher.id}`}
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                </MobileIconButton>
+                <ViewVoucherButton handleView={handleView} voucher={voucher} />
                 {voucherLocked ? (
                   <Button variant="ghost" size="icon" className="h-7 w-7" disabled title={lockLabel ?? undefined}>
                     <Lock className="w-3.5 h-3.5 text-muted-foreground" />
@@ -177,7 +174,7 @@ export function buildDaybookMobileItems({
                 {canModifyVoucher(voucher, canEdit, canDelete, voucherLocked, linkedVoucherIds) && (
                   <MobileIconButton
                     onClick={() => handleDelete(voucher)}
-                    label={`Delete ${voucher.voucherNumber}`}
+                    label={daybookText("daybook.delete2", { voucherNumber: voucher.voucherNumber })}
                     testId={`button-delete-mobile-${voucher.id}`}
                   >
                     <Trash2 className="w-3.5 h-3.5 text-destructive" />
@@ -186,10 +183,9 @@ export function buildDaybookMobileItems({
               </div>
             )}
           </div>
-        </div>;
-      mobileItems.push(
-        renderMobileIconButton()
+        </div>
       );
+      mobileItems.push(renderMobileIconButton());
     }
   }
 
@@ -205,4 +201,16 @@ export function buildDaybookMobileItems({
   }
 
   return { mobileItems };
+}
+
+function ViewVoucherButton({ handleView, voucher }: { handleView: (v: Voucher) => void; voucher: Voucher }) {
+  return (
+    <MobileIconButton
+      onClick={() => handleView(voucher)}
+      label={daybookText("daybook.view2", { voucherNumber: voucher.voucherNumber })}
+      testId={`button-view-mobile-${voucher.id}`}
+    >
+      <Eye className="w-3.5 h-3.5" />
+    </MobileIconButton>
+  );
 }

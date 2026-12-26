@@ -11,7 +11,7 @@ import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import type { useRetailPOSCatalog } from "./useRetailPOSCatalog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export function useRetailPOSSaleMutations({
   selectedLocation,
@@ -70,11 +70,11 @@ export function useRetailPOSSaleMutations({
     // approves uses the fresh token instead of the state value from this render.
     mutationFn: async (options?: { approvalToken?: string | null }) => {
       assertRetailCheckoutReady(selectedLocation, cart);
-      if (!orderDiscount.ready) throw new Error("Enter a valid whole-sale discount and reason");
+      if (!orderDiscount.ready) throw new Error(posText("pos.enterAValidWhole"));
       if (!preview || previewQuery.isFetching || previewQuery.isError)
-        throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
-      if (!payment) throw new Error("Select a valid cash, bank or customer account");
-      if (payment.method === "credit" && !customer?.id) throw new Error("Select a customer for this credit sale");
+        throw previewQuery.error ?? new Error(posText("pos.waitForTheSale"));
+      if (!payment) throw new Error(posText("pos.selectAValidCash"));
+      if (payment.method === "credit" && !customer?.id) throw new Error(posText("pos.selectACustomerFor"));
       const payments = [payment];
       const fingerprint = JSON.stringify({
         locationId: selectedLocation.id,
@@ -119,10 +119,10 @@ export function useRetailPOSSaleMutations({
       toast(
         data.replayed
           ? {
-              title: "Sale already recorded",
-              description: "This checkout was already saved. Stock was not deducted twice.",
+              title: posText("pos.saleAlreadyRecorded"),
+              description: posText("pos.thisCheckoutWasAlready"),
             }
-          : { title: "Sale completed", description: "Exact variant stock was deducted." }
+          : { title: posText("pos.saleCompleted"), description: posText("pos.exactVariantStockWas") }
       );
       focusScan();
     },
@@ -163,7 +163,7 @@ export function useRetailPOSSaleMutations({
       toast({
         title: t("pos.useRetailPOSSaleMutations.discountApproved"),
         description: t("pos.useRetailPOSSaleMutations.approvedByCompletingSale", {
-          managerName: String(data.managerName ?? "manager"),
+          managerName: data.managerName ?? "manager",
         }),
       });
       saleMutation.mutate({ approvalToken: data.approvalToken });
@@ -177,6 +177,6 @@ function assertRetailCheckoutReady(
   selectedLocation: Location | null,
   cart: CartLine[]
 ): asserts selectedLocation is Location {
-  if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
-  if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
+  if (!selectedLocation?.id || !cart.length) throw new Error(posText("pos.selectALocationAnd"));
+  if (!retailCartWithinStock(cart)) throw new Error(posText("pos.insufficientStockReduceThe"));
 }

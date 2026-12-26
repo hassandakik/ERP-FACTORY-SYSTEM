@@ -20,11 +20,14 @@ import {
   costCenterAccessDenied,
 } from "@/components/financial/VoucherCostCenters";
 import type { DaybookEntry } from "./types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
 
 const STANDALONE_EXPENSE_TYPES = new Set(["EXPENSE", "OPERATING_EXPENSE", "FACTORY_EXPENSE"]);
 const API_BASE = "/api/factory/cost-centers";
 
 export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
+  const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   const { selectedCompany } = useCompany();
   const role = selectedCompany?.role ?? "";
   // Keep factory Daybook cost-center allocations developer-only as well.
@@ -54,32 +57,32 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
 
   const source = buildExpenseSource(entry, data);
   return (
-    <section aria-label="Factory cost center allocation" className="rounded-md border p-3 space-y-2">
+    <section aria-label={t("factory-books.factoryCostCenterAllocation")} className="rounded-md border p-3 space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="font-semibold text-sm flex items-center gap-2">
-            <Layers3 className="h-4 w-4" /> Cost Center Allocation
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Standalone factory expense. Tracking only; no additional posting.
-          </p>
-        </div>
-        {source.allocationCount > 0 && <Badge variant="secondary">{source.allocationCount} assigned</Badge>}
+        <CostCenterAllocationSection />
+        {source.allocationCount > 0 && (
+          <Badge variant="secondary">
+            {tNode("factory-books.assigned", { allocationCount: source.allocationCount })}
+          </Badge>
+        )}
       </div>
-      {isLoading && <p className="text-xs text-muted-foreground">Loading allocations…</p>}
+      {isLoading && <p className="text-xs text-muted-foreground">{t("factory-books.loadingAllocations")}</p>}
       {isError && (
         <p role="alert" className="text-sm text-destructive">
-          This entry is not available for independent cost-center allocation.
+          {t("factory-books.thisEntryIsNot")}
         </p>
       )}
       {data && (
         <div className="flex flex-wrap gap-3 justify-between items-center">
           <div className="text-xs text-muted-foreground">
-            {entry.currencyCode} {Number(source.allocatedNative).toLocaleString()} allocated · {entry.currencyCode}{" "}
-            {Number(data.unallocatedNative).toLocaleString()} unallocated
+            {tNode("factory-books.allocatedUnallocated", {
+              currencyCode: entry.currencyCode,
+              allocatedNative: Number(source.allocatedNative).toLocaleString(),
+              unallocatedNative: Number(data.unallocatedNative).toLocaleString(),
+            })}
           </div>
           <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-            {canWrite ? "Assign / Split" : "View Allocations"}
+            {canWrite ? t("factory-books.assignSplit") : t("factory-books.viewAllocations")}
           </Button>
         </div>
       )}
@@ -96,6 +99,18 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
         />
       )}
     </section>
+  );
+}
+
+function CostCenterAllocationSection() {
+  const { t } = useModuleTranslation(factoryBooksCatalog);
+  return (
+    <div>
+      <h3 className="font-semibold text-sm flex items-center gap-2">
+        <Layers3 className="h-4 w-4" /> {t("factory-books.costCenterAllocation")}
+      </h3>
+      <p className="text-xs text-muted-foreground">{t("factory-books.standaloneFactoryExpenseTracki")}</p>
+    </div>
   );
 }
 

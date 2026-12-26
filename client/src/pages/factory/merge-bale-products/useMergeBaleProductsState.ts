@@ -1,5 +1,4 @@
 // Extracted from ./MergeBaleProducts.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -8,6 +7,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface BaleProduct {
   id: number;
@@ -23,6 +25,7 @@ interface BaleProduct {
 type Step = "select" | "confirm" | "done";
 
 export function useMergeBaleProductsState() {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
@@ -40,14 +43,7 @@ export function useMergeBaleProductsState() {
     refetch,
   } = useQuery<BaleProduct[]>({
     queryKey: ["/api/factory/bale-products/merge-stats"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/bale-products/merge-stats", { credentials: "include" });
-      if (!res.ok) {
-        const e = await res.json();
-        throw new Error(e.message || "Failed to load products");
-      }
-      return res.json();
-    },
+    queryFn: createQueryFn({ t }),
     retry: 1,
   });
 
@@ -62,7 +58,7 @@ export function useMergeBaleProductsState() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
     },
-    onError: saveErrorToast(toast, { title: "Merge failed" }),
+    onError: saveErrorToast(toast, { title: t("factory-stock.mergeFailed") }),
   });
 
   const reset = () => {
@@ -104,5 +100,16 @@ export function useMergeBaleProductsState() {
     canProceed,
     target,
     sources,
+  };
+}
+
+function createQueryFn({ t }: { t: typeof factoryStockText }) {
+  return async () => {
+    const res = await fetch("/api/factory/bale-products/merge-stats", { credentials: "include" });
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.message || t("factory-stock.failedToLoadProducts"));
+    }
+    return res.json();
   };
 }

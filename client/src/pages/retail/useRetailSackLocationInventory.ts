@@ -5,6 +5,7 @@ import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { API } from "@/lib/api/endpoints";
+import { retailText } from "@/i18n/catalog/retail";
 export type Status = "remaining" | "receiving" | "available" | "in_transit" | "sold" | "discarded" | "all";
 type Filters = {
   sackId: string;
@@ -114,7 +115,8 @@ export function useLocationInventory({
     optionSearch,
     optionOffset
   );
-  const locationName = (id: number) => locations.find((l) => l.id === id)?.name ?? `Historical location #${id}`;
+  const locationName = (id: number) =>
+    locations.find((l) => l.id === id)?.name ?? retailText("retail.historicalLocation", { id });
   const supplierName = (id: number) => {
     const s = suppliers.data?.find((s) => s.id === id);
     return s?.legalName || s?.name || s?.code || `Supplier #${id}`;

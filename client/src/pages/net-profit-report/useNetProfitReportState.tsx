@@ -13,6 +13,9 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { StatCard, statToneFromClass } from "@/components/StatCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { netProfitReportCatalog, netProfitReportText } from "@/i18n/catalog/net-profit-report";
+
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
 export function formatAmount(n: number) {
@@ -63,25 +66,28 @@ export function KpiCard({
 }
 
 export function AccountSection({
+  id,
   title,
   accounts,
   total,
   type,
   badgeColor,
 }: {
+  id: string;
   title: string;
   accounts: { name: string; debit: number; credit: number; balance: number }[];
   total: number;
   type: "income" | "expense";
   badgeColor: string;
 }) {
+  const { t, tNode } = useModuleTranslation(netProfitReportCatalog);
   const formatAmount = useDisplayUsdFormatter();
   const [open, setOpen] = useState(false);
   const filteredAccounts = accounts.filter((a) => a.debit !== 0 || a.credit !== 0);
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="w-full" data-testid={`toggle-section-${title.toLowerCase().replace(/\s+/g, "-")}`}>
+      <CollapsibleTrigger className="w-full" data-testid={`toggle-section-${id}`}>
         <div className="flex items-center justify-between p-3 rounded-md hover-elevate cursor-pointer">
           <div className="flex items-center gap-2">
             {open ? (
@@ -91,7 +97,7 @@ export function AccountSection({
             )}
             <Badge className={badgeColor}>{title}</Badge>
             <span className="text-xs text-muted-foreground">
-              {filteredAccounts.length} account{filteredAccounts.length !== 1 ? "s" : ""}
+              {tNode("net-profit-report.accounts", { count: filteredAccounts.length })}
             </span>
           </div>
           <span
@@ -106,16 +112,13 @@ export function AccountSection({
       <CollapsibleContent>
         <div className="ms-6 mt-1 mb-2 border rounded-md overflow-hidden">
           {filteredAccounts.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic p-3">No accounts with transactions in this category.</p>
+            <p className="text-xs text-muted-foreground italic p-3">
+              {t("net-profit-report.noAccountsWithTransactions")}
+            </p>
           ) : (
             <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 z-30 bg-muted">
-                <tr className="bg-muted/50">
-                  <th className="text-start px-3 py-2 font-medium text-muted-foreground">Account</th>
-                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Debit</th>
-                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Credit</th>
-                  <th className="text-end px-3 py-2 font-medium text-muted-foreground">Net</th>
-                </tr>
+                <ProfitReportHeadRow />
               </thead>
               <tbody>
                 {filteredAccounts.map((acc, i: number) => (
@@ -137,7 +140,20 @@ export function AccountSection({
   );
 }
 
+function ProfitReportHeadRow() {
+  const { t } = useModuleTranslation(netProfitReportCatalog);
+  return (
+    <tr className="bg-muted/50">
+      <th className="text-start px-3 py-2 font-medium text-muted-foreground">{t("net-profit-report.account")}</th>
+      <th className="text-end px-3 py-2 font-medium text-muted-foreground">{t("net-profit-report.debit")}</th>
+      <th className="text-end px-3 py-2 font-medium text-muted-foreground">{t("net-profit-report.credit")}</th>
+      <th className="text-end px-3 py-2 font-medium text-muted-foreground">{t("net-profit-report.net")}</th>
+    </tr>
+  );
+}
+
 export function useNetProfitReportState() {
+  const { t } = useModuleTranslation(netProfitReportCatalog);
   const { selectedCompany } = useCompany();
 
   const now = new Date();
@@ -160,19 +176,14 @@ export function useNetProfitReportState() {
     }
     if (period === "custom_range") {
       if (customFromDate && customToDate) return `${customFromDate} — ${customToDate}`;
-      if (customFromDate) return `From ${customFromDate}`;
-      if (customToDate) return `Until ${customToDate}`;
-      return "Custom Range";
+      if (customFromDate) return netProfitReportText("net-profit-report.from", { customFromDate });
+      if (customToDate) return netProfitReportText("net-profit-report.until", { customToDate });
+      return netProfitReportText("net-profit-report.customRange");
     }
     return PERIODS.find((p) => p.value === period)?.label || "This Month";
   }, [period, specificMonth, specificYear, customFromDate, customToDate]);
 
-  const queryParams = useMemo(() => {
-    const p = new URLSearchParams();
-    if (startDate) p.set("startDate", startDate);
-    if (endDate) p.set("endDate", endDate);
-    return p.toString();
-  }, [startDate, endDate]);
+  const queryParams = useMemo(() => buildQueryParams(startDate, endDate), [startDate, endDate]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["/api/reports/net-profit-statement", queryParams, selectedCompany?.id, selectedCompany?.role],
@@ -185,7 +196,7 @@ export function useNetProfitReportState() {
       if (!r.ok) throw new Error(await r.text());
       const result = await r.json();
       assertCompanyReadSnapshot(snapshot);
-      if (result.companyId !== selectedCompany?.id) throw new Error("Report company changed");
+      if (result.companyId !== selectedCompany?.id) throw new Error(t("net-profit-report.reportCompanyChanged"));
       return result;
     },
   });
@@ -202,8 +213,8 @@ export function useNetProfitReportState() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please try again.",
+        title: t("net-profit-report.exportFailed"),
+        description: error instanceof Error ? error.message : t("net-profit-report.pleaseTryAgain"),
         variant: "destructive",
       });
     } finally {
@@ -262,4 +273,11 @@ export function useNetProfitReportState() {
     totalIncome,
     yearOptions,
   };
+}
+
+function buildQueryParams(startDate: string | null, endDate: string | null) {
+  const p = new URLSearchParams();
+  if (startDate) p.set("startDate", startDate);
+  if (endDate) p.set("endDate", endDate);
+  return p.toString();
 }

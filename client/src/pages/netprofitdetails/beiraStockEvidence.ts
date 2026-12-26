@@ -1,3 +1,4 @@
+import { netprofitdetailsText } from "@/i18n/catalog/netprofitdetails";
 /**
  * The completed Beira stock audit's figures, shown beside Net Position.
  * They document the audit and are not journal entries.
@@ -13,9 +14,9 @@ export function beiraStockEvidence(beira: boolean, fromDate: string | undefined,
     allTimeEvidence:
       beira && allTime
         ? [
-            { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
-            { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
-            { label: "Sales cost field difference · six lines", value: -29.97 },
+            { label: netprofitdetailsText("netprofitdetails.offloadAllocationRoundingTllu7"), value: 0.09 },
+            { label: netprofitdetailsText("netprofitdetails.stockValueDifferenceHs0173"), value: 0.02 },
+            { label: netprofitdetailsText("netprofitdetails.salesCostFieldDifference"), value: -29.97 },
           ]
         : [],
   };

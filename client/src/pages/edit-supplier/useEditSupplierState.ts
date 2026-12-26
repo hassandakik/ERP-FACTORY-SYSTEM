@@ -1,14 +1,13 @@
 // Extracted from ./EditSupplier.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
 import { useLocation, useParams } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { insertSupplierSchema } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { ApiListRow } from "@shared/apiTypes";
@@ -27,7 +26,6 @@ export function useEditSupplierState() {
   const params = useParams();
   const [, navigate] = useLocation();
   const handleBack = useBackToParent();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const supplierId = params.id ? parseInt(params.id) : null;
   useEscapeToParent(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");
@@ -84,31 +82,21 @@ export function useEditSupplierState() {
     }
   }, [form, supplier]);
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: Partial<SupplierFormValues>) => {
       const res = await apiRequest("PATCH", `/api/suppliers/${supplierId}`, data);
       return (await res.json()) as { legalName?: string };
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("edit-supplier.updated"),
-        description: t("edit-supplier.supplierUpdated", { legalName: String(data.legalName) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
-      void queryClient.invalidateQueries({
-        queryKey: [`/api/suppliers/${supplierId}`],
-      });
+    invalidate: [[API.suppliers.list.path], ["/api/suppliers/stats"], [`/api/suppliers/${supplierId}`]],
+    success: (data) => ({
+      title: t("edit-supplier.updated"),
+      description: t("edit-supplier.supplierUpdated", { legalName: String(data.legalName) }),
+    }),
+    onSaved: () => {
       navigate(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: t("edit-supplier.updateFailed"),
-        description: error.message || t("edit-supplier.failedUpdateSupplier"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("edit-supplier.updateFailed"),
+    errorFallback: t("edit-supplier.failedUpdateSupplier"),
   });
 
   const onSubmit = (data: SupplierFormValues) => {

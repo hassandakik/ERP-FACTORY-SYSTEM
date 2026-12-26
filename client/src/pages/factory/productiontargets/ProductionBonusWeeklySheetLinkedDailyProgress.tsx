@@ -10,6 +10,8 @@ import {
   type BonusSheetWorker,
   type Props,
 } from "./ProductionBonusWeeklySheetLinkedDailyProgressHelpers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 export {
   avatarStyles,
   type BonusSheetDay,
@@ -113,21 +115,16 @@ export function useProductionBonusWeeklySheetState({
   renderDayActions,
   loading,
 }: Props) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   const { language } = useApplicationLanguage();
   const t = (key: Parameters<typeof bonusText>[0]) => bonusText(key, language);
   const dt = (key: Parameters<typeof duoMobileText>[0]) => duoMobileText(key, language);
   const dates = useMemo(() => productionSheetWorkdays(from, to), [from, to]);
-  const rangeLabel = validDate(from) && validDate(to) ? dayLabel(from) + " – " + dayLabel(to) : "Choose valid dates";
-  const visibleWorkers = useMemo(
-    () =>
-      workers.map((worker) => {
-        // The API already excludes Sunday for new awards. Defensive filtering also
-        // prevents a stale checkout response from reintroducing Sunday into the sheet.
-        const days = worker.days.filter((day) => isProductionWorkday(day.date));
-        return { ...worker, days };
-      }),
-    [workers]
-  );
+  const rangeLabel =
+    validDate(from) && validDate(to)
+      ? dayLabel(from) + " – " + dayLabel(to)
+      : mt("factory-production.chooseValidDates");
+  const visibleWorkers = useVisibleWorkers({ workers });
   // Group only workers sharing a currently visible production link. This changes
   // presentation order only; every member keeps their own credited bales,
   // target, checkbox and independently validated payment.
@@ -217,6 +214,7 @@ export function ProductionBonusWeeklySheetSection({
   ReturnType<typeof useProductionBonusWeeklySheetState>,
   "dates" | "dayTotals" | "displayedTotal" | "includesWeekly" | "t" | "totalExtra" | "totalProduced" | "totalTarget"
 >) {
+  const { t: mt } = useModuleTranslation(factoryProductionCatalog);
   return (
     <tfoot>
       <tr className="bg-muted/50 font-semibold tabular-nums">
@@ -238,7 +236,7 @@ export function ProductionBonusWeeklySheetSection({
           {dollars(displayedTotal)}
           {includesWeekly && (
             <span className="block text-[10px] font-normal text-muted-foreground">
-              Includes weekly estimates · use Weekly Bonus Review & Pay below
+              {mt("factory-production.includesWeeklyEstimatesUse")}
             </span>
           )}
         </td>
@@ -283,5 +281,18 @@ export function ProductionBonusWeeklySheetDateHeader({
         </th>
       </tr>
     </thead>
+  );
+}
+
+function useVisibleWorkers({ workers }: { workers: Props["workers"] }) {
+  return useMemo(
+    () =>
+      workers.map((worker) => {
+        // The API already excludes Sunday for new awards. Defensive filtering also
+        // prevents a stale checkout response from reintroducing Sunday into the sheet.
+        const days = worker.days.filter((day) => isProductionWorkday(day.date));
+        return { ...worker, days };
+      }),
+    [workers]
   );
 }

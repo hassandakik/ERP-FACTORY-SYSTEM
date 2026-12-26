@@ -1,9 +1,12 @@
+import type { CartItem } from "@/pages/factory/wipersreentry/types";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { NO_LABEL_BRANDING } from "@/lib/labelPrintBranding";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { Redirect } from "wouter";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import {
   Dialog,
   DialogContent,
@@ -15,8 +18,49 @@ import {
 import { formatLabelNum } from "@/lib/labelHtml";
 import { useWipersReEntryState } from "./useWipersReEntryState";
 import { WipersReEntryCreatePanel } from "./WipersReEntryCreatePanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
+
+const WIPERS_RE_ENTRY_COLUMNS: DataTableColumn<CartItem>[] = [
+  {
+    id: "product",
+    header: <FactoryRawMessage k="factory-raw.product" />,
+    className: "text-xs",
+    cell: (item) => item.product.name,
+  },
+  {
+    id: "qty",
+    header: <FactoryRawMessage k="factory-raw.qty" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (item) => item.qty,
+  },
+  {
+    id: "weightBale",
+    header: <FactoryRawMessage k="factory-raw.weightBale" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (item) => (
+      <>
+        <FactoryRawMessage k="factory-raw.kg21" params={{ weightPerBaleKg: item.weightPerBaleKg }} />
+      </>
+    ),
+  },
+  {
+    id: "total",
+    header: <FactoryRawMessage k="factory-raw.total" />,
+    numeric: true,
+    className: "font-mono text-xs",
+    cell: (item) => (
+      <>
+        <FactoryRawMessage k="factory-raw.kg22" params={{ value: formatLabelNum(item.qty * item.weightPerBaleKg) }} />
+      </>
+    ),
+  },
+];
 
 export default function WipersReEntry() {
+  const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   const {
     activeLocations,
     addToCart,
@@ -81,26 +125,24 @@ export default function WipersReEntry() {
     return <Redirect replace to="/factory/bale-relabeling" />;
   }
   if (!showWipersReEntry) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">No Bale Relabeling tabs are available for this user.</div>
-    );
+    return <div className="p-6 text-sm text-muted-foreground">{t("factory-raw.noBaleRelabelingTabs")}</div>;
   }
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       {/* Sub-nav tabs */}
-      <TabsList aria-label="Bale relabeling sections" className="px-3 pt-4 sm:px-6">
+      <TabsList aria-label={t("factory-raw.baleRelabelingSections")} className="px-3 pt-4 sm:px-6">
         {showRelabeling && (
           <PillTabButton
             selected={false}
             onClick={() => navigate("/factory/bale-relabeling")}
             data-testid="tab-relabeling"
           >
-            Bale Relabeling
+            {t("factory-raw.baleRelabeling")}
           </PillTabButton>
         )}
         <PillTabButton selected data-testid="tab-wipers-re-entry">
-          Wipers Re-Entry by Date
+          {t("factory-raw.wipersReEntryBy")}
         </PillTabButton>
       </TabsList>
 
@@ -157,70 +199,49 @@ export default function WipersReEntry() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Confirm Wipers Re-Entry</DialogTitle>
-            <DialogDescription>Review details before creating bales</DialogDescription>
+            <DialogTitle>{t("factory-raw.confirmWipersReEntry")}</DialogTitle>
+            <DialogDescription>{t("factory-raw.reviewDetailsBeforeCreating")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
-              <span className="text-muted-foreground">Entry Date</span>
+              <span className="text-muted-foreground">{t("factory-raw.entryDate")}</span>
               <span className="font-semibold text-primary" data-testid="text-confirm-date">
                 {entryDate}
               </span>
             </div>
             <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
-              <span className="text-muted-foreground">Location</span>
+              <span className="text-muted-foreground">{t("factory-raw.location")}</span>
               <span className="font-semibold" data-testid="text-confirm-location">
                 {activeLocations.find((l) => l.id.toString() === selectedLocationId)?.name || "-"}
               </span>
             </div>
             <div className="table-responsive">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead className="text-end">Qty</TableHead>
-                    <TableHead className="text-end">Weight/Bale</TableHead>
-                    <TableHead className="text-end">Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {cart.map((item) => (
-                    <TableRow key={item.productId}>
-                      <TableCell className="text-xs">{item.product.name}</TableCell>
-                      <TableCell className="text-end font-mono text-xs">{item.qty}</TableCell>
-                      <TableCell className="text-end font-mono text-xs">{item.weightPerBaleKg} kg</TableCell>
-                      <TableCell className="text-end font-mono text-xs">
-                        {formatLabelNum(item.qty * item.weightPerBaleKg)} kg
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable columns={WIPERS_RE_ENTRY_COLUMNS} rows={cart} rowKey={(item) => item.productId} />
             </div>
             <div className="flex justify-between rounded-md border px-3 py-2 font-semibold">
-              <span>Total: {totalQty} bales</span>
-              <span>{formatLabelNum(totalKg)} kg</span>
+              <span>{tNode("factory-raw.totalBales", { totalQty })}</span>
+              <span>{tNode("factory-raw.kg23", { totalKg: formatLabelNum(totalKg) })}</span>
             </div>
             <div className="rounded-md bg-warning-soft border border-warning-soft-border px-3 py-2 text-xs text-warning-soft-foreground space-y-1">
               <p className="flex items-center gap-1 font-medium">
-                <AlertTriangle className="h-3 w-3" /> Important
+                <AlertTriangle className="h-3 w-3" /> {t("factory-raw.important2")}
               </p>
-              <p>
-                Bales will be recorded under <strong>{entryDate}</strong>, not today's date.
-              </p>
-              <p>New reference numbers continue from the existing REF sequence.</p>
+              <p>{tNode("factory-raw.balesWillBeRecorded", { entryDate: <strong>{entryDate}</strong> })}</p>
+              <p>{t("factory-raw.newReferenceNumbersContinue")}</p>
             </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setConfirmOpen(false)} data-testid="button-confirm-cancel">
-              Cancel
+              {t("factory-raw.cancel")}
             </Button>
             <Button
               onClick={() => stockEntryMutation.mutate()}
               disabled={stockEntryMutation.isPending}
               data-testid="button-confirm-submit"
             >
-              {stockEntryMutation.isPending ? "Creating..." : `Create ${totalQty} Bales`}
+              {stockEntryMutation.isPending
+                ? t("factory-raw.creating")
+                : t("factory-raw.createBales", { totalQty: String(totalQty) })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -230,7 +251,7 @@ export default function WipersReEntry() {
       <Dialog open={designPickerOpen} onOpenChange={setDesignPickerOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Choose Label Design</DialogTitle>
+            <DialogTitle>{t("factory-raw.chooseLabelDesign")}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
             {colors.map((opt) => (
@@ -252,7 +273,19 @@ export default function WipersReEntry() {
               </Button>
             ))}
           </div>
-          <DialogFooter><Button variant="secondary" onClick={() => { setDesignPickerOpen(false); if (pendingLabels) openBrowserPrint(pendingLabels, "A4", NO_LABEL_BRANDING); setPendingLabels(null); }} data-testid="button-design-none">No Branding</Button></DialogFooter>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDesignPickerOpen(false);
+                if (pendingLabels) openBrowserPrint(pendingLabels, "A4", NO_LABEL_BRANDING);
+                setPendingLabels(null);
+              }}
+              data-testid="button-design-none"
+            >
+              {t("factory-raw.noBranding")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

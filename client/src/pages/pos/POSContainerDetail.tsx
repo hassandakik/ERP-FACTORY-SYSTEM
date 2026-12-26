@@ -11,14 +11,14 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { POSContainerDetailView, type PosContainerDetailResponse } from "./POSContainerDetailView";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 async function loadContainerDetail(id: string): Promise<PosContainerDetailResponse> {
   const response = await fetch(`/api/pos/containers-otw/${encodeURIComponent(id)}`, {
     credentials: "include",
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || "Failed to load container");
+  if (!response.ok) throw new Error(body.message || posText("pos.failedToLoadContainer"));
   return body;
 }
 
@@ -159,7 +159,7 @@ export default function POSContainerDetail() {
     } catch (exportError) {
       toast({
         title: t("pos.pOSContainerDetail.exportFailed"),
-        description: exportError instanceof Error ? exportError.message : "Unable to create Excel export",
+        description: exportError instanceof Error ? exportError.message : t("pos.unableToCreateExcel"),
         variant: "destructive",
       });
     }
@@ -186,7 +186,7 @@ export default function POSContainerDetail() {
           <Package className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("pos.pOSContainerDetail.containerUnavailable")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {error instanceof Error ? error.message : "Container not found"}
+            {error instanceof Error ? error.message : t("pos.containerNotFound")}
           </p>
           <Button variant="outline" className="mt-4" onClick={() => setLocation("/pos-containers")}>
             <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />

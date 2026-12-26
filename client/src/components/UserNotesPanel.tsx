@@ -1,7 +1,6 @@
-import { errorToast } from "@/lib/errorToast";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type RefObject } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { LoadingState } from "@/components/ui/page-state";
 import { NotebookPen, Save, Check } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog, panelsText as t } from "@/i18n/catalog/panels";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const NOTES_KEY = "/api/user/notes";
 const DEBOUNCE_MS = 1200;
@@ -54,7 +54,7 @@ function useSaveNotes(loaded: NotesData | undefined) {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);
     },
-    onError: (error: Error) => toast(errorToast(t("panels.saveFailed"), error.message)),
+    onError: saveErrorToast(toast, { title: t("panels.saveFailed") }),
   });
   const needsSaving = (content: string) => saveMutation.isError || content !== (loaded?.content ?? "");
   return { saveMutation, savedRecently, needsSaving };
@@ -219,7 +219,10 @@ export function UserNotesPanel() {
     if (!iso) return "";
     try {
       const d = new Date(iso);
-      return `Saved ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} at ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+      return t("panels.savedAt", {
+        date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+        time: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+      });
     } catch {
       return "";
     }
@@ -262,19 +265,11 @@ export function UserNotesPanel() {
                     {t("panels.savedLabel")}
                   </span>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    if (debounceRef.current) clearTimeout(debounceRef.current);
-                    saveMutation.mutate(displayContent);
-                  }}
-                  disabled={saveMutation.isPending}
-                  data-testid="button-save-notes"
-                >
-                  <Save className="h-3.5 w-3.5 me-1.5" />
-                  {t("panels.save")}
-                </Button>
+                <SaveNotesButton
+                  debounceRef={debounceRef}
+                  saveMutation={saveMutation}
+                  displayContent={displayContent}
+                />
               </div>
             </div>
             {data?.updatedAt && !savedRecently && (
@@ -303,6 +298,33 @@ export function UserNotesPanel() {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+function SaveNotesButton({
+  debounceRef,
+  saveMutation,
+  displayContent,
+}: {
+  debounceRef: RefObject<NodeJS.Timeout | null>;
+  saveMutation: UseMutationResult<Response, Error, string, void>;
+  displayContent: string;
+}) {
+  const { t } = useModuleTranslation(panelsCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        saveMutation.mutate(displayContent);
+      }}
+      disabled={saveMutation.isPending}
+      data-testid="button-save-notes"
+    >
+      <Save className="h-3.5 w-3.5 me-1.5" />
+      {t("panels.save")}
+    </Button>
   );
 }
 

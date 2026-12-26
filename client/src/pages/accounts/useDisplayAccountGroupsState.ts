@@ -15,11 +15,11 @@ import {
   type AccountDisplayLayout,
   type LedgerOption,
 } from "./DisplayAccountGroupsHelpers";
-import { accountsText as t } from "@/i18n/catalog/accounts";
+import { accountsText as t, accountsText } from "@/i18n/catalog/accounts";
 
 async function fetchLedgerOptions(companyId: number): Promise<LedgerOption[]> {
   const r = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
-  if (!r.ok) throw new Error("Cannot load ledger accounts");
+  if (!r.ok) throw new Error(accountsText("accounts.cannotLoadLedgerAccounts"));
   return r.json();
 }
 
@@ -60,7 +60,7 @@ export function useDisplayAccountGroupsState() {
       // A successful response without a nodes list is not a layout. Treating
       // it as an empty editable layout would let Save replace the company-wide
       // order with the synthesized rows, so it surfaces as a load error instead.
-      if (!body || !Array.isArray(body.nodes)) throw new Error("Account groups layout could not be read");
+      if (!body || !Array.isArray(body.nodes)) throw new Error(accountsText("accounts.accountGroupsLayoutCould"));
       return body as AccountDisplayLayout;
     },
     enabled: !!selectedCompany,

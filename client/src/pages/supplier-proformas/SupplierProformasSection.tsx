@@ -1,3 +1,4 @@
+import type { Proforma } from "./supplierProformaLineModel";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,31 @@ import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierProformasCatalog } from "@/i18n/catalog/supplier-proformas";
 export { SupplierProformasDialogSection } from "./SupplierProformasDialogSection";
+
+/** Opens the proforma's name for editing. */
+function RenameProformaButton({
+  startRename,
+  p,
+}: {
+  startRename: (e: React.MouseEvent, p: Proforma) => void;
+  p: Proforma;
+}) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={(e) => startRename(e, p)}
+      data-testid={`button-rename-proforma-${p.id}`}
+      title={t("supplier-proformas.rename")}
+    >
+      <Pencil className="h-3 w-3 text-muted-foreground" />
+    </Button>
+  );
+}
 
 export function SupplierProformasSection({
   isError,
@@ -57,6 +82,7 @@ export function SupplierProformasSection({
   | "isError"
   | "refetch"
 >) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
   const { menus, shownProformas, filtersHidden, unmatched } = useProformaListFilters({
     proformas,
     filterDestinationId,
@@ -68,23 +94,26 @@ export function SupplierProformasSection({
     <div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Proformas</CardTitle>
+          <CardTitle className="text-sm">{t("supplier-proformas.proformas")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {isError && !proformas ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+            <ErrorState onAction={() => void refetch()} actionLabel={t("supplier-proformas.tryAgain")} />
           ) : (
             (!proformas || proformas.length === 0) && (
-              <EmptyState title="No proformas yet. Create one to get started." />
+              <EmptyState title={t("supplier-proformas.noProformasYetCreate")} />
             )
           )}
           <div className="mb-3">
             <Select value={filterDestinationId} onValueChange={setFilterDestinationId}>
-              <SelectTrigger aria-label="Destination company" data-testid="filter-proforma-company">
-                <SelectValue placeholder="Destination company" />
+              <SelectTrigger
+                aria-label={t("supplier-proformas.destinationCompany2")}
+                data-testid="filter-proforma-company"
+              >
+                <SelectValue placeholder={t("supplier-proformas.destinationCompany2")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All destinations</SelectItem>
+                <SelectItem value="all">{t("supplier-proformas.allDestinations")}</SelectItem>
                 {destinations.map((company) => (
                   <SelectItem key={company.id} value={String(company.id)}>
                     {company.name}
@@ -105,7 +134,7 @@ export function SupplierProformasSection({
                 {renamingId === p.id ? (
                   <Input
                     ref={renameInputRef}
-                    aria-label="Rename"
+                    aria-label={t("supplier-proformas.rename")}
                     value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     onBlur={() => commitRename(p.id)}
@@ -131,17 +160,7 @@ export function SupplierProformasSection({
                   </>
                 )}
               </StopRowActivation>
-              {recordChanges.allowed && renamingId !== p.id && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={(e) => startRename(e, p)}
-                  data-testid={`button-rename-proforma-${p.id}`}
-                  title="Rename"
-                >
-                  <Pencil className="h-3 w-3 text-muted-foreground" />
-                </Button>
-              )}
+              {recordChanges.allowed && renamingId !== p.id && <RenameProformaButton startRename={startRename} p={p} />}
               {recordChanges.allowed && (
                 <Button
                   variant="ghost"
@@ -152,7 +171,9 @@ export function SupplierProformasSection({
                   }}
                   disabled={starMutation.isPending}
                   data-testid={`button-star-proforma-${p.id}`}
-                  title={p.isStarred ? "Remove default for this destination" : "Use as default for this destination"}
+                  title={
+                    p.isStarred ? t("supplier-proformas.removeDefaultForThis") : t("supplier-proformas.useAsDefaultFor")
+                  }
                 >
                   <Star
                     className={`h-3.5 w-3.5 ${p.isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
@@ -161,7 +182,7 @@ export function SupplierProformasSection({
               )}
               {recordChanges.allowed && (
                 <Button
-                  aria-label="Delete"
+                  aria-label={t("supplier-proformas.delete")}
                   variant="ghost"
                   size="icon"
                   onClick={(e) => {
@@ -195,6 +216,7 @@ function useProformaListFilters({
   ReturnType<typeof useSupplierProformasState>,
   "proformas" | "filterDestinationId" | "ownerCompanyId" | "destinationLabel" | "renamingId"
 >) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
   const destinationOf = (proforma: ProformaListRow) => proforma.destinationCompanyId ?? ownerCompanyId;
   const destinationRows = (proformas ?? [])
     .filter((proforma) => filterDestinationId === "all" || String(destinationOf(proforma)) === filterDestinationId)
@@ -202,24 +224,30 @@ function useProformaListFilters({
   const menus = useStockReportColumnMenus(
     destinationRows,
     [
-      { id: "reference", label: "Reference", kind: "text", value: (proforma) => proforma.reference },
+      {
+        id: "reference",
+        label: t("supplier-proformas.reference2"),
+        kind: "text",
+        value: (proforma) => proforma.reference,
+      },
       {
         id: "destination",
-        label: "Destination",
+        label: t("supplier-proformas.destination"),
         kind: "text",
         value: (proforma) => destinationLabel(proforma.destinationCompanyId),
       },
       {
         id: "created",
-        label: "Created",
+        label: t("supplier-proformas.created"),
         kind: "date",
         value: (proforma) => toIsoLocalDate(new Date(proforma.createdAt)),
       },
       {
         id: "default",
-        label: "Default",
+        label: t("supplier-proformas.default"),
         kind: "text",
-        value: (proforma) => (proforma.isStarred ? "Default" : "Not default"),
+        value: (proforma) =>
+          proforma.isStarred ? t("supplier-proformas.default") : t("supplier-proformas.notDefault"),
       },
     ],
     JSON.stringify([proformas?.[0]?.supplierId, ownerCompanyId, filterDestinationId, renamingId]),
@@ -239,11 +267,12 @@ function ProformaListFilterBar({
   hidden: boolean;
   unmatched: boolean;
 }) {
+  const { t } = useModuleTranslation(supplierProformasCatalog);
   if (hidden) return null;
   return (
     <>
       <StockReportColumnControls menus={menus} allSurfaces />
-      {unmatched && <EmptyState title="No proformas match the column filters" />}
+      {unmatched && <EmptyState title={t("supplier-proformas.noProformasMatchThe")} />}
     </>
   );
 }

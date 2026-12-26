@@ -1,6 +1,11 @@
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  type QueryObserverRefetchErrorResult,
+  type QueryObserverLoadingErrorResult,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import { Search, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +21,7 @@ import type { RetailCustomerSummary as Customer } from "./retailTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidateRetailCustomerQueries(companyId: number | undefined) {
   return Promise.all([
@@ -97,12 +103,7 @@ export function RetailCustomerPicker({
         description: `${created.legalName} (${created.code})`,
       });
     },
-    onError: (error) =>
-      toast({
-        title: t("pos.retailCustomerPicker.couldNotCreateCustomer"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("pos.retailCustomerPicker.couldNotCreateCustomer") }),
   });
 
   if (customer) {
@@ -122,10 +123,10 @@ export function RetailCustomerPicker({
           {balanceQuery.data && (
             <div className="text-xs font-medium" data-testid="retail-customer-balance" data-no-translate>
               {balanceQuery.data.balance > 0.005
-                ? `Account balance owed: ${money(balanceQuery.data.balance)}`
+                ? t("pos.accountBalanceOwed", { money: money(balanceQuery.data.balance) })
                 : balanceQuery.data.balance < -0.005
-                  ? `Customer credit balance: ${money(-balanceQuery.data.balance)}`
-                  : "Account balance: 0.00"}
+                  ? t("pos.customerCreditBalance", { money: money(-balanceQuery.data.balance) })
+                  : t("pos.accountBalance000")}
             </div>
           )}
           {balanceQuery.isError && (
@@ -144,7 +145,8 @@ export function RetailCustomerPicker({
       </div>
     );
   }
-  const renderUserPlus = () => !canCreateCustomer ? null : creating ? (
+  const renderUserPlus = () =>
+    !canCreateCustomer ? null : creating ? (
       <div className="space-y-2 rounded-sm border bg-muted/20 p-2">
         <div>
           <Label htmlFor="retail-new-customer-name">{t("pos.retailCustomerPicker.customerName")}</Label>
@@ -174,7 +176,7 @@ export function RetailCustomerPicker({
             onClick={() => createMutation.mutate()}
             data-testid="retail-pos-customer-save"
           >
-            {createMutation.isPending ? "Saving…" : "Create customer"}
+            {createMutation.isPending ? t("pos.saving") : t("pos.createCustomer2")}
           </Button>
         </div>
       </div>
@@ -189,39 +191,27 @@ export function RetailCustomerPicker({
         <UserPlus className="me-1 h-3.5 w-3.5" /> {t("pos.retailCustomerPicker.newCustomer")}
       </Button>
     );
-  const renderButton = () => <div
-    className="max-h-40 space-y-1 overflow-y-auto"
-    role="group"
-    aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
-    aria-busy={customersQuery.isLoading}
-  >
-    {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
-    {customersQuery.isLoading && (
-      <div role="status" className="p-2 text-xs text-muted-foreground">
-        {t("pos.retailCustomerPicker.searching")}
-      </div>
-    )}
-    {customersQuery.isError && (
-      <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
-        {t("pos.retailCustomerPicker.customerSearchFailed")}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void customersQuery.refetch();
-          }}
-        >
-          {t("pos.retailCustomerPicker.retry")}
-        </Button>
-      </div>
-    )}
-    {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
-      <div role="status" className="p-2 text-xs text-muted-foreground">
-        {t("pos.retailCustomerPicker.noCustomerMatches")}
-      </div>
-    )}
-  </div>;
+  const renderButton = () => (
+    <div
+      className="max-h-40 space-y-1 overflow-y-auto"
+      role="group"
+      aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
+      aria-busy={customersQuery.isLoading}
+    >
+      {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
+      {customersQuery.isLoading && (
+        <div role="status" className="p-2 text-xs text-muted-foreground">
+          {t("pos.retailCustomerPicker.searching")}
+        </div>
+      )}
+      {customersQuery.isError && <CustomerSearchFailedSection customersQuery={customersQuery} />}
+      {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
+        <div role="status" className="p-2 text-xs text-muted-foreground">
+          {t("pos.retailCustomerPicker.noCustomerMatches")}
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -260,6 +250,30 @@ export function RetailCustomerPicker({
     </div>
   );
 }
+function CustomerSearchFailedSection({
+  customersQuery,
+}: {
+  customersQuery:
+    QueryObserverRefetchErrorResult<Customer[], Error> | QueryObserverLoadingErrorResult<Customer[], Error>;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+      {t("pos.retailCustomerPicker.customerSearchFailed")}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          void customersQuery.refetch();
+        }}
+      >
+        {t("pos.retailCustomerPicker.retry")}
+      </Button>
+    </div>
+  );
+}
+
 function renderCustomerOptions(
   customersQuery: import("@tanstack/react-query").UseQueryResult<Customer[], Error>,
   onSelect: (customer: Customer | null) => void,

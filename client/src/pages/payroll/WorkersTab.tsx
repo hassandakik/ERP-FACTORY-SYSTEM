@@ -15,6 +15,8 @@ import { WorkersTabStats } from "./WorkersTabStats";
 import { WorkersTabToolbar } from "./WorkersTabToolbar";
 import { WorkersTabGroupSection } from "./WorkersTabGroupSection";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export interface WorkersTabProps {
   workerStaff: Employee[];
@@ -29,6 +31,26 @@ export interface WorkersTabProps {
   canCreate: (method: string, path: string) => boolean;
 }
 
+/** Shown before the first worker is created. */
+function NoWorkersYet({ canCreateWorker, onNewWorker }: { canCreateWorker: boolean; onNewWorker: () => void }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <EmptyState
+      icon={Users}
+      title={t("payroll.noWorkersYet")}
+      description={t("payroll.workersAreSeparateFrom")}
+      className="py-16"
+      action={
+        canCreateWorker ? (
+          <Button className="mt-2" onClick={onNewWorker}>
+            <Plus className="me-2 h-4 w-4" /> {t("payroll.addWorker")}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
 export function WorkersTab({
   workerStaff,
   workerGroups,
@@ -40,6 +62,7 @@ export function WorkersTab({
   canChangeExistingRecords,
   canCreate,
 }: WorkersTabProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const { workerPayments, selectedPayments, totalAmount } = payments;
   const canCreateWorker = canCreate("POST", API.employees.list.path);
   const canCreateWorkerGroup = canCreate("POST", "/api/worker-groups");
@@ -123,34 +146,24 @@ export function WorkersTab({
       {selectedPayments.length > 0 && (
         <div className="flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold">{selectedPayments.length} workers ready for payment</p>
-            <p className="text-xs text-muted-foreground">Review individual pay amounts below before processing.</p>
+            <p className="text-sm font-semibold">
+              {tNode("payroll.workersReadyForPayment", { count: selectedPayments.length })}
+            </p>
+            <p className="text-xs text-muted-foreground">{t("payroll.reviewIndividualPayAmounts")}</p>
           </div>
           <Badge variant="secondary" className="w-fit text-sm font-semibold">
-            {formatAmount(totalAmount)} total
+            {tNode("payroll.total2", { totalAmount: formatAmount(totalAmount) })}
           </Badge>
         </div>
       )}
 
       {workersOnly.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No workers yet"
-          description="Workers are separate from Employees. Add a Worker here to manage worker payroll and deductions."
-          className="py-16"
-          action={
-            canCreateWorker ? (
-              <Button className="mt-2" onClick={onNewWorker}>
-                <Plus className="me-2 h-4 w-4" /> Add Worker
-              </Button>
-            ) : undefined
-          }
-        />
+        <NoWorkersYet canCreateWorker={canCreateWorker} onNewWorker={onNewWorker} />
       ) : filteredWorkers.length === 0 ? (
         <Card className="border-dashed py-14 text-center">
           <Search className="mx-auto h-5 w-5 text-muted-foreground" />
-          <h3 className="mt-3 font-semibold">No matching workers</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Try another search or status filter.</p>
+          <h3 className="mt-3 font-semibold">{t("payroll.noMatchingWorkers")}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t("payroll.tryAnotherSearchOr")}</p>
         </Card>
       ) : (
         <div className="space-y-5">
@@ -172,10 +185,12 @@ export function WorkersTab({
             <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
               <div className="border-b bg-muted/20 px-4 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold tracking-tight">Ungrouped Workers</h3>
-                  <Badge variant="outline">{filteredUngroupedWorkers.length} workers</Badge>
+                  <h3 className="font-semibold tracking-tight">{t("payroll.ungroupedWorkers")}</h3>
+                  <Badge variant="outline">
+                    {tNode("payroll.workers2", { count: filteredUngroupedWorkers.length })}
+                  </Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Workers that are not assigned to a worker group.</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("payroll.workersThatAreNot")}</p>
               </div>
               <WorkersTable
                 workers={filteredUngroupedWorkers}

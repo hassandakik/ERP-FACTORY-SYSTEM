@@ -10,13 +10,7 @@ import {
   type SimulatorInputs,
   type SimulatorTotals,
 } from "@shared/factoryIntelligence/breakEven";
-import type {
-  ReportColumn,
-  ReportKpi,
-  ReportRow,
-  ReportTable,
-  ValueKind,
-} from "@shared/factoryIntelligence/report";
+import type { ReportColumn, ReportKpi, ReportRow, ReportTable, ValueKind } from "@shared/factoryIntelligence/report";
 import type { SavedScenario } from "@shared/factoryIntelligence/requests";
 
 type Translate = (key: SimulatorText) => string;
@@ -50,9 +44,24 @@ const PLACES: Partial<Record<ValueKind, number>> = { rate: 4, kg: 3, bales: 0 };
 
 const METRICS = [
   { id: "value", kind: "money", text: "value", read: (totals: SimulatorTotals) => totals.value },
-  { id: "cost", kind: "money", text: "cost", read: (totals: SimulatorTotals) => totals.cost },
-  { id: "profit", kind: "money", text: "profit", read: (totals: SimulatorTotals) => totals.profit },
-  { id: "margin", kind: "percent", text: "margin", read: (totals: SimulatorTotals) => totals.marginPercent },
+  {
+    id: "cost",
+    kind: "money",
+    text: "cost",
+    read: (totals: SimulatorTotals) => totals.cost,
+  },
+  {
+    id: "profit",
+    kind: "money",
+    text: "profit",
+    read: (totals: SimulatorTotals) => totals.profit,
+  },
+  {
+    id: "margin",
+    kind: "percent",
+    text: "margin",
+    read: (totals: SimulatorTotals) => totals.marginPercent,
+  },
   { id: "profit_kg", kind: "rate", text: "profitKg", read: (totals: SimulatorTotals) => totals.profitPerKg },
   { id: "break_even_kg", kind: "kg", text: "breakEvenKg", read: (totals: SimulatorTotals) => totals.breakEvenKg },
 ] as const;

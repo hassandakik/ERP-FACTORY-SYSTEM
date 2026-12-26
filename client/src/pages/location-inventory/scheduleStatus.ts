@@ -1,7 +1,7 @@
 // Extracted from ./LocationWhatsappScheduleDialog.tsx to keep that module under the source-size cap.
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { AlertTriangle, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 export type ScheduleFrequency = "daily" | "selected_days";
 
@@ -38,13 +38,48 @@ export interface LocationWhatsappScheduleDialogProps {
 }
 
 export const DAYS = [
-  { value: 1, label: releaseDebtEnglish("Mon") },
-  { value: 2, label: releaseDebtEnglish("Tue") },
-  { value: 3, label: releaseDebtEnglish("Wed") },
-  { value: 4, label: releaseDebtEnglish("Thu") },
-  { value: 5, label: releaseDebtEnglish("Fri") },
-  { value: 6, label: releaseDebtEnglish("Sat") },
-  { value: 0, label: releaseDebtEnglish("Sun") },
+  {
+    value: 1,
+    get label() {
+      return locationInventoryText("location-inventory.mon");
+    },
+  },
+  {
+    value: 2,
+    get label() {
+      return locationInventoryText("location-inventory.tue");
+    },
+  },
+  {
+    value: 3,
+    get label() {
+      return locationInventoryText("location-inventory.wed");
+    },
+  },
+  {
+    value: 4,
+    get label() {
+      return locationInventoryText("location-inventory.thu");
+    },
+  },
+  {
+    value: 5,
+    get label() {
+      return locationInventoryText("location-inventory.fri");
+    },
+  },
+  {
+    value: 6,
+    get label() {
+      return locationInventoryText("location-inventory.sat");
+    },
+  },
+  {
+    value: 0,
+    get label() {
+      return locationInventoryText("location-inventory.sun");
+    },
+  },
 ];
 
 export const COMMON_TIMEZONES = [
@@ -72,15 +107,24 @@ export function formatDateTime(value: string | null): string {
 
 export function scheduleStatus(status: string | null) {
   if (status === "sent")
-    return { label: releaseDebtEnglish("Sent"), Icon: CheckCircle2, className: "text-success-soft-foreground" };
-  if (status === "failed") return { label: "Failed", Icon: XCircle, className: "text-destructive" };
+    return {
+      label: locationInventoryText("location-inventory.sent2"),
+      Icon: CheckCircle2,
+      className: "text-success-soft-foreground",
+    };
+  if (status === "failed")
+    return { label: locationInventoryText("location-inventory.failed"), Icon: XCircle, className: "text-destructive" };
   if (status === "skipped_empty")
     return {
-      label: releaseDebtEnglish("No matching stock"),
+      label: locationInventoryText("location-inventory.noMatchingStock"),
       Icon: AlertTriangle,
       className: "text-warning-soft-foreground",
     };
   if (status === "running")
-    return { label: releaseDebtEnglish("Sending"), Icon: Clock3, className: "text-blue-600 dark:text-blue-400" };
+    return {
+      label: locationInventoryText("location-inventory.sending2"),
+      Icon: Clock3,
+      className: "text-blue-600 dark:text-blue-400",
+    };
   return null;
 }

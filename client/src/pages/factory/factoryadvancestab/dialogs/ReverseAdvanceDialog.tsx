@@ -18,6 +18,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 export function ReverseAdvanceDialog({
   reverseMutation,
@@ -28,25 +30,26 @@ export function ReverseAdvanceDialog({
   reverseTarget: AdvancesModel["reverseTarget"];
   setReverseTarget: AdvancesModel["setReverseTarget"];
 }) {
+  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
     <Dialog open={!!reverseTarget} onOpenChange={(open) => !open && setReverseTarget(null)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reverse Advance</DialogTitle>
+          <DialogTitle>{t("factory-payroll.reverseAdvance")}</DialogTitle>
           <DialogDescription>
-            This will reverse the advance of <strong>{fmt(reverseTarget?.amount)}</strong> for{" "}
-            <strong>{reverseTarget?.workerName}</strong>. All repayments linked to this advance will be removed and the
-            balance will be restored to outstanding.
+            {tNode("factory-payroll.thisWillReverseThe", {
+              fmt: <strong>{fmt(reverseTarget?.amount)}</strong>,
+              workerName: <strong>{reverseTarget?.workerName}</strong>,
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground">
-          Use this only if the advance was recorded by mistake or the repayments need to be undone. The advance record
-          itself will remain but be marked outstanding again.
+          {t("factory-payroll.useThisOnlyIf")}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setReverseTarget(null)} data-testid="button-cancel-reverse">
-            Cancel
+            {t("factory-payroll.cancel")}
           </Button>
           <Button
             variant="default"
@@ -58,12 +61,12 @@ export function ReverseAdvanceDialog({
             {reverseMutation.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                Reversing...
+                {t("factory-payroll.reversing")}
               </>
             ) : (
               <>
                 <RotateCcw className="h-4 w-4 me-2" />
-                Reverse Advance
+                {t("factory-payroll.reverseAdvance")}
               </>
             )}
           </Button>

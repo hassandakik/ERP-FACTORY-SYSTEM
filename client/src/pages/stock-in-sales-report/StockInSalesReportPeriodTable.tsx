@@ -11,18 +11,21 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { stockInSalesPeriodColumns } from "./stockInSalesColumns";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockInSalesReportCatalog } from "@/i18n/catalog/stock-in-sales-report";
 
 export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useStockInSalesReportSummaryModel> }) {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
   const { complete, rules } = usePeriodFilters(m);
   return (
     <div className="space-y-2">
       {rules.controls}
       <p className="mb-3 text-xs text-muted-foreground">
         {m.grouping === "daily"
-          ? "Daily stock movement and profitability · Click a day for that day's full details"
+          ? t("stock-in-sales-report.dailyStockMovementAnd")
           : m.grouping === "yearly"
-            ? "Yearly stock movement and profitability · Click a year for full details"
-            : "Monthly stock movement and profitability · Click a month for full details"}
+            ? t("stock-in-sales-report.yearlyStockMovementAnd")
+            : t("stock-in-sales-report.monthlyStockMovementAnd")}
       </p>
       <div className="overflow-hidden rounded-xl border max-sm:overflow-visible max-sm:border-0">
         <div className="overflow-x-auto">
@@ -31,20 +34,20 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
             companyId={m.selectedCompany?.id}
             className="min-w-[900px]"
             mobileLayout="cards"
-            scrollLabel="Stock and sales reporting"
+            scrollLabel={t("stock-in-sales-report.stockAndSalesReporting")}
           >
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead>{m.periodColumnLabel}</TableHead>
-                <TableHead className="text-end">Opening</TableHead>
-                <TableHead className="text-end">Stock In</TableHead>
-                <TableHead className="text-end">Stock Out</TableHead>
-                <TableHead className="text-end">Stock in Hand</TableHead>
-                <TableHead className="text-end">Stock Value</TableHead>
-                <TableHead className="text-end">Sales</TableHead>
-                <TableHead className="text-end">Gross Profit</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.opening")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.stockIn")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.stockOut")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.stockInHand")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.stockValue")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.sales")}</TableHead>
+                <TableHead className="text-end">{t("stock-in-sales-report.grossProfit")}</TableHead>
                 <TableHead className="w-8">
-                  <span className="sr-only">Open details</span>
+                  <span className="sr-only">{t("stock-in-sales-report.openDetails")}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -54,20 +57,13 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
               ) : m.isError ? (
                 <TableRow>
                   <TableCell colSpan={9}>
-                    <div className="flex flex-col items-center gap-3 py-10 text-center">
-                      <TrendingDown className="h-6 w-6 text-destructive" />
-                      <p className="text-sm font-medium">Unable to load the report</p>
-                      <p className="text-xs text-muted-foreground">{m.error?.message}</p>
-                      <Button variant="outline" size="sm" onClick={voidAsync(() => m.refetch())}>
-                        Retry
-                      </Button>
-                    </div>
+                    <PeriodLoadError message={m.error?.message} onRetry={voidAsync(() => m.refetch())} />
                   </TableCell>
                 </TableRow>
               ) : m.rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground">
-                    No stock or sales activity found for these filters.
+                    {t("stock-in-sales-report.noStockOrSales")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -100,7 +96,9 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                     );
                   })}
                   <TableRow className="bg-muted/40 font-semibold hover:bg-muted/40">
-                    <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">Total</TableCell>
+                    <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">
+                      {t("stock-in-sales-report.total")}
+                    </TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(m.summary.openingStockQty, 0)}</TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(m.summary.stockInQty, 0)}</TableCell>
                     <TableCell className="text-end font-mono">{formatNumber(m.summary.stockOutQty, 0)}</TableCell>
@@ -141,6 +139,7 @@ function renderTableRow(index: number) {
 }
 
 function usePeriodFilters(m: ReturnType<typeof useStockInSalesReportSummaryModel>) {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
   const columns = useMemo(
     () => stockInSalesPeriodColumns(m.grouping, m.periodColumnLabel),
     [m.grouping, m.periodColumnLabel]
@@ -151,7 +150,21 @@ function usePeriodFilters(m: ReturnType<typeof useStockInSalesReportSummaryModel
     columns,
     JSON.stringify([m.filterScope, m.reportRowsComplete, m.isFetching, m.isError]),
     "stock-in-sales-periods",
-    "Stock and sales column filters"
+    t("stock-in-sales-report.stockAndSalesColumn")
   );
   return { complete, rules };
+}
+
+function PeriodLoadError({ message, onRetry }: { message: string | undefined; onRetry: () => void }) {
+  const { t } = useModuleTranslation(stockInSalesReportCatalog);
+  return (
+    <div className="flex flex-col items-center gap-3 py-10 text-center">
+      <TrendingDown className="h-6 w-6 text-destructive" />
+      <p className="text-sm font-medium">{t("stock-in-sales-report.unableToLoadThe2")}</p>
+      <p className="text-xs text-muted-foreground">{message}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t("stock-in-sales-report.retry")}
+      </Button>
+    </div>
+  );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useToast } from "@/hooks/use-toast";
 import type { SupplierWithBalance } from "./factorySupplierTypes";
 import { SupplierBrokerLinkDialog } from "./SupplierBrokerLinkDialog";
@@ -7,10 +7,13 @@ import { BrokerOverviewPanel } from "./BrokerOverviewPanel";
 import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
 import { blankPaymentForm } from "./useFactorySuppliersModelTypes";
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySuppliersCatalog, factorySuppliersText } from "@/i18n/catalog/factory-suppliers";
 
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
 
 export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel }) {
+  const { t } = useModuleTranslation(factorySuppliersCatalog);
   const [linkSupplier, setLinkSupplier] = useState<SupplierWithBalance | null>(null);
   const { toast } = useToast();
   if (!model.parentViewSupplierId) return null;
@@ -82,13 +85,10 @@ export function FactorySuppliersBrokerBranch({ model }: { model: SuppliersModel 
               model.updateMutation.mutate(
                 { id: linkSupplier.id, parentId, isBroker: false },
                 {
-                  onSuccess: () => {
-                    setLinkSupplier(null);
-                    toast({ title: parentId === null ? "Supplier unlinked" : "Supplier moved to another broker" });
-                  },
+                  onSuccess: createOnSuccess({ setLinkSupplier, toast, parentId, t }),
                 }
               );
-            }, "Change Supplier Broker")
+            }, t("factory-suppliers.changeSupplierBroker"))
           }
         />
       )}
@@ -112,4 +112,24 @@ function BrokerAssignContainers({ model }: { model: SuppliersModel }) {
       isPending={model.assignContainersMutation.isPending}
     />
   );
+}
+
+function createOnSuccess({
+  setLinkSupplier,
+  toast,
+  parentId,
+  t,
+}: {
+  setLinkSupplier: Dispatch<SetStateAction<SupplierWithBalance | null>>;
+  toast: ReturnType<typeof useToast>["toast"];
+  parentId: number | null;
+  t: typeof factorySuppliersText;
+}) {
+  return () => {
+    setLinkSupplier(null);
+    toast({
+      title:
+        parentId === null ? t("factory-suppliers.supplierUnlinked") : t("factory-suppliers.supplierMovedToAnother"),
+    });
+  };
 }

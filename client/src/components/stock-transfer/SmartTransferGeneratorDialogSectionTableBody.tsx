@@ -9,8 +9,17 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { classificationBadge, useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferText, stockTransferCatalog } from "@/i18n/catalog/stock-transfer";
+import { type SmartPreviewLine } from "@/components/stock-transfer/smartTransferGeneratorTypes";
 
-const SUGGESTED_FIELD = { min: "0", step: "1", "aria-label": "Suggested" } as const;
+const SUGGESTED_FIELD = {
+  min: "0",
+  step: "1",
+  get "aria-label"() {
+    return stockTransferText("stock-transfer.suggested");
+  },
+} as const;
 
 export function SmartTransferGeneratorDialogSectionTableBody({
   expandedLineIds,
@@ -58,6 +67,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
   | "updateLineQuantity"
   | "updateLineSource"
 >) {
+  const { t } = useModuleTranslation(stockTransferCatalog);
   return (
     <TableBody>
       {lines.map((line) => {
@@ -67,7 +77,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
             <TableRow>
               <TableCell>
                 <Button
-                  aria-label="Details"
+                  aria-label={t("stock-transfer.details")}
                   type="button"
                   variant="ghost"
                   size="icon"
@@ -90,17 +100,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               <TableCell>
                 <div className="space-y-1">
                   <p className="font-medium">{line.stockItemName}</p>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-muted-foreground">{line.stockItemCode}</span>
-                    <Badge variant="outline" className={cn("text-[11px]", classificationBadge(line.classification))}>
-                      {line.classificationLabel}
-                    </Badge>
-                    {line.manual && (
-                      <Badge variant="secondary" className="text-[11px]">
-                        Manual
-                      </Badge>
-                    )}
-                  </div>
+                  <TransferLineBadges line={line} />
                 </div>
               </TableCell>
               <TableCell>
@@ -108,7 +108,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   value={line.sourceLocationId.toString()}
                   onValueChange={(value) => updateLineSource(line.clientId, Number(value))}
                 >
-                  <SelectTrigger aria-label="Source" className="h-8">
+                  <SelectTrigger aria-label={t("stock-transfer.source")} className="h-8">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -139,7 +139,7 @@ export function SmartTransferGeneratorDialogSectionTableBody({
               </TableCell>
               <TableCell>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("stock-transfer.remove")}
                   type="button"
                   variant="ghost"
                   size="icon"
@@ -158,31 +158,31 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                 <TableCell colSpan={8}>
                   <div className="grid gap-3 py-2 text-xs md:grid-cols-4">
                     <div>
-                      <span className="text-muted-foreground">Older transfer:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.olderTransfer")}</span>{" "}
                       {formatNumber(line.olderTransferQty, 0)}
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Newer transfer:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.newerTransfer")}</span>{" "}
                       {formatNumber(line.newerTransferQty, 0)}
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Older sell-through:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.olderSellThrough")}</span>{" "}
                       {formatNumber(line.olderSellThroughPercentage, 1)}%
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Newer sell-through:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.newerSellThrough")}</span>{" "}
                       {formatNumber(line.newerSellThroughPercentage, 1)}%
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Latest sales/day:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.latestSalesDay")}</span>{" "}
                       {formatNumber(line.latestSalesPerDay, 2)}
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Calculated need:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.calculatedNeed")}</span>{" "}
                       {formatNumber(line.calculatedNeed, 0)}
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Confidence:</span>{" "}
+                      <span className="text-muted-foreground">{t("stock-transfer.confidence")}</span>{" "}
                       {formatNumber(line.confidence * 100, 0)}%
                     </div>
                     <p className="md:col-span-4 text-muted-foreground">{line.reason}</p>
@@ -196,10 +196,27 @@ export function SmartTransferGeneratorDialogSectionTableBody({
       {lines.length === 0 && (
         <TableRow>
           <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
-            No suggested lines. Adjust the filters, sources or target and regenerate.
+            {t("stock-transfer.noSuggestedLinesAdjust")}
           </TableCell>
         </TableRow>
       )}
     </TableBody>
+  );
+}
+
+function TransferLineBadges({ line }: { line: SmartPreviewLine }) {
+  const { t } = useModuleTranslation(stockTransferCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted-foreground">{line.stockItemCode}</span>
+      <Badge variant="outline" className={cn("text-[11px]", classificationBadge(line.classification))}>
+        {line.classificationLabel}
+      </Badge>
+      {line.manual && (
+        <Badge variant="secondary" className="text-[11px]">
+          {t("stock-transfer.manual")}
+        </Badge>
+      )}
+    </div>
   );
 }

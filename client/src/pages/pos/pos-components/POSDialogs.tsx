@@ -85,7 +85,7 @@ function DraftListItem({
   PosDraftsDialogProps,
   "onLoad" | "deleteDraft" | "allowDraftMutations" | "draftCurrency" | "legacyCurrencyChoices"
 > & { draft: PosDraftSummary }) {
-  const { tNode } = useModuleTranslation(posCatalog);
+  const { tNode, t } = useModuleTranslation(posCatalog);
   const needsCurrency = !draft.currencyCode && legacyCurrencyChoices.length > 1;
 
   return (
@@ -99,8 +99,12 @@ function DraftListItem({
             <>
               <p className="text-sm font-medium">
                 {count === 0
-                  ? "Empty draft"
-                  : `${count} item${count !== 1 ? "s" : ""} · ${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)} qty`}
+                  ? t("pos.emptyDraft")
+                  : t("pos.itemsQty", {
+                      count: Number(count),
+                      count2: count,
+                      value: totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2),
+                    })}
               </p>
               {count > 0 && (
                 <p className="text-xs text-muted-foreground font-medium">
@@ -225,7 +229,7 @@ function DraftListActions({
           variant="ghost"
           size="icon"
           onClick={() =>
-            void confirmDestructive("Delete").then((confirmed) => {
+            void confirmDestructive(t("pos.delete")).then((confirmed) => {
               if (confirmed) deleteDraft.mutate(draft.id);
             })
           }

@@ -5,7 +5,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 /** Every cached query that shows Retail catalog stock, styles or variants. */
 export function refreshRetailCatalog() {
@@ -39,20 +39,19 @@ export async function deleteVariantWithSupplierCredit(
   const preview = (await (await apiRequest("POST", url, { mode: "preview" })).json()) as SupplierCreditPreview;
   if (preview.barcode !== variant.barcode || preview.quantity !== variant.quantity) {
     await refreshRetailCatalog();
-    throw new Error("Stock changed. Review the updated inventory and try again.");
+    throw new Error(retailText("retail.stockChangedReviewThe"));
   }
   const credit = preview.currency === "USD" ? "$" + preview.amount : preview.currency + " " + preview.amount;
   const confirmed = await confirmAction({
-    title: "Delete item and reduce supplier balance?",
-    description:
-      "The item and its cost are removed from the original supplier invoice. No separate credit voucher is created; the audit history is retained.",
+    title: retailText("retail.deleteItemAndReduce"),
+    description: retailText("retail.theItemAndIts"),
     tone: "destructive",
-    confirmText: "Delete item",
+    confirmText: retailText("retail.deleteItem"),
     details: [
-      { label: "Item", value: product.name + " (" + variant.color + " / " + variant.size + ")" },
-      { label: "Quantity to remove", value: preview.quantity },
-      { label: "Supplier", value: preview.supplierName },
-      { label: "Amount deducted", value: credit },
+      { label: retailText("retail.item"), value: product.name + " (" + variant.color + " / " + variant.size + ")" },
+      { label: retailText("retail.quantityToRemove"), value: preview.quantity },
+      { label: retailText("retail.supplier2"), value: preview.supplierName },
+      { label: retailText("retail.amountDeducted"), value: credit },
     ],
   });
   if (!confirmed) return null;

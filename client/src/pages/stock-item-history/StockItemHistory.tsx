@@ -11,8 +11,11 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { useStockItemHistoryState } from "./useStockItemHistoryState";
 import { StockItemHistoryCardContent } from "./StockItemHistoryCardContent";
 import { useCompany } from "@/contexts/CompanyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export default function StockItemHistory() {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
   const {
     handleBack,
     formatAmount,
@@ -42,7 +45,7 @@ export default function StockItemHistory() {
   if (isError && !data) {
     return (
       <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+        <ErrorState onAction={() => void refetch()} actionLabel={t("stock-items.tryAgain")} />
       </CoreErpPage>
     );
   }
@@ -50,7 +53,7 @@ export default function StockItemHistory() {
   return (
     <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
       <PageHeader
-        title="Stock Item Monthly Summary"
+        title={t("stock-items.stockItemMonthlySummary")}
         onBack={handleBack}
         meta={
           data?.stockItem && (
@@ -60,46 +63,14 @@ export default function StockItemHistory() {
           )
         }
       >
-        <CoreErpHeaderActions aria-label="Stock history filters">
+        <CoreErpHeaderActions aria-label={t("stock-items.stockHistoryFilters")}>
           <ReportPeriodFilter
             jumpMode="day"
             value={periodFilter}
             onChange={setPeriodFilter}
             data-testid="period-filter"
           />
-          <RowsExportMenu
-            title={`${data?.stockItem.name ?? "Stock Item"} Monthly Summary ${selectedYear}`}
-            sheetName="Monthly Summary"
-            rows={data?.monthlyData ?? []}
-            columns={[
-              { header: "Month", value: (m) => m.monthName },
-              { header: "Inwards Quantity", value: (m) => (m.inwardQty > 0 ? m.inwardQty : null), type: "number" },
-              { header: "Inwards Value", value: (m) => (m.inwardValue > 0 ? m.inwardValue : null), type: "number" },
-              { header: "Outwards Quantity", value: (m) => (m.outwardQty > 0 ? m.outwardQty : null), type: "number" },
-              {
-                header: "Outwards Value",
-                value: (m) => (m.outwardValue > 0 ? m.outwardValue : null),
-                type: "number",
-              },
-              { header: "Closing Quantity", value: (m) => m.closingQty || null, type: "number" },
-              { header: "Closing Value", value: (m) => m.closingValue || null, type: "number" },
-            ]}
-            footer={
-              data
-                ? [
-                    "Grand Total",
-                    data.grandTotal.inwardQty || 0,
-                    data.grandTotal.inwardValue || 0,
-                    data.grandTotal.outwardQty || 0,
-                    data.grandTotal.outwardValue || 0,
-                    data.grandTotal.closingQty || 0,
-                    data.grandTotal.closingValue || 0,
-                  ]
-                : undefined
-            }
-            resource="erp.stock_items"
-            period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
-          />
+          <HistoryExportMenu data={data} periodFilter={periodFilter} selectedYear={selectedYear} />
           <div className="flex min-w-0 items-center gap-2">
             <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
             {renderSelectYear(selectedYear, setSelectedYear, years)}
@@ -109,7 +80,9 @@ export default function StockItemHistory() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="wrap-break-word text-lg">Monthly Summary - {selectedYear}</CardTitle>
+          <CardTitle className="wrap-break-word text-lg">
+            {tNode("stock-items.monthlySummary2", { selectedYear })}
+          </CardTitle>
         </CardHeader>
         <StockItemHistoryCardContent
           data={data}
@@ -128,7 +101,7 @@ export default function StockItemHistory() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Monthly Activity Chart</CardTitle>
+          <CardTitle className="text-lg">{t("stock-items.monthlyActivityChart")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-[250px] sm:h-[300px]">
@@ -157,8 +130,12 @@ function renderSelectYear(
 ) {
   return (
     <Select value={selectedYear} onValueChange={setSelectedYear}>
-      <SelectTrigger className="w-full sm:w-[120px]" data-testid="select-year" aria-label="Year">
-        <SelectValue placeholder="Year" />
+      <SelectTrigger
+        className="w-full sm:w-[120px]"
+        data-testid="select-year"
+        aria-label={stockItemsText("stock-items.year")}
+      >
+        <SelectValue placeholder={stockItemsText("stock-items.year")} />
       </SelectTrigger>
       <SelectContent>
         {years.map((y) => (
@@ -179,6 +156,68 @@ function renderTooltip() {
         borderColor: "hsl(var(--border))",
         borderRadius: "var(--radius)",
       }}
+    />
+  );
+}
+
+function HistoryExportMenu({
+  data,
+  periodFilter,
+  selectedYear,
+}: {
+  data: ReturnType<typeof useStockItemHistoryState>["data"];
+  periodFilter: ReturnType<typeof useStockItemHistoryState>["periodFilter"];
+  selectedYear: string;
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <RowsExportMenu
+      title={t("stock-items.monthlySummary", {
+        name: data?.stockItem.name ?? t("stock-items.stockItem"),
+        selectedYear,
+      })}
+      sheetName={t("stock-items.monthlySummary3")}
+      rows={data?.monthlyData ?? []}
+      columns={[
+        { header: t("stock-items.month"), value: (m) => m.monthName },
+        {
+          header: t("stock-items.inwardsQuantity"),
+          value: (m) => (m.inwardQty > 0 ? m.inwardQty : null),
+          type: "number",
+        },
+        {
+          header: t("stock-items.inwardsValue"),
+          value: (m) => (m.inwardValue > 0 ? m.inwardValue : null),
+          type: "number",
+        },
+        {
+          header: t("stock-items.outwardsQuantity"),
+          value: (m) => (m.outwardQty > 0 ? m.outwardQty : null),
+          type: "number",
+        },
+        {
+          header: t("stock-items.outwardsValue"),
+          value: (m) => (m.outwardValue > 0 ? m.outwardValue : null),
+          type: "number",
+        },
+        { header: t("stock-items.closingQuantity"), value: (m) => m.closingQty || null, type: "number" },
+        { header: t("stock-items.closingValue"), value: (m) => m.closingValue || null, type: "number" },
+      ]}
+      footer={
+        data
+          ? [
+              "Grand Total",
+              data.grandTotal.inwardQty || 0,
+              data.grandTotal.inwardValue || 0,
+              data.grandTotal.outwardQty || 0,
+              data.grandTotal.outwardValue || 0,
+              data.grandTotal.closingQty || 0,
+              data.grandTotal.closingValue || 0,
+            ]
+          : undefined
+      }
+      resource="erp.stock_items"
+      period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
     />
   );
 }

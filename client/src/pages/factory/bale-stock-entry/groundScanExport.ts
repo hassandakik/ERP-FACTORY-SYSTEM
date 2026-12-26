@@ -3,6 +3,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
 import type { useGroundScanState } from "./useGroundScanState";
 import { fetchGroundScanComparison } from "./fetchGroundScanComparison";
 import { createGroundScanWorkbookStyles } from "./createGroundScanWorkbookStyles";
+import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export async function exportGroundScanWorkbook({
   selectedLocationId,
@@ -66,14 +67,14 @@ export async function exportGroundScanWorkbook({
     { key: "e", width: 16 },
     { key: "f", width: 22 },
   ];
-  const m_titleRow = ws2.addRow(["Missing Bales"]);
+  const m_titleRow = ws2.addRow([factoryProductionText("factory-production.missingBales")]);
   m_titleRow.height = 28;
   m_titleRow.getCell(1).font = { bold: true, size: 15, name: "Calibri", color: { argb: RED } };
   m_titleRow.getCell(1).alignment = { vertical: "middle" };
   ws2.mergeCells("A1:F1");
 
   const m_sub = ws2.addRow([
-    `Available stock references not found during ground scan (loaded / dispatched / sold excluded)  —  ${dateStr}`,
+    factoryProductionText("factory-production.availableStockReferencesNot", { dateStr: String(dateStr) }),
   ]);
   m_sub.height = 16;
   m_sub.getCell(1).font = { size: 9, name: "Calibri", color: { argb: GRAY } };
@@ -81,18 +82,18 @@ export async function exportGroundScanWorkbook({
   ws2.addRow([]);
 
   const m_hdrRow = ws2.addRow([
-    "Reference Number",
-    "Article Code",
-    "Product Name",
-    "Weight (kg)",
-    "Date Produced",
-    "Worker",
+    factoryProductionText("factory-production.referenceNumber"),
+    factoryProductionText("factory-production.articleCode"),
+    factoryProductionText("factory-production.productName"),
+    factoryProductionText("factory-production.weightKg2"),
+    factoryProductionText("factory-production.dateProduced"),
+    factoryProductionText("factory-production.worker"),
   ]);
   styleHeader(m_hdrRow, RED);
   m_hdrRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
 
   if (missingBales.length === 0) {
-    const emptyRow = ws2.addRow(["No missing bales — all system bales were found on the ground."]);
+    const emptyRow = ws2.addRow([factoryProductionText("factory-production.noMissingBalesAll")]);
     emptyRow.getCell(1).font = { italic: true, color: { argb: GREEN }, name: "Calibri", size: 10 };
     emptyRow.getCell(1).fill = solidFill(LGREEN);
     ws2.mergeCells(`A${emptyRow.number}:F${emptyRow.number}`);
@@ -115,7 +116,7 @@ export async function exportGroundScanWorkbook({
 
   ws2.addRow([]);
   const m_totRow = ws2.addRow([
-    `Total missing: ${missingBales.length} bales`,
+    factoryProductionText("factory-production.totalMissingBales", { count: String(missingBales.length) }),
     "",
     "",
     +totalMissingWt.toFixed(3),
@@ -140,13 +141,13 @@ export async function exportGroundScanWorkbook({
       { key: "f", width: 16 },
       { key: "g", width: 22 },
     ];
-    const e_titleRow = ws3.addRow(["Extra Bales"]);
+    const e_titleRow = ws3.addRow([factoryProductionText("factory-production.extraBales")]);
     e_titleRow.height = 28;
     e_titleRow.getCell(1).font = { bold: true, size: 15, name: "Calibri", color: { argb: AMBER } };
     ws3.mergeCells("A1:G1");
 
     const e_sub = ws3.addRow([
-      `Historical scans not currently in available stock (may have been loaded, shipped or sold)  —  ${dateStr}`,
+      factoryProductionText("factory-production.historicalScansNotCurrently", { dateStr: String(dateStr) }),
     ]);
     e_sub.height = 16;
     e_sub.getCell(1).font = { size: 9, name: "Calibri", color: { argb: GRAY } };
@@ -154,13 +155,13 @@ export async function exportGroundScanWorkbook({
     ws3.addRow([]);
 
     const e_hdrRow = ws3.addRow([
-      "Ref Code",
-      "Article Code",
-      "Product Name",
-      "Weight (kg)",
-      "Status",
-      "Date Produced",
-      "Worker",
+      factoryProductionText("factory-production.refCode"),
+      factoryProductionText("factory-production.articleCode"),
+      factoryProductionText("factory-production.productName"),
+      factoryProductionText("factory-production.weightKg2"),
+      factoryProductionText("factory-production.status"),
+      factoryProductionText("factory-production.dateProduced"),
+      factoryProductionText("factory-production.worker"),
     ]);
     styleHeader(e_hdrRow, BLUE);
     e_hdrRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };

@@ -1,14 +1,18 @@
 // Extracted from ./LinkedTradesEditorContentCardSection.tsx
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-import { formatProjectedUsd } from "@/lib/usdReportProjection";
+import { formatProjectedUsd, type UsdReportProjection } from "@/lib/usdReportProjection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+
 import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { intercompanyText, intercompanyCatalog } from "@/i18n/catalog/intercompany";
+import { type InvoiceDetail } from "@/pages/intercompany/useLinkedTradesEditorContentStateHelpers";
 
 type RedistributionProps = Pick<
   ReturnType<typeof useLinkedTradesEditorContentState>,
@@ -33,34 +37,33 @@ type RedistributionProps = Pick<
 type InvoiceData = NonNullable<RedistributionProps["invoice"]["data"]>;
 
 export function RedistributeInvoiceCard(props: RedistributionProps) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   const { invoice, invoiceNumber, setInvoiceNumber, setLookupId } = props;
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Review or redistribute a confirmed invoice</CardTitle>
-        <CardDescription>
-          Confirmed allocations do not automatically change when a container's purchase price changes.
-        </CardDescription>
+        <CardTitle>{t("intercompany.reviewOrRedistributeA")}</CardTitle>
+        <CardDescription>{t("intercompany.confirmedAllocationsDoNot")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <Label htmlFor="ic-find-invoice">Shared invoice ID</Label>
+            <Label htmlFor="ic-find-invoice">{t("intercompany.sharedInvoiceId")}</Label>
             <Input
               id="ic-find-invoice"
               value={invoiceNumber}
               inputMode="numeric"
               onChange={(e) => setInvoiceNumber(e.target.value)}
-              placeholder="Invoice ID"
+              placeholder={t("intercompany.invoiceId")}
             />
           </div>
           <Button variant="outline" onClick={() => setLookupId(Number(invoiceNumber) || null)}>
-            Load verified invoice
+            {t("intercompany.loadVerifiedInvoice")}
           </Button>
         </div>
         {invoice.isError && (
           <p role="alert" className="text-destructive">
-            Invoice not found or you do not have Shared Charge Editor access.
+            {t("intercompany.invoiceNotFoundOr")}
           </p>
         )}
         {invoice.data && <RedistributionDetails {...props} invoiceData={invoice.data} />}
@@ -70,6 +73,7 @@ export function RedistributeInvoiceCard(props: RedistributionProps) {
 }
 
 function RedistributionDetails(props: RedistributionProps & { invoiceData: InvoiceData }) {
+  const { t, tNode } = useModuleTranslation(intercompanyCatalog);
   const {
     invoiceData,
     chargeReason,
@@ -83,58 +87,86 @@ function RedistributionDetails(props: RedistributionProps & { invoiceData: Invoi
   const viewAmount = (amount: string | number) => formatProjectedUsd(projection, amount);
   return (
     <>
+      <InvoiceVersionSummary invoiceData={invoiceData} projection={projection} viewAmount={viewAmount} />
+      <DataTable
+        columns={[
+          { id: "container", header: t("intercompany.container"), cell: (a) => a.containerNumber },
+          {
+            id: "destinationCompany",
+            header: t("intercompany.destinationCompany"),
+            cell: (a) => a.destinationCompanyId,
+          },
+          {
+            id: "revisedAllocationUsd",
+            header: t("intercompany.revisedAllocationUsd"),
+            headerClassName: "text-end",
+            cell: (a) => (
+              <Input
+                aria-label={intercompanyText("intercompany.reallocateContainernumber", {
+                  containerNumber: a.containerNumber,
+                })}
+                inputMode="decimal"
+                className="text-end tabular-nums"
+                value={newAmounts[a.tradeId] ?? a.amount}
+                onChange={(e) => setNewAmounts((old) => ({ ...old, [a.tradeId]: e.target.value }))}
+              />
+            ),
+          },
+        ]}
+        rows={invoiceData.allocations}
+        rowKey={(a) => a.tradeId}
+      />
       <p className="text-sm">
-        <strong>{invoiceData.externalInvoiceKey}</strong> · Version {invoiceData.version} · Original face amount{" "}
-        {formatUsd(invoiceData.faceAmount || 0)}
-        {projection.currencyCode !== "USD" && <> · View equivalent {viewAmount(invoiceData.faceAmount || 0)}</>}
-      </p>
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Container</TableHead>
-            <TableHead>Destination company</TableHead>
-            <TableHead className="text-end">Revised allocation (USD)</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {invoiceData.allocations.map((a) => (
-            <TableRow key={a.tradeId}>
-              <TableCell>{a.containerNumber}</TableCell>
-              <TableCell>{a.destinationCompanyId}</TableCell>
-              <TableCell>
-                <Input
-                  aria-label={"Reallocate " + a.containerNumber}
-                  inputMode="decimal"
-                  className="text-end tabular-nums"
-                  value={newAmounts[a.tradeId] ?? a.amount}
-                  onChange={(e) => setNewAmounts((old) => ({ ...old, [a.tradeId]: e.target.value }))}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <p className="text-sm">
-        Reallocated {formatUsd(reallocatedTotal / 100)} of {formatUsd(invoiceData.faceAmount || 0)}.
+        {tNode("intercompany.reallocatedOf", {
+          value: formatUsd(reallocatedTotal / 100),
+          faceAmount: formatUsd(invoiceData.faceAmount || 0),
+        })}
         {projection.currencyCode !== "USD" && (
           <>
             {" "}
-            View equivalent: {viewAmount(reallocatedTotal / 100)} of {viewAmount(invoiceData.faceAmount || 0)}.
+            {tNode("intercompany.viewEquivalentOf", {
+              viewAmount: viewAmount(reallocatedTotal / 100),
+              viewAmount2: viewAmount(invoiceData.faceAmount || 0),
+            })}
           </>
         )}
       </p>
       <div>
-        <Label htmlFor="ic-allocation-reason">Reason for redistribution</Label>
+        <Label htmlFor="ic-allocation-reason">{t("intercompany.reasonForRedistribution")}</Label>
         <Input id="ic-allocation-reason" value={chargeReason} onChange={(e) => setChargeReason(e.target.value)} />
       </div>
       <Button
         disabled={reallocateMutation.isPending || reallocatedTotal !== toCents(invoiceData.faceAmount)}
         onClick={() => reallocateMutation.mutate()}
       >
-        Apply verified allocation changes
+        {t("intercompany.applyVerifiedAllocationChanges")}
       </Button>
       <SharedChargeGrant {...props} invoiceData={invoiceData} />
     </>
+  );
+}
+
+function InvoiceVersionSummary({
+  invoiceData,
+  projection,
+  viewAmount,
+}: {
+  invoiceData: InvoiceDetail;
+  projection: UsdReportProjection;
+  viewAmount: (amount: string | number) => string;
+}) {
+  const { tNode } = useModuleTranslation(intercompanyCatalog);
+  return (
+    <p className="text-sm">
+      <strong>{invoiceData.externalInvoiceKey}</strong>{" "}
+      {tNode("intercompany.versionOriginalFaceAmount", {
+        version: invoiceData.version,
+        faceAmount: formatUsd(invoiceData.faceAmount || 0),
+      })}
+      {projection.currencyCode !== "USD" && (
+        <> {tNode("intercompany.viewEquivalent", { viewAmount: viewAmount(invoiceData.faceAmount || 0) })}</>
+      )}
+    </p>
   );
 }
 
@@ -151,20 +183,18 @@ function SharedChargeGrant({
   RedistributionProps,
   "grantMutation" | "grantRelation" | "grantScope" | "grantee" | "setGrantRelation" | "setGrantScope" | "setGrantee"
 > & { invoiceData: InvoiceData }) {
+  const { t } = useModuleTranslation(intercompanyCatalog);
   return (
     <div className="border-t pt-4 space-y-2">
-      <h3 className="font-medium">Grant Shared Charge Editor access</h3>
-      <p className="text-xs text-muted-foreground">
-        Only an Owner or Developer can grant access to users in the granting company. Default Admin access does not
-        include this permission.
-      </p>
+      <h3 className="font-medium">{t("intercompany.grantSharedChargeEditor")}</h3>
+      <p className="text-xs text-muted-foreground">{t("intercompany.onlyAnOwnerOr")}</p>
       <div className="grid gap-2 sm:grid-cols-3">
         <div>
-          <Label htmlFor="ic-grantee">User ID</Label>
+          <Label htmlFor="ic-grantee">{t("intercompany.userId")}</Label>
           <Input id="ic-grantee" value={grantee} onChange={(e) => setGrantee(e.target.value)} />
         </div>
         <div>
-          <Label htmlFor="ic-grant-relation">Involved company relationship</Label>
+          <Label htmlFor="ic-grant-relation">{t("intercompany.involvedCompanyRelationship")}</Label>
           <Select
             value={grantRelation || "__none__"}
             onValueChange={(value) => setGrantRelation(value === "__none__" ? "" : value)}
@@ -173,7 +203,7 @@ function SharedChargeGrant({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Choose relationship</SelectItem>
+              <SelectItem value="__none__">{t("intercompany.chooseRelationship")}</SelectItem>
               {[...new Set(invoiceData.allocations.map((a) => a.relationshipId))].map((id) => (
                 <SelectItem key={id} value={String(id)}>
                   {id}
@@ -183,14 +213,14 @@ function SharedChargeGrant({
           </Select>
         </div>
         <div>
-          <Label htmlFor="ic-grant-scope">Permission scope</Label>
+          <Label htmlFor="ic-grant-scope">{t("intercompany.permissionScope")}</Label>
           <Select value={grantScope} onValueChange={(value) => setGrantScope(value as "invoice" | "relationship")}>
             <SelectTrigger id="ic-grant-scope">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="invoice">This invoice only</SelectItem>
-              <SelectItem value="relationship">All invoices on this company pair</SelectItem>
+              <SelectItem value="invoice">{t("intercompany.thisInvoiceOnly")}</SelectItem>
+              <SelectItem value="relationship">{t("intercompany.allInvoicesOnThis")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -200,7 +230,7 @@ function SharedChargeGrant({
         disabled={!grantee.trim() || !grantRelation || grantMutation.isPending}
         onClick={() => grantMutation.mutate()}
       >
-        Grant editor permission
+        {t("intercompany.grantEditorPermission")}
       </Button>
     </div>
   );

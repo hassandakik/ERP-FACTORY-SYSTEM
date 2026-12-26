@@ -2,7 +2,7 @@ import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCan } from "@/hooks/useCan";
 import { Button } from "@/components/ui/button";
 import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
@@ -11,6 +11,8 @@ import { MhdSales } from "./MhdSales";
 import { changeLine, proformaBook, review, type Product } from "./mhdOrder";
 import { setQuantity } from "./mhdDraftStorage";
 import type { useMhdDraft } from "./useMhdDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 type Editor = ReturnType<typeof useMhdDraft>;
 const field = "h-8 rounded border bg-background px-2";
@@ -28,6 +30,7 @@ function useReviewData(scope: string, editor: Editor) {
   return { products, rows, view };
 }
 function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; editor: Editor }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   const { draft, edit } = editor;
   const { line, product, article, issue } = item;
   const patch = (fields: Partial<typeof line>) => edit(changeLine(draft, line, fields));
@@ -35,7 +38,9 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
     <tr className="border-t">
       <td>
         <input
-          aria-label={"Item code " + line.stockItemCode}
+          aria-label={locationInventoryText("location-inventory.itemCodeStockitemcode", {
+            stockItemCode: line.stockItemCode,
+          })}
           list="mhd-articles"
           className={field + " w-32"}
           value={line.article ?? article}
@@ -50,7 +55,9 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
       <td>{product?.name ?? line.stockItemName}</td>
       <td>
         <input
-          aria-label={"Quantity " + line.stockItemCode}
+          aria-label={locationInventoryText("location-inventory.quantityStockitemcode", {
+            stockItemCode: line.stockItemCode,
+          })}
           data-mhd-qty={line.stockItemId}
           onKeyDown={navigateQuantity}
           type="number"
@@ -64,7 +71,7 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
           }}
         />
         <button className="ms-3 underline" onClick={() => edit(setQuantity(draft, line, 0))}>
-          Remove
+          {t("location-inventory.remove")}
         </button>
       </td>
     </tr>
@@ -72,6 +79,7 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
 }
 
 export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const data = useReviewData(scope, editor);
   const access = useCan("erp.inventory", "export", { legacyAllowed: true, featureKey: "exp_excel" });
   const [busy, setBusy] = useState(false);
@@ -92,13 +100,17 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
     setMessage("");
     const snapshot = captureCompanyReadSnapshot();
     try {
-      if (!(await editor.save())) throw Error("Save failed");
+      if (!(await editor.save())) throw Error(t("location-inventory.saveFailed"));
       const { writeFile } = await import("@/lib/excelHelper");
       const book = await proformaBook(rows);
-      await writeFile(book, (draft.name.trim() || "Proforma").replace(/[^\w -]/g, "_") + ".xlsx", snapshot);
-      setMessage("Excel exported");
+      await writeFile(
+        book,
+        (draft.name.trim() || t("location-inventory.proforma")).replace(/[^\w -]/g, "_") + ".xlsx",
+        snapshot
+      );
+      setMessage(t("location-inventory.excelExported"));
     } catch {
-      setMessage("Could not save and export. Check the draft and retry.");
+      setMessage(t("location-inventory.couldNotSaveAnd"));
     } finally {
       setBusy(false);
     }
@@ -107,38 +119,32 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
     <div className="flex-1 min-h-0 overflow-auto p-3 text-xs">
       <fieldset className="min-w-0" disabled={busy}>
         {rows.some((r) => !data.view?.data?.sourceCodes?.[r.line.stockItemId]) && (
-          <p role="status">Select companies and verify access to every ERP item before exporting.</p>
+          <p role="status">{t("location-inventory.selectCompaniesAndVerify")}</p>
         )}
         {products.isError && (
           <Button size="sm" onClick={() => void products.refetch()}>
-            Factory catalog unavailable · Retry
+            {t("location-inventory.factoryCatalogUnavailableRetry")}
           </Button>
         )}
-        <datalist id="mhd-articles">
-          {products.data
-            ?.filter((p) => p.active && p.articleCode)
-            .map((p) => (
-              <option key={p.articleCode} value={p.articleCode ?? ""}>
-                {p.name}
-              </option>
-            ))}
-        </datalist>
+        <ArticleCodeOptions products={products} />
         <div className="flex flex-wrap items-center gap-3 mb-2">
           <Button size="sm" disabled={!ready || busy} onClick={() => void download()}>
-            Export Excel
+            {t("location-inventory.exportExcel")}
           </Button>
-          {!!invalid && <strong>{invalid} lines need review</strong>}
-          {!rows.length && <strong>Add items in inventory</strong>}
-          {!access.pending && !access.allowed && <span>Excel export permission required</span>}
+          {!!invalid && <strong>{tNode("location-inventory.linesNeedReview", { invalid })}</strong>}
+          {!rows.length && <strong>{t("location-inventory.addItemsInInventory")}</strong>}
+          {!access.pending && !access.allowed && <span>{t("location-inventory.excelExportPermissionRequired")}</span>}
           <span role="status">{message}</span>
         </div>
         <div className="overflow-x-auto">
           <MobileCardsTable mobileLayout="scroll" className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
             <thead>
               <tr>
-                {["Item code", "Item name", "Qty"].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
+                {[t("location-inventory.itemCode"), t("location-inventory.itemName2"), t("location-inventory.qty")].map(
+                  (h) => (
+                    <th key={h}>{h}</th>
+                  )
+                )}
               </tr>
             </thead>
             <tbody>
@@ -150,5 +156,19 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
         </div>
       </fieldset>
     </div>
+  );
+}
+
+function ArticleCodeOptions({ products }: { products: UseQueryResult<Product[], Error> }) {
+  return (
+    <datalist id="mhd-articles">
+      {products.data
+        ?.filter((p) => p.active && p.articleCode)
+        .map((p) => (
+          <option key={p.articleCode} value={p.articleCode ?? ""}>
+            {p.name}
+          </option>
+        ))}
+    </datalist>
   );
 }

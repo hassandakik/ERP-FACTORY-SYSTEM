@@ -16,6 +16,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "../FactoryHubAccessState";
 import { API } from "@/lib/api/endpoints";
 import { payrollHubSectionImports } from "./payrollHubSectionImports";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
 const FactoryEmployeesHub = lazyRetry(payrollHubSectionImports.employees);
 const FactoryInsurance = lazyRetry(payrollHubSectionImports.insurance);
@@ -50,6 +52,7 @@ export default function FactoryPayrollHub() {
 }
 
 function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof translateFactoryStaffTrackingText>[0]) =>
     translateFactoryStaffTrackingText(key, language);
@@ -66,9 +69,9 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
 
   type TabDef = { key: Section; label: string; Icon: React.ElementType };
   const allTabs: TabDef[] = [
-    { key: "workers", label: "Workers", Icon: HardHat },
-    { key: "employees", label: "Employees", Icon: Users },
-    { key: "insurance", label: "Insurance", Icon: Shield },
+    { key: "workers", label: t("factory-payroll.workers2"), Icon: HardHat },
+    { key: "employees", label: t("factory-payroll.employees3"), Icon: Users },
+    { key: "insurance", label: t("factory-payroll.insurance"), Icon: Shield },
   ];
   const tabs = allTabs.filter((tab) => sections.includes(tab.key));
 
@@ -78,14 +81,14 @@ function FactoryPayrollTabs({ hidden }: { hidden: readonly string[] }) {
         {/* Shared PageHeader, laid out like the other Factory hubs (no hand-built gradient banner). */}
         <div className="px-4 pt-4 sm:px-6 [&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-3">
           <PageHeader
-            title="Payroll & Benefits"
+            title={t("factory-payroll.payrollBenefits")}
             subtitle={tr("hubDescription")}
             icon={<Users className="h-5 w-5" />}
             showBackButton={false}
           />
         </div>
 
-        <TabsList className="px-4 pb-3 sm:px-6" aria-label="Factory sections">
+        <TabsList className="px-4 pb-3 sm:px-6" aria-label={t("factory-payroll.factorySections")}>
           {tabs.map(({ key, label, Icon }) => {
             const active = activeSection === key;
             return (

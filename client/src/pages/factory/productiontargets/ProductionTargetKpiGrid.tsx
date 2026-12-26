@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ClipboardCheck, Target, Users, UserX } from "lucide-react";
 import type { FactoryStaffTrackingTranslationKey } from "@/i18n/factoryStaffTrackingTranslations";
 import { PremiumKpiCard } from "./PremiumKpiCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 /**
  * The Production Targets dashboard KPI cards (approved redesign, #2659): target
@@ -19,6 +21,7 @@ export function ProductionTargetKpiGrid({
   workerTotals: { total: number; present: number; absent: number };
   missingTargetDays: number;
 }): ReactNode {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
     <div className="pt-kpi-grid">
       <PremiumKpiCard
@@ -69,7 +72,11 @@ export function ProductionTargetKpiGrid({
         value={missingTargetDays > 0 ? "—" : totals.difference > 0 ? `+${totals.difference}` : totals.difference}
         icon={<UserX className="h-6 w-6" />}
         subline={
-          <span>{missingTargetDays > 0 ? "Missing targets in selected period" : "Produced versus expected"}</span>
+          <span>
+            {missingTargetDays > 0
+              ? t("factory-production.missingTargetsInSelected")
+              : t("factory-production.producedVersusExpected")}
+          </span>
         }
       />
     </div>

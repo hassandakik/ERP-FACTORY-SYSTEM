@@ -5,6 +5,8 @@
  */
 import { StatusBadge as SharedStatusBadge } from "@/components/StatusBadge";
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { transporterstatementCatalog } from "@/i18n/catalog/transporterstatement";
 
 /** Amount calculation stays here; the shared status component owns presentation. */
 export function StatusBadge({
@@ -16,6 +18,7 @@ export function StatusBadge({
   paidAmount: string | null;
   total: string | null;
 }) {
+  const { t } = useModuleTranslation(transporterstatementCatalog);
   const fmtAmt = useDisplayUsdNumberFormatter();
   if (!status) return null;
   if (status === "partial") {
@@ -23,7 +26,7 @@ export function StatusBadge({
     return (
       <SharedStatusBadge
         status="partial"
-        label={`Partial · ${fmtAmt(remaining.toFixed(2))} left`}
+        label={t("transporterstatement.partialLeft", { fmtAmt: String(fmtAmt(remaining.toFixed(2))) })}
         showIcon={false}
         className="text-[11px]"
       />
@@ -31,5 +34,12 @@ export function StatusBadge({
   }
   if (status === "paid") return <SharedStatusBadge status="paid" showIcon={false} className="text-[11px]" />;
   // Unpaid statements stay in the destructive tone this screen always used.
-  return <SharedStatusBadge status="error" label="Unpaid" showIcon={false} className="text-[11px]" />;
+  return (
+    <SharedStatusBadge
+      status="error"
+      label={t("transporterstatement.unpaid")}
+      showIcon={false}
+      className="text-[11px]"
+    />
+  );
 }

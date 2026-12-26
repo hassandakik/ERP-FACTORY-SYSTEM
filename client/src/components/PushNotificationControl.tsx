@@ -16,7 +16,7 @@ import {
   type BrowserPushAccount,
 } from "@/lib/browserPushAccount";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
 
 interface PushConfig {
   enabled: boolean;
@@ -80,7 +80,7 @@ export function PushNotificationControl() {
           }
         }
       } catch {
-        if (active()) setError("Could not check push settings");
+        if (active()) setError(panelsText("panels.couldNotCheckPush"));
       } finally {
         if (active()) setCheckedAccount(account);
       }
@@ -102,7 +102,7 @@ export function PushNotificationControl() {
       const permission = await Notification.requestPermission();
       assertBrowserPushAccount(account);
       if (permission !== "granted") {
-        setError("Notifications are blocked. Change your browser permission settings to enable them.");
+        setError(t("panels.notificationsAreBlockedChange"));
         return;
       }
       const previousStatus = await reconcileBrowserPushAccount(account);
@@ -125,7 +125,7 @@ export function PushNotificationControl() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: raw.endpoint, keys: raw.keys }),
       });
-      if (!response.ok) throw new Error("Could not register this device");
+      if (!response.ok) throw new Error(t("panels.couldNotRegisterThis"));
       await rememberBrowserPushSubscription(account, subscription);
       assertBrowserPushAccount(account);
       setSubscribed(true);
@@ -153,7 +153,7 @@ export function PushNotificationControl() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
-        if (!response.ok) throw new Error("Could not remove this device from the server");
+        if (!response.ok) throw new Error(t("panels.couldNotRemoveThis"));
         await subscription.unsubscribe();
         assertBrowserPushAccount(account);
         clearBrowserPushBinding(account);
@@ -162,7 +162,7 @@ export function PushNotificationControl() {
       setDeviceCount((count) => (count === null ? null : Math.max(0, count - 1)));
     } catch (cause) {
       if (isBrowserPushAccountCurrent(account))
-        setError(cause instanceof Error ? cause.message : "Could not disable notifications");
+        setError(cause instanceof Error ? cause.message : t("panels.couldNotDisableNotifications"));
     } finally {
       if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
@@ -178,7 +178,7 @@ export function PushNotificationControl() {
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      if (!response.ok) throw new Error("Could not disable all devices");
+      if (!response.ok) throw new Error(t("panels.couldNotDisableAll"));
       const registration = canUseWebPush() ? await navigator.serviceWorker.getRegistration("/") : undefined;
       assertBrowserPushAccount(account);
       const subscription = await registration?.pushManager.getSubscription();
@@ -190,7 +190,7 @@ export function PushNotificationControl() {
       setDeviceCount(0);
     } catch (cause) {
       if (isBrowserPushAccountCurrent(account))
-        setError(cause instanceof Error ? cause.message : "Could not disable all devices");
+        setError(cause instanceof Error ? cause.message : t("panels.couldNotDisableAll"));
     } finally {
       if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
@@ -214,7 +214,7 @@ export function PushNotificationControl() {
       if (isBrowserPushAccountCurrent(account)) clearBrowserPushBinding(account);
     }
     if (isBrowserPushAccountCurrent(account)) {
-      setError(cause instanceof Error ? cause.message : "Could not enable notifications");
+      setError(cause instanceof Error ? cause.message : t("panels.couldNotEnableNotifications"));
     }
   }
   return (
@@ -288,7 +288,7 @@ function PushDeviceToggle({
 function subscriptionDetails(subscription: PushSubscription) {
   const raw = subscription.toJSON();
   if (!raw.endpoint || !raw.keys?.p256dh || !raw.keys?.auth) {
-    throw new Error("The browser did not return a valid subscription");
+    throw new Error(panelsText("panels.theBrowserDidNot"));
   }
   return raw;
 }

@@ -4,6 +4,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { ComparisonKind, ComparisonRow, summarizeComparison } from "./factoryDocumentPriceComparison";
 import { categoryKey, categoryLabel, rangeValue } from "./factoryComparisonFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
 type ComparisonSummary = ReturnType<typeof summarizeComparison>;
 type CategoryNames = ReadonlyMap<string, string>;
@@ -16,43 +18,69 @@ const tone = (v: number | null) =>
 /** Export and table columns: the document's own price and value headings, then the comparison. */
 export function comparisonReportColumns(kind: ComparisonKind, categoryNames: CategoryNames) {
   const columns: RowsExportColumn<ComparisonRow>[] = [
-    { header: "Article", value: (r) => r.articleCode },
-    { header: "Item", value: (r) => r.name },
-    { header: "Qty", value: (r) => r.quantity, type: "count" },
+    { header: factoryContainersText("factory-containers.article"), value: (r) => r.articleCode },
+    { header: factoryContainersText("factory-containers.item"), value: (r) => r.name },
+    { header: factoryContainersText("factory-containers.qty"), value: (r) => r.quantity, type: "count" },
     {
-      header: kind === "proforma" ? "Proforma Price" : "Invoice Price",
+      header:
+        kind === "proforma"
+          ? factoryContainersText("factory-containers.proformaPrice")
+          : factoryContainersText("factory-containers.invoicePrice"),
       value: (r) => r.documentUnit,
       type: "unit-price",
     },
-    { header: "Selling Price", value: (r) => r.currentUnit, type: "unit-price" },
-    { header: kind === "proforma" ? "Proforma Value" : "Invoice Value", value: (r) => r.documentAmount, type: "money" },
-    { header: "Selling Value", value: (r) => r.currentAmount, type: "money" },
     {
-      header: "Gain / shortfall",
+      header: factoryContainersText("factory-containers.sellingPrice2"),
+      value: (r) => r.currentUnit,
+      type: "unit-price",
+    },
+    {
+      header:
+        kind === "proforma"
+          ? factoryContainersText("factory-containers.proformaValue")
+          : factoryContainersText("factory-containers.invoiceValue"),
+      value: (r) => r.documentAmount,
+      type: "money",
+    },
+    { header: factoryContainersText("factory-containers.sellingValue2"), value: (r) => r.currentAmount, type: "money" },
+    {
+      header: factoryContainersText("factory-containers.gainShortfall"),
       value: (r) => r.difference,
       type: "money",
       numberFormatOptions: { colorBySign: true },
     },
     {
-      header: "Difference / bale",
+      header: factoryContainersText("factory-containers.differenceBale"),
       value: (r) => rangeValue(r, "unitDifference"),
       type: "unit-price",
       numberFormatOptions: { colorBySign: true },
     },
-    { header: "Category", value: (r) => categoryLabel(categoryKey(r), categoryNames) },
-    { header: "Status", value: (r) => r.status },
+    {
+      header: factoryContainersText("factory-containers.category"),
+      value: (r) => categoryLabel(categoryKey(r), categoryNames),
+    },
+    { header: factoryContainersText("factory-containers.status"), value: (r) => r.status },
   ];
   return columns;
 }
 
 export function ComparisonSummaryCards({ documentName, shown }: { documentName: string; shown: ComparisonSummary }) {
+  const { t } = useModuleTranslation(factoryContainersCatalog);
   const has = shown.rows.length > 0;
   const trend = shown.difference > 0 ? TrendingUp : shown.difference < 0 ? TrendingDown : Minus;
   const items = [
-    { label: documentName + " Value", value: has ? shown.documentTotal : null, icon: FileText },
-    { label: "Matched " + documentName + " Value", value: has ? shown.matchedDocument : null, icon: CircleCheck },
-    { label: "Selling Value (matched)", value: has ? shown.currentTotal : null, icon: Tag },
-    { label: "Gain / shortfall (matched)", value: has ? shown.difference : null, icon: trend },
+    {
+      label: t("factory-containers.value2", { documentName: String(documentName) }),
+      value: has ? shown.documentTotal : null,
+      icon: FileText,
+    },
+    {
+      label: t("factory-containers.matchedValue", { documentName: String(documentName) }),
+      value: has ? shown.matchedDocument : null,
+      icon: CircleCheck,
+    },
+    { label: t("factory-containers.sellingValueMatched"), value: has ? shown.currentTotal : null, icon: Tag },
+    { label: t("factory-containers.gainShortfallMatched"), value: has ? shown.difference : null, icon: trend },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -131,12 +159,15 @@ export function ComparisonTable(props: {
   totalLabel: string;
   categoryNames: CategoryNames;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
   const { rows, columns } = props;
   return (
-    <section className="min-w-0 space-y-2" aria-label="Price comparison details">
+    <section className="min-w-0 space-y-2" aria-label={t("factory-containers.priceComparisonDetails")}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <h2 className="text-base font-semibold">Item comparison</h2>
-        <span className="text-xs text-muted-foreground">{rows.length} items</span>
+        <h2 className="text-base font-semibold">{t("factory-containers.itemComparison")}</h2>
+        <span className="text-xs text-muted-foreground">
+          {tNode("factory-containers.items", { count: rows.length })}
+        </span>
       </div>
       <Table
         maxHeight="var(--workspace-table-max-height)"
@@ -145,8 +176,8 @@ export function ComparisonTable(props: {
         density="comfortable"
         wrapperClassName="touch-auto rounded-xl bg-card shadow-sm"
         className={TABLE_CLASS}
-        scrollLabel="Price comparison items"
-        scrollDescription="Scroll vertically and horizontally; column headers and totals stay visible."
+        scrollLabel={t("factory-containers.priceComparisonItems")}
+        scrollDescription={factoryContainersText("factory-containers.scrollVerticallyAndHorizontallyColumn")}
       >
         <colgroup>
           {[9, 18, 4, 8, 8, 9, 9, 9, 8, 8, 10].map((width, i) => (
@@ -166,7 +197,7 @@ export function ComparisonTable(props: {
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={columns.length} className="text-center text-muted-foreground">
-                No lines match these filters.
+                {t("factory-containers.noLinesMatchThese")}
               </TableCell>
             </TableRow>
           )}

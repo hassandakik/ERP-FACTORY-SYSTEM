@@ -2,14 +2,18 @@ import { searchAny } from "@shared/searchNormalization";
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { useCloseLookupOnBlur } from "./useCloseLookupOnBlur";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 function focusAndSelect(testId: string, anchor?: Element | null) {
   focusScopedTestId(testId, { select: true, delay: 50, anchor });
 }
 
 export function StockTransferDesktopSourceCell({ model, index }: { model: StockTransferFormModel; index: number }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
+  const { locations } = model;
+  const { transferEntries, stockTransferForm, transferFields } = model.lines;
   const {
-    transferEntries,
     activeTransferRow,
     activeFieldType,
     transferSourceSearchTerm,
@@ -22,12 +26,9 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
     setShowItemSidebar,
     showSourceSidebar,
     transferSourceHighlightedIndex,
-    locations,
-    stockTransferForm,
     setTransferInventorySource,
-    transferFields,
-  } = model;
-  const closeOnBlur = useCloseLookupOnBlur(model, 250, () => {
+  } = model.lookup;
+  const closeOnBlur = useCloseLookupOnBlur(model.lookup, 250, () => {
     setActiveTransferRow(null);
     setActiveFieldType(null);
     setTransferSourceSearchTerm("");
@@ -107,7 +108,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
             focusAndSelect(`input-item-name-${index}`, event.currentTarget);
           }
         }}
-        placeholder="Type location..."
+        placeholder={t("vouchers.typeLocation")}
         className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20"
         data-testid={`input-source-${index}`}
       />

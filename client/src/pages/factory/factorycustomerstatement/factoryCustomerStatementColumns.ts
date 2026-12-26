@@ -1,5 +1,7 @@
+import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { BalanceEntry } from "./statementHelpers";
+import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -12,7 +14,17 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const factoryCustomerStatementColumns = defineLoadedTableColumns(
   ["date", "type", "container", "destination", "bales", "kg"] as const,
-  { date: "Date", type: "Type", container: "Container", destination: "Destination", bales: "Bales", kg: "Kg" },
+  labelSet(
+    {
+      date: "factory-sales.date",
+      type: "factory-sales.type",
+      container: "factory-sales.container2",
+      destination: "factory-sales.destination2",
+      bales: "factory-sales.bales2",
+      kg: "factory-sales.kg13",
+    },
+    factorySalesText
+  ),
   { date: "date", type: "text", container: "text", destination: "text", bales: "number", kg: "number" },
   {
     date: (row: BalanceEntry) => (row.transactionDate ? String(row.transactionDate).slice(0, 10) : null),

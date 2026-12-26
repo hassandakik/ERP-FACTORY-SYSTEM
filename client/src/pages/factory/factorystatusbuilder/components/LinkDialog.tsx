@@ -3,20 +3,16 @@
  *
  * Extracted from FactoryStatusBuilder.tsx during the Phase 4 god-file split.
  */
-import { useState, useEffect, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
+import { requiredChoice } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { LinkDialogState, StatusBuilderSheet } from "../types";
 import { fmt, resolveCellValue } from "../utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
 
 type Resolved = ReturnType<typeof resolveCellValue>;
 
@@ -37,7 +33,11 @@ function pathLabel(sheet: StatusBuilderSheet | undefined, rowId: string, colId: 
 function linkPreview(sheets: StatusBuilderSheet[], sheetId: string, rowId: string, colId: string) {
   if (!sheetId || !rowId || !colId) return { label: "—", value: "—" };
   const res = resolveCellValue(sheets, sheetId, rowId, colId);
-  const fallback = res.broken ? "Missing source" : res.circular ? "Circular reference" : "—";
+  const fallback = res.broken
+    ? factorySetupText("factory-setup.missingSource")
+    : res.circular
+      ? factorySetupText("factory-setup.circularReference")
+      : "—";
   const sheet = sheets.find((s) => s.stableId === sheetId);
   return { label: pathLabel(sheet, rowId, colId) || fallback, value: previewValue(res) };
 }
@@ -52,36 +52,7 @@ function LinkPreview({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** One labelled source select; the label also names the select for screen readers. */
-function SourceField({
-  label,
-  testId,
-  placeholder,
-  value,
-  onValueChange,
-  disabled,
-  children,
-}: {
-  label: string;
-  testId: string;
-  placeholder: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label className="text-sm font-medium">{label}</label>
-      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-        <SelectTrigger aria-label={label} data-testid={testId}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>{children}</SelectContent>
-      </Select>
-    </div>
-  );
-}
+const linkSchema = z.object({ sheetId: requiredChoice(), rowId: requiredChoice(), colId: requiredChoice() });
 
 export function LinkDialog({
   state,
@@ -94,103 +65,71 @@ export function LinkDialog({
   onClose: () => void;
   onSave: (sourceSheetId: string, sourceRowId: string, sourceColId: string) => void;
 }) {
-  const [selSheetId, setSelSheetId] = useState("");
-  const [selRowId, setSelRowId] = useState("");
-  const [selColId, setSelColId] = useState("");
-
-  useEffect(() => {
-    if (state.open) {
-      setSelSheetId(state.sourceSheetId || sheets[0]?.stableId || "");
-      setSelRowId(state.sourceRowId || "");
-      setSelColId(state.sourceColId || "");
-    }
-  }, [sheets, state.open, state.sourceColId, state.sourceRowId, state.sourceSheetId]);
-
-  const srcSheet = sheets.find((s) => s.stableId === selSheetId);
-  const preview = linkPreview(sheets, selSheetId, selRowId, selColId);
-  const canSave = !!selSheetId && !!selRowId && !!selColId;
-  const pickSheet = (v: string) => {
-    setSelSheetId(v);
-    setSelRowId("");
-    setSelColId("");
-  };
-  const pickRow = (v: string) => {
-    setSelRowId(v);
-    setSelColId("");
-  };
+  const { t } = useModuleTranslation(factorySetupCatalog);
+  const startValues = () => ({
+    sheetId: state.sourceSheetId || sheets[0]?.stableId || "",
+    rowId: state.sourceRowId || "",
+    colId: state.sourceColId || "",
+  });
+  const form = useFormDialogForm(linkSchema, startValues());
+  const { sheetId, rowId, colId } = form.watch();
+  const srcSheet = sheets.find((s) => s.stableId === sheetId);
+  const preview = linkPreview(sheets, sheetId, rowId, colId);
 
   return (
-    <Dialog
+    <FormDialog
       open={state.open}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
+      form={form}
+      title={t("factory-setup.linkCell")}
+      description={t("factory-setup.chooseTheSourcePage")}
+      resetValues={startValues}
+      onSubmit={(values) => onSave(values.sheetId, values.rowId, values.colId)}
+      submitLabel={t("factory-setup.saveLink")}
+      contentClassName="max-w-md"
+      cancelTestId="sb-button-link-cancel"
+      submitTestId="sb-button-link-save"
     >
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Link Cell</DialogTitle>
-          <DialogDescription>Choose the source page, row, and column to pull data from.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-1">
-          <SourceField
-            label="Source Page"
-            testId="sb-select-link-sheet"
-            placeholder="Select page…"
-            value={selSheetId}
-            onValueChange={pickSheet}
-          >
-            {sheets.map((s) => (
-              <SelectItem key={s.stableId} value={s.stableId}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SourceField>
-          <SourceField
-            label="Source Row"
-            testId="sb-select-link-row"
-            placeholder={srcSheet ? "Select row…" : "Select page first"}
-            value={selRowId}
-            onValueChange={pickRow}
-            disabled={!srcSheet}
-          >
-            <SelectItem value="__diff__">Difference (auto-calculated)</SelectItem>
-            {srcSheet?.rows.map((r) => (
-              <SelectItem key={r.id} value={r.id}>
-                {r.label || "(row)"}
-              </SelectItem>
-            ))}
-          </SourceField>
-          <SourceField
-            label="Source Column"
-            testId="sb-select-link-col"
-            placeholder={selRowId ? "Select column…" : "Select row first"}
-            value={selColId}
-            onValueChange={setSelColId}
-            disabled={!selRowId}
-          >
-            {srcSheet?.columns.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.label || "(col)"}
-              </SelectItem>
-            ))}
-          </SourceField>
-          {selColId && <LinkPreview label={preview.label} value={preview.value} />}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} data-testid="sb-button-link-cancel">
-            Cancel
-          </Button>
-          <Button
-            onClick={() => onSave(selSheetId, selRowId, selColId)}
-            disabled={!canSave}
-            data-testid="sb-button-link-save"
-          >
-            Save Link
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <FormSelectField
+        control={form.control}
+        name="sheetId"
+        label={t("factory-setup.sourcePage")}
+        required
+        testId="sb-select-link-sheet"
+        placeholder={t("factory-setup.selectPage")}
+        options={sheets.map((s) => ({ value: s.stableId, label: s.name }))}
+        onValueChange={() => {
+          form.setValue("rowId", "", { shouldValidate: true });
+          form.setValue("colId", "", { shouldValidate: true });
+        }}
+      />
+      <FormSelectField
+        control={form.control}
+        name="rowId"
+        label={t("factory-setup.sourceRow")}
+        required
+        testId="sb-select-link-row"
+        placeholder={srcSheet ? t("factory-setup.selectRow") : t("factory-setup.selectPageFirst")}
+        disabled={!srcSheet}
+        options={[
+          { value: "__diff__", label: t("factory-setup.differenceAutoCalculated") },
+          ...(srcSheet?.rows.map((r) => ({ value: r.id, label: r.label || t("factory-setup.row3") })) ?? []),
+        ]}
+        onValueChange={() => form.setValue("colId", "", { shouldValidate: true })}
+      />
+      <FormSelectField
+        control={form.control}
+        name="colId"
+        label={t("factory-setup.sourceColumn")}
+        required
+        testId="sb-select-link-col"
+        placeholder={rowId ? t("factory-setup.selectColumn") : t("factory-setup.selectRowFirst")}
+        disabled={!rowId}
+        options={srcSheet?.columns.map((c) => ({ value: c.id, label: c.label || t("factory-setup.col") })) ?? []}
+      />
+      {colId && <LinkPreview label={preview.label} value={preview.value} />}
+    </FormDialog>
   );
 }
-
-// ── Main Page ─────────────────────────────────────────────────────────────────

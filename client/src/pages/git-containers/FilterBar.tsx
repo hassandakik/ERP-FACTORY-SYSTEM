@@ -9,6 +9,18 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 export { countGitContainerFilters } from "./FilterBarParts";
 
+/** All, missing or received documents. */
+function ReceivedFilterOptions() {
+  const { t } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <SelectContent>
+      <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
+      <SelectItem value="MISSING">{t("git-containers.missing")}</SelectItem>
+      <SelectItem value="RECEIVED">{t("git-containers.received")}</SelectItem>
+    </SelectContent>
+  );
+}
+
 export function FilterBar({
   showFilters,
   variant = "panel",
@@ -120,7 +132,7 @@ export function FilterBar({
             <Col label={t("git-containers.container")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.container")}
-                allLabel="All Containers"
+                allLabel={t("git-containers.allContainers")}
                 options={containerNumbers.map((n) => ({ label: n, value: n }))}
                 selected={containerFilters}
                 onChange={setContainerFilters}
@@ -131,7 +143,7 @@ export function FilterBar({
             <Col label={t("git-containers.supplier")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.supplier")}
-                allLabel="All Suppliers"
+                allLabel={t("git-containers.allSuppliers")}
                 options={suppliers.map((s) => ({ label: s, value: s }))}
                 selected={supplierFilters}
                 onChange={setSupplierFilters}
@@ -141,8 +153,11 @@ export function FilterBar({
             <Col label={t("git-containers.transporter")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.transporter")}
-                allLabel="All Transporters"
-                options={withDivider([{ label: "No Transporter", value: "NO_TRANSPORTER" }], transporters)}
+                allLabel={t("git-containers.allTransporters")}
+                options={withDivider(
+                  [{ label: t("git-containers.noTransporter"), value: "NO_TRANSPORTER" }],
+                  transporters
+                )}
                 selected={transporterFilters}
                 onChange={setTransporterFilters}
                 testId="multi-filter-transporter"
@@ -151,8 +166,8 @@ export function FilterBar({
             <Col label={t("git-containers.agent")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.agent")}
-                allLabel="All Agents"
-                options={withDivider([{ label: "No Agent", value: "NO_AGENT" }], agents)}
+                allLabel={t("git-containers.allAgents")}
+                options={withDivider([{ label: t("git-containers.noAgent"), value: "NO_AGENT" }], agents)}
                 selected={agentFilters}
                 onChange={setAgentFilters}
                 testId="multi-filter-agent"
@@ -161,11 +176,11 @@ export function FilterBar({
             <Col label={t("git-containers.truck")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.truck")}
-                allLabel="All Trucks"
+                allLabel={t("git-containers.allTrucks")}
                 options={withDivider(
                   [
-                    { label: "With Truck #", value: "HAS_TRUCK" },
-                    { label: "No Truck #", value: "NO_TRUCK" },
+                    { label: t("git-containers.withTruck"), value: "HAS_TRUCK" },
+                    { label: t("git-containers.noTruck"), value: "NO_TRUCK" },
                   ],
                   trucks
                 )}
@@ -177,11 +192,11 @@ export function FilterBar({
             <Col label={t("git-containers.location")} className="w-full">
               <MultiFilterSelect
                 label={t("git-containers.location")}
-                allLabel="All Locations"
+                allLabel={t("git-containers.allLocations")}
                 options={withDivider(
                   [
-                    { label: "With Location", value: "HAS_LOCATION" },
-                    { label: "No Location", value: "NO_LOCATION" },
+                    { label: t("git-containers.withLocation"), value: "HAS_LOCATION" },
+                    { label: t("git-containers.noLocation"), value: "NO_LOCATION" },
                   ],
                   locations
                 )}
@@ -195,11 +210,7 @@ export function FilterBar({
                 <SelectTrigger aria-label={t("git-containers.docs")} className={sx} data-testid="select-filter-docs">
                   <SelectValue placeholder={t("git-containers.all")} />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">{t("git-containers.all")}</SelectItem>
-                  <SelectItem value="MISSING">{t("git-containers.missing")}</SelectItem>
-                  <SelectItem value="RECEIVED">{t("git-containers.received")}</SelectItem>
-                </SelectContent>
+                <ReceivedFilterOptions />
               </Select>
             </Col>
             <Col label={t("git-containers.delayed")} className="w-full">

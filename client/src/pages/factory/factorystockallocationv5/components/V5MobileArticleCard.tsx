@@ -8,6 +8,8 @@ import { STATUS_LABELS } from "../utils";
 import { openAllocationContainers, openAllocationQuantities } from "../openAllocationDetails";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 type Row = Model["rows"][number];
@@ -60,13 +62,26 @@ function V5MobileStat({ label, value, className }: { label: string; value: numbe
 }
 
 function V5MobileStats({ row, isShortage }: { row: Row; isShortage: boolean }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="grid grid-cols-2 gap-2 text-xs">
-      <V5MobileStat label="Stock Available" value={row.stockAvailable} className="text-success-soft-foreground" />
-      <V5MobileStat label="Expected to Load" value={row.expectedToLoad} className="text-warning-soft-foreground" />
-      <V5MobileStat label="Total Loaded" value={row.totalLoaded} className="text-blue-600 dark:text-blue-400" />
       <V5MobileStat
-        label="Available Balance"
+        label={t("factory-sales.stockAvailable")}
+        value={row.stockAvailable}
+        className="text-success-soft-foreground"
+      />
+      <V5MobileStat
+        label={t("factory-sales.expectedToLoad")}
+        value={row.expectedToLoad}
+        className="text-warning-soft-foreground"
+      />
+      <V5MobileStat
+        label={t("factory-sales.totalLoaded")}
+        value={row.totalLoaded}
+        className="text-blue-600 dark:text-blue-400"
+      />
+      <V5MobileStat
+        label={t("factory-sales.availableBalance")}
         value={row.freeToPromise}
         className={cn(isShortage && "text-destructive")}
       />
@@ -83,6 +98,7 @@ function V5MobileProformaActions({
   activeContainers: OpenContainer[];
   actions: V5MobileCardActions;
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const { model, navigate } = actions;
   const hasEditableDraft = activeContainers.some(
     (container) => container.status === "DRAFT" && container.loadedQty === 0
@@ -104,7 +120,7 @@ function V5MobileProformaActions({
         onClick={() => model.openAddContainers(proforma.proformaId, proforma.proformaName, proforma.containerCount)}
       >
         <Plus className="h-3.5 w-3.5 me-1" />
-        Add Containers
+        {t("factory-sales.addContainers")}
       </Button>
       <Button
         size="sm"
@@ -113,7 +129,7 @@ function V5MobileProformaActions({
         onClick={linkExisting}
       >
         <Link2 className="h-3.5 w-3.5 me-1" />
-        Link Existing
+        {t("factory-sales.linkExisting")}
       </Button>
       <Button
         size="sm"
@@ -122,7 +138,7 @@ function V5MobileProformaActions({
         onClick={() => navigate(`/factory/stock-allocation-v5/proformas/${proforma.proformaId}/edit`)}
       >
         <Pencil className="h-3.5 w-3.5 me-1" />
-        Edit Proforma
+        {t("factory-sales.editProforma")}
       </Button>
       {hasEditableDraft && (
         <Button
@@ -132,7 +148,7 @@ function V5MobileProformaActions({
           onClick={voidAsync(() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows))}
         >
           <Pencil className="h-3.5 w-3.5 me-1" />
-          Edit Draft Qty
+          {t("factory-sales.editDraftQty")}
         </Button>
       )}
     </div>
@@ -154,6 +170,7 @@ function V5MobileContainerProgress({ container }: { container: OpenContainer }) 
 }
 
 function V5MobileContainerRow({ container, actions }: { container: OpenContainer; actions: V5MobileCardActions }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const cancellable = actions.canChange && (container.status === "DRAFT" || container.status === "LOADING");
   return (
     <div
@@ -176,8 +193,8 @@ function V5MobileContainerRow({ container, actions }: { container: OpenContainer
           variant="ghost"
           size="icon"
           className="shrink-0 text-muted-foreground hover:text-destructive"
-          title={`Cancel ${container.containerName}`}
-          aria-label={`Cancel ${container.containerName}`}
+          title={t("factory-sales.cancel2", { containerName: String(container.containerName) })}
+          aria-label={t("factory-sales.cancel2", { containerName: String(container.containerName) })}
           data-testid={`button-v5-mobile-cancel-container-${container.orderId}`}
           onClick={() => {
             actions.model.setCancelDialog({
@@ -195,6 +212,7 @@ function V5MobileContainerRow({ container, actions }: { container: OpenContainer
 }
 
 function V5MobileProformaDetail({ proforma, actions }: { proforma: Proforma; actions: V5MobileCardActions }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const activeContainers = openAllocationContainers(proforma);
   const openQuantities = openAllocationQuantities(activeContainers);
   const isFocused = actions.model.focusProformaId === proforma.proformaId;
@@ -209,7 +227,11 @@ function V5MobileProformaDetail({ proforma, actions }: { proforma: Proforma; act
         </div>
         <div className="mt-0.5 wrap-break-word text-[11px] text-muted-foreground">{proforma.customerName}</div>
         <div className="mt-1 text-[11px] text-muted-foreground">
-          {activeContainers.length} open · {openQuantities.expected} planned · {openQuantities.remaining} remaining
+          {tNode("factory-sales.openPlannedRemaining", {
+            count: activeContainers.length,
+            expected: openQuantities.expected,
+            remaining: openQuantities.remaining,
+          })}
         </div>
       </div>
       {actions.canChange && (
@@ -222,7 +244,7 @@ function V5MobileProformaDetail({ proforma, actions }: { proforma: Proforma; act
           ))}
         </div>
       ) : (
-        <p className="text-[11px] italic text-muted-foreground">No open containers</p>
+        <p className="text-[11px] italic text-muted-foreground">{t("factory-sales.noOpenContainers")}</p>
       )}
     </div>
   );
@@ -238,6 +260,7 @@ export function V5MobileArticleCard({
   visibleProformas: Proforma[];
   actions: V5MobileCardActions;
 }) {
+  const { tNode } = useModuleTranslation(factorySalesCatalog);
   const isExpanded = actions.model.expandedRows.has(row.articleCode);
   const isShortage = row.freeToPromise < 0;
   return (
@@ -257,9 +280,7 @@ export function V5MobileArticleCard({
             onClick={() => actions.model.toggleRow(row.articleCode)}
             data-testid={`button-v5-mobile-expand-${row.articleCode}`}
           >
-            <span>
-              {visibleProformas.length} proforma{visibleProformas.length !== 1 ? "s" : ""}
-            </span>
+            <span>{tNode("factory-sales.proformas", { count: visibleProformas.length })}</span>
             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           </Button>
         )}

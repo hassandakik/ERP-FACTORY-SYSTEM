@@ -2,15 +2,17 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 // Extracted from ./FactoryInvoiceCreateSection.tsx
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
+import { ChargeNameField } from "../shared/ChargeNameField";
 import { labelled } from "../shared/factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { formatNumber } from "@/lib/format/numbers";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 export function FactoryInvoiceCreateSectionCard({
   addChargeMutation,
@@ -91,10 +93,11 @@ export function FactoryInvoiceCreateSectionCard({
   | "setChargeName"
   | "setChargeType"
 >) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="font-semibold text-sm">Charges</h3>
+        <h3 className="font-semibold text-sm">{t("factory-sales.charges")}</h3>
         {orderDetail?.status === "FINALIZED" && charges.some((c) => !c.voucherId) && (
           <Button
             variant="outline"
@@ -103,7 +106,7 @@ export function FactoryInvoiceCreateSectionCard({
             disabled={relinkVouchersMutation.isPending}
             data-testid="button-relink-charge-vouchers"
           >
-            {relinkVouchersMutation.isPending ? "Linking..." : "Fix Ledger Entries"}
+            {relinkVouchersMutation.isPending ? t("factory-sales.linking2") : t("factory-sales.fixLedgerEntries")}
           </Button>
         )}
       </div>
@@ -125,10 +128,10 @@ export function FactoryInvoiceCreateSectionCard({
                   variant="ghost"
                   size="icon"
                   onClick={voidAsync(async () => {
-                    if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
+                    if (await confirmDestructive(t("factory-sales.delete"))) removeChargeMutation.mutate(charge.id);
                   })}
                   disabled={removeChargeMutation.isPending}
-                  {...labelled("Delete", `button-remove-charge-${charge.id}`)}
+                  {...labelled(t("factory-sales.delete"), `button-remove-charge-${charge.id}`)}
                 >
                   <Trash2 className="h-3 w-3" />
                 </Button>
@@ -140,35 +143,30 @@ export function FactoryInvoiceCreateSectionCard({
 
       <div className="space-y-2">
         <Select value={chargeType} onValueChange={setChargeType}>
-          <SelectTrigger aria-label="Type" data-testid="select-charge-type">
+          <SelectTrigger aria-label={t("factory-sales.type")} data-testid="select-charge-type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="FREIGHT">Freight</SelectItem>
-            <SelectItem value="OTHER">Other</SelectItem>
+            <SelectItem value="FREIGHT">{t("factory-sales.freight")}</SelectItem>
+            <SelectItem value="OTHER">{t("factory-sales.other")}</SelectItem>
           </SelectContent>
         </Select>
 
-        {chargeType === "OTHER" && (
-          <Input
-            value={chargeName}
-            onChange={(e) => setChargeName(e.target.value)}
-            placeholder="Charge name..."
-            data-testid="input-charge-name"
-          />
-        )}
+        {chargeType === "OTHER" && <ChargeNameField chargeName={chargeName} setChargeName={setChargeName} />}
 
         <UnifiedAccountPicker
           options={ledgerAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
           value={chargeLedgerAccountId}
           onChange={setChargeLedgerAccountId}
-          placeholder={chargeType !== "FREIGHT" ? "Select account (required)..." : "Select account (optional)..."}
+          placeholder={
+            chargeType !== "FREIGHT"
+              ? t("factory-sales.selectAccountRequired")
+              : t("factory-sales.selectAccountOptional")
+          }
           testId={"select-charge-ledger-account"}
         />
         {chargeType !== "FREIGHT" && !chargeLedgerAccountId && (
-          <p className="text-xs text-warning-soft-foreground">
-            A ledger account is required so the charge posts to accounting.
-          </p>
+          <p className="text-xs text-warning-soft-foreground">{t("factory-sales.aLedgerAccountIs")}</p>
         )}
 
         <div className="flex items-center gap-2">
@@ -176,7 +174,7 @@ export function FactoryInvoiceCreateSectionCard({
             step="0.01"
             value={chargeAmount}
             onChange={(e) => setChargeAmount(e.target.value)}
-            placeholder="Amount"
+            placeholder={t("factory-sales.amount")}
             disabled={!orderId}
             data-testid="input-charge-amount"
           />
@@ -189,7 +187,7 @@ export function FactoryInvoiceCreateSectionCard({
               (chargeType !== "FREIGHT" && !chargeLedgerAccountId) ||
               addChargeMutation.isPending
             }
-            {...labelled("Add Charge", "button-add-charge")}
+            {...labelled(t("factory-sales.addCharge"), "button-add-charge")}
           >
             <Plus className="h-4 w-4" />
           </Button>

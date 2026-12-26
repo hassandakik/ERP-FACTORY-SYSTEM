@@ -14,7 +14,7 @@ import type { SpContainerDetail } from "@/pages/containers/types";
 import { poSnapshot, poTotals, type PoRow } from "@shared/freshStartPo";
 import { fmt2 } from "./useSpContainerDetailViewState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
+import { containerDetailPageText, containerDetailPageCatalog } from "@/i18n/catalog/container-detail-page";
 
 type Product = { id: number; name: string; code: string; active: boolean };
 
@@ -78,8 +78,8 @@ function OrderDialog({ invoice, close }: { invoice: SpContainerDetail; close: ()
       description={
         <>{tNode("container-detail-page.enterUsdPricesBefore", { discountPct: Number(invoice.discountPct) })}</>
       }
-      submitLabel="Save PO"
-      pendingLabel="Saving…"
+      submitLabel={t("container-detail-page.savePo")}
+      pendingLabel={t("container-detail-page.saving")}
       pending={save.isPending}
       submitDisabled={expected === poSnapshot(invoice, rows) || !totals || !products.data}
       contentClassName="sm:max-w-5xl"
@@ -136,7 +136,7 @@ function useSavePo(invoice: SpContainerDetail, expected: string, close: () => vo
 }
 
 function PoTotalsSummary({ invoice, totals }: { invoice: SpContainerDetail; totals: Totals }) {
-  const { tNode } = useModuleTranslation(containerDetailPageCatalog);
+  const { tNode, t } = useModuleTranslation(containerDetailPageCatalog);
   return (
     <div className="me-auto text-sm">
       {totals ? (
@@ -156,7 +156,7 @@ function PoTotalsSummary({ invoice, totals }: { invoice: SpContainerDetail; tota
           </strong>
         </>
       ) : (
-        "Select at least one product and enter positive quantities and prices with up to four decimals."
+        t("container-detail-page.selectAtLeastOne")
       )}
     </div>
   );
@@ -186,7 +186,7 @@ function PoLineRow({ invoice, row, index: i, options, totals, onChange, onRemove
           value={selected ?? null}
           stockItems={options}
           rowIndex={i}
-          ariaLabel={"Product " + (i + 1)}
+          ariaLabel={containerDetailPageText("container-detail-page.productNumber", { number: i + 1 })}
           onChange={(stockItemId) => onChange({ stockItemId })}
         />
       </div>
@@ -208,7 +208,12 @@ function PoLineRow({ invoice, row, index: i, options, totals, onChange, onRemove
         </div>
         {totals ? fmt2(totals.lines[i].amount) : "—"}
       </div>
-      <Button type="button" variant="ghost" aria-label={"Remove line " + (i + 1)} onClick={onRemove}>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={containerDetailPageText("container-detail-page.removeLineNumber", { number: i + 1 })}
+        onClick={onRemove}
+      >
         {t("container-detail-page.remove")}
       </Button>
     </div>

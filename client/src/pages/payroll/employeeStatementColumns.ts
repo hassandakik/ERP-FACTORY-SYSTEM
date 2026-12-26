@@ -1,5 +1,6 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { EmployeeTransaction } from "./payrollTypes";
+import { payrollText } from "@/i18n/catalog/payroll";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
 
@@ -12,7 +13,17 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const employeeStatementColumns = defineLoadedTableColumns(
   ["date", "type", "particulars"] as const,
-  { date: "Date", type: "Type", particulars: "Particulars" },
+  {
+    get date() {
+      return payrollText("payroll.date");
+    },
+    get type() {
+      return payrollText("payroll.type");
+    },
+    get particulars() {
+      return payrollText("payroll.particulars");
+    },
+  },
   { date: "date", type: "text", particulars: "text" },
   {
     date: (row: EmployeeTransaction) => text(row.date)?.slice(0, 10) ?? null,

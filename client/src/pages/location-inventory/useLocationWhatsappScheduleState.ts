@@ -1,6 +1,4 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +11,10 @@ import {
   type ScheduleFrequency,
 } from "./scheduleStatus";
 import { API } from "@/lib/api/endpoints";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
+import { saveErrorToast } from "@/lib/saveErrorToast";
+
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 export function useLocationWhatsappScheduleState(
   location: LocationWhatsappScheduleDialogProps["location"],
@@ -23,7 +25,7 @@ export function useLocationWhatsappScheduleState(
   const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [frequency, setFrequency] = useState<ScheduleFrequency>("daily");
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>(EVERY_DAY);
   const [sendTime, setSendTime] = useState("18:00");
   const [timezone, setTimezone] = useState("Africa/Lubumbashi");
   const [includeCost, setIncludeCost] = useState(false);
@@ -40,7 +42,8 @@ export function useLocationWhatsappScheduleState(
       const response = await fetch(`/api/locations/${location.id}/whatsapp-schedule`, { credentials: "include" });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(body?.message || `Failed to load schedule: ${response.status}`);
+        const fallback = locationInventoryText("location-inventory.failedToLoadSchedule", { status: response.status });
+        throw new Error(body?.message || fallback);
       }
       return response.json();
     },
@@ -53,7 +56,7 @@ export function useLocationWhatsappScheduleState(
     queryKey: companyId ? [API.stockGroups.list.path, companyId, "location-stock-schedule"] : [],
     queryFn: async () => {
       const response = await fetch(API.stockGroups.list.path, { credentials: "include" });
-      if (!response.ok) throw new Error(releaseDebtEnglish("Failed to load stock groups"));
+      if (!response.ok) throw new Error(locationInventoryText("location-inventory.failedToLoadStock"));
       const data = await response.json();
       return Array.isArray(data) ? data : [];
     },
@@ -65,7 +68,7 @@ export function useLocationWhatsappScheduleState(
     queryKey: companyId ? ["/api/stock-categories", companyId, "location-stock-schedule"] : [],
     queryFn: async () => {
       const response = await fetch("/api/stock-categories", { credentials: "include" });
-      if (!response.ok) throw new Error(releaseDebtEnglish("Failed to load stock categories"));
+      if (!response.ok) throw new Error(locationInventoryText("location-inventory.failedToLoadStock2"));
       const data = await response.json();
       return Array.isArray(data) ? data : [];
     },
@@ -78,7 +81,7 @@ export function useLocationWhatsappScheduleState(
     if (!open || !schedule) return;
     setEnabled(schedule.enabled);
     setFrequency(schedule.frequency);
-    setDaysOfWeek(schedule.daysOfWeek?.length ? schedule.daysOfWeek : [0, 1, 2, 3, 4, 5, 6]);
+    setDaysOfWeek(schedule.daysOfWeek?.length ? schedule.daysOfWeek : EVERY_DAY);
     setSendTime(schedule.sendTime || "18:00");
     setTimezone(schedule.timezone || "Africa/Lubumbashi");
     // Preserve a sensitive existing configuration; a viewer without cost access
@@ -96,7 +99,7 @@ export function useLocationWhatsappScheduleState(
       const response = await apiRequest("PUT", `/api/locations/${location.id}/whatsapp-schedule`, {
         enabled,
         frequency,
-        daysOfWeek: frequency === "daily" ? [0, 1, 2, 3, 4, 5, 6] : daysOfWeek,
+        daysOfWeek: frequency === "daily" ? EVERY_DAY : daysOfWeek,
         sendTime,
         timezone,
         includeCost,
@@ -109,15 +112,10 @@ export function useLocationWhatsappScheduleState(
     },
     onSuccess: (saved: ScheduleConfig) => {
       queryClient.setQueryData([API.locations.list.path, location.id, "whatsapp-schedule", companyId], saved);
-      toast({
-        title: saved.enabled ? "Automatic stock report scheduled" : "Automatic stock report disabled",
-        description: saved.enabled
-          ? `${location.name} will send ${saved.includeCost ? "WITH COST" : "WITHOUT COST"} at ${saved.sendTime} (${saved.timezone}).`
-          : `The automatic WhatsApp stock report for ${location.name} is off.`,
-      });
+      toast(scheduleSavedMessage(saved, location.name));
       setOpen(false);
     },
-    onError: saveErrorToast(toast, { title: "Schedule save failed" }),
+    onError: saveErrorToast(toast, { title: locationInventoryText("location-inventory.scheduleSaveFailed") }),
   });
   return {
     recordChanges,
@@ -148,5 +146,20 @@ export function useLocationWhatsappScheduleState(
     stockGroupsQuery,
     categoriesQuery,
     saveMutation,
+  };
+}
+
+function scheduleSavedMessage(saved: ScheduleConfig, name: string) {
+  if (!saved.enabled)
+    return {
+      title: locationInventoryText("location-inventory.automaticStockReportDisabled"),
+      description: locationInventoryText("location-inventory.theAutomaticWhatsappStock", { name }),
+    };
+  return {
+    title: locationInventoryText("location-inventory.automaticStockReportScheduled"),
+    description: locationInventoryText(
+      saved.includeCost ? "location-inventory.willSendWithCost" : "location-inventory.willSendWithoutCost",
+      { name, sendTime: saved.sendTime, timezone: saved.timezone }
+    ),
   };
 }

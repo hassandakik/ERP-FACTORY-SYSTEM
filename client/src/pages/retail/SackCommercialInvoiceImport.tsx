@@ -11,7 +11,7 @@ import {
 } from "./retailSackCommercialInvoice";
 import type { SackManagementModel } from "./useSackManagement";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 
 const usd = (value: number) => "USD " + value.toFixed(2);
 
@@ -29,10 +29,11 @@ function SackInvoiceTable({
   disabled: boolean;
   onEdit: (index: number, field: SackField, value: string) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
   const field =
     (key: SackField, label: string, maxLength: number) => (sack: SackInvoiceBatch["sacks"][number], index: number) => (
       <Input
-        aria-label={label + " for sack " + (index + 1)}
+        aria-label={retailText("retail.labelForSackNumber", { label, number: index + 1 })}
         value={sack[key]}
         maxLength={maxLength}
         disabled={disabled}
@@ -44,12 +45,17 @@ function SackInvoiceTable({
       <DataTable
         columns={[
           { id: "index", header: "#", cell: (_sack, index) => index + 1, width: "3rem" },
-          { id: "barcode", header: "Sack barcode", className: "p-1", cell: field("sackReference", "Barcode", 100) },
-          { id: "name", header: "Sack item name", className: "p-1", cell: field("name", "Name", 240) },
-          { id: "article", header: "Article", value: (sack) => sack.articleCode },
+          {
+            id: "barcode",
+            header: t("retail.sackBarcode"),
+            className: "p-1",
+            cell: field("sackReference", "Barcode", 100),
+          },
+          { id: "name", header: t("retail.sackItemName"), className: "p-1", cell: field("name", "Name", 240) },
+          { id: "article", header: t("retail.article"), value: (sack) => sack.articleCode },
           {
             id: "productionCost",
-            header: "Factory cost + charges",
+            header: t("retail.factoryCostCharges"),
             cell: (sack, index) => (
               <SackProductionCost
                 index={index + 1}
@@ -65,7 +71,7 @@ function SackInvoiceTable({
           },
           {
             id: "cost",
-            header: "Invoice landed cost",
+            header: t("retail.invoiceLandedCost"),
             numeric: true,
             value: (sack) => sack.allocatedCents,
             format: (cents) => usd(Number(cents) / 100),
@@ -119,11 +125,11 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
     setReading(true);
     setContentsBusy(true);
     try {
-      if (file.size > 10 * 1024 * 1024) throw new Error("Invoice must be less than 10 MB");
+      if (file.size > 10 * 1024 * 1024) throw new Error(t("retail.invoiceMustBeLess"));
       const { read } = await import("@/lib/excelHelper");
       const workbook = await read(await file.arrayBuffer());
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!sheet) throw new Error("Spreadsheet has no worksheets");
+      if (!sheet) throw new Error(t("retail.spreadsheetHasNoWorksheets"));
       const rows: unknown[][] = [];
       sheet.eachRow({ includeEmpty: true }, (row) => {
         rows.push(Array.from({ length: 9 }, (_, index) => row.getCell(index + 1).value));

@@ -1,11 +1,11 @@
 import type { PosDaybookEditDecision } from "../../../../shared/posDaybookEditPolicy";
 import type { ExistingRecordChangeAccess } from "../../hooks/useExistingRecordChangeAccess";
-import type { Voucher } from "./posdaybook/types";
+import type { Voucher, VoucherWithItems } from "./posdaybook/types";
 import type { AuthMe } from "../../../../shared/apiTypes";
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
 import { Lock, MessageCircle, Pencil, Undo2, X } from "lucide-react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { type UseMutationResult, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { posDaybookEditEligibility, posDaybookEditMessages } from "@shared/posDaybookEditPolicy";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
@@ -20,7 +20,7 @@ import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 import { type PosDaybookDetails, PosDaybookReceiptLines } from "./PosDaybookReceiptLines";
 
 /** A POS user may resend only their own sales. */
@@ -83,65 +83,60 @@ export function POSDaybookDialogSection({
     isPostedSale(selectedVoucher, recordChanges) &&
     (posUser ? Boolean(liveAccess && permission.allowed) : canEditDaybook)
   );
-  const renderTooltipProvider = () => <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-          <Button variant="outline" onClick={() => setSelectedVoucher(null)}>
-            <X className="me-2 h-4 w-4" />
-            {t("pos.pOSDaybookDialogSection.close")}
-          </Button>
-          {!isTransfer && (
-            <ExportButton
-              kind="print"
-              variant="outline"
-              disabled={!voucherDetails}
-              onClick={() => voucherDetails && printReceipt(voucherDetails.id)}
-            />
-          )}
-          {canEditEntry(isTransfer, recordChanges, posUser, selectedVoucher, currentUser) && (
-            <Button
-              variant="outline"
-              disabled={!voucherDetails || whatsappMutation.isPending}
-              onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
-            >
-              <MessageCircle className="me-2 h-4 w-4" />
-              {t("pos.pOSDaybookDialogSection.resendWhatsapp")}
-            </Button>
-          )}
-          {canManageSale(recordChanges, isAdminOrOwner, selectedVoucher) && (
-            <Button
-              variant="outline"
-              disabled={optionalMutation.isPending}
-              onClick={() => setOptionalVoucher(selectedVoucher)}
-              data-testid="pos-daybook-make-optional"
-            >
-              <Undo2 className="me-2 h-4 w-4" />
-              {t("pos.pOSDaybookDialogSection.makeOptional")}
-            </Button>
-          )}
-          {!isTransfer && recordChanges.allowed && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>
-                    <Button
-                      disabled={!canEditSelected || !voucherDetails}
-                      onClick={() => {
-                        if (!canEditSelected || !selectedVoucher) return;
-                        const id = selectedVoucher.id;
-                        setSelectedVoucher(null);
-                        navigate(`/pos/edit/${id}`);
-                      }}
-                      data-testid="pos-daybook-edit-sale"
-                    >
-                      {canEditSelected ? <Pencil className="me-2 h-4 w-4" /> : <Lock className="me-2 h-4 w-4" />}
-                      {t("pos.pOSDaybookDialogSection.editTransaction")}
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                {!canEditSelected && <TooltipContent>{permissionMessage(posUser, permission)}</TooltipContent>}
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </div>;
+  const renderTooltipProvider = () => (
+    <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+      <Button variant="outline" onClick={() => setSelectedVoucher(null)}>
+        <X className="me-2 h-4 w-4" />
+        {t("pos.pOSDaybookDialogSection.close")}
+      </Button>
+      {!isTransfer && (
+        <ExportButton
+          kind="print"
+          variant="outline"
+          disabled={!voucherDetails}
+          onClick={() => voucherDetails && printReceipt(voucherDetails.id)}
+        />
+      )}
+      {canEditEntry(isTransfer, recordChanges, posUser, selectedVoucher, currentUser) && (
+        <ResendWhatsappButton voucherDetails={voucherDetails} whatsappMutation={whatsappMutation} />
+      )}
+      {canManageSale(recordChanges, isAdminOrOwner, selectedVoucher) && (
+        <Button
+          variant="outline"
+          disabled={optionalMutation.isPending}
+          onClick={() => setOptionalVoucher(selectedVoucher)}
+          data-testid="pos-daybook-make-optional"
+        >
+          <Undo2 className="me-2 h-4 w-4" />
+          {t("pos.pOSDaybookDialogSection.makeOptional")}
+        </Button>
+      )}
+      {!isTransfer && recordChanges.allowed && (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button
+                  disabled={!canEditSelected || !voucherDetails}
+                  onClick={() => {
+                    if (!canEditSelected || !selectedVoucher) return;
+                    const id = selectedVoucher.id;
+                    setSelectedVoucher(null);
+                    navigate(`/pos/edit/${id}`);
+                  }}
+                  data-testid="pos-daybook-edit-sale"
+                >
+                  {canEditSelected ? <Pencil className="me-2 h-4 w-4" /> : <Lock className="me-2 h-4 w-4" />}
+                  {t("pos.pOSDaybookDialogSection.editTransaction")}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canEditSelected && <TooltipContent>{permissionMessage(posUser, permission)}</TooltipContent>}
+          </Tooltip>
+        </TooltipProvider>
+      )}
+    </div>
+  );
   return (
     <Dialog
       open={Boolean(selectedVoucher)}
@@ -154,7 +149,7 @@ export function POSDaybookDialogSection({
       <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>
-            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} - {selectedVoucher?.voucherNumber}
+            {isTransfer ? posDaybookTransferText.heading : t("pos.posSaleDetails")} - {selectedVoucher?.voucherNumber}
           </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto">
@@ -179,6 +174,26 @@ export function POSDaybookDialogSection({
     </Dialog>
   );
 }
+function ResendWhatsappButton({
+  voucherDetails,
+  whatsappMutation,
+}: {
+  voucherDetails: VoucherWithItems | undefined;
+  whatsappMutation: UseMutationResult<Voucher, Error, Voucher, unknown>;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <Button
+      variant="outline"
+      disabled={!voucherDetails || whatsappMutation.isPending}
+      onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
+    >
+      <MessageCircle className="me-2 h-4 w-4" />
+      {t("pos.pOSDaybookDialogSection.resendWhatsapp")}
+    </Button>
+  );
+}
+
 function PosDaybookSaleDetails({
   voucherDetails,
   canSeeProfitCost,
@@ -215,7 +230,7 @@ function PosDaybookReceiptHeader({ voucherDetails }: { voucherDetails: PosDayboo
       </div>
       <div>
         <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.location")}</span>{" "}
-        {voucherDetails.locationName || `Location ${voucherDetails.locationId}`}
+        {voucherDetails.locationName || t("pos.location", { locationId: voucherDetails.locationId })}
       </div>
       <div>
         <span className="text-muted-foreground">{t("pos.pOSDaybookDialogSection.type")}</span>{" "}
@@ -242,8 +257,8 @@ function PosDaybookReceiptHeader({ voucherDetails }: { voucherDetails: PosDayboo
 
 function permissionMessage(posUser: boolean, permission: PosDaybookEditDecision) {
   return posUser && permission.reason === "outside-window"
-    ? "This sale is outside your configured Daybook editing window."
-    : "You do not have permission to edit this sale.";
+    ? posText("pos.thisSaleIsOutside")
+    : posText("pos.youDoNotHave");
 }
 
 function canManageSale(

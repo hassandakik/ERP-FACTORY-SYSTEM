@@ -18,6 +18,8 @@ import {
   type RefSacGenerate,
 } from "@shared/factoryRefSacContracts";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export type Draft = RefSacDraft & { key: number };
 
@@ -57,9 +59,7 @@ export function useRefSacGenerationForm(
       setAttempt(null);
       setDrafts([blank()]);
     } catch {
-      setLocalError(
-        "The batch was not confirmed. Retry unchanged, or check the sack list before starting a different batch."
-      );
+      setLocalError(factoryStockText("factory-stock.theBatchWasNotConfirmed"));
     } finally {
       inFlight.current = false;
     }
@@ -83,10 +83,11 @@ type SackRowProps = {
 };
 
 export function RefSacSackRow({ draft, index, only, onChange, onRemove }: SackRowProps) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 rounded-md border p-2">
       <div className="min-w-0 space-y-1">
-        <Label htmlFor={"ref-sac-weight-" + draft.key}>Sack {index + 1} kg</Label>
+        <Label htmlFor={"ref-sac-weight-" + draft.key}>{tNode("factory-stock.sackKg", { value: index + 1 })}</Label>
         <Input
           id={"ref-sac-weight-" + draft.key}
           className="h-11 text-base"
@@ -97,7 +98,7 @@ export function RefSacSackRow({ draft, index, only, onChange, onRemove }: SackRo
         />
       </div>
       <div className="min-w-0 space-y-1">
-        <Label htmlFor={"ref-sac-price-" + draft.key}>Price ($)</Label>
+        <Label htmlFor={"ref-sac-price-" + draft.key}>{t("factory-stock.price2")}</Label>
         <Input
           id={"ref-sac-price-" + draft.key}
           className="h-11 text-base"
@@ -111,11 +112,11 @@ export function RefSacSackRow({ draft, index, only, onChange, onRemove }: SackRo
         type="button"
         variant="outline"
         className="min-h-11"
-        aria-label={"Remove sack " + (index + 1)}
+        aria-label={t("factory-stock.removeSack", { value: String(index + 1) })}
         disabled={only}
         onClick={() => onRemove(draft.key)}
       >
-        Remove
+        {t("factory-stock.remove")}
       </Button>
     </div>
   );
@@ -132,24 +133,25 @@ export function RefSacBatchTotals({
   remaining: bigint;
   exceeds: boolean;
 }) {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const projection = useUsdReportProjection();
   return (
     <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-3" aria-live="polite">
       <div>
-        <p className="text-xs text-muted-foreground">Draft weight</p>
+        <p className="text-xs text-muted-foreground">{t("factory-stock.draftWeight")}</p>
         <strong className="tabular-nums">{formatKg(weightKg, 3, 3)}</strong>
       </div>
       <div>
-        <p className="text-xs text-muted-foreground">Selling value</p>
+        <p className="text-xs text-muted-foreground">{t("factory-stock.sellingValue")}</p>
         <strong className="tabular-nums">{formatUsd(sellingValue)}</strong>
         {projection.currencyCode !== "USD" && (
           <p className="text-xs text-muted-foreground">
-            View equivalent: {formatProjectedUsd(projection, sellingValue)}
+            {tNode("factory-stock.viewEquivalent", { projection: formatProjectedUsd(projection, sellingValue) })}
           </p>
         )}
       </div>
       <div>
-        <p className="text-xs text-muted-foreground">Remaining after batch</p>
+        <p className="text-xs text-muted-foreground">{t("factory-stock.remainingAfterBatch")}</p>
         <strong className={exceeds ? "tabular-nums text-destructive" : "tabular-nums"}>
           {formatKg(formatDecimalUnits(remaining, 3), 3, 3)}
         </strong>
@@ -167,18 +169,15 @@ export function RefSacBatchMessages({
   showInvalid: boolean;
   localError: string;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <>
       {showExceeds && (
         <p role="alert" className="text-sm text-destructive">
-          This batch exceeds the remaining master bale weight.
+          {t("factory-stock.thisBatchExceedsThe")}
         </p>
       )}
-      {showInvalid && (
-        <p className="text-sm text-muted-foreground">
-          Each sack needs positive kg (up to 3 decimals) and a nonnegative price (up to 2 decimals).
-        </p>
-      )}
+      {showInvalid && <p className="text-sm text-muted-foreground">{t("factory-stock.eachSackNeedsPositive")}</p>}
       {localError && (
         <p role="alert" className="text-sm text-destructive">
           {localError}
@@ -199,10 +198,11 @@ export function RefSacBatchActions({
   submitDisabled: boolean;
   onStartNew: () => void;
 }) {
+  const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="submit" className="min-h-11" disabled={submitDisabled}>
-        {pending ? "Saving…" : retrying ? "Retry same batch" : "Save"}
+        {pending ? t("factory-stock.saving") : retrying ? t("factory-stock.retrySameBatch") : t("factory-stock.save")}
       </Button>
       {retrying && !pending && (
         <Button
@@ -210,12 +210,11 @@ export function RefSacBatchActions({
           variant="outline"
           className="min-h-11"
           onClick={voidAsync(async () => {
-            const title =
-              "Check the current sack list first. Starting a new batch will not undo any previous successful generation. Continue?";
+            const title = t("factory-stock.checkTheCurrentSack");
             if (await confirmAction({ title })) onStartNew();
           })}
         >
-          Discard draft / start new
+          {t("factory-stock.discardDraftStartNew")}
         </Button>
       )}
     </div>

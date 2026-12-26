@@ -1,15 +1,16 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
 import { useEffect, useMemo, useRef } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import type { FactorySettingsData, Location, PersistenceOptions } from "./types";
 import { defaultSettings } from "./utils";
 import { type FactoryCompanyUiSettings, factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 
 /** The settings in `edited` that differ from `before`. */
 function changedSince(before: FactorySettingsData, edited: FactorySettingsData): Partial<FactorySettingsData> {
@@ -25,8 +26,8 @@ export function useFactorySettingsPersistence({
   setReplaceStr,
   setSettings,
   settings,
-  toast,
 }: PersistenceOptions) {
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { data: locations } = useQuery<Location[]>({
     queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
@@ -88,16 +89,14 @@ export function useFactorySettingsPersistence({
     setSettings((edited) => (before ? { ...savedSettings, ...changedSince(before, edited) } : savedSettings));
   }, [data, savedSettings, selectedCompany?.id, setSettings]);
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (updated: FactorySettingsData) => {
       const res = await factoryApiRequest("PUT", API.factory.settings.path, updated);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
-      toast({ title: "Settings saved", description: "Factory settings have been updated successfully." });
-    },
-    onError: saveErrorToast(toast, { title: "Save failed" }),
+    invalidate: [[API.factory.settings.path]],
+    success: { title: t("factory-setup.settingsSaved"), description: t("factory-setup.factorySettingsHaveBeen") },
+    errorTitle: t("factory-setup.saveFailed"),
   });
 
   const handleToggle = (key: keyof FactorySettingsData) => {

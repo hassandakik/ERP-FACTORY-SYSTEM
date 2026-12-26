@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { dispatchBase, printNumber, tripLabel } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 type MissingBalesTableProps = Pick<
   ReturnType<typeof useFactoryLoadingDispatchCompareState2>,
@@ -34,6 +36,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
   | "setRemoveOpen"
   | "setSelectedMissing"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Card
       className="border-blue-200 bg-white dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
@@ -42,22 +45,21 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
       <CardContent className="space-y-4 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-base font-bold">Final Pending Loading reconciliation</h2>
-            <p className="text-xs text-muted-foreground">
-              These are the exact bales still in Pending Loading but not scanned on any dispatch trip. Selecting a bale
-              does not change anything until you confirm removal.
-            </p>
+            <h2 className="text-base font-bold">{t("factory-loading.finalPendingLoadingReconciliat")}</h2>
+            <p className="text-xs text-muted-foreground">{t("factory-loading.theseAreTheExact")}</p>
           </div>
-          <Badge variant="outline">{printNumber(missingFromLoading.length)} not scanned</Badge>
+          <Badge variant="outline">
+            {tNode("factory-loading.notScanned", { printNumber: printNumber(missingFromLoading.length) })}
+          </Badge>
         </div>
         {!allTripsEnded && (
           <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-            You can review missing bales now. To remove them from Pending Loading, finish all open dispatch trips first.
+            {t("factory-loading.youCanReviewMissing")}
           </p>
         )}
         {missingFromLoading.length === 0 ? (
           <p className="rounded-lg border border-success-soft-border bg-success-soft p-3 text-sm text-success-soft-foreground">
-            No missing bale references. Every bale in the current loading is verified on a trip.
+            {t("factory-loading.noMissingBaleReferences")}
           </p>
         ) : (
           <>
@@ -70,7 +72,9 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                 disabled={!canReconcile || removing}
                 data-testid="button-select-all-missing-bales"
               >
-                {selectedCurrent.length === missingFromLoading.length ? "Clear selection" : "Select all missing"}
+                {selectedCurrent.length === missingFromLoading.length
+                  ? t("factory-loading.clearSelection")
+                  : t("factory-loading.selectAllMissing")}
               </Button>
               <Button
                 type="button"
@@ -79,7 +83,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                 onClick={() => setRemoveOpen(true)}
                 data-testid="button-remove-selected-missing-bales"
               >
-                Remove {selectedCurrent.length} selected from loading
+                {tNode("factory-loading.removeSelectedFromLoading", { count: selectedCurrent.length })}
               </Button>
             </div>
             <MissingBalesTable
@@ -91,11 +95,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
             />
           </>
         )}
-        <p className="text-[11px] text-muted-foreground">
-          Only an Admin, Owner or Developer can return unshipped bales to stock. The selected bales are returned
-          together in one transaction. No scanned/posted bale can be removed. After signing the final order
-          reconciliation, all further removals are locked.
-        </p>
+        <p className="text-[11px] text-muted-foreground">{t("factory-loading.onlyAnAdminOwner")}</p>
       </CardContent>
     </Card>
   );
@@ -105,11 +105,12 @@ export function FactoryLoadingDispatchCompareCardSection2({
   s,
   selectedId,
 }: Pick<ReturnType<typeof useFactoryLoadingDispatchCompareState2>, "s" | "selectedId">) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Card className="border-blue-100 bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-bold">Verification progress</p>
+          <p className="text-sm font-bold">{t("factory-loading.verificationProgress")}</p>
           <p className="font-mono text-sm font-bold">
             {printNumber(s?.progressPercent ?? null)}
             {s?.progressPercent !== null && s?.progressPercent !== undefined ? "%" : ""}
@@ -124,19 +125,30 @@ export function FactoryLoadingDispatchCompareCardSection2({
         <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {selectedId
-              ? "Trip scans are recorded without a per-truck target"
-              : "Pending Loading weight: " + printNumber(s?.expectedWeightKg ?? null, 3) + " kg"}
+              ? t("factory-loading.tripScansAreRecorded")
+              : t("factory-loading.pendingLoadingWeightKg", {
+                  printNumber: String(printNumber(s?.expectedWeightKg ?? null, 3)),
+                })}
           </span>
-          <span>Scanned weight: {printNumber(s?.verifiedWeightKg ?? null, 3)} kg</span>
-          <span>Weight difference: {printNumber(s?.weightDifferenceKg ?? null, 3)} kg</span>
           <span>
-            Loading: {printNumber(s?.loadedBales ?? null)} bales · {printNumber(s?.loadedWeightKg ?? null, 3)} kg
+            {tNode("factory-loading.scannedWeightKg", { printNumber: printNumber(s?.verifiedWeightKg ?? null, 3) })}
+          </span>
+          <span>
+            {tNode("factory-loading.weightDifferenceKg", {
+              printNumber: printNumber(s?.weightDifferenceKg ?? null, 3),
+            })}
+          </span>
+          <span>
+            {tNode("factory-loading.loadingBalesKg", {
+              printNumber: printNumber(s?.loadedBales ?? null),
+              printNumber2: printNumber(s?.loadedWeightKg ?? null, 3),
+            })}
           </span>
         </div>
         {s && s.duplicateBales > 0 && (
           <p className="flex items-center gap-2 text-xs font-semibold text-destructive-soft-foreground">
             <AlertTriangle className="h-4 w-4" />
-            {s.duplicateBales} active duplicate anomalies
+            {tNode("factory-loading.activeDuplicateAnomalies", { duplicateBales: s.duplicateBales })}
           </p>
         )}
       </CardContent>
@@ -154,21 +166,23 @@ export function FactoryLoadingDispatchComparePageHeaderSection({
   ReturnType<typeof useFactoryLoadingDispatchCompareState2>,
   "comparison" | "navigate" | "orderId" | "result" | "selectedId"
 >) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <PageHeader
-      title="Dispatch Comparison"
+      title={t("factory-loading.dispatchComparison")}
       icon={<Layers3 className="h-5 w-5" />}
       backTarget={dispatchBase(orderId) + (selectedId ? "/" + selectedId : "")}
       meta={
         <>
-          <Badge variant="secondary">Loading #{orderId}</Badge>
+          <Badge variant="secondary">{tNode("factory-loading.loading", { orderId })}</Badge>
           {result?.containerNumber && <Badge variant="outline">{result.containerNumber}</Badge>}
         </>
       }
       subtitle={
         <>
-          {result?.dispatch ? tripLabel(result.dispatch.dispatchNumber) : "All truck trips"} · Physical verification
-          versus loaded bale references
+          {tNode("factory-loading.physicalVerificationVersusLoad", {
+            value: result?.dispatch ? tripLabel(result.dispatch.dispatchNumber) : t("factory-loading.allTruckTrips2"),
+          })}
         </>
       }
     >
@@ -178,10 +192,11 @@ export function FactoryLoadingDispatchComparePageHeaderSection({
         onClick={() => navigate(dispatchBase(orderId) + (selectedId ? "/" + selectedId : "") + "/report")}
         data-testid="button-compare-dispatch-report"
       >
-        <Printer className="me-1.5 h-4 w-4" /> Print / Export
+        <Printer className="me-1.5 h-4 w-4" /> {t("factory-loading.printExport")}
       </Button>
       <Button size="sm" variant="outline" onClick={() => void comparison.refetch()} disabled={comparison.isFetching}>
-        <RefreshCw className={"me-1.5 h-4 w-4" + (comparison.isFetching ? " animate-spin" : "")} /> Refresh
+        <RefreshCw className={"me-1.5 h-4 w-4" + (comparison.isFetching ? " animate-spin" : "")} />{" "}
+        {t("factory-loading.refresh")}
       </Button>
     </PageHeader>
   );
@@ -194,14 +209,15 @@ function MissingBalesTable({
   removing,
   setSelectedMissing,
 }: MissingBalesTableProps) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
       <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
         <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
           <tr>
-            <th className="px-3 py-2">Select</th>
-            <th className="px-3 py-2">Bale reference</th>
-            <th className="px-3 py-2">Article</th>
+            <th className="px-3 py-2">{t("factory-loading.select")}</th>
+            <th className="px-3 py-2">{t("factory-loading.baleReference2")}</th>
+            <th className="px-3 py-2">{t("factory-loading.article")}</th>
             <th className="px-3 py-2 text-end">KG</th>
           </tr>
         </thead>
@@ -221,7 +237,7 @@ function MissingBalesTable({
                             : ids.filter((id) => id !== orderBaleId)
                         )
                       }
-                      aria-label={"Select missing bale " + bale.baleReference}
+                      aria-label={t("factory-loading.selectMissingBale", { baleReference: String(bale.baleReference) })}
                     />
                   </td>
                   <td className="px-3 py-2 font-mono font-semibold">{bale.baleReference}</td>

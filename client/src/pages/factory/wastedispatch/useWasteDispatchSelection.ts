@@ -1,5 +1,5 @@
 // Extracted from ./useWasteDispatchModel.ts
-import { useMemo, type KeyboardEvent } from "react";
+import { useMemo, type KeyboardEvent, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQueries } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -7,6 +7,8 @@ import { baleMatchesSearch, fetchGroupBales, readWasteJson } from "./optimizedDa
 import type { GroupSummary, HistoryBale, WasteBale } from "./optimizedTypes";
 import type { useWasteDispatchPageState } from "./useWasteDispatchPageState";
 import { GROUP_PAGE_SIZE, HISTORY_PAGE_SIZE } from "./useWasteDispatchPageState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export const DETAIL_STALE_MS = 5 * 60_000;
 
@@ -72,6 +74,7 @@ export function useWasteDispatchSelection({
   | "setConfirming"
   | "setPrintData"
 >) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
   const groups = useMemo(() => summary?.groups ?? [], [summary?.groups]);
   const summaryTotals = summary?.totals ?? { bales: 0, weight: 0, cost: 0 };
   const summaryPagination = summary?.pagination ?? { page: 1, limit: GROUP_PAGE_SIZE, total: 0, totalPages: 1 };
@@ -111,14 +114,7 @@ export function useWasteDispatchSelection({
 
   const clearSelectedBales = () => setSelected(new Map<number, WasteBale>());
 
-  const toggleBale = (bale: WasteBale) => {
-    setSelected((previous) => {
-      const next = new Map(previous);
-      if (next.has(bale.id)) next.delete(bale.id);
-      else next.set(bale.id, bale);
-      return next;
-    });
-  };
+  const toggleBale = createToggleBale({ setSelected });
 
   const toggleExpandGroup = (productId: number) => {
     setExpandedGroups((previous) => {
@@ -142,22 +138,21 @@ export function useWasteDispatchSelection({
         return next;
       });
     } catch (error: unknown) {
-      toast({ title: "Could not load product bales", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.couldNotLoadProduct"), description: errorMessage(error), variant: "destructive" });
     }
   };
 
   const selectAllMutation = useMutation({
-    mutationFn: async () => {
-      const params = new URLSearchParams();
-      if (debouncedSearch) params.set("search", debouncedSearch);
-      return readWasteJson<{ bales: WasteBale[] }>(`/api/factory/waste-dispatch/select-all?${params.toString()}`);
-    },
+    mutationFn: createSelectAllRequest({ debouncedSearch }),
     onSuccess: ({ bales }) => {
       setSelected(new Map(bales.map((bale) => [bale.id, bale])));
-      toast({ title: "Selection updated", description: `${bales.length} matching bale(s) selected.` });
+      toast({
+        title: t("factory-raw.selectionUpdated"),
+        description: t("factory-raw.matchingBaleSSelected", { count: String(bales.length) }),
+      });
     },
     onError: (error: unknown) => {
-      toast({ title: "Could not select bales", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.couldNotSelectBales"), description: errorMessage(error), variant: "destructive" });
     },
   });
 
@@ -173,9 +168,12 @@ export function useWasteDispatchSelection({
         setExpandedGroups((previous) => new Set(previous).add(response.bale.productId));
       }
       setScanInput("");
-      toast({ title: "Bale added", description: `${response.bale.referenceNumber} — ${response.bale.productName}` });
+      toast({
+        title: t("factory-raw.baleAdded"),
+        description: `${response.bale.referenceNumber} — ${response.bale.productName}`,
+      });
     } catch (error: unknown) {
-      toast({ title: "Not found", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.notFound"), description: errorMessage(error), variant: "destructive" });
       setScanInput("");
     }
   };
@@ -218,13 +216,16 @@ export function useWasteDispatchSelection({
         bales: dispatchedBales,
       });
       toast({
-        title: "Waste disposed",
-        description: `${result.totalBales} bale(s) marked as disposed (${result.dispatch.dispatchNumber})`,
+        title: t("factory-raw.wasteDisposed"),
+        description: t("factory-raw.baleSMarkedAs", {
+          totalBales: String(result.totalBales),
+          dispatchNumber: String(result.dispatch.dispatchNumber),
+        }),
       });
     },
     onError: (error: unknown) => {
       if (isGloballyHandled(error)) return;
-      toast({ title: "Save failed", description: errorMessage(error), variant: "destructive" });
+      toast({ title: t("factory-raw.saveFailed"), description: errorMessage(error), variant: "destructive" });
       setConfirming(false);
     },
   });
@@ -247,5 +248,24 @@ export function useWasteDispatchSelection({
     handleScan,
     invalidateWasteReads,
     submitMutation,
+  };
+}
+
+function createToggleBale({ setSelected }: { setSelected: Dispatch<SetStateAction<Map<number, WasteBale>>> }) {
+  return (bale: WasteBale) => {
+    setSelected((previous) => {
+      const next = new Map(previous);
+      if (next.has(bale.id)) next.delete(bale.id);
+      else next.set(bale.id, bale);
+      return next;
+    });
+  };
+}
+
+function createSelectAllRequest({ debouncedSearch }: { debouncedSearch: string }) {
+  return async () => {
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    return readWasteJson<{ bales: WasteBale[] }>(`/api/factory/waste-dispatch/select-all?${params.toString()}`);
   };
 }

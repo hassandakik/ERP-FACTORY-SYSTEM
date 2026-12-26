@@ -10,6 +10,7 @@ import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance"
 import { OPT_IN_KEY, PASSKEY_ENABLED, isPasskeySnoozed, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
 import { API } from "@/lib/api/endpoints";
 import { useTwoFactorSignInStep, type LoginCredentials } from "./useTwoFactorSignInStep";
+import { loginText } from "@/i18n/catalog/login";
 
 /** Leaves the login page for the app once the session is in place. */
 function enterApp(go: () => void) {
@@ -92,8 +93,8 @@ export function useLoginFormState() {
       requestAnimationFrame(() => passwordInputRef.current?.focus());
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Login Failed",
-        description: error.message || "Invalid username or password",
+        title: loginText("login.loginFailed"),
+        description: error.message || loginText("login.invalidUsernameOrPassword"),
         variant: "destructive",
       });
     },
@@ -137,8 +138,8 @@ export function useLoginFormState() {
     if (loginMutation.isPending || biometryPending) return;
     if (!username || !password) {
       toast({
-        title: "Missing information",
-        description: "Please enter both username and password",
+        title: loginText("login.missingInformation"),
+        description: loginText("login.pleaseEnterBothUsername"),
         variant: "destructive",
       });
       return;

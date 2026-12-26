@@ -3,16 +3,31 @@ import type { FieldValues, UseFormReturn } from "react-hook-form";
 
 import { confirmAction, isConfirmHostMounted } from "@/components/ConfirmHost";
 import { applyServerFieldErrors } from "./serverFieldErrors";
+import { formDialogText } from "@/i18n/catalog/form-dialog";
 
 export const FORM_DIALOG_TEXT = {
-  submit: "Save",
+  get submit() {
+    return formDialogText("form-dialog.save");
+  },
   pending: "Saving…",
-  cancel: "Cancel",
-  discardTitle: "Discard unsaved changes?",
-  discardDescription: "The changes you made in this form will be lost.",
-  discardConfirm: "Discard",
-  discardCancel: "Keep editing",
-  failed: "Could not save.",
+  get cancel() {
+    return formDialogText("form-dialog.cancel");
+  },
+  get discardTitle() {
+    return formDialogText("form-dialog.discardUnsavedChanges");
+  },
+  get discardDescription() {
+    return formDialogText("form-dialog.theChangesYouMade");
+  },
+  get discardConfirm() {
+    return formDialogText("form-dialog.discard");
+  },
+  get discardCancel() {
+    return formDialogText("form-dialog.keepEditing");
+  },
+  get failed() {
+    return formDialogText("form-dialog.couldNotSave");
+  },
 } as const;
 
 function errorMessage(error: unknown): string {

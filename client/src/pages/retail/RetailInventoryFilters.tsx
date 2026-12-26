@@ -15,7 +15,7 @@ import {
   type InventoryFilter,
 } from "./retailInventoryFilterOptions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailText, retailCatalog } from "@/i18n/catalog/retail";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type State = ReturnType<typeof useRetailInventoryState>;
@@ -85,7 +85,7 @@ function ActiveFilterChips({
         variant={includesZeroStock ? "secondary" : "outline"}
         onClick={() => apply(() => state.setStockStatus(includesZeroStock ? DEFAULT_RETAIL_STOCK_STATUS : "all"))}
       >
-        {includesZeroStock ? "Hide zero-stock items" : "Show zero-stock items"}
+        {includesZeroStock ? t("retail.hideZeroStockItems") : t("retail.showZeroStockItems")}
       </Button>
       {state.search.trim() && (
         <Button
@@ -123,10 +123,10 @@ function ActiveFilterChips({
       </Button>
       <span className="ms-auto text-xs text-muted-foreground" aria-live="polite">
         {state.catalogPending
-          ? "Updating…"
+          ? t("retail.updating")
           : state.catalogFailed
-            ? "Unavailable"
-            : (state.catalogPage?.total ?? 0) + " products found"}
+            ? t("retail.unavailable")
+            : retailText("retail.numberProductsFound", { number: state.catalogPage?.total ?? 0 })}
       </span>
     </div>
   );

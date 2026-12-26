@@ -1,11 +1,12 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type LookupRow } from "./scheduleStatus";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 export function LocationWhatsappStockFilters({
   stockGroupId,
@@ -22,19 +23,20 @@ export function LocationWhatsappStockFilters({
   setCategoryId: Dispatch<SetStateAction<string>>;
   categoriesQuery: UseQueryResult<LookupRow[], Error>;
 }) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2">
-        <Label>{releaseDebtEnglish("Stock group filter")}</Label>
+        <Label>{t("location-inventory.stockGroupFilter")}</Label>
         <Select value={stockGroupId} onValueChange={setStockGroupId}>
           <SelectTrigger
-            aria-label={releaseDebtEnglish("Stock group filter")}
+            aria-label={t("location-inventory.stockGroupFilter")}
             data-testid="select-location-stock-group-filter"
           >
-            <SelectValue placeholder={releaseDebtEnglish("All stock groups")} />
+            <SelectValue placeholder={t("location-inventory.allStockGroups2")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{releaseDebtEnglish("All stock groups")}</SelectItem>
+            <SelectItem value="all">{t("location-inventory.allStockGroups2")}</SelectItem>
             {(stockGroupsQuery.data ?? [])
               .filter((row) => row.active !== false)
               .map((row) => (
@@ -46,16 +48,16 @@ export function LocationWhatsappStockFilters({
         </Select>
       </div>
       <div className="space-y-2">
-        <Label>{releaseDebtEnglish("Category filter")}</Label>
+        <Label>{t("location-inventory.categoryFilter")}</Label>
         <Select value={categoryId} onValueChange={setCategoryId}>
           <SelectTrigger
-            aria-label={releaseDebtEnglish("Category filter")}
+            aria-label={t("location-inventory.categoryFilter")}
             data-testid="select-location-stock-category-filter"
           >
-            <SelectValue placeholder={releaseDebtEnglish("All categories")} />
+            <SelectValue placeholder={t("location-inventory.allCategories3")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{releaseDebtEnglish("All categories")}</SelectItem>
+            <SelectItem value="all">{t("location-inventory.allCategories3")}</SelectItem>
             {(categoriesQuery.data ?? [])
               .filter((row) => row.active !== false)
               .map((row) => (

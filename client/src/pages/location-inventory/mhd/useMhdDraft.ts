@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MhdRow } from "./MhdCoverage";
 import { setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
+import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 function initial(scope: string) {
   try {
@@ -8,11 +9,33 @@ function initial(scope: string) {
     return {
       list,
       draft: list[0] ?? newDraft(),
-      status: list[0]?.recovery ? "Recovered · Save a copy" : list.length ? "Opened on this browser" : "New draft",
+      status: list[0]?.recovery
+        ? locationInventoryText("location-inventory.recoveredSaveACopy")
+        : list.length
+          ? locationInventoryText("location-inventory.openedOnThisBrowser")
+          : locationInventoryText("location-inventory.newDraft"),
     };
   } catch {
-    return { list: [], draft: newDraft(), status: "Cannot read browser storage" };
+    return {
+      list: [],
+      draft: newDraft(),
+      status: locationInventoryText("location-inventory.cannotReadBrowserStorage"),
+    };
   }
+}
+
+const changedElsewhere = () => locationInventoryText("location-inventory.changedElsewhereSaveCreates");
+
+const openedStatus = (draft: Draft) =>
+  draft.updated
+    ? locationInventoryText("location-inventory.openedOnThisBrowser")
+    : locationInventoryText("location-inventory.newDraft");
+
+function savedStatus(conflict: boolean, editedMeanwhile: boolean) {
+  if (conflict) return locationInventoryText("location-inventory.changedElsewhereSavedAs");
+  return editedMeanwhile
+    ? locationInventoryText("location-inventory.unsaved")
+    : locationInventoryText("location-inventory.savedOnThisBrowser");
 }
 
 export function useMhdDraft(scope: string) {
@@ -26,11 +49,11 @@ export function useMhdDraft(scope: string) {
       const draft = { ...next, updated: Date.now() };
       current.current = draft;
       dirty.current = true;
-      let status = "Unsaved";
+      let status = locationInventoryText("location-inventory.unsaved");
       try {
         checkpoint(scope, tab, draft);
       } catch {
-        status = "Recovery unavailable · Save now";
+        status = locationInventoryText("location-inventory.recoveryUnavailableSaveNow");
       }
       setState((s) => ({ ...s, draft, status }));
     },
@@ -40,7 +63,7 @@ export function useMhdDraft(scope: string) {
   function save() {
     if (pending.current) return pending.current;
     const snapshot = current.current;
-    setState((s) => ({ ...s, status: "Saving…" }));
+    setState((s) => ({ ...s, status: locationInventoryText("location-inventory.savingDraft") }));
     pending.current = commitDraft(scope, tab, snapshot)
       .then(({ saved, conflict }) => {
         dirty.current = current.current !== snapshot;
@@ -48,16 +71,12 @@ export function useMhdDraft(scope: string) {
         current.current = draft;
         if (dirty.current) checkpoint(scope, tab, draft);
         const list = listDrafts(scope);
-        setState({
-          draft,
-          list,
-          status: conflict ? "Changed elsewhere · Saved as copy" : dirty.current ? "Unsaved" : "Saved on this browser",
-        });
+        setState({ draft, list, status: savedStatus(conflict, dirty.current) });
         return !dirty.current;
       })
       .catch(() => {
         dirty.current = true;
-        setState((s) => ({ ...s, status: "Save failed · Retry" }));
+        setState((s) => ({ ...s, status: locationInventoryText("location-inventory.saveFailedRetry") }));
         return false;
       })
       .finally(() => {
@@ -76,13 +95,10 @@ export function useMhdDraft(scope: string) {
       if (!e.key?.startsWith(scope) || e.key.startsWith(scope + "pending:")) return;
       try {
         const list = listDrafts(scope);
-        setState((s) => ({
-          ...s,
-          list,
-          status: e.key === scope + current.current.id ? "Changed elsewhere · Save creates a copy" : s.status,
-        }));
+        const isOpenDraft = e.key === scope + current.current.id;
+        setState((s) => ({ ...s, list, status: isOpenDraft ? changedElsewhere() : s.status }));
       } catch {
-        setState((s) => ({ ...s, status: "Cannot read browser storage" }));
+        setState((s) => ({ ...s, status: locationInventoryText("location-inventory.cannotReadBrowserStorage") }));
       }
     };
     window.addEventListener("storage", external);
@@ -97,7 +113,7 @@ export function useMhdDraft(scope: string) {
   async function open(next: Draft) {
     if ((dirty.current || pending.current) && !(await save())) return;
     current.current = next;
-    setState((s) => ({ ...s, draft: next, status: next.updated ? "Opened on this browser" : "New draft" }));
+    setState((s) => ({ ...s, draft: next, status: openedStatus(next) }));
   }
   return { ...state, edit, quantity, save, open };
 }

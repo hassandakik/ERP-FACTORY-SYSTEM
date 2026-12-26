@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { readableAccentText } from "@/lib/accessibleColor";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 interface NavItem {
   key: string;
@@ -29,6 +31,7 @@ interface VoucherTabNavProps {
  * sheet of every type the user may use. Tablet and desktop keep the sidebar nav.
  */
 export function VoucherMobileTabs({ visibleSidebarGroups, activeTab, setActiveTab }: VoucherTabNavProps) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const [open, setOpen] = useState(false);
   const activeGroup = visibleSidebarGroups.find((group) => group.items.some((item) => item.key === activeTab));
   const active = activeGroup?.items.find((item) => item.key === activeTab);
@@ -55,7 +58,7 @@ export function VoucherMobileTabs({ visibleSidebarGroups, activeTab, setActiveTa
             )}
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Voucher type
+                {t("vouchers.voucherType")}
               </span>
               <span className="block truncate text-sm font-semibold">{active?.label}</span>
             </span>
@@ -69,19 +72,13 @@ export function VoucherMobileTabs({ visibleSidebarGroups, activeTab, setActiveTa
           data-testid="sheet-voucher-types"
         >
           <div className="border-b px-4 pb-3 pt-4">
-            <SheetTitle className="pe-10">Voucher type</SheetTitle>
-            <SheetDescription className="sr-only">Choose the voucher to enter.</SheetDescription>
+            <SheetTitle className="pe-10">{t("vouchers.voucherType")}</SheetTitle>
+            <SheetDescription className="sr-only">{t("vouchers.chooseTheVoucherTo")}</SheetDescription>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(1rem,var(--safe-area-bottom))] pt-2">
             {visibleSidebarGroups.map((group) => (
               <section key={group.label} className="mb-2">
-                <h2
-                  className="flex items-center gap-2 px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide"
-                  style={{ color: group.color }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: group.color }} />
-                  {group.label}
-                </h2>
+                <VoucherGroupHeading group={group} />
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.key;
@@ -112,6 +109,18 @@ export function VoucherMobileTabs({ visibleSidebarGroups, activeTab, setActiveTa
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+function VoucherGroupHeading({ group }: { group: NavGroup }) {
+  return (
+    <h2
+      className="flex items-center gap-2 px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide"
+      style={{ color: group.color }}
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: group.color }} />
+      {group.label}
+    </h2>
   );
 }
 

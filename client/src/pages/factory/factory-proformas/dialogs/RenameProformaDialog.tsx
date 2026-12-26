@@ -9,6 +9,8 @@ import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
 type FactoryProformasModel = ReturnType<typeof useFactoryProformasModel>;
 
@@ -23,6 +25,7 @@ export function RenameProformaDialog({
   renamingProforma: FactoryProformasModel["renamingProforma"];
   setRenamingProforma: FactoryProformasModel["setRenamingProforma"];
 }) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
   const form = useFormDialogForm(renameSchema, { name: "" });
   const name = form.watch("name");
   return (
@@ -32,7 +35,7 @@ export function RenameProformaDialog({
         if (!open) setRenamingProforma(null);
       }}
       form={form}
-      title="Rename Proforma"
+      title={t("factory-sales.renameProforma")}
       resetValues={{ name: renamingProforma?.name ?? "" }}
       onSubmit={async (values) => {
         if (!renamingProforma) return;
@@ -48,10 +51,10 @@ export function RenameProformaDialog({
       <FormTextField
         control={form.control}
         name="name"
-        label="New Name"
+        label={t("factory-sales.newName")}
         required
         testId="input-rename-proforma"
-        inputProps={{ placeholder: "e.g. Summer 2024 Pricing" }}
+        inputProps={{ placeholder: t("factory-sales.eGSummer2024") }}
       />
     </FormDialog>
   );

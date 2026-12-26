@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErpMobileRecordCard, ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import type { AccountStatementRow, AccountTransactionRowsProps } from "./AccountTransactionRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 const HISTORICAL_REFERENCE_TYPE = "Historical PO Reference";
 /** Cards render in pages so a multi-year statement does not mount thousands of cards at once. */
@@ -33,6 +35,7 @@ export function AccountStatementCards({
   showCustomerDestination = false,
   destinationFilter = "all",
 }: AccountStatementCardsProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   const [visibleCount, setVisibleCount] = useState(CARD_PAGE_SIZE);
   const side = (value: number) => (value >= 0 ? "Dr" : "Cr");
   const openingSide = side(openingBalance);
@@ -67,24 +70,13 @@ export function AccountStatementCards({
 
   return (
     <div className="space-y-2 md:hidden print:hidden" data-testid="account-statement-cards">
-      {!hideBalances && (
-        <div
-          className="flex items-center justify-between gap-3 rounded-lg border bg-accent/20 px-3 py-2 text-sm"
-          data-testid="card-opening-balance"
-        >
-          <span className="font-medium">Opening Balance</span>
-          <span className="font-mono font-semibold tabular-nums" dir="ltr">
-            {fmt(Math.abs(openingBalance))}
-            <span className="ms-1 text-[11px] font-normal opacity-70">{openingSide}</span>
-          </span>
-        </div>
-      )}
+      {!hideBalances && <StatementOpeningBalance fmt={fmt} openingBalance={openingBalance} openingSide={openingSide} />}
 
-      <ErpMobileRecordList isEmpty={displayedVouchers.length === 0} empty="No transactions for this destination.">
+      <ErpMobileRecordList isEmpty={displayedVouchers.length === 0} empty={t("accounts.noTransactionsForThis")}>
         {rendered.map((voucher) => {
           const isReference = voucher.voucherType === HISTORICAL_REFERENCE_TYPE;
           const amount = amountFor(voucher);
-          const description = voucher.voucherDescription || voucher.narration || "No description";
+          const description = voucher.voucherDescription || voucher.narration || t("accounts.noDescription");
           return (
             <ErpMobileRecordCard
               key={`${voucher.voucherId}-${voucher.entryId}`}
@@ -98,7 +90,7 @@ export function AccountStatementCards({
                 <>
                   <span className="font-mono tabular-nums">{formatDisplayDate(voucher.voucherDate)}</span>
                   {" · "}
-                  {isReference ? "Historical PO reference · balance unchanged" : voucher.voucherType}
+                  {isReference ? t("accounts.historicalPoReferenceBalance") : voucher.voucherType}
                 </>
               }
               value={
@@ -112,13 +104,13 @@ export function AccountStatementCards({
               valueClassName={amount?.side === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"}
               fields={[
                 ...(showCustomerDestination
-                  ? [{ label: "Destination", value: voucher.destination?.trim() || "—" }]
+                  ? [{ label: t("accounts.destination"), value: voucher.destination?.trim() || "—" }]
                   : []),
                 ...(hideBalances || voucher.runningBalance == null
                   ? []
                   : [
                       {
-                        label: "Balance",
+                        label: t("accounts.balance"),
                         numeric: true,
                         value: (
                           <span className="font-mono font-semibold">
@@ -132,7 +124,11 @@ export function AccountStatementCards({
                     ]),
               ]}
               onOpen={isReference ? undefined : () => handleOpenVoucher(voucher)}
-              openLabel={isReference ? undefined : `Open voucher ${voucher.voucherNumber || description}`}
+              openLabel={
+                isReference
+                  ? undefined
+                  : t("accounts.openVoucher", { voucherNumber: voucher.voucherNumber || description })
+              }
               selected={selectedVoucherIds.has(voucher.voucherId)}
             />
           );
@@ -147,27 +143,51 @@ export function AccountStatementCards({
           onClick={() => setVisibleCount((count) => count + CARD_PAGE_SIZE)}
           data-testid="button-statement-show-more"
         >
-          Show more ({remaining} remaining)
+          {tNode("accounts.showMoreRemaining", { remaining })}
         </Button>
       )}
 
       {!hideBalances && summaryVouchersWithBalance.length > 0 && (
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-          <dt className="text-muted-foreground">Period debit</dt>
+          <dt className="text-muted-foreground">{t("accounts.periodDebit")}</dt>
           <dd className="text-end font-mono tabular-nums" dir="ltr">
             {totalDebit > 0 ? fmt(totalDebit) : "—"}
           </dd>
-          <dt className="text-muted-foreground">Period credit</dt>
+          <dt className="text-muted-foreground">{t("accounts.periodCredit")}</dt>
           <dd className="text-end font-mono tabular-nums" dir="ltr">
             {totalCredit > 0 ? fmt(totalCredit) : "—"}
           </dd>
-          <dt className="font-semibold">Closing Balance</dt>
+          <dt className="font-semibold">{t("accounts.closingBalance")}</dt>
           <dd className="text-end font-mono font-semibold tabular-nums" dir="ltr">
             {fmt(Math.abs(closingBalance))}
             <span className="ms-1 text-[11px] font-normal opacity-60">{side(closingBalance)}</span>
           </dd>
         </dl>
       )}
+    </div>
+  );
+}
+
+function StatementOpeningBalance({
+  fmt,
+  openingBalance,
+  openingSide,
+}: {
+  fmt: (amt: number) => string;
+  openingBalance: number;
+  openingSide: "Dr" | "Cr";
+}) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <div
+      className="flex items-center justify-between gap-3 rounded-lg border bg-accent/20 px-3 py-2 text-sm"
+      data-testid="card-opening-balance"
+    >
+      <span className="font-medium">{t("accounts.openingBalance")}</span>
+      <span className="font-mono font-semibold tabular-nums" dir="ltr">
+        {fmt(Math.abs(openingBalance))}
+        <span className="ms-1 text-[11px] font-normal opacity-70">{openingSide}</span>
+      </span>
     </div>
   );
 }

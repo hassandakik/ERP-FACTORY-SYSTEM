@@ -1,9 +1,12 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./CreateProformaV5DetailsForm.tsx
 import type React from "react";
 import { Button } from "@/components/ui/button";
 import { BookmarkCheck, CheckCircle, CheckCircle2, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export function CreateProformaV5StockToolbar({
   appliedPrice,
@@ -92,43 +95,49 @@ export function CreateProformaV5StockToolbar({
   | "zeroItemCount"
   | "showNegativeOnly"
 >) {
-  const renderBookmarkCheck = () => <Button
-          size="sm"
-          variant={(appliedPrice as string) === "customer" ? "secondary" : "outline"}
-          onClick={() => {
-            if (!customerPriceListQuery.data?.length) {
-              return;
-            }
-            const priceMap = new Map(customerPriceListQuery.data.map((r) => [r.article_code, r.price_per_bale]));
-            setSellingPrices((prev) => {
-              const next = { ...prev };
-              for (const row of articleRows) {
-                const agreed = priceMap.get(row.articleCode);
-                if (agreed && parseFloat(agreed) > 0) next[row.articleCode] = agreed;
-              }
-              return next;
-            });
-            setAppliedPrice("customer" as React.SetStateAction<"sell" | "prod" | null>);
-          }}
-          disabled={!destination.trim() || !customerPriceListQuery.data?.length}
-          data-testid="button-v5-apply-customer-price"
-          title={
-            customerPriceListQuery.data?.length
-              ? `Apply ${customerPriceListQuery.data.length} agreed price(s) for ${destination}`
-              : "No agreed prices saved for this destination yet"
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  const renderBookmarkCheck = () => (
+    <Button
+      size="sm"
+      variant={(appliedPrice as string) === "customer" ? "secondary" : "outline"}
+      onClick={() => {
+        if (!customerPriceListQuery.data?.length) {
+          return;
+        }
+        const priceMap = new Map(customerPriceListQuery.data.map((r) => [r.article_code, r.price_per_bale]));
+        setSellingPrices((prev) => {
+          const next = { ...prev };
+          for (const row of articleRows) {
+            const agreed = priceMap.get(row.articleCode);
+            if (agreed && parseFloat(agreed) > 0) next[row.articleCode] = agreed;
           }
-          className={cn(
-            "h-9 rounded-full px-4 text-xs font-semibold",
-            (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
-          )}
-        >
-          {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-          <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
-          Agreed Prices
-          {customerPriceListQuery.data && customerPriceListQuery.data.length > 0 && (
-            <span className="ms-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
-          )}
-        </Button>;
+          return next;
+        });
+        setAppliedPrice("customer" as React.SetStateAction<"sell" | "prod" | null>);
+      }}
+      disabled={!destination.trim() || !customerPriceListQuery.data?.length}
+      data-testid="button-v5-apply-customer-price"
+      title={
+        customerPriceListQuery.data?.length
+          ? t("factory-sales.applyAgreedPriceS", {
+              count: String(customerPriceListQuery.data.length),
+              destination: String(destination),
+            })
+          : t("factory-sales.noAgreedPricesSaved")
+      }
+      className={cn(
+        "h-9 rounded-full px-4 text-xs font-semibold",
+        (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
+      )}
+    >
+      {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
+      <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
+      {t("factory-sales.agreedPrices")}
+      {customerPriceListQuery.data && customerPriceListQuery.data.length > 0 && (
+        <span className="ms-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
+      )}
+    </Button>
+  );
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
       <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -136,20 +145,12 @@ export function CreateProformaV5StockToolbar({
       {renderZeroItemsButton(zeroItemCount, showZeroItems, setShowZeroItems)}
 
       {nonPositiveCount > 0 && (
-        <Button
-          size="sm"
-          variant={hideNonPositive ? "default" : "outline"}
-          onClick={() => {
-            setHideNonPositive((v) => !v);
-            setShowNegativeOnly(false);
-          }}
-          data-testid="button-v5-hide-non-positive"
-          className="h-9 rounded-full px-4 text-xs font-semibold"
-        >
-          {hideNonPositive
-            ? `Show all balances (${nonPositiveCount} hidden)`
-            : `Positive Balance Only (${nonPositiveCount} hidden)`}
-        </Button>
+        <ShowAllBalancesHiddenButton
+          hideNonPositive={hideNonPositive}
+          setHideNonPositive={setHideNonPositive}
+          setShowNegativeOnly={setShowNegativeOnly}
+          nonPositiveCount={nonPositiveCount}
+        />
       )}
 
       {negativeCount > 0 && (
@@ -163,7 +164,9 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-show-negative-only"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {showNegativeOnly ? `Negative Only (${negativeCount})` : `Negative Only (${negativeCount})`}
+          {showNegativeOnly
+            ? t("factory-sales.negativeOnly", { negativeCount: String(negativeCount) })
+            : t("factory-sales.negativeOnly", { negativeCount: String(negativeCount) })}
         </Button>
       )}
 
@@ -186,11 +189,9 @@ export function CreateProformaV5StockToolbar({
         )}
       >
         {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-        Sell Price
+        {t("factory-sales.sellPrice")}
       </Button>
-      {customerId && (
-        renderBookmarkCheck()
-      )}
+      {customerId && renderBookmarkCheck()}
 
       {draftStatus === "saved" && renderCreateProformaV5StockToolbarSpan()}
     </div>
@@ -201,7 +202,7 @@ function renderCreateProformaV5StockToolbarSpan() {
   return (
     <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
       <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
-      Draft autosaved
+      <FactorySalesMessage k="factory-sales.draftAutosaved" />
     </span>
   );
 }
@@ -221,7 +222,11 @@ function renderZeroItemsButton(
         data-testid="button-v5-toggle-zero"
         className="h-9 rounded-full px-4 text-xs font-semibold"
       >
-        {showZeroItems ? `Hide 0-stock (${zeroItemCount})` : `Show 0-stock (${zeroItemCount})`}
+        {showZeroItems ? (
+          <FactorySalesMessage k="factory-sales.hide0Stock" params={{ zeroItemCount: String(zeroItemCount) }} />
+        ) : (
+          <FactorySalesMessage k="factory-sales.show0Stock" params={{ zeroItemCount: String(zeroItemCount) }} />
+        )}
       </Button>
     )
   );
@@ -241,10 +246,48 @@ function renderWipersButton(
         data-testid="button-v5-toggle-garbage-wipers"
         className="h-9 rounded-full px-4 text-xs font-semibold"
       >
-        {showGarbageWipers
-          ? `Hide Garbage/Wipers (${garbageWipersCount})`
-          : `Show Garbage/Wipers (${garbageWipersCount})`}
+        {showGarbageWipers ? (
+          <FactorySalesMessage
+            k="factory-sales.hideGarbageWipers"
+            params={{ garbageWipersCount: String(garbageWipersCount) }}
+          />
+        ) : (
+          <FactorySalesMessage
+            k="factory-sales.showGarbageWipers"
+            params={{ garbageWipersCount: String(garbageWipersCount) }}
+          />
+        )}
       </Button>
     )
+  );
+}
+
+function ShowAllBalancesHiddenButton({
+  hideNonPositive,
+  setHideNonPositive,
+  setShowNegativeOnly,
+  nonPositiveCount,
+}: {
+  hideNonPositive: boolean;
+  setHideNonPositive: Dispatch<SetStateAction<boolean>>;
+  setShowNegativeOnly: Dispatch<SetStateAction<boolean>>;
+  nonPositiveCount: number;
+}) {
+  const { t } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <Button
+      size="sm"
+      variant={hideNonPositive ? "default" : "outline"}
+      onClick={() => {
+        setHideNonPositive((v) => !v);
+        setShowNegativeOnly(false);
+      }}
+      data-testid="button-v5-hide-non-positive"
+      className="h-9 rounded-full px-4 text-xs font-semibold"
+    >
+      {hideNonPositive
+        ? t("factory-sales.showAllBalancesHidden", { nonPositiveCount: String(nonPositiveCount) })
+        : t("factory-sales.positiveBalanceOnlyHidden", { nonPositiveCount: String(nonPositiveCount) })}
+    </Button>
   );
 }

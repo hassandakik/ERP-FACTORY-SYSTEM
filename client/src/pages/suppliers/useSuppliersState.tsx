@@ -1,3 +1,4 @@
+import type { CanResult } from "@/hooks/useCan";
 import { usePositionStatement } from "@/hooks/use-position-statement";
 import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
@@ -27,6 +28,7 @@ import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabFo
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";
+import { suppliersText } from "@/i18n/catalog/suppliers";
 
 function useSupplierDirectory(companyId: number | undefined) {
   return useQuery<SupplierWithStats[]>({
@@ -34,6 +36,13 @@ function useSupplierDirectory(companyId: number | undefined) {
     enabled: companyId != null,
   });
 }
+
+/** Why this user cannot export. */
+const exportUnavailableMessage = (mayExportSupplier: CanResult) => ({
+  title: suppliersText("suppliers.exportUnavailable"),
+  description: canDenialMessage(mayExportSupplier.reason),
+  variant: "destructive" as const,
+});
 
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -73,7 +82,7 @@ export function useSuppliersState() {
   const navigateToCompanyRecord = async (companyId: number | null | undefined, path: string) => {
     const ready = await ensureCompanyForNavigation(companyId, selectedCompany, assignedCompanies, selectCompany);
     if (!ready) {
-      const failedSwitch = "Could not switch company";
+      const failedSwitch = suppliersText("suppliers.couldNotSwitchCompany");
       toast({ title: failedSwitch, variant: "destructive" });
       return;
     }
@@ -155,16 +164,15 @@ export function useSuppliersState() {
   const handleExportToExcel = async () => {
     if (!selectedSupplier || unifiedLedger.length === 0) return;
     if (!mayExportSupplier.allowed) {
-      toast({
-        title: "Export unavailable",
-        description: canDenialMessage(mayExportSupplier.reason),
-        variant: "destructive",
-      });
+      toast(exportUnavailableMessage(mayExportSupplier));
       return;
     }
     const exportRows = filterSupplierLedgerForExport(unifiedLedger, destinationFilter, dateFilter);
     if (!exportRows.length) {
-      toast({ title: "No transactions to export", description: "Change the destination or date filter." });
+      toast({
+        title: suppliersText("suppliers.noTransactionsToExport"),
+        description: suppliersText("suppliers.changeTheDestinationOr"),
+      });
       return;
     }
     await exportErpReportRowsExcel({

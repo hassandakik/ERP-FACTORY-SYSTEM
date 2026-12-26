@@ -1,6 +1,7 @@
 import { parseHeaderOperand } from "@shared/columnHeaderConditions";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { InventoryLocation, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 type Purchase = StockItemDetails["purchases"][number];
 
@@ -30,7 +31,14 @@ const text = (value: string | null | undefined) => (value && value.trim() ? valu
  */
 export const purchaseColumns = defineLoadedTableColumns(
   ["container", "quantity"] as const,
-  { container: "Container", quantity: "Qty" },
+  {
+    get container() {
+      return stockItemsText("stock-items.container");
+    },
+    get quantity() {
+      return stockItemsText("stock-items.qty2");
+    },
+  },
   { container: "text", quantity: "number" },
   {
     container: (row: Purchase) => text(row.containerNumber) ?? text(row.supplierName),
@@ -40,7 +48,20 @@ export const purchaseColumns = defineLoadedTableColumns(
 
 export const saleColumns = defineLoadedTableColumns(
   ["date", "location", "quantity", "rate"] as const,
-  { date: "Date", location: "Location", quantity: "Qty", rate: "Rate" },
+  {
+    get date() {
+      return stockItemsText("stock-items.date");
+    },
+    get location() {
+      return stockItemsText("stock-items.location2");
+    },
+    get quantity() {
+      return stockItemsText("stock-items.qty2");
+    },
+    get rate() {
+      return stockItemsText("stock-items.rate");
+    },
+  },
   { date: "date", location: "text", quantity: "number", rate: "number" },
   {
     date: (row: Sale) => calendarDay(row.saleDate),
@@ -52,7 +73,14 @@ export const saleColumns = defineLoadedTableColumns(
 
 export const locationColumns = defineLoadedTableColumns(
   ["location", "quantity"] as const,
-  { location: "Location", quantity: "Quantity" },
+  {
+    get location() {
+      return stockItemsText("stock-items.location2");
+    },
+    get quantity() {
+      return stockItemsText("stock-items.quantity");
+    },
+  },
   { location: "text", quantity: "number" },
   {
     location: (row: InventoryLocation) => text(row.locationName),

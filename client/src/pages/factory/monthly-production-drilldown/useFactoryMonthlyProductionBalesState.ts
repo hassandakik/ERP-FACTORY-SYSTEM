@@ -15,6 +15,8 @@ import {
   type DailyProductionGroup,
   type Product,
 } from "./FactoryMonthlyProductionWorkers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
 const ENDPOINT = "/api/factory/monthly-production-matrix/bales";
 type BaleView = "condensed" | "detailed";
@@ -36,13 +38,14 @@ type BaleResponse = {
 };
 
 export function useFactoryMonthlyProductionBalesState() {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const lang = useOptionalApplicationLanguage()?.language ?? "en";
   const dt = (key: Parameters<typeof duoMobileText>[0]) => duoMobileText(key, lang);
   const [, match] = useRoute("/factory/monthly-production-matrix/:productId/bales/:workerId");
   const [, navigate] = useLocation();
   const query = new URLSearchParams(useSearch());
   const months = query.get("months") ?? "";
-  const name = query.get("name") || "Unassigned";
+  const name = query.get("name") || factoryProductionText("factory-production.unassigned");
   const productId = Number(match?.productId);
   const workerId = Number(match?.workerId);
   const { selectedCompany } = useCompany();
@@ -77,11 +80,7 @@ export function useFactoryMonthlyProductionBalesState() {
       headerFilters
     ),
     enabled: !!selectedCompany?.id && enabled,
-    queryFn: async () => {
-      const response = await requestJson<BaleResponse>(ENDPOINT + "?" + rowParams.toString());
-      if (headerFilters && response.headerFilters !== headerFilters) throw new Error("Column-filtered response does not match this request");
-      return response;
-    },
+    queryFn: createQueryFn({ rowParams, headerFilters, t }),
     placeholderData: () => undefined,
     staleTime: 60_000,
   });
@@ -107,5 +106,22 @@ export function useFactoryMonthlyProductionBalesState() {
     setPage,
     totalPages,
     view,
+  };
+}
+
+function createQueryFn({
+  rowParams,
+  headerFilters,
+  t,
+}: {
+  rowParams: URLSearchParams;
+  headerFilters: string;
+  t: typeof factoryProductionText;
+}) {
+  return async () => {
+    const response = await requestJson<BaleResponse>(ENDPOINT + "?" + rowParams.toString());
+    if (headerFilters && response.headerFilters !== headerFilters)
+      throw new Error(t("factory-production.columnFilteredResponseDoes"));
+    return response;
   };
 }

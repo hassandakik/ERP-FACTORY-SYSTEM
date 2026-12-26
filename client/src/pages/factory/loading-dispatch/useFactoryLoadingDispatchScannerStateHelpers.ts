@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryLoadingDispatchScannerState.ts
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
+import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 type DispatchStatus = "OPEN" | "CLOSED" | "CANCELLED";
 
@@ -63,9 +64,12 @@ export function scanError(error: unknown): { type: CameraScanFeedback["type"]; m
   const prior = problem?.previous;
   const detail =
     type === "duplicate" && prior
-      ? "Trip #" + prior.dispatchNumber + " · " + (prior.scannedByUsername || "Previous scanner")
+      ? factoryLoadingText("factory-loading.trip5", {
+          dispatchNumber: String(prior.dispatchNumber),
+          scannedByUsername: String(prior.scannedByUsername || factoryLoadingText("factory-loading.previousScanner")),
+        })
       : null;
-  return { type, message: detail || problem?.message || "Could not verify this bale" };
+  return { type, message: detail || problem?.message || factoryLoadingText("factory-loading.couldNotVerifyThis") };
 }
 
 export function fmtCount(n: number): string {

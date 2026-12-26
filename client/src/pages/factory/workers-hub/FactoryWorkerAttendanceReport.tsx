@@ -1,9 +1,9 @@
+import { AttendanceEditHint } from "./AttendanceEditHint";
+import { WorkerAttendancePrintHeader } from "./WorkerAttendancePrintHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { PageHeader } from "@/components/PageHeader";
-import { Loader2, Pencil } from "lucide-react";
-import { fmtCurrency } from "../factoryworkerattendancereport/utils";
+import { Loader2 } from "lucide-react";
 import { AttendanceSummaryCards } from "../factoryworkerattendancereport/components/AttendanceSummaryCards";
 import { AttendanceLegend } from "../factoryworkerattendancereport/components/AttendanceLegend";
 import { AttendanceAdminApprovalDialog } from "../factoryattendance/components/AttendanceAdminApprovalDialog";
@@ -14,8 +14,11 @@ import {
 } from "./FactoryWorkerAttendanceReportSection";
 import { FactoryWorkerAttendanceGrid } from "./FactoryWorkerAttendanceGrid";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export default function FactoryWorkerAttendanceReport() {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
     absentCount,
     approvalDates,
@@ -133,9 +136,11 @@ export default function FactoryWorkerAttendanceReport() {
       {isError && (
         <Card>
           <CardContent className="p-6 flex flex-col items-center gap-3">
-            <p className="text-muted-foreground text-sm">{(error as Error)?.message || "Failed to load"}</p>
+            <p className="text-muted-foreground text-sm">
+              {(error as Error)?.message || t("factory-staff.failedToLoad")}
+            </p>
             <Button variant="outline" onClick={voidAsync(() => refetch())}>
-              Try Again
+              {t("factory-staff.tryAgain2")}
             </Button>
           </CardContent>
         </Card>
@@ -144,50 +149,25 @@ export default function FactoryWorkerAttendanceReport() {
       {data && !isLoading && (
         <>
           {/* ── Print header (hidden on screen) ─────────────────────────────── */}
-          <div className="hidden print:block mb-4">
-            <PageHeader title="Worker Attendance Report" />
-            <p className="text-sm text-muted-foreground">{rangeLabel}</p>
-            {salaryKpi && (
-              <div className="mt-2 text-sm text-foreground flex gap-6">
-                <span>Expected: {fmtCurrency(salaryKpi.totalExpected)}</span>
-                <span>Paid: {fmtCurrency(salaryKpi.totalPaid)}</span>
-                <span>Remaining: {fmtCurrency(salaryKpi.totalRemaining)}</span>
-              </div>
-            )}
-          </div>
+          <WorkerAttendancePrintHeader rangeLabel={rangeLabel} salaryKpi={salaryKpi} />
 
           {/* ── Summary cards ───────────────────────────────────────────────── */}
           <AttendanceSummaryCards filteredWorkers={filteredWorkers} overallPct={overallPct} salaryKpi={salaryKpi} />
 
           {/* ── Edit mode hint ───────────────────────────────────────────────── */}
-          {editMode && (
-            <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-muted-foreground dark:border-blue-800/50 dark:bg-blue-900/20 print:hidden">
-              <Pencil className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                Click or tap a cell to cycle: P → A → L → H → Clear.
-                <span className="pointer-coarse:hidden">
-                  {" "}
-                  Or press <kbd className="mx-1 px-1 rounded-sm border text-[11px]">P</kbd>{" "}
-                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">A</kbd>{" "}
-                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">L</kbd>{" "}
-                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">H</kbd> when focused.{" "}
-                  <kbd className="mx-1 px-1 rounded-sm border text-[11px]">Del</kbd> clears.
-                </span>
-              </span>
-            </div>
-          )}
+          {editMode && <AttendanceEditHint />}
 
           {/* ── No workers state ────────────────────────────────────────────── */}
           {data.workers.length === 0 && inactiveCount === 0 ? (
             <Card>
               <CardContent className="p-10 text-center text-muted-foreground">
-                No workers or payroll records found for this period.
+                {t("factory-staff.noWorkersOrPayroll")}
               </CardContent>
             </Card>
           ) : filteredWorkers.length === 0 ? (
             <Card>
               <CardContent className="p-10 text-center text-muted-foreground">
-                No workers match the selected filter.
+                {t("factory-staff.noWorkersMatchThe")}
               </CardContent>
             </Card>
           ) : (

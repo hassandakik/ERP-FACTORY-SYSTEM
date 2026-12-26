@@ -1,7 +1,8 @@
+import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryDispatchBatchDetail.tsx to keep that module under the source-size cap.
 import { memo, useMemo } from "react";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DirectoryChunks } from "@/components/DirectoryChunks";
+import { DataTable } from "@/components/ui/data-table";
+
 import { fmt } from "./utils";
 import { EmptyState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -14,15 +15,29 @@ import {
 } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
 const scanColumns = defineLoadedTableColumns(
   ["ride", "reference", "article", "product", "weight"] as const,
-  { ride: "Ride #", reference: "Reference", article: "Article", product: "Product", weight: "Weight (kg)" },
+  labelSet(
+    {
+      ride: "factory-loading.ride",
+      reference: "factory-loading.reference",
+      article: "factory-loading.article",
+      product: "factory-loading.product",
+      weight: "factory-loading.weightKg",
+    },
+    factoryLoadingText
+  ),
   { ride: "number", reference: "text", article: "text", product: "text", weight: "number" },
   {
-    ride: (row: AuditScan) => String(row.rideNumber), reference: (row: AuditScan) => row.baleReference || null,
-    article: (row: AuditScan) => row.articleCode || null, product: (row: AuditScan) => row.productName || null,
-    weight: (row: AuditScan) => row.weightKg != null && Number.isFinite(Number(row.weightKg)) ? String(Number(row.weightKg)) : null,
+    ride: (row: AuditScan) => String(row.rideNumber),
+    reference: (row: AuditScan) => row.baleReference || null,
+    article: (row: AuditScan) => row.articleCode || null,
+    product: (row: AuditScan) => row.productName || null,
+    weight: (row: AuditScan) =>
+      row.weightKg != null && Number.isFinite(Number(row.weightKg)) ? String(Number(row.weightKg)) : null,
   }
 );
 
@@ -35,46 +50,72 @@ export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBa
   auditScans,
   batchId,
 }: Pick<ReturnType<typeof useFactoryDispatchBatchDetailState>, "auditScans" | "batchId">) {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const liveScans = useMemo(() => auditScans.filter((s) => !s.removedAt), [auditScans]);
-  const rules = useToolbarColumnRules(liveScans, scanColumns, JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchId]), "dispatch-batch-audit", "Scanned bale column filters");
+  const rules = useToolbarColumnRules(
+    liveScans,
+    scanColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchId]),
+    "dispatch-batch-audit",
+    t("factory-loading.scannedBaleColumnFilters")
+  );
   return (
     <div className="mt-3 border-t pt-3">
       {rules.controls}
-      {rules.noMatches && <p className="py-3 text-center text-sm text-muted-foreground">No scans match the column filters.</p>}
+      {rules.noMatches && (
+        <p className="py-3 text-center text-sm text-muted-foreground">{t("factory-loading.noScansMatchThe")}</p>
+      )}
       {liveScans.length === 0 ? (
-        <EmptyState title="No active bale scans found." />
+        <EmptyState title={t("factory-loading.noActiveBaleScans")} />
       ) : (
         <div className="overflow-x-auto">
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Ride #</TableHead>
-                <TableHead className="text-xs">Reference</TableHead>
-                <TableHead className="text-xs">Article</TableHead>
-                <TableHead className="text-xs">Product</TableHead>
-                <TableHead className="text-xs text-end">Weight (kg)</TableHead>
-                <TableHead className="text-xs text-end">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <DirectoryChunks
-              table
-              columns={6}
-              count={rules.filteredRows.length}
-              render={(start, end) =>
-                rules.filteredRows.slice(start, end).map((s) => (
-                  <TableRow key={s.id} data-testid={`row-scan-${s.id}`}>
-                    <TableCell className="text-xs font-mono">#{s.rideNumber}</TableCell>
-                    <TableCell className="text-xs font-mono font-medium">{s.baleReference}</TableCell>
-                    <TableCell className="text-xs">{s.articleCode || "—"}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{s.productName || "—"}</TableCell>
-                    <TableCell className="text-xs text-end font-mono">{fmt(s.weightKg, 3)}</TableCell>
-                    <TableCell className="text-xs text-end font-mono">{fmt(s.amount)}</TableCell>
-                  </TableRow>
-                ))
-              }
-            />
-          </Table>
+          <DataTable
+            columns={[
+              {
+                id: "rideNumber",
+                header: t("factory-loading.ride"),
+                className: "text-xs font-mono",
+                cell: (s) => <>#{s.rideNumber}</>,
+              },
+              {
+                id: "reference",
+                header: t("factory-loading.reference"),
+                className: "text-xs font-mono font-medium",
+                cell: (s) => s.baleReference,
+              },
+              {
+                id: "article",
+                header: t("factory-loading.article"),
+                className: "text-xs",
+                cell: (s) => s.articleCode || "—",
+              },
+              {
+                id: "product",
+                header: t("factory-loading.product"),
+                className: "text-xs text-muted-foreground",
+                cell: (s) => s.productName || "—",
+              },
+              {
+                id: "weightKg",
+                header: t("factory-loading.weightKg"),
+                numeric: true,
+                className: "text-xs font-mono",
+                cell: (s) => fmt(s.weightKg, 3),
+              },
+              {
+                id: "amount",
+                header: t("factory-loading.amount"),
+                numeric: true,
+                className: "text-xs font-mono",
+                cell: (s) => fmt(s.amount),
+              },
+            ]}
+            rows={rules.filteredRows}
+            rowKey={(s) => s.id}
+            chunked
+            rowProps={(s) => ({ "data-testid": `row-scan-${s.id}` })}
+          />
         </div>
       )}
     </div>

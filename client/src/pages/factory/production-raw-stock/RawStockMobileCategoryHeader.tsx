@@ -3,6 +3,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, ChevronDown, FlaskRound } from "lucide-react";
 import { type RawStockRow } from "./RawStockTableHeader";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
 export function RawStockMobileCategoryHeader({
   toggleCategory,
@@ -19,6 +21,7 @@ export function RawStockMobileCategoryHeader({
   catFree: number;
   catValue: number;
 }) {
+  const { tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <button
       type="button"
@@ -41,7 +44,9 @@ export function RawStockMobileCategoryHeader({
         </div>
       </div>
       <div className="shrink-0 text-end text-[11px] text-muted-foreground">
-        <div className="font-mono font-semibold text-foreground">{formatNumber(catFree)} kg</div>
+        <div className="font-mono font-semibold text-foreground">
+          {tNode("factory-raw.kg13", { catFree: formatNumber(catFree) })}
+        </div>
         <div className="font-mono">${formatNumber(catValue)}</div>
       </div>
     </button>

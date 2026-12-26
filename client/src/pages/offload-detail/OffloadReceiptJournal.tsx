@@ -41,16 +41,20 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
           rows={data}
           rowKey={(entry) => entry.id}
           columns={[
-            { id: "account", header: "Account", cell: (entry) => entry.accountName ?? "Account entry" },
+            {
+              id: "account",
+              header: t("offload-detail.account"),
+              cell: (entry) => entry.accountName ?? "Account entry",
+            },
             {
               id: "debit",
-              header: "Debit",
+              header: t("offload-detail.debit"),
               numeric: true,
               cell: (entry) => formatUsd(Number(entry.debitAmount ?? 0)),
             },
             {
               id: "credit",
-              header: "Credit",
+              header: t("offload-detail.credit"),
               numeric: true,
               cell: (entry) => formatUsd(Number(entry.creditAmount ?? 0)),
             },

@@ -20,39 +20,38 @@ import {
 import { ErrorState } from "@/components/ui/page-state";
 import { FactoryPendingLoadingsSummary } from "./FactoryPendingLoadingsSummary";
 import { FactoryPendingLoadingsToolbar } from "./FactoryPendingLoadingsToolbar";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
 const DISMISS_BUTTON = {
   size: "icon",
   variant: "ghost",
   className: "text-warning-soft-foreground",
-  "aria-label": "Dismiss",
+  get "aria-label"() {
+    return factoryLoadingText("factory-loading.dismiss");
+  },
 } as const;
 
 export default function FactoryPendingLoadings({ allowNewLoading = true }: { allowNewLoading?: boolean } = {}) {
+  const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const model = useFactoryPendingLoadingsState();
 
-  const renderFactoryPendingLoadingsListPendingLoadings = () => model.isLoading ? (
+  const renderFactoryPendingLoadingsListPendingLoadings = () =>
+    model.isLoading ? (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-28 w-full rounded-2xl" />
         ))}
       </div>
     ) : model.loadsError && model.loads.length === 0 ? (
-      <ErrorState onAction={() => void model.refetchLoads()} actionLabel="Try again" />
+      <ErrorState onAction={() => void model.refetchLoads()} actionLabel={t("factory-loading.tryAgain")} />
     ) : model.loads.length === 0 && model.undoItems.length === 0 ? (
-      <div
-        className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 py-16 text-center text-muted-foreground"
-        data-testid="text-no-loads"
-      >
-        <Truck className="mb-4 h-14 w-14 opacity-30" />
-        <p className="text-lg font-semibold">No pending loads</p>
-        <p className="mt-1 max-w-md text-sm">All container loadings are either complete or not yet started.</p>
-      </div>
+      <NoPendingLoadsSection />
     ) : model.visibleLoads.length === 0 ? (
       <div className="rounded-2xl border border-dashed border-border bg-background/70 px-6 py-12 text-center">
         <Search className="mx-auto mb-3 h-9 w-9 text-muted-foreground/60" />
-        <p className="font-semibold">No matching pending loads</p>
-        <p className="mt-1 text-sm text-muted-foreground">Try a different customer or search term.</p>
+        <p className="font-semibold">{t("factory-loading.noMatchingPendingLoads")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("factory-loading.tryADifferentCustomer")}</p>
         <Button
           variant="outline"
           className="mt-4 rounded-xl"
@@ -62,7 +61,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             model.columnRules.clear();
           }}
         >
-          Clear filters
+          {t("factory-loading.clearFilters")}
         </Button>
       </div>
     ) : (
@@ -96,7 +95,10 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                 <div className="flex items-center gap-2 min-w-0">
                   <Trash2 className="h-4 w-4 text-warning-soft-foreground shrink-0" />
                   <span className="text-sm font-medium text-warning-soft-foreground truncate">
-                    Loading #{item.load.id} ({item.load.customerName}) deleted
+                    {tNode("factory-loading.loadingDeleted", {
+                      id: item.load.id,
+                      customerName: item.load.customerName,
+                    })}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -109,7 +111,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                     data-testid={`button-undo-${item.load.id}`}
                   >
                     <Undo2 className="h-3.5 w-3.5 me-1.5" />
-                    Undo
+                    {t("factory-loading.undo")}
                   </Button>
                   <Button
                     {...DISMISS_BUTTON}
@@ -133,7 +135,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             data-testid="button-start-new"
           >
             <Plus className="me-2 h-4 w-4" />
-            Create New Loading
+            {t("factory-loading.createNewLoading")}
           </Button>
         </div>
       )}
@@ -160,8 +162,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
       />
       {!model.isLoading && !model.loadsError && !model.listComplete && (
         <p role="status" className="text-sm text-warning-soft-foreground">
-          The complete loading list could not be confirmed. Totals cover loaded orders only; column filters are
-          disabled.
+          {t("factory-loading.theCompleteLoadingList")}
         </p>
       )}
       {!model.isLoading && !model.loadsError && model.columnRules.controls}
@@ -176,10 +177,13 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete pending loading?</AlertDialogTitle>
+            <AlertDialogTitle>{t("factory-loading.deletePendingLoading")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete Loading #{model.deleteTarget?.id} for <strong>{model.deleteTarget?.customerName}</strong>{" "}
-              and return all {model.deleteTarget?.totalQtyBales} scanned bales back to stock.
+              {tNode("factory-loading.thisWillDeleteLoading", {
+                id: model.deleteTarget?.id,
+                customerName: <strong>{model.deleteTarget?.customerName}</strong>,
+                totalQtyBales: model.deleteTarget?.totalQtyBales,
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {renderCancelDeleteButton(model.handleConfirmDelete)}
@@ -202,16 +206,32 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
   );
 }
 
+function NoPendingLoadsSection() {
+  const { t } = useModuleTranslation(factoryLoadingCatalog);
+  return (
+    <div
+      className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 py-16 text-center text-muted-foreground"
+      data-testid="text-no-loads"
+    >
+      <Truck className="mb-4 h-14 w-14 opacity-30" />
+      <p className="text-lg font-semibold">{t("factory-loading.noPendingLoads")}</p>
+      <p className="mt-1 max-w-md text-sm">{t("factory-loading.allContainerLoadingsAre")}</p>
+    </div>
+  );
+}
+
 function renderCancelDeleteButton(handleConfirmDelete: () => void) {
   return (
     <AlertDialogFooter>
-      <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+      <AlertDialogCancel data-testid="button-cancel-delete">
+        <FactoryLoadingMessage k="factory-loading.cancel" />
+      </AlertDialogCancel>
       <AlertDialogAction
         onClick={handleConfirmDelete}
         className="bg-destructive text-destructive-foreground"
         data-testid="button-confirm-delete"
       >
-        Delete & Return to Stock
+        <FactoryLoadingMessage k="factory-loading.deleteReturnToStock" />
       </AlertDialogAction>
     </AlertDialogFooter>
   );

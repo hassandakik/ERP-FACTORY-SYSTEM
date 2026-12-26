@@ -14,6 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
 export interface PersonFormDialogProps {
   open: boolean;
@@ -41,6 +43,7 @@ export function PersonFormDialog({
   saveDisabled = false,
   testIds,
 }: PersonFormDialogProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl" data-testid={testIds.dialog}>
@@ -53,11 +56,11 @@ export function PersonFormDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} data-testid={testIds.cancel}>
-            Cancel
+            {t("factory-staff.cancel")}
           </Button>
           {canSave && (
             <Button onClick={onSave} disabled={saving || saveDisabled} data-testid={testIds.save}>
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("factory-staff.saving") : t("factory-staff.save")}
             </Button>
           )}
         </DialogFooter>

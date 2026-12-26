@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { PageShell } from "@/components/ui/page-shell";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
+import { shellText, shellCatalog } from "@/i18n/catalog/shell";
 
 const CoreErpPage = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, ...props }, ref) => (
   <PageShell as="section" layout="core-erp" ref={ref} data-core-erp-page="true" className={className} {...props} />
@@ -47,19 +48,23 @@ type CoreErpFilterGridProps = React.HTMLAttributes<HTMLDivElement> & {
 };
 
 const CoreErpFilterGrid = React.forwardRef<HTMLDivElement, CoreErpFilterGridProps>(
-  ({ className, label = "Page filters", ...props }, ref) => (
-    <div
-      ref={ref}
-      role="search"
-      aria-label={label}
-      data-core-erp-filters="true"
-      className={cn(
-        "grid min-w-0 grid-cols-1 gap-3 rounded-lg border bg-card p-3 min-[420px]:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] *:min-w-0 [&_button]:touch-manipulation",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, label = shellText("shell.pageFilters"), ...props }, ref) => {
+    // Subscribes so the default texts above follow the language.
+    useModuleTranslation(shellCatalog);
+    return (
+      <div
+        ref={ref}
+        role="search"
+        aria-label={label}
+        data-core-erp-filters="true"
+        className={cn(
+          "grid min-w-0 grid-cols-1 gap-3 rounded-lg border bg-card p-3 min-[420px]:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] *:min-w-0 [&_button]:touch-manipulation",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 CoreErpFilterGrid.displayName = "CoreErpFilterGrid";
 

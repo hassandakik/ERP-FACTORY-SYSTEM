@@ -13,8 +13,11 @@ import { CustomerLoadingProductList } from "./CustomerLoadingProductList";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 export default function CustomerLoading() {
+  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const {
     allVisibleSelected,
     availableNegativeFilter,
@@ -81,8 +84,8 @@ export default function CustomerLoading() {
   function openPreview() {
     if (validSelectedLines.length === 0 || hasInvalidSelectedLine) {
       toast({
-        title: "Check selected products",
-        description: "Every selected product needs a quantity and a valid non-negative price.",
+        title: t("factory-stock.checkSelectedProducts"),
+        description: t("factory-stock.everySelectedProductNeeds"),
         variant: "destructive",
       });
       return;
@@ -127,10 +130,8 @@ export default function CustomerLoading() {
               <UsersRound className="h-7 w-7 text-muted-foreground" />
             </div>
             <div>
-              <div className="font-medium">Choose a customer</div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                Their loaded and never-loaded products will appear here.
-              </div>
+              <div className="font-medium">{t("factory-stock.chooseACustomer")}</div>
+              <div className="mt-1 text-sm text-muted-foreground">{t("factory-stock.theirLoadedAndNever")}</div>
             </div>
           </CardContent>
         </Card>
@@ -198,28 +199,26 @@ export default function CustomerLoading() {
         >
           <div className="mx-auto flex max-w-[1800px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <span>{tNode("factory-stock.readyProducts", { lines: <strong>{selectedTotals.lines}</strong> })}</span>
               <span>
-                <strong>{selectedTotals.lines}</strong> ready products
+                {tNode("factory-stock.bales", { quantity: <strong>{formatNumber(selectedTotals.quantity)}</strong> })}
               </span>
+              <span>{tNode("factory-stock.kg", { kg: <strong>{formatNumber(selectedTotals.kg, 1)}</strong> })}</span>
               <span>
-                <strong>{formatNumber(selectedTotals.quantity)}</strong> bales
+                {tNode("factory-stock.total", { amount: <strong>{formatMoney(selectedTotals.amount)}</strong> })}
               </span>
-              <span>
-                <strong>{formatNumber(selectedTotals.kg, 1)}</strong> kg
-              </span>
-              <span>
-                <strong>{formatMoney(selectedTotals.amount)}</strong> total
-              </span>
-              {hasInvalidSelectedLine && <span className="text-destructive">Fix selected lines before creating</span>}
+              {hasInvalidSelectedLine && (
+                <span className="text-destructive">{t("factory-stock.fixSelectedLinesBefore")}</span>
+              )}
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={resetSelection}>
-                Clear
+                {t("factory-stock.clear")}
               </Button>
               {canCreateProforma && (
                 <Button onClick={openPreview} disabled={validSelectedLines.length === 0 || hasInvalidSelectedLine}>
                   <ShoppingCart className="me-2 h-4 w-4" />
-                  Create Proforma
+                  {t("factory-stock.createProforma")}
                 </Button>
               )}
             </div>
