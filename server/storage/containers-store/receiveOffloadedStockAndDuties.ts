@@ -16,6 +16,7 @@ import * as schema from "@shared/schema";
 import { getLocationById } from "../inventory";
 import { lockInventoryRow } from "../inventoryRowLock";
 import { DecimalMax } from "./offloadHelpers";
+import { repriceCorrectedStock } from "./repriceCorrectedStock";
 import type { planContainerOffloadCosts } from "./planContainerOffloadCosts";
 import type { DbTransaction } from "../../db";
 
@@ -50,24 +51,12 @@ export async function receiveOffloadedStockAndDuties({
     pos,
     container,
   } = off1;
-  const validCorrectionItemIds = new Set(itemsMap.keys());
-  for (const correction of inventoryCostCorrections) {
-    const correctRate = toInventoryDecimal(correction.correctRate);
-    if (!correctRate.isPositive() || !validCorrectionItemIds.has(correction.stockItemId)) continue;
-    const correctionRow = await lockInventoryRow(tx, locationId, correction.stockItemId);
-    if (!correctionRow) continue;
-    const existingQuantity = toInventoryDecimal(correctionRow.quantity);
-    if (!existingQuantity.isPositive()) continue;
-    const newTotalValue = multiplyInventoryValues(existingQuantity, correctRate);
-    await tx
-      .update(schema.inventory)
-      .set({
-        averageRate: inventoryUnitCost(correctRate),
-        totalValue: inventoryMoney(newTotalValue),
-        lastUpdated: new Date(),
-      })
-      .where(eq(schema.inventory.id, correctionRow.id));
-  }
+  await repriceCorrectedStock(tx, {
+    companyId: container.companyId,
+    locationId,
+    offloadedItemIds: new Set(itemsMap.keys()),
+    inventoryCostCorrections,
+  });
 
   const processOffloadLines = async () => {
     for (let index = 0; index < itemsArray.length; index++) {

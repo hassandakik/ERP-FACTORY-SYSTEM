@@ -26,7 +26,7 @@ import {
   type InventoryValuationRepairEvidence,
 } from "../server/services/inventory/inventoryValuationRepairPlan";
 import { exactAmount } from "../server/services/containers/reviewedStockRevaluation";
-import { restoredInventoryCost } from "../server/services/pos/edit/restoredInventoryCost";
+import { restoredInventoryCost } from "../server/services/inventory/value-exact-reversal/restoredInventoryCost";
 import {
   allocateSackPayment,
   sackPaymentCents,

@@ -113,7 +113,9 @@ const VOUCHER_POSTING_CALL =
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;
 // a route calling one rewrites inventory rows just the same.
-const INVENTORY_SERVICE_WRITE_CALL = /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems)\s*\(/;
+// So do the admin stock repairs (services/inventory/admin-stock-repair).
+const INVENTORY_SERVICE_WRITE_CALL =
+  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock)\s*\(/;
 
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {

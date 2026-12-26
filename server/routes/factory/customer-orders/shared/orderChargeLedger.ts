@@ -33,6 +33,7 @@ import {
   voucherEntries,
   vouchers,
 } from "@shared/schema";
+import { restateVoucherEntryAmountsTx } from "../../../../services/accounting/replaceVoucherEntriesTx";
 
 import type { DbTransaction } from "../../../../db";
 import { moneyString, sumMoney, toMoney, type MoneyInput } from "../../../../lib/money";
@@ -182,10 +183,11 @@ export async function setChargeVoucherAmountTx(
         const isDebit = toMoney(line.debitAmount).greaterThan(0);
         const isCredit = toMoney(line.creditAmount).greaterThan(0);
         if (!isDebit && !isCredit) continue;
-        await tx
-          .update(voucherEntries)
-          .set(normFactoryEntry("USD", isDebit ? amount : "0", isDebit ? "0" : amount, "1"))
-          .where(eq(voucherEntries.id, line.id));
+        await restateVoucherEntryAmountsTx(tx, {
+          voucherId: input.voucherId,
+          entryId: line.id,
+          amounts: normFactoryEntry("USD", isDebit ? amount : "0", isDebit ? "0" : amount, "1"),
+        });
       }
     }
   );

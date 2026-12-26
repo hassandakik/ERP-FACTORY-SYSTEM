@@ -1,62 +1,80 @@
 // Extracted from ./useSuppliersState.tsx
-import { Skeleton } from "@/components/ui/skeleton";
-import { Container, DollarSign, Users } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
+import { ArrowDownLeft, ArrowUpRight, Container, DollarSign, Users } from "lucide-react";
 import type { SupplierWithStats } from "./supplierDisplay";
+import type { supplierBalanceSides } from "./supplierDirectoryRows";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
+
+// Amounts get the wider cards so a large figure stays on one line.
+const COUNT_CARD = "sm:col-span-3 2xl:col-span-1";
+const AMOUNT_CARD = "col-span-2 2xl:col-span-1";
 
 export function SuppliersSummaryStats({
   isLoading,
   activeSuppliers,
   totalContainers,
   formatAmount,
-  totalBalance,
+  balanceSides,
 }: {
   isLoading: boolean;
   activeSuppliers: SupplierWithStats[];
   totalContainers: number;
   formatAmount: (amount: number | string | null | undefined) => string;
-  totalBalance: number;
+  balanceSides: ReturnType<typeof supplierBalanceSides>;
 }) {
+  const { t } = useModuleTranslation(suppliersCatalog);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      {isLoading ? (
-        [1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)
-      ) : (
-        <>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5 text-blue-500" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Active Suppliers</p>
-              <p className="text-2xl font-bold leading-tight" data-testid="text-active-suppliers">
-                {activeSuppliers.length}
-              </p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
-              <Container className="w-5 h-5 text-violet-500" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Containers</p>
-              <p className="text-2xl font-bold leading-tight" data-testid="text-total-containers">
-                {totalContainers}
-              </p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-warning-soft flex items-center justify-center shrink-0">
-              <DollarSign className="w-5 h-5 text-warning-soft-foreground" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Outstanding</p>
-              <p className="text-xl font-bold leading-tight font-mono" data-testid="text-total-balance">
-                {formatAmount(totalBalance)}
-              </p>
-            </div>
-          </div>
-        </>
-      )}
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-6 2xl:grid-cols-5">
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("suppliers.activeSuppliers")}
+        value={activeSuppliers.length}
+        icon={Users}
+        className={COUNT_CARD}
+        data-testid="text-active-suppliers"
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("suppliers.totalContainers")}
+        value={totalContainers}
+        icon={Container}
+        tone="info"
+        className={COUNT_CARD}
+        data-testid="text-total-containers"
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("suppliers.weOwe")}
+        value={formatAmount(balanceSides.weOwe)}
+        icon={ArrowUpRight}
+        tone="destructive"
+        className={AMOUNT_CARD}
+        data-testid="text-we-owe"
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("suppliers.owedToUs")}
+        value={formatAmount(balanceSides.owedToUs)}
+        icon={ArrowDownLeft}
+        tone="success"
+        className={AMOUNT_CARD}
+        data-testid="text-owed-to-us"
+      />
+      <StatCard
+        compact
+        loading={isLoading}
+        title={t("suppliers.netOutstanding")}
+        value={formatAmount(balanceSides.net)}
+        icon={DollarSign}
+        tone="warning"
+        className={AMOUNT_CARD}
+        data-testid="text-total-balance"
+      />
     </div>
   );
 }

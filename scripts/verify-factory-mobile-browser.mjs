@@ -35,6 +35,7 @@ import path from "node:path";
 import puppeteer from "puppeteer";
 import { focusVisibleControls } from "./lib/browser-control-focus.mjs";
 
+import { watchPageLoads } from "./lib/browser-page-hang.mjs";
 import { awaitAuthenticatedShell, signInWithOneRetry, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
 import { DIALOG_TRIGGERS, SEED_KEYS, SEEDED_ROUTES, STATIC_ROUTES } from "./lib/factory-mobile-routes.mjs";
@@ -697,6 +698,7 @@ try {
     let stage = "initialize";
     let currentRoute = null;
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    const describeHang = watchPageLoads(page, BASE_URL);
 
     try {
       stage = "authenticate";
@@ -759,12 +761,14 @@ try {
           report.failures.push(
             `${viewport.name} ${route.path} [${stage}]: ${error instanceof Error ? error.message : String(error)}`,
           );
+          console.error(`${viewport.name} ${route.path} hang snapshot: ${JSON.stringify(await describeHang())}`);
         }
       }
       currentRoute = null;
     } catch (error) {
       const routeLabel = currentRoute ? ` ${currentRoute}` : "";
       report.failures.push(`${viewport.name}${routeLabel} [${stage}]: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${viewport.name}${routeLabel} hang snapshot: ${JSON.stringify(await describeHang())}`);
     } finally {
       report.failures.push(...pageErrors.map((error) => `${viewport.name}: pageerror: ${error}`));
       await page.close();

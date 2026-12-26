@@ -1,3 +1,4 @@
+import { activeMemberships } from "./linkedReceiptAccess";
 import { assignedFactoryPage } from "./businessPageAccess";
 import { verifiedMasterCreate } from "./businessDelegation";
 import { customOperationAllowed } from "./customOperationAccess";
@@ -404,6 +405,11 @@ async function permitsLinkedDestination(identity: ReturnType<typeof isolatedIden
     if (access.companyType !== "properties") return false;
     const destination = await linkedDestination(client, intent, rule, request);
     if (typeof destination !== "number" || destination === intent.companyId) return false;
+    const pair = await activeMemberships(connectorTransaction(client), { employeeId: scope.id }, [
+      intent.companyId,
+      destination,
+    ]);
+    if (pair.length !== 2) return false;
     return destinationAllowed(identity, scope, destination);
   }
   return true;

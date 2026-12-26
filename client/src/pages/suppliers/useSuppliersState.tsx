@@ -1,19 +1,11 @@
 import { usePositionStatement } from "@/hooks/use-position-statement";
-import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
-import { searchIncludes } from "@shared/searchNormalization";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ensureCompanyForNavigation } from "@/lib/ensureCompanyForNavigation";
 import { useLocation } from "wouter";
-import {
-  erpCanDenialMessage as canDenialMessage,
-  erpReportFileName,
-  exportErpReportRowsExcel,
-  useErpCan as useCan,
-  useErpRecordChangeAccess as useExistingRecordChangeAccess,
-} from "@/erp-core";
+import { useErpRecordChangeAccess as useExistingRecordChangeAccess } from "@/erp-core";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { useToast } from "@/hooks/use-toast";
 import { type Company, useCompany } from "@/contexts/CompanyContext";
@@ -22,11 +14,15 @@ import { intercompanyTradingSetupText } from "@/i18n/intercompanyTradingSetupTra
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./useSuppliersFilters";
+import { useSupplierLedgerExport } from "./useSupplierLedgerExport";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
-import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabForType } from "./ledgerSummaries";
+import { voucherTabForType } from "./ledgerSummaries";
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
+import { supplierBalanceSides, visibleSuppliers } from "./supplierDirectoryRows";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 function useSupplierDirectory(companyId: number | undefined) {
   return useQuery<SupplierWithStats[]>({
@@ -36,6 +32,7 @@ function useSupplierDirectory(companyId: number | undefined) {
 }
 
 export function useSuppliersState() {
+  const { t } = useModuleTranslation(suppliersCatalog);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
   const [dialogTab, setDialogTab] = useState<SupplierDetailTab>("transactions");
   const [destinationFilter, setDestinationFilter] = useState("all");
@@ -58,7 +55,6 @@ export function useSuppliersState() {
     setHidePayments,
   } = useSuppliersFilters(selectedCompany?.id, isProperties);
   const debouncedSearch = useDebounce(searchTerm, 300);
-  const mayExportSupplier = useCan("erp.suppliers", "export", { legacyAllowed: true, featureKey: "exp_excel" });
   // View Only and Create Only roles cannot change existing suppliers.
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -73,8 +69,7 @@ export function useSuppliersState() {
   const navigateToCompanyRecord = async (companyId: number | null | undefined, path: string) => {
     const ready = await ensureCompanyForNavigation(companyId, selectedCompany, assignedCompanies, selectCompany);
     if (!ready) {
-      const failedSwitch = "Could not switch company";
-      toast({ title: failedSwitch, variant: "destructive" });
+      toast({ title: t("suppliers.couldNotSwitchCompany"), variant: "destructive" });
       return;
     }
     setSelectedSupplier(null);
@@ -102,6 +97,14 @@ export function useSuppliersState() {
     enabled: !!selectedSupplier && selectedCompany?.id != null,
   });
 
+  const { handleExportToExcel, mayExportSupplier } = useSupplierLedgerExport({
+    selectedSupplier,
+    unifiedLedger,
+    destinationFilter,
+    dateFilter,
+    companyName: selectedCompany?.name,
+  });
+
   const purchaseOrdersUrl =
     companyFilter !== "all"
       ? `/api/suppliers/${selectedSupplier?.id}/purchase-orders?companyId=${companyFilter}`
@@ -114,12 +117,12 @@ export function useSuppliersState() {
 
   const activeSuppliers = suppliers.filter((s) => s.active);
   const totalContainers = suppliers.reduce((sum, s) => sum + Number(s.containerCount || 0), 0);
-  const totalBalance = suppliers.reduce((sum, s) => sum + Number(s.balance || 0), 0);
+  const balanceSides = supplierBalanceSides(suppliers);
 
-  const sortedSuppliers = [...suppliers]
-    .filter((s) => (hideZeroBalance ? s.balance !== 0 : true))
-    .filter((s) => !debouncedSearch.trim() || searchIncludes(s.legalName, debouncedSearch))
-    .sort((a, b) => a.legalName.localeCompare(b.legalName));
+  const { rows: sortedSuppliers, hiddenZeroCount } = visibleSuppliers(suppliers, {
+    search: debouncedSearch,
+    hideZero: hideZeroBalance,
+  });
 
   const handleSupplierClick = (supplier: SupplierWithStats) => {
     setSelectedSupplier(supplier);
@@ -152,34 +155,11 @@ export function useSuppliersState() {
     await navigateToCompanyRecord(po.companyId, `/containers/${po.containerId}`);
   };
 
-  const handleExportToExcel = async () => {
-    if (!selectedSupplier || unifiedLedger.length === 0) return;
-    if (!mayExportSupplier.allowed) {
-      toast({
-        title: "Export unavailable",
-        description: canDenialMessage(mayExportSupplier.reason),
-        variant: "destructive",
-      });
-      return;
-    }
-    const exportRows = filterSupplierLedgerForExport(unifiedLedger, destinationFilter, dateFilter);
-    if (!exportRows.length) {
-      toast({ title: "No transactions to export", description: "Change the destination or date filter." });
-      return;
-    }
-    await exportErpReportRowsExcel({
-      rows: supplierLedgerToExportRows(exportRows),
-      ...historicalLedgerExportColumns,
-      sheetName: "Supplier Ledger",
-      fileName: erpReportFileName(`${selectedSupplier.legalName}_Ledger`, "xlsx"),
-      universalDesign: true,
-      companyName: selectedCompany?.name,
-    });
-  };
   return {
     refetch,
     isError,
     activeSuppliers,
+    balanceSides,
     companies,
     companyFilter,
     dateFilter,
@@ -193,6 +173,7 @@ export function useSuppliersState() {
     handleSupplierClick,
     handleTransactionClick,
     hasActiveFilters,
+    hiddenZeroCount,
     hidePayments,
     hideZeroBalance,
     isLoading,
@@ -215,7 +196,6 @@ export function useSuppliersState() {
     setHidePayments,
     sortedSuppliers,
     suppliers,
-    totalBalance,
     totalContainers,
     tradingCopy,
     unifiedLedger,
@@ -224,13 +204,13 @@ export function useSuppliersState() {
 
 export function SuppliersSection({
   activeSuppliers,
+  balanceSides,
   formatAmount,
   isLoading,
-  totalBalance,
   totalContainers,
 }: Pick<
   ReturnType<typeof useSuppliersState>,
-  "activeSuppliers" | "formatAmount" | "isLoading" | "totalBalance" | "totalContainers"
+  "activeSuppliers" | "balanceSides" | "formatAmount" | "isLoading" | "totalContainers"
 >) {
   return (
     <SuppliersSummaryStats
@@ -238,7 +218,7 @@ export function SuppliersSection({
       activeSuppliers={activeSuppliers}
       totalContainers={totalContainers}
       formatAmount={formatAmount}
-      totalBalance={totalBalance}
+      balanceSides={balanceSides}
     />
   );
 }

@@ -22,11 +22,22 @@ export function watchPageLoads(page, baseUrl) {
 
   return async function describeHang() {
     const snapshot = await page
-      .evaluate(() => ({
+      .evaluate(async () => ({
         url: `${location.pathname}${location.search}`,
         readyState: document.readyState,
         mainContent: Boolean(document.getElementById("main-content")),
         bodyText: (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 240),
+        // Tells an empty document, scripts that never ran and a page that never drew a frame apart.
+        htmlLength: document.documentElement.outerHTML.length,
+        rootLength: document.getElementById("root")?.innerHTML.length ?? null,
+        scripts: [...document.scripts].map((script) => script.src.split("/").pop()),
+        filesLoaded: performance.getEntriesByType("resource").length,
+        pageAgeMs: Math.round(performance.now()),
+        serviceWorker: navigator.serviceWorker?.controller?.state ?? "none",
+        drawsFrames: await Promise.race([
+          new Promise((resolve) => requestAnimationFrame(() => resolve(true))),
+          new Promise((resolve) => setTimeout(() => resolve(false), 2_000)),
+        ]),
       }))
       .catch((error) => ({ evaluateError: error instanceof Error ? error.message : String(error) }));
     return { ...snapshot, loadErrors: loadErrors.slice(-10), pendingRequests: [...pending].slice(0, 20) };

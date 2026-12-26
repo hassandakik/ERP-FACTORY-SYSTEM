@@ -4,8 +4,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from "lucide-react";
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "../stock-ledger/stockReportColumnMenus";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
+import type { ApiErrorBody } from "@shared/i18n/serverMessages";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 
 interface Discrepancy {
@@ -29,6 +34,8 @@ export interface RebuildResult {
   totalInventoryRecords: number;
   discrepanciesFound: number;
   fixesApplied: number;
+  /** Present when some balances were left unrepaired. */
+  failure?: ApiErrorBody;
   discrepancies: Discrepancy[];
   warnings: string[];
 }
@@ -103,8 +110,8 @@ export function InventoryRepairSummaryCard({
   mode: "idle" | "preview" | "applied";
 }) {
   const costFields = useErpCostFields();
-  const appliedComplete = mode === "applied" && result.success && !result.dryRun
-    && result.discrepancies.length === result.discrepanciesFound;
+  const appliedComplete =
+    mode === "applied" && result.success && !result.dryRun && result.discrepancies.length === result.discrepanciesFound;
   const definitions: StockReportColumn<Discrepancy>[] = [
     { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
     { id: "item", label: "Stock Item", kind: "text", value: (r) => r.stockItemName },
@@ -112,13 +119,29 @@ export function InventoryRepairSummaryCard({
     { id: "currentQty", label: "Current Qty", kind: "number", value: (r) => r.currentQty },
     { id: "expectedQty", label: "Expected Qty", kind: "number", value: (r) => r.expectedQty },
     { id: "difference", label: "Qty Diff", kind: "number", value: (r) => r.difference },
-    ...(costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates") ? [
-      { id: "currentValue", label: "Current Value", kind: "number" as const, value: (r: Discrepancy) => r.currentValue },
-      { id: "expectedValue", label: "Expected Value", kind: "number" as const, value: (r: Discrepancy) => r.expectedValue },
-    ] : []),
+    ...(costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates")
+      ? [
+          {
+            id: "currentValue",
+            label: "Current Value",
+            kind: "number" as const,
+            value: (r: Discrepancy) => r.currentValue,
+          },
+          {
+            id: "expectedValue",
+            label: "Expected Value",
+            kind: "number" as const,
+            value: (r: Discrepancy) => r.expectedValue,
+          },
+        ]
+      : []),
   ];
-  const menus = useStockReportColumnMenus(appliedComplete ? result.discrepancies : [], definitions,
-    JSON.stringify([mode, result.totalInventoryRecords, result.discrepanciesFound, result.fixesApplied]), "applied-inventory-repair");
+  const menus = useStockReportColumnMenus(
+    appliedComplete ? result.discrepancies : [],
+    definitions,
+    JSON.stringify([mode, result.totalInventoryRecords, result.discrepanciesFound, result.fixesApplied]),
+    "applied-inventory-repair"
+  );
   return (
     <>
       <Card>
@@ -184,7 +207,13 @@ export function InventoryRepairSummaryCard({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {appliedComplete && <StockReportColumnControls menus={menus} allSurfaces note="Display only. Repair totals and any subsequent repair operation are unchanged." />}
+            {appliedComplete && (
+              <StockReportColumnControls
+                menus={menus}
+                allSurfaces
+                note="Display only. Repair totals and any subsequent repair operation are unchanged."
+              />
+            )}
             <DataTable
               emptyMessage={appliedComplete ? "No corrections match these filters." : ""}
               rows={appliedComplete ? menus.filteredRows : result.discrepancies}
