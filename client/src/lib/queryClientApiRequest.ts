@@ -18,16 +18,16 @@ import {
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
-import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { STARTUP_API } from "@/lib/api/startupEndpoints";
 
 /** Session writes that stay allowed while an offline cold start is read-only. */
 const SIGN_IN_WRITES: readonly string[] = [
-  OFFLINE_API.auth.login,
-  OFFLINE_API.auth.twoFactorEnrollStart,
-  OFFLINE_API.auth.twoFactorEnrollConfirm,
-  OFFLINE_API.auth.twoFactorVerify,
-  OFFLINE_API.auth.logout,
-  OFFLINE_API.auth.csrfToken,
+  STARTUP_API.auth.login,
+  STARTUP_API.auth.twoFactorEnrollStart,
+  STARTUP_API.auth.twoFactorEnrollConfirm,
+  STARTUP_API.auth.twoFactorVerify,
+  STARTUP_API.auth.logout,
+  STARTUP_API.auth.csrfToken,
 ];
 
 /**
@@ -63,7 +63,7 @@ export async function apiRequest(
     assertOfflineCaptureAllowed(posCashCapture, data);
     return captureOfflineWrite(actionScope, method, url, data, _isRetry);
   }
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_API.voucherWithEntries) {
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === STARTUP_API.voucherWithEntries) {
     return submitConnectedVoucher(actionScope, data);
   }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);
