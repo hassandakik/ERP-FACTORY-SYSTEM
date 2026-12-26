@@ -123,15 +123,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     ) : hiddenZeroCount === suppliers.length ? (
       <EmptyState icon={Truck} title={t("suppliers.allZeroBalance")} className="py-16" />
     ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
-      <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
-        <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-          <Search className="w-5 h-5 text-muted-foreground" />
-        </div>
-        <div>
-          <p className="text-sm font-medium">{t("suppliers.noResults")}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.tryAdjustingYourSearch")}</p>
-        </div>
-      </div>
+      <NoMatchingSuppliers />
     ) : (
       <SuppliersContent
         formatAmount={formatAmount}
@@ -238,6 +230,21 @@ function renderSuppliersDiv() {
           <Skeleton className="h-6 w-28 rounded-md" />
         </div>
       ))}
+    </div>
+  );
+}
+
+function NoMatchingSuppliers() {
+  const { t } = useModuleTranslation(suppliersCatalog);
+  return (
+    <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
+      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+        <Search className="w-5 h-5 text-muted-foreground" />
+      </div>
+      <div>
+        <p className="text-sm font-medium">{t("suppliers.noResults")}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{t("suppliers.tryAdjustingYourSearch")}</p>
+      </div>
     </div>
   );
 }
