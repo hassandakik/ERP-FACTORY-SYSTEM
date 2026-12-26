@@ -1,6 +1,6 @@
 import { customRouteAllowed } from "@shared/customRoutePages";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Package, Settings, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
+import { Package, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
@@ -38,7 +38,7 @@ import {
 } from "@/components/sidebar/sidebarPrimitives";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useNewMessageToast } from "@/components/sidebar/useNewMessageToast";
-import { ReportBuilderNavLink } from "@/components/sidebar/ReportBuilderNavLink";
+import { AdministrationLinks } from "@/components/sidebar/AdministrationLinks";
 import { shellCatalog } from "@/i18n/catalog/shell";
 
 export { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
@@ -295,34 +295,5 @@ function ToolsSection({ isItemVisible }: { isItemVisible: ReturnType<typeof useE
         ))}
       </div>
     </div>
-  );
-}
-
-/** Report Builder, Settings and IC Links at the bottom of the ERP sidebar, each shown only when allowed. */
-function AdministrationLinks({
-  isItemVisible,
-  role,
-  companyId,
-}: {
-  isItemVisible: (item: NavItem) => boolean;
-  role: string;
-  companyId: number | undefined;
-}) {
-  const { t } = useModuleTranslation(shellCatalog);
-  return (
-    <>
-      <ReportBuilderNavLink role={role} companyId={companyId} />
-      {isItemVisible({ title: "Settings", url: "/settings", icon: Settings }) && (
-        <SidebarFlatLink href="/settings" icon={Settings} label={t("shell.settings")} testId="link-settings" />
-      )}
-      {isItemVisible({ title: "IC Links", url: "/intercompany-links", icon: Settings }) && (
-        <SidebarFlatLink
-          href="/intercompany-links"
-          icon={ArrowRight}
-          label={t("shell.icLinks")}
-          testId="link-ic-links"
-        />
-      )}
-    </>
   );
 }
