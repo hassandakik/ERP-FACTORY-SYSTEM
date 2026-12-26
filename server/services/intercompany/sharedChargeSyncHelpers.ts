@@ -57,6 +57,31 @@ export async function withGrantedInvoiceScope<T>(
     : run();
 }
 
+/**
+ * Every trade an invoice is allocated to, whichever company asks. All of them
+ * sell from the invoice's own source company, so its scope finds them; a buying
+ * company alone would see only its own trades, and the grant check and the
+ * edit's company scope would then rest on part of the invoice. Callers check
+ * the grant before they return or change anything.
+ */
+export function tradesOfSharedInvoice(
+  identity: EditIdentity,
+  sourceCompanyId: number,
+  entries: readonly { tradeId: number }[]
+) {
+  return withGrantedInvoiceScope(identity, [sourceCompanyId], async () =>
+    db
+      .select()
+      .from(intercompanyTrades)
+      .where(
+        inArray(
+          intercompanyTrades.id,
+          entries.map((e) => e.tradeId)
+        )
+      )
+  );
+}
+
 /** Returns only this invoiced set of linked containers; unrelated finances are never exposed. */
 export async function sharedInvoiceDetail(invoiceId: number, identity: EditIdentity) {
   if (!Number.isSafeInteger(invoiceId) || invoiceId < 1) rejectEdit("Invalid shared invoice", "IC_CHARGE_INPUT", 422);
@@ -69,15 +94,7 @@ export async function sharedInvoiceDetail(invoiceId: number, identity: EditIdent
     .select()
     .from(intercompanySharedChargeAllocations)
     .where(eq(intercompanySharedChargeAllocations.invoiceId, invoiceId));
-  const trades = await db
-    .select()
-    .from(intercompanyTrades)
-    .where(
-      inArray(
-        intercompanyTrades.id,
-        entries.map((e) => e.tradeId)
-      )
-    );
+  const trades = await tradesOfSharedInvoice(identity, invoice.sourceCompanyId, entries);
   const relations = trades.map((t) => t.relationshipId);
   if (
     !trades.some((t) => [t.sourceCompanyId, t.destinationCompanyId].includes(identity.initiatingCompanyId)) ||

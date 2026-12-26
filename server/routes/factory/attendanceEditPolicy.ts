@@ -95,7 +95,8 @@ export async function requireAttendanceEditApproval(
       )
       .where(eq(users.id, requesterId))
       .limit(1);
-    const matchesRequesterActiveHasRole = () => requester?.active &&
+    const matchesRequesterActiveHasRole = () =>
+      requester?.active &&
       (hasRolePermission(requester.role, "system.admin") ||
         (hasRolePermission(requester.role, "company.owner") &&
           olderDates.every((date) => isCurrentFactoryMonthToDate(date, today))));

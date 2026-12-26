@@ -64,22 +64,26 @@ export const insertErpPayrollRunSchema = createInsertSchema(erpPayrollRuns).omit
 export type InsertErpPayrollRun = z.infer<typeof insertErpPayrollRunSchema>;
 export type ErpPayrollRun = typeof erpPayrollRuns.$inferSelect;
 
-export const erpPayrollRunItems = pgTable("erp_payroll_run_items", {
-  id: serial("id").primaryKey(),
-  runId: integer("run_id").notNull(),
-  employeeId: integer("employee_id")
-    .notNull()
-    .references(() => employees.id, { onDelete: "restrict" }),
-  employeeName: text("employee_name").notNull(),
-  groupName: text("group_name"),
-  baseSalary: decimal("base_salary", { precision: 18, scale: 2 }).notNull(),
-  nativeSalaryZmw: decimal("native_salary_zmw", { precision: 18, scale: 2 }),
-  nativeNetPayZmw: decimal("native_net_pay_zmw", { precision: 18, scale: 2 }),
-  salaryExchangeRate: decimal("salary_exchange_rate", { precision: 20, scale: 10 }),
-  deduction: decimal("deduction", { precision: 18, scale: 2 }).notNull().default("0"),
-  payrollDeduction: decimal("payroll_deduction", { precision: 18, scale: 2 }).notNull().default("0"),
-  netPay: decimal("net_pay", { precision: 18, scale: 2 }).notNull(),
-});
+export const erpPayrollRunItems = pgTable(
+  "erp_payroll_run_items",
+  {
+    id: serial("id").primaryKey(),
+    runId: integer("run_id").notNull(),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "restrict" }),
+    employeeName: text("employee_name").notNull(),
+    groupName: text("group_name"),
+    baseSalary: decimal("base_salary", { precision: 18, scale: 2 }).notNull(),
+    nativeSalaryZmw: decimal("native_salary_zmw", { precision: 18, scale: 2 }),
+    nativeNetPayZmw: decimal("native_net_pay_zmw", { precision: 18, scale: 2 }),
+    salaryExchangeRate: decimal("salary_exchange_rate", { precision: 20, scale: 10 }),
+    deduction: decimal("deduction", { precision: 18, scale: 2 }).notNull().default("0"),
+    payrollDeduction: decimal("payroll_deduction", { precision: 18, scale: 2 }).notNull().default("0"),
+    netPay: decimal("net_pay", { precision: 18, scale: 2 }).notNull(),
+  },
+  (t) => [index("erp_payroll_run_items_run_idx").on(t.runId)]
+);
 
 export const insertErpPayrollRunItemSchema = createInsertSchema(erpPayrollRunItems).omit({ id: true });
 export type InsertErpPayrollRunItem = z.infer<typeof insertErpPayrollRunItemSchema>;
@@ -109,16 +113,20 @@ export const insertWasteDispatchSchema = createInsertSchema(wasteDispatches).omi
 export type InsertWasteDispatch = z.infer<typeof insertWasteDispatchSchema>;
 export type WasteDispatch = typeof wasteDispatches.$inferSelect;
 
-export const wasteDispatchItems = pgTable("waste_dispatch_items", {
-  id: serial("id").primaryKey(),
-  dispatchId: integer("dispatch_id").notNull(),
-  stockItemId: integer("stock_item_id")
-    .notNull()
-    .references(() => stockItems.id, { onDelete: "restrict" }),
-  quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
-  totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
-});
+export const wasteDispatchItems = pgTable(
+  "waste_dispatch_items",
+  {
+    id: serial("id").primaryKey(),
+    dispatchId: integer("dispatch_id").notNull(),
+    stockItemId: integer("stock_item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "restrict" }),
+    quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
+    rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
+    totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
+  },
+  (t) => [index("waste_dispatch_items_dispatch_idx").on(t.dispatchId)]
+);
 
 export const insertWasteDispatchItemSchema = createInsertSchema(wasteDispatchItems).omit({ id: true });
 export type InsertWasteDispatchItem = z.infer<typeof insertWasteDispatchItemSchema>;

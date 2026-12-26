@@ -15680,6 +15680,323 @@
         }
       ],
       "reason": "Checks which rows remain in three retail tables named in the test's own constant list; the ids are bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "d8d1e741301204cd4c35",
+      "path": "migrations/0119_company_scope_child_and_intercompany_tables.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', target.table_name || '_company_scope_policy', target.table_name, row_visible, row_visible)",
+          "source": "Table, parent and column names come from the literal VALUES lists in the same block; row_visible is built there with format() from those names and literal text.",
+          "validation": "Names are quoted with %I. Each %s part is an expression this block assembled from its own literals and %I-quoted names; no table data, catalog text or request input reaches it."
+        }
+      ],
+      "reason": "Creates the company-scope policies of the child and intercompany tables named in the migration. Every part of the statement is a literal in the migration."
+    },
+    {
+      "id": "ee6342f9fb275ac12836",
+      "path": "migrations/0119_company_scope_child_and_intercompany_tables.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', target.table_name || '_company_scope_policy', target.table_name, row_visible, row_visible)",
+          "source": "Table, parent and column names come from the literal VALUES lists in the same block; row_visible is built there with format() from those names and literal text.",
+          "validation": "Names are quoted with %I. Each %s part is an expression this block assembled from its own literals and %I-quoted names; no table data, catalog text or request input reaches it."
+        }
+      ],
+      "reason": "Creates the company-scope policies of the child and intercompany tables named in the migration. Every part of the statement is a literal in the migration."
+    },
+    {
+      "id": "2e9a2e3d3b47129ee2c2",
+      "path": "migrations/0119_company_scope_child_and_intercompany_tables.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', target.table_name || '_company_scope_policy', target.table_name, row_visible, row_visible)",
+          "source": "Table, parent and column names come from the literal VALUES lists in the same block; row_visible is built there with format() from those names and literal text.",
+          "validation": "Names are quoted with %I. Each %s part is an expression this block assembled from its own literals and %I-quoted names; no table data, catalog text or request input reaches it."
+        }
+      ],
+      "reason": "Creates the company-scope policies of the child and intercompany tables named in the migration. Every part of the statement is a literal in the migration."
+    },
+    {
+      "id": "455b41fea275dd3d3bf2",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "attempt",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "Savepoint name child_rls_<n>, n a counter of this suite (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "ce02bd71ead919befe75",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "attempt",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "name",
+          "source": "Savepoint name child_rls_<n>, n a counter of this suite (++savepoint).",
+          "validation": "Literal prefix plus an integer; no outside value."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "3fd35c73c92524b197a2",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "visible",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "e5a7d8a499447c346e01",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "rowOf",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "c582276b3d9ff9ee5730",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "insertRow",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "b05cd4340e8ec8a7306a",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "seed",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "names.join(\", \")",
+          "source": "Column names written in this file, or read from information_schema for the table being seeded.",
+          "validation": "Names of existing columns of the migrated test database; the values are bound as parameters."
+        },
+        {
+          "expression": "names.map((_, i) => `$${i + 1}`).join(\", \")",
+          "source": "Generated placeholders $1..$n, one per column.",
+          "validation": "Only a dollar sign and an array index."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "2939e23ad8211c04da40",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "ab9b5bc5d6158f81a591",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "f4c67cd620e955b935e2",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "60586527b525820aec05",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "82981f0f6c6b5c8ef7dc",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "4bf9b4a9598f54640cc1",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "32c449c8cf060523285b",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "touch",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        },
+        {
+          "expression": "id",
+          "source": "key(table): the literal \"id\", or one of the two column names in the KEYS map of this file.",
+          "validation": "Column names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
+    },
+    {
+      "id": "9dbf74cb6ae8d5005bab",
+      "path": "tests/tenant-rls-child-and-intercompany.database.test.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "table",
+          "source": "A key of the literal CHILD_TABLES or COMPANY_TABLES map at the top of the file, or a parent table named in it.",
+          "validation": "Table names written in this file only."
+        }
+      ],
+      "reason": "Test file run only by vitest against the disposable test database (NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     }
   ]
 }

@@ -133,10 +133,8 @@ export function useSupplierProfitCheckResults({
           });
           if (!response.ok) throw new Error(supplierprofitcheckText("supplierprofitcheck.saveFailed"));
           setAutosaveStatus("saved");
-          setTimeout(() => setAutosaveStatus("idle"), 2500);
         } catch {
           setAutosaveStatus("error");
-          setTimeout(() => setAutosaveStatus("idle"), 3000);
         }
       }),
       1200
