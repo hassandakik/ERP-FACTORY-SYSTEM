@@ -8,6 +8,7 @@ import { loadColVisibility } from "./utils";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { QueryClient } from "@tanstack/query-core";
 import type { useSupplierProfitCheckContext } from "./useSupplierProfitCheckContext";
+import { useAutosaveStatus } from "./useAutosaveStatus";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { supplierprofitcheckCatalog, supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
@@ -106,7 +107,7 @@ export function useSupplierProfitCheckInputs(
   const [proformaRef, setProformaRef] = useState("");
   const [proformaNotes, setProformaNotes] = useState("");
   const [showAddItemDialog, setShowAddItemDialog] = useState(false);
-  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [autosaveStatus, setAutosaveStatus] = useAutosaveStatus();
   const [qtyVersion, setQtyVersion] = useState(0);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showImportDialog, setShowImportDialog] = useState(false);
