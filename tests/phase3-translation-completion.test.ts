@@ -20,7 +20,8 @@ describe("Phase 3 translation completion", () => {
     // Developer can change it (#4226); 7995 after 334 phrases left the inventory
     // because no screen, server message or screen catalog holds that wording any
     // more (2026-12-26).
-    expect(entries).toHaveLength(7995);
+    // 7994 when bank withdrawals stopped using the message for a missing bank ledger (#4289).
+    expect(entries).toHaveLength(7994);
     expect(new Set(entries.map((entry) => entry.en)).size).toBe(entries.length);
   });
 

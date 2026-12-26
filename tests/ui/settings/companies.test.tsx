@@ -87,7 +87,8 @@ describe("companies", () => {
     await page.user.type(screen.getByLabelText("Company Name *"), "Lusaka");
     await page.user.type(screen.getByLabelText("Company Code *"), "LU");
     const choose = async (label: string, option: string) => {
-      await page.user.click(screen.getByLabelText(label));
+      // The type filter on the page behind the dialog has the same label.
+      await page.user.click(within(screen.getByRole("dialog")).getByLabelText(label));
       await page.user.click(await screen.findByRole("option", { name: option }));
     };
     await choose("Company Type", "Retail / Variant Inventory");

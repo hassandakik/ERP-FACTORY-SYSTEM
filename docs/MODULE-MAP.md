@@ -64,6 +64,7 @@ new page, route or service folder is missing.
 | Approvals | `server/routes/approval/`, `server/services/approval/` | |
 | HMD AI connector | `server/services/hmdConnector/`, `.github/hmd-connector-compatibility.json` | [engineering/hmd-connector-compatibility.md](engineering/hmd-connector-compatibility.md) |
 | Background jobs | `server/services/scheduler/` | |
+| Release version and history | `scripts/lib/`, `server/services/release/`, `server/startup/releaseHistoryRuntime.ts`, `release-notes/` | [../release-notes/README.md](../release-notes/README.md) |
 | Help and training | `client/src/pages/help-training-workspaces/`, `server/routes/training-media/` | |
 | Shared route code | `server/routes/core/`, `server/routes/helpers/`, `server/lib/` | [engineering/shared-helpers.md](engineering/shared-helpers.md) |
 | Diagnostics | `server/routes/debug/`, `server/services/debug/`, `server/services/operations/` | |
