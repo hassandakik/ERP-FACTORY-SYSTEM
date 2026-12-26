@@ -11730,11 +11730,6 @@
     "fr": "Marge estimée"
   },
   {
-    "en": "Estimated production profit",
-    "ar": "ربح الإنتاج التقديري",
-    "fr": "Bénéfice de production estimé"
-  },
-  {
     "en": "Expected KG",
     "ar": "الوزن المتوقع (كغ)",
     "fr": "KG attendus"
@@ -12670,11 +12665,6 @@
     "fr": "Profit ÷ valeur de la production."
   },
   {
-    "en": "Estimated operating profit of production after material, labor, energy, packaging and indirect costs.",
-    "ar": "الربح التشغيلي التقديري للإنتاج بعد تكاليف المواد والعمالة والطاقة والتغليف والتكاليف غير المباشرة.",
-    "fr": "Résultat d’exploitation estimé de la production après matière, main-d’œuvre, énergie, emballage et coûts indirects."
-  },
-  {
     "en": "The KG and bales needed to cover fixed costs, and when today's production should reach them.",
     "ar": "الوزن والبالات اللازمة لتغطية التكاليف الثابتة، ومتى يُتوقع أن يبلغها إنتاج اليوم.",
     "fr": "Les KG et balles nécessaires pour couvrir les coûts fixes, et quand la production du jour devrait les atteindre."
@@ -13193,11 +13183,6 @@
     "en": "Production is behind a typical day",
     "ar": "الإنتاج أقل من يوم معتاد",
     "fr": "La production est en retard sur une journée habituelle"
-  },
-  {
-    "en": "Profit before factory expenses",
-    "ar": "الربح قبل مصاريف المصنع",
-    "fr": "Bénéfice avant les dépenses de l’usine"
   },
   {
     "en": "Running the factory.",
