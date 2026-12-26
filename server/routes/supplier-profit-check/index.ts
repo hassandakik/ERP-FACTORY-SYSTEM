@@ -6,6 +6,7 @@
  * handler serves a request - config/route-manifest.json pins the result.
  */
 import type { Express, RequestHandler } from "express";
+import { requireNonPOS } from "../../auth";
 import { registerSupplierProfitLookupRoutes } from "./lookups";
 import { registerSupplierProfitAnalyzeRoutes } from "./analyze";
 import { registerSupplierProfitProformaRoutes } from "./proforma";
@@ -15,11 +16,13 @@ import { registerSupplierProfitImportRoutes } from "./import-by-codes";
 import { registerSupplierProfitAddStockItemRoutes } from "./add-stock-item";
 
 export function registerSupplierProfitCheckRoutes(app: Express, requireAuth: RequestHandler) {
-  registerSupplierProfitLookupRoutes(app, requireAuth);
+  // Shop till users have no business with supplier prices and margins.
+  const officeOnly = [requireAuth, requireNonPOS];
+  registerSupplierProfitLookupRoutes(app, officeOnly);
   registerSupplierProfitAnalyzeRoutes(app, requireAuth);
   registerSupplierProfitProformaRoutes(app, requireAuth);
-  registerSupplierProfitExportRoutes(app, requireAuth);
-  registerSupplierProfitPoOverrideRoutes(app, requireAuth);
-  registerSupplierProfitImportRoutes(app, requireAuth);
+  registerSupplierProfitExportRoutes(app, officeOnly);
+  registerSupplierProfitPoOverrideRoutes(app, officeOnly);
+  registerSupplierProfitImportRoutes(app, officeOnly);
   registerSupplierProfitAddStockItemRoutes(app, requireAuth);
 }

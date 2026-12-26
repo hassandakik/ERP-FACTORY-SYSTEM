@@ -501,6 +501,54 @@
         {
           "expected": "GET /api/notification-users [requireAuth > <anonymous>]",
           "actual": "GET /api/notification-users [requireAuth > <anonymous> > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/supplier-profit-check/location-groups [requireAuth > <anonymous>]",
+          "actual": "GET /api/supplier-profit-check/location-groups [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/supplier-profit-check/otw-containers [requireAuth > <anonymous>]",
+          "actual": "GET /api/supplier-profit-check/otw-containers [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/supplier-profit-check/proforma/:proformaId/export-supplier [requireAuth > <anonymous>]",
+          "actual": "GET /api/supplier-profit-check/proforma/:proformaId/export-supplier [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/supplier-profit-check/export-internal [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/supplier-profit-check/export-internal [requireAuth > requireNonPOS > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/supplier-profit-check/po-overrides [requireAuth > <anonymous>]",
+          "actual": "GET /api/supplier-profit-check/po-overrides [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "PUT /api/supplier-profit-check/po-overrides/bulk [requireAuth > <anonymous> > validateRequest > <anonymous>]",
+          "actual": "PUT /api/supplier-profit-check/po-overrides/bulk [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "PUT /api/supplier-profit-check/po-overrides [requireAuth > <anonymous> > validateRequest > <anonymous>]",
+          "actual": "PUT /api/supplier-profit-check/po-overrides [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "POST /api/supplier-profit-check/import-by-codes [requireAuth > validateRequest > <anonymous>]",
+          "actual": "POST /api/supplier-profit-check/import-by-codes [requireAuth > requireNonPOS > validateRequest > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/file-folders [requireAuth > <anonymous>]",
+          "actual": "GET /api/file-folders [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/files [requireAuth > <anonymous>]",
+          "actual": "GET /api/files [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/files/:id/download [requireAuth > <anonymous>]",
+          "actual": "GET /api/files/:id/download [requireAuth > requireNonPOS > <anonymous>]"
+        },
+        {
+          "expected": "GET /api/files/:id/preview [requireAuth > <anonymous>]",
+          "actual": "GET /api/files/:id/preview [requireAuth > requireNonPOS > <anonymous>]"
         }
       ],
       "sourceTextAssertionDelta": {

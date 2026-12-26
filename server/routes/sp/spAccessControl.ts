@@ -69,7 +69,7 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
   // classified before the generic sales rule below: the path contains "sales",
   // which would otherwise grant it to any sales-entry user via sp_sales_create.
   if (path === "/golden-coast/equity-sales-cash-settlement" && method === "POST") return "sp_owner_withdrawal";
-  const resolveExportResult = resolveExport(path);
+  const resolveExportResult = resolveExport(path, method);
   if (resolveExportResult !== undefined) return resolveExportResult;
   if ((path === "/offload" || path === "/golden-coast/phase8/offload") && method === "POST") return "sp_offload";
   if (path.includes("container") && method !== "GET") return "sp_container_manage";
@@ -81,8 +81,8 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
  * Every other write (prepaid charges, item code aliases) changes the books or
  * the stock mapping, so read access alone must never be enough for it.
  */
-function remainingPathPermission(method: string): SpPermission {
-  return READ_METHODS.has(method) ? "sp_view" : "sp_container_manage";
+function remainingPathPermission(method: string, read: SpPermission = "sp_view"): SpPermission {
+  return READ_METHODS.has(method) ? read : "sp_container_manage";
 }
 
 /**
@@ -235,12 +235,13 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
   });
 }
 
-function resolveExport(path: string) {
+function resolveExport(path: string, method: string) {
+  // Finalising a profit split changes the books, so seeing the reports is not enough for it.
+  if (path.includes("profit-splits")) return remainingPathPermission(method, "sp_reports");
   if (
     path.includes("/report/") ||
     path.includes("/export") ||
     path.includes("reconciliation") ||
-    path.includes("profit-splits") ||
     path.includes("profit-correction")
   )
     return "sp_reports";

@@ -148,7 +148,7 @@
   "chat.otwAcrossContainers": "OTW: {total} across {count} containers",
   "chat.otwExistsButAssigned": "OTW exists but assigned to another shop, not counted for this destination",
   "chat.pendingPayrolls": "Pending Payrolls ({count})",
-  "chat.permanentlyDeleteAll": "This will permanently delete all messages with {username}. This cannot be undone.",
+  "chat.permanentlyDeleteAll": "This removes your messages with {username} from your chat. {username} keeps their copy until they clear it too.",
   "chat.pickSupplier": "Pick supplier",
   "chat.pleaseResolve": "Please resolve the location choice above before confirming.",
   "chat.pleaseSelectSupplier": "Please select a supplier before importing.",

@@ -24,6 +24,7 @@ import {
   chatMarkReadInput,
   chatClearInput,
 } from "./chatRoutesHelpers";
+import { betweenPeople, clearConversationFor, notClearedBy } from "../../../services/directMessageClears";
 import { legacyListCeiling, sendLegacyListPage } from "../../../lib/sqlListPage";
 
 const CHAT_UPLOAD_OPTIONS = { limits: { fileSize: 25 * 1024 * 1024 }, fileFilter: rejectActiveContentUploads };
@@ -36,7 +37,7 @@ async function loadConversationSummaries(userId: string) {
       unread: sql<number>`(count(*) FILTER (WHERE ${directMessages.receiverId} = ${userId} AND ${directMessages.readAt} IS NULL))::int`,
     })
     .from(directMessages)
-    .where(or(eq(directMessages.senderId, userId), eq(directMessages.receiverId, userId)))
+    .where(and(or(eq(directMessages.senderId, userId), eq(directMessages.receiverId, userId)), notClearedBy(userId)))
     .groupBy(sql`1`);
   return new Map(rows.map((row) => [row.partnerId, row]));
 }
@@ -167,12 +168,7 @@ export function registerFactoryChatRoutes(app: Express) {
       const newest = await db
         .select()
         .from(directMessages)
-        .where(
-          or(
-            and(eq(directMessages.senderId, currentUserId), eq(directMessages.receiverId, otherUserId)),
-            and(eq(directMessages.senderId, otherUserId), eq(directMessages.receiverId, currentUserId))
-          )
-        )
+        .where(and(betweenPeople(currentUserId, otherUserId), notClearedBy(currentUserId)))
         .orderBy(desc(directMessages.createdAt), desc(directMessages.id))
         .limit(ceiling + 1);
 
@@ -253,18 +249,12 @@ export function registerFactoryChatRoutes(app: Express) {
         const currentUserId = requireSessionUserId(req);
         const otherUserId = validatedInput(req, chatClearInput).params.userId;
 
-        await db
-          .delete(directMessages)
-          .where(
-            or(
-              and(eq(directMessages.senderId, currentUserId), eq(directMessages.receiverId, otherUserId)),
-              and(eq(directMessages.senderId, otherUserId), eq(directMessages.receiverId, currentUserId))
-            )
-          );
+        await clearConversationFor(currentUserId, otherUserId);
 
+        // Only this person's own open tabs: the other person keeps the conversation.
         broadcast(
           { type: "conversation:cleared", userIds: [currentUserId, otherUserId] },
-          { userIds: [currentUserId, otherUserId] }
+          { userIds: [currentUserId] }
         );
         res.json({ success: true });
       } catch (error: unknown) {
@@ -279,7 +269,13 @@ export function registerFactoryChatRoutes(app: Express) {
       const [result] = await db
         .select({ count: sql<number>`count(*)::int` })
         .from(directMessages)
-        .where(and(eq(directMessages.receiverId, currentUserId), sql`${directMessages.readAt} IS NULL`));
+        .where(
+          and(
+            eq(directMessages.receiverId, currentUserId),
+            sql`${directMessages.readAt} IS NULL`,
+            notClearedBy(currentUserId)
+          )
+        );
       res.json({ count: result?.count || 0 });
     } catch (error: unknown) {
       sendHttpError(res, error);

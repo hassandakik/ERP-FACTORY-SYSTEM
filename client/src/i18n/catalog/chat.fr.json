@@ -148,7 +148,7 @@
   "chat.otwAcrossContainers": "En route : {total} dans {count} conteneurs",
   "chat.otwExistsButAssigned": "Marchandise en route mais affectée à une autre boutique, non comptée pour cette destination",
   "chat.pendingPayrolls": "Paies en attente ({count})",
-  "chat.permanentlyDeleteAll": "Tous les messages avec {username} seront supprimés définitivement. Cette action est irréversible.",
+  "chat.permanentlyDeleteAll": "Vos messages avec {username} disparaîtront de votre discussion. {username} garde sa copie tant que la conversation n'est pas effacée de son côté.",
   "chat.pickSupplier": "Choisir le fournisseur",
   "chat.pleaseResolve": "Veuillez choisir l’emplacement ci-dessus avant de confirmer.",
   "chat.pleaseSelectSupplier": "Veuillez sélectionner un fournisseur avant l’importation.",

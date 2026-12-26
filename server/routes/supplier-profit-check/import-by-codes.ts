@@ -32,10 +32,10 @@ const importByCodesInput = {
   }),
 } satisfies RequestSchemas;
 
-export function registerSupplierProfitImportRoutes(app: Express, requireAuth: RequestHandler) {
+export function registerSupplierProfitImportRoutes(app: Express, officeOnly: RequestHandler[]) {
   app.post(
     "/api/supplier-profit-check/import-by-codes",
-    requireAuth,
+    officeOnly,
     validateRequest(importByCodesInput),
     async (req: Request, res: Response) => {
       try {

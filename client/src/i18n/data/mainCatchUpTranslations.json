@@ -3585,6 +3585,16 @@
     "fr": "Délai de la requête dépassé : {{0}}"
   },
   {
+    "en": "Request timed out after ${limit / 1000} seconds: GET ${url}",
+    "ar": "انتهت مهلة الطلب بعد {{0}} ثانية: GET {{1}}",
+    "fr": "Délai de la requête dépassé après {{0}} secondes : GET {{1}}"
+  },
+  {
+    "en": "Missing read deadline",
+    "ar": "مهلة القراءة غير محددة",
+    "fr": "Délai de lecture manquant"
+  },
+  {
     "en": "Display Groups (no vouchers)",
     "ar": "مجموعات العرض (بدون سندات)",
     "fr": "Groupes d’affichage (sans pièces)"
@@ -8778,6 +8788,11 @@
     "en": "Invalid column filters",
     "ar": "عوامل تصفية الأعمدة غير صالحة",
     "fr": "Filtres de colonne non valides"
+  },
+  {
+    "en": "Invalid column facet request",
+    "ar": "طلب قيم عوامل تصفية العمود غير صالح",
+    "fr": "Demande de valeurs de filtre de colonne non valide"
   },
   {
     "en": "Invalid time zone",

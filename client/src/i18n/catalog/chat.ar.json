@@ -148,7 +148,7 @@
   "chat.otwAcrossContainers": "في الطريق: {total} ضمن {count} حاويات",
   "chat.otwExistsButAssigned": "توجد بضاعة في الطريق لكنها مخصصة لمتجر آخر ولا تُحتسب لهذه الوجهة",
   "chat.pendingPayrolls": "رواتب معلّقة ({count})",
-  "chat.permanentlyDeleteAll": "سيؤدي هذا إلى حذف جميع الرسائل مع {username} نهائيًا. لا يمكن التراجع عن ذلك.",
+  "chat.permanentlyDeleteAll": "ستُزال رسائلك مع {username} من محادثتك فقط، وتبقى النسخة لدى {username} إلى أن يتم مسحها من جهته أيضًا.",
   "chat.pickSupplier": "اختر المورد",
   "chat.pleaseResolve": "يرجى تحديد الموقع أعلاه قبل التأكيد.",
   "chat.pleaseSelectSupplier": "يرجى اختيار مورد قبل الاستيراد.",

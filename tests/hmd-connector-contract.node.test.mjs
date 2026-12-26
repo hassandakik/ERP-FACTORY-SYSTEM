@@ -8,6 +8,7 @@ import {
   verifyAttendanceDelta,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
+  verifyShopTillRefusals,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
 } from "../scripts/lib/hmd-connector-contract.mjs";
@@ -253,6 +254,38 @@ function tighteningReview() {
     sources: [{ path: "config/route-access-manifest.json", blobSha: "f2d9ea373e0526d139575d0151c91a5ce943d25f" }],
   };
 }
+const shopTillRoutes = [
+  "GET /api/supplier-profit-check/location-groups#1",
+  "GET /api/supplier-profit-check/otw-containers#1",
+  "GET /api/supplier-profit-check/proforma/:proformaId/export-supplier#1",
+  "POST /api/supplier-profit-check/export-internal#1",
+  "GET /api/supplier-profit-check/po-overrides#1",
+  "PUT /api/supplier-profit-check/po-overrides/bulk#1",
+  "PUT /api/supplier-profit-check/po-overrides#1",
+  "POST /api/supplier-profit-check/import-by-codes#1",
+  "GET /api/file-folders#1",
+  "GET /api/files#1",
+  "GET /api/files/:id/download#1",
+  "GET /api/files/:id/preview#1",
+];
+/** Today's rows, and the same rows before shop till users were refused. */
+function shopTillReview() {
+  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  return {
+    base: "fixture",
+    enabled: false,
+    changes: shopTillRoutes.map((id) => {
+      const current = rows.get(id);
+      const { deny, ...session } = current.roles.session;
+      assert.deepEqual(deny, ["POS"]);
+      const { session: _refused, ...scopes } = current.roles;
+      const roles = Object.keys(session).length > 0 ? { ...scopes, session } : scopes;
+      const guards = current.guards.replace("requireNonPOS > ", "");
+      return { id, previous: { ...current, guards, roles: Object.keys(roles).length > 0 ? roles : "any" }, current };
+    }),
+    sources: [{ path: "config/route-access-manifest.json", blobSha: "66e92e775cb96ad5e87aa24b02a6e81c618176bc" }],
+  };
+}
 function check(
   delta,
   reader = read,
@@ -260,7 +293,8 @@ function check(
   signIn = signInReview,
   account = accountTwoFactorReview,
   printSettings = printSettingsReview,
-  tightening = tighteningReview()
+  tightening = tighteningReview(),
+  shopTill = shopTillReview()
 ) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
@@ -271,9 +305,10 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const tightened = verifyRouteGuardTightening(tightening, [printSettings, ...older], reader);
+  const refused = verifyShopTillRefusals(shopTill, [tightening, printSettings, ...older], reader);
+  const tightened = verifyRouteGuardTightening(tightening, [printSettings, ...older], refused.read);
   const printing = verifyPrintSettingsAuthorizationDelta(printSettings, older, tightened.read);
   const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], printing.read);
   const signedIn = verifySignInDelta(signIn, [intelligence, delta], accountSecured.read);
@@ -284,16 +319,17 @@ function check(
   accountSecured.apply(lock, reconciliation);
   printing.apply(lock, reconciliation);
   tightened.apply(lock, reconciliation);
+  refused.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
   const { reconciliation, lock } = check(review);
   assert.equal(reconciliation.accessRegistrations, 2691);
   assert.equal(reconciliation.baselineRegistrations, 2659);
-  assert.equal(reconciliation.reviewedGuardReplacements, 106);
+  assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set([tighteningReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+    new Set([shopTillReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha))
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -407,4 +443,31 @@ test("a reviewed rule change may only narrow who can use a route", () => {
       JSON.stringify(Object.keys(edit))
     );
   assert.throws(() => check(review, (file) => read(file).replace("requireNonPOS > ", "")));
+});
+
+test("the shop till review only adds the POS refusal to its twelve routes", () => {
+  const good = shopTillReview();
+  const [first, ...rest] = good.changes;
+  const changed = (edit) => ({ changes: [{ ...first, ...edit }, ...rest] });
+  const { roles } = first.current;
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { sources: [] },
+    { changes: rest },
+    { changes: [...rest, rest[0]] },
+    changed({ id: "GET /api/vouchers#1" }),
+    changed({ current: { ...first.current, roles: "any" } }),
+    changed({ current: { ...first.current, roles: { session: { ...roles.session, allow: ["Manager"] } } } }),
+    changed({ current: { ...first.current, guards: first.previous.guards } }),
+    changed({ current: { ...first.current, auth: "public" } }),
+    changed({ previous: { ...first.previous, roles } }),
+    changed({ previous: { ...first.previous, permission: ["sales"] } }),
+  ])
+    assert.throws(
+      () => verifyShopTillRefusals({ ...good, ...edit }, [tighteningReview()], read),
+      JSON.stringify(Object.keys(edit))
+    );
+  assert.throws(() => verifyShopTillRefusals(good, [], read));
+  assert.throws(() => check(review, (file) => read(file).replace('"deny":["POS"]', '"deny":[]')));
 });
