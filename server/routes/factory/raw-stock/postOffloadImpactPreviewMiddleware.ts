@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -37,7 +38,7 @@ export async function requirePostOffloadImpactPreview(
     return;
   }
 
-  const companyId = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
+  const companyId = resolveActiveCompanyId(req);
   const userId = String(req.session?.userId || req.user?.id || "");
   const containerId = Number.parseInt(pathMatch[1], 10);
   const token = req.body?.impactPreviewToken;

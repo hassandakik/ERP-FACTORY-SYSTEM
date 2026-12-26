@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
@@ -270,7 +271,7 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
 }
 
 function readWalletScope(req: Request) {
-  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
+  const companyId = resolveActiveCompanyId(req);
   const walletId = Number(req.params.id);
   if (!companyId || !Number.isSafeInteger(walletId) || walletId <= 0) throw new Error("Select a valid FX wallet");
   return { companyId, walletId };

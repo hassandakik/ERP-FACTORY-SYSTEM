@@ -1,4 +1,5 @@
 // Extracted from ./wasteDispatchBandwidthRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request } from "express";
 import { sql } from "drizzle-orm";
@@ -25,13 +26,8 @@ function validHistoryDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-type FactorySession = Request["session"] & { factoryCompanyId?: number };
-
 export function getCompanyId(req: Request): number | null {
-  const session = req.session as FactorySession;
-  const value = session.factoryCompanyId || session.currentCompanyId;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  return resolveActiveCompanyId(req);
 }
 
 export function registerWasteDispatchHistorySummaryRoutes(app: Express) {

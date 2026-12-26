@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -17,8 +18,7 @@ import {
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function getCompanyId(req: Request): number | null {
-  const s = req.session;
-  return s?.factoryCompanyId || s?.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 const contactBodySchema = z.strictObject({

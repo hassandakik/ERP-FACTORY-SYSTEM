@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   attendanceSaveDates,
   canSkipAttendanceApproval,
@@ -17,15 +17,8 @@ vi.mock("../server/routes/helpers/passwordHelpers", () => ({
 
 import { factoryAttendanceToday, requireAttendanceEditApproval } from "../server/routes/factory/attendanceEditPolicy";
 
-/**
- * An earlier date that is never a Sunday: Owners may edit historical Sunday
- * attendance without approval, so "yesterday" on a Monday would not be locked.
- */
 function pastAttendanceDate(): string {
-  const [year, month, day] = factoryAttendanceToday().split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day - 1));
-  if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
+  return "2024-12-29"; // Previous month's Sunday must also be locked.
 }
 
 function requester(role: string): Request {
@@ -47,6 +40,12 @@ function mockCompanyRequester(user: { id: string; username: string; active: bool
 describe("Factory attendance historical edit lock", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2025-01-06T10:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("saves an Owner's Sunday correction without resubmitting an unchanged Saturday", async () => {
@@ -65,12 +64,35 @@ describe("Factory attendance historical edit lock", () => {
     expect(passwordCheckMock).not.toHaveBeenCalled();
   });
 
-  it("keeps mixed Saturday and Sunday edits together for approval", async () => {
-    const dates = ["2025-01-04", "2025-01-05"];
-    const initial = { "2025-01-04": true, "2025-01-05": true };
-    const changed = { "2025-01-04": false, "2025-01-05": false };
+  it("allows weekdays and today without sending unchanged December dates", async () => {
+    const dates = ["2024-12-31", "2025-01-01", "2025-01-06"];
+    const initial = Object.fromEntries(dates.map((date) => [date, false]));
+    const changed = { ...initial, "2025-01-01": true, "2025-01-06": true };
     const saved = attendanceSaveDates("Owner", dates, initial, changed);
-    expect(saved).toEqual(dates);
+    expect(saved).toEqual(dates.slice(1));
+    expect(canSkipAttendanceApproval("Owner", saved)).toBe(true);
+    mockCompanyRequester({ id: "owner-user", username: "factory-owner", active: true, role: "Owner" });
+    const result = await requireAttendanceEditApproval(requester("Owner"), response(), 42, saved, undefined);
+    expect(result?.authorizationMethod).toBe("authenticated_role");
+    expect(passwordCheckMock).not.toHaveBeenCalled();
+  });
+
+  it("locks December at midnight in Beirut", () => {
+    vi.setSystemTime(new Date("2024-12-31T21:59:59Z"));
+    expect(canSkipAttendanceApproval("Owner", ["2024-12-29"])).toBe(true);
+    vi.setSystemTime(new Date("2024-12-31T22:00:00Z"));
+    expect(canSkipAttendanceApproval("Owner", ["2024-12-29"])).toBe(false);
+  });
+
+  it("rejects future dates within this month", async () => {
+    const res = response();
+    expect(canSkipAttendanceApproval("Owner", ["2025-01-07"])).toBe(false);
+    await requireAttendanceEditApproval(requester("Owner"), res, 42, ["2025-01-07"], undefined);
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it("requires approval when edits span December and January", async () => {
+    const saved = ["2024-12-29", "2025-01-04"];
     expect(canSkipAttendanceApproval("Owner", saved)).toBe(false);
     mockCompanyRequester({ id: "owner-user", username: "factory-owner", active: true, role: "Owner" });
     const res = response();
@@ -78,7 +100,7 @@ describe("Factory attendance historical edit lock", () => {
     expect(res.status).toHaveBeenCalledWith(403);
   });
 
-  it("requires an Admin password for historical edits by Owners (no direct override)", async () => {
+  it("requires an Admin password for previous months, including Sundays", async () => {
     mockCompanyRequester({ id: "owner-user", username: "factory-owner", active: true, role: "Owner" });
     const res = response();
     const result = await requireAttendanceEditApproval(requester("Owner"), res, 42, [pastAttendanceDate()], undefined);

@@ -1,4 +1,5 @@
 // Extracted from ./proforma-create.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -51,7 +52,7 @@ export function registerV5ProformaWithLoadingRoute(app: Express) {
     validateRequest(proformaWithLoadingInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         const {

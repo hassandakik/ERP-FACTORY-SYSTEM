@@ -1,4 +1,5 @@
 // Extracted from ./registerFactoryStockAllocationV5PaginationRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseListPagination } from "../../../lib/listPagination";
 import type { Request, Response } from "express";
 import { pool } from "../../../db";
@@ -15,8 +16,7 @@ import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Company, filters and paging of one paginated stock-allocation request. */
 export function stockAllocationV5RequestStep1(req: Request, res: Response) {
-  const session = req.session;
-  const companyId = session.factoryCompanyId || session.currentCompanyId;
+  const companyId = resolveActiveCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const productFilter = queryText(req.query.productFilter);

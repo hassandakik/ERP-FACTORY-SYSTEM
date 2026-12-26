@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { readScanActor } from "./priorityScanActor";
 import type { Express, Request, Response } from "express";
@@ -57,7 +58,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
     validateRequest(savePriorityScanConfigInput),
     async (req: Request, res: Response) => {
       try {
-        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => resolveActiveCompanyId(req);
         const companyId = resolveCompanyId();
         if (!companyId) return sendNoCompanySelected(res);
         await disableStalePriorityScanConfigs(companyId);
@@ -256,7 +257,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
     validateRequest(clearPriorityScanConfigInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
         if (!canManagePriorityPosition(req)) {
           return res.status(403).json({ code: "PRIORITY_POSITION_ADMIN_ONLY", message: "Access denied" });

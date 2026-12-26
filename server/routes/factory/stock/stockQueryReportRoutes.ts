@@ -6,6 +6,7 @@
  * price_used, not price-list estimates or invoice totals. No mutation or
  * accounting valuation is performed here.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -26,7 +27,7 @@ const optionalId = (value: unknown) => {
 export function registerFactoryStockQueryReportRoutes(app: Express) {
   app.get("/api/factory/stock-query-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveSessionFactoryCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveSessionFactoryCompanyId = () => resolveActiveCompanyId(req);
       const companyId = Number(resolveSessionFactoryCompanyId());
       const hasCompanySelected = () => !Number.isSafeInteger(companyId) || companyId <= 0;
       if (hasCompanySelected()) {

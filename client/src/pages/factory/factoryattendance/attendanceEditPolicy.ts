@@ -3,7 +3,7 @@
  * Server independently enforces the company-role and date approval policy.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { factoryLocalDate, factoryPastCalendarDates } from "@shared/factoryLocalDate";
+import { factoryLocalDate, factoryPastCalendarDates, isCurrentFactoryMonthToDate } from "@shared/factoryLocalDate";
 
 export function attendanceToday(): string {
   return factoryLocalDate();
@@ -18,16 +18,12 @@ export interface AttendanceAdminCredentials {
   adminPassword: string;
 }
 
-/** Only authenticated Owners may bypass historical approval for Sunday dates. */
-export function canSkipAttendanceApproval(role: string | undefined, dates: string[]): boolean {
+export function canSkipAttendanceApproval(role: string | undefined, dates: string[], today = attendanceToday()): boolean {
   if (hasRolePermission(role, "system.admin")) return true;
-  return (
-    hasRolePermission(role, "company.owner") &&
-    dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)
-  );
+  return hasRolePermission(role, "company.owner") && dates.every((date) => isCurrentFactoryMonthToDate(date, today));
 }
 
-/** Avoid resubmitting unchanged weekdays when an Owner corrects past Sundays in a wider range. */
+/** Do not resubmit unchanged dates from a previous month with an Owner's corrections. */
 export function attendanceSaveDates(
   role: string | undefined,
   dates: string[],
@@ -37,6 +33,5 @@ export function attendanceSaveDates(
 ): string[] {
   if (!hasRolePermission(role, "company.owner")) return dates;
   const changed = dates.filter((date) => initial[date] !== checked[date]);
-  const past = factoryPastCalendarDates(changed, today);
-  return past.length && canSkipAttendanceApproval(role, past) ? changed : dates;
+  return changed.length && canSkipAttendanceApproval(role, changed, today) ? changed : dates;
 }

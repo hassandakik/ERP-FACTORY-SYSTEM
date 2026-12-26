@@ -1,4 +1,5 @@
 // Extracted from ./factoryTransporterRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -57,8 +58,7 @@ const paymentInput = {
 } satisfies RequestSchemas;
 
 export function getCompanyId(req: Request): number | null {
-  const s = req.session;
-  return s?.factoryCompanyId || s?.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 export function registerTransporterWriteRoutes(app: Express) {
