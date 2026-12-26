@@ -36,7 +36,7 @@ export function registerFactoryFreightRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const containerId = Number(req.params.containerId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         if (!companyId) return sendNoCompanySelected(res);
 
         if (!(await verifyContainerOwnership(containerId, companyId))) {
@@ -86,7 +86,7 @@ export function registerFactoryFreightRoutes(app: Express) {
       try {
         const freightId = Number(req.params.freightId);
         const containerId = Number(req.params.containerId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
 
         if (!companyId || !(await verifyContainerOwnership(containerId, companyId))) {
           return res.status(403).json({ message: "Access denied" });
