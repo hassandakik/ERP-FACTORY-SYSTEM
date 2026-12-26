@@ -173,7 +173,7 @@ describe("a commercial invoice", () => {
     await waitFor(() => expect(row).toHaveTextContent("USD 32.5030.00 + 2.50"));
     expect(row).toHaveTextContent("USD 59.00");
     await page.user.clear(barcode);
-    expect(await screen.findByText(/unique|barcode/i, { selector: "p[role=alert]" })).toBeInTheDocument();
+    expect(await screen.findByText(/unique|barcode/i, { selector: "[role=alert]" })).toBeInTheDocument();
     await page.user.type(barcode, "MY-1");
     const save = screen.getByRole("button", { name: "Import 2 separate sacks" });
     expect(save).toBeDisabled();

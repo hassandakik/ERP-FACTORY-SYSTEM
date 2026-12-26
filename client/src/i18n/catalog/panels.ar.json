@@ -211,7 +211,5 @@
   "panels.welcomeBackWishing": "مرحبًا بعودتك — نتمنى لك موسمًا رائعًا",
   "panels.wishingWonderful": "نتمنى لك موسم أعياد رائعًا!",
   "panels.yourPassword": "كلمة المرور",
-  "panels.youreOffline": "أنت غير متصل",
-  "panels.errorHelp": "كيفية حل هذا الخطأ",
-  "panels.errorReason": "السبب: {reason}"
+  "panels.youreOffline": "أنت غير متصل"
 }

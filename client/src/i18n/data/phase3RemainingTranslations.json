@@ -96,11 +96,6 @@
       "fr": "{{0}}les balles{{1}}"
     },
     {
-      "en": "${alreadyLinked.length} bale(s) are already linked to a mix batch",
-      "ar": "{{0}}الـ (بال) مُرتبطة بالفعل بـ مُزيج",
-      "fr": "{{0}}les balles sont déjà liées à un lot de mélange"
-    },
-    {
       "en": "${applied.length} test entries removed from calculations",
       "ar": "{{0}}قيود الاختبار التي أزيلت من الحسابات",
       "fr": "{{0}}Entrées d ' essai retirées des calculs"
@@ -664,11 +659,6 @@
       "en": "${res.imported} barcodes added${res.skipped ?",
       "ar": "${res.imported} barcodes added${res.skipped ?",
       "fr": "${res.imported} barcodes added${res.skipped ?"
-    },
-    {
-      "en": "${reservedBale.referenceNumber || scanCode} is already loaded in this order",
-      "ar": "{{0}}تم تحميلها بالفعل",
-      "fr": "{{0}}est déjà chargé dans cet ordre"
     },
     {
       "en": "${result.achievedQuantity} of ${result.targetQuantity} bales suggested across ${result.lines.length} lines.",
@@ -3976,11 +3966,6 @@
       "fr": "Code des articles *"
     },
     {
-      "en": "Article code already exists",
-      "ar": "المادة الرمز موجود بالفعل",
-      "fr": "Code article existe déjà"
-    },
-    {
       "en": "Article code already exists in this proforma",
       "ar": "المادة المدونة موجودة بالفعل في هذا النموذج",
       "fr": "Le code de l'article existe déjà dans ce formulaire"
@@ -4766,11 +4751,6 @@
       "fr": "Bale \"{{0}}\" non trouvée"
     },
     {
-      "en": "Bale \"${newRef}\" not found in stock or not available",
-      "ar": "بيل{{0}}لا يوجد في المخزون أو غير متاح",
-      "fr": "Bale \"{{0}}\" non trouvés en stock ou non disponibles"
-    },
-    {
       "en": "Bale \"${q}\" not found",
       "ar": "بيل{{0}}لم يعثر عليه",
       "fr": "Bale \"{{0}}\" non trouvée"
@@ -4799,11 +4779,6 @@
       "en": "Bale ${bale.id} is no longer an unlinked IN_STOCK bale",
       "ar": "Bale{{0}}لم يعد هناك نسيج",
       "fr": "Bale{{0}}n'est plus une balle IN STOCK non liée"
-    },
-    {
-      "en": "Bale ${bale.referenceNumber || scanCode} is already in ${orderRef} (${crossOrderDupRow.status}). Remove it from that order first.",
-      "ar": "Bale{{0}}بالفعل{{1}} ({{2}}) أزيله من هذا الطلب أولاً",
-      "fr": "Bale{{0}}est déjà en{{1}} ({{2}}) . Enlevez-le de cet ordre d'abord."
     },
     {
       "en": "Bale ${bale.referenceNumber} is already ${bale.status} and cannot be loaded",
@@ -4836,21 +4811,6 @@
       "fr": "Bale{{0}}a le code de l ' article \"{{1}}\" qui n'est pas dans la proforma liée. Balayage bloqué."
     },
     {
-      "en": "Bale ${barcode} is already loaded on invoice order #${orderDupRow.order_id}",
-      "ar": "Bale{{0}}محمل بالفعل على طلب الفاتورة{{1}}",
-      "fr": "Bale{{0}}est déjà chargé sur la commande de facture #{{1}}"
-    },
-    {
-      "en": "Bale ${barcode} is already scanned in dispatch batch ${dupRow.batchNumber}",
-      "ar": "Bale{{0}}تم مسحها مسبقاً{{1}}",
-      "fr": "Bale{{0}}est déjà scanné dans le lot d'expédition{{1}}"
-    },
-    {
-      "en": "Bale ${barcode} is not available — current status: ${bale.status}",
-      "ar": "Bale{{0}}غير متاح - الحالة الراهنة:{{1}}",
-      "fr": "Bale{{0}}n'est pas disponible — état actuel:{{1}}"
-    },
-    {
       "en": "Bale ${reference} was not produced on ${scanDate}",
       "ar": "Bale{{0}}لم يتم إنتاجها{{1}}",
       "fr": "Bale{{0}}n'a pas été produit{{1}}"
@@ -4864,11 +4824,6 @@
       "en": "Bale ${scan.bale_reference} has no ERP location set — cannot create invoice line",
       "ar": "Bale{{0}}ليس لديه موقع لتخطيط موارد المؤسسة - لا يمكن أن يخلق خط الفواتير",
       "fr": "Bale{{0}}n'a pas d'emplacement ERP défini — ne peut pas créer de ligne de facture"
-    },
-    {
-      "en": "Bale already added to this order",
-      "ar": "بيل أضاف بالفعل إلى هذا الأمر",
-      "fr": "Bale déjà ajouté à cette commande"
     },
     {
       "en": "Bale already exists",
@@ -4956,11 +4911,6 @@
       "fr": "Bale Excel import: ${totalBalesCreated} bale${totalBalesCreated !== 1 ? \"s\" : \"\"} created${skippedRows > 0 ?"
     },
     {
-      "en": "Bale exchange is only allowed on FINALIZED or VERIFIED orders",
-      "ar": "يُسمح بتبادل البيع بالبيع فقط في أوامر مُنفَّذة أو مُنفَّذة",
-      "fr": "L'échange de balles n'est autorisé que sur les commandes FINALISÉES ou VÉRIFIÉES"
-    },
-    {
       "en": "Bale exchanged",
       "ar": "تم استبدال البالة",
       "fr": "Balle échangée"
@@ -5031,19 +4981,9 @@
       "fr": "Bale non trouvé pour cette référence"
     },
     {
-      "en": "Bale not found in this order",
-      "ar": "(بيل) لم يعثر عليه في هذا الأمر",
-      "fr": "Bale non trouvé dans cet ordre"
-    },
-    {
       "en": "Bale not found in this session",
       "ar": "Bale not found in this session",
       "fr": "Bale non trouvé dans cette session"
-    },
-    {
-      "en": "Bale not found, not at this location, or not available for sale",
-      "ar": "Bale لم يعثر عليه، ليس في هذا الموقع، أو غير متاح للبيع",
-      "fr": "Bale non trouvé, pas à cet endroit, ou pas disponible à la vente"
     },
     {
       "en": "Bale photo attribution row ${candidate.rowId} changed during repair",
@@ -26271,11 +26211,6 @@
       "fr": "Un emplacement et autant de groupes de stock que voulu"
     },
     {
-      "en": "One or more bale IDs are invalid",
-      "ar": "بطاقة هوية واحدة أو أكثر باطلة",
-      "fr": "Un ou plusieurs identifiants de balles sont invalides"
-    },
-    {
       "en": "One or more bales no longer exist, are deleted, or belong to another company",
       "ar": "حزام أو أكثر لم يعد له وجود، أو يحذف أو ينتمي إلى شركة أخرى",
       "fr": "Une ou plusieurs balles n'existent plus, sont supprimées ou appartiennent à une autre société"
@@ -36986,11 +36921,6 @@
       "fr": "Cette avance est déjà entièrement payée"
     },
     {
-      "en": "This bale has already been scanned for this day",
-      "ar": "لقد تم مسح هذه الحزمة لهذا اليوم",
-      "fr": "Cette balle a déjà été scannée pour ce jour"
-    },
-    {
       "en": "This bale has no worker assigned. Please select the worker who finalized this bale before printing.",
       "ar": "هذه الحزمة ليس لديها عامل معين يرجى اختيار العامل الذي وضع اللمسات الأخيرة على هذه البقعة قبل طبعها.",
       "fr": "Cette balle n'a pas d'ouvrier assigné. Veuillez sélectionner le travailleur qui a finalisé cette balle avant d'imprimer."
@@ -41644,6 +41574,76 @@
       "en": "Zero-cost sources",
       "ar": "مصادر صفرية التكلفة",
       "fr": "Sources à coût zéro"
+    },
+    {
+      "en": "Bale ${reference} is already in this order",
+      "ar": "البالة {{0}} موجودة بالفعل في هذا الطلب",
+      "fr": "La balle {{0}} est déjà dans cette commande"
+    },
+    {
+      "en": "Bale ${reference} is already in loading #${order} (${status}). Remove it from that order first.",
+      "ar": "البالة {{0}} موجودة بالفعل في التحميل رقم {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
+      "fr": "La balle {{0}} est déjà dans le chargement n° {{1}} ({{2}}). Retirez-la d’abord de cette commande."
+    },
+    {
+      "en": "Bale ${reference} is already in invoice ${invoice} (${status}). Remove it from that order first.",
+      "ar": "البالة {{0}} موجودة بالفعل في الفاتورة {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
+      "fr": "La balle {{0}} est déjà dans la facture {{1}} ({{2}}). Retirez-la d’abord de cette commande."
+    },
+    {
+      "en": "Bale ${reference} is already scanned in dispatch batch ${batch}.",
+      "ar": "تم مسح البالة {{0}} بالفعل في دفعة الإرسال {{1}}.",
+      "fr": "La balle {{0}} est déjà scannée dans le lot d’expédition {{1}}."
+    },
+    {
+      "en": "Bale ${reference} is not available: its status is ${status}.",
+      "ar": "البالة {{0}} غير متاحة: حالتها {{1}}.",
+      "fr": "La balle {{0}} n’est pas disponible : son statut est {{1}}."
+    },
+    {
+      "en": "Bale ${reference} is in stock at ${location}. Check that you are scanning at ${location}.",
+      "ar": "البالة {{0}} في المخزون في {{1}}. تأكد من أنك تمسح في {{2}}.",
+      "fr": "La balle {{0}} est en stock à {{1}}. Vérifiez que vous scannez à {{2}}."
+    },
+    {
+      "en": "Bale ${reference} is in stock but has no location. Set its location first.",
+      "ar": "البالة {{0}} في المخزون ولكن بدون موقع. حدد موقعها أولًا.",
+      "fr": "La balle {{0}} est en stock mais sans emplacement. Définissez d’abord son emplacement."
+    },
+    {
+      "en": "Bale ${reference} was not found in this company.",
+      "ar": "لم يتم العثور على البالة {{0}} في هذه الشركة.",
+      "fr": "La balle {{0}} est introuvable dans cette société."
+    },
+    {
+      "en": "Bales can only be exchanged on a FINALIZED or VERIFIED order. Order #${order} is ${status}.",
+      "ar": "يمكن استبدال البالات فقط في طلب FINALIZED أو VERIFIED. الطلب رقم {{0}} حالته {{1}}.",
+      "fr": "Les balles ne peuvent être échangées que sur une commande FINALIZED ou VERIFIED. La commande n° {{0}} est {{1}}."
+    },
+    {
+      "en": "Order #${order} was not found in this company",
+      "ar": "لم يتم العثور على الطلب رقم {{0}} في هذه الشركة",
+      "fr": "La commande n° {{0}} est introuvable dans cette société"
+    },
+    {
+      "en": "The bale to replace is no longer in order #${order}",
+      "ar": "البالة المراد استبدالها لم تعد في الطلب رقم {{0}}",
+      "fr": "La balle à remplacer n’est plus dans la commande n° {{0}}"
+    },
+    {
+      "en": "The proforma linked to this order is unavailable",
+      "ar": "البروفرما المرتبطة بهذا الطلب غير متاحة",
+      "fr": "La proforma liée à cette commande est indisponible"
+    },
+    {
+      "en": "This bale has already been scanned: ${details}.",
+      "ar": "تم مسح هذه البالة من قبل: {{0}}.",
+      "fr": "Cette balle a déjà été scannée : {{0}}."
+    },
+    {
+      "en": "This bale has already been scanned for ${day}: ${details}.",
+      "ar": "تم مسح هذه البالة من قبل ليوم {{0}}: {{1}}.",
+      "fr": "Cette balle a déjà été scannée pour le {{0}} : {{1}}."
     }
   ],
   "additions": [
@@ -42231,11 +42231,6 @@
       "en": "Authenticated user context is unavailable",
       "ar": "سياق المستخدم المُصادَق عليه غير متاح",
       "fr": "Le contexte de l’utilisateur authentifié est indisponible"
-    },
-    {
-      "en": "Bale \"${newRef}\" is already linked to another active loading/order",
-      "ar": "البالة «{{0}}» مرتبطة بالفعل بتحميل أو طلب نشط آخر",
-      "fr": "La balle « {{0}} » est déjà liée à un autre chargement/commande actif"
     },
     {
       "en": "Linked proforma is unavailable",
@@ -48976,76 +48971,6 @@
       "en": "Current workspace",
       "ar": "مساحة العمل الحالية",
       "fr": "Espace de travail actuel"
-    },
-    {
-      "en": "Bale ${reference} is already in this order",
-      "ar": "البالة {{0}} موجودة بالفعل في هذا الطلب",
-      "fr": "La balle {{0}} est déjà dans cette commande"
-    },
-    {
-      "en": "Bale ${reference} is already in loading #${order} (${status}). Remove it from that order first.",
-      "ar": "البالة {{0}} موجودة بالفعل في التحميل رقم {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
-      "fr": "La balle {{0}} est déjà dans le chargement n° {{1}} ({{2}}). Retirez-la d’abord de cette commande."
-    },
-    {
-      "en": "Bale ${reference} is already in invoice ${invoice} (${status}). Remove it from that order first.",
-      "ar": "البالة {{0}} موجودة بالفعل في الفاتورة {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
-      "fr": "La balle {{0}} est déjà dans la facture {{1}} ({{2}}). Retirez-la d’abord de cette commande."
-    },
-    {
-      "en": "Bale ${reference} is already scanned in dispatch batch ${batch}.",
-      "ar": "تم مسح البالة {{0}} بالفعل في دفعة الإرسال {{1}}.",
-      "fr": "La balle {{0}} est déjà scannée dans le lot d’expédition {{1}}."
-    },
-    {
-      "en": "Bale ${reference} is not available: its status is ${status}.",
-      "ar": "البالة {{0}} غير متاحة: حالتها {{1}}.",
-      "fr": "La balle {{0}} n’est pas disponible : son statut est {{1}}."
-    },
-    {
-      "en": "Bale ${reference} is in stock at ${location}. Check that you are scanning at ${location}.",
-      "ar": "البالة {{0}} في المخزون في {{1}}. تأكد من أنك تمسح في {{2}}.",
-      "fr": "La balle {{0}} est en stock à {{1}}. Vérifiez que vous scannez à {{2}}."
-    },
-    {
-      "en": "Bale ${reference} is in stock but has no location. Set its location first.",
-      "ar": "البالة {{0}} في المخزون ولكن بدون موقع. حدد موقعها أولًا.",
-      "fr": "La balle {{0}} est en stock mais sans emplacement. Définissez d’abord son emplacement."
-    },
-    {
-      "en": "Bale ${reference} was not found in this company.",
-      "ar": "لم يتم العثور على البالة {{0}} في هذه الشركة.",
-      "fr": "La balle {{0}} est introuvable dans cette société."
-    },
-    {
-      "en": "Bales can only be exchanged on a FINALIZED or VERIFIED order. Order #${order} is ${status}.",
-      "ar": "يمكن استبدال البالات فقط في طلب FINALIZED أو VERIFIED. الطلب رقم {{0}} حالته {{1}}.",
-      "fr": "Les balles ne peuvent être échangées que sur une commande FINALIZED ou VERIFIED. La commande n° {{0}} est {{1}}."
-    },
-    {
-      "en": "Order #${order} was not found in this company",
-      "ar": "لم يتم العثور على الطلب رقم {{0}} في هذه الشركة",
-      "fr": "La commande n° {{0}} est introuvable dans cette société"
-    },
-    {
-      "en": "The bale to replace is no longer in order #${order}",
-      "ar": "البالة المراد استبدالها لم تعد في الطلب رقم {{0}}",
-      "fr": "La balle à remplacer n’est plus dans la commande n° {{0}}"
-    },
-    {
-      "en": "The proforma linked to this order is unavailable",
-      "ar": "البروفرما المرتبطة بهذا الطلب غير متاحة",
-      "fr": "La proforma liée à cette commande est indisponible"
-    },
-    {
-      "en": "This bale has already been scanned: ${details}.",
-      "ar": "تم مسح هذه البالة من قبل: {{0}}.",
-      "fr": "Cette balle a déjà été scannée : {{0}}."
-    },
-    {
-      "en": "This bale has already been scanned for ${day}: ${details}.",
-      "ar": "تم مسح هذه البالة من قبل ليوم {{0}}: {{1}}.",
-      "fr": "Cette balle a déjà été scannée pour le {{0}} : {{1}}."
     },
     {
       "en": "${count} bale(s) are already linked to a mix batch: ${bales}",

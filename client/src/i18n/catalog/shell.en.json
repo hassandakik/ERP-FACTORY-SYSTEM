@@ -80,5 +80,7 @@
   "shell.unreadText": "{count} unread",
   "shell.updateAvailable": "Update available",
   "shell.userTypeDoesNot": "Your user type does not allow this page. Select an allowed page or contact your administrator.",
-  "shell.working": "Working..."
+  "shell.working": "Working...",
+  "shell.errorHelp": "How to fix this error",
+  "shell.errorReason": "Reason: {reason}"
 }

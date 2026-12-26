@@ -5,13 +5,13 @@
  */
 import { useState, useSyncExternalStore } from "react";
 import { Info } from "lucide-react";
-import { panelsCatalog } from "@/i18n/catalog/panels";
+import { shellCatalog } from "@/i18n/catalog/shell";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { findApiError, getRecentApiErrors, subscribeRecentApiErrors } from "@/lib/error-help/recentApiErrors";
 import { ErrorHelpContent } from "./ErrorHelpContent";
 
 export function ToastErrorHelp({ text, shownAt }: { text: string; shownAt: number }) {
-  const { t } = useModuleTranslation(panelsCatalog);
+  const { t } = useModuleTranslation(shellCatalog);
   const [open, setOpen] = useState(false);
   const errors = useSyncExternalStore(subscribeRecentApiErrors, getRecentApiErrors, getRecentApiErrors);
   const error = findApiError(errors, text, shownAt);
@@ -21,7 +21,7 @@ export function ToastErrorHelp({ text, shownAt }: { text: string; shownAt: numbe
     <div className="grid gap-2">
       {reason && !open && (
         <p className="text-sm wrap-break-word" data-testid="text-error-reason">
-          {t("panels.errorReason", { reason })}
+          {t("shell.errorReason", { reason })}
         </p>
       )}
       <button
@@ -32,7 +32,7 @@ export function ToastErrorHelp({ text, shownAt }: { text: string; shownAt: numbe
         data-testid="button-toast-error-help"
       >
         <Info className="h-4 w-4" aria-hidden="true" />
-        {t("panels.errorHelp")}
+        {t("shell.errorHelp")}
       </button>
       {open && (
         <div className="max-h-[55vh] overflow-y-auto border-t border-current/30 pt-2">

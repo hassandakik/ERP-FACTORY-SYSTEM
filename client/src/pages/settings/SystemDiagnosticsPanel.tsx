@@ -85,6 +85,28 @@ function DiagnosticMetrics({ report, copy }: EvidenceProps) {
   );
 }
 
+function DiagnosticFrequentErrors({ report, copy }: EvidenceProps) {
+  return (
+    <div className="space-y-2">
+      <h4 className="font-medium">{copy.frequentErrors}</h4>
+      <p className="text-xs text-muted-foreground">{copy.frequentErrorsNote}</p>
+      {report.frequentErrors.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{copy.frequentErrorsEmpty}</p>
+      ) : (
+        <ol className="space-y-1 text-sm">
+          {report.frequentErrors.map((error) => (
+            <li key={`${error.status}-${error.message}`} className="flex gap-3 rounded-lg border p-2">
+              <span className="font-semibold tabular-nums">{error.count}×</span>
+              <span className="min-w-0 flex-1 wrap-break-word">{error.message}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{error.status}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function DiagnosticIncidents({ report, copy }: EvidenceProps) {
   return (
     <div className="space-y-2">
@@ -119,6 +141,7 @@ function DiagnosticEvidence({ report, copy }: EvidenceProps) {
           </p>
         ))}
       </div>
+      <DiagnosticFrequentErrors report={report} copy={copy} />
       <DiagnosticIncidents report={report} copy={copy} />
     </div>
   );
