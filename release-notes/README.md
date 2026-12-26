@@ -38,3 +38,5 @@ The version and release text come from one build snapshot. The fetched release
 history is checked against the installed build's exact commit and version and
 is not cached across deploys. A stale tab must reload instead of showing the
 wrong notes under a new version.
+
+Render may supply a detached depth-one checkout. The verified `ledger-checkpoint.data` is an exact snapshot of the numbered history and pending note blob IDs at its stated main commit. If the checkout directly follows that commit, its release delta is verifiable without fetching a parent. For other shallow builds, the ledger fetches the exact checked-out SHA (not a moving branch tip); if origin cannot be deepened, it uses the public canonical repository and then GitHub's immutable commit API. No CI workflow is required. A failed network request never causes numbering by note creation time. The optional `RELEASE_GITHUB_READ_TOKEN` is for rate-limited API recovery only; regular public Git history requires no token. Refresh the checkpoint only from a verified main snapshot, with its original history preserved. See `historical-recovery.md` before recovering old notes again.

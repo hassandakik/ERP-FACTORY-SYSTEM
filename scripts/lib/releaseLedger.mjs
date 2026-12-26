@@ -5,6 +5,9 @@
  * a compaction of the same releases, never a new version.
  */
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { CHECKPOINT, PUBLIC_REPOSITORY, recoverReleaseLedger } from "./releaseLedgerRecovery.mjs";
 
 export const LEDGER_ANCHOR = "release-notes/ledger-anchor.txt";
 
@@ -35,13 +38,22 @@ export function ensureReleaseGit(root, anchor, floor) {
     optionalGit(root, "merge-base", anchor, "HEAD") === anchor;
   if (complete()) return;
   if (shallow === "true") {
-    for (const depth of [64, 256, 1024, 4096]) {
-      try {
-        releaseGit(root, "fetch", `--deepen=${depth}`, "--no-tags", "origin");
-      } catch {
-        break;
+    const head = releaseGit(root, "rev-parse", "HEAD");
+    // Render detaches HEAD and can omit origin's default fetch refspec.
+    // Fetch the exact checkout, not a branch tip which may already have moved.
+    const remotes = ["origin"];
+    if (existsSync(path.join(root, CHECKPOINT))) remotes.push(PUBLIC_REPOSITORY);
+    for (const remote of remotes) {
+      for (const depth of [64, 256, 1024, 4096]) {
+        try {
+          execFileSync("git", ["fetch", "--no-tags", `--deepen=${depth}`, remote, head], {
+            cwd: root, stdio: ["ignore", "pipe", "ignore"], timeout: 30000,
+          });
+        } catch {
+          break;
+        }
+        if (complete()) return;
       }
-      if (complete()) return;
     }
   }
   throw new Error("Release numbering could not retrieve the required Git history. Build from a checkout containing the release ledger anchor and floor.");
@@ -61,10 +73,6 @@ function changedFiles(root, parent, sha) {
   const changes = [];
   for (let i = 0; i < tokens.length; i += 2) changes.push({ status: tokens[i], file: tokens[i + 1] });
   return changes;
-}
-
-function readJson(root, sha, file) {
-  return JSON.parse(releaseGit(root, "show", `${sha}:${file}`));
 }
 
 function fallbackNote(commit) {
@@ -96,16 +104,17 @@ function previewBase(root, head, anchor) {
   return head;
 }
 
-function applyLanding(root, state, commit, parent, helpers) {
+function applyLanding(root, state, commit, parent, helpers, source) {
   const { HISTORY_FILE, parseNote, numberNotes } = helpers;
-  const files = changedFiles(root, parent, commit.sha);
+  const files = source?.files ?? changedFiles(root, parent, commit.sha);
+  const read = source?.read ?? ((file) => releaseGit(root, "show", `${commit.sha}:${file}`));
   const notes = files.filter(({ file }) => noteFile(file));
   const historyChanged = files.some(({ file }) => file === HISTORY_FILE);
   if (historyChanged) {
     const deleted = notes.filter(({ status }) => status === "D").map(({ file }) => file).sort();
     const foldOnly = files.every(({ file, status }) => file === HISTORY_FILE || (noteFile(file) && status === "D"));
     const sameFiles = JSON.stringify(deleted) === JSON.stringify([...state.pending].sort());
-    const sameHistory = JSON.stringify(readJson(root, commit.sha, HISTORY_FILE)) === JSON.stringify(state.history);
+    const sameHistory = JSON.stringify(JSON.parse(read(HISTORY_FILE))) === JSON.stringify(state.history);
     if (!foldOnly || !sameFiles || !sameHistory) {
       throw new Error(`Invalid release history fold/edit at ${commit.sha.slice(0, 12)}. Fold current main without other changes.`);
     }
@@ -118,7 +127,7 @@ function applyLanding(root, state, commit, parent, helpers) {
   let note;
   if (notes.length) {
     const { file } = notes[0];
-    note = parseNote(file, releaseGit(root, "show", `${commit.sha}:${file}`));
+    note = parseNote(file, read(file));
     state.pending.add(file);
     note = { ...note, created: commit.date };
   } else {
@@ -133,7 +142,18 @@ function applyLanding(root, state, commit, parent, helpers) {
  * patch rather than being silently omitted. */
 export function readReleaseLedger(root, anchor, floor, helpers, requestedRef) {
   if (!validSha(anchor) || !validSha(floor)) throw new Error("Invalid release ledger anchor or history floor.");
-  ensureReleaseGit(root, anchor, floor);
+  const adapters = { git: releaseGit, commitInfo, applyLanding };
+  if (optionalGit(root, "rev-parse", "--is-shallow-repository") === "true") {
+    const direct = recoverReleaseLedger(root, helpers, requestedRef, adapters, undefined, true);
+    if (direct) return direct;
+  }
+  try {
+    ensureReleaseGit(root, anchor, floor);
+  } catch (error) {
+    const recovered = recoverReleaseLedger(root, helpers, requestedRef, adapters);
+    if (recovered) return recovered;
+    throw error;
+  }
   const head = releaseGit(root, "rev-parse", requestedRef ?? "HEAD");
   const tip = requestedRef ? head : previewBase(root, head, anchor);
   const timeline = releaseGit(root, "rev-list", "--first-parent", "--reverse", `${anchor}..${tip}`)
