@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { verifyContainerOwnership } from "./_helpers";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { z } from "zod";
 import {
   emptyQuery,
@@ -93,7 +94,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const containerId = Number(req.params.containerId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const docTypeId = Number(req.body.docTypeId);
         if (!companyId || !docTypeId) return res.status(400).json({ message: "Missing companyId or docTypeId" });
 
@@ -169,7 +170,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
       try {
         const containerId = Number(req.params.containerId);
         const docId = Number(req.params.docId);
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
 
         if (!companyId || !(await verifyContainerOwnership(containerId, companyId))) {
           return res.status(403).json({ message: "Access denied" });
