@@ -82,6 +82,20 @@ describe("buildZplBatch", () => {
     expect(batch).toContain("LINEN");
   });
 
+  it("repeats only the full sticker for qualifying bales, not their existing name-only label", () => {
+    const qualifying: ZplLabelData = { ...sample, stickerCopies: 2 };
+    const ordinary = { ...sample, referenceNumber: "REF-002" };
+    expect(buildZplBatch([qualifying, ordinary], true)).toBe(
+      [
+        buildZplLabel(sample),
+        buildZplLabel(sample),
+        buildZplNameOnlyLabel(sample.productName),
+        buildZplLabel(ordinary),
+        buildZplNameOnlyLabel(ordinary.productName),
+      ].join("\n")
+    );
+  });
+
   it("produces nothing for an empty batch", () => {
     expect(buildZplBatch([], true)).toBe("");
   });

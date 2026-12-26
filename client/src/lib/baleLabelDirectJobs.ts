@@ -11,7 +11,13 @@ export type DirectDeps<Output = LabelPrintPayload, Request = LabelPrintRequest> 
   assertCurrent: () => void;
   printer: (job: LabelPrintJob) => string;
 };
-export type DirectResult = { sent: LabelPrintJob[]; pending: LabelPrintJob[]; uncertain: boolean; error?: string };
+export type DirectResult = {
+  sent: LabelPrintJob[];
+  pending: LabelPrintJob[];
+  uncertain: boolean;
+  uncertainJobs: LabelPrintJob[];
+  error?: string;
+};
 type PreparedLabel<Output> = { job: LabelPrintJob; printer: string; output: Output };
 export type PreparedLabelBatch<Output = LabelPrintPayload> = PreparedLabel<Output>[];
 
@@ -21,10 +27,12 @@ export function directLabelFailure(
   sent: LabelPrintJob[] = [],
   started = new Set<LabelPrintJob>()
 ): DirectResult {
+  const uncertainJobs = jobs.filter((job) => started.has(job) && !sent.includes(job));
   return {
     sent,
     pending: jobs.filter((job) => !sent.includes(job)),
-    uncertain: jobs.some((job) => started.has(job) && !sent.includes(job)),
+    uncertain: uncertainJobs.length > 0,
+    uncertainJobs,
     error: error instanceof Error ? error.message : panelsText("panels.qzTrayCouldNot"),
   };
 }
@@ -99,7 +107,7 @@ export async function submitLabelBatch<Output, Request>(
       firstError ??= reason ?? new Error(panelsText("panels.qzTrayCouldNot"));
     }
     return sent.length === jobs.length
-      ? { sent, pending: [], uncertain: false }
+      ? { sent, pending: [], uncertain: false, uncertainJobs: [] }
       : directLabelFailure(jobs, firstError, sent, started);
   } catch (error) {
     return directLabelFailure(jobs, error, sent, started);

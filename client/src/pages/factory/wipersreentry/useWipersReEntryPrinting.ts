@@ -27,9 +27,14 @@ export function useWipersReEntryPrinting({
 >) {
   const { t } = useModuleTranslation(factoryRawCatalog);
   const companyName = useOptionalCompany()?.selectedCompany?.name;
-  const openBrowserPrint = (entries: LabelData[], format: "A4" | "A5" | "sticker", designColor?: A4DesignColor) => {
+  const openBrowserPrint = (
+    entries: LabelData[],
+    format: "A4" | "A5" | "sticker",
+    designColor?: A4DesignColor,
+    reviewSticker = false
+  ) => {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
-    if (printLabelsInBrowser(labels, format, designColor)) return;
+    if (printLabelsInBrowser(labels, format, designColor, reviewSticker)) return;
     setPendingLabels(labels);
     setDesignPickerOpen(true);
   };
@@ -40,10 +45,13 @@ export function useWipersReEntryPrinting({
     if (!prepared) return;
     const labels = withGermanGoodsBaleBrand(prepared, companyName);
 
+    let started = false;
     if (isZebraMode() && format === "sticker" && !requiresColorLabelPrinting(labels)) {
       try {
         const zpl = buildZplBatch(labels, true);
-        await printRawZpl(zpl);
+        await printRawZpl(zpl, undefined, () => {
+          started = true;
+        });
         toast({ title: t("factory-raw.labelsSentToZebra") });
         return;
       } catch (err) {
@@ -56,7 +64,7 @@ export function useWipersReEntryPrinting({
     }
     if (isZebraMode() && format === "sticker" && requiresColorLabelPrinting(labels))
       toast({ title: t("factory-raw.colorLabelsUseBrowser"), description: t("factory-raw.zebraRawIsMonochrome") });
-    openBrowserPrint(labels, format);
+    openBrowserPrint(labels, format, undefined, started);
   };
 
   const handlePrintAll = async () => {

@@ -51,6 +51,16 @@ describe("native thermal graphic encoding", () => {
       zpl.slice(0,-1), zpl.repeat(MAX_NATIVE_STICKER_PAGES + 1),
     ]) expect(isNativeStickerZpl(bad)).toBe(false);
   });
+  it("accepts mixed single/double graphic pages without changing job-wide copies", () => {
+    const first = encodeNativeStickerPage(fixture(), width, height);
+    const second = encodeNativeStickerPage(new Uint8ClampedArray(width * height * 4).fill(255), width, height);
+    expect(first).not.toBe(second);
+    const batch = first + first + second;
+    expect(isNativeStickerZpl(batch)).toBe(true);
+    expect(batch.match(/\^PQ1\^XZ/g)).toHaveLength(3);
+    expect(isNativeStickerZpl(first.repeat(MAX_NATIVE_STICKER_PAGES))).toBe(true);
+    expect(isNativeStickerZpl(first.repeat(MAX_NATIVE_STICKER_PAGES) + second)).toBe(false);
+  });
   it("rejects wrong resolution and unexpected colored artwork", () => {
     const data = fixture();
     expect(() => encodeNativeStickerPage(data, width - 1, height)).toThrow();

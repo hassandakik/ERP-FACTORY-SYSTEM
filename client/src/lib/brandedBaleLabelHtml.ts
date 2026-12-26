@@ -297,7 +297,15 @@ export function generateBrandedBaleLabelBatch(
   preview = false
 ): string {
   const d = BRANDED_LABEL_DIMENSIONS[format];
-  const pages = entries.map((entry) => renderPages(entry, format)).join("");
+  const pages = entries
+    .map((entry) => {
+      const rendered = renderPages(entry, format);
+      // Render once, then repeat the exact same sticker page in its original
+      // batch position. QZ submits one job per printer, so mixed counts need
+      // separate pages rather than QZ's job-wide copies setting.
+      return format === "sticker" && !preview && entry.label.stickerCopies === 2 ? rendered.repeat(2) : rendered;
+    })
+    .join("");
   const title = format === "sticker" ? "Sticker Labels" : format === "paper" ? "Paper Detail" : format + " Bale Labels";
   return (
     '<!doctype html><html><head><meta charset="utf-8"><title>' +

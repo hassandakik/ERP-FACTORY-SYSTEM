@@ -16,6 +16,8 @@ export type LabelData = {
   pieces: number;
   approxWeightKg: string;
   productName: string;
+  /** Number of physical stickers for this bale. Paper layout and pieces are independent. */
+  stickerCopies?: 1 | 2;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
   /** Legacy company routing marker for automatic article-to-banner selection; not printed branding. */

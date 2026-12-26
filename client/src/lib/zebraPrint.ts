@@ -219,13 +219,16 @@ async function discoverPrinters(qz: QzTray): Promise<string[]> {
 export function listPrinters(): Promise<string[]> {
   return withQz(isDualPrinterMode(), discoverPrinters);
 }
-export function printRawZpl(zplData: string, printerName?: string): Promise<void> {
+export function printRawZpl(zplData: string, printerName?: string, beforeSend?: () => void): Promise<void> {
   return withQz(false, async (qz) => {
     const printer = printerName || getPrinterName();
     if (!printer) throw new Error("No Zebra printer selected. Go to Print Settings and select your label printer.");
-    await qz.print(qz.configs.create(printer, { altPrinting: false }), [
-      { type: "raw", format: "plain", data: zplData },
-    ]);
+    const config = qz.configs.create(printer, { altPrinting: false });
+    beforeSend?.();
+    const submission = qz.print(config, [{ type: "raw", format: "plain", data: zplData }]);
+    // Callers that track submission can safely offer review if the raw acknowledgement times out.
+    if (beforeSend) await qzDeadline(submission, 60_000, panelsText("panels.qzTrayDidNot"));
+    else await submission;
   });
 }
 export type PixelPrintFormat = "A4" | "A5" | "sticker";
