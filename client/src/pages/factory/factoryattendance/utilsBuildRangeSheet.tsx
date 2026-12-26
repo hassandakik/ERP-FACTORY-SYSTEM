@@ -1,4 +1,5 @@
 import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -135,8 +136,7 @@ export const PERSON_LABELS: Record<
 export function weekLabel(weekDays: WeekDay[]): string {
   const first = weekDays[0].date;
   const last = weekDays[weekDays.length - 1].date;
-  const fmt = (d: Date) => d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
-  return `${fmt(first)} \u2013 ${fmt(last)}, ${last.getFullYear()}`;
+  return `${formatNamedDate(first, "day")} \u2013 ${formatNamedDate(last, "day")}, ${last.getFullYear()}`;
 }
 
 export interface WeeklyExcelOptions {

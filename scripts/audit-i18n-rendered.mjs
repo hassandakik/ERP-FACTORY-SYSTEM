@@ -93,7 +93,7 @@ function readVisibleTexts() {
     "[data-stock-group],[data-account-name],[data-article-code]";
   const texts = new Set();
   const visible = (element) => element.checkVisibility?.({ visibilityProperty: true }) ?? true;
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(document.body, window.NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const parent = walker.currentNode.parentElement;
     const text = walker.currentNode.nodeValue.replace(/\s+/g, " ").trim();
@@ -117,6 +117,8 @@ function collectStrings(value, into) {
 async function openPage(context, data) {
   const page = await context.newPage();
   await page.setViewport({ width: 1440, height: 900 });
+  // Requests made by the service worker would escape the filter below.
+  await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on("request", (request) => {
     // Screen sharing keeps connections open, and a session may hold only six: pages would wait on each other.
@@ -161,7 +163,7 @@ async function readRoute(page, route) {
   // Navigate inside the app: a full reload per screen would cost most of the run.
   await page.evaluate((next) => {
     history.pushState(null, "", next);
-    dispatchEvent(new PopStateEvent("popstate"));
+    window.dispatchEvent(new window.PopStateEvent("popstate"));
   }, route);
   await settle(page);
   const read = async () => (await page.evaluate(readVisibleTexts)).forEach((text) => texts.add(text));

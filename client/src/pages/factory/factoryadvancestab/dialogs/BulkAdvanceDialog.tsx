@@ -1,4 +1,3 @@
-import { formatNamedDate } from "@/lib/format/namedDates";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * BulkAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -69,7 +68,6 @@ export function BulkAdvanceDialog({
   });
 
   const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
-  const fmtDate = (s: string) => formatNamedDate(s, "day");
 
   const close = () => {
     setBulkOpen(false);
@@ -132,7 +130,6 @@ export function BulkAdvanceDialog({
             workers={workers}
             bulkSelected={bulkSelected}
             amountDue={amountDue}
-            fmtDate={fmtDate}
             bulkAmounts={bulkAmounts}
             setBulkAmounts={setBulkAmounts}
           />

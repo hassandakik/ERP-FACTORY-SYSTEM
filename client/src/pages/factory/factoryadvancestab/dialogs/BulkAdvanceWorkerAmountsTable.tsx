@@ -1,3 +1,4 @@
+import { formatNamedDate } from "@/lib/format/namedDates";
 // Extracted from ./BulkAdvanceDialog.tsx
 import { Info } from "lucide-react";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
@@ -37,7 +38,6 @@ export function BulkAdvanceWorkerAmountsTable({
   workers,
   bulkSelected,
   amountDue,
-  fmtDate,
   bulkAmounts,
   setBulkAmounts,
 }: {
@@ -57,7 +57,6 @@ export function BulkAdvanceWorkerAmountsTable({
   }["workers"];
   bulkSelected: Set<number>;
   amountDue: AmountDueRecord;
-  fmtDate: (s: string) => string;
   bulkAmounts: Record<number, string>;
   setBulkAmounts: Dispatch<SetStateAction<Record<number, string>>>;
 }) {
@@ -75,7 +74,6 @@ export function BulkAdvanceWorkerAmountsTable({
             amountDue={amountDue}
             setBulkSelected={setBulkSelected}
             fmt={fmt}
-            fmtDate={fmtDate}
             bulkAmounts={bulkAmounts}
             setBulkAmounts={setBulkAmounts}
           />
@@ -108,12 +106,33 @@ function WorkerAmountsHeader() {
   );
 }
 
+function DuePeriod({ due }: { due: AmountDueRecord[number] }) {
+  return (
+    <>
+      <FactoryPayrollMessage
+        k="factory-payroll.period2"
+        params={{
+          fmtDate: formatNamedDate(due.periodStart, "day"),
+          fmtDate2: formatNamedDate(due.periodEnd, "day"),
+        }}
+      />
+      {due.lastPaidThrough && (
+        <span className="block">
+          <FactoryPayrollMessage
+            k="factory-payroll.lastPaidThrough"
+            params={{ fmtDate: formatNamedDate(due.lastPaidThrough, "day") }}
+          />
+        </span>
+      )}
+    </>
+  );
+}
+
 function renderAdvanceDueCell({
   due,
   w,
   fmt,
-  fmtDate,
-}: Pick<Parameters<typeof BulkAdvanceWorkerAmountsTable>[0], "fmtDate"> & {
+}: {
   due: AmountDueRecord[number];
   w: NonNullable<Parameters<typeof BulkAdvanceWorkerAmountsTable>[0]["workers"]>[number];
   fmt: ReturnType<typeof useDisplayUsdFormatter>;
@@ -147,18 +166,7 @@ function renderAdvanceDueCell({
               <FactoryPayrollMessage k="factory-payroll.dueToday" />
             </p>
             <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-              <FactoryPayrollMessage
-                k="factory-payroll.period2"
-                params={{ fmtDate: fmtDate(due.periodStart), fmtDate2: fmtDate(due.periodEnd) }}
-              />
-              {due.lastPaidThrough && (
-                <span className="block">
-                  <FactoryPayrollMessage
-                    k="factory-payroll.lastPaidThrough"
-                    params={{ fmtDate: fmtDate(due.lastPaidThrough) }}
-                  />
-                </span>
-              )}
+              <DuePeriod due={due} />
             </p>
             <div className="space-y-1.5">
               <div className="flex justify-between">
@@ -275,7 +283,6 @@ function NoWorkersFoundSection({
   amountDue,
   setBulkSelected,
   fmt,
-  fmtDate,
   bulkAmounts,
   setBulkAmounts,
 }: {
@@ -296,7 +303,6 @@ function NoWorkersFoundSection({
   amountDue: AmountDueRecord;
   setBulkSelected: Dispatch<SetStateAction<Set<number>>>;
   fmt: ReturnType<typeof useDisplayUsdFormatter>;
-  fmtDate: (s: string) => string;
   bulkAmounts: Record<number, string>;
   setBulkAmounts: Dispatch<SetStateAction<Record<number, string>>>;
 }) {
@@ -343,7 +349,7 @@ function NoWorkersFoundSection({
                 />
               </TableCell>
               <TableCell className="font-medium">{w.fullName}</TableCell>
-              {renderAdvanceDueCell({ due, w, fmt, fmtDate })}
+              {renderAdvanceDueCell({ due, w, fmt })}
               <TableCell onClick={(e) => e.stopPropagation()}>
                 <NumericInput
                   min="0"

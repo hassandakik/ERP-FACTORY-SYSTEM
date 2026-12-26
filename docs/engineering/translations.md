@@ -19,7 +19,8 @@ Every screen works in English, Arabic and French. A pull request that shows Engl
 3. Put values in placeholders, `"{count} bales in {location}"`, and never join pieces of a sentence. Word order differs
    between languages.
 4. For a count, add `_one` and `_other` keys, and `_two` and `_few` for Arabic.
-5. Format dates with `formatDatePattern` from `@/lib/format/dates`. For `Intl` or `toLocale…String`, pass
+5. Format dates with `formatDatePattern` from `@/lib/format/dates`. For a month or weekday name use `formatNamedDate`,
+   and for "5m ago" `formatTimeAgo`, both from `@/lib/format/namedDates`. For `Intl` or `toLocale…String`, pass
    `interfaceLocale()` from `@/lib/format/formatSettings`.
 6. On the server, return `apiError("CODE")` from `@shared/i18n/serverMessages`, so the message follows the reader.
 
