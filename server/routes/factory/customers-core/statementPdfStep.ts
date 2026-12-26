@@ -1,16 +1,15 @@
 // Extracted from ./statement-pdf.ts: a stage of statement-pdf.
-import arabicReshaper from "arabic-reshaper";
-import bidiFactory from "bidi-js";
+import { COMPANY_LOGO_PATH } from "../../../lib/companyLogo";
+import { registerArabicFont, streamPdf } from "../../../lib/pdfDocument";
 import { get as httpGet, type IncomingMessage } from "node:http";
 import { get as httpsGet } from "node:https";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { customerOrders, customers, companies, companySettings } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { MoneyDecimal } from "../../../lib/money";
 import { buildFactoryCustomerStatement } from "./statementRows";
-import path from "path";
 import fs from "fs";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -175,13 +174,6 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
   };
 
   const PDFDocument = (await import("pdfkit")).default;
-  const pathModCust = await import("path");
-
-  // ── Arabic font ──
-  const custFontDir = pathModCust.join(process.cwd(), "server", "fonts");
-  const custArabicFontPath = pathModCust.join(custFontDir, "Amiri-Regular.ttf");
-  const custHasArabicFont = fs.existsSync(custArabicFontPath);
-  const custHmdLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
 
   // ── Fetch company logo — prefer companySettings.logoUrl, fall back to disk ──
   let logoBuffer = await fetchLogo(settings?.logoUrl as string | undefined);
@@ -190,26 +182,12 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
 
   // ── PDF document ──
   const doc = new PDFDocument({ margin: 40, size: "A4", autoFirstPage: true });
-  if (custHasArabicFont) doc.registerFont("Arabic", custArabicFontPath);
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    contentDisposition(
-      buildSafeFilename([customer.legalName || customer.code || String(customerId), getClientDate(req)], "pdf")
-    )
+  const custHasArabicFont = registerArabicFont(doc);
+  streamPdf(
+    res,
+    doc,
+    buildSafeFilename([customer.legalName || customer.code || String(customerId), getClientDate(req)], "pdf")
   );
-  doc.pipe(res);
-
-  // ── Arabic reshaper ──
-  let custConvAr: ((t: string) => string) | null = null;
-  let custBidi: ReturnType<typeof bidiFactory> | null = null;
-  try {
-    custConvAr = arabicReshaper.convertArabic;
-    custBidi = bidiFactory();
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-  const custHasAr = (t: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t);
 
   return {
     done: false as const,
@@ -231,15 +209,12 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
     custHasArabicFont,
     logoBuffer,
     doc,
-    custConvAr,
-    custBidi,
-    custHasAr,
   };
 
   function drawCustomerLogo() {
-    if (!logoBuffer && fs.existsSync(custHmdLogoPath)) {
+    if (!logoBuffer && fs.existsSync(COMPANY_LOGO_PATH)) {
       try {
-        logoBuffer = fs.readFileSync(custHmdLogoPath);
+        logoBuffer = fs.readFileSync(COMPANY_LOGO_PATH);
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
       }

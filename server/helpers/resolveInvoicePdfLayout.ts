@@ -1,4 +1,5 @@
 // Extracted from ./generateInvoicePdfBuildPdf.ts
+import { pdfBytes } from "../lib/pdfDocument";
 import {
   CMP_FONT_HDR,
   CMP_FONT_ROW,
@@ -43,12 +44,7 @@ export async function resolveInvoicePdfLayout(d: InvoiceData) {
 
   const doc = new PDFDocument({ margin: 0, size: "A4", autoFirstPage: true });
 
-  const chunks: Buffer[] = [];
-  doc.on("data", (c: Buffer) => chunks.push(c));
-  const pdfReady = new Promise<Buffer>((resolve, reject) => {
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-  });
+  const pdfReady = pdfBytes(doc);
   return {
     MARGIN_X,
     MARGIN_Y,

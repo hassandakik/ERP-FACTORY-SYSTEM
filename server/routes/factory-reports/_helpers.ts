@@ -16,7 +16,7 @@ import {
 } from "./_helpersGeneratePdf";
 import type { MixSourceRow } from "./_helpersHelpers";
 export { generateEmptyPdf, generateEmptyExcel, type MixSourceRow } from "./_helpersHelpers";
-export { addPdfBranding, generatePdf, hmdLogo, type ReportDownloadResponse } from "./_helpersGeneratePdf";
+export { addPdfBranding, generatePdf, type ReportDownloadResponse } from "./_helpersGeneratePdf";
 export type { SupplierUsageBaleMaterial, SupplierUsageBaleRow, SupplierUsageSummaryRow } from "./_helpersGeneratePdf";
 
 /**

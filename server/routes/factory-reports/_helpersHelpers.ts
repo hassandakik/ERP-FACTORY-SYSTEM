@@ -1,7 +1,7 @@
 // Extracted from ./_helpers.ts
+import { streamPdf } from "../../lib/pdfDocument";
 import { companyLogoImage } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
-import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
@@ -9,9 +9,7 @@ import { addPdfBranding, type ReportDownloadResponse } from "./_helpersGenerateP
 
 export function generateEmptyPdf(res: ReportDownloadResponse, companyName: string, startDate: string, endDate: string) {
   const doc = new PDFDocument({ margin: 40, size: "A4" });
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.pdf`));
-  doc.pipe(res);
+  streamPdf(res, doc, `supplier_usage_report_${startDate}_${endDate}.pdf`);
 
   addPdfBranding(doc);
   doc.moveDown(0.5);

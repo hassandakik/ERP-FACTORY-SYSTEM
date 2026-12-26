@@ -10,7 +10,6 @@ export async function startCustomerStatementPdf(req: Request, res: Response) {
   const {
     doc,
     custHasArabicFont,
-    custHasAr,
     logoBuffer,
     company,
     customer,
@@ -27,7 +26,6 @@ export async function startCustomerStatementPdf(req: Request, res: Response) {
     fmtBalance,
     closingBalance,
     closingBalanceSide,
-    custShape,
   } = customerStatementPdf;
 
   const statementPdfPageGeometry = customerStatementPdfPageGeometry({ doc });
@@ -38,7 +36,6 @@ export async function startCustomerStatementPdf(req: Request, res: Response) {
     done: false as const,
     doc,
     custHasArabicFont,
-    custHasAr,
     logoBuffer,
     company,
     customer,
@@ -55,7 +52,6 @@ export async function startCustomerStatementPdf(req: Request, res: Response) {
     fmtBalance,
     closingBalance,
     closingBalanceSide,
-    custShape,
     PAGE_W,
     MARGIN,
     CONTENT_W,
