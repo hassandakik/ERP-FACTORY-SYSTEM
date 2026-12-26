@@ -1,5 +1,7 @@
 import type { History } from "./CentralizedSupplierHistoryPanel";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 type ArchiveRow = History["history"]["rows"][number];
 type ArchivePurchaseOrder = History["history"]["purchaseOrders"][number];
@@ -41,16 +43,25 @@ const PURCHASE_ORDER_COLUMNS: DataTableColumn<ArchivePurchaseOrder>[] = [
 
 /** Read-only original history, kept separate from the current ledger. */
 export function OriginalSupplierArchive({ historyDigest, history: h }: History) {
+  const { t, tNode } = useModuleTranslation(suppliersCatalog);
   return (
     <details className="min-w-0 space-y-2 rounded-lg border p-3">
       <summary className="min-h-11 cursor-pointer text-sm font-medium [overflow-wrap:anywhere]">
-        {h.originalSupplier.code} — {h.originalSupplier.name} · Original company #{h.sourceCompanyId} · {h.cutoverDate}
+        {tNode("suppliers.originalCompany", {
+          code: h.originalSupplier.code,
+          name: h.originalSupplier.name,
+          sourceCompanyId: h.sourceCompanyId,
+          cutoverDate: h.cutoverDate,
+        })}
       </summary>
       <p className="text-xs">
-        Original opening: {h.opening} · Original closing: {h.originalClosing} (debit positive) ·{" "}
-        {h.purchaseOrders.length} original POs
+        {tNode("suppliers.originalOpeningOriginalClosing", {
+          opening: h.opening,
+          originalClosing: h.originalClosing,
+          count: h.purchaseOrders.length,
+        })}
       </p>
-      <p className="break-all text-xs text-muted-foreground">Evidence SHA-256: {historyDigest}</p>
+      <p className="break-all text-xs text-muted-foreground">{tNode("suppliers.evidenceSha256", { historyDigest })}</p>
       <DataTable
         columns={ROW_COLUMNS}
         rows={h.rows}
@@ -60,7 +71,9 @@ export function OriginalSupplierArchive({ historyDigest, history: h }: History) 
         scrollLabel="Original supplier transactions"
       />
       <details className="mt-2">
-        <summary className="min-h-11 cursor-pointer text-sm font-medium">Original purchase orders</summary>
+        <summary className="min-h-11 cursor-pointer text-sm font-medium">
+          {t("suppliers.originalPurchaseOrders")}
+        </summary>
         <DataTable
           columns={PURCHASE_ORDER_COLUMNS}
           rows={h.purchaseOrders}

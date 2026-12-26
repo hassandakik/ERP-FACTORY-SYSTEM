@@ -1,3 +1,5 @@
+import { isZeroBalance } from "@/pages/suppliers/supplierDirectoryRows";
+
 // Supplier Analytics uses the existing supplier read models. Never combine
 // broker settlement pools or linked-supplier exposure with posted GL balances.
 export interface SupplierBalanceRow {
@@ -45,7 +47,7 @@ export function factorySupplierBalanceRows(suppliers: FactorySupplierBalance[]):
 
 /** Leaves out balances that show as $0.00; an unavailable balance is not zero and stays listed. */
 export function withoutZeroBalances(rows: SupplierBalanceRow[]): SupplierBalanceRow[] {
-  return rows.filter((row) => row.balance === null || Math.round(Math.abs(row.balance) * 100) !== 0);
+  return rows.filter((row) => !isZeroBalance(row.balance));
 }
 
 /** All posted supplier balances, Cr positive; an unavailable balance is not zero. */
