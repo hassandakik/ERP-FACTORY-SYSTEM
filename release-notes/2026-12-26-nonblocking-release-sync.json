@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T09:04:35.059Z",
+  "changes": [
+    "Release versioning no longer blocks an ERP deployment when GitHub history cannot be reached. The system shows the last verified version and release descriptions with a syncing indicator.",
+    "Release history automatically retries verification in the background every five minutes, safely recovers missed merges in order and refreshes both version and text without requiring another deployment. Verified progress survives application restarts."
+  ]
+}

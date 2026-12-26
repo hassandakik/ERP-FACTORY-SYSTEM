@@ -5,7 +5,7 @@ import { logger } from "../lib/logger";
 import { getParentCompanyId, setParentCompanyId } from "./system-settings";
 import {
   CompanyHasHistoryError,
-  RESTRICTIVE_DELETE_ACTIONS,
+  DEPENDENT_DELETE_ACTIONS,
   findCompanyHistory,
   foreignKeyMatchCondition,
   loadSchemaMetadata,
@@ -38,7 +38,7 @@ async function detachNullableCompanyReferences(
   }
 }
 
-async function detachOrRejectExternalRestrictiveReferences(
+async function detachOrRejectExternalReferences(
   client: PoolClient,
   columnsByTable: Map<string, Map<string, { notNull: boolean }>>,
   foreignKeys: ForeignKey[],
@@ -46,7 +46,7 @@ async function detachOrRejectExternalRestrictiveReferences(
   companyId: number
 ): Promise<void> {
   for (const foreignKey of foreignKeys) {
-    if (!RESTRICTIVE_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
+    if (!DEPENDENT_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
     if (foreignKey.childTable === foreignKey.parentTable) continue;
 
     const parentWhere = tableWhere(conditions, foreignKey.parentTable);
@@ -113,7 +113,7 @@ function buildDeletionOrder(activeTables: Set<string>, foreignKeys: ForeignKey[]
     }
 
     for (const foreignKey of foreignKeys) {
-      if (!RESTRICTIVE_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
+      if (!DEPENDENT_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
       if (foreignKey.childTable === foreignKey.parentTable) continue;
       if (!activeTables.has(foreignKey.childTable) || !activeTables.has(foreignKey.parentTable)) continue;
 
@@ -144,7 +144,7 @@ function buildDeletionOrder(activeTables: Set<string>, foreignKeys: ForeignKey[]
   if (order.length !== activeTables.size) {
     const unresolved = [...activeTables].filter((table) => !order.includes(table)).sort();
     throw new Error(
-      `Company deletion stopped because restrictive foreign keys form a cycle across: ${unresolved.join(", ")}. No data was deleted.`
+      `Company deletion stopped because dependent foreign keys form a cycle across: ${unresolved.join(", ")}. No data was deleted.`
     );
   }
 
@@ -176,7 +176,7 @@ function mapDeletionError(error: unknown): Error {
  *
  * The deletion plan is derived from the live PostgreSQL FK graph so newly added
  * child tables do not silently make this endpoint stale. All work happens in a
- * single transaction and restrictive links outside the target company are
+ * single transaction and dependent links outside the target company are
  * detached only when nullable; otherwise the operation fails closed.
  */
 export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}): Promise<void> {
@@ -241,7 +241,7 @@ export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}
     }
 
     await detachNullableCompanyReferences(client, columnsByTable, nullableReferences, id);
-    await detachOrRejectExternalRestrictiveReferences(client, columnsByTable, foreignKeys, conditions, id);
+    await detachOrRejectExternalReferences(client, columnsByTable, foreignKeys, conditions, id);
 
     const activeTables = await findTablesWithRows(client, conditions, id);
     const deletionOrder = buildDeletionOrder(activeTables, foreignKeys);

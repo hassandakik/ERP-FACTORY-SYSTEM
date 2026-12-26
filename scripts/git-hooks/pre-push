@@ -8,11 +8,6 @@
 #
 set -euo pipefail
 
-if [ "${SKIP_TSC_CHECK:-0}" = "1" ]; then
-  echo "pre-push: SKIP_TSC_CHECK=1 set — skipping the checks." >&2
-  exit 0
-fi
-
 # Git sends one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
 # Deleting a branch or pushing a tag has no code to check.
 head="$(git rev-parse HEAD)"
@@ -24,9 +19,23 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     echo "pre-push: check out the branch you are pushing to $remote_ref, so its own code is checked." >&2
     exit 1
   fi
+  if [ "${SKIP_TSC_CHECK:-0}" = "1" ] && [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: the owner WIP override cannot push main." >&2
+    exit 1
+  fi
   check=1
 done
 [ "$check" = "1" ] || exit 0
+
+# Git points hooks at this repository through GIT_DIR and similar variables.
+# Without this, a check that makes its own test repository would write to ours.
+unset $(git rev-parse --local-env-vars)
+
+if [ "${SKIP_TSC_CHECK:-0}" = "1" ]; then
+  echo "pre-push: owner WIP override skips full preflight, not the mandatory agent guard." >&2
+  node scripts/agent-guard.mjs >&2
+  exit $?
+fi
 
 if ! node scripts/preflight.mjs >&2; then
   echo "pre-push: push blocked. Fix the problems above, commit, and push again. See CONTRIBUTING.md." >&2

@@ -1,3 +1,4 @@
+import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./netProfitExcelSheets.ts to keep that module under the source-size cap.
 import ExcelJS from "exceljs";
@@ -41,7 +42,7 @@ export function writeSheet(
   const titleCell = ws.getCell("A1");
   titleCell.value = `Profit & Loss — ${ctx.companyName}`;
   titleCell.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
+  titleCell.fill = solidFill("FF1E3A5F");
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(1).height = 36;
 
@@ -56,7 +57,7 @@ export function writeSheet(
   // KPI Summary block
   const kpiHdr = ws.addRow(["", "SUMMARY", "", "", ""]);
   kpiHdr.getCell(2).font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
-  kpiHdr.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A5F" } };
+  kpiHdr.getCell(2).fill = solidFill("FF1E3A5F");
   ws.mergeCells(`B${kpiHdr.number}:E${kpiHdr.number}`);
 
   const kpiRows: [string, string | number, boolean][] = [
@@ -76,7 +77,7 @@ export function writeSheet(
     const hRow = ws.addRow([title, "Account", "Debit", "Credit", "Net"]);
     hRow.eachCell((cell: ExcelJS.Cell, col: number) => {
       cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+      cell.fill = solidFill(color);
       cell.alignment = { horizontal: col <= 2 ? "left" : "right" };
     });
   };
@@ -102,7 +103,7 @@ export function writeSheet(
     const r = ws.addRow(["", label, "", "", fmt(value)]);
     r.eachCell((cell: ExcelJS.Cell) => {
       cell.font = { bold: true };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+      cell.fill = solidFill("FFEFF6FF");
     });
     r.getCell(5).numFmt = usdFmt;
     r.getCell(5).font = { bold: true, color: { argb: value >= 0 ? "FF16A34A" : "FFDC2626" } };
@@ -168,7 +169,7 @@ export function writeSheet(
   const cogsRow = ws.addRow(["TOTAL COGS", "", "", "", fmt(totalCOGS)]);
   cogsRow.eachCell((cell: ExcelJS.Cell) => {
     cell.font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDC2626" } };
+    cell.fill = solidFill("FFDC2626");
     cell.alignment = { horizontal: "center" };
   });
   cogsRow.getCell(5).numFmt = usdFmt;
@@ -180,11 +181,7 @@ export function writeSheet(
   const gpRow = ws.addRow(["GROSS PROFIT", "", "", "", fmt(grossProfit)]);
   gpRow.eachCell((cell: ExcelJS.Cell) => {
     cell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: grossProfit >= 0 ? "FF059669" : "FFDC2626" },
-    };
+    cell.fill = solidFill(grossProfit >= 0 ? "FF059669" : "FFDC2626");
     cell.alignment = { horizontal: "center" };
   });
   gpRow.getCell(5).numFmt = usdFmt;
@@ -203,11 +200,7 @@ export function writeSheet(
   const npRow = ws.addRow(["NET PROFIT", "", "", "", fmt(netProfit)]);
   npRow.eachCell((cell: ExcelJS.Cell) => {
     cell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: netProfit >= 0 ? "FF2563EB" : "FFDC2626" },
-    };
+    cell.fill = solidFill(netProfit >= 0 ? "FF2563EB" : "FFDC2626");
     cell.alignment = { horizontal: "center" };
   });
   npRow.getCell(5).numFmt = usdFmt;
@@ -218,7 +211,7 @@ export function writeSheet(
   // RATIOS
   const ratioHdr = ws.addRow(["RATIOS", "", "", "", ""]);
   ratioHdr.getCell(1).font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
-  ratioHdr.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4B5563" } };
+  ratioHdr.getCell(1).fill = solidFill("FF4B5563");
 
   const gmRow = ws.addRow(["", "Gross Margin %", "", "", grossMarginPct.toFixed(2) + "%"]);
   gmRow.getCell(2).font = { bold: false };
@@ -250,11 +243,7 @@ function writeKpis(ws: ExcelJS.Worksheet, kpiRows: [string, string | number, boo
     ws.mergeCells(`B${row.number}:D${row.number}`);
     if (isBold) {
       row.eachCell((cell: ExcelJS.Cell) => {
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: numVal >= 0 ? "FFD1FAE5" : "FFFEE2E2" },
-        };
+        cell.fill = solidFill(numVal >= 0 ? "FFD1FAE5" : "FFFEE2E2");
       });
       row.getCell(2).font = { bold: true };
       row.getCell(5).font = { bold: true, color: { argb: profColor } };

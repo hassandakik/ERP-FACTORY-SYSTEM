@@ -1,18 +1,15 @@
 // Extracted from ./_helpers.ts
+import { streamPdf } from "../../lib/pdfDocument";
+import { companyLogoImage } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
-import { contentDisposition } from "../../lib/contentDisposition";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import { toArrayBuffer } from "../../lib/bufferCompatibility";
 import PDFDocument from "pdfkit";
 import ExcelJS from "exceljs";
-import fs from "fs";
-import { addPdfBranding, hmdLogo, type ReportDownloadResponse } from "./_helpersGeneratePdf";
+import { addPdfBranding, type ReportDownloadResponse } from "./_helpersGeneratePdf";
 
 export function generateEmptyPdf(res: ReportDownloadResponse, companyName: string, startDate: string, endDate: string) {
   const doc = new PDFDocument({ margin: 40, size: "A4" });
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", contentDisposition(`supplier_usage_report_${startDate}_${endDate}.pdf`));
-  doc.pipe(res);
+  streamPdf(res, doc, `supplier_usage_report_${startDate}_${endDate}.pdf`);
 
   addPdfBranding(doc);
   doc.moveDown(0.5);
@@ -33,14 +30,7 @@ export async function generateEmptyExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Summary");
-  let xlLogoId: number | null = null;
-  try {
-    if (fs.existsSync(hmdLogo)) {
-      xlLogoId = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(hmdLogo)), extension: "jpeg" });
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
+  const xlLogoId = companyLogoImage(workbook);
   const lr = sheet.addRow([]);
   lr.height = 90;
   if (xlLogoId !== null) sheet.addImage(xlLogoId, { tl: { col: 1.5, row: 0 }, ext: { width: 300, height: 90 } });

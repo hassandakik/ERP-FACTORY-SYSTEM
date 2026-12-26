@@ -32,10 +32,38 @@ const WIDGETS: { key: keyof FloatingWidgetPrefs; label: string; description: str
   },
 ];
 
-/**
- * Floating AI assistant and My Notes buttons, per user. Shared by Settings › Floating Widgets and
- * My Settings so the same preference has one control, one wording and one Save.
- */
+export function WidgetSwitches({
+  draft,
+  update,
+  disabled,
+  testIdPrefix,
+}: {
+  draft: FloatingWidgetPrefs;
+  update: (patch: Partial<FloatingWidgetPrefs>) => void;
+  disabled: boolean;
+  testIdPrefix: string;
+}) {
+  return (
+    <div className="divide-y">
+      {WIDGETS.map((widget) => (
+        <div key={widget.key} className="flex items-center justify-between gap-4 py-3 last:pb-0">
+          <div>
+            <p className="text-sm font-medium">{widget.label}</p>
+            <p className="text-xs text-muted-foreground mt-1">{widget.description}</p>
+          </div>
+          <Switch
+            checked={draft[widget.key]}
+            disabled={disabled}
+            onCheckedChange={(value) => update({ [widget.key]: value })}
+            aria-label={widget.label}
+            data-testid={`${testIdPrefix}${widget.testId}`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function FloatingWidgetsSettingsCard({ testIdPrefix = "" }: { testIdPrefix?: string }) {
   const { t } = useModuleTranslation(settingsPreferencesCatalog);
   const { prefs, isLoading, savePrefs } = useUserPreferences();
@@ -64,21 +92,12 @@ export function FloatingWidgetsSettingsCard({ testIdPrefix = "" }: { testIdPrefi
         <CardDescription>{t("settings-preferences.showOrHideThe")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {WIDGETS.map((widget) => (
-          <div key={widget.key} className="flex items-center justify-between gap-4 rounded-lg border p-3">
-            <div>
-              <p className="text-sm font-medium leading-none">{widget.label}</p>
-              <p className="text-xs text-muted-foreground mt-1">{widget.description}</p>
-            </div>
-            <Switch
-              checked={section.draft[widget.key]}
-              disabled={isLoading || section.isSaving}
-              onCheckedChange={(value) => section.update({ [widget.key]: value })}
-              aria-label={widget.label}
-              data-testid={`${testIdPrefix}${widget.testId}`}
-            />
-          </div>
-        ))}
+        <WidgetSwitches
+          draft={section.draft}
+          update={section.update}
+          disabled={isLoading || section.isSaving}
+          testIdPrefix={testIdPrefix}
+        />
         <SectionSaveBar
           isDirty={section.isDirty}
           isSaving={section.isSaving}

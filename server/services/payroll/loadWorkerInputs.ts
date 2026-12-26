@@ -41,6 +41,7 @@ export async function loadWorkerInputs(
   const deductionByWorker: Record<number, number[]> = {};
   const deductionAmtByWorker: Record<number, Decimal> = {};
   for (const ded of allPendingDeductions) {
+    if (ded.workerId === null) continue;
     (deductionByWorker[ded.workerId] ??= []).push(ded.id);
     deductionAmtByWorker[ded.workerId] = (deductionAmtByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
       toMoney(ded.amount)

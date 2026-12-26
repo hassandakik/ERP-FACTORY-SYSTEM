@@ -1,0 +1,2341 @@
+{
+  "anchor": "bc3d8f1c37950ee9cda71890aa71aec2fb15d1d6",
+  "numberedHistoryBlob": "4acb1236961889aa1b55cc4db91693ee53167bcb",
+  "pending": {
+    "release-notes/2026-12-25-almost-all-screens-are-now-c6dde4.json": "9f4c100062b2f4a3b153d391b5eaa815a192ed60",
+    "release-notes/2026-12-25-fixed-pages-that-sometimes-opened-bf8261.json": "0a98e170b124fc85c5ab24c0c1d276b9f2481911",
+    "release-notes/2026-12-25-internal-clean-up-118-source-8304e8.json": "df999edac8027f7ade2718e0f35b8dd3fcd80b52",
+    "release-notes/2026-12-25-internal-clean-up-more-screens-6d1b8d.json": "51069be4cd552718acba111d505e369ffa784b01",
+    "release-notes/2026-12-25-maintenance-version-numbers-are-now-a6d69c.json": "63847ca2347eaf13711ce5da878e0f9c6a3aa0aa",
+    "release-notes/2026-12-25-the-isolated-ai-connector-can-5cea0c.json": "979856910661d96460d483ed6699b5a9ac418c1e",
+    "release-notes/2026-12-25-the-system-now-keeps-one-6dc594.json": "2dc46add5fc0de5292ee4988fc0e9088bc732f74",
+    "release-notes/2026-12-26-automatic-release-version-and-history.json": "7547f27fa07b822cb871571c63877d1dff6e3d5f",
+    "release-notes/2026-12-26-double-sticker-item-selection-1c3a72.json": "42ea7d42f52ed2783f64f6b775a5b6363aec7635",
+    "release-notes/2026-12-26-erp-containers-documents-and-freight-87ee12.json": "5208ad248869bb1008e0fdbd12e3f5f0f1808451",
+    "release-notes/2026-12-26-every-error-message-now-has-9ecbce.json": "9025053c605d10a058dbf856bb5c922552eb0919",
+    "release-notes/2026-12-26-every-section-opens-with-a-7b0981.json": "f01f996cae6ad11ffed5e5fed4ebb27ba0ae5cf0",
+    "release-notes/2026-12-26-factory-intelligence-live-factory-profit-5478c8.json": "8787b6fcc6e8b17a331d9b3d64725bb5eb8dc760",
+    "release-notes/2026-12-26-factory-intelligence-the-analytical-targets-6bb9c9.json": "908141418f2edba599b146a8b60113c262ec4647",
+    "release-notes/2026-12-26-factory-labels-can-print-through-b9fedc.json": "5444b72eb522930802cd0ac8bbf44db310a4749b",
+    "release-notes/2026-12-26-factory-owners-can-save-attendance-e4c0d3.json": "7083b0788ed9e37ecbe2e5fdbedf5f213621225e",
+    "release-notes/2026-12-26-historical-release-recovery-and-deploy.json": "51bc115d40041d7c5cc1250b43abb37eef560cc5",
+    "release-notes/2026-12-26-internal-clean-up-more-factory-7c671f.json": "c59798c6775b6c0fd9d6c0123a61edcb9d9a2df5",
+    "release-notes/2026-12-26-selling-a-container-records-the-037fe6.json": "632939cc47083f55c327685c14e07293fb292f75",
+    "release-notes/2026-12-26-strengthened-coding-agent-architecture-checks-86f7bf.json": "ea2f519ff28efcff37867a65450c8fa291f66b09",
+    "release-notes/2026-12-26-suppliers-searching-now-finds-suppliers-0b5c36.json": "7703689737a496ed89857201c9c0b6b9cb58be18",
+    "release-notes/2026-12-26-the-arabic-and-french-translations-eff02c.json": "67c27122e571fc81d07dc8dadd9d708e512c810f",
+    "release-notes/2026-12-26-the-latest-update-can-go-3247a1.json": "dda7188c3a025de43455aecf4354513767f77517"
+  },
+  "history": [
+    {
+      "version": "3.56.5",
+      "date": "2026-12-26",
+      "changes": [
+        "Release history: repaired deployment from detached and shallow Git checkouts using verified history and an exact checkpoint, without renumbering existing releases.",
+        "Historical recovery: previously merged changes from December 14–24, 2026 that were not separately announced. The entries below describe changes already merged, not new accounting or stock transactions.",
+        "Maintenance: repaired legacy analytics request handling, retail location dialogs, and related regression and architecture checks.",
+        "Online Retail: commercial invoices create separate named and barcoded physical sacks for each quantity; goods and charges are allocated to the cent, with atomic batch saving and duplicate-invoice protection.",
+        "Global Ledger: authorized ERP, Properties and Supplier Partner users can open accounts and statements across eligible companies without changing the active company.",
+        "Kinshasa Net Position: shows recorded stock and account openings separately from unexplained differences, with dated reconciliation evidence.",
+        "Retail sack imports and saved sacks show recorded Factory production costs for finalized invoices, keeping booked values and identifying catalog fallback prices.",
+        "Factory Production overview hides the experimental and running rate displays while preserving selling, cost and cumulative rates.",
+        "Browser offline workspace: consolidated the opt-in saved-page preparation, snapshot protection, queued-operation review and receipt/identity safeguards. Unsupported legacy work remains subject to supervised review.",
+        "Online Retail WhatsApp order notifications show category, color, size and quantity, attach the catalog photo and link directly to the order in the ERP inbox.",
+        "Online Retail catalog: limits cart quantities to reservation-adjusted stock, rechecks availability at checkout, refreshes quietly, and follows the device's light or dark appearance.",
+        "RAMADAN EUR exchange wallet statements display two decimal places without changing stored precision.",
+        "Factory order verification includes a Trips shortcut with the trip count and links to existing dispatch details.",
+        "POS: saving or clearing the Left Port date on a linked OTW container now respects the active tracking company and shop.",
+        "Maintenance: added targeted accounting idempotency, inventory movement evidence and tenant authorization regression checks.",
+        "Settings: the Pressing Operator access preset is available under Advanced Restrictions, exposing Pressing Scan and Production Targets while protecting other Stock Entry tabs and their APIs.",
+        "Linked periodic offload reversals: verified receipts can return to OTW across ERP companies even when later stock use creates a negative shortage. The original quantity, cost and shortage evidence are preserved; later vouchers and payments are not undone. Related migration and schema guards were corrected.",
+        "Stock Query purchase history excludes containers with active offloads or intercompany receipts, even if their displayed status is stale; a genuine reversal can make the purchase visible again.",
+        "Factory Payroll, employee details, Payroll Payable and current Net Position use authoritative employee ledger balances instead of stale cached amounts.",
+        "Inventory cost reconciliation includes signed linked receipt, hold and restore evidence; the verified difference is included once in Stock Adjustment totals and exports without changing booked inventory.",
+        "MHD proforma Excel exports retain unmatched items using the entered or ERP article code and item name.",
+        "Maintenance: updated the CSV parser to address formula escaping and excessive parsing work on specially crafted input.",
+        "Properties rental reconciliation: income, guarantee and named cash account rows open their corresponding ledger statements.",
+        "Optional transfers: persisted draft charges are distinguished from unsaved edits; item-only changes go through revision review, and confirmed removal of the last unposted charge is recorded under lock.",
+        "Automatic A4 and sticker printing: fitted label rendering retains the full barcode and text, exact stock sizes and 300 DPI; browser printing remains available.",
+        "QZ Tray dual-printer printing: reuses trusted connections, overlaps printer validation and PDF creation, submits paper and sticker jobs concurrently and preserves independent acknowledgement and lossless output.",
+        "Christmas header: keeps the sleigh, snowfall, countdown, fireplace and gift within a compact area that follows the light or dark theme.",
+        "Maintenance: corrected the freight migration registry, tenant context for the rolled-back transfer repair, and transfer-entry schema guard registration to restore deployment safely.",
+        "Stock transfers: landed charges post directly on the original transfer, appear in line rates and totals, and verified historical Kolwezi charges were consolidated without repeating inventory valuation.",
+        "Arabic account statements: corrected PDF Arabic shaping, wrapping, full-height rows, alignment and currency order; repaired the simulator metric identifier."
+      ]
+    },
+    {
+      "version": "3.56.4",
+      "date": "2026-12-26",
+      "changes": [
+        "Every section opens with a smaller first download, and there is more room to add to the Properties section without holding up an update."
+      ]
+    },
+    {
+      "version": "3.56.3",
+      "date": "2026-12-26",
+      "changes": [
+        "Every change merged into main now receives a release version and description, even when CI is skipped or a pull request has no release note.",
+        "Release history follows actual merge order rather than the time notes were written, so the newest version shows the correct changes.",
+        "The release dialog now uses notes from the same build as its version number and rejects outdated responses."
+      ]
+    },
+    {
+      "version": "3.56.2",
+      "date": "2026-12-26",
+      "changes": [
+        "Strengthened coding-agent architecture checks and added a read-only missing-release-note audit."
+      ]
+    },
+    {
+      "version": "3.56.1",
+      "date": "2026-12-26",
+      "changes": [
+        "Selling a container records the cost shown on the page, also when the saved total is out of date.",
+        "Container verification keeps items you added by hand and compares them with the order.",
+        "Live Factory Profit is value minus material in every table and on the owner dashboard.",
+        "Bulk employee withdrawals can be paid from a bank account.",
+        "Supplier partner offloads charge the agent in the partner's own parent company.",
+        "ERP employee deductions and Factory worker deductions are kept separate.",
+        "Five euro containers that were costed at the wrong exchange rate, with their batches, stock and supplier vouchers, are corrected to 1.12."
+      ]
+    },
+    {
+      "version": "3.56.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Factory Settings: select individual bale items or label colors for double sticker printing inside Manage Non-Bale Priority Items. Qualifying new stock entries automatically print two identical stickers in the same QZ Tray sticker job, while paper labels and other stock entry behavior stay unchanged.",
+        "Printing fallback: failed QZ Tray jobs preserve each bale’s sticker count. Confirmed submissions are excluded, definitely unsent labels use normal browser printing, and uncertain printer acknowledgements require manual review without automatic duplicate printing."
+      ]
+    },
+    {
+      "version": "3.55.1",
+      "date": "2026-12-26",
+      "changes": [
+        "The Arabic and French translations download smaller, and there is room to translate new screens without holding up an update."
+      ]
+    },
+    {
+      "version": "3.55.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Factory Intelligence: Live Factory Profit is simpler. Six cards show bales, KG, value, material, profit and profit per KG, and the item, category and destination tables show profit as value less material. Their totals follow the filters, the destination table counts finalized containers, and the charts and reconciliation tables are gone.",
+        "Factory Intelligence: Expected vs Actual Production shows item, category and workers in one table, has a shorter toolbar and a full-width daily trend, and refreshes every minute.",
+        "Factory Intelligence: the separate Break-even Calculator and Labor Cost per KG reports, and their parts of the Owner Control Dashboard, were removed.",
+        "Properties: suppliers can be found and chosen again in payment, receipt and journal vouchers.",
+        "Stock transfers: Normal View opens for a transfer that has unsaved charges, after a warning that unsaved changes may be lost.",
+        "Stock transfers: a revision of an optional transfer with draft charges can be approved. The transfer stays a draft and keeps its charges."
+      ]
+    },
+    {
+      "version": "3.54.5",
+      "date": "2026-12-26",
+      "changes": [
+        "ERP containers: documents and freight can be added and deleted in the selected ERP company even after a Factory company was opened."
+      ]
+    },
+    {
+      "version": "3.54.4",
+      "date": "2026-12-26",
+      "changes": [
+        "Internal clean-up: more Factory routes now choose the active company through the one shared rule. The same company is chosen as before."
+      ]
+    },
+    {
+      "version": "3.54.3",
+      "date": "2026-12-26",
+      "changes": [
+        "Factory owners can save attendance from the start of the current month through today without an admin password."
+      ]
+    },
+    {
+      "version": "3.54.2",
+      "date": "2026-12-26",
+      "changes": [
+        "Factory Intelligence: the analytical targets are back on Expected vs Actual Production, so saved targets can be seen, added and deleted again."
+      ]
+    },
+    {
+      "version": "3.54.1",
+      "date": "2026-12-26",
+      "changes": [
+        "The latest update can go live again: the app now starts with less code, which had kept the new error help from being released."
+      ]
+    },
+    {
+      "version": "3.54.0",
+      "date": "2026-12-25",
+      "changes": [
+        "Almost all screens are now available in Arabic and French, including settings, vouchers, stock, point of sale, sales reports, accounts, payroll, suppliers, containers, property rental and the Factory section.",
+        "Reports and Excel exports use the chosen language for most headings and messages.",
+        "Many more lists use the same table, with the same columns, totals and sorting, and show as cards on phones.",
+        "More pop-up forms save when you press Enter, mark required boxes and show the problem next to the box. The save button is disabled while saving, so a double click cannot save twice.",
+        "On the updated screens, a change kept on the device while offline is no longer reported as a failed save.",
+        "Page search, label printing, Settings sections and translations load only when they are used."
+      ]
+    },
+    {
+      "version": "3.53.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Every error message now has an info button that explains what happened, which bale, container or record is involved, why, and the steps to fix it, in English, Arabic and French.",
+        "Bale scans that are refused name the loading, invoice or dispatch batch holding the bale, and who scanned it.",
+        "Clear reasons are no longer replaced by 'An unexpected error occurred', and administrators can see the most frequent errors in System Diagnostics."
+      ]
+    },
+    {
+      "version": "3.52.1",
+      "date": "2026-12-25",
+      "changes": [
+        "Internal clean-up: more screens and routes now use the shared versions for replies, downloads, Excel files and error messages.",
+        "Downloads with Arabic or accented names keep their real name in more places, and saving offline no longer shows a red failure on more screens."
+      ]
+    },
+    {
+      "version": "3.52.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Factory labels can print through the optional HMD Print Agent on a Windows PC: pair the browser once in Print Settings, choose a paper and a sticker printer, and labels print with no dialogs or QZ certificates. QZ Tray and browser printing work as before."
+      ]
+    },
+    {
+      "version": "3.51.1",
+      "date": "2026-12-25",
+      "changes": [
+        "Internal clean-up: more than 100 source files now follow the standard code layout, ready to use the shared versions."
+      ]
+    },
+    {
+      "version": "3.51.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Suppliers: searching now finds suppliers with a zero balance, so a newly added supplier is easy to find.",
+        "Suppliers and Analytics → Suppliers say how many zero-balance suppliers are hidden, with a button to show them.",
+        "Analytics → Suppliers now hides zero balances for ERP companies too, as it does for Properties. Totals are unchanged.",
+        "Suppliers: the zero-balance button now reads Show Zero or Hide Zero for what a click does, as on Customers.",
+        "Suppliers: the summary shows We Owe and Owed to Us separately, next to the net amount.",
+        "Suppliers: more of the page and the supplier statement now appears in Arabic and French.",
+        "The supplier list loads with fewer database queries."
+      ]
+    },
+    {
+      "version": "3.50.0",
+      "date": "2026-12-25",
+      "changes": [
+        "The isolated AI connector can correct quantities and rates on orders still in transit, renumber eligible offloaded orders, and reverse Factory journals at their recorded exchange rate, each with approval. Linked purchases and receipts now check access in both companies. The connector stays switched off in production."
+      ]
+    },
+    {
+      "version": "3.49.0",
+      "date": "2026-12-25",
+      "changes": [
+        "The system now keeps one combined list of all workers and one of all products across the ERP and Factory companies. Nothing changes in payroll, prices, stock or who can do what.",
+        "Worker names on the deductions lists now come from the combined list and look the same as before.",
+        "Repairing stock values or resetting negative stock no longer makes a sale or receipt saved at the same moment fail. Any balance that could not be repaired is left unchanged and reported.",
+        "Rebuilding stock now stops without correcting any balance if one of the balances it is correcting changed while it was running, so a sale or receipt saved at that moment is not overwritten. Run it again to finish.",
+        "Admin stock repairs now save what each stock balance was before and after the repair. Stock quantities, values and average costs are calculated exactly as before.",
+        "Background maintenance jobs no longer stop with an error when someone is saving the same record at that moment."
+      ]
+    },
+    {
+      "version": "3.48.3",
+      "date": "2026-12-25",
+      "changes": [
+        "Fixed pages that sometimes opened blank, because a stored start-up file was cut off while it was being read."
+      ]
+    },
+    {
+      "version": "3.48.2",
+      "date": "2026-12-25",
+      "changes": [
+        "Maintenance: version numbers are now added automatically when a change is released. What you see does not change."
+      ]
+    },
+    {
+      "version": "3.48.1",
+      "date": "2026-12-25",
+      "changes": [
+        "Building a large Excel report no longer holds up other people's work while the file is written.",
+        "Fixed missing borders around merged title cells in some Excel exports.",
+        "Excel files are now written and sent by one shared helper, checked on every new change."
+      ]
+    },
+    {
+      "version": "3.48.0",
+      "date": "2026-12-25",
+      "changes": [
+        "If two people edit the same credit or debit note, stock transfer or purchase order, the second save is refused with a clear message instead of overwriting the first.",
+        "Uploading, renaming or deleting files, running supplier profit analysis, and changing Supplier Partner prepaid charges or item aliases now require the right role.",
+        "Five more tables are kept separate per company inside the database itself.",
+        "Sales history, payroll runs, stock movement reports, raw stock and product detail do far less database work and should open faster as records grow.",
+        "Long lists such as supplier payments, containers and waste dispatches no longer load without limit, and records with the same date always appear in the same order.",
+        "Very long chats show the latest 5,000 messages."
+      ]
+    },
+    {
+      "version": "3.47.1",
+      "date": "2026-12-25",
+      "changes": [
+        "Maintenance: people and AI tools now see the project rules before they change code, and the quick checks run before code is uploaded. What you see does not change."
+      ]
+    },
+    {
+      "version": "3.47.0",
+      "date": "2026-12-25",
+      "changes": [
+        "New: column filters on Factory Containers (the on-the-way summary and the All Containers list) and on Company Transfer History. Totals and exports follow the rows you see, and changing a filter clears ticked containers so a hidden one is never deleted.",
+        "Security: fixed the code-scanning findings in the application code. Two outside packages were updated, live streams escape what they send, heavy stock reports and factory-server writes have request limits, and report filters refuse malformed values.",
+        "Security: every change is now scanned for code vulnerabilities before it can be merged.",
+        "Maintenance: the nightly system check finishes again, and nightly training recordings are published from the repository's new address."
+      ]
+    },
+    {
+      "version": "3.46.5",
+      "date": "2026-12-25",
+      "changes": [
+        "Fixed employee documents with an Arabic or accented file name that could not be downloaded.",
+        "Downloaded files keep their full name, including Arabic letters and spaces.",
+        "File names for downloads now come from one shared helper, checked on every new change."
+      ]
+    },
+    {
+      "version": "3.46.4",
+      "date": "2026-12-25",
+      "changes": [
+        "Fixed many pages showing a red \"failed\" message after an offline save, hiding the note that it is waiting to be sent.",
+        "The same pages no longer hide the message that the company changed in another tab.",
+        "Save errors now use one shared message, checked on every new change."
+      ]
+    },
+    {
+      "version": "3.46.3",
+      "date": "2026-12-25",
+      "changes": [
+        "Fixed dates on the employee page, worker page and advances and deductions lists that could show one day early for people west of Greenwich.",
+        "Opening and closing stock quantities now use the number style of your language, like the rest of the app.",
+        "Stock, container tracking and profit pages now use the shared number and date code."
+      ]
+    },
+    {
+      "version": "3.46.2",
+      "date": "2026-12-25",
+      "changes": [
+        "A container with an item whose order lines net below zero can be offloaded, suspended, restored and undone.",
+        "Monthly stock reports count consumption as stock out however it was entered, and leave out draft notes and suspended offloads.",
+        "The stock merge history loads, repeated voucher requests are recognised after a minute, and a daybook edit that fails leaves no entry behind.",
+        "A duplicate shipping row, alias or profit split gets a clear message, and a draft stock line cannot be changed to another company's item."
+      ]
+    },
+    {
+      "version": "3.46.1",
+      "date": "2026-12-25",
+      "changes": [
+        "Properties: suppliers with a zero balance no longer appear in Analytics → Suppliers or its export. The total is unchanged.",
+        "Properties: the Suppliers page now hides zero-balance suppliers by default. Use the Hide Zero / Show All button to see them."
+      ]
+    },
+    {
+      "version": "3.46.0",
+      "date": "2026-12-25",
+      "changes": [
+        "Many more screens now appear in Arabic and French, including accounts, daybook, containers, purchasing, stock, payroll and the dashboard.",
+        "We corrected many wrong or confusing Arabic and French words, especially in accounting, stock and payroll.",
+        "Remove and Delete now use different words in Arabic and French, so it is clear when something is deleted for good.",
+        "Some factory and settings screens are still partly in English and will follow.",
+        "Payroll, voucher, container, import, point-of-sale and reporting code on the server is organised into smaller, named parts. Figures, permissions and messages stay the same."
+      ]
+    },
+    {
+      "version": "3.45.15",
+      "date": "2026-12-25",
+      "changes": [
+        "Maintenance: import, mix batch, loading charge, bank reconciliation and Golden Coast setup pages now get their refusal messages from one shared table. What you see does not change."
+      ]
+    },
+    {
+      "version": "3.45.14",
+      "date": "2026-12-25",
+      "changes": [
+        "Added tests that check how vouchers, payments, payroll, stock and container costs are posted, refused and undone. Nothing changes on screen."
+      ]
+    },
+    {
+      "version": "3.45.13",
+      "date": "2026-12-25",
+      "changes": [
+        "Maintenance: the refusal shown when you have no active company, or no role in it, now comes from one shared place. What you see does not change."
+      ]
+    },
+    {
+      "version": "3.45.12",
+      "date": "2026-12-25",
+      "changes": [
+        "Maintenance: Golden Coast pages now get their refusal messages from one shared table. The message that Golden Coast is not set up for a company now also shows in Arabic and French."
+      ]
+    },
+    {
+      "version": "3.45.11",
+      "date": "2026-12-25",
+      "changes": [
+        "Saving a voucher for a supplier that has moved to Properties now says so and asks for the Properties supplier, instead of showing a server error.",
+        "Editing a linked trade that does not qualify for the change now gives the reason, instead of a server error.",
+        "An Excel import file that cannot be read is refused with instructions to save it again, instead of a server error.",
+        "The Android and iOS apps return to the sign-in screen when the session has ended."
+      ]
+    },
+    {
+      "version": "3.45.10",
+      "date": "2026-12-24",
+      "changes": [
+        "Maintenance: the checks that an id or a required text was given now come from one shared place in 31 accounting, stock and Factory files. Nothing you see changes."
+      ]
+    },
+    {
+      "version": "3.45.9",
+      "date": "2026-12-25",
+      "changes": [
+        "Purchase orders: changing the items of an order whose freight is paid by the parent company or your own account now keeps the purchase voucher in balance. Before, every line of the voucher was set to the full total.",
+        "Offloading a container in a foreign currency that has no exchange rate now uses the rate of the offload date, and stops if there is none. Before, its goods were priced as if one unit were one dollar.",
+        "Agent and duty cards: money left over from payments is counted once, so containers still owed no longer disappear, and the WhatsApp picture shows the same balance as the screen.",
+        "Price lists: a price such as 1,250 in an uploaded file is read correctly, a price that cannot be read stops the upload, and moving through the cells with the arrow keys no longer saves prices you did not change.",
+        "Stock transfers: a new item can no longer be added with a negative quantity, it leaves from the location of the transfer, and choosing another destination in the smart transfer clears the old suggestions.",
+        "Dashboard: money paid in advance is no longer added to Total To Pay. Raw material reconciliation: freight you paid yourself is no longer counted as owed to the supplier.",
+        "Whole-number boxes no longer turn 4.5 into 45, a mix batch cannot be topped up from itself, and saving an older container no longer erases its other charges."
+      ]
+    },
+    {
+      "version": "3.45.8",
+      "date": "2026-12-24",
+      "changes": [
+        "Worker categories and worker bonuses always use the Factory company. Before, if another company was open in ERP, these Factory pages showed and changed that company's records instead."
+      ]
+    },
+    {
+      "version": "3.45.7",
+      "date": "2026-12-24",
+      "changes": [
+        "Maintenance: the \"No company selected\" reply, the fingerprints used to spot changed data, and the choice of company in 99 more places on Factory pages now each come from one shared place. Nothing you see changes."
+      ]
+    },
+    {
+      "version": "3.45.6",
+      "date": "2026-12-24",
+      "changes": [
+        "The Christmas header keeps its colours in the shared palette, so the style checks pass again. Nothing looks different.",
+        "The automatic tests follow the newest label, chatbot, linked trade and production pages, and the required test coverage is higher."
+      ]
+    },
+    {
+      "version": "3.45.5",
+      "date": "2026-12-24",
+      "changes": [
+        "Allow verified additional carrier freight on unreceived historical linked purchase orders, preserving the existing freight creditor, original vouchers and both companies' accounting."
+      ]
+    },
+    {
+      "version": "3.45.4",
+      "date": "2026-12-24",
+      "changes": [
+        "Fixed the Christmas sleigh and countdown tests to follow the new sky lane and shared scene.",
+        "Fixed lint errors in the hybrid A4 label test.",
+        "Documentation index: classified and linked the linked-freight guide, and linked the QZ printing guides."
+      ]
+    },
+    {
+      "version": "3.45.3",
+      "date": "2026-12-24",
+      "changes": [
+        "Broker visual statement and linked supplier totals no longer count freight you paid yourself as owed to the supplier. They now match the supplier balance.",
+        "Undoing a charge added after a container was received now lowers the raw stock cost again.",
+        "Restoring a cancelled loading is refused when one of its bales is already on another order, and the message names the bale.",
+        "Charges can be added again to a stock transfer order that went back to draft and had its charges removed.",
+        "An undone late container charge no longer counts in supplier balances, statements, the settlement page or the raw material reconciliation."
+      ]
+    },
+    {
+      "version": "3.45.2",
+      "date": "2026-12-24",
+      "changes": [
+        "Editing, suspending, revising or deleting a stock transfer that takes one item from several locations now records every movement in the stock journal, so the transfer can be posted again."
+      ]
+    },
+    {
+      "version": "3.45.1",
+      "date": "2026-12-24",
+      "changes": [
+        "Imported linked purchase rows now reflect their revised landed costs on both companies, including shared carrier invoices. Historical source purchases remain on the original import date; verified adjustment journals stay out of operational Daybook and All Daybook."
+      ]
+    },
+    {
+      "version": "3.45.0",
+      "date": "2026-12-24",
+      "changes": [
+        "Factory QZ Tray adds optional native sticker printing and smaller A4 PDFs while retaining original label layout, priority markings and manual printing fallback.",
+        "Print Settings now compares four physical test prints, verifies each barcode and quality, and enables an accelerated format only if it is consistently faster on that PC. Standard PDF remains active until qualification."
+      ]
+    },
+    {
+      "version": "3.44.8",
+      "date": "2026-12-24",
+      "changes": [
+        "Historical linked PO cost revisions now display the revised total on the original purchase in Daybook and All Daybook. Their technical journals stay in the underlying ledgers and audit history."
+      ]
+    },
+    {
+      "version": "3.44.7",
+      "date": "2026-12-24",
+      "changes": [
+        "Security reports now have a published contact: the ERP serves /.well-known/security.txt, which points to private GitHub security advisories.",
+        "Maintenance: the slower access checks run in their own CI job, so pull request checks finish sooner.",
+        "Maintenance: new security drafts for the owner to review: penetration test scope, disclosure policy, SOC 2 readiness, incident response, training and access review, a Permissions V2 readiness report, and a draft rule that requires CI before merging to main."
+      ]
+    },
+    {
+      "version": "3.44.6",
+      "date": "2026-12-24",
+      "changes": [
+        "Only a Developer can change the AI provider, because it applies to every company. Admins and Owners still see which provider is in use.",
+        "The Factory stock query's Location filter hides archived locations unless you tick Show archived.",
+        "A user whose role cannot use an admin page now always gets “not allowed”, without learning whether the record they asked for exists."
+      ]
+    },
+    {
+      "version": "3.44.5",
+      "date": "2026-12-24",
+      "changes": [
+        "Permit an Owner or Developer to add first unpaid carrier freight to a verified historical open Lubumbashi container, keeping original vouchers, other costs and the goods supplier balance unchanged."
+      ]
+    },
+    {
+      "version": "3.44.4",
+      "date": "2026-12-24",
+      "changes": [
+        "Factory QZ Tray printing prepares the next label batch while the current batch is sent to the A4 and sticker printers, without lowering print quality.",
+        "Label artwork and barcodes are prepared earlier; blocked manual print fallbacks remain available and uncertain jobs are never automatically reprinted."
+      ]
+    },
+    {
+      "version": "3.44.3",
+      "date": "2026-12-24",
+      "changes": [
+        "Factory Print Settings require an Admin, Owner or Developer; other users need verified privileged credentials to open them. Normal label printing is unchanged."
+      ]
+    },
+    {
+      "version": "3.44.2",
+      "date": "2026-12-24",
+      "changes": [
+        "Add freight to an open linked Properties container, select the freight creditor, and synchronize destination landed costs and intercompany balances without crediting the goods supplier."
+      ]
+    },
+    {
+      "version": "3.44.1",
+      "date": "2026-12-24",
+      "changes": [
+        "Accounting services now share one rule for writing money amounts to the cent. Amounts are unchanged.",
+        "Factory and Properties pages now share one rule for which company a request belongs to. What you see is unchanged."
+      ]
+    },
+    {
+      "version": "3.44.0",
+      "date": "2026-12-24",
+      "changes": [
+        "Factory Intelligence pages open with one clear figure, a short explanation and progress to the goal, with fewer large cards, ranked bars and tables in tabs.",
+        "Factory output is compared with your target or a typical day. Pressing hall targets are compared with pressed KG only.",
+        "Today is compared with the last working day at the same time, and pay and expenses count only up to now.",
+        "Profit and break-even say when factory expenses are missing, and owners can choose the expense accounts in one step.",
+        "Smart Production Planning covers all companies you can open until you choose some, and breakdowns nobody records are no longer shown as empty charts."
+      ]
+    },
+    {
+      "version": "3.43.1",
+      "date": "2026-12-24",
+      "changes": [
+        "Payments, receipts and journals typed in Kwacha or CFA are now saved at the amount you type. Before, the amount was divided by the exchange rate twice, so it was saved far too small.",
+        "Voucher totals, prints and exports show the amounts in the voucher's own currency, and editing a saved CFA voucher keeps its CFA amounts.",
+        "An unsaved voucher draft typed in another currency asks for its amounts again instead of reusing the numbers.",
+        "Offloading a container no longer uses a wrong exchange rate for freight, other or extra charges. If a rate cannot be loaded, you type it before you can save.",
+        "Editing an employee no longer clears their bale rates or group when those failed to load, and a new employee keeps the chosen group.",
+        "Worker deductions, bulk salary deposits and bonus locations in payroll now save correctly, and refused actions show the reason.",
+        "Journal credits above 1,000 filled in automatically are no longer read as 1.",
+        "Bale weight corrections no longer start with the previous bale's weight, and an offload correction with an empty box now posts it as zero instead of doing nothing.",
+        "Supplier profit check no longer imports the cost as the selling price.",
+        "Agent and Duty cards keep their saved prepaid containers when the list has not loaded.",
+        "Resumed container loadings keep the right location, and closed sessions are no longer reopened automatically.",
+        "Euro amounts are no longer shown with a dollar sign, and swapped columns in the supplier partner export are fixed.",
+        "Opening another report version while a draft is saving no longer replaces the version on screen.",
+        "Analytics now says when figures could not be loaded instead of showing zero, and Escape no longer saves edits typed in lists.",
+        "New customers chosen while finalizing a proforma are kept, and quantities can be retyped.",
+        "Many forms, filters and buttons now have names for screen readers.",
+        "Booking details and the shipping agent no longer reach staff who may not see them after cancelling, restoring or changing an order.",
+        "Only Admin and Owner can permanently delete a deleted container, mix batch or customer order, and the deletion is now recorded in the audit log.",
+        "Retail sales and stock count history can be filtered by date again, using the shop's own time zone.",
+        "Linked container sales without a commission account can be posted, and refused transport-fee edits show the reason.",
+        "The assistant and the containers PDF no longer list containers already offloaded, and the assistant's bank balances leave out deleted vouchers.",
+        "A supplier's opening balance in their favour now shows on the correct side of the factory statement.",
+        "Customers in credit no longer appear as owing on POS statements.",
+        "The Supplier Partner till refreshes its stock after each sale, and the Retail item picker says when items could not be loaded.",
+        "Spreadsheets keep edits made while a save is running, and say when a save or export failed.",
+        "Chat, stock entry history, monthly location summary and import cycle checks say when data could not be loaded instead of showing an empty page.",
+        "The item \"Last 1 Month\" and \"Last 6 Months\" periods start on the right date.",
+        "The daily stock summary says when it could not load instead of showing zero bales produced.",
+        "Daybook edits and their history stay inside the selected company.",
+        "Order profitability opens when an article is missing from the catalogue, and bale stock entry history can be filtered by several categories.",
+        "Dates that do not exist are refused on Golden Coast forms, and stock transfer errors say what is wrong.",
+        "Financial ratios show 0 for a company with no liabilities or no equity.",
+        "Removing an item from a POS draft through the HMD connector works again.",
+        "Opening a container document whose file is missing now says so instead of downloading a broken file.",
+        "Added automatic checks for POS, Retail, chat, spreadsheets, suppliers, vouchers, imports, tracking and factory screens."
+      ]
+    },
+    {
+      "version": "3.43.0",
+      "date": "2026-12-23",
+      "changes": [
+        "My Settings has a Two-step sign-in card: set up an authenticator app, make new recovery codes, or turn it off, each after confirming your password.",
+        "Admins can reset another user's two-step sign-in from Settings → Users when they lose their phone.",
+        "Turning two-step sign-in off, making new recovery codes and an admin reset each send an account security alert."
+      ]
+    },
+    {
+      "version": "3.42.4",
+      "date": "2026-12-24",
+      "changes": [
+        "Failed Factory requests now give a clear reason: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+        "Offline work is retried by itself when the database was only busy.",
+        "Failed requests in the rest of the system now give a clear reason too: a duplicate or a closed accounting period is named as such, instead of a generic server error.",
+        "Employee advance repayments, own-account freight payments, shipping container rows, AI stock transfers and the Factory daybook now use your local date for today, so late-evening or early-morning work no longer lands on the wrong day."
+      ]
+    },
+    {
+      "version": "3.42.3",
+      "date": "2026-12-24",
+      "changes": [
+        "Fix QZ Tray printer discovery and automatic label printing by serving the pinned printing library directly from the ERP instead of a blocked external CDN. Existing printer assignments and security settings are unchanged."
+      ]
+    },
+    {
+      "version": "3.42.2",
+      "date": "2026-12-24",
+      "changes": [
+        "Production Comparison, Factory Location Inventory and Supplier Profit Check now use the same summary cards as the other pages.",
+        "Stock Entry History print views show a message when the browser blocks the print window, instead of doing nothing.",
+        "Maintenance: 40 separate copies of number formatting now use one shared version. A few stock and dispatch screens now show thousands and decimal separators in your language instead of the browser's."
+      ]
+    },
+    {
+      "version": "3.42.1",
+      "date": "2026-12-24",
+      "changes": [
+        "Factory stickers now place the barcode directly under the article and weight, enlarge the reference, move the Priority Scan letter to the bottom right, and print the enlarged left logo in black and white without a colored background. Paper labels are unchanged."
+      ]
+    },
+    {
+      "version": "3.42.0",
+      "date": "2026-12-24",
+      "changes": [
+        "Pages open faster: the system checks who is signed in, and Factory access, while the page is still loading.",
+        "After an update the browser downloads only the files that changed, and tabs that are already open keep working without reloading themselves.",
+        "Saving a sale, a stock transfer, a linked receipt, or suspending or restoring a container offload with many lines takes far fewer trips to the database, so long documents save faster. Quantities, costs and journals are unchanged.",
+        "Hubs, group consolidation, invoice loading scan and the full-page proforma forms start loading everything they need at once instead of one step after another.",
+        "Factory Daybook, Bales, bale search, product edits, bulk worker changes and staff statistics open faster. Relabelling now skips references that have no number instead of failing.",
+        "Balances, Net Profit, Factory Net Position and Stock In & Sales are calculated faster with the same totals. Factory Net Position for a past date no longer times out."
+      ]
+    },
+    {
+      "version": "3.41.2",
+      "date": "2026-12-24",
+      "changes": [
+        "Maintenance: list pages, record ids and confirmation dialogs now each use one shared version instead of separate copies. Screens look and work the same.",
+        "Fixed: previewing a label brand that has no color no longer crashes the label settings page.",
+        "Fixed: long tables scroll with the page in older Firefox versions too, instead of showing a second scrollbar."
+      ]
+    },
+    {
+      "version": "3.41.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Forms, reports and export file names now use your company's date. Just after midnight, some showed the day before.",
+        "Maintenance: an automatic check now stops new copies of shared code (money, dates, company selection, error messages) from being added.",
+        "Maintenance: updated the internal guide to where each module lives."
+      ]
+    },
+    {
+      "version": "3.41.0",
+      "date": "2026-12-24",
+      "changes": [
+        "Assign separate paper and sticker printers on each workstation with QZ Tray. Print both automatically from one action with no browser tabs when trusted signing is configured; retain browser fallback for unsent labels."
+      ]
+    },
+    {
+      "version": "3.40.2",
+      "date": "2026-12-24",
+      "changes": [
+        "Remove printed label color captions and pieces text; move the A4 barcode detail and product names slightly lower while leaving clear space for the center cut."
+      ]
+    },
+    {
+      "version": "3.40.1",
+      "date": "2026-12-24",
+      "changes": [
+        "Print large logo artwork on the top and bottom of A4 with one separate reference label on the right; trim empty logo banner space and remove duplicate REF display prefixes.",
+        "Keep the separate sticker print accessible when mobile browsers block the second printing window, without changing Priority Scan assignments or barcode data."
+      ]
+    },
+    {
+      "version": "3.40.0",
+      "date": "2026-12-23",
+      "changes": [
+        "Use the new full-height brand panel with company-configurable logo artwork and category colors on factory sticker, A4 and A5 bale labels.",
+        "Remove generated HMD and H&M wordmarks; preserve article codes, references, priority colors and letters, and print only after barcode and artwork images load."
+      ]
+    },
+    {
+      "version": "3.39.2",
+      "date": "2026-12-23",
+      "changes": [
+        "Long workspace tables now scroll with the page while wide tables still scroll sideways."
+      ]
+    },
+    {
+      "version": "3.39.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Blank cells in a price import no longer set prices to zero.",
+        "Attendance that failed to load is no longer saved as absent, and the payroll preview leaves out deductions you removed.",
+        "Retrying a failed FX wallet save no longer posts it twice.",
+        "Factory POS refreshes stock after each sale, and phone sales can no longer exceed the stock.",
+        "Fixed crashes or endless loading on the Waste, Daybook and transporter statement pages, and the supplier statement for users with one company.",
+        "Factory snapshot, net position, broker statement and waste percentages now show correct amounts and signs.",
+        "Supplier and commission deletes say exactly what they do, and lists refresh after each change.",
+        "Reconciling worker balances now requires a successful preview first.",
+        "Stock item history opens the real voucher, and unsaved transfer drafts and notes stay on screen when saving fails.",
+        "Pages that failed to load now say so and offer a retry instead of looking empty, and refused actions show the server's reason.",
+        "Many buttons, fields and progress bars now have names for screen readers.",
+        "Added more than a thousand automatic checks for the Factory, payroll, settings and report screens."
+      ]
+    },
+    {
+      "version": "3.39.0",
+      "date": "2026-12-23",
+      "changes": [
+        "Support multi-line POS corrections, replacements and sales imports in USD, CDF, CFA and ZMW in isolation.",
+        "Check scoped custom and create-only permissions again before posting approved business actions.",
+        "Expand purchase order charge corrections, transit imports, retail variants and rental guarantees in isolation.",
+        "Review matched payroll totals, draft adjustments, label replacements and unused offload reversals.",
+        "Add approved on-hand mixes, mix labels, unpaid invoice reversal and Factory order cancellation.",
+        "Add approved opening stock and raw material imports with inventory cutoff checks.",
+        "Approve optional stock transfers and manage scoped OTW purchases, loaded items and empty records in the isolated connector.",
+        "Allow explicitly enrolled Factory owners to request pre-stock bale removal and view selected operations with existing permissions.",
+        "Add approved Factory goods imports, shipment details, pending duty confirmation and unposted container removal.",
+        "Support approved pre-stock bale corrections, removals and customer proforma header changes.",
+        "Review changes to Factory loading proforma links and close verified trips through the isolated connector.",
+        "Add separate approvals for individual dispatch barcode scans and scan removals on open trips.",
+        "Allow approved Factory daybook description corrections and removal for nonfinancial container document events.",
+        "Support separately approved stock item creation, import and unused item removal in the isolated connector.",
+        "Add isolated dispatch trip creation and initial article targets checked against the active loading order.",
+        "Support isolated, approved pressing target edits, empty draft order retirement and limited worker onboarding and removal.",
+        "Add isolated same-company supplier proforma headers, draft order dates and pending Factory order verification without external delivery.",
+        "Isolated administrators can approve rental unit creation, notes and deactivation, customer creation and contact phone updates.",
+        "Add isolated USD ledger journal creation and optional journal description edits and soft deletion with separate approval.",
+        "Isolated administrators can preview optional USD journal finalization and exact Factory journal reversal for separate approval.",
+        "Preview and separately approve ledger creation, renaming and retirement on supported isolated account pages.",
+        "Added 32 permission-scoped read and export tools to the isolated connector.",
+        "The isolated AI connector can read exchange rates recorded directly between two foreign currencies.",
+        "Allow independently approved foreign currency journals when the stored rate and both sides balance exactly.",
+        "Reverse eligible foreign ledger vouchers at their original rates and honor explicit custom export restrictions.",
+        "Verify XOF payments and receipts against the CFA currency code used by ERP.",
+        "Linked POS previews and postings check voucher and cost access in both companies.",
+        "Check the connector's business actions against ERP route permissions before release."
+      ]
+    },
+    {
+      "version": "3.38.10",
+      "date": "2026-12-23",
+      "changes": [
+        "Restoring a database backup now has a final step that puts its access settings back, so the system starts on the restored copy.",
+        "The nightly training recordings no longer stop at the Factory Vouchers page, and the nightly money check passes again."
+      ]
+    },
+    {
+      "version": "3.38.9",
+      "date": "2026-12-23",
+      "changes": [
+        "The AI assistant now only remembers your own conversation in the current company, even when several people sign in on the same computer.",
+        "The developer code assistant can no longer read environment, key or credential files.",
+        "Updated a styling build dependency to close a moderate security advisory."
+      ]
+    },
+    {
+      "version": "3.38.8",
+      "date": "2026-12-23",
+      "changes": [
+        "A page that fails to load because of a short connection problem now offers a retry instead of reloading the whole app.",
+        "After an update, opening a page from a tab on the old version moves to the new version at once, without downloading the whole app again.",
+        "An Excel export whose files fail to download tries again, and never reloads a screen with unsaved work."
+      ]
+    },
+    {
+      "version": "3.38.7",
+      "date": "2026-12-23",
+      "changes": [
+        "Editing a user from ERP Settings no longer resets their page restrictions, app access and hidden cost fields.",
+        "Saving a user no longer clears hidden ERP cost fields that failed to load.",
+        "The user list and the unsaved-changes notice update after saving, and the restrictions panel works by keyboard.",
+        "POS Auto-Transfer settings keep the saved destination account when you open them.",
+        "Replacing only the WhatsApp API token no longer clears the saved Instance ID.",
+        "Clearing a time on a scheduled WhatsApp message no longer switches that day off.",
+        "Editing a POS user's role keeps their primary location, and no longer drops locations when the list fails to load.",
+        "Active Sessions names iPhones, iPads and Opera correctly.",
+        "Switches, dates and tables on several settings pages now have names for screen readers."
+      ]
+    },
+    {
+      "version": "3.38.6",
+      "date": "2026-12-23",
+      "changes": [
+        "Added an automatic check that every screen that opens a record by its number only shows records from your own company.",
+        "Added an automatic check that a View Only user is refused on every admin and restricted action, even with every extra permission granted.",
+        "Both checks run on every change, so a gap is caught before release."
+      ]
+    },
+    {
+      "version": "3.38.5",
+      "date": "2026-12-23",
+      "changes": [
+        "Authenticator two-step verification is disabled by default, including for previously enrolled accounts. The owner can re-enable it through deployment configuration."
+      ]
+    },
+    {
+      "version": "3.38.4",
+      "date": "2026-12-23",
+      "changes": [
+        "Fix deployment of the transfer charge cancellation repair while preserving existing payments and company isolation."
+      ]
+    },
+    {
+      "version": "3.38.3",
+      "date": "2026-12-23",
+      "changes": [
+        "Cancel posting now removes transfer charges from active accounts without creating a reversal journal. Existing payments stay unchanged."
+      ]
+    },
+    {
+      "version": "3.38.2",
+      "date": "2026-12-23",
+      "changes": [
+        "Reopen a previously reversed transfer as Optional to add charges without returning stock twice. Turn Optional off to post the same transfer again."
+      ]
+    },
+    {
+      "version": "3.38.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Charged transfer orders can return to Optional under the same voucher number. Bales return to their sources and charges stay on the draft until it is finalized again."
+      ]
+    },
+    {
+      "version": "3.38.0",
+      "date": "2026-12-23",
+      "changes": [
+        "You are now notified when your account is locked after wrong passwords or codes, when a recovery code is used, and when your password, a passkey or your authenticator app changes.",
+        "Admins can choose who else receives these alerts under Notification Settings, Security, Account Security Alert.",
+        "These events are now recorded in the security audit trail and counted in the security anomaly report."
+      ]
+    },
+    {
+      "version": "3.37.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Add tests for the rules that refuse invalid journals, vouchers and changes to closed periods. Nothing changes on screen."
+      ]
+    },
+    {
+      "version": "3.37.0",
+      "date": "2026-12-23",
+      "changes": [
+        "Owner, Admin and Developer accounts now confirm sign-in with a code from an authenticator app; the first sign-in sets the app up and shows one-time recovery codes.",
+        "Owner, Admin and Developer sessions end after 2 hours without activity.",
+        "Adding or removing a passkey now asks for your password again, and passkey sign-in is rate limited.",
+        "Repeated wrong passwords lock the account across every server and survive restarts."
+      ]
+    },
+    {
+      "version": "3.36.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Daybook keeps reversed linked offloads and automatic linked PO adjustments out of transactions and totals. Replacement offloads remain visible."
+      ]
+    },
+    {
+      "version": "3.36.0",
+      "date": "2026-12-23",
+      "changes": [
+        "Add ten optional Factory Intelligence features, each with its own switch in Factory Settings and all off by default: Owner Control Dashboard, Live Factory Profit, Break-even Calculator, Expected vs Actual Production, Price Simulator, Labor Cost per KG, Stock Aging, Dead Stock Detection, Smart Production Planning and Factory Reconciliation Dashboard.",
+        "These features only read Factory records. They never change accounting, stock, payroll, prices or production, and employees see a page only after it is granted to them."
+      ]
+    },
+    {
+      "version": "3.35.2",
+      "date": "2026-12-23",
+      "changes": [
+        "Coming back to a browser tab now reloads only what changed while you were away, instead of everything on the screen.",
+        "While bales are being scanned, other people's Factory screens refresh at most every five seconds instead of on every scan.",
+        "Saving a customer proforma sends one request instead of one per line, and saves every change or none.",
+        "Net position is calculated with less work on the database; the figures are unchanged."
+      ]
+    },
+    {
+      "version": "3.35.1",
+      "date": "2026-12-23",
+      "changes": [
+        "Factory Payroll no longer makes every Factory screen reload about twice a second while the Payroll tab is open.",
+        "Saving a POS draft no longer makes other open screens of the company reload their data.",
+        "Label banners are downloaded once and reused until replaced, so printing labels is faster on slow connections.",
+        "Large account statement PDFs download again instead of failing.",
+        "Saving stock documents, vouchers and Factory transfers no longer searches the whole audit history, so these saves are quicker.",
+        "Previewing and saving a post-offload container charge is much faster.",
+        "A Factory change that was saved is no longer reported as failed when only its Arabic names could not be refreshed.",
+        "A factory payroll that is already paid cannot be paid a second time. Undo the payment first to pay it again.",
+        "Deployments no longer give the build's automated checks access to the live database, and readiness checks reuse one database connection."
+      ]
+    },
+    {
+      "version": "3.35.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Support payroll deductions, local views of linked rental units and payments, and stock group, article and alias lookups and exports in the private connector.",
+        "Add private Excel and PDF reports, scheduled approval requests, retry handling and alert thresholds to the isolated connector.",
+        "Expand isolated connector support for Factory invoices, Retail payments, POS, rent, payroll and page permissions.",
+        "Add isolated previews for foreign payments, signed imports, new stock codes, parent-paid charges and linked receipt corrections.",
+        "Add isolated connector lookups for stock by item, purchase orders and movement details. Exclude voided payments from rental balances in the connector.",
+        "Show credit and debit note lines in the order they were entered."
+      ]
+    },
+    {
+      "version": "3.34.2",
+      "date": "2026-12-22",
+      "changes": [
+        "Update a chart library dependency to close a high-severity security advisory.",
+        "Security scorecard now verifies session timeouts are enforced and blocks the unsafe spreadsheet library from returning; security documentation corrected."
+      ]
+    },
+    {
+      "version": "3.34.1",
+      "date": "2026-12-22",
+      "changes": [
+        "Allow verified uncharged Excel-linked offloads to be reversed before correcting their purchase quantities and receiving them again.",
+        "Preserve original receipts, stock valuation, and accounting history; block reversals after stock changes or shortage settlements."
+      ]
+    },
+    {
+      "version": "3.34.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Add Factory attendance device setup and reviewed machine punches for SpeedFace terminals.",
+        "Show the attendance terminal, machine attendance and payroll run screens in Arabic and French, and correct wrong wording such as \"Disabled\", \"Leave\" and \"Run Payroll\"."
+      ]
+    },
+    {
+      "version": "3.33.7",
+      "date": "2026-12-22",
+      "changes": [
+        "Collapse Payroll Overview and Production KPIs independently. Both start expanded.",
+        "Filter categories, products and mix batches directly from their column headers."
+      ]
+    },
+    {
+      "version": "3.33.6",
+      "date": "2026-12-22",
+      "changes": [
+        "Prevent All Companies agent duty totals from requesting notes, adjustments and prepaid records for company 0."
+      ]
+    },
+    {
+      "version": "3.33.5",
+      "date": "2026-12-22",
+      "changes": [
+        "Harden company scoping for multipart uploads and uploaded document safety.",
+        "Make Factory freight deletion, employee advance balances and loading bale imports transactional and concurrency-safe.",
+        "Post employee advance and repayment vouchers with linked accounting evidence and preserve existing advance records.",
+        "Fix confirmed AI stock transfers, Factory supplier scores and journal edit loading, and expand accounting, inventory, offline and permission regression coverage."
+      ]
+    },
+    {
+      "version": "3.33.4",
+      "date": "2026-12-22",
+      "changes": [
+        "Fixed an error that prevented Daybook from loading transactions across companies."
+      ]
+    },
+    {
+      "version": "3.33.3",
+      "date": "2026-12-22",
+      "changes": [
+        "F2 follows your date format preference. Use + and − in browsing date filters, including All Time, which steps from today."
+      ]
+    },
+    {
+      "version": "3.33.2",
+      "date": "2026-12-22",
+      "changes": [
+        "Reorganized the code behind voucher entry, inventory and offline sync to make these workflows easier to maintain."
+      ]
+    },
+    {
+      "version": "3.33.1",
+      "date": "2026-12-22",
+      "changes": [
+        "Load the authenticated company workspace only after sign-in to keep the startup bundle within its existing size limit."
+      ]
+    },
+    {
+      "version": "3.33.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Production Targets now has Excel-style column filters and sorting, including daily notes, without changing saved production or attendance records."
+      ]
+    },
+    {
+      "version": "3.32.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Use consistent previous/next dates, plus/minus and F2 across date-based reports, statements and factory views while keeping transaction dates and accounting safeguards protected."
+      ]
+    },
+    {
+      "version": "3.31.1",
+      "date": "2026-12-22",
+      "changes": [
+        "Tidy phone layouts: page headers group extra actions under More, card tables hide empty fields, lone tabs and KPI tiles fit the screen, and long buttons, dates and POS panels no longer spill off narrow screens."
+      ]
+    },
+    {
+      "version": "3.31.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+      ]
+    },
+    {
+      "version": "3.30.5",
+      "date": "2026-12-22",
+      "changes": [
+        "Broader automated checks for offline mode, stock transfers and entries, proformas, factory scanning and permission re-checks, so these areas are better protected against regressions. No change to how the application behaves."
+      ]
+    },
+    {
+      "version": "3.30.4",
+      "date": "2026-12-22",
+      "changes": [
+        "Properties rental cash reconciliation now includes verified historical guarantee transfers to Lubumbashi without changing cash balances or counting the transfers twice."
+      ]
+    },
+    {
+      "version": "3.30.3",
+      "date": "2026-12-22",
+      "changes": [
+        "Show daily production notes as read-only text with a pencil to add or edit, and explicit save and cancel controls."
+      ]
+    },
+    {
+      "version": "3.30.2",
+      "date": "2026-12-22",
+      "changes": [
+        "Show one shared daily note field for linked production workers, preserving existing distinct notes until edited."
+      ]
+    },
+    {
+      "version": "3.30.1",
+      "date": "2026-12-22",
+      "changes": [
+        "Former Tenants history messages in Properties (loading errors, empty history, payment-evidence warnings and the back link) are now translated into Arabic and French."
+      ]
+    },
+    {
+      "version": "3.30.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Add notes beside each person in Daily Production Targets. Each date keeps its own notes, including after production ends."
+      ]
+    },
+    {
+      "version": "3.29.1",
+      "date": "2026-12-22",
+      "changes": [
+        "Correct Ali Jawad New House's verified November and December rent allocations and recognition links without changing any original vouchers.",
+        "Rental summaries and payment allocation now include due periods even when a monthly ledger row has not been created. Start-date changes on leases with accounting history require reconciliation."
+      ]
+    },
+    {
+      "version": "3.29.0",
+      "date": "2026-12-22",
+      "changes": [
+        "Properties Dashboard now shows live rental cash reconciliation, including actual discrepancies, guarantees, cash taken, and cash used, with automatic refresh."
+      ]
+    },
+    {
+      "version": "3.28.5",
+      "date": "2026-12-22",
+      "changes": [
+        "Rental statements and Excel exports now show consecutive full rent receipts in their correct months and omit empty months before the lease starts."
+      ]
+    },
+    {
+      "version": "3.28.4",
+      "date": "2026-12-22",
+      "changes": [
+        "Downloaded and WhatsApp account statements now display amounts correctly when voucher descriptions contain tabs."
+      ]
+    },
+    {
+      "version": "3.28.3",
+      "date": "2026-12-22",
+      "changes": [
+        "The financial equality check used to verify performance changes now works on servers with CSRF protection enabled."
+      ]
+    },
+    {
+      "version": "3.28.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Financial reports, account lists and balances load faster: the database now checks company access once per request instead of once per row, with identical results and the same company isolation.",
+        "New bale reference numbers are calculated much faster.",
+        "Switching company no longer reloads the whole application, and signing in needs one request fewer.",
+        "Switching company no longer makes every colleague in that company reload all of their open screens.",
+        "Deploys no longer change unrelated application files, so browsers keep their cached files and open tabs stop failing to load pages after an update.",
+        "Fewer background requests: permission, build and active-user checks now rely on realtime updates, and slow polling is only a fallback.",
+        "Company selection loads only the reference lists that the company type uses, after the current page has finished loading.",
+        "Factory Accounts and Agent Ledger account lists reuse recent results until a change is saved.",
+        "Release information is read from the loaded version, and API responses can report server timing for performance measurement."
+      ]
+    },
+    {
+      "version": "3.28.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
+        "Review the rental unit, end date and any guarantee refund before ending a contract."
+      ]
+    },
+    {
+      "version": "3.28.0",
+      "date": "2026-12-21",
+      "changes": [
+        "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
+        "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
+        "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
+        "Add opt-in individual page route restrictions to custom user types without changing existing assignments.",
+        "Add opt-in independent reviewed page action selection, preserving existing employee permissions.",
+        "Configure deletion windows directly in the reviewed page matrix, with transactional permission rechecks.",
+        "Add opt-in financial field masking for reviewed stock and party records and stock template exports, with cache isolation.",
+        "Add a read-only saved employee access check with company-scoped page and API policy explanations, without impersonating users.",
+        "Prevent strict custom user types from preparing or reauthorizing offline business snapshots.",
+        "Allow reviewed stock query directory access for restricted types without exposing financial item details.",
+        "Allow selected single stock item deletions without revealing costs, while retaining company, age and unused-record safeguards."
+      ]
+    },
+    {
+      "version": "3.27.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Allow Factory owners to correct past Sunday attendance for employees and workers without an Admin password, including in a wider date range."
+      ]
+    },
+    {
+      "version": "3.27.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Move former tenant history into each Properties warehouse and shop, using the normal read-only statement layout and contract-specific exports without changing balances."
+      ]
+    },
+    {
+      "version": "3.27.0",
+      "date": "2026-12-21",
+      "changes": [
+        "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
+      ]
+    },
+    {
+      "version": "3.26.4",
+      "date": "2026-12-21",
+      "changes": [
+        "Keep rental voucher preview name resolution scoped to an authorized company."
+      ]
+    },
+    {
+      "version": "3.26.3",
+      "date": "2026-12-21",
+      "changes": [
+        "Show current warehouse and location names in Properties rent and guarantee vouchers and account statements, including verified historical intercompany journals, while preserving original posted accounting."
+      ]
+    },
+    {
+      "version": "3.26.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Properties Rentals and the all-time Payments total now use the same rental income and guarantee ledger balances. Guarantee receipts are counted once, including in the full-history copy."
+      ]
+    },
+    {
+      "version": "3.26.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Keep verified historical rent, payroll, insurance and guarantee ledger roles linked to their original account IDs when names are edited.",
+        "Keep reviewed Factory worker salary and bonus accounts linked by worker ID; new expense accounts use worker-ID codes.",
+        "Separate Properties guarantee collections from unrelated outgoing historical deposits without modifying any existing vouchers."
+      ]
+    },
+    {
+      "version": "3.26.0",
+      "date": "2026-12-21",
+      "changes": [
+        "Improve custom user type administration, add shared Factory page restrictions, and add opt-in verified business action restrictions with deletion age limits."
+      ]
+    },
+    {
+      "version": "3.25.5",
+      "date": "2026-12-21",
+      "changes": [
+        "Properties Rent + Cash Balances now matches the Rental Income ledger, including rent transferred to other accounts and excluding refundable guarantees. Existing vouchers are unchanged."
+      ]
+    },
+    {
+      "version": "3.25.4",
+      "date": "2026-12-21",
+      "changes": [
+        "Keep legacy purchase-order intercompany accounts connected through company and ledger renames using counterparty IDs, original postings and audited name history.",
+        "Keep account classifications, sales returns, rent controls and Golden Coast cash routing consistent after display-name edits."
+      ]
+    },
+    {
+      "version": "3.25.3",
+      "date": "2026-12-21",
+      "changes": [
+        "Properties payments now include recorded guarantee receipts and display them as Guarantee Received, even when deposit accounts are renamed.",
+        "Rental guarantee and control postings reuse protected account codes to prevent duplicate accounts after renames.",
+        "Legacy ledger-role lookup now follows audited account renames across rental, payroll, insurance, system-account provisioning and accounting reports; reports continue to display the current name."
+      ]
+    },
+    {
+      "version": "3.25.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Daily Scan now records each bale on its production date and confirms the date without changing the day you are viewing."
+      ]
+    },
+    {
+      "version": "3.25.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Removed the Master Bales & REF SACs tab from Bale Explorer. Old links open the first available tab."
+      ]
+    },
+    {
+      "version": "3.25.0",
+      "date": "2026-12-21",
+      "changes": [
+        "Create shared permission sets in Users & Permissions and assign them to multiple Normal Users in the selected company."
+      ]
+    },
+    {
+      "version": "3.24.14",
+      "date": "2026-12-21",
+      "changes": [
+        "Add the first transportation or other charge when editing a Stock Transfer Order without moving posted bales twice."
+      ]
+    },
+    {
+      "version": "3.24.13",
+      "date": "2026-12-21",
+      "changes": [
+        "Approve all-truck reconciliation with Confirm or Cancel, without manual notes or an extra checkbox."
+      ]
+    },
+    {
+      "version": "3.24.12",
+      "date": "2026-12-21",
+      "changes": [
+        "Return selected unscanned bales to stock from Pending Loading with one confirmation, without typing a reason or checking an extra box."
+      ]
+    },
+    {
+      "version": "3.24.11",
+      "date": "2026-12-21",
+      "changes": [
+        "Post Golden Coast duties, transport and additional charges to their individually selected payment accounts and show the matching accounts in Daybook."
+      ]
+    },
+    {
+      "version": "3.24.10",
+      "date": "2026-12-21",
+      "changes": [
+        "Remove completed Golden Coast offload and reversal journal pairs from Daybook and voucher totals while retaining the accounting audit trail."
+      ]
+    },
+    {
+      "version": "3.24.9",
+      "date": "2026-12-21",
+      "changes": [
+        "Reverse Golden Coast offloads with exact original inventory and charge journal values, return the container to Goods OTW, and offload again with corrected accounts."
+      ]
+    },
+    {
+      "version": "3.24.8",
+      "date": "2026-12-21",
+      "changes": [
+        "Show separate Golden Coast offload and transport, duty and other charge rows in Daybook with ERP stock detail and payment detail views, retaining the original journal."
+      ]
+    },
+    {
+      "version": "3.24.7",
+      "date": "2026-12-21",
+      "changes": [
+        "Show the container, itemized transport and other charges, and credited account on Golden Coast Daybook offloads without duplicating payments."
+      ]
+    },
+    {
+      "version": "3.24.6",
+      "date": "2026-12-21",
+      "changes": [
+        "Reverse mistaken linked periodic container offloads from earlier open accounting dates without removing later stock movements, preserving exact inventory value and the original supplier purchase."
+      ]
+    },
+    {
+      "version": "3.24.5",
+      "date": "2026-12-21",
+      "changes": [
+        "Restore offloading for existing Golden Coast Fresh Start invoices whose original funding journal is intact but its posting-request record is missing, without reposting freight or invoice cost."
+      ]
+    },
+    {
+      "version": "3.24.4",
+      "date": "2026-12-21",
+      "changes": [
+        "Allow Golden Coast offload charges to credit eligible loan, payable, cash, bank and other balance-sheet accounts without duplicating invoice freight."
+      ]
+    },
+    {
+      "version": "3.24.3",
+      "date": "2026-12-21",
+      "changes": [
+        "Use the standard ERP offload layout for Golden Coast Fresh Start containers, preserve invoice freight, and fix the parent-agent loading error."
+      ]
+    },
+    {
+      "version": "3.24.2",
+      "date": "2026-12-21",
+      "changes": [
+        "Restore passing main checks: backend coverage is back above its floor, supplier archive tables and access recovery buttons use the shared components, Factory data helpers move into services, Properties and filter labels are translated, and checks match the current main."
+      ]
+    },
+    {
+      "version": "3.24.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Show current linked stock item names on supplier partner purchase orders and offload previews."
+      ]
+    },
+    {
+      "version": "3.24.0",
+      "date": "2026-12-21",
+      "changes": [
+        "Edit products, quantities and prices on open Golden Coast Fresh Start Excel purchase orders and preview the revised invoice total."
+      ]
+    },
+    {
+      "version": "3.23.1",
+      "date": "2026-12-20",
+      "changes": [
+        "Repair main's quality checks: move automatic release recovery into the Repository Maintenance workflow with pinned actions, document the IS_PULL_REQUEST setting, fix test type-check errors, record the reviewed Factory raw-material picker company check, and pin the refreshed HMD connector audit evidence."
+      ]
+    },
+    {
+      "version": "3.23.0",
+      "date": "2026-12-20",
+      "changes": [
+        "Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."
+      ]
+    },
+    {
+      "version": "3.22.8",
+      "date": "2026-12-19",
+      "changes": [
+        "Remove the unused ERP Account Transfer and Bale Ledger pages and duplicate GIT/Containers OTW addresses; the C shortcut now opens Containers OTW at the ERP home page."
+      ]
+    },
+    {
+      "version": "3.22.7",
+      "date": "2026-12-19",
+      "changes": [
+        "Show eligible German Goods and other Factory ledger accounts when choosing raw-material offload charges."
+      ]
+    },
+    {
+      "version": "3.22.6",
+      "date": "2026-12-19",
+      "changes": [
+        "Restore eligible ledger accounts in the Factory raw-material offload charge pickers."
+      ]
+    },
+    {
+      "version": "3.22.5",
+      "date": "2026-12-19",
+      "changes": [
+        "Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."
+      ]
+    },
+    {
+      "version": "3.22.4",
+      "date": "2026-12-19",
+      "changes": [
+        "Keep Factory label banner artwork and color settings separate for each company."
+      ]
+    },
+    {
+      "version": "3.22.3",
+      "date": "2026-12-19",
+      "changes": [
+        "Return the raw material from an unused Fixed Production Planner mix batch when it is deleted, without reversing production."
+      ]
+    },
+    {
+      "version": "3.22.2",
+      "date": "2026-12-19",
+      "changes": [
+        "Remove the Fixed Production Planner’s 7-ton preset and use visible columns in PNG and WhatsApp images."
+      ]
+    },
+    {
+      "version": "3.22.1",
+      "date": "2026-12-19",
+      "changes": [
+        "Open Supplier Partner container items and download the no-cost Excel file from POS Containers OTW."
+      ]
+    },
+    {
+      "version": "3.22.0",
+      "date": "2026-12-19",
+      "changes": [
+        "Create a Factory mix batch from a selected Fixed Production Planner tonnage and review the in-stock supplier allocations before saving."
+      ]
+    },
+    {
+      "version": "3.21.0",
+      "date": "2026-12-19",
+      "changes": [
+        "Add All Daybook to Properties with company-safe voucher, offload, and container navigation."
+      ]
+    },
+    {
+      "version": "3.20.6",
+      "date": "2026-12-19",
+      "changes": [
+        "Show automatic German Goods A4 banner colors in Bale Explorer and remove the retired label logo build step."
+      ]
+    },
+    {
+      "version": "3.20.5",
+      "date": "2026-12-19",
+      "changes": [
+        "Remove the built-in HMD mark from Factory labels, fit both A4 banners, and lower the bottom artwork without moving the barcode."
+      ]
+    },
+    {
+      "version": "3.20.4",
+      "date": "2026-12-19",
+      "changes": [
+        "Automatically choose the uploaded Cream, Purple, Green, or Gold A4 bale banner by German Goods article code."
+      ]
+    },
+    {
+      "version": "3.20.3",
+      "date": "2026-12-19",
+      "changes": [
+        "Use H&M branding on German Goods Stock Entry stickers and paper labels."
+      ]
+    },
+    {
+      "version": "3.20.2",
+      "date": "2026-12-18",
+      "changes": [
+        "Reduce duplicate Render configuration using non-secret production-scoped defaults while preserving the existing POS messaging and training media integrations."
+      ]
+    },
+    {
+      "version": "3.20.1",
+      "date": "2026-12-18",
+      "changes": [
+        "Keep the sidebar release label compact and show the Git commit only inside release information."
+      ]
+    },
+    {
+      "version": "3.20.0",
+      "date": "2026-12-18",
+      "changes": [
+        "Automatically recover missing release entries on main and display the deployed commit beside the sidebar version."
+      ]
+    },
+    {
+      "version": "3.19.1",
+      "date": "2026-12-18",
+      "changes": [
+        "Choose visible Fixed Production Planner columns without changing saved allocations or calculations."
+      ]
+    },
+    {
+      "version": "3.19.0",
+      "date": "2026-12-18",
+      "changes": [
+        "Choose HMD or H&M for new bale article codes in Factory Settings. German Goods defaults to H&M with the same grades and categories."
+      ]
+    },
+    {
+      "version": "3.18.10",
+      "date": "2026-12-18",
+      "changes": [
+        "Edit any tonnage in the Fixed Production Planner, add custom columns and calculate coverage and container orders for the selected tonnage."
+      ]
+    },
+    {
+      "version": "3.18.9",
+      "date": "2026-12-18",
+      "changes": [
+        "Match GC–LSHI Movement in HADI L’SHI Net Position to the full Accounts balance, including opening balances and earlier postings."
+      ]
+    },
+    {
+      "version": "3.18.8",
+      "date": "2026-12-18",
+      "changes": [
+        "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
+        "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
+        "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
+        "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
+        "Restore backend verification of Factory Net Position, historical stock receipts and account-only receipt corrections without changing posted amounts.",
+        "Restore intercompany receipt holds at their exact carrying value without removing unrelated negative-stock layers.",
+        "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation.",
+        "Simplify offline preparation, report and posting workflows, move interface labels into English, Arabic and French catalogs, and expand desktop audit fixtures for all workspaces."
+      ]
+    },
+    {
+      "version": "3.18.7",
+      "date": "2026-12-18",
+      "changes": [
+        "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
+        "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+        "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+        "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
+      ]
+    },
+    {
+      "version": "3.18.6",
+      "date": "2026-12-18",
+      "changes": [
+        "Stock Query, stock item history, stock vouchers and monthly ledgers now show each filter heading once."
+      ]
+    },
+    {
+      "version": "3.18.5",
+      "date": "2026-12-18",
+      "changes": [
+        "Inventory sales previews now show average low and high prices without a separate Avg column."
+      ]
+    },
+    {
+      "version": "3.18.4",
+      "date": "2026-12-18",
+      "changes": [
+        "You can now save company edits while keeping an existing Properties parent."
+      ]
+    },
+    {
+      "version": "3.18.3",
+      "date": "2026-12-18",
+      "changes": [
+        "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+      ]
+    },
+    {
+      "version": "3.18.2",
+      "date": "2026-12-18",
+      "changes": [
+        "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+      ]
+    },
+    {
+      "version": "3.18.1",
+      "date": "2026-12-18",
+      "changes": [
+        "Show settled rent and paid guarantees in Rentals and preserve foreign-currency deposits during balance repair."
+      ]
+    },
+    {
+      "version": "3.18.0",
+      "date": "2026-12-18",
+      "changes": [
+        "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+        "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
+      ]
+    },
+    {
+      "version": "3.17.1",
+      "date": "2026-12-17",
+      "changes": [
+        "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+      ]
+    },
+    {
+      "version": "3.17.0",
+      "date": "2026-12-17",
+      "changes": [
+        "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
+        "Calculate contractual monthly ERP Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and skip employees whose salary is missing, blank or zero without blocking colleagues.",
+        "Add idempotent monthly Journal posting that debits salary expense and credits each salaried employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
+      ]
+    },
+    {
+      "version": "3.16.6",
+      "date": "2026-12-17",
+      "changes": [
+        "Qualify memory-bounded page eviction with restoration of filters, pagination, selected rows and expanded details after a page is rebuilt.",
+        "Verify hidden retained pages pause their effects and resume them on return, and that logout clears retained browsing state."
+      ]
+    },
+    {
+      "version": "3.16.5",
+      "date": "2026-12-17",
+      "changes": [
+        "Ignore repeated Escape keydown events while the key is held so one physical press cannot dismiss multiple layers."
+      ]
+    },
+    {
+      "version": "3.16.4",
+      "date": "2026-12-17",
+      "changes": [
+        "Preserve one-layer-at-a-time Escape dismissal when a nested menu or popover is inside a native dialog.",
+        "Order open overlay candidates by document nesting and support browsers without the Popover API."
+      ]
+    },
+    {
+      "version": "3.16.3",
+      "date": "2026-12-17",
+      "changes": [
+        "Fail closed when an editor dirty checker throws so an unknown edit state cannot bypass the leave confirmation.",
+        "Guard native popover dismissal for browsers that do not support the Popover API."
+      ]
+    },
+    {
+      "version": "3.16.2",
+      "date": "2026-12-17",
+      "changes": [
+        "Dismiss the topmost visible dialog, popover or menu before browser Back, including native dialogs when focus is outside them.",
+        "Keep shared form, settings, purchase-order, voucher, POS and Retail edits registered safely across rerenders and save operations.",
+        "Defer optional global overlays until browser idle time and load the Factory command palette only when requested."
+      ]
+    },
+    {
+      "version": "3.16.1",
+      "date": "2026-12-17",
+      "changes": [
+        "Simplify Settings refresh controls and target Admin/Owner accounts separately from regular users."
+      ]
+    },
+    {
+      "version": "3.16.0",
+      "date": "2026-12-17",
+      "changes": [
+        "Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."
+      ]
+    },
+    {
+      "version": "3.15.6",
+      "date": "2026-12-17",
+      "changes": [
+        "Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports.",
+        "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
+        "Restore the same visible stock row and nested table position when returning with Esc or Back.",
+        "Ask before leaving an edited POS sale with Esc or browser Back.",
+        "Open Factory Bale Ledger directly in Product Comparison and report read-only errors consistently in the offline workspace.",
+        "Keep saved voucher and transfer lists readable on phones and show the ledger basis for offline customer balances."
+      ]
+    },
+    {
+      "version": "3.15.5",
+      "date": "2026-12-17",
+      "changes": [
+        "Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."
+      ]
+    },
+    {
+      "version": "3.15.4",
+      "date": "2026-12-17",
+      "changes": [
+        "Show separate Transport and Duty totals on Containers OTW."
+      ]
+    },
+    {
+      "version": "3.15.3",
+      "date": "2026-12-17",
+      "changes": [
+        "Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."
+      ]
+    },
+    {
+      "version": "3.15.2",
+      "date": "2026-12-17",
+      "changes": [
+        "Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."
+      ]
+    },
+    {
+      "version": "3.15.1",
+      "date": "2026-12-17",
+      "changes": [
+        "Synchronize the database schema manifest with the EUR wallet funding migration."
+      ]
+    },
+    {
+      "version": "3.15.0",
+      "date": "2026-12-17",
+      "changes": [
+        "Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."
+      ]
+    },
+    {
+      "version": "3.14.6",
+      "date": "2026-12-17",
+      "changes": [
+        "Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."
+      ]
+    },
+    {
+      "version": "3.14.5",
+      "date": "2026-12-17",
+      "changes": [
+        "Save a linked receivable in Properties without recording a cash payment in the other company."
+      ]
+    },
+    {
+      "version": "3.14.4",
+      "date": "2026-12-17",
+      "changes": [
+        "Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."
+      ]
+    },
+    {
+      "version": "3.14.3",
+      "date": "2026-12-17",
+      "changes": [
+        "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
+      ]
+    },
+    {
+      "version": "3.14.2",
+      "date": "2026-12-17",
+      "changes": [
+        "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
+      ]
+    },
+    {
+      "version": "3.14.1",
+      "date": "2026-12-17",
+      "changes": [
+        "Refresh the linked-company account check when editing a receipt or payment entry, including on mobile."
+      ]
+    },
+    {
+      "version": "3.14.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
+      ]
+    },
+    {
+      "version": "3.13.1",
+      "date": "2026-12-16",
+      "changes": [
+        "Zambia Net Position uses posted sales and includes customer returns for all-time and selected periods."
+      ]
+    },
+    {
+      "version": "3.13.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales."
+      ]
+    },
+    {
+      "version": "3.12.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
+        "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
+      ]
+    },
+    {
+      "version": "3.11.9",
+      "date": "2026-12-16",
+      "changes": [
+        "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+        "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+        "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+        "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+        "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+      ]
+    },
+    {
+      "version": "3.11.8",
+      "date": "2026-12-16",
+      "changes": [
+        "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
+      ]
+    },
+    {
+      "version": "3.11.7",
+      "date": "2026-12-16",
+      "changes": [
+        "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+      ]
+    },
+    {
+      "version": "3.11.6",
+      "date": "2026-12-16",
+      "changes": [
+        "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+      ]
+    },
+    {
+      "version": "3.11.5",
+      "date": "2026-12-16",
+      "changes": [
+        "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+      ]
+    },
+    {
+      "version": "3.11.4",
+      "date": "2026-12-16",
+      "changes": [
+        "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+      ]
+    },
+    {
+      "version": "3.11.3",
+      "date": "2026-12-16",
+      "changes": [
+        "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+      ]
+    },
+    {
+      "version": "3.11.2",
+      "date": "2026-12-16",
+      "changes": [
+        "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+      ]
+    },
+    {
+      "version": "3.11.1",
+      "date": "2026-12-16",
+      "changes": [
+        "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+      ]
+    },
+    {
+      "version": "3.11.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+        "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
+      ]
+    },
+    {
+      "version": "3.10.13",
+      "date": "2026-12-16",
+      "changes": [
+        "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+        "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+      ]
+    },
+    {
+      "version": "3.10.12",
+      "date": "2026-12-16",
+      "changes": [
+        "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
+      ]
+    },
+    {
+      "version": "3.10.11",
+      "date": "2026-12-16",
+      "changes": [
+        "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+      ]
+    },
+    {
+      "version": "3.10.10",
+      "date": "2026-12-16",
+      "changes": [
+        "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+      ]
+    },
+    {
+      "version": "3.10.9",
+      "date": "2026-12-16",
+      "changes": [
+        "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+      ]
+    },
+    {
+      "version": "3.10.8",
+      "date": "2026-12-16",
+      "changes": [
+        "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+      ]
+    },
+    {
+      "version": "3.10.7",
+      "date": "2026-12-16",
+      "changes": [
+        "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+      ]
+    },
+    {
+      "version": "3.10.6",
+      "date": "2026-12-16",
+      "changes": [
+        "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+      ]
+    },
+    {
+      "version": "3.10.5",
+      "date": "2026-12-16",
+      "changes": [
+        "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
+      ]
+    },
+    {
+      "version": "3.10.4",
+      "date": "2026-12-16",
+      "changes": [
+        "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
+      ]
+    },
+    {
+      "version": "3.10.3",
+      "date": "2026-12-16",
+      "changes": [
+        "Use Save in Factory Sheets at any time to save pending edits or confirm that autosave has already saved them."
+      ]
+    },
+    {
+      "version": "3.10.2",
+      "date": "2026-12-16",
+      "changes": [
+        "Show GC–LSHI only under Inter-company Credit Accounts in Net Position. Totals remain unchanged."
+      ]
+    },
+    {
+      "version": "3.10.1",
+      "date": "2026-12-16",
+      "changes": [
+        "Hold the whole codebase to strict typing with no allowances: no type escapes or double casts in application code or tests, zero type errors in tests, zero lint findings, no unhandled promises, no stray console logging and no unchecked non-null assertions."
+      ]
+    },
+    {
+      "version": "3.10.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
+        "Return to recent workspace pages with filters, selections, expanded rows and table scroll positions intact.",
+        "Refresh affected records and totals in the background when you return to a recent page after an edit.",
+        "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes.",
+        "Limit memory used by recent pages and release abandoned visits when you open a new page after going back.",
+        "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view."
+      ]
+    },
+    {
+      "version": "3.9.2",
+      "date": "2026-12-16",
+      "changes": [
+        "Add an ERP compatibility check for future HMD AI connector integrations."
+      ]
+    },
+    {
+      "version": "3.9.1",
+      "date": "2026-12-16",
+      "changes": [
+        "Stop the dispatch batch scan screen from setting its scan highlight after the screen is closed.",
+        "Keep the FX valuation test companies off GC's reserved company, so the net position check passes on a fresh database.",
+        "Move the frozen architecture regression baseline to release 3.8.0, so the route list and report snapshot match current main.",
+        "Keep the Sheets & Sacks item filter warning test stable when the error toast also appears under load."
+      ]
+    },
+    {
+      "version": "3.9.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Open tracking, all stock, prepaid rent, worker advances and individual employee and supplier statements from Net Position in a new tab."
+      ]
+    },
+    {
+      "version": "3.8.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Read the complete employee running statement in Payroll and filter it by Date, Type and Particulars; balances, totals and cards keep the whole statement.",
+        "Filter Stock Entry History by date, location, worker, product and article on the server before the group count and paging; the summary cards keep the unfiltered totals.",
+        "Filter the Sheets & Sacks movement log on the server before its 500-row limit and show how many movements match.",
+        "Filter the supplier return history on the server before its 200-batch cap and show how many batches match."
+      ]
+    },
+    {
+      "version": "3.7.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Filter Bales History and Master Bales by column on the server before the count and paging.",
+        "Add column filters to the opened agent and Global Ledger statements; running balances, totals, print and Excel keep the whole statement.",
+        "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
+        "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
+        "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
+      ]
+    },
+    {
+      "version": "3.6.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Share a read-only Online Retail catalog with product photos and automatically updated availability."
+      ]
+    },
+    {
+      "version": "3.5.1",
+      "date": "2026-12-15",
+      "changes": [
+        "Restore the Ignore Proforma approval request button by declaring the protected Factory approval endpoints in the production access manifest."
+      ]
+    },
+    {
+      "version": "3.5.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Restrict Ignore Proforma to Factory Admins and Owners or individual, container-specific approvals, with in-app notifications and server enforcement for scanning and Excel imports."
+      ]
+    },
+    {
+      "version": "3.4.1",
+      "date": "2026-12-15",
+      "changes": [
+        "Reduce the Properties workspace startup bundle to restore production builds without changing bundle-size limits."
+      ]
+    },
+    {
+      "version": "3.4.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
+        "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
+        "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
+        "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
+        "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger.",
+        "Fix the Daybook error when Retail transfer and supplier receipt documents are shown alongside retired local payments."
+      ]
+    },
+    {
+      "version": "3.3.8",
+      "date": "2026-12-15",
+      "changes": [
+        "Transport payment edits now follow corrected offload dates, restored stock, replaced transfers, repeated sale lines and mixed stock adjustments."
+      ]
+    },
+    {
+      "version": "3.3.7",
+      "date": "2026-12-15",
+      "changes": [
+        "Editing a linked periodic offload transport payment recalculates bale costs, stock value and profit on supported sales in the same transaction."
+      ]
+    },
+    {
+      "version": "3.3.6",
+      "date": "2026-12-15",
+      "changes": [
+        "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open.",
+        "Global Ledger account and group dialogs and the sack invoice import table now use the shared table and form dialogs, with Arabic and French translations for the new Global Ledger and sack invoice messages."
+      ]
+    },
+    {
+      "version": "3.3.5",
+      "date": "2026-12-15",
+      "changes": [
+        "Permanently reversed linked offload charges now leave Optional Vouchers and Daybook automatically, including earlier reversals."
+      ]
+    },
+    {
+      "version": "3.3.4",
+      "date": "2026-12-15",
+      "changes": [
+        "Reconcile By Location stock values and exports to saved inventory costs instead of recalculating from rounded unit rates."
+      ]
+    },
+    {
+      "version": "3.3.3",
+      "date": "2026-12-15",
+      "changes": [
+        "Show the container number and Container Offload for linked receipts in Stock Movement."
+      ]
+    },
+    {
+      "version": "3.3.2",
+      "date": "2026-12-15",
+      "changes": [
+        "Hide fully canceled linked offloads from Stock Movement without hiding their corrected replacements or changing stock balances."
+      ]
+    },
+    {
+      "version": "3.3.1",
+      "date": "2026-12-15",
+      "changes": [
+        "Include the latest edited sale in the reviewed offload recalculation."
+      ]
+    },
+    {
+      "version": "3.3.0",
+      "date": "2026-12-15",
+      "changes": [
+        "Show or hide zero-stock items in the By Location inventory table and its export."
+      ]
+    },
+    {
+      "version": "3.2.11",
+      "date": "2026-12-15",
+      "changes": [
+        "Register the reviewed offload correction for deployment."
+      ]
+    },
+    {
+      "version": "3.2.10",
+      "date": "2026-12-15",
+      "changes": [
+        "Recalculate reviewed original linked receipts, transfers, sold costs and remaining stock by bale quantity while retaining voucher numbers and audit history."
+      ]
+    },
+    {
+      "version": "3.2.9",
+      "date": "2026-12-15",
+      "changes": [
+        "Spread freight and other landed charges by bale quantity on new linked container offloads without changing the total container cost."
+      ]
+    },
+    {
+      "version": "3.2.8",
+      "date": "2026-12-15",
+      "changes": [
+        "Match Eurogulf -LSHI codes to requested base codes in cross-company container comparisons and Excel exports even when PO links are missing."
+      ]
+    },
+    {
+      "version": "3.2.7",
+      "date": "2026-12-15",
+      "changes": [
+        "Remove optional local payments from Daybook after a permanent offload reversal while retaining the audit history."
+      ]
+    },
+    {
+      "version": "3.2.6",
+      "date": "2026-12-15",
+      "changes": [
+        "Match linked Eurogulf Lubumbashi stock codes to the original proforma codes in container comparisons and exports without changing stock records."
+      ]
+    },
+    {
+      "version": "3.2.5",
+      "date": "2026-12-15",
+      "changes": [
+        "Restore Global Ledger and Agent Ledger customer statements by returning the actual voucher entry IDs for customer and customer-linked ledger rows. No balances, vouchers or permissions are changed."
+      ]
+    },
+    {
+      "version": "3.2.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Fix the same-day linked periodic offload reversal and corrected-receipt check so it reconciles the replacement receipt the way production does (at commit), instead of failing on an internal timing detail of the test harness. No change to app behaviour; the underlying posting logic was already correct."
+      ]
+    },
+    {
+      "version": "3.2.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Keep the engineering documentation index accurate: register the layering/i18n/list-limit status note, link it from the docs index, and correct the registered-route count in the system-quality program page to match the live route manifest (2,618). Documentation only; no change to the application."
+      ]
+    },
+    {
+      "version": "3.2.2",
+      "date": "2026-12-14",
+      "changes": [
+        "Route three client data reads (role permissions, deleted-voucher entries, credit-note exchange rate) through the shared API client instead of raw fetch, so they carry the standard credentials and app-date headers and surface server errors consistently. No change to what users see."
+      ]
+    },
+    {
+      "version": "3.2.1",
+      "date": "2026-12-14",
+      "changes": [
+        "Strengthen the internal unbounded-list safety check so it also catches list endpoints that shape rows inline, return a raw query result, or read with raw SQL; this surfaces 35 previously untracked endpoints (including customer proformas) for follow-up and prevents new ones of the same kind from slipping through. No change to app behaviour."
+      ]
+    },
+    {
+      "version": "3.2.0",
+      "date": "2026-12-14",
+      "changes": [
+        "Add one USD, ZMW and CFA viewing currency across ERP and Factory pages, exports and POS sales details; stored amounts are unchanged.",
+        "Move the banner download read into a shared client helper and show the active users list as a phone-friendly two-column table."
+      ]
+    },
+    {
+      "version": "3.1.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Hide zero-balance accounts by default in Global Ledger and add a Show 0 / Hide 0 toggle without changing saved selections."
+      ]
+    },
+    {
+      "version": "3.1.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Pin Global Ledger directly after Agent Ledger, place account balances on the right, consolidate account actions into a three-dot menu, and use subtle green debit and red credit badges in both themes."
+      ]
+    },
+    {
+      "version": "3.1.2",
+      "date": "2026-12-14",
+      "changes": [
+        "Use a subtle green account initials badge for debit and credit accounts in Global Ledger in both light and dark mode."
+      ]
+    },
+    {
+      "version": "3.1.1",
+      "date": "2026-12-14",
+      "changes": [
+        "Hide accounting group headings and the group selector in the Global Ledger Add Account popup without changing saved selections or group assignments.",
+        "Start Global Ledger groups collapsed, add Show all and Hide all, and move per-account group assignment into a compact action."
+      ]
+    },
+    {
+      "version": "3.1.0",
+      "date": "2026-12-14",
+      "changes": [
+        "Share Global Ledger selections and account groups across authorized users; add alphabetical sorting, group and balance search, a larger account picker and a resizable list."
+      ]
+    },
+    {
+      "version": "3.0.15",
+      "date": "2026-12-14",
+      "changes": [
+        "Show real saved names in the global active-users list instead of the generic User placeholder, including when the active company has an incomplete profile."
+      ]
+    },
+    {
+      "version": "3.0.14",
+      "date": "2026-12-14",
+      "changes": [
+        "External retail sack invoice imports now post the supplier payable and pending inventory when saved, without adding any sellable products."
+      ]
+    },
+    {
+      "version": "3.0.13",
+      "date": "2026-12-14",
+      "changes": [
+        "Add a status audit for the layering/ratchet-debt and i18n/list-limit roadmap items: records that both previously-failing CI gates (raw-fetch layering and test-typecheck) are now green, and documents the remaining already-passing baseline cleanup and the safe patterns for it. Documentation only; no behavior changed."
+      ]
+    },
+    {
+      "version": "3.0.12",
+      "date": "2026-12-14",
+      "changes": [
+        "Route the stock query, closing-stock detail and legacy account-groups reads through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change."
+      ]
+    },
+    {
+      "version": "3.0.11",
+      "date": "2026-12-14",
+      "changes": [
+        "Route the country-activity KPI, the FX history report and the daily-rate check through the shared request layer instead of raw fetch calls, reducing client layering debt. No behavior change — caching and error messaging are handled by the shared layer."
+      ]
+    },
+    {
+      "version": "3.0.10",
+      "date": "2026-12-14",
+      "changes": [
+        "Type the request/response fakes in the read-microcache test suite against the real Express types so it type-checks cleanly, clearing the last outstanding test-typecheck gate failure. Test-only change; no application behavior affected."
+      ]
+    },
+    {
+      "version": "3.0.9",
+      "date": "2026-12-14",
+      "changes": [
+        "Fix type errors in the open-items rental-filter and container-loading scan-audit test suites so they type-check again, clearing two outstanding test-typecheck gate failures. Test-only change; no application behavior affected."
+      ]
+    },
+    {
+      "version": "3.0.8",
+      "date": "2026-12-14",
+      "changes": [
+        "Route the global active-users counter and the property-rental overview KPIs through the shared request layer instead of raw fetch calls (no behavior change — caching is already enforced server-side), clearing two outstanding layering-debt gate failures."
+      ]
+    },
+    {
+      "version": "3.0.7",
+      "date": "2026-12-14",
+      "changes": [
+        "Load complete release history only when opened, keeping the initial application bundle within its existing size budget."
+      ]
+    },
+    {
+      "version": "3.0.6",
+      "date": "2026-12-14",
+      "changes": [
+        "Show recorded returned items and quantities in credit note previews across companies, including All Daybook.",
+        "Link Sales Report MHD item names to their stock query details in the active company.",
+        "Remove the Send to WhatsApp action from Net Position Details; keep export and refresh."
+      ]
+    },
+    {
+      "version": "3.0.5",
+      "date": "2026-12-14",
+      "changes": [
+        "Add a read-only audit of customer-specific (per-company/contract/date) logic in core: records that currency and Golden Coast handling are already correctly data-driven, and documents the remaining hardcoded tenant literals with a safe/risky disposition for the area owner. Documentation only; no code or posting behavior changed."
+      ]
+    },
+    {
+      "version": "3.0.4",
+      "date": "2026-12-14",
+      "changes": [
+        "Remove the redundant Stock Adjustment row from Net Position Details while preserving inventory, indirect expenses, reconciliation and all totals."
+      ]
+    },
+    {
+      "version": "3.0.3",
+      "date": "2026-12-14",
+      "changes": [
+        "Route request-path error logging in the ticket reporting, intercompany daybook/voucher and factory bilingual-snapshot paths through the structured logger, so failures carry the request's trace context and pass through secret redaction instead of landing as raw console output."
+      ]
+    },
+    {
+      "version": "3.0.2",
+      "date": "2026-12-14",
+      "changes": [
+        "Remove a dead v2 stock-allocation cache invalidation left over from the V5 allocation migration, and correct the factory-flow doc to note V3 is retained only for offline replay."
+      ]
+    },
+    {
+      "version": "3.0.1",
+      "date": "2026-12-14",
+      "changes": [
+        "Bound the second-party (SP) workspace list endpoints — stock, sales and containers — so they page in SQL instead of loading whole tables into memory."
+      ]
+    },
+    {
+      "version": "3.0.0",
+      "date": "2026-12-14",
+      "changes": [
+        "Introduce a single Git-tracked ERP release version across shared module sidebars.",
+        "Open release history and build details from the sidebar version.",
+        "Require a new semantic version and release notes for every pull request to main."
+      ]
+    }
+  ]
+}

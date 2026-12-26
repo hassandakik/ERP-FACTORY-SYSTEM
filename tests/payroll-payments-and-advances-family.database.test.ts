@@ -127,6 +127,23 @@ describe("ERP payroll payments", () => {
           date,
         });
         expect([await balance(ann), await balance(ben)]).toEqual([99, 50.5]);
+        const fromBank = await ok(w, "post", "/api/payroll/bulk-withdraw-employees", {
+          withdrawals: [
+            { employeeId: ann, amount: 2 },
+            { employeeId: ben, amount: 3.5 },
+          ],
+          date,
+          paymentAccountType: "bank",
+          paymentAccountId: bank,
+        });
+        expect(
+          await w.q(
+            `SELECT bank_account_id AS bank, credit_amount::float AS credit FROM voucher_entries
+              WHERE voucher_id = $1 AND credit_amount > 0`,
+            [fromBank.voucher.id]
+          )
+        ).toEqual([{ bank, credit: 5.5 }]);
+        expect([await balance(ann), await balance(ben)]).toEqual([97, 47]);
       },
       { companyType: "erp" }
     ));

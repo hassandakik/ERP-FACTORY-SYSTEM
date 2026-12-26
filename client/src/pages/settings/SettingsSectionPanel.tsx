@@ -8,7 +8,6 @@ const SECTIONS: Record<SettingsSectionKey, ComponentType> = {
   "users-permissions": lazyRetry(settingsSectionImports["users-permissions"]),
   "sessions-hub": lazyRetry(settingsSectionImports["sessions-hub"]),
   companies: lazyRetry(settingsSectionImports.companies),
-  "floating-widgets": lazyRetry(settingsSectionImports["floating-widgets"]),
   "appearance-seasonal": lazyRetry(settingsSectionImports["appearance-seasonal"]),
   preferences: lazyRetry(settingsSectionImports.preferences),
   "supplier-tracking-defaults": lazyRetry(settingsSectionImports["supplier-tracking-defaults"]),

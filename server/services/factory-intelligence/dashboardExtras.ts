@@ -1,8 +1,7 @@
 /** Owner Control Dashboard: figures and alerts of the other features, for the ones that are switched on. */
 import { loadAging } from "./agingReport";
 import { isDead, loadStockItems } from "./deadStockReport";
-import { dec, minus, spoken } from "./decimal";
-import { expensesConfigured } from "./expenseSetup";
+import { dec, minus, percentOf, spoken } from "./decimal";
 import { countChecks } from "./integrityChecks";
 import { INTEGRITY_CHECKS } from "./integrityCatalog";
 import { loadProfitModel } from "./profitModel";
@@ -13,27 +12,24 @@ import { routeOf, type Extra, alert } from "./dashboardFloor";
 
 export async function profitExtra(context: ReportContext): Promise<Extra> {
   const { totals } = await loadProfitModel(context);
-  const complete = expensesConfigured(context.config);
+  // The same profit as the page this links to: value minus the material inside the bales.
+  const profit = minus(totals.value, totals.materialCost);
+  const margin = percentOf(profit, totals.value);
   const href = routeOf("live-profit");
   return {
     kpis: [
-      kpi(
-        "profit",
-        complete ? "Estimated production profit" : "Profit before factory expenses",
-        totals.operatingProfit,
-        {
-          kind: "money",
-          source: "estimated",
-          note: "Operating profit from Live Factory Profit.",
-          tone: profitTone(totals.operatingProfit),
-          href,
-        }
-      ),
-      kpi("margin", "Estimated margin", totals.marginPercent, {
+      kpi("profit", "Profit", profit, {
+        kind: "money",
+        source: "estimated",
+        note: "Value minus Material.",
+        tone: profitTone(profit),
+        href,
+      }),
+      kpi("margin", "Estimated margin", margin, {
         kind: "percent",
         source: "estimated",
-        note: "Operating profit ÷ production value.",
-        tone: profitTone(totals.marginPercent),
+        note: "Profit ÷ production value.",
+        tone: profitTone(margin),
         href,
       }),
     ],

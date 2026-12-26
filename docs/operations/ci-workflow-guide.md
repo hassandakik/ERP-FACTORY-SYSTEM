@@ -31,7 +31,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
 | `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-maintenance.yml` | Maintenance schedules | Choose one job per run, including `source-line-report` for a line-count report |
+| `repo-maintenance.yml` | Maintenance schedules | Choose one job per run, including `source-line-report` and the hourly read-only `release-note-audit` |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
@@ -141,3 +141,5 @@ Before a production release under the full manual certification policy, set Rend
 ### Workflow linter compatibility
 
 The browser reusable workflow retains GitHub's supported `./.github/workflows/e2e.yml` syntax, which resolves to the caller's exact commit. The single `self-repository` annotation is a temporary compatibility exception: pinned actionlint 1.7.12 rejects the new `$/` syntax (rhysd/actionlint#760). Remove the annotation and adopt `$/` once the pinned linter supports it. All other zizmor findings and actionlint errors still gate Core CI. The Main CI summary uses a shell environment variable for job status rather than interpolating an expression into the shell program.
+
+The release-note audit checks main PRs merged in the last 48 hours (since rollout) hourly, even if their push/PR workflows were skipped. It validates the merged note manifest and added note at the exact merge SHA, flags missing/invalid notes and dedicated folds separately, and never writes a release. An operator can expand the window on a trusted checkout with `GITHUB_REPOSITORY=owner/repo node scripts/merged-release-audit.mjs --since <ISO date>` and authorized read-only GitHub CLI access. Query the reported PR and existing history before any backfill; separate release recovery owns numbering and must not create duplicates.

@@ -1,4 +1,5 @@
 // Extracted from ./weekly-report.ts
+import { solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import type { Request, Response } from "express";
 import { weeklyReportStep } from "./weeklyReportStep";
@@ -56,7 +57,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       const titleCell = titleRow.getCell(1);
       titleCell.value = titleText;
       titleCell.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
-      titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BLUE } };
+      titleCell.fill = solidFill(BLUE);
       titleCell.alignment = { horizontal: "center", vertical: "middle" };
       sh.mergeCells(row, 1, row, totalCols);
       titleRow.height = 22;
@@ -76,7 +77,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
         const cell = headerRow.getCell(ci + 1);
         cell.value = h;
         cell.font = { bold: true, size: 9, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK_GRAY } };
+        cell.fill = solidFill(DARK_GRAY);
         cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
         cell.border = BORDER_ALL;
       });
@@ -147,7 +148,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
             cell.numFmt = "#,##0";
           }
           if (ci >= 3 && ci < 3 + weekDaysMoSa.length && typeof v === "number") {
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_BLUE } };
+            cell.fill = solidFill(LIGHT_BLUE);
           }
         });
         dataRow.height = 16;
@@ -169,7 +170,7 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
         const cell = totRow.getCell(ci + 1);
         cell.value = v;
         cell.font = { bold: true, size: 9 };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: TOTAL_BG } };
+        cell.fill = solidFill(TOTAL_BG);
         cell.border = BORDER_ALL;
         if (ci === 0) {
           cell.alignment = { vertical: "middle" };

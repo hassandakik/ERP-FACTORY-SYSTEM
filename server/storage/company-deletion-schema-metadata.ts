@@ -42,9 +42,8 @@ export type PgLikeError = Error & {
   detail?: string;
 };
 
-export const RESTRICTIVE_DELETE_ACTIONS = new Set(["a", "r"]);
-
-// NO ACTION / RESTRICT
+// NO ACTION / RESTRICT / CASCADE: delete children before their parents.
+export const DEPENDENT_DELETE_ACTIONS = new Set(["a", "r", "c"]);
 
 /**
  * Tables company deletion never touches. audit_log is append-only (wave 12,

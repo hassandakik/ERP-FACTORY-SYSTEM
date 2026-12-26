@@ -3,7 +3,6 @@ export const settingsSectionImports = {
   "users-permissions": () => import("./sections/UsersPermissionsSection"),
   "sessions-hub": () => import("./sections/SessionsSection"),
   companies: () => import("./CompaniesTab").then((m) => ({ default: m.CompaniesTab })),
-  "floating-widgets": () => import("./sections/FloatingWidgetsSection"),
   "appearance-seasonal": () =>
     import("./ChristmasModeSettingsCard").then((m) => ({ default: m.ChristmasModeSettingsCard })),
   preferences: () => import("./PreferencesTab").then((m) => ({ default: m.PreferencesTab })),

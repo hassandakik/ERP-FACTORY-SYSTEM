@@ -16426,9 +16426,9 @@
       "fr": "Prix H. :"
     },
     {
-      "en": "HADI L'SHI intercompany account not found (SP-IC). Run startup migrations or contact admin.",
-      "ar": "لم يعثر على حساب مشترك بين الشركة تشغيل هجرات بدء التشغيل أو الاتصال دومينيك.",
-      "fr": "Compte interentreprises HADI L'SHI non trouvé (SP-IC). Exécutez des migrations de démarrage ou un administrateur de contact."
+      "en": "Parent company intercompany account not found (SP-IC). Run startup migrations or contact admin.",
+      "ar": "حساب ما بين الشركات (SP-IC) غير موجود لدى الشركة الأم. اتصل بالمسؤول.",
+      "fr": "Compte interentreprises (SP-IC) introuvable dans la société mère. Contactez l’administrateur."
     },
     {
       "en": "HADI L'SHI intercompany account not found. Contact admin.",
@@ -19209,11 +19209,6 @@
       "en": "Ledger account deleted successfully",
       "ar": "حساب ليدجر حذف بنجاح",
       "fr": "Ledger compte supprimé avec succès"
-    },
-    {
-      "en": "Ledger account for bank account not found",
-      "ar": "حساب ليدجر لحساب مصرفي لم يعثر عليه",
-      "fr": "Compte du grand livre pour compte bancaire non trouvé"
     },
     {
       "en": "Ledger account not found",

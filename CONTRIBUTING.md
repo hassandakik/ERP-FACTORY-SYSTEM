@@ -17,7 +17,7 @@ This applies to everyone: people, Claude, Codex, ChatGPT, Copilot. A pull reques
 | Update the tests when you change what a screen or route does. Run the tests for the area you touched. | Frontend Tests, Backend / Database Tests |
 | No `any`, no `@ts-ignore`, no lint warnings. Tests are type-checked too. | Type-check, Lint / Format, Repository Audits |
 | Format the files you changed with Prettier. | Format changed source files |
-| Keep files under 500 lines and do not make existing functions more complex. | Source file line policy, Architecture census |
+| New application files ≤300 lines; existing oversized files must never grow. Do not add function debt or bypass the existing 500-line cap. | Mandatory agent guard, Source file line policy, Architecture census |
 | Every new route needs an entry in `config/route-access-manifest.json`. | Route access declaration coverage |
 | Every new page under `docs/` needs a link in `docs/README.md` and an entry in `config/doc-index.json`. | Documentation state index |
 | If you change API contracts, permissions or navigation, follow the HMD section of [AGENTS.md](AGENTS.md). | HMD connector compatibility |
@@ -32,6 +32,8 @@ Commit, then run:
 npm run preflight
 ```
 
-It runs the quick checks for the files you changed and takes about 3 to 5 minutes for code. `git push` runs the same command and refuses to push if it fails. A commit that already passed is not checked twice.
+It first runs `npm run guard:agent` (source size, changed-function debt and the release note). Then it runs the existing quick checks for the files you changed and takes about 3 to 5 minutes for code. `git push` runs the same command and refuses to push if it fails. A commit that already passed is not checked twice.
 
 Preflight does **not** run the full test suites, the build, the browser checks or the HMD connector comparison. GitHub runs those, so a pass here is not a promise of a green pull request. Do not merge while a check is red.
+
+Use the fast guard even when hosted CI is deferred. This does not certify the release or change the GitHub branch protection policy. A GitHub website/API change bypasses local hooks; run the guard on the exact committed candidate before publishing.
