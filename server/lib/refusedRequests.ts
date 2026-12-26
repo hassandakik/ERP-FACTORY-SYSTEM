@@ -16,7 +16,9 @@ const byCompany = new Map<number, Map<string, FrequentError>>();
 
 /** `Bale "B-1" is already in invoice 442` becomes `Bale … is already in invoice …`. */
 export function maskErrorText(message: string): string {
+  // Cut first: the message can hold text from a user, and the patterns below slow down on very long ones.
   return message
+    .slice(0, 1000)
     .replace(/"[^"]*"|“[^”]*”|'[^']*'/g, "…")
     .replace(/\S*\d\S*/g, "…")
     .replace(/…(?:\s*…)+/g, "…")

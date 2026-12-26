@@ -74,6 +74,15 @@ describe("a database refusal", () => {
     expect(duplicateRefusal(undefined)).toBeNull();
   });
 
+  it("stays quick on values made to be slow to read", () => {
+    const started = performance.now();
+    duplicateRefusal(`Key (a)=(${"a)=(a".repeat(50_000)}`);
+    linkRefusal(`Key (a)=(${"a)=(a".repeat(50_000)}`);
+    maskErrorText("a".repeat(200_000));
+    maskErrorText("“".repeat(200_000));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("says where a record is still used, or which link or value is missing", () => {
     expect(linkRefusal('Key (id)=(5) is still referenced from table "sales_orders".')?.message).toBe(
       "This record is still used in sales orders. Remove it there first."

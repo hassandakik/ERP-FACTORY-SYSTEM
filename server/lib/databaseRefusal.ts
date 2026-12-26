@@ -44,12 +44,17 @@ function columnName(expression: string): string {
   return names.find((name) => name in SHOWN_COLUMNS) ?? "";
 }
 
+const KEY_START = "Key (";
+
 /** The columns and values of a detail line, or null when a value holds a comma and they cannot be paired. */
 function keyValues(detail: unknown): [column: string, value: string][] | null {
-  const match = typeof detail === "string" ? /^Key \((.+?)\)=\((.*)\) /s.exec(detail) : null;
-  if (!match) return null;
-  const columns = (match[1] ?? "").split(", ");
-  const values = (match[2] ?? "").split(", ");
+  // Found by position: the values come from users, and a pattern could be made to run slowly on them.
+  if (typeof detail !== "string" || !detail.startsWith(KEY_START)) return null;
+  const middle = detail.indexOf(")=(");
+  const end = detail.lastIndexOf(") ");
+  if (middle < 0 || end < middle + 3) return null;
+  const columns = detail.slice(KEY_START.length, middle).split(", ");
+  const values = detail.slice(middle + 3, end).split(", ");
   if (columns.length !== values.length) return null;
   return columns.map((column, index) => [column, values[index] ?? ""]);
 }
