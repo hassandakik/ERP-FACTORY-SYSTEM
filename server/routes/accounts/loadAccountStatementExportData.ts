@@ -1,9 +1,7 @@
 // Extracted from ./accountStatementRoutes.ts
-import { toArrayBuffer } from "../../lib/bufferCompatibility";
+import { companyLogoImage } from "../../lib/excelSheet";
 import type { Request, Response } from "express";
 import { normalizeStatementDate } from "../../lib/accountStatementExportSafety";
-import path from "path";
-import fs from "fs";
 import { accountStatementRoutesStep } from "./accountStatementRoutesStep";
 
 export async function loadAccountStatementExportData(req: Request, res: Response) {
@@ -43,18 +41,11 @@ export async function loadAccountStatementExportData(req: Request, res: Response
     { key: "balance", width: 18 },
   ];
 
-  try {
-    const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(logoPath)) {
-      const logoBuf = fs.readFileSync(logoPath);
-      const logoId = workbook.addImage({ buffer: toArrayBuffer(logoBuf), extension: "jpeg" });
-      const logoRow = sheet.addRow([]);
-      logoRow.height = 80;
-      sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 260, height: 80 } });
-      sheet.mergeCells("A1:F1");
-    }
-  } catch {
-    // logo is optional
+  const logoId = companyLogoImage(workbook);
+  if (logoId !== null) {
+    sheet.addRow([]).height = 80;
+    sheet.addImage(logoId, { tl: { col: 2.5, row: 0 }, ext: { width: 260, height: 80 } });
+    sheet.mergeCells("A1:F1");
   }
 
   const rComp = sheet.addRow([company?.name || "Company"]);

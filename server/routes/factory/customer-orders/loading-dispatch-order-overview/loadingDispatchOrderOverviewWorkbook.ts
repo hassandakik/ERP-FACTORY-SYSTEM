@@ -1,3 +1,4 @@
+import { solidFill } from "../../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 /**
@@ -34,7 +35,7 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
   const header = ws.getRow(1);
   header.height = 27;
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3560" } };
+  header.fill = solidFill("FF1E3560");
   header.alignment = { vertical: "middle", wrapText: true };
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, ws.rowCount), column: head.length } };
   const moneyFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(
@@ -51,12 +52,7 @@ function sheet(wb: ExcelJS.Workbook, title: string, head: string[], lines: Cell[
     });
   }
   for (let i = 2; i <= ws.rowCount; i++) {
-    if (i % 2 === 0)
-      ws.getRow(i).fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FFF2F6FC" },
-      };
+    if (i % 2 === 0) ws.getRow(i).fill = solidFill("FFF2F6FC");
     ws.getRow(i).alignment = { vertical: "middle" };
   }
   ws.pageSetup = {

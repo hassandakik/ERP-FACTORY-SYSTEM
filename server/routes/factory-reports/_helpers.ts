@@ -1,17 +1,15 @@
+import { companyLogoImage, fitColumns } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
-import { toArrayBuffer } from "../../lib/bufferCompatibility";
 /**
  * Shared state and helpers for the factoryReportRoutes routes.
  *
  * Extracted verbatim from the former single-file factoryReportRoutes.ts.
  */
 import ExcelJS from "exceljs";
-import fs from "fs";
 import { toMoney } from "../../lib/money";
 import {
-  hmdLogo,
   type ReportDownloadResponse,
   type SupplierUsageBaleRow,
   type SupplierUsageSummaryRow,
@@ -49,7 +47,7 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  const xlLogoId2 = workbookLogo(workbook);
+  const xlLogoId2 = companyLogoImage(workbook);
   const sheet1 = workbook.addWorksheet("Summary");
   const lr1 = sheet1.addRow([]);
   lr1.height = 90;
@@ -123,14 +121,7 @@ export async function generateExcel(
     }
   }
 
-  sheet1.columns.forEach((col) => {
-    let maxLen = 12;
-    col.eachCell?.({ includeEmpty: false }, (cell) => {
-      const len = String(cell.value || "").length;
-      if (len > maxLen) maxLen = len;
-    });
-    col.width = Math.min(maxLen + 4, 40);
-  });
+  fitColumns(sheet1);
 
   const sheet2 = workbook.addWorksheet("Bale Breakdown");
   const baleHeaderRow = hideAllCosts
@@ -178,14 +169,7 @@ export async function generateExcel(
     }
   }
 
-  sheet2.columns.forEach((col) => {
-    let maxLen = 12;
-    col.eachCell?.({ includeEmpty: false }, (cell) => {
-      const len = String(cell.value || "").length;
-      if (len > maxLen) maxLen = len;
-    });
-    col.width = Math.min(maxLen + 4, 40);
-  });
+  fitColumns(sheet2);
 
   const sheet3 = workbook.addWorksheet("Mixing Details");
   const mixHeaderRow = hideAllCosts
@@ -212,14 +196,7 @@ export async function generateExcel(
     }
   }
 
-  sheet3.columns.forEach((col) => {
-    let maxLen = 12;
-    col.eachCell?.({ includeEmpty: false }, (cell) => {
-      const len = String(cell.value || "").length;
-      if (len > maxLen) maxLen = len;
-    });
-    col.width = Math.min(maxLen + 4, 40);
-  });
+  fitColumns(sheet3);
 
   const sheet4 = workbook.addWorksheet("Balance Calculation");
   const balHeaderRow = sheet4.addRow([
@@ -233,14 +210,7 @@ export async function generateExcel(
 
   writeBalances(sheet4, supplierSummaries);
 
-  sheet4.columns.forEach((col) => {
-    let maxLen = 12;
-    col.eachCell?.({ includeEmpty: false }, (cell) => {
-      const len = String(cell.value || "").length;
-      if (len > maxLen) maxLen = len;
-    });
-    col.width = Math.min(maxLen + 4, 40);
-  });
+  fitColumns(sheet4);
 
   styleUniversalFinancialWorkbook(
     workbook,
@@ -263,18 +233,6 @@ function mixCells(
     supplier ? supplier.name : "Unknown",
     toMoney(ms.weightKg).toNumber(),
   ];
-}
-
-function workbookLogo(workbook: ExcelJS.Workbook) {
-  let xlLogoId2: number | null = null;
-  try {
-    if (fs.existsSync(hmdLogo)) {
-      xlLogoId2 = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(hmdLogo)), extension: "jpeg" });
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-  return xlLogoId2;
 }
 
 function writeBalances(sheet4: ExcelJS.Worksheet, supplierSummaries: SupplierUsageSummaryRow[]) {

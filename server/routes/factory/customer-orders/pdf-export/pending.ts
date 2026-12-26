@@ -1,7 +1,7 @@
+import { companyLogoImage, solidFill } from "../../../../lib/excelSheet";
 import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Workbook, Worksheet } from "exceljs";
-import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
 /**
  * orderPdfExportRoutes: OrderPendingExport endpoints.
  *
@@ -16,8 +16,6 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryBales, customerOrders, customerOrderBales, customers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 
 import { buildExportFilename } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
@@ -69,7 +67,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
       const ldHdr = sheet.addRow(["#", "Ref Code", "Article Code", "Name", "Weight (kg)", "Total Weight (kg)"]);
       ldHdr.eachCell((cell) => {
         cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+        cell.fill = solidFill("FF1F3864");
       });
       let runningTotal = 0;
       for (let i = 0; i < baleLinks.length; i++) {
@@ -126,15 +124,9 @@ function configurePendingColumns(sheet: Worksheet, workbook: Workbook) {
   ];
 
   // Logo header rows
-  try {
-    const ldLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(ldLogoPath)) {
-      const ldId = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(ldLogoPath)), extension: "jpeg" });
-      const ldRow = sheet.addRow([]);
-      ldRow.height = 90;
-      sheet.addImage(ldId, { tl: { col: 2.4, row: 0 }, ext: { width: 300, height: 90 } });
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  const logoId = companyLogoImage(workbook);
+  if (logoId !== null) {
+    sheet.addRow([]).height = 90;
+    sheet.addImage(logoId, { tl: { col: 2.4, row: 0 }, ext: { width: 300, height: 90 } });
   }
 }

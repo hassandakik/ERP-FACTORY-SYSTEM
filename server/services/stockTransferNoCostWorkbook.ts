@@ -1,3 +1,4 @@
+import { solidFill } from "../lib/excelSheet";
 import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 /** Shared cost-free Truck Trip Excel used by manual transfer sends and approved WhatsApp batches. */
@@ -50,7 +51,7 @@ export async function createNoCostExcel(params: {
   const companyRow = sheet.addRow([excelText(params.companyName), "", ""]);
   sheet.mergeCells("A1:C1");
   companyRow.height = 42;
-  companyRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6B7A2C" } };
+  companyRow.getCell(1).fill = solidFill("FF6B7A2C");
   companyRow.getCell(1).font = { bold: true, size: 20, color: { argb: "FFFFFFFF" } };
   companyRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   companyRow.getCell(1).border = thinBorder;
@@ -75,7 +76,7 @@ export async function createNoCostExcel(params: {
   header.height = 22;
   for (let c = 1; c <= 3; c++) {
     const cell = header.getCell(c);
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD4E89E" } };
+    cell.fill = solidFill("FFD4E89E");
     cell.font = { bold: true, size: 12 };
     const resolveHorizontal = () => (c === 1 ? "left" : "center");
     cell.alignment = { horizontal: resolveHorizontal(), vertical: "middle" };
@@ -97,7 +98,7 @@ export async function createNoCostExcel(params: {
     sub.height = 24;
     sheet.mergeCells("A" + sub.number + ":B" + sub.number);
     for (let c = 1; c <= 3; c++) {
-      sub.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC6EFCE" } };
+      sub.getCell(c).fill = solidFill("FFC6EFCE");
       sub.getCell(c).font = { bold: true, size: 12 };
       sub.getCell(c).alignment = { horizontal: "center", vertical: "middle" };
     }
@@ -117,7 +118,7 @@ export async function createNoCostExcel(params: {
     const heading = approved.addRow(["APPROVED STOCK TRANSFER ORDERS", "Batch Reference"]);
     heading.font = { bold: true, color: { argb: "FFFFFFFF" } };
     heading.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6B7A2C" } };
+      cell.fill = solidFill("FF6B7A2C");
     });
     approved.addRow(["Batch", excelText(params.batchReference)]);
     approved.addRow(["Destination", excelText(params.destinationName)]);
