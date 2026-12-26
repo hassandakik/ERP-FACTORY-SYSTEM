@@ -61,7 +61,7 @@ async function tryCorrection(prepare) {
   await db.query("BEGIN");
   try {
     await db.query("SELECT set_config('app.current_company_id', '12', true)");
-    await db.query(prepare);
+    await prepare();
     const before = await snapshot();
     await db.query(readFileSync(path.join(ROOT, "migrations", MIGRATION), "utf8"));
     assert.deepEqual(await snapshot(), before);
@@ -106,16 +106,20 @@ after(async () => {
 });
 
 it("changes nothing when a record is no longer as approved", options, async () => {
-  await tryCorrection("UPDATE factory_containers SET rate_per_kg_usd = 0.6 WHERE id = 166");
-  await tryCorrection("UPDATE vouchers SET deleted_at = now() WHERE id = 12431");
-  await tryCorrection("UPDATE factory_raw_stock SET used_kg = 100 WHERE id = 244");
-  await tryCorrection("UPDATE factory_offload_additional_charges SET amount = amount + 50 WHERE container_id = 167");
-  await tryCorrection("UPDATE factory_mix_batch_sources SET created_at = '2026-06-01' WHERE id = 1");
-  await tryCorrection(`SET LOCAL session_replication_role = replica;
+  await tryCorrection(() => db.query("UPDATE factory_containers SET rate_per_kg_usd = 0.6 WHERE id = 166"));
+  await tryCorrection(() => db.query("UPDATE vouchers SET deleted_at = now() WHERE id = 12431"));
+  await tryCorrection(() => db.query("UPDATE factory_raw_stock SET used_kg = 100 WHERE id = 244"));
+  await tryCorrection(() =>
+    db.query("UPDATE factory_offload_additional_charges SET amount = amount + 50 WHERE container_id = 167")
+  );
+  await tryCorrection(() => db.query("UPDATE factory_mix_batch_sources SET created_at = '2026-06-01' WHERE id = 1"));
+  await tryCorrection(() =>
+    db.query(`SET LOCAL session_replication_role = replica;
     INSERT INTO fiscal_period_closures(company_id, period_start_date, period_end_date, status, closed_by_user_id, closing_voucher_id,
         net_income, total_income, total_expense, retained_earnings_account_id)
       VALUES (12, '2026-01-01', '2026-06-30', 'CLOSED', 'fixture', 20000, 0, 0, 0, 814);
-    SET LOCAL session_replication_role = origin`);
+    SET LOCAL session_replication_role = origin`)
+  );
 });
 
 it("moves the five containers, their batches, stock and vouchers to 1.12 once", options, async () => {
@@ -202,5 +206,5 @@ it("moves the five containers, their batches, stock and vouchers to 1.12 once", 
     ]
   );
 
-  await tryCorrection("SELECT 1");
+  await tryCorrection(() => {});
 });
