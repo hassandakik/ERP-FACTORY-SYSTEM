@@ -150,7 +150,7 @@ describe("deleteCompany references", () => {
 
 async function seedRetailProduct(fw: FactoryWorld, companyId: number, code: string) {
   const product = await fw.one(
-    "INSERT INTO retail_products (company_id, code, name) VALUES ($1, $2, $2) RETURNING id",
+    "INSERT INTO retail_products (company_id, code, name) VALUES ($1, $2::text, $2::text) RETURNING id",
     [companyId, code]
   );
   const variant = await fw.one(
@@ -161,10 +161,10 @@ async function seedRetailProduct(fw: FactoryWorld, companyId: number, code: stri
 }
 
 async function seedRetailMovement(fw: FactoryWorld, companyId: number, variant: number, code: string) {
-  const location = await fw.one("INSERT INTO locations (company_id, code, name) VALUES ($1, $2, $2) RETURNING id", [
-    companyId,
-    code,
-  ]);
+  const location = await fw.one(
+    "INSERT INTO locations (company_id, code, name) VALUES ($1, $2::text, $2::text) RETURNING id",
+    [companyId, code]
+  );
   return fw.one(
     `INSERT INTO retail_stock_movements
        (company_id, variant_id, location_id, movement_type, quantity_delta, quantity_before, quantity_after, event_key, created_by)
