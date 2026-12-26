@@ -240,7 +240,7 @@ function PageTitle({ title, subtitle, meta, icon }: Pick<PageHeaderProps, "title
       </Heading>
       {/* Phones hide explanatory copy in every shell; `meta` carries anything that must stay visible. */}
       {subtitle && (
-        <p className="mt-1 hidden max-w-3xl text-sm text-muted-foreground sm:block" data-testid="text-page-subtitle">
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground hidden sm:block" data-testid="text-page-subtitle">
           {subtitle}
         </p>
       )}
