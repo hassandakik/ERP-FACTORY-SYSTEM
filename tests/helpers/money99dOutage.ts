@@ -17,11 +17,11 @@ export interface FailingRequest {
   agent?: FactoryWorld["agent"];
 }
 
-/** The refused statement's own text says no more than "the database failed", so tests read it as that. */
+/** The refused statement's own text, and the plain sentence shown in its place, both say "the database failed". */
 const DATABASE_FAILED = "the database failed";
 const said = (res: { body: { message?: unknown; code?: unknown }; text?: string }) => {
   const message = String(res.body.message ?? res.body.code ?? res.text).slice(0, 200);
-  return /connection lost|Failed query/.test(message) ? DATABASE_FAILED : message;
+  return /connection lost|Failed query|^The database did not finish\./.test(message) ? DATABASE_FAILED : message;
 };
 
 /** Sends every request while its statement fails, and expects the listed replies. */

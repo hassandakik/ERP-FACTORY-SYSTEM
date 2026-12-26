@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 6 ERP inventory and COGS ledger bridge.
@@ -80,9 +81,9 @@ export default function ErpInventoryAccounting() {
             </Button>
           </div>
           {audit.isError && (
-            <p className="text-sm text-destructive" role="alert">
+            <ErrorText className="text-sm text-destructive" role="alert">
               {(audit.error as Error).message}
-            </p>
+            </ErrorText>
           )}
           {current && (
             <>
@@ -270,7 +271,7 @@ function renderPolicyAndCutover({
           Inventory is valued at recorded cost, not selling price. Inter-location stock transfers do not create
           consolidated income or COGS.
         </p>
-        {readiness.isError && <p className="text-destructive">{(readiness.error as Error).message}</p>}
+        {readiness.isError && <ErrorText className="text-destructive">{(readiness.error as Error).message}</ErrorText>}
         {readiness.data && (
           <>
             <p>

@@ -33,4 +33,11 @@ export interface OperationalDiagnosticReport {
     durationMs?: number;
     requestId?: string;
   }[];
+  /** Errors this company's users were shown most, since the server started. Names and numbers are masked. */
+  frequentErrors: {
+    status: number;
+    message: string;
+    count: number;
+    lastSeenAt: string;
+  }[];
 }

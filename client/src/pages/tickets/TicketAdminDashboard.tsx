@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { safeNumber } from "./TicketAdminDashboardHelpers";
@@ -52,14 +53,14 @@ export default function TicketAdminDashboard({
         </p>
       )}
       {report.isError && (
-        <p role="alert" className="rounded-lg border p-4 text-destructive">
+        <ErrorText role="alert" className="rounded-lg border p-4 text-destructive">
           {(report.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {exportError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {exportError}
-        </p>
+        </ErrorText>
       )}
       {s && (
         <>

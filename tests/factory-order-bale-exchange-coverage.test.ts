@@ -65,8 +65,8 @@ describe("exchange a bale on a finalized order", () => {
         newBaleReference: replacement.reference,
       });
       expect([open.status, open.body.message]).toEqual([
-        500,
-        "Bale exchange is only allowed on FINALIZED or VERIFIED orders",
+        400,
+        expect.stringContaining("Bales can only be exchanged on a FINALIZED or VERIFIED order."),
       ]);
       const other = await w.one(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [
         `${w.tag}O`,
@@ -76,10 +76,10 @@ describe("exchange a bale on a finalized order", () => {
         [other, customerId]
       );
       const cross = await exchange(w, foreign, { orderBaleId: 1, newBaleReference: replacement.reference });
-      expect(cross.body.message).toBe("Order not found");
+      expect(cross.body.message).toBe(`Order #${foreign} was not found in this company`);
       await w.q(`UPDATE customer_orders SET status = 'FINALIZED' WHERE id = $1`, [orderId]);
       const missing = await exchange(w, orderId, { orderBaleId: 2147483000, newBaleReference: replacement.reference });
-      expect(missing.body.message).toBe("Bale not found in this order");
+      expect(missing.body.message).toBe(`The bale to replace is no longer in order #${orderId}`);
     }));
 
   it("refuses replacement bales that are not in stock or already linked to an active order", () =>
@@ -93,12 +93,12 @@ describe("exchange a bale on a finalized order", () => {
         orderBaleId: bales[0].orderBaleId,
         newBaleReference: sold.reference,
       });
-      expect(notStock.body.message).toMatch(/not found in stock or not available/);
+      expect(notStock.body.message).toBe(`Bale ${sold.reference} is not available: its status is SOLD.`);
       const linked = await exchange(w, orderId, {
         orderBaleId: bales[0].orderBaleId,
         newBaleReference: other.bales[0].reference,
       });
-      expect(linked.body.message).toMatch(/already linked to another active loading/);
+      expect(linked.body.message).toContain(`Bale ${other.bales[0].reference} is already in `);
       expect(await snapshot(w, orderId)).toEqual(before);
     }));
 
@@ -217,7 +217,7 @@ describe("exchange on a sold bale", () => {
         newBaleReference: offList.reference,
       });
       expect([res.status, res.body.message]).toEqual([
-        500,
+        400,
         "Replacement article ART-Z is not requested on the linked proforma",
       ]);
       expect(await snapshot(w, orderId)).toEqual(before);

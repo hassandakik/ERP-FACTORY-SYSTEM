@@ -5,6 +5,7 @@
  * normal form (so it goes through the server's checks) or discarded. Each
  * choice is recorded in the server audit log with the user's name.
  */
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -72,9 +73,9 @@ export function LegacyQueueRecoveryPanel() {
           <DialogDescription>{t("offline.legacy.body")}</DialogDescription>
         </DialogHeader>
         {failed && (
-          <p role="alert" className="text-sm text-destructive" data-testid="text-legacy-queue-failed">
+          <ErrorText role="alert" className="text-sm text-destructive" data-testid="text-legacy-queue-failed">
             {t("offline.legacy.notRecorded")}
-          </p>
+          </ErrorText>
         )}
         <ul className="max-h-[60vh] space-y-3 overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           {entries.map((entry) => (

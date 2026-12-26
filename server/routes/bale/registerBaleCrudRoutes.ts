@@ -1,4 +1,5 @@
 // Extracted from ./baleRoutes.ts to keep that module under the source-size cap.
+import { refusalBody } from "../../lib/httpError";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -108,7 +109,7 @@ export function registerBaleCrudRoutes(app: Express) {
       // Check for duplicate barcode
       const existing = await storage.getBaleByBarcode(data.barcode, companyId);
       if (existing) {
-        return res.status(409).json({ message: "Barcode already exists" });
+        return res.status(409).json(refusalBody(`Barcode already exists: ${data.barcode}`, { barcode: data.barcode }));
       }
 
       const bale = await storage.createBale(data);

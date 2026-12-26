@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,9 +93,9 @@ function DispatchManifestDownload({ target, dismiss }: { target: DispatchClosure
           </DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {error}
-          </p>
+          </ErrorText>
         )}
         <DialogFooter>
           <Button

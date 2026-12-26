@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
@@ -242,7 +243,7 @@ export function UnifiedRentalAccountingCardSection({
             <Input id="rent-accounting-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </BrowseDateNavigation>
         </div>
-        {list.isError && <p className="text-destructive text-sm">{(list.error as Error).message}</p>}
+        {list.isError && <ErrorText className="text-destructive text-sm">{(list.error as Error).message}</ErrorText>}
         <div className="sm:col-span-3">
           <Button
             variant="outline"

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import type { MappingCatalog, MappingAdapter } from "./mappingModel";
@@ -59,9 +60,9 @@ export function SourceMappingEditor({ templateId, definition, catalog, adapter, 
         {t("report-builder.addSourceBinding")}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </fieldset>
   );

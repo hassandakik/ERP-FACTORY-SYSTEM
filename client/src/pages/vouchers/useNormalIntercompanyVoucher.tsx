@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequestPrivileged } from "@/lib/queryClient";
@@ -148,13 +149,13 @@ export function useNormalIntercompanyVoucher(options: {
       // Do not fail open: submitting while the classification is unavailable
       // remains blocked by buildMirror() and by the server's write guard.
       return (
-        <div role="alert" className="space-y-2 text-sm text-destructive" data-testid="ic-normal-error">
+        <ErrorText role="alert" className="space-y-2 text-sm text-destructive" data-testid="ic-normal-error">
           <p>{copy.linkedCheckFailed}</p>
           <p className="text-xs">{previewQuery.error.message}</p>
           <Button type="button" size="sm" variant="outline" onClick={() => void previewQuery.refetch()}>
             {copy.linkedCheckRetry}
           </Button>
-        </div>
+        </ErrorText>
       );
     }
     if (!match) return null;

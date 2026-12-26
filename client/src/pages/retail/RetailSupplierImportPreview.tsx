@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { useMemo } from "react";
 import { AlertTriangle, Package } from "lucide-react";
@@ -123,14 +124,16 @@ export function RetailSupplierImportPreview({
     [rows, catalogByRow]
   );
   const previewRows = showProblemsOnly ? issueRows.map((entry) => entry.row) : rows;
-  const renderNode = () => <p className="text-xs text-muted-foreground">
-    {tNode("retail.retailSupplierImportPreview.supplierLocationDate", {
-      legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected",
-      name: knownLocation?.name || "not selected",
-      invoiceDate: invoiceDate || "not selected",
-    })}
-    {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
-  </p>;
+  const renderNode = () => (
+    <p className="text-xs text-muted-foreground">
+      {tNode("retail.retailSupplierImportPreview.supplierLocationDate", {
+        legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected",
+        name: knownLocation?.name || "not selected",
+        invoiceDate: invoiceDate || "not selected",
+      })}
+      {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
+    </p>
+  );
   return (
     <div className="space-y-3">
       <ImportSummaryBadges summary={summary} currency={currency} />
@@ -150,9 +153,9 @@ export function RetailSupplierImportPreview({
         </Button>
       )}
       {catalogFailed && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {t("retail.retailSupplierImportPreview.catalogCheckFailedSupplierImportCannot")}
-        </p>
+        </ErrorText>
       )}
       {catalogPreview && (
         <div className="space-y-1">

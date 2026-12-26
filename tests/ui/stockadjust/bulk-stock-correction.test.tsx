@@ -202,7 +202,7 @@ describe("Bulk stock correction", () => {
     });
     await loadPaste(page);
     await page.user.click(screen.getByRole("button", { name: "Find original vouchers" }));
-    expect(await screen.findByText("Forbidden", { selector: "p[role=alert]", exact: false })).toBeInTheDocument();
+    expect(await screen.findByText("Forbidden", { selector: "[role=alert]", exact: false })).toBeInTheDocument();
     expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/apply")).toEqual([]);
   });
 

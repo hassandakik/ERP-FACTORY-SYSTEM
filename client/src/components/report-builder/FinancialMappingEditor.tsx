@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { financialConfigSchema, type FinancialConfig } from "@shared/reportBuilder/financialAnalysis";
@@ -66,9 +67,9 @@ export function FinancialMappingEditor({ definition, section, disabled, onApply 
         setElimination={setElimination}
       />
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       <Button type="button" disabled={!groups.length} onClick={apply}>
         {t("report-builder.applyFinancial")}

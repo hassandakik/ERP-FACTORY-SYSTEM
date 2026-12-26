@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
@@ -77,9 +78,9 @@ export function DailyProductionNote({ companyId, day, personIds, name, value, lo
         </span>
       )}
       {save.isError && (
-        <span className="text-xs text-destructive" role="alert">
+        <ErrorText as="span" className="text-xs text-destructive" role="alert">
           Not saved · try again
-        </span>
+        </ErrorText>
       )}
     </div>
   );

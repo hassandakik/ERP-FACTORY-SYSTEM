@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,45 +36,47 @@ export default function FactoryLoadingDispatchReport() {
   if (!valid || !closureValid) {
     return <div className="p-6 text-destructive">Invalid loading, truck or historical closure reference.</div>;
   }
-  const renderTruck = (activeReport: NonNullable<typeof report>) => <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
-    <div className="flex flex-wrap justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
-          <Truck className="h-6 w-6" />
+  const renderTruck = (activeReport: NonNullable<typeof report>) => (
+    <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
+            <Truck className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold sm:text-2xl">
+              Factory Dispatch {activeReport.trip ? "Manifest" : "Reconciliation"}
+            </h1>
+            <p className="mt-1 text-sm font-semibold">
+              {recordLabel} · Container{" "}
+              {activeReport.trip?.containerNumberSnapshot || activeReport.loading.containerNumber || "—"}
+            </p>
+            <p className="text-xs text-muted-foreground">{activeReport.loading.companyName}</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold sm:text-2xl">
-            Factory Dispatch {activeReport.trip ? "Manifest" : "Reconciliation"}
-          </h1>
-          <p className="mt-1 text-sm font-semibold">
-            {recordLabel} · Container{" "}
-            {activeReport.trip?.containerNumberSnapshot || activeReport.loading.containerNumber || "—"}
+        <div className="text-end text-xs">
+          <p className="font-semibold">
+            {activeReport.source === "CLOSURE" ? "FROZEN CLOSURE RECORD" : "LIVE VERIFICATION"}
           </p>
-          <p className="text-xs text-muted-foreground">{activeReport.loading.companyName}</p>
+          <p>Generated {formatDisplayDateTime(activeReport.generatedAt)}</p>
+          {activeReport.closure && <p>Closure revision #{activeReport.closure.revision}</p>}
         </div>
       </div>
-      <div className="text-end text-xs">
-        <p className="font-semibold">
-          {activeReport.source === "CLOSURE" ? "FROZEN CLOSURE RECORD" : "LIVE VERIFICATION"}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
+        {dispatchReportDetails(activeReport, formatDisplayDateTime).map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <p className="font-medium text-muted-foreground">{label}</p>
+            <p className="break-words font-semibold">{value}</p>
+          </div>
+        ))}
+      </div>
+      {activeReport.trip?.notes && (
+        <p className="whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
+          <strong>Trip notes:</strong> {activeReport.trip.notes}
         </p>
-        <p>Generated {formatDisplayDateTime(activeReport.generatedAt)}</p>
-        {activeReport.closure && <p>Closure revision #{activeReport.closure.revision}</p>}
-      </div>
-    </div>
-    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
-      {dispatchReportDetails(activeReport, formatDisplayDateTime).map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <p className="font-medium text-muted-foreground">{label}</p>
-          <p className="break-words font-semibold">{value}</p>
-        </div>
-      ))}
-    </div>
-    {activeReport.trip?.notes && (
-      <p className="whitespace-pre-wrap rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_52%_11%)]">
-        <strong>Trip notes:</strong> {activeReport.trip.notes}
-      </p>
-    )}
-  </header>;
+      )}
+    </header>
+  );
   return (
     <div
       className="h-full min-w-0 overflow-y-auto bg-slate-50/90 p-3 pb-12 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
@@ -96,12 +99,12 @@ export default function FactoryLoadingDispatchReport() {
           </div>
         )}
         {query.isError && (
-          <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
+          <ErrorText className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
             {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
               Retry
             </Button>
-          </div>
+          </ErrorText>
         )}
         {report && (
           <article

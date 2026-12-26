@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,9 +51,9 @@ export function TableMappingEditor({ table, definition, catalog, disabled, onApp
         <Input value={draft.emptyLabel} onChange={(e) => update({ emptyLabel: e.target.value })} />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       <Button type="button" disabled={!columns.length} onClick={apply}>
         {t("report-builder.applyTableMapping")}

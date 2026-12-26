@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -61,9 +62,9 @@ export function EditorMessages({ doc, readOnly, canSave }: MessageProps) {
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {notice && (
         <p role="status" className="text-sm">

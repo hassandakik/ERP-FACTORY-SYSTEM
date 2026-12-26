@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { OrderActions, FreightCreditor } from "./linkedOrderControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ export default function PurchaseOrderEdit() {
       <div className="p-6">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-destructive">Failed to load purchase order. {model.error?.message}</p>
+            <ErrorText className="text-destructive">Failed to load purchase order. {model.error?.message}</ErrorText>
             <Button variant="outline" onClick={() => model.navigate("/daybook")} className="mt-4">
               <ArrowLeft className="h-4 w-4 me-2 rtl:-scale-x-100" />
               Back to Daybook
@@ -40,24 +41,26 @@ export default function PurchaseOrderEdit() {
 
   const linked = model.po.linkedEdit;
   const historical = linked?.originKind === "historical-po";
-  const renderOrderActions = () => <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
-    {!linked && (
-      <Button
-        variant="outline"
-        onClick={() => model.syncParentJvMutation.mutate()}
-        disabled={model.syncParentJvMutation.isPending}
-        data-testid="button-sync-parent-jv"
-      >
-        {model.syncParentJvMutation.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin me-2" />
-        ) : (
-          <RefreshCw className="h-4 w-4 me-2" />
-        )}
-        Sync PO &amp; Parent JV
-      </Button>
-    )}
-    <OrderActions model={model} />
-  </CardFooter>;
+  const renderOrderActions = () => (
+    <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
+      {!linked && (
+        <Button
+          variant="outline"
+          onClick={() => model.syncParentJvMutation.mutate()}
+          disabled={model.syncParentJvMutation.isPending}
+          data-testid="button-sync-parent-jv"
+        >
+          {model.syncParentJvMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
+          ) : (
+            <RefreshCw className="h-4 w-4 me-2" />
+          )}
+          Sync PO &amp; Parent JV
+        </Button>
+      )}
+      <OrderActions model={model} />
+    </CardFooter>
+  );
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader

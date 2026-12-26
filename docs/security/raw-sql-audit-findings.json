@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10741,
+    "scannedFiles": 10754,
     "perRoot": {
-      "server": 5370,
-      "shared": 370,
-      "scripts": 410,
+      "server": 5377,
+      "shared": 371,
+      "scripts": 412,
       "migrations": 213,
-      "tests": 4375
+      "tests": 4378
     },
     "totalSites": 1673,
     "byCategory": {
@@ -6344,7 +6344,7 @@
       "findingId": "RSQL-0271",
       "id": "ad49ef1678e3b6fb1d21",
       "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
-      "line": 76,
+      "line": 77,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "lockScannedBaleTx",
@@ -6362,7 +6362,7 @@
       "findingId": "RSQL-0272",
       "id": "794511a1f96ae7b28b1d",
       "path": "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts",
-      "line": 82,
+      "line": 83,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "lockScannedBaleTx",
@@ -7000,7 +7000,7 @@
       "findingId": "RSQL-0298",
       "id": "325e0612ee4a5bf0835e",
       "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
-      "line": 31,
+      "line": 32,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "latestGroundScanItemsSql",
@@ -7022,21 +7022,21 @@
     },
     {
       "findingId": "RSQL-0299",
-      "id": "7f6a7d0b8564c304d663",
+      "id": "6308a83d8b95bc1aded9",
       "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
-      "line": 113,
+      "line": 114,
       "category": "query-text",
       "sink": "pool.query",
       "context": "findGroundScanByReference",
       "dynamicInputs": [
         {
-          "expression": "groundScanReferenceKeySql(\"reference_number\")",
-          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"reference_number\" at this site",
-          "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
+          "expression": "groundScanReferenceKeySql(\"s.reference_number\")",
+          "source": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts:22-24 groundScanReferenceKeySql(column) called with the literal \"s.reference_number\" at this site",
+          "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals"
         }
       ],
       "userControlled": "no",
-      "validation": "Parameter type is the literal union \"reference_number\" | \"g.reference_number\" and this site passes the string literal \"reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
+      "validation": "Parameter type is the literal union \"g.reference_number\" | \"s.reference_number\" and this site passes the string literal \"s.reference_number\"; the helper body interpolates only module constants groundScanFormatMarks/groundScanTrimCharacters (:19-20), which are fixed String.raw literals",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",

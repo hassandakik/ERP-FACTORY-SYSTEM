@@ -1,4 +1,5 @@
 // Extracted from ./baleProductRoutes.ts
+import { refusalBody } from "../../lib/httpError";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -21,6 +22,8 @@ const baleCategoryPatchSchema = z.object({
   name: z.string().min(1, "Category name is required").max(100).optional(),
   isActive: z.boolean().optional(),
 });
+
+const duplicateArticle = (article: string) => refusalBody(`Article code already exists: ${article}`, { article });
 
 export function registerBaleProductCatalogRoutes(app: Express) {
   app.delete("/api/pending-barcodes/:id", requireAuth, validateRequest(deleteByIdInput), async (req, res) => {
@@ -182,7 +185,7 @@ export function registerBaleProductCatalogRoutes(app: Express) {
         if (articleCode) {
           const existingByArticle = await storage.getBaleProductByArticleCode(articleCode, companyId);
           if (existingByArticle) {
-            return res.status(409).json({ message: "Article code already exists" });
+            return res.status(409).json(duplicateArticle(articleCode));
           }
         }
 

@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
@@ -200,7 +201,7 @@ export function RetailCustomerPicker({
         </div>
       )}
       {customersQuery.isError && (
-        <div role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
+        <ErrorText role="alert" className="flex items-center justify-between gap-2 p-2 text-xs text-destructive">
           {t("pos.retailCustomerPicker.customerSearchFailed")}
           <Button
             type="button"
@@ -212,7 +213,7 @@ export function RetailCustomerPicker({
           >
             {t("pos.retailCustomerPicker.retry")}
           </Button>
-        </div>
+        </ErrorText>
       )}
       {!customersQuery.isLoading && !customersQuery.isError && !(customersQuery.data ?? []).length && (
         <div role="status" className="p-2 text-xs text-muted-foreground">

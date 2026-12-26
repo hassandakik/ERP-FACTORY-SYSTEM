@@ -2,6 +2,7 @@ import { requestSystemBack } from "@/lib/system-back";
 import { Component, ReactNode } from "react";
 import { isNewerBuildSeen } from "@/lib/newerBuild";
 import { isChunkLoadError } from "@/lib/chunkLoadError";
+import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 import { clientLog } from "@/lib/clientLog";
@@ -161,6 +162,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
             <p className="text-sm text-muted-foreground mt-1">
               {this.state.error?.message || <ShellMessage k="shell.unexpectedError" />}
+              <ErrorHelpButton />
             </p>
           </div>
           <div className="flex gap-2">

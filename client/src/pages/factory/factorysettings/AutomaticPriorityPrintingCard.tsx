@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -63,12 +64,12 @@ export function AutomaticPriorityPrintingCard() {
   const enabled = data?.enabled === true;
   const renderButton = () =>
     isError ? (
-      <div className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
+      <ErrorText className="flex items-center justify-between gap-2 text-sm text-destructive" role="alert">
         <span>Unable to read the current setting. No changes are allowed until it loads.</span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           Retry
         </Button>
-      </div>
+      </ErrorText>
     ) : isPending || !companyId ? (
       <p className="text-xs text-muted-foreground">Loading company setting…</p>
     ) : !canEdit ? (

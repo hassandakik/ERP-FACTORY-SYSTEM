@@ -1,4 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchOverview.tsx
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { ArrowRight, FileCheck2, FileText, Loader2, ReceiptText, ShieldAlert, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -71,16 +72,16 @@ export function FactoryLoadingDispatchOverviewTabs({
     "dispatch-simple-charges",
     "Charge column filters"
   );
-  const renderInvoiceProgress = () => finance.data && activeTab === "invoice" && (
+  const renderInvoiceProgress = () =>
+    finance.data &&
+    activeTab === "invoice" && (
       <>
         <InvoiceProgress data={finance.data} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border p-4">
             <p className="text-xs text-muted-foreground">Posted trip receivables</p>
             <p className="mt-1 font-mono text-xl font-semibold">
-              {finance.data.schemaReady
-                ? "$ " + fmtAmount(finance.data.summary.tripCustomerTotal)
-                : "Not available"}
+              {finance.data.schemaReady ? "$ " + fmtAmount(finance.data.summary.tripCustomerTotal) : "Not available"}
             </p>
           </div>
           <div className="rounded-xl border border-border p-4">
@@ -97,8 +98,8 @@ export function FactoryLoadingDispatchOverviewTabs({
             role="alert"
             className="flex items-start gap-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-sm text-warning-soft-foreground"
           >
-            <ShieldAlert className="h-4 w-4 shrink-0" /> Accounting protection or integrity needs attention.
-            Review the detailed records before finalizing.
+            <ShieldAlert className="h-4 w-4 shrink-0" /> Accounting protection or integrity needs attention. Review the
+            detailed records before finalizing.
           </p>
         )}
         {finance.data.notices.length > 0 && (
@@ -117,8 +118,8 @@ export function FactoryLoadingDispatchOverviewTabs({
           <ArrowRight className="ms-2 h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <p className="text-xs text-muted-foreground">
-          Finalization takes place on the comparison screen after its required verification checks. This
-          button does not post an invoice.
+          Finalization takes place on the comparison screen after its required verification checks. This button does not
+          post an invoice.
         </p>
       </>
     );
@@ -168,9 +169,12 @@ export function FactoryLoadingDispatchOverviewTabs({
                 </p>
               )}
               {finance.isError && (
-                <p className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive" role="alert">
+                <ErrorText
+                  className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+                  role="alert"
+                >
                   {finance.error instanceof Error ? finance.error.message : "Unable to load financial details"}
-                </p>
+                </ErrorText>
               )}
               {finance.data && activeTab === "charges" && (
                 <>

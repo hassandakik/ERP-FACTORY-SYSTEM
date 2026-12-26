@@ -200,7 +200,7 @@ describe("a read that fails", () => {
       const errors: string[] = [];
       const order = { containerId: 5, companyId: w.companyId } as typeof purchaseOrders.$inferSelect;
       await whileFailing(w, /"containers"/, () => syncContainerTotals([order], [w.companyId], errors));
-      expect(errors).toEqual([expect.stringMatching(/^Container 5: Failed query/)]);
+      expect(errors).toEqual([expect.stringMatching(/^Container 5: The database did not finish\./)]);
     });
   });
 

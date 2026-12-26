@@ -11,7 +11,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { loadStockQueryReportResults } from "../../../services/factory/stockQueryReportQueries";
 
 type Row = Record<string, unknown>;
@@ -131,7 +131,7 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Factory stock query report failed", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

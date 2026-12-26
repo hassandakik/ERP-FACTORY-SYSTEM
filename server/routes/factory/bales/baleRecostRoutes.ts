@@ -7,7 +7,7 @@ import type { Express, Request, Response } from "express";
 
 import { requireAuth, requireRole } from "../../../auth";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { applyBaleRecost, BaleRecostRefusal, planBaleRecost } from "../../../services/factory/bale-recost/baleRecost";
 import {
@@ -80,7 +80,7 @@ export function registerBaleRecostRoutes(app: Express) {
         );
       } catch (error: unknown) {
         logger.error("Historical factory bale costing audit failed:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -97,7 +97,7 @@ export function registerBaleRecostRoutes(app: Express) {
         res.json(await planBaleRecost(companyId));
       } catch (error: unknown) {
         logger.error("Error previewing the bale re-cost:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -133,7 +133,7 @@ export function registerBaleRecostRoutes(app: Express) {
         const closed = closedPeriodErrorResponse(error);
         if (closed) return res.status(closed.status).json(closed.body);
         logger.error("Error applying the bale re-cost:", { error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

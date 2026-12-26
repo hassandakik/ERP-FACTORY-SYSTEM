@@ -1,6 +1,7 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
+import { repeatedScan } from "../../../services/factory/scanHistory";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -59,13 +60,13 @@ export function registerFactoryGroundScanRoutes(app: Express) {
 
         const check = await findGroundScanByReference(companyId, locVal, ref);
         if (check.rowCount && check.rowCount > 0) {
-          return res.status(409).json({ message: "This bale has already been scanned." });
+          return res.status(409).json(repeatedScan(ref, check.rows[0]));
         }
 
         const result = await insertGroundScanItem(companyId, locVal, ref, req.body, userId);
         // Another scanner may have inserted the same reference after our initial check.
         if (!result.rowCount) {
-          return res.status(409).json({ message: "This bale has already been scanned." });
+          return res.status(409).json(repeatedScan(ref, check.rows[0]));
         }
         return res.status(201).json(result.rows[0]);
       } catch (e: unknown) {

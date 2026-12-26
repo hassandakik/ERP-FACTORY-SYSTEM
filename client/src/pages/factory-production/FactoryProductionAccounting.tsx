@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -129,9 +130,9 @@ export default function FactoryProductionAccounting() {
         </CardContent>
       </Card>
       {query.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {(query.error as Error).message}
-        </p>
+        </ErrorText>
       )}
       {query.isLoading && <p className="text-sm text-muted-foreground">Loading Factory accounting…</p>}
       {report && (

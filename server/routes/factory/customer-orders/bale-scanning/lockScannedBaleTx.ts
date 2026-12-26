@@ -1,6 +1,7 @@
 // Extracted from ./recordOrderBaleScan.ts
 import { customerOrderBaleRemovals, factoryBales } from "@shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
+import { alreadyInThisOrder, explainUnavailableBale } from "../../../../services/factory/baleWhereabouts";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
 /** Finds and locks the scanned bale, refusing one that is not free to load. */
@@ -106,7 +107,7 @@ export async function lockScannedBaleTx(
       value: {
         ok: false,
         httpStatus: 404,
-        body: { message: "Bale not found, not at this location, or not available for sale" },
+        body: await explainUnavailableBale(tx, companyId, scanCode),
       },
     };
   }
@@ -130,7 +131,7 @@ export async function lockScannedBaleTx(
         value: {
           ok: false,
           httpStatus: 400,
-          body: { message: `${reservedBale.referenceNumber || scanCode} is already loaded in this order` },
+          body: alreadyInThisOrder(reservedBale, scanCode, orderId),
         },
       };
     }
@@ -139,7 +140,7 @@ export async function lockScannedBaleTx(
       value: {
         ok: false,
         httpStatus: 400,
-        body: { message: `Bale ${reservedBale.referenceNumber || scanCode} is reserved for another loading order` },
+        body: await explainUnavailableBale(tx, companyId, reservedBale.referenceNumber || scanCode),
       },
     };
   }

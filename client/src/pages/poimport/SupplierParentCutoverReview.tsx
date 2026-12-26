@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -45,9 +46,11 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
     queryKey: companyQueryKey(`${API}/supplier-parent-review`, companyId, erpCompanyId),
     enabled: open && companyId > 0 && erpCompanyId > 0,
     queryFn: async () => {
-      const response = await apiRequest("GET", `${API}/supplier-parent-review?erpCompanyId=${erpCompanyId}`).catch(() => {
-        throw new Error("Unable to load supplier and parent review.");
-      });
+      const response = await apiRequest("GET", `${API}/supplier-parent-review?erpCompanyId=${erpCompanyId}`).catch(
+        () => {
+          throw new Error("Unable to load supplier and parent review.");
+        }
+      );
       const data = (await response.json()) as CutoverReview;
       if (data.propertiesCompanyId !== companyId || data.erpCompanyId !== erpCompanyId) {
         throw new Error("Company changed. Refresh the review.");
@@ -72,9 +75,9 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
           <CardContent className="space-y-4">
             {query.isPending && <p>Loading supplier balances…</p>}
             {query.isError && (
-              <p role="alert" className="text-destructive">
+              <ErrorText role="alert" className="text-destructive">
                 {query.error.message}
-              </p>
+              </ErrorText>
             )}
             {query.data && (
               <>

@@ -6,7 +6,7 @@
  */
 import type { SQL } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -120,7 +120,7 @@ export function registerBalesPressingRoutes(app: Express) {
             .from(factoryBaleProducts)
             .where(and(eq(factoryBaleProducts.id, productId), eq(factoryBaleProducts.companyId, companyId)));
 
-          if (!product) throw new Error("Product not found");
+          if (!product) throw new HttpError(404, "Product not found");
 
           const [pressingBatch] = await tx
             .insert(factoryPressingBatches)

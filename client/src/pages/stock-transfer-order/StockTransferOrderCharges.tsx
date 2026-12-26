@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { savedChargesForEditing } from "./useStockTransferOrderDraftEffects";
 import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
@@ -117,7 +118,7 @@ function ChargeNotices({
       {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
       {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
       {accounts.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("accountsError")}{" "}
           <Button
             type="button"
@@ -128,7 +129,7 @@ function ChargeNotices({
           >
             {t("retry")}
           </Button>
-        </p>
+        </ErrorText>
       )}
       {accounts.isFetching && <p className="text-sm text-muted-foreground">{t("accountsLoading")}</p>}
     </>

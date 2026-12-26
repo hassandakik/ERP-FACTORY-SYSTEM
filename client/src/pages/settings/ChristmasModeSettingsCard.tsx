@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import {
   CalendarDays,
   Gift,
@@ -76,24 +77,26 @@ export function ChristmasModeSettingsCard() {
     toggleUser,
     save,
   } = useChristmasModeSettingsCardState();
-  const renderShieldCheck = () => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {enabled && selectedIds.length > 0
-                    ? `Enabled for ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"} once saved.`
-                    : "No users will see Christmas effects unless the master switch is ON and they are selected."}
-                </span>
-              </div>
-              <Button
-                type="button"
-                onClick={save}
-                disabled={!changed || loading || saving}
-                data-testid="button-save-christmas-access"
-              >
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
-            </div>;
+  const renderShieldCheck = () => (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          {enabled && selectedIds.length > 0
+            ? `Enabled for ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"} once saved.`
+            : "No users will see Christmas effects unless the master switch is ON and they are selected."}
+        </span>
+      </div>
+      <Button
+        type="button"
+        onClick={save}
+        disabled={!changed || loading || saving}
+        data-testid="button-save-christmas-access"
+      >
+        {saving ? "Saving..." : "Save changes"}
+      </Button>
+    </div>
+  );
   return (
     <Card className="max-w-3xl" data-testid="settings-christmas-mode-card">
       <CardHeader>
@@ -108,12 +111,12 @@ export function ChristmasModeSettingsCard() {
       </CardHeader>
       <CardContent className="space-y-5">
         {configQuery.isError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <ErrorText role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             Could not load Christmas Mode access settings.
             <Button type="button" variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
               Retry
             </Button>
-          </div>
+          </ErrorText>
         ) : (
           <>
             <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">

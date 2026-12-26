@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -110,7 +110,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
 
       res.json(template);
     } catch (err: unknown) {
-      res.status(500).json({ error: getErrorMessage(err) });
+      sendHttpError(res, err);
     }
   });
 
@@ -187,7 +187,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
         const updated = await db.select().from(statusMetricValues).where(eq(statusMetricValues.runId, runId));
         res.json({ values: updated });
       } catch (err: unknown) {
-        res.status(500).json({ error: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );
@@ -262,7 +262,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
         const updated = await db.select().from(statusMetricValues).where(eq(statusMetricValues.runId, runId));
         res.json({ values: updated });
       } catch (err: unknown) {
-        res.status(500).json({ error: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

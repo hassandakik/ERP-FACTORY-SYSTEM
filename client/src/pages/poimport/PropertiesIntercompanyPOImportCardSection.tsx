@@ -1,4 +1,5 @@
 // Extracted from ./PropertiesIntercompanyPOImport.tsx to keep that module under the source-size cap.
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,9 +82,9 @@ export function PropertiesIntercompanyPOImportCardSection({
           </div>
           {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
           {setup && setup.destinations.length === 0 && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {copy.noDestinations}
-            </p>
+            </ErrorText>
           )}
         </div>
 

@@ -1,6 +1,6 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
-import { sendHttpError } from "../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -52,7 +52,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
             .from(factoryMixBatches)
             .where(and(eq(factoryMixBatches.id, batchId), eq(factoryMixBatches.companyId, companyId)))
             .limit(1);
-          if (!batch) throw new Error("Batch not found");
+          if (!batch) throw new HttpError(404, "Batch not found");
 
           // Find all source records for this supplier in this batch
           const sources = await tx
@@ -61,7 +61,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
             .where(
               and(eq(factoryMixBatchSources.mixBatchId, batchId), eq(factoryMixBatchSources.supplierId, supplierId))
             );
-          if (sources.length === 0) throw new Error("No source records found for this supplier in this batch");
+          if (sources.length === 0) throw new HttpError(404, "No source records found for this supplier in this batch");
 
           let totalKgToReverse: Decimal = ZERO;
           let totalCostToReverse: Decimal = ZERO;

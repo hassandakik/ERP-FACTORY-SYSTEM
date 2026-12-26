@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { errorFacts } from "@shared/errorFacts";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -85,9 +86,10 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
         if (closed) return res.status(closed.status).json(closed.body);
         const cause = ((error as { cause?: unknown })?.cause ?? error) as { code?: string; detail?: string };
         if (cause?.code === "23505" && cause?.detail?.includes("container_number")) {
-          return res
-            .status(409)
-            .json({ message: "A container with this number already exists. Please use a different container number." });
+          return res.status(409).json({
+            message: "A container with this number already exists. Please use a different container number.",
+            facts: errorFacts({ container: req.body?.containerNumber }),
+          });
         }
         res.status(400).json({ message: getErrorMessage(error) });
       }

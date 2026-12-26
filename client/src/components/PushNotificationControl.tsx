@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BellRing, BellOff, Loader2 } from "lucide-react";
@@ -240,9 +241,9 @@ export function PushNotificationControl() {
         <p className="text-xs text-muted-foreground">{t("panels.iphoneIpadAddDakzo")}</p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
     </div>
   );

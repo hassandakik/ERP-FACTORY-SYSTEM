@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
@@ -69,10 +70,10 @@ export default function FactoryStockAllocationV5EditProforma() {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-edit-error">
         <EditProformaBackHeader back={back} fromInvoicing={fromInvoicing} />
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+        <ErrorText role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {validId ? query.error?.message : "Invalid proforma ID."}
-        </p>
+        </ErrorText>
         {validId && (
           <Button
             variant="outline"

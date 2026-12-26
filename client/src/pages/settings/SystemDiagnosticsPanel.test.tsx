@@ -27,6 +27,7 @@ const report: OperationalDiagnosticReport = {
     recentCriticalEvents: 0,
   },
   alerts: [],
+  frequentErrors: [{ status: 409, message: "Bale … is taken", count: 3, lastSeenAt: "2026-12-26T00:00:00.000Z" }],
   recentEvents: [
     {
       category: "error",
@@ -66,6 +67,7 @@ describe("owner system diagnostics", () => {
     expect(view.fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Open diagnostics" }));
     await screen.findByText("request_failed");
+    expect(screen.getByText("Bale … is taken")).toBeInTheDocument();
     expect(view.fetchMock).toHaveBeenCalledWith(
       "/api/admin/operational-monitoring?format=diagnostic",
       expect.objectContaining({ credentials: "include", cache: "no-store" })

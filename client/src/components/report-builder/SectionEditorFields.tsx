@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -131,9 +132,9 @@ export function AdvancedSectionConfig({ sheet, section, apply }: AdvancedProps) 
         onChange={(e) => setJson(e.target.value)}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       <Button type="button" variant="outline" onClick={advanced}>
         {t("report-builder.applyConfiguration")}

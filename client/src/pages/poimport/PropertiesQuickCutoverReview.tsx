@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
@@ -149,9 +150,9 @@ export function PropertiesQuickCutoverReview(props: Props) {
           : "Draft inputs are saved in this browser tab. A reload requires a fresh capture and approval, but not retyping."}
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </ErrorText>
       )}
       {data && baseline && (
         <>

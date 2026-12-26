@@ -196,7 +196,7 @@ describe("ground scan single and bulk scans", () => {
       for (const locationId of [String(secondLocation), "all", String(w.locationId)]) {
         const duplicate = await w.agent.post(BASE).send({ referenceNumber: " REF-ONE ", locationId });
         expect(duplicate.status).toBe(409);
-        expect(duplicate.body.message).toBe("This bale has already been scanned.");
+        expect(duplicate.body.message).toContain("This bale has already been scanned: ");
       }
       for (const referenceNumber of ["\u200FREF-ONE", "\u200E ref-one \u200B", "\u2067REF-ONE\u2069"]) {
         const duplicate = await w.agent.post(BASE).send({ referenceNumber, locationId: w.locationId });

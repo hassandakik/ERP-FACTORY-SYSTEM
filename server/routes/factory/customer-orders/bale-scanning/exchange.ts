@@ -7,7 +7,8 @@
 import type { SQL } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { sendHttpError } from "../../../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
+import { exchangeNotAllowed, unavailableBaleError } from "../../../../services/factory/baleWhereabouts";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
@@ -86,9 +87,9 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             .select()
             .from(customerOrders)
             .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
-          if (!order) throw new Error("Order not found");
+          if (!order) throw new HttpError(404, `Order #${orderId} was not found in this company`);
           if (!["FINALIZED", "VERIFIED"].includes(order.status)) {
-            throw new Error("Bale exchange is only allowed on FINALIZED or VERIFIED orders");
+            throw exchangeNotAllowed(order);
           }
 
           // All capacity-changing writers use the same ordering: proforma lock
@@ -108,7 +109,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             .from(customerOrderBales)
             .where(and(eq(customerOrderBales.id, orderBaleId), eq(customerOrderBales.orderId, orderId)))
             .for("update");
-          if (!oldOrderBale) throw new Error("Bale not found in this order");
+          if (!oldOrderBale) throw new HttpError(404, `The bale to replace is no longer in order #${orderId}`);
 
           // Find the new bale in stock — FOR UPDATE prevents a concurrent
           // exchange or sale from grabbing the same physical bale.
@@ -124,7 +125,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
               )
             )
             .for("update");
-          if (!newBale) throw new Error(`Bale "${newRef}" not found in stock or not available`);
+          if (!newBale) throw await unavailableBaleError(tx, companyId, newRef);
 
           // V5 loadings keep bales IN_STOCK while loading. Status alone therefore
           // cannot prove this replacement bale is unused.
@@ -140,7 +141,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           `)
           );
           if (activeLink) {
-            throw new Error(`Bale "${newRef}" is already linked to another active loading/order`);
+            throw await unavailableBaleError(tx, companyId, newRef);
           }
 
           // Resolve product name for new bale
@@ -171,14 +172,14 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
               proformaId: order.proformaIdUsed,
               currentOrderId: orderId,
             });
-            if (!capacity) throw new Error("Linked proforma is unavailable");
+            if (!capacity) throw new HttpError(409, "The proforma linked to this order is unavailable");
             const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
             if (!decision.allowed) {
               const resolveDecisionReasonProformaReplacement = () =>
                 decision.reason === "not_in_proforma"
                   ? `Replacement article ${effectiveArticleCode || "UNKNOWN"} is not requested on the linked proforma`
                   : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`;
-              throw new Error(resolveDecisionReasonProformaReplacement());
+              throw new HttpError(400, resolveDecisionReasonProformaReplacement());
             }
           }
           // Insert new order bale row (preserve price from the row being replaced)

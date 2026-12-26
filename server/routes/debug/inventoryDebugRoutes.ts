@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { inventory, locations, stockItems } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
@@ -116,7 +116,7 @@ export function registerInventoryDebugRoutes(app: Express) {
           },
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

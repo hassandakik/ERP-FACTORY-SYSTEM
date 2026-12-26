@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -53,9 +54,9 @@ export function VariantReportRows({
       {isLoading ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
       ) : isError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("retail.variantReport.loadFailed")}
-        </p>
+        </ErrorText>
       ) : !stockRows.length && !salesRows.length && !headerState.query ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
       ) : kind === "stock" ? (

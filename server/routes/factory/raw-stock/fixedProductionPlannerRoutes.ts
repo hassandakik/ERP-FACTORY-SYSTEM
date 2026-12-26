@@ -4,7 +4,7 @@ import { pool } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { savePlannerInput, unlockPlannerInput } from "./rawStockWriteRouteSchemas";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
@@ -51,7 +51,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
       return sendPlanner(res, result.rows[0]);
     } catch (error) {
       logger.error("Fixed Production Planner load failed", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -133,7 +133,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         return sendPlanner(res, result.rows[0]);
       } catch (error) {
         logger.error("Fixed Production Planner save failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -163,7 +163,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         return sendPlanner(res, result.rows[0]);
       } catch (error) {
         logger.error("Fixed Production Planner unlock failed", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );

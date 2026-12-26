@@ -264,11 +264,11 @@ describe("POST /api/factory/dispatch-truck-rides/:id/scan-bale", () => {
     const duplicate = await agent
       .post(`/api/factory/dispatch-truck-rides/${rideId}/scan-bale`)
       .send({ barcode: free.reference });
-    // Rescanning is caught by the status check rather than the duplicate check,
-    // because the first scan reserved the bale — the duplicate check is the
-    // backstop for a bale left IN_STOCK while a scan still holds it.
+    // The status check catches a rescan, because the first scan reserved the
+    // bale; the reply names the batch that holds it, not just the status.
     expect(duplicate.status).toBe(400);
-    expect(duplicate.body.message).toMatch(/not available/i);
+    expect(duplicate.body.message).toContain(`Bale ${free.reference} is already scanned in dispatch batch `);
+    expect(duplicate.body.facts).toContainEqual({ key: "bale", value: free.reference });
   });
 
   it("prices the scan from the proforma line and blocks an article not on it", async () => {

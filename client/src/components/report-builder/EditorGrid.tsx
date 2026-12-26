@@ -1,3 +1,4 @@
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { editorFootprints } from "./editorModel";
 import { WORKSHEET_LAYOUT_LIMITS as L } from "@shared/reportBuilder/worksheetLayout";
@@ -27,9 +28,9 @@ export function EditorGrid({ sheet, row, column, selectedKey, onSelect }: Props)
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">{t("report-builder.layoutSketchOnly")}</p>
       {footprints.some((f) => f.conflict || f.outside) && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("report-builder.minimumSection")}
-        </p>
+        </ErrorText>
       )}
       <div className="overflow-auto rounded-md border">
         <table className="w-full table-fixed border-collapse text-xs" style={{ minWidth: 900 }}>
