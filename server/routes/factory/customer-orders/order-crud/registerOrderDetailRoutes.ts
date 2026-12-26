@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { orderDetailFields } from "./orderDetailFields";
 import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../../services/security/factoryReportReadAccess";
@@ -41,7 +42,7 @@ export function registerOrderDetailRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 
@@ -215,7 +216,7 @@ function registerOrderUpdate(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, hiddenInput).params;
         const { isHidden } = req.body;
         const updated = await db

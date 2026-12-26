@@ -53,8 +53,8 @@
  * one; it is refused in a closed accounting period (today) and recorded in
  * the audit log with every row before and after, in the same transaction.
  */
+import { sha256Hex } from "../../../lib/sha256";
 import { utcToday } from "../../../lib/dateUtils";
-import crypto from "node:crypto";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -254,10 +254,7 @@ export async function planReadinessResolutionTx(
     anomalousRows: anomalies.length,
     anomalousValue: anomalousValue.toFixed(2),
   };
-  const planHash = crypto
-    .createHash("sha256")
-    .update(JSON.stringify({ companyId, orphanedLocations, anomalies }))
-    .digest("hex");
+  const planHash = sha256Hex(JSON.stringify({ companyId, orphanedLocations, anomalies }));
   return {
     companyId,
     date,

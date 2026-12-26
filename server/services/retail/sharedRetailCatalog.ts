@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import { and, eq } from "drizzle-orm";
 import { storedFiles } from "@shared/schema";
 import { db, pool } from "../../db";
@@ -51,7 +51,7 @@ export async function readSharedRetailCatalog(companyId: number, exposeQuantity 
       available: quantity > 0,
       ...(exposeQuantity ? { availableQuantity: quantity } : {}),
       hasPhoto,
-      ...(hasPhoto && photo ? { photoVersion: createHash("sha256").update(photo).digest("hex").slice(0, 24) } : {}),
+      ...(hasPhoto && photo ? { photoVersion: sha256Hex(photo).slice(0, 24) } : {}),
     };
   });
 }

@@ -5,6 +5,7 @@
  * by the factory floor. Extracted from baleRoutes.ts as a sub-registrar;
  * behaviour is unchanged.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -40,7 +41,7 @@ export function registerBaleLookupRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();
         const { newProductId } = req.body;

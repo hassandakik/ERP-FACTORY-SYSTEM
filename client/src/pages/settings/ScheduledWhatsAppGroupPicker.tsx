@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -9,7 +10,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, RefreshCw, Users } from "lucide-react";
-import type { ClientErrorLike } from "@/lib/clientError";
 
 export interface ScheduledGroup {
   id: number;
@@ -73,13 +73,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
       setManualChatId("");
       toast({ title: "Group added and selected", description: saved.name });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: "Could not add WhatsApp group",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: "Could not add WhatsApp group" }),
   });
 
   const activeGroups = recipients.filter((r) => r.active && r.isGroup);

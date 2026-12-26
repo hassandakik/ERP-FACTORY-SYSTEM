@@ -1,4 +1,5 @@
 // Extracted from ./salaryAdvanceRoutes.ts
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -48,7 +49,7 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign advances" });
         }
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, reassignAdvanceWorkerInput);
         const advanceId = params.id;
         const newEmployeeId = body.employeeId;
@@ -197,7 +198,7 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertSalaryAdvanceSchema.parse({
           ...req.body,

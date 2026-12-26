@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { readProductCode, resolveCategory, parseArticle } from "./baleProductImport";
 /**
  * Bale-product catalog + pending-barcode routes.
@@ -43,7 +44,7 @@ export function registerBaleProductRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const barcodes = await storage.getAllPendingBarcodes(companyId);
       res.json(barcodes);
@@ -57,7 +58,7 @@ export function registerBaleProductRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const barcode = await storage.getPendingBarcodeByCode(req.params.barcode, companyId);
       if (!barcode) {
@@ -74,7 +75,7 @@ export function registerBaleProductRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const data = insertPendingBarcodeSchema.parse({ ...req.body, companyId });
       const barcode = await storage.createPendingBarcode(data);
@@ -93,7 +94,7 @@ export function registerBaleProductRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const barcodes = req.body.barcodes || [];
         if (!Array.isArray(barcodes)) {
@@ -126,7 +127,7 @@ export function registerBaleProductRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { ids } = req.body;
         if (!Array.isArray(ids) || !ids.every((id) => Number.isSafeInteger(id))) {
           return res.status(400).json({ message: "ids must be an array" });
@@ -143,7 +144,7 @@ export function registerBaleProductRoutes(app: Express) {
   app.patch("/api/pending-barcodes/:id", requireAuth, validateRequest(updatePendingBarcodeInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid barcode ID" });
       // Only label fields are editable; id and companyId are never taken from the body.
@@ -168,7 +169,7 @@ export function registerBaleProductRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         if (!req.file) {

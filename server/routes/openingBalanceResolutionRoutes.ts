@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 import type { Express } from "express";
 import { z } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -143,7 +144,7 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
   app.get("/api/accounts/multi-currency/unresolved-openings", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await pool.query(
         `SELECT * FROM (
@@ -215,7 +216,7 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
       const config = CONFIG[entityType];
       const entityId = Number.parseInt(req.params.id, 10);
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!Number.isInteger(entityId) || entityId <= 0) {
         return res.status(400).json({ message: "Invalid entity ID" });
       }

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -61,7 +61,7 @@ async function readDocuments(tx: DbTransaction, companyId: number, filter: { dat
   }
   for (const group of documents.values()) {
     group.rows.sort((a, b) => a.item.id - b.item.id);
-    group.token = createHash("sha256").update(JSON.stringify(group.rows)).digest("hex");
+    group.token = sha256Hex(JSON.stringify(group.rows));
   }
   return documents;
 }

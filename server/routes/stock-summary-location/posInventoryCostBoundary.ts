@@ -1,13 +1,11 @@
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 
 import { checkPOSLocation, requireAuth } from "../../auth";
 import { db } from "../../db";
 import { hydrateSessionNamedPermissions } from "../../services/security/namedPermissionService";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { storage } from "../../storage";
 import { canonicalId } from "../../lib/canonicalId";
@@ -97,8 +95,7 @@ async function enforcePosInventoryCostBoundary(req: Request, res: Response, next
       return next();
     }
   } catch (error) {
-    if (error instanceof ActiveCompanyPermissionContextError)
-      return res.status(error.status).json({ message: error.message, code: error.code });
+    if (replyToPermissionContextError(res, error)) return;
     return res.status(503).json({ message: "Inventory history authorization is unavailable" });
   }
 

@@ -6,6 +6,7 @@
  * parent and validates stock items against the active company. Null is an
  * explicit reset value; omitted fields retain their previous value.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
@@ -103,7 +104,7 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
   app.get("/api/supplier-profit-check/po-overrides", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const supplierId = Number(req.query.supplierId);
       if (!Number.isInteger(supplierId) || supplierId <= 0) {
         return res.status(400).json({ message: "supplierId required" });
@@ -139,7 +140,7 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
     validateRequest(bulkOverridesInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const supplierId = Number(req.body?.supplierId);
         const overrides = req.body?.overrides;
@@ -225,7 +226,7 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, requireAuth
     validateRequest(overrideInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       try {
         const { supplierId: rawSupplierId, stockItemId: rawStockItemId } = req.body;

@@ -1,5 +1,5 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { SearchField } from "@/components/ui/search-field";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -69,7 +69,7 @@ export default function BaleProductImages() {
       if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
       toast({ title: "Image uploaded" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Upload failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -88,7 +88,7 @@ export default function BaleProductImages() {
       if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
       toast({ title: "Image deleted" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const handleFiles = useCallback(

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
@@ -13,7 +14,7 @@ function validDate(value: unknown): value is string {
 export async function readNetProfitStatement(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     if (req.query.companyId !== undefined && req.query.companyId !== String(companyId))
       return res.status(403).json({ message: "Switch the active company to view its report" });
     const { startDate, endDate } = req.query;

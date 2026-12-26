@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { readScanActor } from "./priorityScanActor";
 import type { Express, Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -58,7 +59,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
       try {
         const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
         const companyId = resolveCompanyId();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         await disableStalePriorityScanConfigs(companyId);
 
         const orderId = parseId(req.params.id);
@@ -256,7 +257,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canManagePriorityPosition(req)) {
           return res.status(403).json({ code: "PRIORITY_POSITION_ADMIN_ONLY", message: "Access denied" });
         }

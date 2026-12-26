@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./ExcelAppearanceSettingsTab.tsx
 import { useState, type ChangeEvent, type SetStateAction } from "react";
@@ -71,12 +72,7 @@ export function useExcelAppearanceSettingsTabState({ company }: Pick<Props, "com
       setEditedDraft(null);
       toast({ title: copy.saved, description: copy.savedDescription });
     },
-    onError: (reason: Error) =>
-      toast({
-        title: copy.saveFailed,
-        description: reason.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: copy.saveFailed }),
   });
 
   const patch = <K extends keyof ExcelAppearanceSettings>(field: K, value: ExcelAppearanceSettings[K]) => {

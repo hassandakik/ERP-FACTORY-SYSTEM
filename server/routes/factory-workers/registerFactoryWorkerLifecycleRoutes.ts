@@ -1,4 +1,5 @@
 // Extracted from ./crud.ts
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { parseId } from "../../lib/parseId";
@@ -22,7 +23,7 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
       try {
         const resolveCompanyId = () => req.body.companyId || getFactoryCompanyId(req);
         const companyId = resolveCompanyId();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [previousWorker] = await db
@@ -96,7 +97,7 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
       try {
         if (!checkFactoryWorkerContractAccess(req, res)) return;
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -144,7 +145,7 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
     async (req: Request, res: Response) => {
       try {
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

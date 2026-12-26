@@ -1,4 +1,5 @@
 // Extracted from ./advanceAdminRoutes.ts
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -44,7 +45,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const {
           items,

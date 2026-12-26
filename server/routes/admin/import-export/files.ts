@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { utcToday } from "../../../lib/dateUtils";
 import { generalUpload } from "../../helpers/uploadHelpers";
 /**
@@ -197,7 +198,7 @@ export function registerFileRoutes(app: Express) {
       const buffer = Buffer.from(file.fileData, "base64");
       const outName = file.displayName || file.fileName;
       res.set("Content-Type", file.fileType);
-      res.set("Content-Disposition", `attachment; filename="${encodeURIComponent(outName)}"`);
+      res.set("Content-Disposition", contentDisposition(outName));
       res.set("Content-Length", buffer.length.toString());
       res.send(buffer);
     } catch (error: unknown) {
@@ -217,7 +218,7 @@ export function registerFileRoutes(app: Express) {
       if (!file) return res.status(404).json({ message: "File not found" });
       const buffer = Buffer.from(file.fileData, "base64");
       res.set("Content-Type", file.fileType);
-      res.set("Content-Disposition", `inline; filename="${encodeURIComponent(file.displayName || file.fileName)}"`);
+      res.set("Content-Disposition", contentDisposition(file.displayName || file.fileName, "inline"));
       res.set("Content-Length", buffer.length.toString());
       res.send(buffer);
     } catch (error: unknown) {

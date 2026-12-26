@@ -85,16 +85,16 @@ describe("files", () => {
 
       const id = up.body.id;
       const dl = await w.agent.get(`/api/files/${id}/download`).buffer(true);
-      expect(dl.headers["content-disposition"]).toBe('attachment; filename="a.txt"');
+      expect(dl.headers["content-disposition"]).toBe("attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt");
       expect((await w.agent.patch(`/api/files/${id}`).send({})).status).toBe(400);
       await w.agent.patch(`/api/files/${id}`).send({ displayName: "Renamed.txt", folderId: null });
       const pv = await w.agent.get(`/api/files/${id}/preview`).buffer(true);
-      expect(pv.headers["content-disposition"]).toBe('inline; filename="Renamed.txt"');
+      expect(pv.headers["content-disposition"]).toBe("inline; filename=\"Renamed.txt\"; filename*=UTF-8''Renamed.txt");
       await w.agent.patch(`/api/files/${id}`).send({ displayName: "", folderId: String(folder) });
       const [moved] = await w.q(`SELECT display_name, folder_id FROM stored_files WHERE id = $1`, [id]);
       expect(moved).toEqual({ display_name: null, folder_id: folder });
       expect((await w.agent.get(`/api/files/${plain.body.id}/preview`)).headers["content-disposition"]).toBe(
-        'inline; filename="b.txt"'
+        "inline; filename=\"b.txt\"; filename*=UTF-8''b.txt"
       );
       expect((await w.agent.delete(`/api/files/${id}`)).body).toEqual({ message: "File deleted" });
       for (const res of [

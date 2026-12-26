@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { companyClosedThroughTx } from "../../services/accounting/voucherCorrection";
@@ -159,7 +160,7 @@ export function registerVoucherPaymentRoutes(app: Express) {
         }
 
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const companyId = getSessionCompanyId(req);

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 
@@ -46,7 +47,7 @@ export async function importSupplierProformaLines(req: Request, res: Response): 
   let linesCommitted = false;
 
   try {
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     if (supplierId === null || proformaId === null) {
       return res.status(400).json({ message: "Invalid supplier or proforma id" });
     }

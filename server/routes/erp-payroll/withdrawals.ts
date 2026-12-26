@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import {
   payrollPaymentRate,
   payrollPaymentLines,
@@ -60,7 +61,7 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { employeeId, amount, paymentAccountType, paymentAccountId, bankAccountId, date, notes } = req.body;

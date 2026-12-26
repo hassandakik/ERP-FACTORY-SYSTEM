@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFinalizedSaleReturns.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -167,7 +168,7 @@ export function useFactoryFinalizedSaleReturnsState() {
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       toast({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail });
     },
-    onError: (e: Error) => toast({ title: copy.blockedToast, description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: copy.blockedToast }),
   });
   const toggleBale = (id: number, checked: boolean) =>
     setSelected((old) => (checked ? [...new Set([...old, id])] : old.filter((x) => x !== id)));

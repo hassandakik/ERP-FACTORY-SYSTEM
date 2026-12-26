@@ -1,4 +1,5 @@
 // Extracted from ./registerWhatsAppSettingsRoutes.ts
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { fetchGreenApiRecipientDirectory } from "../../services/whatsappGreenApiInstance";
@@ -52,7 +53,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
   app.get("/api/whatsapp/recipients", requireAuth, whatsappSend, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const result = await pool.query(
         "SELECT id, chat_id, name, is_group, active FROM whatsapp_recipients WHERE company_id = $1 ORDER BY id",
         [companyId]
@@ -79,7 +80,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { chatId: rawChatId, name } = req.body as { chatId: string; name?: string };
         if (!rawChatId?.trim()) return res.status(400).json({ message: "chatId is required" });
 
@@ -110,7 +111,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         const { name, active } = req.body as { name?: string; active?: boolean };
         const result = await pool.query(
@@ -138,7 +139,7 @@ export function registerWhatsAppRecipientRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         const result = await pool.query("DELETE FROM whatsapp_recipients WHERE id = $1 AND company_id = $2", [
           id,

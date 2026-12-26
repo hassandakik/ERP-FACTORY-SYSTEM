@@ -6,6 +6,7 @@
  * stock item. A supplied supplier id may belong to the active company or its
  * explicitly linked parent company.
  */
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -39,7 +40,7 @@ export function registerSupplierProfitImportRoutes(app: Express, requireAuth: Re
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const {
           codes,

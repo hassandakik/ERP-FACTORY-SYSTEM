@@ -1,4 +1,5 @@
 // Extracted from ./factorySheetsRoutes.ts to keep that module under the source-size cap.
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { SQL } from "drizzle-orm";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -203,7 +204,7 @@ export function registerFactorySheetsRoutes(app: Express) {
 
       const buf: Buffer = writeExcel(wb, { type: "buffer", bookType: "xlsx" });
 
-      res.setHeader("Content-Disposition", 'attachment; filename="factory-sheets.xlsx"');
+      res.setHeader("Content-Disposition", contentDisposition("factory-sheets.xlsx"));
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.send(buf);
     } catch (err: unknown) {

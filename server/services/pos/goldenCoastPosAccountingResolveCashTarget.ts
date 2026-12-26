@@ -1,5 +1,5 @@
 // Extracted from ./goldenCoastPosAccounting.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 import Decimal from "decimal.js";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
@@ -31,7 +31,7 @@ export function money(value: number | string): string {
 }
 
 export function digest(input: Record<string, unknown>): string {
-  return createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32);
+  return sha256Hex(JSON.stringify(input)).slice(0, 32);
 }
 
 export function sourceId(clientSaleId: string, saleDigest: string, revision: string, role: SettlementRole): string {

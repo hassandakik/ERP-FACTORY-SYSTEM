@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
@@ -63,7 +64,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
     async (req: Request, res: Response) => {
       try {
         const companyId = companyIdFor(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const capacityBales = Number(req.body?.capacityBales);
         if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {
@@ -111,7 +112,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, optimizeApplyInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         await client.query("BEGIN");

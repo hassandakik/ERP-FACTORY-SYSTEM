@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 /** Shared cost-free Truck Trip Excel used by manual transfer sends and approved WhatsApp batches. */
 import ExcelJS from "exceljs";
@@ -131,6 +132,5 @@ export async function createNoCostExcel(params: {
   styleSpecializedWorkbook(book, {
     sheets: book.worksheets.map((ws) => ({ name: ws.name, purpose: "report" as const })),
   });
-  const bytes = await book.xlsx.writeBuffer();
-  return Buffer.from(bytes);
+  return writeWorkbookBuffer(book);
 }

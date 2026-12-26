@@ -1,16 +1,12 @@
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 import type { Request, Response } from "express";
 import { HttpError } from "../../../lib/httpError";
 import { logger } from "../../../lib/logger";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { assertMasterBaleAccess } from "../../../services/factory/masterBaleManagement";
 
 export function masterBaleRouteFailure(res: Response, error: unknown) {
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    return res.status(error.status).json({ message: error.message, code: error.code });
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
   const pgError = error as { code?: string; cause?: { code?: string; message?: string }; message?: string };
   const code = pgError?.cause?.code ?? pgError?.code;

@@ -1,3 +1,4 @@
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import {
   payrollPaymentRate,
   payrollPaymentLines,
@@ -61,7 +62,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { bonuses, date, notes } = req.body;
@@ -179,7 +180,7 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { withdrawals, date, notes, paymentAccountType, paymentAccountId } = req.body;

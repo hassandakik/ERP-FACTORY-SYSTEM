@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryRoutes.ts to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -191,11 +192,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
           { name: "Bale Details", headerRow: 1 },
           { name: "Garbage & Wiper Details", headerRow: 1 },
         ]);
-        const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="inventory_location_${locationId}_${dateStr}.xlsx"`);
-        res.setHeader("Content-Length", xlsBuffer.byteLength);
-        res.end(xlsBuffer);
+        await sendWorkbook(res, workbook, `inventory_location_${locationId}_${dateStr}.xlsx`);
       } catch (error: unknown) {
         logger.error("Error exporting inventory Excel:", { error: error });
         if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });

@@ -1,4 +1,5 @@
 // Extracted from ./employeeAttendanceRoutes.ts to keep that module under the source-size cap.
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -22,7 +23,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
   app.get("/api/factory/workers/attendance-report", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const DAY_ABBR = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
