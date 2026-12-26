@@ -1,6 +1,10 @@
 import type { Request, RequestHandler, Response } from "express";
 import { z } from "zod";
-import { makeReportApiGrant, reportUseGranted, type ReportApiGrant } from "../../services/reportBuilder/report-grant/reportGrant";
+import {
+  makeReportApiGrant,
+  reportUseGranted,
+  type ReportApiGrant,
+} from "../../services/reportBuilder/report-grant/reportGrant";
 import { TemplateError } from "../../services/reportBuilder/templateAccess";
 import { ReportSourceError } from "@shared/reportBuilder/dataSources";
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
@@ -55,6 +59,7 @@ function respondReportError(error: unknown, res: Response): void {
     CONFLICT: 409,
     ARCHIVED: 409,
     NOT_READY: 409,
+    STORAGE_UNAVAILABLE: 503,
   };
   const status = statuses[code] ?? (known || error instanceof z.ZodError ? 400 : 500);
   res.status(status).json({ code, message: "Report Builder request could not be completed." });

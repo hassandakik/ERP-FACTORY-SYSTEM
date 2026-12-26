@@ -355,5 +355,7 @@
   "shell.yourAccountIsSigned": "Your account is signed in, but Factory access is not available for the selected company. Ask your administrator to check the Factory module and your assigned pages, then check access again.",
   "shell.yourChangesHaveBeen": "Your changes have been saved.",
   "shell.errorHelp": "How to fix this error",
-  "shell.errorReason": "Reason: {reason}"
+  "shell.errorReason": "Reason: {reason}",
+  "shell.reportBuilder": "Report Builder",
+  "shell.reportStorageUnavailable": "Report storage is not set up on the server yet, so workbooks cannot be imported and reports cannot be generated, previewed or downloaded. An administrator needs to add the private storage disk and encryption key."
 }

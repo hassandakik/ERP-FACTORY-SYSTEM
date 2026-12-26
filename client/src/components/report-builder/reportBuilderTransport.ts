@@ -79,7 +79,12 @@ export async function sendBinaryMutation({ check, scopePath, url, body, failure 
     body,
     signal: AbortSignal.timeout(120000),
   });
-  if (!response.ok) throw Error(failure);
+  if (!response.ok) {
+    // Keep the server's error code (for example missing private storage) so the page can explain it.
+    const body: unknown = await response.json().catch(() => null);
+    const code = (body as { code?: unknown } | null)?.code;
+    throw Object.assign(Error(failure), typeof code === "string" ? { code } : {});
+  }
   const result: unknown = await response.json();
   check();
   assertCompanyMutationSnapshot(mutation);
