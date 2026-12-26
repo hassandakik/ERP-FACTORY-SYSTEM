@@ -8780,6 +8780,11 @@
     "fr": "Filtres de colonne non valides"
   },
   {
+    "en": "Invalid column facet request",
+    "ar": "طلب قيم عوامل تصفية العمود غير صالح",
+    "fr": "Demande de valeurs de filtre de colonne non valide"
+  },
+  {
     "en": "Invalid time zone",
     "ar": "منطقة زمنية غير صالحة",
     "fr": "Fuseau horaire non valide"
