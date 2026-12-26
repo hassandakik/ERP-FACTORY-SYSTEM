@@ -8,7 +8,7 @@ export function createReleaseSyncController(artifact, dependencies) {
   const { installedCommit, snapshot: checkpoint } = artifact;
   if (!isVerifiedSnapshot(checkpoint) || !/^[a-f0-9]{40}$/.test(installedCommit))
     throw new Error("Invalid release synchronization artifact.");
-  const { load, save, advance = advanceReleaseSnapshot, onError = () => {} } = dependencies;
+  const { load, save, advance = advanceReleaseSnapshot, onError = () => undefined } = dependencies;
   let current = checkpoint;
   let body = JSON.stringify(presentReleaseHistory(current, installedCommit));
   let inFlight = false, persisted = false, loaded = false;

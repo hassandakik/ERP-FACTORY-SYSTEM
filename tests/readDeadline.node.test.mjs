@@ -40,7 +40,9 @@ test("caller cancellation and permissions errors never cause a replay", async ()
   caller.abort();
   await assert.rejects(result, { name: "AbortError" });
   assert.equal(read.mock.callCount(), 1);
-  const denied = test.mock.fn(async () => { throw new Error("403"); });
+  const denied = test.mock.fn(async () => {
+    throw new Error("403");
+  });
   await assert.rejects(withReadDeadline("/api/bank-accounts", undefined, denied), /403/);
   assert.equal(denied.mock.callCount(), 1);
 });
