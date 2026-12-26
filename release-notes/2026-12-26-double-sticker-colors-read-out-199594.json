@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T10:00:34.912Z",
+  "changes": [
+    "Double sticker colors read out the color name and its item count as separate words.",
+    "Item Market Analysis: the stock group list stays open for picking while the report reloads, so several groups can be ticked in a row."
+  ]
+}

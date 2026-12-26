@@ -17,9 +17,9 @@ import {
   type MarketRow,
 } from "./itemMarketAnalysisParts";
 import { valueMarketRow } from "./itemMarketAnalysisValuation";
+import { useKnownStockGroups } from "./useKnownStockGroups";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
-import { useKnownStockGroups } from "./useKnownStockGroups";
 
 export function useItemMarketAnalysisData() {
   const { t } = useModuleTranslation(itemMarketAnalysisCatalog);
@@ -113,7 +113,7 @@ export function useItemMarketAnalysisData() {
   });
 
   const rawRows = useMemo(() => data?.rows ?? [], [data?.rows]);
-  const stockGroups = useKnownStockGroups(data?.stockGroups, selectedCompanyIds);
+  const stockGroups = useKnownStockGroups(data?.stockGroups, selectedCompany?.id);
 
   const baseRows = useMemo(() => buildBaseRows(rawRows, includeOffloadingCost), [rawRows, includeOffloadingCost]);
 

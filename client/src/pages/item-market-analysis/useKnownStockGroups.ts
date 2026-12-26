@@ -1,15 +1,13 @@
-import { useState } from "react";
-
-const NONE: string[] = [];
+import { useEffect, useState } from "react";
 
 /**
- * The stock groups of the selected companies. Every choice in the picker loads a
- * new report, so the last list stays up while it loads: otherwise the picker
- * empties after the first tick. Another company selection starts without a list.
+ * The company's stock groups, kept while the report reloads. Each tick changes
+ * the report's query, and an empty list meanwhile would hide the other groups.
  */
-export function useKnownStockGroups(loaded: string[] | undefined, companyIds: number[]): string[] {
-  const companies = companyIds.join(",");
-  const [known, setKnown] = useState({ companies, groups: NONE });
-  if (loaded && (known.groups !== loaded || known.companies !== companies)) setKnown({ companies, groups: loaded });
-  return loaded ?? (known.companies === companies ? known.groups : NONE);
+export function useKnownStockGroups(loaded: string[] | undefined, companyId: number | undefined): string[] {
+  const [known, setKnown] = useState<{ companyId: number | undefined; groups: string[] }>({ companyId, groups: [] });
+  useEffect(() => {
+    if (loaded) setKnown({ companyId, groups: loaded });
+  }, [loaded, companyId]);
+  return loaded ?? (known.companyId === companyId ? known.groups : []);
 }

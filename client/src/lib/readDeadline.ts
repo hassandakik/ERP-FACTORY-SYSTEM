@@ -1,4 +1,4 @@
-import { QUICK_LOOKUP_PATHS } from "./api/quickLookupPaths";
+import { LOOKUP_READ_PATHS } from "./api/lookupReads.ts";
 
 export async function withReadDeadline<T>(
   url: string,
@@ -6,7 +6,7 @@ export async function withReadDeadline<T>(
   read: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
   // Keep long-running reports on their existing five-minute budget.
-  const lookup = QUICK_LOOKUP_PATHS.has(url.split("?")[0]);
+  const lookup = LOOKUP_READ_PATHS.has(url.split("?")[0]);
   const limits = lookup ? [12_000, 30_000] : [300_000];
   for (const limit of limits) {
     caller?.throwIfAborted();

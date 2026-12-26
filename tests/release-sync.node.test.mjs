@@ -132,7 +132,7 @@ test("concurrent retry calls share one background recovery", async () => {
     { installedCommit: sha(3), snapshot: base, syncing: true },
     {
       load: async () => null,
-      save: async () => undefined,
+      save: () => Promise.resolve(),
       advance: async () => {
         calls++;
         await blocked;
