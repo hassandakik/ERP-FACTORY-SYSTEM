@@ -48976,6 +48976,106 @@
       "en": "Current workspace",
       "ar": "مساحة العمل الحالية",
       "fr": "Espace de travail actuel"
+    },
+    {
+      "en": "Bale ${reference} is already in this order",
+      "ar": "البالة {{0}} موجودة بالفعل في هذا الطلب",
+      "fr": "La balle {{0}} est déjà dans cette commande"
+    },
+    {
+      "en": "Bale ${reference} is already in loading #${order} (${status}). Remove it from that order first.",
+      "ar": "البالة {{0}} موجودة بالفعل في التحميل رقم {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
+      "fr": "La balle {{0}} est déjà dans le chargement n° {{1}} ({{2}}). Retirez-la d’abord de cette commande."
+    },
+    {
+      "en": "Bale ${reference} is already in invoice ${invoice} (${status}). Remove it from that order first.",
+      "ar": "البالة {{0}} موجودة بالفعل في الفاتورة {{1}} ({{2}}). أزلها من ذلك الطلب أولًا.",
+      "fr": "La balle {{0}} est déjà dans la facture {{1}} ({{2}}). Retirez-la d’abord de cette commande."
+    },
+    {
+      "en": "Bale ${reference} is already scanned in dispatch batch ${batch}.",
+      "ar": "تم مسح البالة {{0}} بالفعل في دفعة الإرسال {{1}}.",
+      "fr": "La balle {{0}} est déjà scannée dans le lot d’expédition {{1}}."
+    },
+    {
+      "en": "Bale ${reference} is not available: its status is ${status}.",
+      "ar": "البالة {{0}} غير متاحة: حالتها {{1}}.",
+      "fr": "La balle {{0}} n’est pas disponible : son statut est {{1}}."
+    },
+    {
+      "en": "Bale ${reference} is in stock at ${location}. Check that you are scanning at ${location}.",
+      "ar": "البالة {{0}} في المخزون في {{1}}. تأكد من أنك تمسح في {{2}}.",
+      "fr": "La balle {{0}} est en stock à {{1}}. Vérifiez que vous scannez à {{2}}."
+    },
+    {
+      "en": "Bale ${reference} is in stock but has no location. Set its location first.",
+      "ar": "البالة {{0}} في المخزون ولكن بدون موقع. حدد موقعها أولًا.",
+      "fr": "La balle {{0}} est en stock mais sans emplacement. Définissez d’abord son emplacement."
+    },
+    {
+      "en": "Bale ${reference} was not found in this company.",
+      "ar": "لم يتم العثور على البالة {{0}} في هذه الشركة.",
+      "fr": "La balle {{0}} est introuvable dans cette société."
+    },
+    {
+      "en": "Bales can only be exchanged on a FINALIZED or VERIFIED order. Order #${order} is ${status}.",
+      "ar": "يمكن استبدال البالات فقط في طلب FINALIZED أو VERIFIED. الطلب رقم {{0}} حالته {{1}}.",
+      "fr": "Les balles ne peuvent être échangées que sur une commande FINALIZED ou VERIFIED. La commande n° {{0}} est {{1}}."
+    },
+    {
+      "en": "Order #${order} was not found in this company",
+      "ar": "لم يتم العثور على الطلب رقم {{0}} في هذه الشركة",
+      "fr": "La commande n° {{0}} est introuvable dans cette société"
+    },
+    {
+      "en": "The bale to replace is no longer in order #${order}",
+      "ar": "البالة المراد استبدالها لم تعد في الطلب رقم {{0}}",
+      "fr": "La balle à remplacer n’est plus dans la commande n° {{0}}"
+    },
+    {
+      "en": "The proforma linked to this order is unavailable",
+      "ar": "البروفرما المرتبطة بهذا الطلب غير متاحة",
+      "fr": "La proforma liée à cette commande est indisponible"
+    },
+    {
+      "en": "This bale has already been scanned: ${details}.",
+      "ar": "تم مسح هذه البالة من قبل: {{0}}.",
+      "fr": "Cette balle a déjà été scannée : {{0}}."
+    },
+    {
+      "en": "This bale has already been scanned for ${day}: ${details}.",
+      "ar": "تم مسح هذه البالة من قبل ليوم {{0}}: {{1}}.",
+      "fr": "Cette balle a déjà été scannée pour le {{0}} : {{1}}."
+    },
+    {
+      "en": "${count} bale(s) are already linked to a mix batch: ${bales}",
+      "ar": "{{0}} بالة مرتبطة بالفعل بدفعة خلط: {{1}}",
+      "fr": "{{0}} balle(s) déjà liée(s) à un lot de mélange : {{1}}"
+    },
+    {
+      "en": "${count} of the selected bales no longer exist in this company (id ${ids}). Refresh the list and select again.",
+      "ar": "{{0}} من البالات المحددة لم تعد موجودة في هذه الشركة (المعرّف {{1}}). حدّث القائمة ثم اختر من جديد.",
+      "fr": "{{0}} des balles sélectionnées n’existent plus dans cette société (id {{1}}). Actualisez la liste et sélectionnez à nouveau."
+    },
+    {
+      "en": "Barcode already exists: ${barcode}",
+      "ar": "الباركود موجود بالفعل: {{0}}",
+      "fr": "Le code-barres existe déjà : {{0}}"
+    },
+    {
+      "en": "Article code already exists: ${article}",
+      "ar": "رمز الصنف موجود بالفعل: {{0}}",
+      "fr": "Le code article existe déjà : {{0}}"
+    },
+    {
+      "en": "A record with the same ${field} \"${value}\" already exists.",
+      "ar": "يوجد سجل بنفس القيمة ({{0}}) «{{1}}» بالفعل.",
+      "fr": "Un enregistrement avec la même valeur ({{0}}) « {{1}} » existe déjà."
+    },
+    {
+      "en": "This record is still used in ${place}. Remove it there first.",
+      "ar": "هذا السجل لا يزال مستخدمًا في {{0}}. أزله من هناك أولًا.",
+      "fr": "Cet enregistrement est encore utilisé dans {{0}}. Retirez-le d’abord de là."
     }
   ]
 }

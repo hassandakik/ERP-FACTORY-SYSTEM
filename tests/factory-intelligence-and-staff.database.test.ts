@@ -256,7 +256,10 @@ describe("employees", () => {
       expect(first.body.code).toMatch(/^ANALEE/);
       expect(second.body.code).not.toBe(first.body.code);
       expect((await create(w, { code: `${w.tag}-1` })).body.code).toBe(`${w.tag}-1`);
-      expect((await create(w, { code: `${w.tag}-1` })).body).toEqual({ message: "Employee code already exists" });
+      expect((await create(w, { code: `${w.tag}-1` })).body).toEqual({
+        message: "Employee code already exists",
+        facts: [{ key: "code", value: `${w.tag}-1` }],
+      });
       const listed = (await w.agent.get("/api/employees").query({ companyId: w.companyId })).body;
       expect(listed).toHaveLength(3);
       expect(listed[0]).toMatchObject({ firstName: "Ana", currentBalance: "0.00" });

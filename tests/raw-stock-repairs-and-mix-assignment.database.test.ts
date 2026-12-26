@@ -56,7 +56,9 @@ describe("linking bales to a mix", () => {
         w.agent.post(`/api/factory/mix-batches/${id}/assign-bales`).send({ baleIds });
       expect((await assign(batch, [])).body.message).toBe("baleIds must be a non-empty array");
       expect((await assign(MISSING, [stock])).status).toBe(404);
-      expect((await assign(batch, [stock, MISSING])).body.message).toBe("One or more bale IDs are invalid");
+      expect((await assign(batch, [stock, MISSING])).body.message).toContain(
+        `1 of the selected bales no longer exist in this company (id ${MISSING})`
+      );
       expect((await assign(batch, [stock, sold, heavy])).body.message).toBe(
         "Not enough remaining kg in this batch (need 52.000, have 50.000)"
       );
@@ -71,7 +73,9 @@ describe("linking bales to a mix", () => {
         { mix_batch_id: batch, cost: 9, total: 90 },
         { mix_batch_id: null, cost: 9, total: 90 },
       ]);
-      expect((await assign(batch, [stock])).body.message).toBe("1 bale(s) are already linked to a mix batch");
+      expect((await assign(batch, [stock])).body.message).toMatch(
+        /^1 bale\(s\) are already linked to a mix batch: \S+ \(\S+\)$/
+      );
       expect(await w.q(`SELECT used_kg::float AS used FROM factory_mix_batches WHERE id = $1`, [batch])).toEqual([
         { used: 22 },
       ]);
