@@ -9,6 +9,7 @@ import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
 import { releaseBuildInfoPlugin } from "./build/viteReleaseBuildInfoPlugin.ts";
+import { compactTranslationsPlugin } from "./build/viteCompactTranslationsPlugin.ts";
 import { fortuneSheetNoEvalPlugin } from "./build/viteFortuneSheetNoEvalPlugin.ts";
 import {
   bundleBudgetPlugin,
@@ -59,6 +60,7 @@ export default defineConfig({
     cssColorMixPlugin(),
     offlineWorkspacePlugin(),
     fortuneSheetNoEvalPlugin(),
+    compactTranslationsPlugin(),
     initialChunkAuditPlugin(),
     bundleBudgetPlugin(),
     react(),
