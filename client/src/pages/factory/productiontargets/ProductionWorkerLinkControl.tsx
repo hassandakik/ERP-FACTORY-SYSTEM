@@ -1,8 +1,17 @@
-import { Link2, Loader2, Unlink2, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { ProductionWorkerUnlinkDialog } from "./ProductionWorkerUnlinkDialog";
+import { ErrorText } from "@/components/error-help/ErrorText";
+import { Link2, Loader2, Unlink2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { NumericInput } from "@/components/ui/numeric-input";
+import { isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PartnerPicker, SelectedPartners } from "./ProductionWorkerPartnerPicker";
 import {
   useProductionWorkerLinkControlState,
   type ProductionWorkerLinkControlProps,
@@ -73,122 +82,123 @@ export function ProductionWorkerLinkControl({
   );
 }
 
-type PickerState = Pick<
+type UnlinkState = Pick<
   ReturnType<typeof useProductionWorkerLinkControlState>,
   | "tr"
-  | "setSelectedPartnerIds"
-  | "selectedPartnerIds"
-  | "partnerSelectValue"
-  | "setPartnerSelectValue"
-  | "remainingSlots"
-  | "partnerOptions"
-  | "resetSelection"
-  | "linkMutation"
+  | "unlinkOpen"
+  | "setUnlinkOpen"
+  | "unlinkTarget"
+  | "unlinkDraft"
+  | "setUnlinkDraft"
+  | "unlinkMembers"
+  | "allocatedTotal"
+  | "validSplit"
+  | "fillEvenSplit"
+  | "unlinkMutation"
   | "busy"
 >;
 
-function SelectedPartners({
+/** Splits a linked group's shared target between its workers before unlinking them. */
+function ProductionWorkerUnlinkDialog({
   row,
-  disabled,
   state,
 }: {
   row: ProductionWorkerLinkControlProps["row"];
-  disabled: boolean;
-  state: Pick<
-    ReturnType<typeof useProductionWorkerLinkControlState>,
-    "tr" | "selectedPartners" | "setSelectedPartnerIds" | "busy"
-  >;
+  state: UnlinkState;
 }) {
-  const { tr, selectedPartners, setSelectedPartnerIds, busy } = state;
+  const { tr, unlinkOpen, setUnlinkOpen, unlinkTarget, validSplit, unlinkMutation, busy } = state;
   return (
-    <div className="flex flex-wrap gap-1" data-testid={`selected-link-partners-${row.personId}`}>
-      {selectedPartners.map((partner) => (
-        <Badge key={partner.personId} variant="secondary" className="gap-1 pe-1 text-[11px] font-normal">
-          <span dir="auto">{partner.name}</span>
-          <button
+    <Dialog open={unlinkOpen} onOpenChange={(open) => !busy && setUnlinkOpen(open)}>
+      <DialogContent className="max-w-md" data-testid={`dialog-unlink-target-${row.personId}`}>
+        <DialogHeader>
+          <DialogTitle>{tr("unlinkSplitTitle")}</DialogTitle>
+          <DialogDescription>{tr("unlinkSplitDescription")}</DialogDescription>
+        </DialogHeader>
+        {unlinkTarget === null ? (
+          <p className="text-sm text-muted-foreground">{tr("unlinkSplitNoTarget")}</p>
+        ) : (
+          <TargetSplitEditor row={row} state={state} unlinkTarget={unlinkTarget} />
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setUnlinkOpen(false)}>
+            {tr("cancel")}
+          </Button>
+          <Button
             type="button"
-            className="rounded-xs p-0.5 hover:bg-muted"
-            disabled={disabled || busy}
-            onClick={() =>
-              setSelectedPartnerIds((current) => current.filter((workerId) => workerId !== partner.personId))
-            }
-            aria-label={`${tr("unlink")} ${partner.name}`}
+            disabled={busy || !validSplit}
+            onClick={() => unlinkMutation.mutate()}
+            data-testid={`button-confirm-unlink-${row.personId}`}
           >
-            <X className="h-3 w-3" />
-          </button>
-        </Badge>
-      ))}
-    </div>
+            {unlinkMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {tr("unlinkSplitConfirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function PartnerPicker({
+function TargetSplitEditor({
   row,
-  disabled,
   state,
+  unlinkTarget,
 }: {
   row: ProductionWorkerLinkControlProps["row"];
-  disabled: boolean;
-  state: PickerState;
+  state: UnlinkState;
+  unlinkTarget: number;
 }) {
-  const {
-    tr,
-    setSelectedPartnerIds,
-    selectedPartnerIds,
-    partnerSelectValue,
-    setPartnerSelectValue,
-    remainingSlots,
-    partnerOptions,
-    resetSelection,
-    linkMutation,
-    busy,
-  } = state;
+  const { tr, unlinkDraft, setUnlinkDraft, unlinkMembers, allocatedTotal, validSplit, fillEvenSplit, busy } = state;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Select
-        value={partnerSelectValue}
-        onValueChange={(value) => {
-          const partnerId = Number(value);
-          if (!Number.isInteger(partnerId) || selectedPartnerIds.includes(partnerId)) return;
-          setSelectedPartnerIds((current) => [...current, partnerId].slice(0, remainingSlots));
-          setPartnerSelectValue("");
-        }}
-      >
-        <SelectTrigger
-          className="h-7 min-w-[150px] text-xs"
-          disabled={disabled || busy || selectedPartnerIds.length >= remainingSlots || partnerOptions.length === 0}
-          data-testid={`select-link-partner-${row.personId}`}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold tabular-nums">
+          {tr("totalTarget")}: {unlinkTarget}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || !isValidBaleTarget(unlinkTarget)}
+          onClick={() => fillEvenSplit(unlinkTarget)}
+          data-testid={`button-even-split-${row.personId}`}
         >
-          <SelectValue placeholder={tr("chooseWorker")} />
-        </SelectTrigger>
-        <SelectContent>
-          {partnerOptions.map((candidate) => (
-            <SelectItem key={candidate.personId} value={String(candidate.personId)}>
-              <span dir="auto">{candidate.name}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        type="button"
-        size="sm"
-        className="h-7 px-2 text-xs"
-        disabled={disabled || busy || selectedPartnerIds.length === 0}
-        onClick={() => linkMutation.mutate(selectedPartnerIds)}
-        data-testid={`button-save-worker-links-${row.personId}`}
-      >
-        {linkMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : tr("link")}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-7 px-2 text-xs"
-        disabled={disabled || busy}
-        onClick={resetSelection}
-      >
-        {tr("cancel")}
-      </Button>
+          {tr("unlinkSplitAuto")}
+        </Button>
+      </div>
+      {unlinkMembers.map((member) => (
+        <div key={member.workerId} className="flex items-center gap-3">
+          <label
+            className="min-w-0 flex-1 truncate text-sm"
+            dir="auto"
+            htmlFor={`unlink-target-${row.personId}-${member.workerId}`}
+          >
+            {member.name}
+          </label>
+          <NumericInput
+            id={`unlink-target-${row.personId}-${member.workerId}`}
+            min="0"
+            step={Number.isInteger(unlinkTarget) ? "1" : "0.01"}
+            className="w-24 text-end tabular-nums"
+            disabled={busy}
+            value={unlinkDraft[member.workerId] ?? ""}
+            onChange={(event) =>
+              setUnlinkDraft((current) => ({
+                ...current,
+                [member.workerId]: event.target.value,
+              }))
+            }
+            data-testid={`input-unlink-target-${member.workerId}`}
+          />
+        </div>
+      ))}
+      <div className="text-sm font-medium tabular-nums">
+        {tr("unlinkSplitAllocated")}: {allocatedTotal / 100} / {unlinkTarget}
+      </div>
+      {!validSplit && (
+        <ErrorText className="text-xs text-destructive" role="alert">
+          {tr("unlinkSplitWholeBales")}
+        </ErrorText>
+      )}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import { solidFill } from "../../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
 import { cents, type buildLocationInventoryExportWorkbook } from "./buildLocationInventoryExportWorkbook";
-import type { loadLocationInventoryExportBales } from "./loadLocationInventoryExportBales";
 
 /** A stored amount as a number for a worksheet cell. */
 const cell = (value: unknown) => toMoney(value as string).toNumber();
@@ -14,8 +13,8 @@ const usdMoneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
 type Worksheet = ReturnType<
   Awaited<ReturnType<typeof buildLocationInventoryExportWorkbook>>["workbook"]["addWorksheet"]
 >;
-type LoadedBales = Extract<Awaited<ReturnType<typeof loadLocationInventoryExportBales>>, { done: false }>;
-type DetailSheetInput = Pick<LoadedBales, "bales" | "includeCost"> & {
+type LoadedBales = Pick<Parameters<typeof buildLocationInventoryExportWorkbook>[0], "bales" | "includeCost">;
+type DetailSheetInput = LoadedBales & {
   showStatus: boolean;
   layout: Awaited<ReturnType<typeof buildLocationInventoryExportWorkbook>>;
 };

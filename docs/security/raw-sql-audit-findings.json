@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10809,
+    "scannedFiles": 10832,
     "perRoot": {
-      "server": 5392,
-      "shared": 373,
-      "scripts": 423,
+      "server": 5402,
+      "shared": 374,
+      "scripts": 428,
       "migrations": 217,
-      "tests": 4401
+      "tests": 4408
     },
     "totalSites": 1699,
     "byCategory": {
@@ -6450,12 +6450,12 @@
     },
     {
       "findingId": "RSQL-0276",
-      "id": "a79e60fc2087381ea886",
+      "id": "f86367a2f22bfa49e8d9",
       "path": "server/routes/factory-workers/lists.ts",
-      "line": 156,
+      "line": 207,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
-      "context": "registerFactoryWorkerListRoutes",
+      "context": "listWorkers",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
