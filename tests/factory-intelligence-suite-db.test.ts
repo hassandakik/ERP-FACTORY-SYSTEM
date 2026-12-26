@@ -206,20 +206,26 @@ describe("figures", () => {
     ]);
     expect(kpi("profit_kg")).toBeCloseTo(1140 / 1500, 4);
     expect(body.warnings.map((warning) => warning.code)).toContain("missing_prices");
-    for (const id of ["item", "category", "destination"]) {
-      const table = body.tables.find((entry) => entry.id === id);
-      expect(table?.total).toMatchObject({ bales: 30, value: 2640, material: 1500, profit: 1140 });
-      expect(table?.columns.map((column) => column.id)).not.toContain("cost");
-      for (const line of table?.rows ?? [])
+    for (const id of ["item", "category", "destination"])
+      expect(body.tables.find((entry) => entry.id === id)?.total).toMatchObject({
+        bales: 30,
+        value: 2640,
+        material: 1500,
+        profit: 1140,
+      });
+    const breakdowns = body.tables.filter((table) => table.columns.some((column) => column.id === "profit"));
+    expect(breakdowns.map((table) => table.id)).toEqual(expect.arrayContaining(["day", "grade", "batch", "supplier"]));
+    for (const table of breakdowns) {
+      expect(table.columns.map((column) => column.id)).not.toContain("cost");
+      for (const line of table.rows)
         if (line.value !== null) expect(line.profit).toBeCloseTo(Number(line.value) - Number(line.material), 2);
     }
   });
 
-  it("still shares labor, waste and expenses over the days", async () => {
-    const { body } = await read("live-profit");
-    const days = body.tables.find((table) => table.id === "day")?.rows ?? [];
-    const cost = days.reduce((sum, line) => sum + Number(line.cost), 0);
-    expect(cost).toBeCloseTo(1500 + 20 + 200 + (260 / 31) * 2, 1);
+  it("shows the same profit on the owner dashboard", async () => {
+    const { kpi } = await read("owner-dashboard");
+    expect(kpi("profit")).toBe(1140);
+    expect(kpi("margin")).toBeCloseTo((1140 / 2640) * 100, 1);
   });
 
   it("counts each finalized container once, on the day it was finalized", async () => {

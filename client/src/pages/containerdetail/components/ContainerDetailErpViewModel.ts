@@ -2,6 +2,7 @@
 import type { Model } from "./ContainerDetailErpView";
 import { compareItemNamesAZ, poLineDisplayName } from "@/lib/itemNameSort";
 import { formatNumber } from "@/lib/format/numbers";
+import { containerErpTotals } from "../containerErpTotals";
 
 export function useContainerDetailErpViewModel({ model }: { model: { model: Model }["model"] }) {
   // prettier-ignore
@@ -89,13 +90,7 @@ export function deriveContainerErpView({
   }));
   const supplier = m.suppliers.find((s) => s.id === container.supplierId);
 
-  // Compute totals live from the actual PO and charges data so they are
-  // always accurate, even when the stored container totals are stale.
-  const itemsTotal = pos.reduce((sum: number, po) => sum + parseFloat(po.itemsTotal || "0"), 0);
-  const chargesTotal = linked
-    ? Number(container.chargesTotal ?? 0)
-    : charges.reduce((sum: number, c) => sum + parseFloat(c.amount || "0"), 0);
-  const grandTotal = linked ? Number(container.grandTotal ?? 0) : itemsTotal + chargesTotal;
+  const { itemsTotal, chargesTotal, grandTotal } = containerErpTotals(containerData);
 
   // Calculate total bales from all line items
   const totalBales = pos.reduce((total: number, po) => {

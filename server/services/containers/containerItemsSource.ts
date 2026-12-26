@@ -79,16 +79,43 @@ export async function readContainerPoItems(containerId: number, companyId: numbe
   return { rows, skipped, totalLines: lines.length };
 }
 
+/** Saves an item typed in on the verification page; it is marked so that a refresh keeps it. */
+export async function addItemByHand(item: ContainerItemRow) {
+  const [saved] = await db
+    .insert(supplierContainerLoadedItems)
+    .values({ ...item, addedByHand: true })
+    .returning();
+  return saved;
+}
+
+/** Renews the saved copy of the container's lines. Items added by hand stay. */
+export function replaceSavedPoItems(containerId: number, rows: ContainerItemRow[]) {
+  const ofContainer = eq(supplierContainerLoadedItems.containerId, containerId);
+  return db.transaction(async (tx) => {
+    const replaced = await tx
+      .delete(supplierContainerLoadedItems)
+      .where(and(ofContainer, eq(supplierContainerLoadedItems.addedByHand, false)))
+      .returning({ id: supplierContainerLoadedItems.id });
+    await tx.insert(supplierContainerLoadedItems).values(rows);
+    return {
+      replaced: replaced.length,
+      items: await tx.select().from(supplierContainerLoadedItems).where(ofContainer),
+    };
+  });
+}
+
 /**
  * Items the comparison uses: the container's live PO lines whenever it has
- * any, so a comparison never depends on a stale saved copy. A container with
- * no PO lines (items only typed in or imported here) keeps using that list.
+ * any, so a comparison never depends on a stale saved copy, together with the
+ * items added by hand. A container with no PO lines (items only typed in or
+ * imported here) keeps using the saved list.
  */
 export async function readVerificationLoadedItems(containerId: number, companyId: number) {
   const { rows } = await readContainerPoItems(containerId, companyId);
-  if (rows.length > 0) return rows.map((row, index) => ({ id: -(index + 1), ...row }));
-  return db
+  const saved = await db
     .select()
     .from(supplierContainerLoadedItems)
     .where(eq(supplierContainerLoadedItems.containerId, containerId));
+  if (rows.length === 0) return saved;
+  return [...rows.map((row, index) => ({ id: -(index + 1), ...row })), ...saved.filter((item) => item.addedByHand)];
 }
