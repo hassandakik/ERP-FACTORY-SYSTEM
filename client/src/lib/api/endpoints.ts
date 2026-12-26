@@ -273,6 +273,8 @@ export const API = {
     /** Suppliers of the company, falling back to the parent company's for PO import. */
     withParentFallback: list("/api/suppliers?allowParentFallback=true"),
     returnHistory: resource("/api/erp/supplier-returns/history"),
+    /** Every supplier with its containers and balance. */
+    stats: list("/api/suppliers/stats"),
   },
   vouchers: {
     root: resource("/api/vouchers"),
@@ -337,6 +339,7 @@ export const API = {
     settings: resource("/api/factory/settings"),
     sheetsSacksLog: resource("/api/factory/sheets-sacks/log"),
     suppliers: list("/api/factory/suppliers"),
+    suppliersWithBalances: list("/api/factory/suppliers/with-balances"),
     workerDeductions: resource("/api/factory/worker-deductions"),
     workers: list("/api/factory/workers"),
   },
