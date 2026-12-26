@@ -6,7 +6,7 @@
  * behaviour is unchanged.
  */
 import type { Express } from "express";
-import { sendHttpError } from "../../lib/httpHandlers";
+import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -208,7 +208,7 @@ export function registerBaleLookupRoutes(app: Express) {
                   row.productId !== newProduct.id ||
                   row.articleCode !== newArticleCode
               );
-            if (hasLinkedLabelProductUpdate()) throw new Error("Linked label product update did not persist");
+            if (hasLinkedLabelProductUpdate()) throw new HttpError(409, "Linked label product update did not persist");
           }
           const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
             userId: String(req.session.userId ?? "unknown"),

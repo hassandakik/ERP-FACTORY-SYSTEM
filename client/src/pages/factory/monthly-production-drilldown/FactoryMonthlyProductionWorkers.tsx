@@ -1,5 +1,5 @@
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx to keep that module under the source-size cap.
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Users } from "lucide-react";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -67,13 +67,12 @@ export function FactoryMonthlyProductionWorkers() {
       ) : isLoading ? (
         <p className="rounded-lg border p-8 text-muted-foreground">Loading worker production…</p>
       ) : error ? (
-        <div className="rounded-lg border p-8 text-destructive">
+        <ErrorText as="div" className="rounded-lg border p-8 text-destructive">
           {error instanceof Error ? error.message : "Unable to load workers."}
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry
           </Button>
-          <ErrorHelpButton />
-        </div>
+        </ErrorText>
       ) : (
         data && (
           <>

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Loader2, UserCog } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,10 +122,9 @@ function IndividualAccessBody({ state }: { state: IndividualAccessState }) {
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{tr("loading")}</p>;
   if (query.isError) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <ErrorText role="alert" className="text-sm text-destructive">
         {tr("loadFailed")}
-        <ErrorHelpButton />
-      </p>
+      </ErrorText>
     );
   }
   if (!data) return <p className="text-sm text-muted-foreground">{tr("notMember")}</p>;

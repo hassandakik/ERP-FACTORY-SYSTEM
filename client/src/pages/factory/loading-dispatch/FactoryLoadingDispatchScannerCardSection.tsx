@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchScanner.tsx to keep that module under the source-size cap.
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatNumber } from "@/lib/format";
 import { History, Loader2, Package, Trash2, Weight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -217,10 +217,12 @@ export function FactoryLoadingDispatchScannerCardSection({
 function renderError(isError: boolean, error: Error | null) {
   return (
     isError && (
-      <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
+      <ErrorText
+        as="div"
+        className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground"
+      >
         {error instanceof Error ? error.message : "Unable to fetch scans"}
-        <ErrorHelpButton />
-      </div>
+      </ErrorText>
     )
   );
 }

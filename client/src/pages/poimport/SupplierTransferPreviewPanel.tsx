@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -124,10 +124,9 @@ export function SupplierTransferPreviewPanel(props: {
         {run.isPending ? "Revalidating evidence…" : "Preview supplier transfer journals"}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {plan && (
         <>

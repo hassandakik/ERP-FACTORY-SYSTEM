@@ -1,5 +1,5 @@
 // Extracted from ./CashBankReconciliation.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -30,9 +30,7 @@ export function CashBankReconciliationStatementsCard({
       </CardHeader>
       <CardContent className="space-y-2">
         {statements.isError && (
-          <p className="text-destructive text-sm">
-            {(statements.error as Error).message} <ErrorHelpButton />
-          </p>
+          <ErrorText className="text-destructive text-sm">{(statements.error as Error).message}</ErrorText>
         )}
         {!statements.data?.length && (
           <p className="text-sm text-muted-foreground">{t("cash-bank-reconciliation.noStatementsImported")}</p>

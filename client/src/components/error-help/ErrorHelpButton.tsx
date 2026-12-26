@@ -1,8 +1,6 @@
 /**
- * The "i" for an error written inside a page. Put it in the error's element; it
- * reads the text around it when opened:
- *
- *   <p role="alert">{error.message} <ErrorHelpButton /></p>
+ * The "i" for an error written inside a page (see ErrorText). It
+ * reads the text of the element it is in when opened.
  */
 import { useRef, useState } from "react";
 import { Info } from "lucide-react";

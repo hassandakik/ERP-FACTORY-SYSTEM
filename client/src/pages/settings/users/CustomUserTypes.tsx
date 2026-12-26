@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -117,10 +117,9 @@ function TypePanel({ companyId }: { companyId: number }) {
             <TypeFields data={data} entry={draft.entry} update={(entry) => setDraft({ ...draft, entry })} />
             <p className="text-sm">{tr("warning")}</p>
             {save.error && (
-              <p role="alert" className="text-destructive">
+              <ErrorText role="alert" className="text-destructive">
                 {save.error.message}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             <div className="flex flex-wrap gap-2">
               <Button

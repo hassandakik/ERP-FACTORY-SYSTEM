@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScanLine } from "lucide-react";
@@ -148,10 +148,9 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       <div className="rounded-md border p-3 text-sm">
         {activationError ? (
           <>
-            <p role="alert" className="text-destructive">
+            <ErrorText role="alert" className="text-destructive">
               {activationError}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
             <Button
               size="sm"
               className="mt-2"
@@ -184,10 +183,9 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       </div>
       {access.isLoading && <p className="text-sm">Checking pressing access…</p>}
       {access.isError && (
-        <p className="text-sm text-destructive" role="alert">
+        <ErrorText className="text-sm text-destructive" role="alert">
           {problem(access.error)}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {renderButton()}
 

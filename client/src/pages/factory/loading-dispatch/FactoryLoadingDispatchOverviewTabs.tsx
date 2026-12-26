@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchOverview.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { ArrowRight, FileCheck2, FileText, Loader2, ReceiptText, ShieldAlert, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -169,10 +169,12 @@ export function FactoryLoadingDispatchOverviewTabs({
                 </p>
               )}
               {finance.isError && (
-                <p className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive" role="alert">
+                <ErrorText
+                  className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+                  role="alert"
+                >
                   {finance.error instanceof Error ? finance.error.message : "Unable to load financial details"}
-                  <ErrorHelpButton />
-                </p>
+                </ErrorText>
               )}
               {finance.data && activeTab === "charges" && (
                 <>

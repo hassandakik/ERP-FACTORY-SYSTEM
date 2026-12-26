@@ -3,7 +3,7 @@
  * reporting service. This is an analytical dimension, NEVER a second GL/P&L.
  * ERP and Factory use their existing per-company report/permission boundaries.
  */
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
 import { readCostCenterApi } from "@/api/costCentersApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,16 +120,14 @@ export function UnifiedAccountingBudgetBridge({
             </div>
             {isLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingCompanyCost")}</p>}
             {isError && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {tNode("financial.costCenterReporting", { message: (error as Error).message })}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             {data && !validScope && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {t("financial.returnedCompany")}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             {renderBudgetPeriodSummary({ data, validScope, centers })}
           </>

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -131,12 +131,11 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
         {chatsFetched && !chatsFailed && <Badge variant="outline">{providerGroups.length} to add</Badge>}
       </div>
       {chatsFailed && (
-        <p className="text-sm text-destructive">
+        <ErrorText className="text-sm text-destructive">
           Unable to load WhatsApp groups:{" "}
           {chatsError instanceof Error ? chatsError.message : "Check your Green API connection."} You can still add a
           group by chat ID below.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {!loadingChats && !chatsFailed && chatsFetched && !providerGroups.length && (
         <p className="text-sm text-muted-foreground">

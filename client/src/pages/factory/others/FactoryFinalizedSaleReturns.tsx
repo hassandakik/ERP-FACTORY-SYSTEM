@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatFixed } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
@@ -145,13 +145,12 @@ export default function FactoryFinalizedSaleReturns() {
           placeholder="Search all return history"
         />
         {model.historyQuery.isError && (
-          <p role="alert" className="text-destructive">
+          <ErrorText role="alert" className="text-destructive">
             {model.historyQuery.error?.message}{" "}
             <Button variant="outline" size="sm" onClick={() => void model.historyQuery.refetch()}>
               Retry
             </Button>
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {model.historyQuery.isFetching && <p role="status">Loading complete return history…</p>}
         <div className="flex flex-wrap items-center gap-2 text-xs">

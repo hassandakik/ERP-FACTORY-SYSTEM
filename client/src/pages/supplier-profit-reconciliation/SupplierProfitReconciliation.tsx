@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -240,15 +240,12 @@ export default function SupplierProfitReconciliation() {
           </Card>
 
           {optionsQuery.isError && (
-            <p className="text-sm text-destructive">
-              {(optionsQuery.error as Error).message} <ErrorHelpButton />
-            </p>
+            <ErrorText className="text-sm text-destructive">{(optionsQuery.error as Error).message}</ErrorText>
           )}
           {reportQuery.isError && (
-            <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
+            <ErrorText className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
               {(reportQuery.error as Error).message}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           {!validRange && <p className="text-sm text-destructive">Choose a valid date range.</p>}
           {reportQuery.isLoading && supplierId && (

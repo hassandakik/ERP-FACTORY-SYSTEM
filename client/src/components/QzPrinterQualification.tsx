@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -426,9 +426,9 @@ export function QzPrinterQualification({ format, printer, other, credential, bus
             </div>
           )}
           {error && (
-            <p role="alert" className="text-xs text-destructive">
-              {error} <ErrorHelpButton />
-            </p>
+            <ErrorText role="alert" className="text-xs text-destructive">
+              {error}
+            </ErrorText>
           )}
           <Button size="sm" variant="outline" disabled={!!inflight} onClick={release}>
             Keep standard PDF / close test

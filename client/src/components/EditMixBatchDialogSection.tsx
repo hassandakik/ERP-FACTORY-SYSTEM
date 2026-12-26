@@ -1,5 +1,5 @@
 // Extracted from ./EditMixBatchDialog.tsx to keep that module under the source-size cap.
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatNumber } from "@/lib/formatNumber";
 import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -153,10 +153,9 @@ function SourceReviewWarnings({ warnings }: { warnings: readonly string[] }) {
   return (
     <>
       {warnings.map((warning, i) => (
-        <p key={i} role="alert" className="text-xs text-destructive">
+        <ErrorText key={i} role="alert" className="text-xs text-destructive">
           {warning}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       ))}
     </>
   );
@@ -270,11 +269,10 @@ export function EditMixBatchDialogMixBatchRecordedValuation({
         </div>
       </div>
       {currentSources && savedSourceDifference > 0.02 && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           Recorded source total differs from the saved batch header by {formatUsd(savedSourceDifference, 0, 2)}. Review
           before changing costs.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -141,9 +141,9 @@ export function ContainerExtraExcelPanel({
         }}
       />
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 p-2 text-xs text-destructive">
-          {error} <ErrorHelpButton />
-        </p>
+        <ErrorText role="alert" className="rounded-lg border border-destructive/30 p-2 text-xs text-destructive">
+          {error}
+        </ErrorText>
       )}
       {rows.length > 0 && (
         <div className="space-y-2">
@@ -151,9 +151,9 @@ export function ContainerExtraExcelPanel({
             {rows.length} articles · {rows.reduce((n, r) => n + r.quantity, 0)} bales · {unpriced} unpriced
           </p>
           {unknown.length > 0 && (
-            <p role="alert" className="text-xs text-destructive">
-              Unknown article codes: {unknown.map((r) => r.articleCode).join(", ")} <ErrorHelpButton />
-            </p>
+            <ErrorText role="alert" className="text-xs text-destructive">
+              Unknown article codes: {unknown.map((r) => r.articleCode).join(", ")}
+            </ErrorText>
           )}
           <div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border bg-background p-2">
             {rows.map((row, index) => {

@@ -102,7 +102,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
 
           // 4. Bale must be IN_STOCK
           if (!operationalLocationAllowed(locationPolicy, bale.erpLocationId))
-            throw new Error(BEIRUT_PORT_ONLY_MESSAGE);
+            throw new HttpError(403, BEIRUT_PORT_ONLY_MESSAGE);
           if (bale.status !== "IN_STOCK") throw await unavailableBaleError(tx, companyId, bale.referenceNumber);
 
           // 5. Cross-batch duplicate check (partial unique index handles DB level too)

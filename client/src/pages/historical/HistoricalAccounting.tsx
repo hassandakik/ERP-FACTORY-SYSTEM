@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -91,10 +91,9 @@ export default function HistoricalAccounting() {
         </CardContent>
       </Card>
       {report.isError && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {(report.error as Error).message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {report.isLoading && <p className="text-sm text-muted-foreground">Loading dated ledger evidence…</p>}
       {selected && (
@@ -231,9 +230,7 @@ export default function HistoricalAccounting() {
                 )}
                 {asOf && stock.isFetching && <p className="text-sm">Loading ERP stock replay…</p>}
                 {stock.isError && (
-                  <p className="text-sm text-destructive">
-                    {(stock.error as Error).message} <ErrorHelpButton />
-                  </p>
+                  <ErrorText className="text-sm text-destructive">{(stock.error as Error).message}</ErrorText>
                 )}
                 {stock.data && (
                   <>

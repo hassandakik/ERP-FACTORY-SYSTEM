@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
  * Phase 5: shared ERP / Factory / Properties currency accounting.
@@ -83,9 +83,7 @@ export default function MonetaryFxAccounting() {
             convention.
           </p>
           {rates.isError && (
-            <p className="text-sm text-destructive">
-              {(rates.error as Error).message} <ErrorHelpButton />
-            </p>
+            <ErrorText className="text-sm text-destructive">{(rates.error as Error).message}</ErrorText>
           )}
           <DataTable
             columns={[
@@ -143,14 +141,10 @@ export default function MonetaryFxAccounting() {
             </SelectContent>
           </Select>
           {valuation.isError && (
-            <p className="text-sm text-destructive">
-              {(valuation.error as Error).message} <ErrorHelpButton />
-            </p>
+            <ErrorText className="text-sm text-destructive">{(valuation.error as Error).message}</ErrorText>
           )}
           {accounts.isError && (
-            <p className="text-sm text-destructive">
-              {(accounts.error as Error).message} <ErrorHelpButton />
-            </p>
+            <ErrorText className="text-sm text-destructive">{(accounts.error as Error).message}</ErrorText>
           )}
           {valuation.data && (
             <>

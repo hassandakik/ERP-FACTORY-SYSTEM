@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { subDays } from "date-fns";
 import { CalendarDays, FileDown, Loader2 } from "lucide-react";
@@ -181,14 +181,13 @@ export function ProductionExcelRangeDialog({
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{tr("exportRangeLimit")}</p>
           {rangeError && (
-            <p className="mt-1 text-sm font-semibold text-destructive" role="alert">
+            <ErrorText className="mt-1 text-sm font-semibold text-destructive" role="alert">
               {rangeError === "tooLong"
                 ? tr("exportRangeTooLong")
                 : rangeError === "future"
                   ? tr("exportFutureDate")
                   : tr("exportInvalidRange")}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
         </div>
 

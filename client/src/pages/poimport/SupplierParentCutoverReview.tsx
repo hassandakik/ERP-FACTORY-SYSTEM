@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -75,10 +75,9 @@ export function SupplierParentCutoverReview({ companyId, erpCompanyId }: { compa
           <CardContent className="space-y-4">
             {query.isPending && <p>Loading supplier balances…</p>}
             {query.isError && (
-              <p role="alert" className="text-destructive">
+              <ErrorText role="alert" className="text-destructive">
                 {query.error.message}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             {query.data && (
               <>

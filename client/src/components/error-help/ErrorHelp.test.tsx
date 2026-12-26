@@ -94,11 +94,12 @@ describe("the i on an error inside a page", () => {
 describe("matching a message to a refused request", () => {
   it("uses the same text, or a refusal just before it, and never an older unrelated one", async () => {
     await refuse({ message: "First reason" });
-    const [first] = getRecentApiErrors();
+    const errors = getRecentApiErrors();
+    const [first] = errors;
     const at = first?.at ?? 0;
-    expect(findApiError([first!], "Failed: First reason", at + 30_000)).toBe(first);
-    expect(findApiError([first!], "Could not save", at + 500)).toBe(first);
-    expect(findApiError([first!], "Could not save", at + 5_000)).toBeUndefined();
+    expect(findApiError(errors, "Failed: First reason", at + 30_000)).toBe(first);
+    expect(findApiError(errors, "Could not save", at + 500)).toBe(first);
+    expect(findApiError(errors, "Could not save", at + 5_000)).toBeUndefined();
   });
 
   it("reads only identifying fields from a request", () => {

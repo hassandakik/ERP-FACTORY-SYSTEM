@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, History, Loader2 } from "lucide-react";
@@ -180,10 +180,9 @@ export function ProductionBonusHistoryPanel() {
       {!valid && <p className="text-sm text-destructive">Select valid dates in order, up to 366 days.</p>}
       {isLoading && <p className="text-sm text-muted-foreground">Loading saved bonus history…</p>}
       {error && (
-        <p className="text-sm text-destructive">
+        <ErrorText className="text-sm text-destructive">
           {error instanceof Error ? error.message : "Unable to load bonus history"}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
 
       {selected && (

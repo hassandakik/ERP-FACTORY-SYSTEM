@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,7 +79,7 @@ export function SpreadsheetContents({ view }: { view: SackContentsView }) {
 function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
   const { tNode } = useModuleTranslation(retailCatalog);
   return (
-    <div role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
+    <ErrorText as="div" role="alert" className="text-sm text-destructive max-h-40 overflow-auto">
       {rows.map((r) => (
         <p key={r.rowNumber}>
           {tNode("retail.retailSackContentsPreview.excelRow", {
@@ -88,8 +88,7 @@ function InvalidRows({ rows }: { rows: SackContentsView["invalid"] }) {
           })}
         </p>
       ))}
-      <ErrorHelpButton />
-    </div>
+    </ErrorText>
   );
 }
 function PreviewRows({ file }: { file: NonNullable<SackContentsView["file"]> }) {

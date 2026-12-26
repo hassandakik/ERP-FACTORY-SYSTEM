@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -90,10 +90,9 @@ export default function CashBankReconciliation() {
         />
       )}
       {detail.isError && (
-        <p className="text-sm text-destructive" role="alert">
+        <ErrorText className="text-sm text-destructive" role="alert">
           {(detail.error as Error).message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {detail.data && (
         <>
@@ -297,13 +296,12 @@ function LedgerClosingBalanceNote({
 }) {
   const { tNode } = useModuleTranslation(cashBankReconciliationCatalog);
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <ErrorText role="alert" className="text-sm text-destructive">
       {tNode("cash-bank-reconciliation.ledgerClosingBalance", {
         openingVerified: String(data.balances.openingVerified),
         unverifiedEntries: data.balances.unverifiedEntries,
         otherCurrencyEntries: data.balances.otherCurrencyEntries,
       })}
-      <ErrorHelpButton />
-    </p>
+    </ErrorText>
   );
 }

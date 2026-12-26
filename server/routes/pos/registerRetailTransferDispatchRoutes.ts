@@ -8,7 +8,7 @@ import { z } from "zod";
 import { retailProductVariants, retailProducts, retailStockOperations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db, type DbTransaction } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { HttpError, getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { MoneyDecimal } from "../../lib/money";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
@@ -157,7 +157,8 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           // stock, even if the cashier is otherwise permitted to oversell.
           const source = await lockInventoryRow(tx, companyId, body.variantId, body.fromLocationId);
           if (source.quantity + 0.000001 < body.quantity) {
-            throw new Error(
+            throw new HttpError(
+              409,
               `Insufficient stock for dispatch. Available: ${source.quantity}, requested: ${body.quantity}`
             );
           }

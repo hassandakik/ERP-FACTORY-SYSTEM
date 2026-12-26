@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { CalendarDays, SlidersHorizontal } from "lucide-react";
@@ -244,10 +244,9 @@ export function PressingHistoryReportPressingReportFilters({
         )}
       </MobileFilters>
       {invalidDates && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
+        <ErrorText role="alert" className="mt-2 text-sm text-destructive">
           From date/time cannot exceed To date/time.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {filters.status !== "active" && (
         <p className="mt-2 text-xs text-muted-foreground">

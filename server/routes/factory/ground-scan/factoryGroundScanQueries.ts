@@ -1,5 +1,5 @@
 // Extracted from ./factoryGroundScanRoutes.ts (Ground Scan persistence queries).
-import { EARLIER_SCAN_COLUMNS, type EarlierScan } from "../../../services/factory/scanHistory";
+import { type EarlierScan } from "../../../services/factory/scanHistory";
 import type { z } from "zod";
 import { normalizeGroundScanReference } from "@shared/groundScanReference";
 import { pool } from "../../../db";
@@ -112,7 +112,8 @@ export async function listLatestGroundScanItems(companyId: number, locVal: numbe
 
 export async function findGroundScanByReference(companyId: number, locVal: number | null, ref: string) {
   return pool.query<EarlierScan>(
-    `SELECT s.id, ${EARLIER_SCAN_COLUMNS} FROM factory_ground_scan_items s
+    `SELECT s.id, s.reference_number, s.article_code,
+            to_char(s.scanned_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') AS scanned_at, u.username AS scanned_by FROM factory_ground_scan_items s
       LEFT JOIN users u ON u.id = s.scanned_by_user_id
       WHERE s.company_id=$1 AND ${groundScanReferenceKeySql("s.reference_number")}=$2
         AND ${locVal === null ? "s.location_id IS NULL" : "s.location_id=$3"} LIMIT 1`,

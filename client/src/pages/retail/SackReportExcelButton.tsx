@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -50,10 +50,9 @@ export function SackReportExcelButton({
         {busy ? "Preparing Excel…" : "Export Excel"}
       </Button>
       {error?.path === path && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error.message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </div>
   );

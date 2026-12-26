@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import "./FactoryLocationInventoryRedesign.css";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useState } from "react";
@@ -195,13 +195,12 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
 
       {/* Main card — toolbar + table */}
       {inventory.bookInventoryError ? (
-        <div className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
+        <ErrorText as="div" className="rounded-md border border-destructive/30 p-4 text-sm" role="alert">
           Owned inventory could not be loaded.{" "}
           <Button variant="outline" size="sm" onClick={() => void inventory.refetchBookInventory()}>
             Retry
           </Button>
-          <ErrorHelpButton />
-        </div>
+        </ErrorText>
       ) : (
         <FactoryLocationInventoryProductTable
           inventory={inventory}

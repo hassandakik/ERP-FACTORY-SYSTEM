@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -37,10 +37,9 @@ export function OffloadHistory({
     <section className="space-y-2 rounded-lg border p-3">
       <h4 className="font-semibold">{t("retail.retailSackOffloadHistory.offloadHistory")}</h4>
       {history.isError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {history.error.message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       ) : history.isLoading ? (
         <p className="text-sm">{t("retail.retailSackOffloadHistory.loading")}</p>
       ) : (

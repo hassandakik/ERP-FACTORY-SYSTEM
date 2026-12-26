@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useLocation, useSearch } from "wouter";
 import { ChartNoAxesCombined, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -157,10 +157,9 @@ function Report(scope: ProfitReportScope) {
         </div>
       )}
       {view.selection.error && (
-        <p role="alert" className="rounded-md border p-3 text-sm text-destructive">
+        <ErrorText role="alert" className="rounded-md border p-3 text-sm text-destructive">
           {view.selection.error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <RetailSackProfitResults view={view} />
     </main>

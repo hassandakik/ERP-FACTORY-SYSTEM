@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { Button } from "@/components/ui/button";
@@ -67,10 +67,9 @@ export function AttendanceMappingImport({ mappings, exportName, disabled, link }
         maxLength={MAX_CSV_BYTES}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <div className="flex flex-wrap gap-2">
         <Button disabled={disabled || !csv.trim()} onClick={() => void importMappings()}>

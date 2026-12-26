@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -76,10 +76,9 @@ export default function FinalizedSaleReturnImport() {
         </SelectContent>
       </Select>
       {customersError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {copy.importCustomerLoadFailed}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </div>
   );
@@ -127,10 +126,9 @@ export default function FinalizedSaleReturnImport() {
           </div>
           <p className="text-xs text-muted-foreground">{copy.importExportExplanation}</p>
           {preview.issues > 0 && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {copy.importFixIssues}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           <ImportPreviewTable copy={copy} preview={preview} />
           {groups.length > 0 && (

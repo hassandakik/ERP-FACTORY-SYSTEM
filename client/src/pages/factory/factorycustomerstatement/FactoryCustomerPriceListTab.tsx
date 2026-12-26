@@ -1,5 +1,5 @@
 // Extracted from ./FactoryCustomerStatementSection.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Download, Save, Upload } from "lucide-react";
@@ -157,10 +157,9 @@ export function FactoryCustomerPriceListTab({
           </div>
         )}
         {priceDestinationsQuery.isError && (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <ErrorText role="alert" className="w-full text-xs text-destructive">
             Failed to load customer destinations. Please refresh and retry.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {priceDestination === LEGACY_PRICE_DESTINATION ? (
           <p className="w-full text-xs text-warning-soft-foreground">

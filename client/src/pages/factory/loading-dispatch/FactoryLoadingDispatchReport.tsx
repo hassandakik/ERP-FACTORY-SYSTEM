@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -99,13 +99,15 @@ export default function FactoryLoadingDispatchReport() {
           </div>
         )}
         {query.isError && (
-          <div className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground">
+          <ErrorText
+            as="div"
+            className="rounded-xl border border-destructive-soft-border bg-destructive-soft p-4 text-sm text-destructive-soft-foreground"
+          >
             {query.error instanceof Error ? query.error.message : "Unable to load dispatch report"}
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void query.refetch()}>
               Retry
             </Button>
-            <ErrorHelpButton />
-          </div>
+          </ErrorText>
         )}
         {report && (
           <article

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -164,10 +164,9 @@ export function FormulaMappingEditor({
         <ReferenceSelect label={mt("report-builder.secondFormula")} choices={choices} value={b} onChange={setB} />
       )}
       {error && (
-        <p role="alert" className="text-destructive">
+        <ErrorText role="alert" className="text-destructive">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <Button type="button" disabled={!a || (op !== "reference" && !b)} onClick={insert}>
         {mt("report-builder.insertFormula")}

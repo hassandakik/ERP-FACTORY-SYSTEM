@@ -16,6 +16,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isRecord } from "@shared/typeGuards";
 import { isExplainedBody } from "../lib/explainedError";
+import { resolveActiveCompanyId } from "../routes/helpers/resolveActiveCompanyId";
 import { logger } from "../lib/logger";
 import { recordRefusedRequest } from "../lib/refusedRequests";
 
@@ -76,7 +77,7 @@ export function serverErrorRedaction(options: { enabled?: boolean } = {}) {
       if (res.statusCode < 400) return json(body);
       const sent = enabled ? safeErrorBody(req, res.statusCode, body) : body;
       if (isRecord(sent)) {
-        const companyId = req.session?.currentCompanyId ?? req.session?.factoryCompanyId;
+        const companyId = req.session ? resolveActiveCompanyId(req) : null;
         recordRefusedRequest({ companyId, status: res.statusCode, message: sent.message ?? sent.error });
       }
       return json(sent);

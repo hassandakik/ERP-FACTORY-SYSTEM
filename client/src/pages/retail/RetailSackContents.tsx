@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useSackContents } from "./useSackContents";
 import { fields, empty, type ContentsProps } from "./retailSackContentsForm";
 export type { SackContentsRecord, SackItem } from "./retailSackContentsForm";
@@ -44,10 +44,9 @@ export function RetailSackContents(props: ContentsProps) {
       <SpreadsheetContents view={view} />
       <SavedContents view={view} />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {notice && (
         <p role="status" className="text-sm">

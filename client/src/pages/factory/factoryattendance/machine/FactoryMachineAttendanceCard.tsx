@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,19 +101,17 @@ function CompanyMachineAttendance({ companyId, role, initialDate, kind }: Compan
             </Button>
           </MachineAttendanceFilters>
           {!validDates && (
-            <p role="alert" className="text-destructive text-sm">
+            <ErrorText role="alert" className="text-destructive text-sm">
               {t("factory.factoryMachineAttendanceCard.chooseAValidPeriodOfUp")}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           {query.isPending && validDates && (
             <p className="text-sm">{t("factory.factoryMachineAttendanceCard.loadingAttendance")}</p>
           )}
           {query.isError && (
-            <p role="alert" className="text-destructive text-sm">
+            <ErrorText role="alert" className="text-destructive text-sm">
               {query.error instanceof Error ? query.error.message : t("factory.machineAttendance.unableToLoad")}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           {notice.message && (
             <p

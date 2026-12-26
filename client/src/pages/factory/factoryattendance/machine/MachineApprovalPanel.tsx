@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -44,10 +44,9 @@ export function MachineApprovalPanel({ companyId, role, chosen, selection, disab
   return (
     <div className="space-y-2 rounded-lg border p-3">
       {stale && (
-        <p role="alert" className="text-destructive text-sm">
+        <ErrorText role="alert" className="text-destructive text-sm">
           {t("factory.factoryMachineAttendanceCard.selectedEvidenceOrFiltersChangedClear")}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={reconciled} onCheckedChange={(v) => confirm({ reconciled: v === true })} />

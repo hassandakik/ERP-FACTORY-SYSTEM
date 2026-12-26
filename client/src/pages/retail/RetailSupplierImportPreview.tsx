@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { useMemo } from "react";
 import { AlertTriangle, Package } from "lucide-react";
@@ -153,10 +153,9 @@ export function RetailSupplierImportPreview({
         </Button>
       )}
       {catalogFailed && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {t("retail.retailSupplierImportPreview.catalogCheckFailedSupplierImportCannot")}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {catalogPreview && (
         <div className="space-y-1">

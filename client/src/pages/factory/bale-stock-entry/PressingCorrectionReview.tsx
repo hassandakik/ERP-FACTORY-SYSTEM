@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { History, RotateCcw, ShieldCheck, X } from "lucide-react";
@@ -209,10 +209,9 @@ export default function PressingCorrectionReview({
           <p className="text-xs text-muted-foreground">Loading recent bales…</p>
         )}
         {(active.isError || voided.isError) && (
-          <p role="alert" className="text-xs text-destructive">
+          <ErrorText role="alert" className="text-xs text-destructive">
             Some pressing scans could not load. Try Refresh or use the Detailed status filter.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         <p className="text-xs text-muted-foreground">
           Showing up to 100 recent scans for the selected status, plus matching detailed records. X removes a scan from
@@ -236,10 +235,9 @@ export default function PressingCorrectionReview({
           <div className="space-y-2">
             {corrections.isLoading && <p className="text-sm">Loading audit events…</p>}
             {corrections.isError && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {explanation(corrections.error)}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             {corrections.data?.map((entry) => (
               <div key={entry.id} className="rounded-md border p-2 text-sm">

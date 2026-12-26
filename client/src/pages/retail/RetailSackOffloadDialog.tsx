@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -41,10 +41,9 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
             <OffloadReview view={view} />
             {save.isPending && <p role="status">{t("retail.retailSackOffloadDialog.offloadingSelectedSacks")}</p>}
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <ErrorText role="alert" className="text-sm text-destructive">
                 {error}
-                <ErrorHelpButton />
-              </p>
+              </ErrorText>
             )}
             {result && <OffloadResult result={result} view={view} />}
             {ids.length === 1 && (
@@ -65,10 +64,9 @@ function OffloadReview({ view }: { view: OffloadView }) {
     <>
       {canOffload &&
         (preview.isError ? (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {preview.error.message}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         ) : preview.isLoading ? (
           <p>{t("retail.retailSackOffloadDialog.loadingReceivingPieces")}</p>
         ) : (
@@ -252,10 +250,9 @@ function DestinationField({ view, data }: { view: OffloadView; data: Preview }) 
         </select>
       </label>
       {!data.destinations.length && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {t("retail.retailSackOffloadDialog.noCommonActiveDestinationSelectSacks")}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </>
   );

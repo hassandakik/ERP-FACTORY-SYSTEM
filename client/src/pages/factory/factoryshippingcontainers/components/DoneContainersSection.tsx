@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatTrackingDay } from "@/lib/format/dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,10 +53,9 @@ export function DoneContainersSection(props: DoneContainersSectionProps) {
       (loading ? (
         <p className="p-4 text-sm text-muted-foreground">Loading completed containers…</p>
       ) : loadError ? (
-        <p role="alert" className="p-4 text-sm text-destructive">
+        <ErrorText role="alert" className="p-4 text-sm text-destructive">
           Completed containers could not be loaded.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       ) : shown.length === 0 ? (
         <EmptyState
           title={rules.active ? "No completed containers match the filters." : "No done containers yet."}

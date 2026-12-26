@@ -6801,7 +6801,7 @@
       "reason": "Exercises the zero-value supplier receipt daybook CTE with literal conditions and bound company/date values. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "7f6a7d0b8564c304d663",
+      "id": "6308a83d8b95bc1aded9",
       "path": "server/routes/factory/ground-scan/factoryGroundScanQueries.ts",
       "kind": "query-text",
       "context": "findGroundScanByReference",

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link2, Loader2, Unlink2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -142,10 +142,9 @@ export function ProductionWorkerLinkControl({
                   {tr("unlinkSplitAllocated")}: {allocatedTotal / 100} / {unlinkTarget}
                 </div>
                 {!validSplit && (
-                  <p className="text-xs text-destructive" role="alert">
+                  <ErrorText className="text-xs text-destructive" role="alert">
                     {tr("unlinkSplitWholeBales")}
-                    <ErrorHelpButton />
-                  </p>
+                  </ErrorText>
                 )}
               </div>
             )}

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -110,10 +110,9 @@ export function ExistingPoReviewPanel({ companyId }: { companyId: number }) {
           )}
           {query.isPending && <p className="text-sm text-muted-foreground">Loading purchase orders…</p>}
           {query.isError && (
-            <p role="alert" className="text-destructive">
+            <ErrorText role="alert" className="text-destructive">
               {query.error.message}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           {query.data && (
             <details className="rounded-md border p-3 space-y-3">

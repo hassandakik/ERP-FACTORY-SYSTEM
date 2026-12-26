@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -102,16 +102,14 @@ export default function FactoryAlerts() {
         </CardHeader>
         <CardContent>
           {generateMutation.isError ? (
-            <p role="alert" className="mb-3 text-sm text-destructive">
+            <ErrorText role="alert" className="mb-3 text-sm text-destructive">
               Alert generation failed. Please try again.
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           ) : null}
           {markReadMutation.isError ? (
-            <p role="alert" className="mb-3 text-sm text-destructive">
+            <ErrorText role="alert" className="mb-3 text-sm text-destructive">
               Could not mark the alert as read. Please try again.
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           ) : null}
           {alertsQuery.isLoading ? (
             <LoadingState title="Loading alerts..." data-testid="loading-spinner" />

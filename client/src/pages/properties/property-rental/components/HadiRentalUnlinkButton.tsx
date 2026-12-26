@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Unlink } from "lucide-react";
@@ -88,15 +88,13 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
           {preview.isFetching ? (
             <p className="text-sm text-muted-foreground">Checking current statements and voucher evidence…</p>
           ) : preview.isError ? (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               Unable to verify the unlink preview.
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           ) : plan && !plan.canApply ? (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {plan.reason}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           ) : plan?.canApply ? (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">Statement date: {plan.asOf}</p>

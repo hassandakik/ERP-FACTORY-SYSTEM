@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { RoleMatrixStats } from "./RoleMatrixStats";
 import { AlertTriangle, Check, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -137,10 +137,9 @@ export function RolePermissionMatrix() {
         Preview before saving. Changes are versioned and audited in shadow storage only.
       </p>
       {changes.length > MAX_BATCH && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           Too many changes: save at most 100 per batch.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <Button
         className="min-h-11 w-full sm:w-auto"
@@ -166,29 +165,25 @@ export function RolePermissionMatrix() {
       </CardHeader>
       <CardContent className="min-w-0 space-y-4 px-3 sm:px-6">
         {!companyId && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Select a company before editing permissions.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {catalog.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {errorText(catalog.error)}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {roles.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {errorText(roles.error)}. The separate database migration must be reviewed and applied before this editor
             can load.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {roles.data && catalog.data && !companyMatches && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Active company mismatch. Switch companies again before editing permissions.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {notice && (
           <p role="status" className="rounded-md border p-3 text-sm">

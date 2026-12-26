@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -102,22 +102,19 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
           />
         </label>
         {!valid && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Choose a valid date.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(error as Error).message}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {reviewsError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(reviewsError as Error).message}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {isLoading && (
           <p className="text-sm text-muted-foreground">

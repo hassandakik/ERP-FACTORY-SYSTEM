@@ -7,7 +7,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { retailStockMovements, retailStockOperations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
+import { HttpError, getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { retailLocationRefusal, requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
@@ -143,7 +143,8 @@ async function adjustRetailStock(req: Request, res: Response) {
       ]);
       const after = stock.quantity + body.quantityDelta;
       if (after < -0.000001 && !req.user?.canSellNegativeStock) {
-        throw new Error(
+        throw new HttpError(
+          409,
           `Insufficient stock for adjustment. Available: ${stock.quantity}, change: ${body.quantityDelta}`
         );
       }

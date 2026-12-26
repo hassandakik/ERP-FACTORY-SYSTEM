@@ -1,5 +1,5 @@
 // Extracted from ./ProductionTargetWeeklyBonusPaymentsPanel.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Download } from "lucide-react";
 import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -135,22 +135,19 @@ export function ProductionTargetWeeklyBonusPaymentsForm({
         </label>
       </div>
       {!valid && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           Choose Monday start/end weeks, up to one year apart.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {(error as Error).message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {accountError && (
-        <p role="alert" className="text-xs text-destructive">
+        <ErrorText role="alert" className="text-xs text-destructive">
           {(accountError as Error).message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <div className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
         <Button

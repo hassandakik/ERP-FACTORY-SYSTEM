@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RefreshCw } from "lucide-react";
@@ -73,16 +73,14 @@ export function PermissionChangeAudit() {
           </p>
         )}
         {audit.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {audit.error.message}. Check the shadow database migration and your company access.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {audit.data && audit.data.companyId !== companyId && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             Company context changed. Refresh to view correct records.
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {audit.isSuccess && records.length === 0 && (
           <p className="text-sm text-muted-foreground">No staged permission changes match this filter.</p>

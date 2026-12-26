@@ -8,10 +8,6 @@ export interface EarlierScan {
   scanned_by: string | null;
 }
 
-/** Columns to select from a scan table aliased `s`, joined to `users u`. */
-export const EARLIER_SCAN_COLUMNS = `s.reference_number, s.article_code,
-  to_char(s.scanned_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') AS scanned_at, u.username AS scanned_by`;
-
 /** `This bale has already been scanned: B-1001, by omar at 2026-12-25 09:14 UTC.` */
 export function repeatedScan(
   reference: string,

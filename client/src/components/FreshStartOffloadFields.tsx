@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -147,9 +147,9 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
           )}
         </div>
         {(sp.accountsError || sp.statusError) && (
-          <p role="alert" className="text-sm text-destructive">
-            Some payment accounts could not be loaded. Reopen the dialog to retry. <ErrorHelpButton />
-          </p>
+          <ErrorText role="alert" className="text-sm text-destructive">
+            Some payment accounts could not be loaded. Reopen the dialog to retry.
+          </ErrorText>
         )}
         {costs.invoiceCharges.length > 0 && (
           <div className="border-t pt-2 space-y-1 text-xs" data-testid="sp-invoice-charges">
@@ -173,9 +173,9 @@ export function FreshStartOffloadFields({ sp, costs }: { sp: SpOffloadDialogMode
           testId="select-sp-offload-location"
         />
         {sp.locationsError && (
-          <p role="alert" className="text-sm text-destructive">
-            Locations could not be loaded. <ErrorHelpButton />
-          </p>
+          <ErrorText role="alert" className="text-sm text-destructive">
+            Locations could not be loaded.
+          </ErrorText>
         )}
       </div>
       <OffloadCalculationSummary

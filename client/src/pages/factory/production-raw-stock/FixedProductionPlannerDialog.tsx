@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { usePlannerColumns, PlannerColumns } from "./PlannerColumns";
 import { PlannerToolbar } from "./PlannerToolbar";
 import { useId, useState } from "react";
@@ -180,10 +180,13 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
             />
           )}
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (
-            <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
+            <ErrorText
+              as="div"
+              role="alert"
+              className="rounded-md border border-destructive p-3 text-sm text-destructive"
+            >
               {model.tr("loadError")}
-              <ErrorHelpButton />
-            </div>
+            </ErrorText>
           ) : null}
           {!model.ready &&
           !model.planQuery.isError &&

@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
@@ -158,10 +158,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       {columnRuleControls}
 
       {paymentsError && (
-        <div className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
+        <ErrorText as="div" className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
           Could not retrieve the complete payment history. Totals are unavailable; no accounting data has been changed.
-          <ErrorHelpButton />
-        </div>
+        </ErrorText>
       )}
 
       <PaymentsLogSummary

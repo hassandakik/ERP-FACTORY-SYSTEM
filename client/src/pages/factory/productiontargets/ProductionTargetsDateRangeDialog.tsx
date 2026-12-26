@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState, useRef } from "react";
 import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
@@ -116,10 +116,9 @@ export function ProductionTargetsDateRangeDialog({
             {firstDay ? `${firstDay} — select end date` : `${selected.start} — ${selected.end}`}
           </p>
           {error && (
-            <p role="alert" className="mt-1 text-sm text-destructive">
+            <ErrorText role="alert" className="mt-1 text-sm text-destructive">
               {error}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
         </div>
         <DialogFooter>

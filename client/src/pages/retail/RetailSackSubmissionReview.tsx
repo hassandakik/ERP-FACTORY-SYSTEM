@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -64,10 +64,9 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
         {preview.isFetching ? "Calculating…" : "Review saved allocation"}
       </Button>
       {open && preview.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {preview.error.message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <ReviewedAllocation props={props} view={view} />
       {canPost && !record.submissionAvailable && (
@@ -76,10 +75,9 @@ export function RetailSackSubmissionReview(props: SubmissionProps) {
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </section>
   );

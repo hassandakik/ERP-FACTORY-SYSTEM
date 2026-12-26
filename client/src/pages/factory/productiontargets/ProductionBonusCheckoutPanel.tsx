@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { Banknote } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProductionBonusCategoryRatesPanel } from "./ProductionBonusCategoryRatesPanel";
@@ -121,16 +121,14 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         />
 
         {!validRange && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("invalidRange")}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {(error as Error).message}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {manualMode ? (
@@ -247,10 +245,9 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           />
         )}
         {!manualMode && tooMany && (
-          <p role="alert" className="text-sm text-destructive">
+          <ErrorText role="alert" className="text-sm text-destructive">
             {t("max100")}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
 
         <details className="hidden rounded-lg border border-border/70">

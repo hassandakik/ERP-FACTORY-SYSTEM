@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo } from "react";
 import { useLocation } from "wouter";
 import { AlertTriangle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
@@ -58,11 +58,10 @@ export default function FactoryStockAllocationV5CreateProforma() {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-error">
         <CreateProformaBackHeader back={back} />
-        <p className="flex items-center gap-2 text-sm text-destructive">
+        <ErrorText className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {query.error.message}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
         <Button
           variant="outline"
           onClick={voidAsync(() => query.refetch())}

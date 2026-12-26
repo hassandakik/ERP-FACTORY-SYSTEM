@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -125,10 +125,9 @@ export default function IntercompanyVoucherHistory({
         <div className="space-y-3">
           {history.isLoading && <p className="text-sm text-muted-foreground">Loading linked vouchers…</p>}
           {history.isError && (
-            <p role="alert" className="text-sm text-destructive">
+            <ErrorText role="alert" className="text-sm text-destructive">
               {history.error.message}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
           {history.data?.history.length === 0 && (
             <p className="text-sm text-muted-foreground">No linked payments recorded for this company pair.</p>

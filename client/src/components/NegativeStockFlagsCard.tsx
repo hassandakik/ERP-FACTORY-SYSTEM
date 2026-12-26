@@ -7,7 +7,7 @@
  * Shows nothing when PC sync is off on this server (404) or the signed-in
  * person is not an Admin or Developer of the active company (403).
  */
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle } from "lucide-react";
@@ -105,10 +105,9 @@ function FlagRow({
               {t("negativeStockFlags.close")}
             </Button>
             {resolve.isError && (
-              <span className="text-sm text-destructive" role="alert">
+              <ErrorText as="span" className="text-sm text-destructive" role="alert">
                 {t("negativeStockFlags.closeFailed")}
-                <ErrorHelpButton />
-              </span>
+              </ErrorText>
             )}
           </div>
         </div>
@@ -153,10 +152,9 @@ export function NegativeStockFlagsCard() {
           {showAll ? t("negativeStockFlags.showOpen") : t("negativeStockFlags.showAll")}
         </Button>
         {flags.isError ? (
-          <p className="text-sm text-destructive" role="alert">
+          <ErrorText className="text-sm text-destructive" role="alert">
             {t("negativeStockFlags.loadFailed")}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         ) : list.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("negativeStockFlags.none")}</p>
         ) : (

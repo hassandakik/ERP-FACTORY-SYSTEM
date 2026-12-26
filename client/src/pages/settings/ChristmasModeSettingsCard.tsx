@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import {
   CalendarDays,
   Gift,
@@ -111,13 +111,12 @@ export function ChristmasModeSettingsCard() {
       </CardHeader>
       <CardContent className="space-y-5">
         {configQuery.isError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+          <ErrorText as="div" role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
             Could not load Christmas Mode access settings.
             <Button type="button" variant="outline" size="sm" onClick={() => void configQuery.refetch()}>
               Retry
             </Button>
-            <ErrorHelpButton />
-          </div>
+          </ErrorText>
         ) : (
           <>
             <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">

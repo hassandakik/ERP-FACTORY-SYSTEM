@@ -1,5 +1,5 @@
 // Extracted from ./ProductionBonusWeeklyPreviewPanel.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { ShieldAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -95,12 +95,11 @@ export function ProductionBonusWeeklyPreviewTable({
         version: {data.methodVersionId ?? "default"}.
       </p>
       {data.globalIssues.length > 0 && (
-        <p role="alert" className="flex items-start gap-2 text-xs text-destructive">
+        <ErrorText role="alert" className="flex items-start gap-2 text-xs text-destructive">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           Weekly amounts are blocked: {data.globalIssues.map(formatReason).join(", ")}. Complete or reconcile the source
           evidence before attempting a future review.
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       <div className="overflow-x-auto rounded-md border">
         <MobileCardsTable className="w-full text-sm">

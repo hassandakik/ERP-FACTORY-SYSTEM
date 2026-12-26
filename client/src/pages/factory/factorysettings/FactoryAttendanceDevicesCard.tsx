@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -121,10 +121,9 @@ function DeviceConnectionStatus({ devices }: { devices: AttendanceDevices }) {
         {query.isPending && <span className="text-sm">{t("factory.factoryAttendanceDevicesCard.loadingDevices")}</span>}
       </div>
       {query.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {query.error instanceof Error ? query.error.message : t("factory.attendanceDevices.unableToLoad")}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {notice.message && (
         <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "text-sm text-destructive" : "text-sm"}>

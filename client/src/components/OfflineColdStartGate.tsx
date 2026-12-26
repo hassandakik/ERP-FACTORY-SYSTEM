@@ -5,7 +5,7 @@
  * a write: every write is refused by the request layer
  * (client/src/lib/queryClient.ts) while the banner below is shown.
  */
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,10 +84,9 @@ export function ColdStartUnlockScreen({ onUnlocked }: { onUnlocked: () => void }
           />
         </label>
         {failed && (
-          <p role="alert" className="text-sm text-destructive" data-testid="text-cold-start-failed">
+          <ErrorText role="alert" className="text-sm text-destructive" data-testid="text-cold-start-failed">
             {t("offline.coldStart.unlockFailed")}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         )}
         <Button type="submit" className="w-full" disabled={!passphrase || busy} data-testid="button-cold-start-unlock">
           {t("offline.coldStart.unlock")}

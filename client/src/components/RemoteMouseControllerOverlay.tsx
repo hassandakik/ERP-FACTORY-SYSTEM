@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderControlToggle, renderCommandForm, resolveControlStatus } from "./remoteMouseControls";
 
 import { createPortal } from "react-dom";
@@ -161,10 +161,9 @@ export function RemoteMouseControllerOverlay() {
           renderCommandForm(confirmPasswordAndAuthorizeCombined, t, password, setPassword, busy)}
         {statusLabel ? <p className="text-[11px] text-muted-foreground">{statusLabel}</p> : null}
         {error ? (
-          <p className="text-xs text-red-300" role="alert">
+          <ErrorText className="text-xs text-red-300" role="alert">
             {error}
-            <ErrorHelpButton />
-          </p>
+          </ErrorText>
         ) : null}
       </section>
     );
@@ -231,10 +230,9 @@ export function RemoteMouseControllerOverlay() {
         {statusLabel && <span className="shrink-0">{statusLabel}</span>}
       </div>
       {error && (
-        <p className="mt-2 text-xs text-destructive" role="alert">
+        <ErrorText className="mt-2 text-xs text-destructive" role="alert">
           {error}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
     </section>
   );

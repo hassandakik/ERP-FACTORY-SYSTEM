@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import * as React from "react";
 
 import { Label } from "@/components/ui/label";
@@ -67,9 +67,9 @@ export function ErpField({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
-          {error} <ErrorHelpButton />
-        </p>
+        <ErrorText id={errorId} role="alert" className="text-xs font-medium text-destructive">
+          {error}
+        </ErrorText>
       ) : null}
     </div>
   );

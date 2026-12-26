@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
 import { formatQuantity } from "@/lib/formatNumber";
@@ -146,10 +146,9 @@ export default function PressingWorkerTotals({
       </div>
       {totals.isLoading && <LoadingState title="Loading worker totals…" />}
       {totals.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorText role="alert" className="text-sm text-destructive">
           {totals.error instanceof Error ? totals.error.message : "Could not load worker totals"}
-          <ErrorHelpButton />
-        </p>
+        </ErrorText>
       )}
       {!totals.isLoading && !totals.isError && (
         <div className="overflow-x-auto rounded-lg border">

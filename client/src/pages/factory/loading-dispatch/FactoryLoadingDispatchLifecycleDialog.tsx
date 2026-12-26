@@ -1,5 +1,5 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { AlertTriangle, CheckCircle2, FileSearch, LockKeyhole, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +69,8 @@ export function FactoryLoadingDispatchLifecycleDialog({
           </div>
         )}
         {preview.isError && (
-          <div
+          <ErrorText
+            as="div"
             role="alert"
             className="rounded-lg border border-destructive-soft-border p-3 text-sm text-destructive-soft-foreground"
           >
@@ -77,8 +78,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
             <Button size="sm" variant="outline" className="ms-2" onClick={() => void preview.refetch()}>
               Retry
             </Button>
-            <ErrorHelpButton />
-          </div>
+          </ErrorText>
         )}
         {preview.data && (
           <div className="space-y-3">

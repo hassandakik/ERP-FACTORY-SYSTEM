@@ -1,4 +1,4 @@
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,12 +163,11 @@ export function FxCorrectionPreviewPanel({
         </p>
       )}
       {preview.blockers.length > 0 && (
-        <div role="alert" className="space-y-1 text-destructive">
+        <ErrorText as="div" role="alert" className="space-y-1 text-destructive">
           {preview.blockers.map((blocker, index) => (
             <p key={index}>{blocker}</p>
           ))}
-          <ErrorHelpButton />
-        </div>
+        </ErrorText>
       )}
       {preview.status === "ready" && <p className="text-muted-foreground">{t("daybook.noForeignCurrency")}</p>}
     </div>

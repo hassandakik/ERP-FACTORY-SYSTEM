@@ -1,5 +1,5 @@
 // Extracted from ./OfflineModePanel.tsx
-import { ErrorHelpButton } from "@/components/error-help/ErrorHelpButton";
+import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { browserText } from "@/lib/offline/browserTransactionMessages";
 import { Pause, Play, RefreshCw, WifiOff, Wifi } from "lucide-react";
@@ -171,10 +171,9 @@ export function OfflineModePanelView(props: OfflineModePanelViewProps) {
           <OfflineSyncControls {...props} actor={actor} />
 
           {notice && (
-            <p role="alert" className="text-xs text-destructive-soft-foreground">
+            <ErrorText role="alert" className="text-xs text-destructive-soft-foreground">
               {notice}
-              <ErrorHelpButton />
-            </p>
+            </ErrorText>
           )}
 
           <OfflineRecordList {...props} actor={actor} />
