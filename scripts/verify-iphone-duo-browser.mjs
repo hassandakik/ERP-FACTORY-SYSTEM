@@ -5,7 +5,7 @@ import puppeteer from "puppeteer";
 
 import { awaitAuthenticatedShell, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { discoverDuoRouteInventory } from "./lib/iphone-duo-route-inventory.mjs";
-import { resolveDesktopSeeds, desktopSeededRoutes } from "./lib/duo-desktop-fixtures.mjs";
+import { resolveDesktopSeeds, desktopSeededRoutes, enableOwnerIntelligence } from "./lib/duo-desktop-fixtures.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
 import { SEEDED_ROUTES, DESKTOP_SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
 import {
@@ -648,6 +648,13 @@ for (const language of LANGUAGES) {
               report.failures.push(message);
               report.cases.push({ workspace: group.workspace, classification: "fixture-unavailable", error: message });
               continue;
+            }
+            if (desktop && group.workspace === "factory" && process.env.ERP_DUO_CREATE_FIXTURES === "1") {
+              try {
+                await enableOwnerIntelligence(page, group.companyCode);
+              } catch (error) {
+                report.failures.push("Factory owner intelligence fixture failed: " + String(error));
+              }
             }
             const seededDetailRoutes = [];
             if (group.workspace === "factory" && !routeFilter.length) {

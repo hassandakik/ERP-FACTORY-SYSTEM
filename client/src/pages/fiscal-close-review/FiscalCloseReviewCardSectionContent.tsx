@@ -225,7 +225,7 @@ export function FiscalCloseReviewCardSectionContent({
   "accounts" | "end" | "retainedId" | "setConfirmText" | "setEnd" | "setRetainedId" | "setStart" | "start"
 >) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div>
         <Label htmlFor="review-period-start">{text("fiscal-close-review.periodBegins")}</Label>
         <Input

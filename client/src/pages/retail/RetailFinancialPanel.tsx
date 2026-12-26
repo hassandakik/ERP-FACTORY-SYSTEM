@@ -213,7 +213,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
               </Select>
             </div>
             {draft && accounts ? (
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {accountLabels().map(([key, label]) => (
                   <div key={key}>
                     <Label className="text-xs">{label}</Label>

@@ -125,7 +125,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
 
         {renderCurrencySelector()}
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="location">{t("pos.posImportForm.location")}</Label>
             <Select value={model.selectedLocation} onValueChange={model.setSelectedLocation}>
