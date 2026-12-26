@@ -50,5 +50,6 @@
   "ai-command-center.exampleItemCodes": "Vérifie les codes articles : ITM001, ITM002, ITM999",
   "ai-command-center.exampleSalesSummary": "Donne le résumé des ventes du jour et les meilleurs articles",
   "ai-command-center.examplePaymentDraft": "Prépare un brouillon de pièce de paiement de 5 000 $",
-  "ai-command-center.examplePricing": "Vérifie les prix : des articles sont-ils vendus sous leur coût ?"
+  "ai-command-center.examplePricing": "Vérifie les prix : des articles sont-ils vendus sous leur coût ?",
+  "ai-command-center.justNow": "à l’instant"
 }

@@ -3,7 +3,7 @@
  *
  * Extracted from FactoryAttendance.tsx during the Phase 4 god-file split.
  */
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -121,9 +121,7 @@ export function PerWorkerView() {
                 <WorkerDaysHeader />
                 <tbody>
                   {dates.map((date, idx) => {
-                    const dayName = new Date(date + "T00:00:00").toLocaleDateString(interfaceLocale(), {
-                      weekday: "long",
-                    });
+                    const dayName = formatNamedDate(date, "weekday");
                     const isChecked = checkedDates[date] ?? false;
                     const isFriday = new Date(date + "T00:00:00").getDay() === 5;
                     const isSaturday = new Date(date + "T00:00:00").getDay() === 6;
@@ -136,13 +134,7 @@ export function PerWorkerView() {
                         {...activationProps(() => toggleDate(date), { role: null })}
                       >
                         <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
-                        <td className="px-4 py-3 font-medium">
-                          {new Date(date + "T00:00:00").toLocaleDateString(interfaceLocale(), {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </td>
+                        <td className="px-4 py-3 font-medium">{formatNamedDate(date, "dayYear")}</td>
                         <td
                           className={`px-4 py-3 text-sm ${isFriday || isSaturday ? "text-muted-foreground italic" : isSunday ? "text-blue-600 dark:text-blue-400 font-medium" : "text-muted-foreground"}`}
                         >

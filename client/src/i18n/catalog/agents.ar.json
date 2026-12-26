@@ -156,5 +156,6 @@
   "agents.useAddAccountTo": "استخدم \"إضافة حساب\" لتثبيت حساب كوكيل",
   "agents.useAddAccountTo2": "استخدم \"إضافة حساب\" لاختيار حسابات من شركات مختلفة.",
   "agents.youCannotChangeShared": "لا يمكنك تغيير الاختيارات المشتركة.",
-  "agents.zeroBalanceAccountsHidden": "الحسابات ذات الرصيد الصفري مخفية"
+  "agents.zeroBalanceAccountsHidden": "الحسابات ذات الرصيد الصفري مخفية",
+  "agents.upTo": "حتى {toDate}"
 }

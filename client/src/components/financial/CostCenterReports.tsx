@@ -3,7 +3,7 @@ import { formatFixed } from "@/lib/format";
 import { type CostCenter } from "@/api/costCentersApi";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { ResponsiveContainer } from "recharts";
 import { RefreshCw, BarChart3 } from "lucide-react";
 import { message, useCostCenterReportsState } from "./useCostCenterReportsState";
 import {
@@ -11,6 +11,7 @@ import {
   CostCenterReportsControls,
   CostCenterReportsFilters,
 } from "./CostCenterReportsControls";
+import { CostTrendChart } from "./CostTrendChart";
 import { CostCenterReportsTables } from "./CostCenterReportsTables";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { financialCatalog } from "@/i18n/catalog/financial";
@@ -65,51 +66,6 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
     treatment,
     view,
   } = useCostCenterReportsState(props);
-  const renderCostTrendChart = (totals: NonNullable<typeof summary>["totals"]) => (
-    <LineChart data={chart} margin={{ top: 10, right: 18, left: 4, bottom: 4 }}>
-      <CartesianGrid strokeDasharray="3 3" />
-      <XAxis dataKey="month" fontSize={11} />
-      <YAxis fontSize={11} width={65} />
-      <Tooltip formatter={(v) => formatFixed(String(v))} />
-      <Legend />
-      <Line
-        type="monotone"
-        dataKey="Expense"
-        name={t("financial.expenseSeries")}
-        stroke="#2463af"
-        dot={false}
-        strokeWidth={2}
-      />
-      <Line
-        type="monotone"
-        dataKey="Budget"
-        name={t("financial.budget")}
-        stroke="#c68624"
-        dot={false}
-        strokeWidth={2}
-      />
-      {totals.unallocatedApplicable && (
-        <Line
-          type="monotone"
-          dataKey="Unallocated"
-          name={t("financial.unallocated2")}
-          stroke="#b74c55"
-          dot={false}
-          strokeWidth={1}
-        />
-      )}
-      {treatment !== "EXPENSE" && (
-        <Line
-          type="monotone"
-          dataKey="Inventory (separate)"
-          name={t("financial.inventorySeparate")}
-          stroke="#72768a"
-          dot={false}
-          strokeWidth={1}
-        />
-      )}
-    </LineChart>
-  );
   return (
     <Card data-testid="cost-center-reports" className="overflow-hidden">
       <CardHeader className="space-y-2">
@@ -188,7 +144,11 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
                 <p className="text-sm font-medium px-2">{t("financial.monthlyExpenseVs")}</p>
                 <div className="h-64 w-full" role="img" aria-label={t("financial.costCenterExpense")}>
                   <ResponsiveContainer width="100%" height="100%">
-                    {renderCostTrendChart(summary.totals)}
+                    <CostTrendChart
+                      data={chart}
+                      showUnallocated={summary.totals.unallocatedApplicable}
+                      showInventory={treatment !== "EXPENSE"}
+                    />
                   </ResponsiveContainer>
                 </div>
               </div>

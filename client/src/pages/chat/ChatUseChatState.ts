@@ -1,5 +1,5 @@
 // Extracted from ./Chat.tsx to keep that module under the source-size cap.
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { searchAny } from "@shared/searchNormalization";
 import type { ChatUser } from "./ChatTypes";
 import { useChatConversationData } from "./useChatConversationData";
@@ -104,11 +104,7 @@ export function useChatState() {
     const now = new Date();
     const isToday = d.toDateString() === now.toDateString();
     if (isToday) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    return (
-      d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" }) +
-      " " +
-      d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    );
+    return formatNamedDate(d, "day") + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
   const formatLastSeen = (user: ChatUser): string => {
@@ -124,9 +120,7 @@ export function useChatState() {
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
     if (d.toDateString() === now.toDateString()) return text("chat.lastSeenTodayAt", { value: clock });
     if (d.toDateString() === yesterday.toDateString()) return text("chat.lastSeenYesterdayAt", { value: clock });
-    return text("chat.lastSeen", {
-      value: d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" }),
-    });
+    return text("chat.lastSeen", { value: formatNamedDate(d, "day") });
   };
 
   const formatFileSize = (bytes: number): string => {

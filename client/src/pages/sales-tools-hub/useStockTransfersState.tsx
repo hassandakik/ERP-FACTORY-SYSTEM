@@ -183,7 +183,6 @@ function useUpdateNotesMutation(
   return useMutation({
     mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
       const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
-      await throwIfResNotOk(res);
       return res.json();
     },
     onSuccess: () => {

@@ -191,10 +191,7 @@ export function PostAccountingPreviewDialog({
                 {t("factory-payroll.posting")}
               </>
             ) : (
-              t("factory-payroll.confirmPostEntries", {
-                total: fmt(unvouchered?.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0) ?? 0),
-                count: unvouchered?.length ?? 0,
-              })
+              confirmPostText(unvouchered ?? [], fmt)
             )}
           </Button>
         </DialogFooter>
@@ -258,4 +255,12 @@ function AdvancesToPostSection({
       </div>
     </div>
   );
+}
+
+function confirmPostText(entries: NonNullable<AdvancesModel["unvouchered"]>, formatAmount: (amount: number) => string) {
+  const total = entries.reduce((sum, advance) => sum + parseFloat(advance.amount || "0"), 0);
+  return factoryPayrollText("factory-payroll.confirmPostEntries", {
+    total: formatAmount(total),
+    count: entries.length,
+  });
 }

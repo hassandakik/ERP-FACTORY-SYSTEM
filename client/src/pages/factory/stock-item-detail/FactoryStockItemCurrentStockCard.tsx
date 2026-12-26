@@ -69,7 +69,7 @@ const LOCATION_COLUMN: DataTableColumn<StockLocation> = {
   header: <FactoryStockMessage k="factory-stock.location" />,
   className: "text-sm",
   cell: (loc) => loc.locationName,
-  footer: factoryStockText("factory-stock.total2"),
+  footer: <FactoryStockMessage k="factory-stock.total2" />,
 };
 
 export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDetail }) {

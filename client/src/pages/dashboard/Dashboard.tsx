@@ -1,4 +1,4 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { CountryActivityKPI } from "@/components/CountryActivityKPI";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -235,16 +235,7 @@ export default function Dashboard() {
 }
 
 function TodayLine() {
-  return (
-    <p className="text-xs text-muted-foreground tabular-nums">
-      {new Date().toLocaleDateString(interfaceLocale(), {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })}
-    </p>
-  );
+  return <p className="text-xs text-muted-foreground tabular-nums">{formatNamedDate(new Date(), "full")}</p>;
 }
 
 function renderImportCycleBalance(

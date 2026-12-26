@@ -20,6 +20,9 @@ const NOT_SHOWN = /^(?:documentTitle)$/;
 /** `["Admin"].includes(role)` and `type.startsWith("Transfer In")` compare; they show nothing. */
 const COMPARISON = /^(?:includes|startsWith|endsWith|indexOf|has|get)$/;
 
+/** A phrase a helper returns for display: "Up to {}", "{}m ago". Colour functions and codes do not match. */
+const RETURNED_SENTENCE = /^[A-Z][a-z]+ [a-z]+|\b(?:ago|now)$/;
+
 /** Every string an expression can evaluate to; template values become `{}`. */
 function possibleTexts(node) {
   switch (node?.type) {
@@ -86,6 +89,7 @@ const nameOf = (node) => (node?.type === "StringLiteral" ? node.value : (node?.n
 export function findInterfaceText(source, filename) {
   const found = new Map();
   const usesDateFns = /\bformat\b[^;]*from "date-fns"/.test(source);
+  const catalogTexts = new Set(source.match(/\b[a-z]\w*Text\b(?=[^;]*from "@\/i18n\/catalog\/)/g));
   const add = (line, text, place, inData = false) => {
     const clean = text.replace(/\s+/g, " ").trim();
     const key = `${line}\0${clean}`;
@@ -116,6 +120,12 @@ export function findInterfaceText(source, filename) {
       if (operator !== "&&" && right.type === "StringLiteral" && /^[A-Z][a-z]+(?: |$)/.test(right.value))
         addAll(right, "fallback", true);
     },
+    ReturnStatement(path) {
+      for (const text of possibleTexts(path.node.argument)) {
+        if (RETURNED_SENTENCE.test(text.replaceAll("{}", " ").trim()) && readsAsInterfaceText(`${text} text`))
+          add(path.node.loc.start.line, text, "returned text");
+      }
+    },
     ObjectProperty(path) {
       const name = nameOf(path.node.key);
       if (path.node.computed || !TEXT_NAME.test(name) || NOT_SHOWN.test(name) || inLanguageTable(path)) return;
@@ -129,6 +139,9 @@ export function findInterfaceText(source, filename) {
       if (isEnglishDate(callee, path.node.arguments, usesDateFns)) add(path.node.loc.start.line, "English date", "date");
       // A call that is also given the Arabic, `copy("Save", "حفظ", "Enregistrer")`, is translated.
       const name = nameOf(callee.type === "MemberExpression" ? callee.property : callee);
+      // A catalog text read while the file loads is English for good: the translation arrives later.
+      if (/^[a-z]\w*Text$/.test(callee.name) && catalogTexts.has(callee.name) && !path.getFunctionParent())
+        add(path.node.loc.start.line, `${callee.name}(${JSON.stringify(path.node.arguments[0]?.value)})`, "read at load");
       if (isShownInJsx(path) && !COMPARISON.test(name) && !path.node.arguments.some((argument) => ARABIC.test(argument.value))) {
         for (const argument of path.node.arguments)
           if (argument.type === "StringLiteral" && argument.value.includes(" ")) addAll(argument, "wrapped text", true);

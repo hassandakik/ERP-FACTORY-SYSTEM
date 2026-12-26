@@ -36,12 +36,7 @@ export function ChatMessageBubble({
         </div>
       )}
       <div className="flex flex-col max-w-[83%]">
-        <div className={cn("flex items-center gap-1.5 mb-1 px-0.5", msg.role === "user" ? "justify-end" : "")}>
-          <span className="text-[11px] text-muted-foreground">
-            {msg.role === "assistant" ? t("chat.assistant") : t("chat.you")}
-            {msg.createdAt ? ` · ${formatMsgTime(msg.createdAt)}` : ""}
-          </span>
-        </div>
+        <MessageByline msg={msg} formatMsgTime={formatMsgTime} />
         <div
           className={cn(
             "px-4 py-2.5 text-sm leading-relaxed",
@@ -129,6 +124,18 @@ export function ChatMessageBubble({
           U
         </div>
       )}
+    </div>
+  );
+}
+
+function MessageByline({ msg, formatMsgTime }: { msg: ChatMessage; formatMsgTime: (iso: string) => string }) {
+  const { t } = useModuleTranslation(chatCatalog);
+  return (
+    <div className={cn("flex items-center gap-1.5 mb-1 px-0.5", msg.role === "user" ? "justify-end" : "")}>
+      <span className="text-[11px] text-muted-foreground">
+        {msg.role === "assistant" ? t("chat.assistant") : t("chat.you")}
+        {msg.createdAt ? ` · ${formatMsgTime(msg.createdAt)}` : ""}
+      </span>
     </div>
   );
 }

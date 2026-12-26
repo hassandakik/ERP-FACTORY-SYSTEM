@@ -1,4 +1,5 @@
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
+import { formatTimeAgo } from "@/lib/format/namedDates";
 import { apiGet } from "@/lib/api/request";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -84,10 +85,7 @@ const STEP_ICON: Record<StepStatus, React.ReactNode> = {
 
 export function timeAgo(iso: string) {
   const ms = Date.now() - new Date(iso).getTime();
-  if (ms < 60_000) return "just now";
-  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
-  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
-  return `${Math.floor(ms / 86_400_000)}d ago`;
+  return ms < 60_000 ? aiCommandCenterText("ai-command-center.justNow") : formatTimeAgo(ms / 1000);
 }
 
 export function formatTaskType(t: string) {

@@ -50,5 +50,6 @@
   "ai-command-center.exampleItemCodes": "Validate item codes: ITM001, ITM002, ITM999",
   "ai-command-center.exampleSalesSummary": "Get today's sales summary and top items",
   "ai-command-center.examplePaymentDraft": "Prepare a payment voucher draft for $5,000",
-  "ai-command-center.examplePricing": "Check pricing health — any items selling below cost?"
+  "ai-command-center.examplePricing": "Check pricing health — any items selling below cost?",
+  "ai-command-center.justNow": "just now"
 }

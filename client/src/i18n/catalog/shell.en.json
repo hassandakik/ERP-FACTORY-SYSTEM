@@ -361,5 +361,6 @@
   "shell.notificationsHotkey": "Notifications (F8)",
   "shell.serverErrorTryAgain": "Server error ({status}). Please try again.",
   "shell.requestFailedStatus": "Request failed ({status})",
-  "shell.stockAllocationLoadFailed": "Failed to load complete stock allocation data"
+  "shell.stockAllocationLoadFailed": "Failed to load complete stock allocation data",
+  "shell.requestFailed": "Request failed"
 }

@@ -1,6 +1,5 @@
 import { formatDatePattern } from "@/lib/format/dates";
 import { guaranteePaid, rentPaid } from "../paidStatus";
-
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -163,9 +162,7 @@ function RentalUnitCard({
           },
           {
             label: t("property-rental.nextBilling"),
-            value: unit.nextBillingDate
-              ? formatDatePattern(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM")
-              : "—",
+            value: formatDatePattern(unit.nextBillingDate, "dd MMM", { placeholder: "—" }),
           },
           guaranteeField(landlordView, contract, guarantee, fmtMoneyCurrency, currency),
           { label: t("property-rental.start"), value: formatDatePattern(new Date(contract.startDate), "dd MMM yyyy") },

@@ -14,7 +14,7 @@ import { StockTransferChargeCostPreview } from "./StockTransferChargeCostPreview
 import { StockTransferChargeRow } from "./StockTransferChargeRow";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Account = { id: number; code: string; name: string; accountType: string; active?: boolean };
@@ -61,8 +61,8 @@ function chargeEditorState(model: Model) {
 }
 
 function autosaveNote(status: Model["autosaveStatus"]) {
-  if (status === "failed") return " Draft save failed.";
-  return status === "saved" ? " Draft saved." : "";
+  if (status === "failed") return ` ${stockTransferOrderText("stock-transfer-order.draftSaveFailed2")}`;
+  return status === "saved" ? ` ${stockTransferOrderText("stock-transfer-order.draftSaved2")}` : "";
 }
 
 function ChargeNotices({

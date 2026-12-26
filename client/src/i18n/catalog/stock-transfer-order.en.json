@@ -343,5 +343,7 @@
   "stock-transfer-order.xlsxXlsSupported": ".xlsx / .xls supported",
   "stock-transfer-order.youCanOnlyAdd": "You can only add up to {value} more units. Available: {availableQty}, Already in order: {currentAllocated}",
   "stock-transfer-order.youHaveAnUnsaved": "You have an unsaved draft. Restore it to continue where you left off.",
-  "stock-transfer-order.unknown": "Unknown"
+  "stock-transfer-order.unknown": "Unknown",
+  "stock-transfer-order.draftSaveFailed2": "Draft save failed.",
+  "stock-transfer-order.draftSaved2": "Draft saved."
 }

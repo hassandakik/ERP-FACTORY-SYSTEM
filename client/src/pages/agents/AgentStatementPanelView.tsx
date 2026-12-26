@@ -41,7 +41,7 @@ export function AgentStatementPanel({
     if (hasStart && hasEnd)
       return `${formatDisplayDate(periodFilter.fromDate)} → ${formatDisplayDate(periodFilter.toDate)}`;
     if (hasStart) return agentsText("agents.from", { fromDate: formatDisplayDate(periodFilter.fromDate) });
-    if (hasEnd) return `Up to ${formatDisplayDate(periodFilter.toDate)}`;
+    if (hasEnd) return agentsText("agents.upTo", { toDate: formatDisplayDate(periodFilter.toDate) });
     return agentsText("agents.allDates");
   }, [periodFilter, formatDisplayDate]);
 

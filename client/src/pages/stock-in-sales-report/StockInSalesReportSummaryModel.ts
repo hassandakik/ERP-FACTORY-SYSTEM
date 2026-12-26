@@ -98,13 +98,9 @@ export function useStockInSalesReportSummaryModel() {
   const formatSignedRoundedAmount = (value: number) =>
     value < 0 ? `-${formatAmount(Math.round(Math.abs(value)))}` : formatAmount(Math.round(value));
   const formatPeriodLabel = (row: StockInSalesRow) => {
-    try {
-      if (grouping === "daily") return formatDatePattern(parseISO(row.periodKey), "EEE, MMM d, yyyy");
-      if (grouping === "yearly") return row.periodKey;
-      return formatDatePattern(parseISO(`${row.periodKey}-01`), "MMMM yyyy");
-    } catch {
-      return row.periodKey;
-    }
+    if (grouping === "daily") return formatDatePattern(row.periodKey, "EEE, MMM d, yyyy");
+    if (grouping === "yearly") return row.periodKey;
+    return formatDatePattern(`${row.periodKey}-01`, "MMMM yyyy", { placeholder: row.periodKey });
   };
 
   const stockInSalesActiveFilterCount = [selectedLocations.length > 0, selectedStockGroups.length > 0].filter(

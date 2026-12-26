@@ -50,5 +50,6 @@
   "ai-command-center.exampleItemCodes": "تحقق من رموز الأصناف: ITM001، ITM002، ITM999",
   "ai-command-center.exampleSalesSummary": "أعطني ملخص مبيعات اليوم والأصناف الأكثر مبيعًا",
   "ai-command-center.examplePaymentDraft": "جهّز مسودة سند دفع بمبلغ ‎$5,000",
-  "ai-command-center.examplePricing": "تحقق من سلامة الأسعار — هل تُباع أصناف بأقل من التكلفة؟"
+  "ai-command-center.examplePricing": "تحقق من سلامة الأسعار — هل تُباع أصناف بأقل من التكلفة؟",
+  "ai-command-center.justNow": "الآن"
 }

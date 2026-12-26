@@ -361,5 +361,6 @@
   "shell.notificationsHotkey": "Notifications (F8)",
   "shell.serverErrorTryAgain": "Erreur du serveur ({status}). Veuillez réessayer.",
   "shell.requestFailedStatus": "Échec de la demande ({status})",
-  "shell.stockAllocationLoadFailed": "Impossible de charger toutes les données d’allocation de stock"
+  "shell.stockAllocationLoadFailed": "Impossible de charger toutes les données d’allocation de stock",
+  "shell.requestFailed": "Échec de la requête"
 }

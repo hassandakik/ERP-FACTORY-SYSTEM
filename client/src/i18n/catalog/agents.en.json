@@ -156,5 +156,6 @@
   "agents.useAddAccountTo": "Use Add Account to pin an account as an agent",
   "agents.useAddAccountTo2": "Use Add Account to select accounts from different companies.",
   "agents.youCannotChangeShared": "You cannot change shared selections.",
-  "agents.zeroBalanceAccountsHidden": "Zero-balance accounts hidden"
+  "agents.zeroBalanceAccountsHidden": "Zero-balance accounts hidden",
+  "agents.upTo": "Up to {toDate}"
 }

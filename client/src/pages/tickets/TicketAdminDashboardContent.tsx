@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { initial } from "./TicketAdminDashboardHelpers";
 import { useTicketAdminDashboardState } from "./useTicketAdminDashboardState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { ticketsCatalog } from "@/i18n/catalog/tickets";
+import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
 
 /** One labelled choice whose first option clears the filter. */
 function TicketSelectFilter({
@@ -42,6 +42,18 @@ function TicketSelectFilter({
     </label>
   );
 }
+
+const statusOptions = () =>
+  (["open", "seen", "working", "finalized", "reopened"] as const).map((value) => ({
+    value,
+    label: ticketsText(`tickets.statusOption.${value}`),
+  }));
+
+const priorityOptions = () =>
+  (["low", "normal", "high", "urgent"] as const).map((value) => ({
+    value,
+    label: ticketsText(`tickets.priorityOption.${value}`),
+  }));
 
 export function TicketAdminDashboardContent({
   employees,
@@ -94,20 +106,14 @@ export function TicketAdminDashboardContent({
             allLabel={t("tickets.ticketAdminDashboardContent.allStatuses")}
             value={filters.status}
             onChange={(value) => set("status", value)}
-            options={(["open", "seen", "working", "finalized", "reopened"] as const).map((x) => ({
-              value: x,
-              label: t(`tickets.statusOption.${x}`),
-            }))}
+            options={statusOptions()}
           />
           <TicketSelectFilter
             label={t("tickets.ticketAdminDashboardContent.priority")}
             allLabel={t("tickets.ticketAdminDashboardContent.allPriorities")}
             value={filters.priority}
             onChange={(value) => set("priority", value)}
-            options={(["low", "normal", "high", "urgent"] as const).map((x) => ({
-              value: x,
-              label: t(`tickets.priorityOption.${x}`),
-            }))}
+            options={priorityOptions()}
           />
           <TicketSelectFilter
             label={t("tickets.ticketAdminDashboardContent.source")}

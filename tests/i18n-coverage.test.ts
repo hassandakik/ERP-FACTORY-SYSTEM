@@ -77,6 +77,15 @@ describe("English-only text in source", () => {
     ]);
   });
 
+  it("finds text a helper returns, and catalog text read once while the file loads", () => {
+    expect(textsIn("export function age(minutes) { return `${minutes}m ago`; }")).toEqual(["{}m ago"]);
+    const catalog = 'import { stockText } from "@/i18n/catalog/stock";';
+    expect(textsIn(`${catalog} export const column = { footer: stockText("stock.total") };`)).toEqual([
+      'stockText("stock.total")',
+    ]);
+    expect(textsIn(`${catalog} export const column = () => ({ footer: stockText("stock.total") });`)).toEqual([]);
+  });
+
   it.each([
     ["a key", '<p>{t("a.save")}</p>'],
     ["a comparison", '<p>{["Admin", "Owner"].includes(name) ? t("a.save") : null}</p>'],

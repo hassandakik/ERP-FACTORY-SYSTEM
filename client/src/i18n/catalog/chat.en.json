@@ -223,5 +223,12 @@
   "chat.assistant": "Assistant",
   "chat.you": "You",
   "chat.helpful": "Helpful",
-  "chat.notHelpful": "Not helpful"
+  "chat.notHelpful": "Not helpful",
+  "chat.voucherCreatedMessage": "Voucher created: {type} of ${amount} on {date}",
+  "chat.voucherFailedMessage": "Voucher creation failed: {error}",
+  "chat.transferDraftMessage": "Optional stock transfer draft created from \"{source}\" to \"{destination}\"{voucher}. {count} item(s). Inventory has NOT moved — open Stock Transfers to review and approve/post it.",
+  "chat.transferVoucherRef": " (voucher {number})",
+  "chat.transferCreatedMessage": "Stock transfer created from \"{source}\" to \"{destination}\" on {date}. {count} item(s) transferred.",
+  "chat.transferFailedMessage": "Stock transfer failed: {error}",
+  "chat.transferIncompleteMessage": "This draft is incomplete (missing a resolved source/destination location or item quantities), so I didn't submit it. Please provide the exact source location, destination location, and item(s)/quantities."
 }

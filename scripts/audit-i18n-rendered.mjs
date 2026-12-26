@@ -77,7 +77,7 @@ async function signIn(page, [username, password, companyCode]) {
   }, companyCode);
 }
 
-/** Quiet network (live event streams stay open, so they do not count), no spinner, then one paint. */
+/** Quiet network, no spinner, then one paint. */
 async function settle(page) {
   await page.waitForNetworkIdle({ idleTime: 250, concurrency: 2, timeout: 5000 }).catch(() => undefined);
   await page
@@ -117,10 +117,10 @@ function collectStrings(value, into) {
 async function openPage(context, data) {
   const page = await context.newPage();
   await page.setViewport({ width: 1440, height: 900 });
-  await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
   page.on("request", (request) => {
-    const skip = ["image", "font", "media"].includes(request.resourceType());
+    // Live event streams stay open, and a session may hold only six connections: pages would wait on each other.
+    const skip = ["image", "font", "media", "eventsource"].includes(request.resourceType());
     (skip ? request.abort() : request.continue()).catch(() => undefined);
   });
   page.on("response", async (response) => {
@@ -132,9 +132,15 @@ async function openPage(context, data) {
   return page;
 }
 
+/** A busy machine can stall a first load, so one more try before the run fails. */
+async function open(page, url) {
+  const options = { waitUntil: "domcontentloaded", timeout: 60000 };
+  await page.goto(url, options).catch(() => page.goto(url, options));
+}
+
 async function changeLanguage(context, language) {
   const page = await openPage(context, new Set());
-  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await open(page, BASE);
   await page.evaluate(async (preferredLanguage) => {
     const response = await fetch("/api/language-preference", {
       method: "PUT",
@@ -179,7 +185,7 @@ function sameInFrench() {
 async function auditRoutes(context, group, routes, language) {
   const data = new Set();
   const page = await openPage(context, data);
-  await page.goto(`${BASE}${routes[0]}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await open(page, `${BASE}${routes[0]}`);
   await settle(page);
   const shown = await page.evaluate(() => document.documentElement.lang);
   if (!shown.startsWith(language)) throw new Error(`${group.workspace} opened in "${shown}", expected "${language}"`);

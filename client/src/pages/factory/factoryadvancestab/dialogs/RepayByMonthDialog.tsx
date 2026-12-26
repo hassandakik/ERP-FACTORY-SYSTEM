@@ -1,4 +1,4 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * RepayByMonthDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -106,11 +106,7 @@ export function RepayByMonthDialog({
               {sortedKeys.map((monthKey) => {
                 const items = groups.get(monthKey) ?? [];
                 const total = items.reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
-                const [year, mon] = monthKey.split("-");
-                const monthLabel = new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString(interfaceLocale(), {
-                  month: "long",
-                  year: "numeric",
-                });
+                const monthLabel = formatNamedDate(`${monthKey}-01`, "monthYear");
                 const isExpanded = repayByMonthExpanded.has(monthKey);
                 const isPending = repayingMonth === monthKey && repayByMonthMutation.isPending;
 
@@ -166,12 +162,7 @@ export function RepayByMonthDialog({
                           ) : (
                             <>
                               {tNode("factory-payroll.repayAllIn", {
-                                value: new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString(
-                                  interfaceLocale(),
-                                  {
-                                    month: "long",
-                                  }
-                                ),
+                                value: formatNamedDate(`${monthKey}-01`, "month"),
                               })}
                             </>
                           )}

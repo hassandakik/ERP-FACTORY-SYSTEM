@@ -345,5 +345,7 @@
   "stock-transfer-order.xlsxXlsSupported": "يدعم ‎.xlsx / .xls",
   "stock-transfer-order.youCanOnlyAdd": "يمكنك إضافة {value} وحدة كحد أقصى. المتاح: {availableQty}، الموجود في الطلب: {currentAllocated}",
   "stock-transfer-order.youHaveAnUnsaved": "لديك مسودة غير محفوظة. استعدها للمتابعة من حيث توقفت.",
-  "stock-transfer-order.unknown": "غير معروف"
+  "stock-transfer-order.unknown": "غير معروف",
+  "stock-transfer-order.draftSaveFailed2": "تعذّر حفظ المسودة.",
+  "stock-transfer-order.draftSaved2": "تم حفظ المسودة."
 }

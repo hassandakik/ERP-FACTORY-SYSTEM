@@ -1,4 +1,4 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate, formatTimeAgo } from "@/lib/format/namedDates";
 import { Workbook } from "@fortune-sheet/react";
 import { PageHeader } from "@/components/PageHeader";
 import "@fortune-sheet/react/dist/index.css";
@@ -20,12 +20,7 @@ import { type RefObject } from "react";
 function formatRelativeTime(ts: string | Date): string {
   const diff = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
   if (diff < 60) return spreadsheetEditorText("spreadsheet-editor.justNow");
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return new Date(ts).toLocaleDateString(interfaceLocale(), {
-    month: "short",
-    day: "numeric",
-  });
+  return diff < 86400 ? formatTimeAgo(diff) : formatNamedDate(ts, "day");
 }
 
 function SaveStatusIndicator({

@@ -223,5 +223,12 @@
   "chat.assistant": "Assistant",
   "chat.you": "Vous",
   "chat.helpful": "Utile",
-  "chat.notHelpful": "Pas utile"
+  "chat.notHelpful": "Pas utile",
+  "chat.voucherCreatedMessage": "Pièce créée : {type} de {amount} $ le {date}",
+  "chat.voucherFailedMessage": "Échec de la création de la pièce : {error}",
+  "chat.transferDraftMessage": "Brouillon de transfert de stock facultatif créé de « {source} » vers « {destination} »{voucher}. {count} article(s). Le stock n’a PAS bougé — ouvrez Transferts de stock pour le vérifier et l’approuver ou le comptabiliser.",
+  "chat.transferVoucherRef": " (pièce {number})",
+  "chat.transferCreatedMessage": "Transfert de stock créé de « {source} » vers « {destination} » le {date}. {count} article(s) transféré(s).",
+  "chat.transferFailedMessage": "Échec du transfert de stock : {error}",
+  "chat.transferIncompleteMessage": "Ce brouillon est incomplet (emplacement source ou destination, ou quantités manquants) ; je ne l’ai donc pas envoyé. Indiquez l’emplacement source, l’emplacement de destination, les articles et les quantités."
 }

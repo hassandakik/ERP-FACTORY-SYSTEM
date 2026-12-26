@@ -343,5 +343,7 @@
   "stock-transfer-order.xlsxXlsSupported": ".xlsx / .xls pris en charge",
   "stock-transfer-order.youCanOnlyAdd": "Vous pouvez ajouter au plus {value} unités. Disponible : {availableQty}, déjà dans la commande : {currentAllocated}",
   "stock-transfer-order.youHaveAnUnsaved": "Vous avez un brouillon non enregistré. Restaurez-le pour reprendre.",
-  "stock-transfer-order.unknown": "Inconnu"
+  "stock-transfer-order.unknown": "Inconnu",
+  "stock-transfer-order.draftSaveFailed2": "Échec de l’enregistrement du brouillon.",
+  "stock-transfer-order.draftSaved2": "Brouillon enregistré."
 }

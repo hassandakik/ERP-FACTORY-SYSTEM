@@ -1,4 +1,4 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * BulkAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
@@ -68,8 +68,8 @@ export function BulkAdvanceDialog({
     refetchOnWindowFocus: false,
   });
 
-  const fmtDate = (s: string) =>
-    new Date(s + "T00:00:00").toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
+  const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
+  const fmtDate = (s: string) => formatNamedDate(s, "day");
 
   const close = () => {
     setBulkOpen(false);
@@ -143,17 +143,12 @@ export function BulkAdvanceDialog({
           </Button>
           <Button
             onClick={() => bulkMutation.mutate()}
-            disabled={
-              bulkMutation.isPending ||
-              Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length === 0
-            }
+            disabled={bulkMutation.isPending || enteredCount === 0}
             data-testid="button-submit-bulk-advance"
           >
             {bulkMutation.isPending
               ? t("factory-payroll.saving")
-              : t("factory-payroll.recordAdvances", {
-                  count: Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length,
-                })}
+              : t("factory-payroll.recordAdvances", { count: enteredCount })}
           </Button>
         </DialogFooter>
       </DialogContent>

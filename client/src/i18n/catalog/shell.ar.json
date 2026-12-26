@@ -361,5 +361,6 @@
   "shell.notificationsHotkey": "الإشعارات (F8)",
   "shell.serverErrorTryAgain": "خطأ في الخادم ({status}). يرجى المحاولة مرة أخرى.",
   "shell.requestFailedStatus": "فشل الطلب ({status})",
-  "shell.stockAllocationLoadFailed": "تعذّر تحميل بيانات تخصيص المخزون كاملة"
+  "shell.stockAllocationLoadFailed": "تعذّر تحميل بيانات تخصيص المخزون كاملة",
+  "shell.requestFailed": "فشل الطلب"
 }

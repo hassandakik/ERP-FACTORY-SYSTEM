@@ -359,6 +359,12 @@
         "Sheet"
       ]
     },
+    "hooks/loadScreenFeedCaptureEngine.ts": {
+      "reason": "Diagnostic reason stored with the support session.",
+      "texts": [
+        "Unexpected screen capture pipeline failure."
+      ]
+    },
     "hooks/screenFeedCaptureScheduling.ts": {
       "reason": "Diagnostic reason stored with the support session.",
       "texts": [
@@ -434,10 +440,23 @@
         "REF000001"
       ]
     },
+    "pages/retail/RetailOnlineOrderCard.tsx": {
+      "reason": "Reason stored with the order decision, the same for every reader.",
+      "texts": [
+        "Reject pending order and release reservation",
+        "Cancel approved order and release remaining reservation"
+      ]
+    },
     "pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": {
       "reason": "Voucher description saved in the books, the same for every reader.",
       "texts": [
         "Stock {} at {}"
+      ]
+    },
+    "pages/vouchers/stock-transfer-form/transferSaveRequests.ts": {
+      "reason": "Voucher description saved in the books, the same for every reader.",
+      "texts": [
+        "Stock transfer to {}"
       ]
     },
     "training/helpTrainingTopics.ts": {
