@@ -21,11 +21,6 @@
       "fr": "\"{{0}}\" n'est pas valide. Veuillez sélectionner un élément dans la liste."
     },
     {
-      "en": "\"${loadName}\" added to Expected to Load.",
-      "ar": "\"{{0}}أضف إلى المتوقع إلى لود",
-      "fr": "\"{{0}}\" ajouté à Charge attendue."
-    },
-    {
       "en": "\"${mergedItemName}\" has been restored as a separate item.",
       "ar": "\"{{0}}\"أعيدت كبند منفصل\"",
       "fr": "\"{{0}}\" a été restauré comme un article séparé."
@@ -171,11 +166,6 @@
       "fr": "{{0}}compte{{1}}déplacé avec{{2}}entrées."
     },
     {
-      "en": "${count} bale(s) finalized. ${missingCount} bale(s) still pending.",
-      "ar": "{{0}}تم وضع الصيغة النهائية{{1}}لا تزال العصى معلقة.",
-      "fr": "{{0}}Mise(s) au point.{{1}}bille(s) en attente."
-    },
-    {
       "en": "${count} bale(s) moved to stock with new labels",
       "ar": "{{0}}(أ) نقلت إلى المخزون مع بطاقات جديدة",
       "fr": "{{0}}bale(s) déplacé(s) vers le stock avec de nouvelles étiquettes"
@@ -276,11 +266,6 @@
       "fr": "{{0}}lignes importées"
     },
     {
-      "en": "${data.imported} of ${data.total} containers imported${data.errors.length > 0 ?",
-      "ar": "${data.imported} of ${data.total} containers imported${data.errors.length > 0 ?",
-      "fr": "${data.imported} of ${data.total} containers imported${data.errors.length > 0 ?"
-    },
-    {
       "en": "${data.imported} opening stock records imported",
       "ar": "{{0}}سجلات المخزون الافتتاحي المستوردة",
       "fr": "{{0}}ouverture des registres des stocks importés"
@@ -354,11 +339,6 @@
       "en": "${data.results?.length ?? 0} employees — Total: ${formatFixed(data.totalAmount)}",
       "ar": "{{0}}الموظفون - المجموع:{{1}}",
       "fr": "{{0}}salariés — Total{{1}}"
-    },
-    {
-      "en": "${data.results?.length || 0} employees processed",
-      "ar": "{{0}}الموظفون المجهزون",
-      "fr": "{{0}}employés traités"
     },
     {
       "en": "${data.saleNumber || editSaleData?.saleNumber} saved",
@@ -456,11 +436,6 @@
       "fr": "{{0}}détail des lignes exportées."
     },
     {
-      "en": "${drafts.length} test entries applied to calculations",
-      "ar": "{{0}}قيود الاختبار المطبقة على الحسابات",
-      "fr": "{{0}}rubriques d'essai appliquées aux calculs"
-    },
-    {
       "en": "${exp.description || \"Deduction\"} – POS ${existingSale.saleNumber}${customerName ?",
       "ar": "${exp.description || \"Deduction\"} – POS ${existingSale.saleNumber}${customerName ?",
       "fr": "${exp.description || \"Deduction\"} – POS ${existingSale.saleNumber}${customerName ?"
@@ -469,11 +444,6 @@
       "en": "${exp.description || \"Deduction\"} – POS ${saleNumber}${customerName ?",
       "ar": "${exp.description || \"Deduction\"} – POS ${saleNumber}${customerName ?",
       "fr": "${exp.description || \"Deduction\"} – POS ${saleNumber}${customerName ?"
-    },
-    {
-      "en": "${failCount} transaction(s) failed to sync after ${MAX_RETRIES} attempts.",
-      "ar": "{{0}}المعاملات (الصفقات) التي لم تتزامن بعد{{1}}المحاولات",
-      "fr": "{{0}}transaction(s) n'a pas été synchronisée après{{1}}des tentatives."
     },
     {
       "en": "${field} is required before a voucher can be inserted",
@@ -521,11 +491,6 @@
       "fr": "{{0}}- réservoir{{1}}"
     },
     {
-      "en": "${inserted} bales uploaded${skipped > 0 ?",
-      "ar": "${inserted} bales uploaded${skipped > 0 ?",
-      "fr": "${inserted} bales uploaded${skipped > 0 ?"
-    },
-    {
       "en": "${insertedCharge.description} on container ${container.containerNumber}",
       "ar": "{{0}}على الحاويات{{1}}",
       "fr": "{{0}}sur le conteneur{{1}}"
@@ -539,11 +504,6 @@
       "en": "${item.name} has no available stock at ${locationName}",
       "ar": "{{0}}ليس لديه مخزون متاح{{1}}",
       "fr": "{{0}}n'a pas de stock disponible à{{1}}"
-    },
-    {
-      "en": "${label} — will sync automatically when connected",
-      "ar": "{{0}}- سيتزامن تلقائيا عندما يكون متصلا",
-      "fr": "{{0}}— se synchronise automatiquement lors de la connexion"
     },
     {
       "en": "${label} is invalid",
@@ -584,11 +544,6 @@
       "en": "${linked} charge${linked !== 1 ? \"s\" : \"\"} successfully linked to the ledger.${skippedMsg}",
       "ar": "{{0}}تهمة{{1}}مرتبط بنجاح بدفتر الأستاذ{{2}}",
       "fr": "{{0}}Frais{{1}}avec succès lié au grand livre.{{2}}"
-    },
-    {
-      "en": "${load.loadName} has been finalized.",
-      "ar": "{{0}}وقد وضعت الصيغة النهائية.",
-      "fr": "{{0}}a été finalisé."
     },
     {
       "en": "${loadingRides.length} ride(s) are still in LOADING status. All rides must be DISPATCHED first.",
@@ -721,11 +676,6 @@
       "fr": "{{0}}conteneur(s) mis(s) à jour"
     },
     {
-      "en": "${result.updated} product(s) updated${result.skipped > 0 ?",
-      "ar": "${result.updated} product(s) updated${result.skipped > 0 ?",
-      "fr": "${result.updated} product(s) updated${result.skipped > 0 ?"
-    },
-    {
       "en": "${result.updated} updated, ${result.notFound} not found. ${result.errors[0]}",
       "ar": "{{0}}مستكملة،{{1}}لم يعثر عليه{{2}}",
       "fr": "{{0}}mise à jour,{{1}}pas trouvé.{{2}}"
@@ -816,11 +766,6 @@
       "fr": "{{0}}:00"
     },
     {
-      "en": "${successCount} transaction(s) synced successfully.",
-      "ar": "{{0}}تزامنت الصفقة بنجاح.",
-      "fr": "{{0}}transaction(s) synchronisée(s) avec succès."
-    },
-    {
       "en": "${t(\"settings.dataTools.costOverride.updatedPrefix\")} ${result.updated ?? 0}.",
       "ar": "{{0}} {{1}}.",
       "fr": "{{0}} {{1}}."
@@ -834,11 +779,6 @@
       "en": "${totalLinked} bale(s) auto-linked from stock",
       "ar": "{{0}}bale(s) auto-linked from stock",
       "fr": "{{0}}bille(s) auto-liée(s) du stock"
-    },
-    {
-      "en": "${totalQty} bale(s) added to inventory.",
-      "ar": "{{0}}أضف إلى المخزون.",
-      "fr": "{{0}}les balles ajoutées à l'inventaire."
     },
     {
       "en": "${transferKind}: ${fromSupplier.name} ${created.fromCurrencyCode} ${toMoney(created.fromAmount).toFixed(2)} → ${toSupplier.name} USD ${toMoney(created.toAmountUsd).toFixed(2)}",
@@ -896,11 +836,6 @@
       "fr": "{{0}}erreurs trouvées. S'il vous plaît arrangez-les."
     },
     {
-      "en": "${value} is already in the list.",
-      "ar": "{{0}}في القائمة",
-      "fr": "{{0}}est déjà dans la liste."
-    },
-    {
       "en": "${variables.ids.length} product(s) updated.",
       "ar": "{{0}}(منتجات) مستكملة.",
       "fr": "{{0}}produit(s) mis à jour."
@@ -911,29 +846,14 @@
       "fr": "{{0}}conserve maintenant sa quantité native et sa valeur de base historique."
     },
     {
-      "en": "${worker.firstName} ${worker.lastName} has been marked as inactive.",
-      "ar": "{{0}} {{1}}وُصفت بأنها غير نشطة.",
-      "fr": "{{0}} {{1}}a été marquée comme inactive."
-    },
-    {
       "en": "0 = no edit",
       "ar": "0 = بدون تعديل",
       "fr": "0 = aucune modification"
     },
     {
-      "en": "0 = no editing",
-      "ar": "صفر = لا تحرير",
-      "fr": "0 = aucune édition"
-    },
-    {
       "en": "0 = today only",
       "ar": "0 = اليوم فقط",
       "fr": "0 = aujourd’hui uniquement"
-    },
-    {
-      "en": "123 Business St, City, State",
-      "ar": "123 Business St, City, State",
-      "fr": "123 rue des affaires, ville, État"
     },
     {
       "en": "17track API error code ${data.code}",
@@ -959,11 +879,6 @@
       "en": "404 Page Not Found",
       "ar": "404 الصفحة غير موجودة",
       "fr": "404 Page introuvable"
-    },
-    {
-      "en": "A bulk tracking run is already in progress. Please wait for it to finish.",
-      "ar": "ويجري بالفعل تنفيذ عملية تتبع للجملة. أرجوك انتظر حتى ينتهي",
-      "fr": "Un suivi en vrac est déjà en cours. Attendez qu'il finisse."
     },
     {
       "en": "A cash or bank account is required to record where the sale cash was collected",
@@ -1059,16 +974,6 @@
       "en": "A proforma named \"${req.body.name}\" already exists for this customer. Please choose a different name.",
       "ar": "مظهر اسمه{{0}}\"موجود بالفعل لهذا الزبون. الرجاء اختيار اسم مختلف.",
       "fr": "Une proforma nommée \"{{0}}\" existe déjà pour ce client. Veuillez choisir un nom différent."
-    },
-    {
-      "en": "A purchase supplier (supplierId) is required when freightPaidBy is 'supplier'",
-      "ar": "مُوَرِّد شراء (مُقدّم) مطلوب عندما يكون مُورد الشحن",
-      "fr": "Un fournisseur d'achat (fournisseurId) est requis lorsque le fretPaidBy est «fournisseur»"
-    },
-    {
-      "en": "A purchase supplier is required when freightPaidBy is 'supplier' and freight > 0",
-      "ar": "مُورد شراء مطلوب عندما يكون مُورد الشحن و الشحن",
-      "fr": "Un fournisseur d'achat est requis lorsque le fretPaidBy est «fournisseur» et le fret > 0"
     },
     {
       "en": "A repair batch cannot exceed 200 rows",
@@ -1214,11 +1119,6 @@
       "en": "Access all financial reports and costs",
       "ar": "الحصول على جميع التقارير والتكاليف المالية",
       "fr": "Accès à tous les rapports financiers et coûts"
-    },
-    {
-      "en": "Access customer balances and ledger",
-      "ar": "أرصدة العملاء ودفتر الأستاذ",
-      "fr": "Accès aux soldes clients et au grand livre"
     },
     {
       "en": "Access denied for selected company",
@@ -1646,11 +1546,6 @@
       "fr": "Activités :"
     },
     {
-      "en": "Activate this export schedule",
-      "ar": "تفعيل جدول التصدير هذا",
-      "fr": "Activer ce calendrier d'exportation"
-    },
-    {
       "en": "Active (visible to all users)",
       "ar": "نشط (ظاهر لجميع المستخدمين)",
       "fr": "Actif (visible par tous)"
@@ -1764,11 +1659,6 @@
       "en": "Add a new warehouse staff employee to the payroll system",
       "ar": "إضافة موظف مستودع جديد إلى نظام الرواتب",
       "fr": "Ajouter un nouvel employé d’entrepôt à la paie"
-    },
-    {
-      "en": "Add a note for the requester…",
-      "ar": "أضف مذكرة للمطلب",
-      "fr": "Ajoutez une note pour le demandeur..."
     },
     {
       "en": "Add a note for this customer's statement...",
@@ -2111,11 +2001,6 @@
       "fr": "Ajouter un trajet de camion"
     },
     {
-      "en": "Add users and assign them specific page access",
-      "ar": "يضاف المستعملون ويعينونهم على صفحة محددة",
-      "fr": "Ajouter des utilisateurs et leur assigner un accès spécifique à la page"
-    },
-    {
       "en": "Add Waste Entry",
       "ar": "إضافة قيد هدر",
       "fr": "Ajouter une entrée de déchets"
@@ -2276,11 +2161,6 @@
       "fr": "Ajuster le stock manuellement"
     },
     {
-      "en": "Adjust the filters above to load the report",
-      "ar": "عدّل المرشّحات الواردة أعلاه لتحميل التقرير",
-      "fr": "Régler les filtres ci-dessus pour charger le rapport"
-    },
-    {
       "en": "Adjustment",
       "ar": "التعديل",
       "fr": "Ajustement"
@@ -2351,11 +2231,6 @@
       "fr": "Accès administratif nécessaire"
     },
     {
-      "en": "Admin action. Provide a reason to reopen this dispatched ride.",
-      "ar": "عمل آدمي ووفر سبباً لإعادة فتح هذه الرحلة",
-      "fr": "Action d'administration. Donnez une raison de rouvrir ce trajet."
-    },
-    {
       "en": "Admin authorization required",
       "ar": "الحصول على إذن",
       "fr": "Autorisation administrative requise"
@@ -2409,11 +2284,6 @@
       "en": "Admin/Owner/Manager username",
       "ar": "اسم مستخدم المسؤول/المالك/المدير",
       "fr": "Identifiant admin/propriétaire/responsable"
-    },
-    {
-      "en": "Administrative utilities for bulk data operations and maintenance tasks.",
-      "ar": "المرافق الإدارية لعمليات البيانات الضخمة ومهام الصيانة.",
-      "fr": "Utilitaires administratifs pour les opérations de données en vrac et les tâches de maintenance."
     },
     {
       "en": "Administrator or Developer role required",
@@ -2831,11 +2701,6 @@
       "fr": "Tous les prix des balles correspondent déjà au catalogue — aucun changement nécessaire."
     },
     {
-      "en": "All bale prices already match the current production prices — no changes needed.",
-      "ar": "وجميع أسعار البغل تضاهي بالفعل أسعار الإنتاج الحالية - لا حاجة إلى تغييرات.",
-      "fr": "Tous les prix de la balle correspondent déjà aux prix de production actuels — aucun changement n'est nécessaire."
-    },
-    {
       "en": "All bale prices already match the selected proforma — no updates needed.",
       "ar": "جميع أسعار البالات مطابقة للبروفرما المحددة بالفعل — لا حاجة إلى تحديثات.",
       "fr": "Tous les prix des balles correspondent déjà à la proforma choisie — aucune mise à jour nécessaire."
@@ -2916,11 +2781,6 @@
       "fr": "Toutes les entreprises"
     },
     {
-      "en": "All companies will be included in the export.",
-      "ar": "وستدرج جميع الشركات في التصدير.",
-      "fr": "Toutes les entreprises seront incluses dans l'exportation."
-    },
-    {
       "en": "All conflicts dismissed",
       "ar": "تم تجاهل جميع التعارضات",
       "fr": "Tous les conflits ignorés"
@@ -2949,11 +2809,6 @@
       "en": "All containers exported with full details",
       "ar": "تم تصدير جميع الحاويات بتفاصيلها الكاملة",
       "fr": "Tous les conteneurs exportés avec leurs détails"
-    },
-    {
-      "en": "All containers have tracking disabled or invalid numbers.",
-      "ar": "جميع الحاويات تتبع أرقام معاقة أو غير صحيحة",
-      "fr": "Tous les conteneurs ont des numéros désactivés ou invalides."
     },
     {
       "en": "All containers reconciled by manual entries — no outstanding balance.",
@@ -3186,11 +3041,6 @@
       "fr": "Tous les proforma sont assortis - pas d'erreurs"
     },
     {
-      "en": "All proforma lines are already fully loaded into active loading orders. No remaining reservation capacity.",
-      "ar": "وجميع خطوط التبريد محملة بالكامل بالفعل في أوامر تحميل نشطة. No remaining reservation capacity.",
-      "fr": "Toutes les lignes de proforma sont déjà entièrement chargées dans des ordres de chargement actifs. Aucune capacité de réservation restante."
-    },
-    {
       "en": "All providers failed",
       "ar": "فشل جميع مقدمي الخدمات",
       "fr": "Tous les fournisseurs ont échoué"
@@ -3381,11 +3231,6 @@
       "fr": "Autoriser les pop-ups pour ce site et essayer à nouveau."
     },
     {
-      "en": "Allow popups to print labels",
-      "ar": "السماح للبوب بالعلامات المطبوعة",
-      "fr": "Permettre aux popups d'imprimer des étiquettes"
-    },
-    {
       "en": "Allow Selling 0-Stock Items",
       "ar": ":: السماح ببيع البنود صفر - صفر",
       "fr": "Autoriser la vente d'articles de 0-Stock"
@@ -3394,21 +3239,6 @@
       "en": "Allow system to track this container",
       "ar": "السماح للنظام بتتبع هذه الحاوية",
       "fr": "Permettre au système de suivre ce conteneur"
-    },
-    {
-      "en": "Allow this container to be tracked via carrier APIs",
-      "ar": "السماح بتتبع هذه الحاوية عن طريق شركات النقل",
-      "fr": "Permettre le suivi de ce conteneur via les API porteuses"
-    },
-    {
-      "en": "Allowed: PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT",
-      "ar": "PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT",
-      "fr": "Permet: PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT"
-    },
-    {
-      "en": "Already at production prices",
-      "ar": "بالفعل بأسعار الإنتاج",
-      "fr": "Déjà aux prix de production"
     },
     {
       "en": "Already balanced (imbalance < $1)",
@@ -3424,11 +3254,6 @@
       "en": "Already Correct",
       "ar": "صحيح بالفعل",
       "fr": "Déjà correct"
-    },
-    {
-      "en": "already correct — no changes.",
-      "ar": "صحيح بالفعل - لا تغيرات.",
-      "fr": "déjà correct — aucun changement."
     },
     {
       "en": "Already OK",
@@ -3541,11 +3366,6 @@
       "fr": "L'emplacement d'un partenaire fournisseur actif est requis avant l'ouverture du stock peut être affiché"
     },
     {
-      "en": "An error occurred while exporting.",
-      "ar": "وحدث خطأ أثناء التصدير.",
-      "fr": "Une erreur s'est produite pendant l'exportation."
-    },
-    {
       "en": "An unexpected error occurred",
       "ar": "حدث خطأ غير متوقع",
       "fr": "Une erreur inattendue s’est produite"
@@ -3569,11 +3389,6 @@
       "en": "Analyze offloads for duplicates and quantity issues",
       "ar": "تحليل حمولات الازدواج وقضايا الكمية",
       "fr": "Analyser les déchargements pour les doublons et les problèmes de quantité"
-    },
-    {
-      "en": "Analyze offloads for duplicates and quantity issues.",
-      "ar": "تحليل الحمولات من أجل الازدواج وقضايا الكمية.",
-      "fr": "Analyser les déchargements pour les doublons et les problèmes de quantité."
     },
     {
       "en": "Analyzed",
@@ -3604,11 +3419,6 @@
       "en": "Any bales linked through this entry will remain fully intact.",
       "ar": "ستبقى جميع البالات المرتبطة بهذا القيد كما هي.",
       "fr": "Les balles liées à cette entrée resteront intactes."
-    },
-    {
-      "en": "Any notes about this shift...",
-      "ar": "أي ملاحظات حول هذا التحول...",
-      "fr": "Des notes sur ce changement..."
     },
     {
       "en": "Any notes...",
@@ -3956,11 +3766,6 @@
       "fr": "Code article"
     },
     {
-      "en": "Article code \"${articleCode}\" is already used by another product",
-      "ar": "المادة الرمز{{0}}\"يستخدمه بالفعل منتج آخر\"",
-      "fr": "Code de l ' article \"{{0}}\" est déjà utilisé par un autre produit"
-    },
-    {
       "en": "Article Code *",
       "ar": "المادة *",
       "fr": "Code des articles *"
@@ -4146,19 +3951,9 @@
       "fr": "Au moins une ligne doit avoir articleCode, nom du produit et quantité > 0"
     },
     {
-      "en": "At least one location is required for POS roles",
-      "ar": "يلزم وجود موقع واحد على الأقل لأداء أدوار نظام مراقبة الأداء",
-      "fr": "Au moins un emplacement est requis pour les rôles de POS"
-    },
-    {
       "en": "At least one location required for POS roles.",
       "ar": "يلزم موقع واحد على الأقل لأدوار نقطة البيع.",
       "fr": "Au moins un emplacement est requis pour les rôles de caisse."
-    },
-    {
-      "en": "At least one section reached the 20,000-row safety limit.",
-      "ar": "ووصل قسم واحد على الأقل إلى حد الأمان البالغ 000 20 شخص.",
-      "fr": "Au moins une section a atteint la limite de sécurité de 20 000 rangées."
     },
     {
       "en": "At least one source is required",
@@ -4421,11 +4216,6 @@
       "fr": "Envoyer automatiquement les relevés sur WhatsApp à la comptabilisation des pièces."
     },
     {
-      "en": "Automatically send the ZIP every day at the scheduled time to the group below",
-      "ar": "يرسل البرنامج آليا كل يوم في الوقت المحدد إلى المجموعة أدناه",
-      "fr": "Envoyer automatiquement le ZIP tous les jours à l'heure prévue au groupe ci-dessous"
-    },
-    {
       "en": "Autosave",
       "ar": "الحفظ التلقائي",
       "fr": "Enregistrement automatique"
@@ -4614,11 +4404,6 @@
       "en": "Backfill completed successfully",
       "ar": "تم بنجاح",
       "fr": "Remplissage effectué avec succès"
-    },
-    {
-      "en": "Backfilled ${backfilledIds.length} payroll(s)",
-      "ar": "الخلفية{{0}}كشوف المرتبات",
-      "fr": "Rempli{{0}}paie(s)"
     },
     {
       "en": "badge-status-cancelled",
@@ -5426,11 +5211,6 @@
       "fr": "Image de bannière mise à jour"
     },
     {
-      "en": "Banner reverted to default",
-      "ar": "(بانر) عاد للخطأ",
-      "fr": "Bannière retournée par défaut"
-    },
-    {
       "en": "barcode",
       "ar": "الباركود",
       "fr": "code-barres"
@@ -5509,11 +5289,6 @@
       "en": "Base Cost",
       "ar": "التكلفة الأساسية",
       "fr": "Coût de base"
-    },
-    {
-      "en": "Base Cost (after disc.)",
-      "ar": "تكلفة القاعدة (بعد الأقراص)",
-      "fr": "Coût de base (après disque)"
     },
     {
       "en": "Base Cost (discounted)",
@@ -5886,11 +5661,6 @@
       "fr": "Brève description du groupe"
     },
     {
-      "en": "Briefly describe the group's role",
-      "ar": "وصف موجز لدور المجموعة",
-      "fr": "Décrivez brièvement le rôle du groupe"
-    },
-    {
       "en": "Broken record",
       "ar": "سجل تالف",
       "fr": "Enregistrement défectueux"
@@ -5934,11 +5704,6 @@
       "en": "Brokers & Suppliers",
       "ar": "موردو البورصة",
       "fr": "Courtiers et fournisseurs"
-    },
-    {
-      "en": "Browse and filter recorded bale entries",
-      "ar": "سجّل (بروز) و(فيلتر) دخولاً بحرياً",
-      "fr": "Parcourir et filtrer les entrées de balles enregistrées"
     },
     {
       "en": "Browser / Device local time",
@@ -6441,11 +6206,6 @@
       "fr": "Impossible de migrer : Employé > >{{0}}\" appartient à une société différente"
     },
     {
-      "en": "Cannot migrate: No employee found with code \"${employeeCode}\"",
-      "ar": "لا يوجد موظف لديه شفرة{{0}}\"",
-      "fr": "Impossible de migrer: Aucun employé trouvé avec le code \"{{0}}\""
-    },
-    {
       "en": "Cannot Process",
       "ar": "لا يمكن المعالجة",
       "fr": "Traitement impossible"
@@ -6499,11 +6259,6 @@
       "en": "Cannot resolve container from this daybook entry",
       "ar": "لا يمكن حل الحاويات من هذا الدفتر",
       "fr": "Impossible de résoudre le conteneur à partir de cette entrée daybook"
-    },
-    {
-      "en": "Cannot resolve FX rate for charge currency ${chargeCcy} on ${txDate}. Add an FX rate for this currency first.",
-      "ar": "لا يمكن تسوية سعر الـ (إكس) بالعملة{{0}}on{{1}}- يضاف معدل اكس لهذه العملة أولا.",
-      "fr": "Impossible de résoudre le taux FX pour la monnaie de charge{{0}}le{{1}}. Ajouter d'abord un taux FX pour cette monnaie."
     },
     {
       "en": "Cannot resolve FX rate for commission currency ${commCurrency} on ${offloadDate}. ${getErrorMessage(err)}",
@@ -6569,11 +6324,6 @@
       "en": "Cannot start a load in status: ${load.status}",
       "ar": "لا يمكن أن تبدأ تحميل في المركز:{{0}}",
       "fr": "Impossible de démarrer une charge dans l'état :{{0}}"
-    },
-    {
-      "en": "Cannot sync while offline.",
-      "ar": "لا يمكن أن يتزامن بينما خارج الخط.",
-      "fr": "Impossible de synchroniser en mode hors ligne."
     },
     {
       "en": "Cannot transfer to the same company",
@@ -6861,11 +6611,6 @@
       "fr": "Changer le statut en..."
     },
     {
-      "en": "Changes take effect immediately. Users may need to refresh their page to see updated access.",
-      "ar": "ستبدأ التغييرات فوراً وقد يحتاج المستعملون إلى تجديد صفحتهم لرؤية الوصول المستكمل.",
-      "fr": "Les changements prennent effet immédiatement. Les utilisateurs peuvent avoir besoin de rafraîchir leur page pour voir l'accès mis à jour."
-    },
-    {
       "en": "Changes to name, weight, and article code will also update all existing bales using this product.",
       "ar": "ستُحدّث تغييرات الاسم والوزن ورمز الصنف أيضًا جميع البالات الموجودة التي تستخدم هذا المنتج.",
       "fr": "Les changements de nom, de poids et de code article seront aussi appliqués aux balles existantes de ce produit."
@@ -7026,11 +6771,6 @@
       "fr": "Vérifiez votre imprimante Zebra"
     },
     {
-      "en": "Checked ${summary.total} container(s): ${summary.updated} updated, ${summary.unchanged} unchanged, ${summary.errors} error(s).",
-      "ar": "تم التحقق منها{{0}}الحاويات:{{1}}مستكملة،{{2}}بدون تغيير{{3}})أخطاء(.",
-      "fr": "Vérification{{0}}réservoir(s):{{1}}mise à jour,{{2}}inchangé,{{3}}erreur(s)."
-    },
-    {
       "en": "Checked fields will be hidden from this user.",
       "ar": "الحقول المتحققة ستكون مخبأة من هذا المستعمل",
       "fr": "Les champs vérifiés seront cachés de cet utilisateur."
@@ -7126,11 +6866,6 @@
       "fr": "Choisissez un fournisseur dans le panneau ci-dessus pour charger ses articles"
     },
     {
-      "en": "Choose A4 Label Design",
-      "ar": "Choose A4 Label Design",
-      "fr": "Choisir A4 Design d'étiquette"
-    },
-    {
       "en": "Choose an .xlsx workbook first",
       "ar": "اختر مصنّف .xlsx أولاً",
       "fr": "Choisissez d'abord un cahier .xlsx"
@@ -7164,11 +6899,6 @@
       "en": "Choose from the list or click + to start a new chat",
       "ar": "اختر من القائمة أو انقر + لبدء محادثة جديدة",
       "fr": "Choisissez dans la liste ou cliquez sur + pour démarrer une discussion"
-    },
-    {
-      "en": "Choose how dates are displayed across the application.",
-      "ar": "اختر كيف يتم عرض التواريخ عبر الطلب",
-      "fr": "Choisissez comment les dates sont affichées dans l'application."
     },
     {
       "en": "Choose how dates are displayed across your account.",
@@ -7401,11 +7131,6 @@
       "fr": "Saisissez ce que vous voulez"
     },
     {
-      "en": "Click editable cells (Container #, Destination, ETA, Shipping Co., Note, Anything, Arrived) to edit inline.",
-      "ar": "انقر على الخلايا القابلة للتعديل (رقم الحاوية، الوجهة، ETA، شركة الشحن، الملاحظة، أي شيء، الوصول) للتعديل مباشرة.",
-      "fr": "Cliquez sur les cellules modifiables (N° conteneur, Destination, ETA, Compagnie maritime, Note, N'importe quoi, Arrivé) pour modifier directement."
-    },
-    {
       "en": "Click on quantities or use arrow keys + spacebar to add items",
       "ar": "انقر على الكميات أو استخدم الأسهم ومفتاح المسافة لإضافة الأصناف",
       "fr": "Cliquez sur les quantités ou utilisez les flèches + espace pour ajouter des articles"
@@ -7419,11 +7144,6 @@
       "en": "Click the printer icon to scan for available printers. QZ Tray must be running.",
       "ar": "انقر على رمز الطابعة للبحث عن الطابعات المتاحة. يجب أن يكون QZ Tray قيد التشغيل.",
       "fr": "Cliquez sur l’icône d’imprimante pour rechercher les imprimantes disponibles. QZ Tray doit être en cours d’exécution."
-    },
-    {
-      "en": "Click the refresh icon on the row to fetch live data.",
-      "ar": "اضغطي على جهاز الإستطلاع على الصف لجلب البيانات الحية",
-      "fr": "Cliquez sur l'icône de rafraîchissement de la ligne pour récupérer les données en direct."
     },
     {
       "en": "click to browse",
@@ -8011,11 +7731,6 @@
       "fr": "Configurez une instance Green API dédiée aux rapports de caisse, puis affectez un groupe à chaque emplacement."
     },
     {
-      "en": "Configure how POS receipts are displayed and printed.",
-      "ar": "نؤمن كيف يتم عرض وطباعة إيصالات POS.",
-      "fr": "Configurez comment les reçus de POS sont affichés et imprimés."
-    },
-    {
       "en": "Configure POS features, exchange rates, fiscal periods, price groups, and intercompany auto-transfer.",
       "ar": "إعداد ميزات نقطة البيع وأسعار الصرف والفترات المالية ومجموعات الأسعار والتحويل التلقائي بين الشركات.",
       "fr": "Configurez la caisse, les taux de change, les périodes fiscales, les groupes de prix et les transferts intersociétés automatiques."
@@ -8174,11 +7889,6 @@
       "en": "Conflict retry: ${conflict.entityType}",
       "ar": "إعادة تسوية المنازعات:{{0}}",
       "fr": "Répétition des conflits :{{0}}"
-    },
-    {
-      "en": "Connecting to carrier systems...",
-      "ar": "الاتصال بنظم النقل...",
-      "fr": "Connexion aux systèmes porteurs..."
     },
     {
       "en": "Connection",
@@ -8861,11 +8571,6 @@
       "fr": "Contrôlez les prix et valeurs visibles par les utilisateurs"
     },
     {
-      "en": "Control which modules each role can access. Admin and Developer always have full access.",
-      "ar": "الرقابة التي يمكن لكل دور الوصول إليها. الأدمان و المطوّر دائماً لديهم إمكانية الوصول الكامل",
-      "fr": "Contrôler les modules auxquels chaque rôle peut accéder. Admin et Developer ont toujours un accès complet."
-    },
-    {
       "en": "Controls",
       "ar": "الضوابط",
       "fr": "Contrôles"
@@ -8926,11 +8631,6 @@
       "fr": "Corriger le poids"
     },
     {
-      "en": "corrects historical cost data",
-      "ar": "بيانات التكلفة التاريخية",
-      "fr": "corrige les données historiques sur les coûts"
-    },
-    {
       "en": "Corrupted Value Rows",
       "ar": "صفوف بقيم تالفة",
       "fr": "Lignes à valeurs corrompues"
@@ -8974,11 +8674,6 @@
       "en": "Cost / kg",
       "ar": "التكلفة / كغ",
       "fr": "Coût / kg"
-    },
-    {
-      "en": "Cost & Fee Columns",
-      "ar": "التكلفة &quot; في كولومنز",
-      "fr": "Colonnes de coûts et de frais"
     },
     {
       "en": "Cost Access",
@@ -9151,11 +8846,6 @@
       "fr": "Bales de coton"
     },
     {
-      "en": "Could not acquire startup migration advisory lock",
-      "ar": "لم يتمكن من الحصول على القفل الاستشاري للهجرة",
-      "fr": "Impossible d'acquérir le verrou de conseil de migration de démarrage"
-    },
-    {
       "en": "Could not allocate any amount",
       "ar": "لا يمكن تخصيص أي مبلغ",
       "fr": "Impossible d'attribuer un montant"
@@ -9196,11 +8886,6 @@
       "fr": "Ligne d’en-tête avec la colonne « ITEM NAME » introuvable"
     },
     {
-      "en": "Could not generate article code",
-      "ar": "لا يمكن أن يولد رمز المادة",
-      "fr": "Impossible de générer le code d'article"
-    },
-    {
       "en": "Could not generate preview",
       "ar": "تعذر إنشاء المعاينة",
       "fr": "Impossible de générer l’aperçu"
@@ -9229,11 +8914,6 @@
       "en": "Could not load preview.",
       "ar": "تعذر تحميل المعاينة.",
       "fr": "Impossible de charger l’aperçu."
-    },
-    {
-      "en": "Could not load profitability data.",
-      "ar": "لا يمكن تحميل بيانات الأرباح.",
-      "fr": "Impossible de charger les données de rentabilité."
     },
     {
       "en": "Could not load proforma items.",
@@ -9271,11 +8951,6 @@
       "fr": "Impossible de lire la feuille"
     },
     {
-      "en": "Could not remove scan.",
-      "ar": "لا يمكن إزالة المسح.",
-      "fr": "Impossible de supprimer le scan."
-    },
-    {
       "en": "Could not resolve historical value",
       "ar": "تعذرت معالجة القيمة التاريخية",
       "fr": "Impossible de résoudre la valeur historique"
@@ -9299,11 +8974,6 @@
       "en": "Count mismatch: expected ${expectedCount}, scanned ${scannedIds.length}",
       "ar": "الكونت غير المطابق: متوقع{{0}}تم مسحها{{1}}",
       "fr": "Défaut de comptage : attendu{{0}}, scanné{{1}}"
-    },
-    {
-      "en": "Count your cash drawer and enter the closing amount.",
-      "ar": "عد درج نقودك وادخل المبلغ الختامي",
-      "fr": "Comptez votre tiroir et inscrivez le montant de clôture."
     },
     {
       "en": "Country",
@@ -9926,11 +9596,6 @@
       "fr": "Exportations quotidiennes, rapports de stocks, position nette et centre d'exportation"
     },
     {
-      "en": "Daily Full Company Export",
-      "ar": "Daily Full Company Export",
-      "fr": "Exportation quotidienne complète de l'entreprise"
-    },
-    {
       "en": "Daily Production",
       "ar": "الإنتاج اليومي",
       "fr": "Production quotidienne"
@@ -10114,11 +9779,6 @@
       "en": "Date/Time",
       "ar": "التاريخ/التاريخ",
       "fr": "Date/heure"
-    },
-    {
-      "en": "Dates will now display as ${newFormat}.",
-      "ar": "التاريخ سيظهر الآن كما{{0}}.",
-      "fr": "Les dates vont maintenant s'afficher comme{{0}}."
     },
     {
       "en": "Day",
@@ -10741,11 +10401,6 @@
       "fr": "Export détaillé"
     },
     {
-      "en": "Detailed Export (with entries)",
-      "ar": "الصادرات التفصيلية (مع القيود)",
-      "fr": "Exportation détaillée (avec entrées)"
-    },
-    {
       "en": "Detailed export downloaded",
       "ar": "تم تنزيل التصدير المفصّل",
       "fr": "Export détaillé téléchargé"
@@ -10829,11 +10484,6 @@
       "en": "Direction",
       "ar": "الاتجاه",
       "fr": "Sens"
-    },
-    {
-      "en": "Directly adjust inventory up (Production) or down (Consumption) — no daybook entry, developer only",
-      "ar": "تعديل قوائم الجرد بصورة مباشرة (الانتاج) أو إلى أسفل (الاستهلاك) - لا يوجد دفتر نهاري فقط",
-      "fr": "Ajuster directement l'inventaire (Production) ou la baisse (Consommation) — pas d'entrée de carnet de jour, développeur seulement"
     },
     {
       "en": "Disable tabs you don't use — they will be hidden from all users",
@@ -11081,11 +10731,6 @@
       "fr": "Doe"
     },
     {
-      "en": "Does not affect books",
-      "ar": "لا يؤثر على الكتب",
-      "fr": "N'affecte pas les livres"
-    },
-    {
       "en": "Done By",
       "ar": "أنجزه",
       "fr": "Fait par"
@@ -11134,11 +10779,6 @@
       "en": "Download Invoice PDF",
       "ar": "PDF",
       "fr": "Télécharger la facture PDF"
-    },
-    {
-      "en": "Download or send the monthly net position Excel via WhatsApp for any date range.",
-      "ar": "تحميل أو إرسال الموقع الصافي الشهري &quot; إكسل &quot; عن طريق &quot; WhatsApp &quot; لأي نطاق زمني.",
-      "fr": "Téléchargez ou envoyez la position mensuelle nette Excel via WhatsApp pour toute date."
     },
     {
       "en": "Download PDF Statement",
@@ -11259,11 +10899,6 @@
       "en": "Draft (Not Applied)",
       "ar": "مشروع (رقم مطبق)",
       "fr": "Projet (non appliqué)"
-    },
-    {
-      "en": "Draft + Loading + Dispatched",
-      "ar": "Draft + Loading + Dispatch",
-      "fr": "Projet + Chargement + Expédition"
     },
     {
       "en": "Draft deleted",
@@ -11449,11 +11084,6 @@
       "en": "Duplicate Name Check",
       "ar": "ازدواجية الاسم",
       "fr": "Vérification du double nom"
-    },
-    {
-      "en": "Duplicate product codes in import: ${duplicates.join(\", \")}",
-      "ar": "ازدواجية رموز المنتجات في الاستيراد:{{0}}",
-      "fr": "Codes de produits en double à l'importation:{{0}}"
     },
     {
       "en": "Duplicate ref numbers within import file: ${Array.from(payloadDupes).join(\", \")}",
@@ -11671,11 +11301,6 @@
       "fr": "p. ex. Blue Ocean"
     },
     {
-      "en": "e.g. cheque no. or transfer ref",
-      "ar": "e.g. cheque no. or transfer ref",
-      "fr": "Par exemple, numéro de chèque ou transfert"
-    },
-    {
       "en": "e.g. Commission for container facilitation",
       "ar": "مثال: عمولة تسهيل حاوية",
       "fr": "p. ex. commission de gestion de conteneur"
@@ -11684,11 +11309,6 @@
       "en": "e.g. Congolese",
       "ar": "e.g. Congolese",
       "fr": "Par exemple, Congolais"
-    },
-    {
-      "en": "e.g. Container 1, Truck A",
-      "ar": "e.g. Container 1, Truck A",
-      "fr": "Par exemple, conteneur 1, camion A"
     },
     {
       "en": "e.g. Container offload BL#12345",
@@ -11761,11 +11381,6 @@
       "fr": "Par exemple, LEB-1234"
     },
     {
-      "en": "e.g. Local Waste, Floor Sweep...",
-      "ar": "(مثل النفايات المحلية، (فلور سويب",
-      "fr": "Par exemple, déchets locaux..."
-    },
-    {
       "en": "e.g. Lubumbashi → Factory payments",
       "ar": "مثال: دفعات لوبومباشي ← المصنع",
       "fr": "p. ex. paiements Lubumbashi → Usine"
@@ -11791,11 +11406,6 @@
       "fr": "Par exemple, MAERSK"
     },
     {
-      "en": "e.g. MAEU, MSCU, CMDU",
-      "ar": "e.g. MAEU, MSCU, CMDU",
-      "fr": "Par exemple MAEU, MSCU, CMDU"
-    },
-    {
       "en": "e.g. March 2026 Order",
       "ar": "مثال: طلب مارس 2026",
       "fr": "p. ex. commande de mars 2026"
@@ -11814,11 +11424,6 @@
       "en": "e.g. Mixed Cotton",
       "ar": "مثال: قطن مخلوط",
       "fr": "p. ex. coton mélangé"
-    },
-    {
-      "en": "e.g. Mixed Grade A",
-      "ar": "e.g. Mixed Grade A",
-      "fr": "Par exemple, catégorie A mixte"
     },
     {
       "en": "e.g. MJS MIX CH WINTER BOOTS",
@@ -11916,11 +11521,6 @@
       "fr": "Par exemple feuille pourpre 50kg"
     },
     {
-      "en": "e.g. Recycled, Correction, Damage",
-      "ar": "e.g. Recycled, Correction, Damage",
-      "fr": "p.ex. recyclage, correction, dommages"
-    },
-    {
       "en": "e.g. REF12345",
       "ar": "مثال: REF12345",
       "fr": "p. ex. REF12345"
@@ -11939,16 +11539,6 @@
       "en": "e.g. Rotterdam, UK",
       "ar": "مثال: روتردام، المملكة المتحدة",
       "fr": "p. ex. Rotterdam, Royaume-Uni"
-    },
-    {
-      "en": "e.g. Standard Prices Q1",
-      "ar": "e.g. Standard Prices Q1",
-      "fr": "Par exemple, prix standard Q1"
-    },
-    {
-      "en": "e.g. Standard Prices Q2",
-      "ar": "e.g. Standard Prices Q2",
-      "fr": "Par exemple, prix standard Q2"
     },
     {
       "en": "e.g. Summer 2024 Pricing",
@@ -11991,11 +11581,6 @@
       "fr": "p. ex. CNTR-2024-001"
     },
     {
-      "en": "e.g., Electricity Jan 2025",
-      "ar": "e.g., Electricity Jan 2025",
-      "fr": "Électricité janvier 2025"
-    },
-    {
       "en": "e.g., ITEM001",
       "ar": "مثال: ITEM001",
       "fr": "p. ex. ITEM001"
@@ -12029,11 +11614,6 @@
       "en": "e.g., Q4 2025 performance bonus",
       "ar": "مثال: مكافأة أداء الربع الرابع 2025",
       "fr": "p. ex. prime de performance T4 2025"
-    },
-    {
-      "en": "e.g., Used Clothing Mix",
-      "ar": "e.g., Used Clothing Mix",
-      "fr": "Par exemple, mélange de vêtements usagés"
     },
     {
       "en": "e.g., Warehouse",
@@ -12666,11 +12246,6 @@
       "fr": "PDF anglais"
     },
     {
-      "en": "English PDF — No Charges",
-      "ar": "PDF - لا تهم",
-      "fr": "Français PDF — Aucuns frais"
-    },
-    {
       "en": "Enregistrer",
       "ar": "حفظ",
       "fr": "Enregistrer"
@@ -12871,11 +12446,6 @@
       "fr": "Saisissez le tarif du fournisseur"
     },
     {
-      "en": "Enter the opening cash amount in your drawer to begin your shift.",
-      "ar": "أدخلي المبلغ النقدي الإفتتاحي في درجك لبدء مناوبتك",
-      "fr": "Inscrivez le montant d'ouverture dans votre tiroir pour commencer votre poste."
-    },
-    {
       "en": "Enter the supplier locked rate that was in effect immediately before this charge was applied.",
       "ar": "أدخل سعر المورد المثبّت الذي كان ساريًا مباشرة قبل تطبيق هذه الرسوم.",
       "fr": "Saisissez le tarif fournisseur figé en vigueur juste avant ces frais."
@@ -12986,11 +12556,6 @@
       "fr": "Capitaux propres"
     },
     {
-      "en": "Equity adjustment updated. The import cycle balance should now be $0.",
-      "ar": "تحديث تسوية الأسهم. وينبغي الآن أن يكون رصيد دورة الاستيراد 0 دولار.",
-      "fr": "Ajustement de fonds propres actualisé. Le solde du cycle d'importation devrait maintenant être de 0 $."
-    },
-    {
       "en": "Equity Transfers",
       "ar": "تحويلات الأسهم",
       "fr": "Transferts de fonds propres"
@@ -13096,11 +12661,6 @@
       "fr": "1. Configuration"
     },
     {
-      "en": "2. Verify & approve",
-      "ar": "٢. التحقق والموافقة",
-      "fr": "2. Vérifier et approuver"
-    },
-    {
       "en": "3. Pay bonuses",
       "ar": "٣. دفع المكافآت",
       "fr": "3. Verser les primes"
@@ -13169,11 +12729,6 @@
       "en": "Loading production bonuses...",
       "ar": "جارٍ تحميل مكافآت الإنتاج...",
       "fr": "Chargement des primes de production..."
-    },
-    {
-      "en": "No production bonus records for the selected dates.",
-      "ar": "لا توجد سجلات لمكافآت الإنتاج في التواريخ المحددة.",
-      "fr": "Aucune prime de production pour les dates sélectionnées."
     },
     {
       "en": "Choose paying account",
@@ -13626,11 +13181,6 @@
       "fr": "Compte de charges *"
     },
     {
-      "en": "Explain why the open container is being cancelled…",
-      "ar": "اشرحي سبب إلغاء الحاوية المفتوحة",
-      "fr": "Expliquez pourquoi le conteneur ouvert est annulé..."
-    },
-    {
       "en": "Export / Download Excel",
       "ar": "Export / Download Excel",
       "fr": "Exporter / Télécharger Excel"
@@ -13664,11 +13214,6 @@
       "en": "Export all company data",
       "ar": "تصدير جميع بيانات الشركات",
       "fr": "Exporter toutes les données de l'entreprise"
-    },
-    {
-      "en": "Export all data for every company bundled in a zip.",
-      "ar": "تُصدّرُ كُلّ البيانات عن كُلّ شركة مُزَوَّلة في a zip.",
-      "fr": "Exportez toutes les données pour chaque entreprise groupée dans un zip."
     },
     {
       "en": "Export capped",
@@ -13721,11 +13266,6 @@
       "fr": "L'exportation a échoué"
     },
     {
-      "en": "Export filtered containers to CSV",
-      "ar": "حاويات التصدير المفلورة إلى CSV",
-      "fr": "Exportation de conteneurs filtrés vers le CSV"
-    },
-    {
       "en": "Export PDF (with cost)",
       "ar": "تصدير PDF (مع التكلفة)",
       "fr": "Exporter PDF (avec coût)"
@@ -13774,16 +13314,6 @@
       "en": "Export to Excel",
       "ar": "Export to Excel",
       "fr": "Exporter vers Excel"
-    },
-    {
-      "en": "Export to PDF (with cost)",
-      "ar": "Export to PDF (with cost)",
-      "fr": "Exporter vers PDF (avec coût)"
-    },
-    {
-      "en": "Export to PDF (without cost)",
-      "ar": "Export to PDF (without cost)",
-      "fr": "Exporter vers PDF (sans frais)"
     },
     {
       "en": "Export transaction to Excel (admin/dev only)",
@@ -13851,11 +13381,6 @@
       "fr": "Usine (production)"
     },
     {
-      "en": "Factory 2.0 isolated module — not production",
-      "ar": "المفاعل 2 -0 وحدة معزولة - لا إنتاج",
-      "fr": "Module isolé de l'usine 2.0 — pas de production"
-    },
-    {
       "en": "Factory Access",
       "ar": "العوامل",
       "fr": "Accès en usine"
@@ -13899,11 +13424,6 @@
       "en": "All Factory Containers",
       "ar": "كل حاويات المصنع",
       "fr": "Tous les conteneurs de l’usine"
-    },
-    {
-      "en": "Factory container report view",
-      "ar": "عرض تقرير حاويات المصنع",
-      "fr": "Vue du rapport des conteneurs de l’usine"
     },
     {
       "en": "Failed to load factory containers",
@@ -14171,11 +13691,6 @@
       "fr": "Échec de la création du groupe"
     },
     {
-      "en": "Failed to create label",
-      "ar": "فشل في وضع علامة",
-      "fr": "Échec de la création de l'étiquette"
-    },
-    {
       "en": "Failed to create opening-balance assignment batch",
       "ar": "فشل في إنشاء دفعة لموازنة الافتتاح",
       "fr": "Impossible de créer un lot d'attribution de bilan d'ouverture"
@@ -14216,19 +13731,9 @@
       "fr": "Impossible de supprimer le transfert de stock"
     },
     {
-      "en": "Failed to dispatch tracking",
-      "ar": "فشل في تتبع الإرسال",
-      "fr": "Échec du suivi de l'expédition"
-    },
-    {
       "en": "Failed to dissolve group",
       "ar": "فشل حل المجموعة",
       "fr": "Échec de la dissolution du groupe"
-    },
-    {
-      "en": "Failed to encode file data",
-      "ar": "عدم إدراج بيانات الملف",
-      "fr": "Impossible d'encoder les données du fichier"
     },
     {
       "en": "Failed to fetch",
@@ -14271,11 +13776,6 @@
       "fr": "Impossible de récupérer les catégories"
     },
     {
-      "en": "Failed to fetch chats",
-      "ar": "فشل في جلب الدردشة",
-      "fr": "Impossible de récupérer les conversations"
-    },
-    {
       "en": "Failed to fetch closing stock items",
       "ar": "فشل في جلب مخزون الإغلاق",
       "fr": "Échec de la récupération des articles en stock de clôture"
@@ -14289,16 +13789,6 @@
       "en": "Failed to fetch containers",
       "ar": "فشل في جلب الحاويات",
       "fr": "Impossible de récupérer les conteneurs"
-    },
-    {
-      "en": "Failed to fetch daybook",
-      "ar": "فشل في جلب الكتاب النهاري",
-      "fr": "Échec de la récupération de l'annuaire"
-    },
-    {
-      "en": "Failed to fetch deductions",
-      "ar": "فشل في جلب الخصم",
-      "fr": "Échec des retenues"
     },
     {
       "en": "Failed to fetch detail",
@@ -14536,16 +14026,6 @@
       "fr": "Créer une société de test ERP isolée"
     },
     {
-      "en": "Copy these credentials now. The password cannot be viewed again after closing.",
-      "ar": "انسخ بيانات الدخول الآن. لن تتمكن من عرض كلمة المرور بعد الإغلاق.",
-      "fr": "Copiez ces identifiants maintenant. Le mot de passe ne sera plus visible après la fermeture."
-    },
-    {
-      "en": "Creates an empty, standalone ERP company and a dedicated ERP Tester user. The tester can enter and remove test data but cannot access administrative Settings or another company.",
-      "ar": "ينشئ شركة ERP مستقلة وفارغة وحساباً مخصصاً لاختبار ERP. يمكن للمستخدم إدخال بيانات الاختبار وحذفها دون الوصول إلى إعدادات الإدارة أو الشركات الأخرى.",
-      "fr": "Crée une société ERP autonome et vide ainsi qu'un compte dédié de testeur ERP. Le testeur peut saisir et supprimer des données d'essai sans accéder aux paramètres d'administration ni aux autres sociétés."
-    },
-    {
       "en": "Username:",
       "ar": "اسم المستخدم:",
       "fr": "Nom d'utilisateur :"
@@ -14559,11 +14039,6 @@
       "en": "Access:",
       "ar": "الصلاحيات:",
       "fr": "Accès :"
-    },
-    {
-      "en": "ERP data entry, no administrative Settings",
-      "ar": "إدخال بيانات ERP دون الوصول إلى إعدادات الإدارة",
-      "fr": "Saisie de données ERP sans paramètres d'administration"
     },
     {
       "en": "Copy Credentials",
@@ -14586,11 +14061,6 @@
       "fr": "Nom d'utilisateur (facultatif)"
     },
     {
-      "en": "Leave blank to generate a unique username",
-      "ar": "اتركه فارغاً لإنشاء اسم مستخدم فريد",
-      "fr": "Laisser vide pour générer un identifiant unique"
-    },
-    {
       "en": "Letters, numbers, dots, underscores, and dashes. The password is generated securely.",
       "ar": "أحرف وأرقام ونقاط وشرطات سفلية وعادية. تُنشأ كلمة المرور بشكل آمن.",
       "fr": "Lettres, chiffres, points, traits de soulignement et tirets. Le mot de passe est généré de manière sécurisée."
@@ -14601,19 +14071,9 @@
       "fr": "Création..."
     },
     {
-      "en": "Create Test Company & User",
-      "ar": "إنشاء شركة ومستخدم للاختبار",
-      "fr": "Créer la société et le compte de test"
-    },
-    {
       "en": "Test company created",
       "ar": "تم إنشاء شركة الاختبار",
       "fr": "Société de test créée"
-    },
-    {
-      "en": "The ERP tester has data access without administrative Settings.",
-      "ar": "يمكن لمستخدم الاختبار إدخال البيانات دون الوصول إلى إعدادات الإدارة.",
-      "fr": "Le testeur ERP peut accéder aux données sans accéder aux paramètres d'administration."
     },
     {
       "en": "Unable to create test company",
@@ -14711,11 +14171,6 @@
       "fr": "Impossible de récupérer les KPI d'usine"
     },
     {
-      "en": "Failed to fetch factory POS summary",
-      "ar": "فشل في الحصول على موجز POS",
-      "fr": "Impossible de récupérer le résumé de POS de l'usine"
-    },
-    {
       "en": "Failed to fetch factory sales",
       "ar": "فشل في جلب مبيعات المصنع",
       "fr": "Échec des ventes en usine"
@@ -14744,11 +14199,6 @@
       "en": "Failed to fetch ledger vouchers",
       "ar": "فشل في جلب قسائم دفتر الأستاذ",
       "fr": "Impossible de récupérer les bons du grand livre"
-    },
-    {
-      "en": "Failed to fetch load detail",
-      "ar": "فشل في جلب التفاصيل",
-      "fr": "Impossible de récupérer les détails de chargement"
     },
     {
       "en": "Failed to fetch loaded items",
@@ -14789,11 +14239,6 @@
       "en": "Failed to fetch payroll bonus locations",
       "ar": "فشل في جلب مواقع مكافآت الرواتب",
       "fr": "Impossible de récupérer les emplacements de prime de paie"
-    },
-    {
-      "en": "Failed to fetch payroll data",
-      "ar": "فشل في جلب بيانات كشوف المرتبات",
-      "fr": "Impossible de récupérer les données de la paie"
     },
     {
       "en": "Failed to fetch payrolls",
@@ -14906,11 +14351,6 @@
       "fr": "Impossible de récupérer le transfert"
     },
     {
-      "en": "Failed to fetch transfer detail",
-      "ar": "فشل في جلب تفاصيل النقل",
-      "fr": "Impossible de récupérer le détail du transfert"
-    },
-    {
       "en": "Failed to fetch voucher",
       "ar": "فشل في جلب القسائم",
       "fr": "Impossible de récupérer le bon"
@@ -14939,26 +14379,6 @@
       "en": "Failed to fetch workers",
       "ar": "فشل في جلب العمال",
       "fr": "Il a échoué à chercher des travailleurs."
-    },
-    {
-      "en": "Failed to fix credits",
-      "ar": "فشل في إصلاح الائتمانات",
-      "fr": "Échec de la fixation des crédits"
-    },
-    {
-      "en": "Failed to fix supplier entries.",
-      "ar": "فشل في إصلاح دخول الموردين",
-      "fr": "Il a échoué à fixer les entrées des fournisseurs."
-    },
-    {
-      "en": "Failed to generate file name",
-      "ar": "فشل في توليد اسم ملف",
-      "fr": "Impossible de générer le nom du fichier"
-    },
-    {
-      "en": "Failed to generate report",
-      "ar": "عدم إعداد تقرير",
-      "fr": "Impossible de générer un rapport"
     },
     {
       "en": "Failed to generate smart transfer preview",
@@ -14996,11 +14416,6 @@
       "fr": "Échec du chargement des données Agent / Droits"
     },
     {
-      "en": "Failed to load alerts",
-      "ar": "فشل في حمل الإنذارات",
-      "fr": "Impossible de charger les alertes"
-    },
-    {
       "en": "Failed to load attendance",
       "ar": "عدم الحضور",
       "fr": "Échec du chargement"
@@ -15011,19 +14426,9 @@
       "fr": "Impossible de charger l'utilisateur authentifié ({{0}})"
     },
     {
-      "en": "Failed to load bale costs",
-      "ar": "فشل في تحميل التكاليف",
-      "fr": "Échec des frais de chargement des balles"
-    },
-    {
       "en": "Failed to load bales",
       "ar": "فشل في حمل العصي",
       "fr": "Échec du chargement des balles"
-    },
-    {
-      "en": "Failed to load broker overview",
-      "ar": "فشل في تحميل السمسار",
-      "fr": "Impossible de charger l'aperçu du courtier"
     },
     {
       "en": "Failed to load cancelled containers.",
@@ -15031,19 +14436,9 @@
       "fr": "Échec du chargement des conteneurs annulés."
     },
     {
-      "en": "Failed to load cashflow forecast",
-      "ar": "فشل في تحميل توقعات التدفقات النقدية",
-      "fr": "Échec du chargement des prévisions de trésorerie"
-    },
-    {
       "en": "Failed to load categories",
       "ar": "الفشل في فئات الحمولة",
       "fr": "Échec du chargement des catégories"
-    },
-    {
-      "en": "Failed to load chats",
-      "ar": "فشل في تحميل الدردشة",
-      "fr": "Impossible de charger les conversations"
     },
     {
       "en": "Failed to load complete Daybook export",
@@ -15121,11 +14516,6 @@
       "fr": "Impossible de charger des conteneurs directs"
     },
     {
-      "en": "Failed to load documents",
-      "ar": "عدم تحميل الوثائق",
-      "fr": "Impossible de charger les documents"
-    },
-    {
       "en": "Failed to load draft",
       "ar": "فشل في تحميل مشروع",
       "fr": "Impossible de charger l'ébauche"
@@ -15134,16 +14524,6 @@
       "en": "Failed to load export details",
       "ar": "عدم تحميل تفاصيل التصدير",
       "fr": "Impossible de charger les détails d'exportation"
-    },
-    {
-      "en": "Failed to load freight",
-      "ar": "فشل في تحميل الشحن",
-      "fr": "Échec du chargement du fret"
-    },
-    {
-      "en": "Failed to load grades",
-      "ar": "فشل في تحميل الدرجات",
-      "fr": "Échec du chargement"
     },
     {
       "en": "Failed to load historical replay preview.",
@@ -15176,29 +14556,9 @@
       "fr": "Impossible de charger l'efficacité du mélange"
     },
     {
-      "en": "Failed to load net position data.",
-      "ar": "فشل في تحميل بيانات الموقع الصافي.",
-      "fr": "Impossible de charger les données de position nette."
-    },
-    {
-      "en": "Failed to load Net Position (${response.status})",
-      "ar": "فشل في تحميل صافي المركز ({{0}})",
-      "fr": "Impossible de charger la position nette ({{0}})"
-    },
-    {
-      "en": "Failed to load offloads",
-      "ar": "فشل في تحميل الحمولات",
-      "fr": "Échec du chargement des déchargements"
-    },
-    {
       "en": "Failed to load optional vouchers",
       "ar": "فشل تحميل السندات الاختيارية",
       "fr": "Échec du chargement des pièces optionnelles"
-    },
-    {
-      "en": "Failed to load payroll data. Please try again.",
-      "ar": "فشل في تحميل بيانات كشوف المرتبات. أرجوك حاول مرة أخرى",
-      "fr": "Impossible de charger les données de la paie. Veuillez réessayer."
     },
     {
       "en": "Failed to load Factory POS payment accounts",
@@ -15281,19 +14641,9 @@
       "fr": "Impossible de charger l'entreprise de session ({{0}})"
     },
     {
-      "en": "Failed to load smart transfer accuracy",
-      "ar": "عدم تحميل دقة التحويل الذكية",
-      "fr": "Impossible de charger la précision du transfert intelligent"
-    },
-    {
       "en": "Failed to load smart transfer feedback summary",
       "ar": "عدم تحميل موجز ردود الفعل الذكية في مجال النقل",
       "fr": "Impossible de charger smart transfer feedback summit"
-    },
-    {
-      "en": "Failed to load source cost mismatches",
-      "ar": "عدم تحميل أخطاء تكاليف المصدر",
-      "fr": "Échec du chargement des erreurs de calcul des coûts à la source"
     },
     {
       "en": "Failed to load source inventory",
@@ -15309,16 +14659,6 @@
       "en": "Failed to load statement",
       "ar": "فشل تحميل الكشف",
       "fr": "Échec du chargement du relevé"
-    },
-    {
-      "en": "Failed to load statement.",
-      "ar": "فشل في تحميل البيان.",
-      "fr": "Impossible de charger la déclaration."
-    },
-    {
-      "en": "Failed to load statement. Please try again.",
-      "ar": "فشل في تحميل البيان. أرجوك حاول مرة أخرى",
-      "fr": "Impossible de charger la déclaration. Veuillez réessayer."
     },
     {
       "en": "Failed to load stock groups",
@@ -15446,11 +14786,6 @@
       "fr": "Échec de la suppression de la déduction"
     },
     {
-      "en": "Failed to remove price",
-      "ar": "فشل في إزالة السعر",
-      "fr": "Impossible de supprimer le prix"
-    },
-    {
       "en": "Failed to remove rate",
       "ar": "فشلت إزالة السعر",
       "fr": "Échec de la suppression du taux"
@@ -15466,19 +14801,9 @@
       "fr": "Impossible de réparer l'attribution historique"
     },
     {
-      "en": "Failed to repair historical insurance journals",
-      "ar": "عدم إصلاح مذكرات التأمين التاريخية",
-      "fr": "Échec de la réparation des journaux d'assurance historiques"
-    },
-    {
       "en": "Failed to reset smart transfer feedback baseline",
       "ar": "الفشل في إعادة صياغة خط الأساس لتعليقات النقل الذكية",
       "fr": "Impossible de réinitialiser la base de données de rétroaction de transfert intelligent"
-    },
-    {
-      "en": "Failed to reverse credits",
-      "ar": "الفشل في عكس مسار الائتمانات",
-      "fr": "Échec du renversement des crédits"
     },
     {
       "en": "Failed to revoke session",
@@ -15506,11 +14831,6 @@
       "fr": "Échec de l’enregistrement de la note"
     },
     {
-      "en": "Failed to save prices",
-      "ar": "فشل في إنقاذ الأسعار",
-      "fr": "Échec des économies de prix"
-    },
-    {
       "en": "Failed to save rate",
       "ar": "فشل حفظ السعر",
       "fr": "Échec de l’enregistrement du taux"
@@ -15524,11 +14844,6 @@
       "en": "Failed to save row note",
       "ar": "فشل حفظ ملاحظة الصف",
       "fr": "Échec de l’enregistrement de la note de ligne"
-    },
-    {
-      "en": "Failed to save settings",
-      "ar": "فشل في إنقاذ البيئات",
-      "fr": "Impossible d'enregistrer les paramètres"
     },
     {
       "en": "Failed to search customers",
@@ -15621,11 +14936,6 @@
       "fr": "Récupérer la qté depuis les ventes"
     },
     {
-      "en": "Fetching live data in the background…",
-      "ar": "جلب البيانات الحية في الخلفية...",
-      "fr": "Chercher des données en direct en arrière-plan..."
-    },
-    {
       "en": "FIFO allocation has been re-run.",
       "ar": "تمت إعادة تشغيل توزيع FIFO.",
       "fr": "L’affectation FIFO a été relancée."
@@ -15711,11 +15021,6 @@
       "fr": "Stockage de fichiers"
     },
     {
-      "en": "File storage, bulk rename, and data management",
-      "ar": "تخزين الملفات، وتغيير اسم الأسهم، وإدارة البيانات",
-      "fr": "Stockage de fichiers, renommation en vrac et gestion des données"
-    },
-    {
       "en": "File updated",
       "ar": "استكمال الملف",
       "fr": "Fichier mis à jour"
@@ -15759,11 +15064,6 @@
       "en": "Fill in all fields with a valid amount.",
       "ar": "ملئ في جميع الحقول بمبلغ صالح",
       "fr": "Remplissez tous les champs avec un montant valide."
-    },
-    {
-      "en": "Fill in article code, qty and final unit cost",
-      "ar": "ملئ برمز المادة، تكاليف القصاص والوحدة النهائية",
-      "fr": "Remplissez le code de l'article, qty et le coût unitaire final"
     },
     {
       "en": "Fill in Item Code and Barcode columns, then upload",
@@ -15909,11 +15209,6 @@
       "en": "Finalized At",
       "ar": "تاريخ الإنهاء",
       "fr": "Finalisé le"
-    },
-    {
-      "en": "Finalized but could not generate new labels",
-      "ar": "وضع اللمسات النهائية ولكن لا يمكن توليد بطاقات جديدة",
-      "fr": "Finalisation mais ne pouvait pas générer de nouvelles étiquettes"
     },
     {
       "en": "Finalized but label printing failed",
@@ -16071,11 +15366,6 @@
       "fr": "Corriger tous les écarts corrigeables en une fois — sans simulation, confirmé par l’admin"
     },
     {
-      "en": "Fix all PO and Parent JV sync?",
-      "ar": "أصلح كل مزامنة الأب و الأباء؟",
-      "fr": "Réparez toutes les synchronisations PO et Parent JV ?"
-    },
-    {
       "en": "Fix Bale Statuses",
       "ar": "إصلاح حالات البالات",
       "fr": "Corriger les statuts des balles"
@@ -16114,11 +15404,6 @@
       "en": "Fix selected lines before creating",
       "ar": "صحّح البنود المحددة قبل الإنشاء",
       "fr": "Corrigez les lignes choisies avant la création"
-    },
-    {
-      "en": "Fix supplier entries in parent company for subsidiary POs.",
-      "ar": "(ب) ستة قيدات للموردين في الشركة الأم للمرتبات الفرعية.",
-      "fr": "Fixer les entrées de fournisseurs dans la société mère pour les OP de filiale."
     },
     {
       "en": "Fix supplier rate using the legacy baseline without changing the charge amount or accounting",
@@ -16161,16 +15446,6 @@
       "fr": "Correction{{0}}conteneur(s).{{1}}J'ai sauté."
     },
     {
-      "en": "Fixed ${data.chargesFixed} charge entries and ${data.narrationFixed} narrations.",
-      "ar": "الوظائف الثابتة{{0}}دخول الشحنات{{1}}السخط",
-      "fr": "Correction{{0}}les entrées et{{1}}narrations."
-    },
-    {
-      "en": "Fixed ${fixed} POs in ${parentCompany.name}. Skipped ${skipped} (already had entries or invalid).",
-      "ar": "الوظائف الثابتة{{0}}PO in{{1}}قفزة{{2}}(القراءة لها دخول أو غير صحيح).",
-      "fr": "Correction{{0}}PO en{{1}}. Sautée{{2}}(déjà inscrit ou invalide)."
-    },
-    {
       "en": "Fixed ${totalFixed} POs for ${selectedCompany.name} (parent: ${parentCompany.name})",
       "ar": "الوظائف الثابتة{{0}}POs for{{1}}(الوالد:{{2}})",
       "fr": "Correction{{0}}OP pour{{1}}(parent:{{2}})"
@@ -16194,11 +15469,6 @@
       "en": "Fixes Applied",
       "ar": "تم تطبيق الإصلاحات",
       "fr": "Corrections appliquées"
-    },
-    {
-      "en": "Floor loader bale scanning",
-      "ar": "مسح الطوابق",
-      "fr": "Balayage des balles du chargeur de plancher"
     },
     {
       "en": "Folder created",
@@ -16796,11 +16066,6 @@
       "fr": "Générer un nouveau n° de BC"
     },
     {
-      "en": "Generate and import smart previews to begin measuring acceptance and forecast accuracy.",
-      "ar": "إجراء استعراضات أولية ذكية واستيرادها للبدء في قياس القبول والتنبؤ بالدقة.",
-      "fr": "Générer et importer des aperçus intelligents pour commencer à mesurer l'acceptation et la précision des prévisions."
-    },
-    {
       "en": "Generate Comparison",
       "ar": "إنشاء المقارنة",
       "fr": "Générer la comparaison"
@@ -16904,11 +16169,6 @@
       "en": "Go to container",
       "ar": "الانتقال إلى الحاوية",
       "fr": "Aller au conteneur"
-    },
-    {
-      "en": "Go to Proformas tab to create one.",
-      "ar": "اذهب إلى \"بروفرماز\" لخلق واحدة",
-      "fr": "Allez dans l'onglet Proformas pour en créer un."
     },
     {
       "en": "Gold (#3)",
@@ -17029,16 +16289,6 @@
       "en": "Grade updated",
       "ar": "تم تحديث الدرجة",
       "fr": "Qualité mise à jour"
-    },
-    {
-      "en": "Grand Total (by Location)",
-      "ar": "المجموع الكلي (حسب الموقع)",
-      "fr": "Total général (par emplacement)"
-    },
-    {
-      "en": "Grand Total (charges included in rates)",
-      "ar": "المجموع الكلي (الإيرادات المدرجة في المعدلات)",
-      "fr": "Total général (coûts inclus dans les taux)"
     },
     {
       "en": "Grand Total:",
@@ -17361,11 +16611,6 @@
       "fr": "Recalcul des coûts historiques"
     },
     {
-      "en": "Historical financial reports are protected",
-      "ar": "حماية التقارير المالية التاريخية",
-      "fr": "Les rapports financiers historiques sont protégés"
-    },
-    {
       "en": "Historical list of blends and their cost origins",
       "ar": "السجل التاريخي للخلطات ومصادر تكلفتها",
       "fr": "Historique des mélanges et de l’origine de leurs coûts"
@@ -17546,11 +16791,6 @@
       "fr": "HISTORIQUE REPLAY SCOPE VIOLATION: lot{{0}}n'a pas de poids de source positif"
     },
     {
-      "en": "HISTORICAL_REPLAY_SCOPE_VIOLATION: container ${containerId} has no canonical landed-cost result.",
-      "ar": "HISTORICAL REPLAY SCOPE VIOLATION: container{{0}}ليس لديه نتيجة تنازلية",
-      "fr": "HISTORIQUE REPLAY SCOPE VIOLATION: conteneur{{0}}n'a aucun résultat canonique sur les coûts de débarquement."
-    },
-    {
       "en": "HISTORICAL_REPLAY_SCOPE_VIOLATION: expected exactly one ${label} row, updated ${rowCount ?? 0}. Rolling back.",
       "ar": "ترجمة:{{0}}الصف المستكمل{{1}}ارجع للخلف",
       "fr": "HISTORIQUE REPLAY SCOPE VIOLATION: attendu exactement un{{0}}ligne mise à jour{{1}}- Reculez."
@@ -17599,11 +16839,6 @@
       "en": "How prices work:",
       "ar": "كيف تعمل الأسعار:",
       "fr": "Fonctionnement des prix :"
-    },
-    {
-      "en": "How Test Data Works",
-      "ar": "How Test Data Works",
-      "fr": "Fonctionnement des données d'essai"
     },
     {
       "en": "How this works:",
@@ -18009,11 +17244,6 @@
       "en": "In Hand (Regular)",
       "ar": "اليد (العادية)",
       "fr": "En main (régulaire)"
-    },
-    {
-      "en": "In Hand (Waste Cat.)",
-      "ar": "In Hand (Waste Cat.)",
-      "fr": "Dans la main (chat de déchets)"
     },
     {
       "en": "In Loading",
@@ -19581,11 +18811,6 @@
       "fr": "Chèque journal{{0}}avec succès"
     },
     {
-      "en": "JSONCargo ETA refresh — Maersk, Hapag-Lloyd, MSC, CMA CGM",
-      "ar": "JSONCargo ETA refresh — Maersk, Hapag-Lloyd, MSC, CMA CGM",
-      "fr": "JSONCargo ETA rafraîchissement — Maersk, Hapag-Lloyd, MSC, CMA CGM"
-    },
-    {
       "en": "Jump to source page",
       "ar": "الانتقال إلى الصفحة المصدر",
       "fr": "Aller à la page source"
@@ -20121,11 +19346,6 @@
       "fr": "Moins : payé"
     },
     {
-      "en": "Let the scheduler check this container automatically",
-      "ar": "دع الجدول يفحص هذه الحاوية تلقائياً",
-      "fr": "Laissez le programmeur vérifier ce conteneur automatiquement"
-    },
-    {
       "en": "Lets this user add items to POS even when stock is at 0",
       "ar": "دع هذا المستعمل يضيف أصنافاً إلى مكتب خدمات المشاريع حتى عندما يكون المخزون صفراً",
       "fr": "Permet à cet utilisateur d'ajouter des éléments à POS même lorsque le stock est à 0"
@@ -20301,19 +19521,9 @@
       "fr": "Échec de la liaison"
     },
     {
-      "en": "Live delivery starts as soon as the employee browser responds.",
-      "ar": "يَبْدأُ التسليمَ حيّاً حالما يَستجيبُ الموظفُ بروزر.",
-      "fr": "La livraison en direct commence dès que le navigateur de l'employé répond."
-    },
-    {
       "en": "Live reports to drive smarter decisions",
       "ar": "التقارير الحية لدفع القرارات الأذكى",
       "fr": "Rapports en direct pour conduire des décisions plus intelligentes"
-    },
-    {
-      "en": "Live screen of user",
-      "ar": "الشاشة الحية للمستعمل",
-      "fr": "Écran en direct de l'utilisateur"
     },
     {
       "en": "Load Anyway",
@@ -21096,11 +20306,6 @@
       "fr": "Maersk OAuth{{0}}: {{1}}"
     },
     {
-      "en": "Maersk page HTTP ${resp.status}",
-      "ar": "Maersk page HTTP{{0}}",
-      "fr": "Page de Maersk HTTP{{0}}"
-    },
-    {
       "en": "Maersk page: ${getErrorMessage(err) ?? \"error\"}",
       "ar": "Maersk page:{{0}}",
       "fr": "Page Maersk :{{0}}"
@@ -21139,11 +20344,6 @@
       "en": "Main Warehouse",
       "ar": "المستودع الرئيسي",
       "fr": "Entrepôt principal"
-    },
-    {
-      "en": "Maintenance, repair tools, diagnostics, and advanced operations",
-      "ar": "أدوات الصيانة والإصلاح والتشخيص والعمليات المتقدمة",
-      "fr": "Outils d'entretien, de réparation, de diagnostic et d'opérations avancées"
     },
     {
       "en": "Make sure it is a valid .xlsx file.",
@@ -21336,11 +20536,6 @@
       "fr": "Vérification manuelle requise"
     },
     {
-      "en": "Manually trigger a sync or clear offline data stored locally.",
-      "ar": "يُصدر بشكل يدوي بيانات متزامنة أو واضحة خارج الإنترنت مخزنة محليا.",
-      "fr": "Déclencher manuellement une synchronisation ou effacer les données hors ligne stockées localement."
-    },
-    {
       "en": "Map each clearing agent (NCA, Nahli, etc.) to a WhatsApp group for the balance allocation image send.",
       "ar": "اربط كل وكيل تخليص (NCA، Nahli، إلخ) بمجموعة واتساب لإرسال صورة توزيع الأرصدة.",
       "fr": "Associez chaque agent en douane (NCA, Nahli, etc.) à un groupe WhatsApp pour l’envoi de l’image de répartition des soldes."
@@ -21384,11 +20579,6 @@
       "en": "Mark as Optional",
       "ar": "مارك اختياري",
       "fr": "Marque comme option"
-    },
-    {
-      "en": "Mark as Optional (non-posting)",
-      "ar": "علامة اختيارية (غير متعلقة بالوظائف)",
-      "fr": "Marque facultative (non publiée)"
     },
     {
       "en": "Mark as resolved",
@@ -21479,11 +20669,6 @@
       "en": "Material / Supplier",
       "ar": "المواد/المورد",
       "fr": "Matériel / Fournisseur"
-    },
-    {
-      "en": "Material Label / Name",
-      "ar": "المادة لابل/الاسم",
-      "fr": "Matière Étiquette / Nom"
     },
     {
       "en": "Max 25 MB per file.",
@@ -21911,11 +21096,6 @@
       "fr": "Modifier"
     },
     {
-      "en": "Modify the entry details. A reason is required for the audit trail.",
-      "ar": "تعديل تفاصيل الدخول وهناك حاجة إلى سبب لإجراء مراجعة الحسابات.",
-      "fr": "Modifier les détails d'entrée. Une raison est requise pour la piste de vérification."
-    },
-    {
       "en": "Module",
       "ar": "الوحدة",
       "fr": "Module"
@@ -22191,11 +21371,6 @@
       "fr": "Nom indiqué dans le système (p. ex., gestionnaire d'entrepôt)"
     },
     {
-      "en": "Name shown in the system (e.g., John, Warehouse Manager)",
-      "ar": "الاسم الوارد في النظام (مثلا، جون، مدير المخازن)",
-      "fr": "Nom indiqué dans le système (p. ex. John, gestionnaire de l'entrepôt)"
-    },
-    {
       "en": "Name update complete: ${changed.length} updated, ${unchanged} unchanged, ${notFoundCodes.length} code(s) not found",
       "ar": "استكمال تحديث الاسم:{{0}}مستكملة،{{1}}بدون تغيير{{2}}الرمز (الرمز) لم يعثر عليه",
       "fr": "Mise à jour du nom terminée :{{0}}mise à jour,{{1}}inchangé,{{2}}code(s) non trouvé(s)"
@@ -22391,16 +21566,6 @@
       "fr": "Groupe d’export de la position nette"
     },
     {
-      "en": "Net Position Export Schedule",
-      "ar": "صافي جدول الصادرات",
-      "fr": "Tableau des exportations nettes de positions"
-    },
-    {
-      "en": "Net Position Export Sent",
-      "ar": "صافي نقطة التصدير",
-      "fr": "Envoyé en position nette"
-    },
-    {
       "en": "Net Profit Analytics",
       "ar": "صافي التحليلات",
       "fr": "Analyse des bénéfices nets"
@@ -22444,11 +21609,6 @@
       "en": "New Balance",
       "ar": "الرصيد الجديد",
       "fr": "Nouveau solde"
-    },
-    {
-      "en": "New balance: $${data.newBalance?.toFixed(2)}",
-      "ar": "الرصيد الجديد: دولار{{0}}",
-      "fr": "Nouveau solde : ${{0}}"
     },
     {
       "en": "New Bale Transfer",
@@ -22771,16 +21931,6 @@
       "fr": "Aucun employé actif trouvé."
     },
     {
-      "en": "No active group recipients — add one in the Recipients section below.",
-      "ar": "ولا يوجد مستفيدون نشطون من المجموعات - يضاف واحد في الفرع المتعلق بالمتلقين أدناه.",
-      "fr": "Aucun bénéficiaire actif du groupe — ajoutez-en un dans la section Bénéficiaires ci-dessous."
-    },
-    {
-      "en": "No active group recipients — add one in the WhatsApp Export section first.",
-      "ar": "ولا يوجد مستفيدون من المجموعات النشطة - أي إضافة واحدة في قسم تصديرواتسابأولا.",
-      "fr": "Pas de destinataires actifs du groupe — ajoutez-en un dans la section Exportation de WhatsApp."
-    },
-    {
       "en": "No active insurance members found for this period",
       "ar": "لم يعثر على أي من أعضاء التأمين النشطين لهذه الفترة",
       "fr": "Aucun membre d'assurance actif trouvé pour cette période"
@@ -22809,16 +21959,6 @@
       "en": "No active proforma found. Loading will proceed without price references.",
       "ar": "لا توجد بروفرما نشطة. سيستمر التحميل بدون مراجع أسعار.",
       "fr": "Aucune proforma active. Le chargement continuera sans référence de prix."
-    },
-    {
-      "en": "No active proformas for this customer.",
-      "ar": "لا توجد مظهر نشط لهذا العميل",
-      "fr": "Pas de proformas actifs pour ce client."
-    },
-    {
-      "en": "No active proformas found.",
-      "ar": "لم يجدوا أي مظهر نشط",
-      "fr": "Aucun proformas actif trouvé."
     },
     {
       "en": "No active sessions found.",
@@ -22986,11 +22126,6 @@
       "fr": "Aucune sauvegarde n'a encore été enregistrée. Déclencher un manuel envoyer ou attendre la course programmée."
     },
     {
-      "en": "No bale cost data for selected range",
-      "ar": "No bale cost data for selected range",
-      "fr": "Pas de données sur le coût des balles pour la gamme sélectionnée"
-    },
-    {
       "en": "No bale found for scan code: ${scanCode}",
       "ar": "لم يعثر على (بال) من أجل المسح{{0}}",
       "fr": "Aucune balle trouvée pour le code de balayage:{{0}}"
@@ -23006,11 +22141,6 @@
       "fr": "Aucune balle enregistrée pour cette commande"
     },
     {
-      "en": "No bale references found for this article code.",
-      "ar": "لا توجد اشارات عن هذه المادة",
-      "fr": "Aucune référence pour ce code d'article."
-    },
-    {
       "en": "No bale references found for this item.",
       "ar": "لم يتم العثور على مراجع بالات لهذا الصنف.",
       "fr": "Aucune référence de balle pour cet article."
@@ -23024,11 +22154,6 @@
       "en": "No sales found for the configured locations in this date range. Check the date range, the saved bonus rates, and the Sales % location selection.",
       "ar": "لم يتم العثور على مبيعات للمواقع المحددة في هذه الفترة. تحقق من الفترة وأسعار المكافآت المحفوظة وموقع نسبة المبيعات.",
       "fr": "Aucune vente pour les emplacements configurés sur cette période. Vérifiez les dates, les taux de prime enregistrés et l’emplacement choisi pour le % des ventes."
-    },
-    {
-      "en": "No bale with ref \"${ref}\"",
-      "ar": "لا ثرثرة مع القزم{{0}}\"",
-      "fr": "Pas de balles avec ref \"{{0}}\""
     },
     {
       "en": "No bale with ref code \"${value}\" found.",
@@ -23346,16 +22471,6 @@
       "fr": "Aucun numéro d'identification du conteneur fourni"
     },
     {
-      "en": "No container numbers found on active orders.",
-      "ar": "لا توجد أرقام حاويات على أوامر ناشطة",
-      "fr": "Aucun numéro de conteneur trouvé sur les commandes actives."
-    },
-    {
-      "en": "No container profitability data for selected range",
-      "ar": "No container profitability data for selected range",
-      "fr": "Aucune donnée sur la rentabilité des conteneurs pour la gamme sélectionnée"
-    },
-    {
       "en": "No container selected",
       "ar": "No container selected",
       "fr": "Aucun conteneur sélectionné"
@@ -23379,11 +22494,6 @@
       "en": "No containers found for this supplier.",
       "ar": "لم يتم العثور على حاويات لهذا المورد.",
       "fr": "Aucun conteneur pour ce fournisseur."
-    },
-    {
-      "en": "No containers linked yet",
-      "ar": "No containers linked yet",
-      "fr": "Pas encore de conteneurs liés"
     },
     {
       "en": "No containers match your filters.",
@@ -23621,11 +22731,6 @@
       "fr": "Pas de balles de déchets éligibles avec ref \"{{0}}\""
     },
     {
-      "en": "No embedded tracking data in page",
-      "ar": "No embedded tracking data in page",
-      "fr": "Aucune donnée de suivi intégrée dans la page"
-    },
-    {
       "en": "No employee selected",
       "ar": "لا يوجد موظف مختار",
       "fr": "Aucun employé sélectionné"
@@ -23639,11 +22744,6 @@
       "en": "No employees found.",
       "ar": "لم يتم العثور على موظفين.",
       "fr": "Aucun employé trouvé."
-    },
-    {
-      "en": "No employees match your search",
-      "ar": "لا موظفين يطابقون بحثك",
-      "fr": "Aucun employé ne correspond à votre recherche"
     },
     {
       "en": "No empty accounts found",
@@ -23686,16 +22786,6 @@
       "fr": "Aucun historique exact Replay undo record n'a été trouvé pour cette société."
     },
     {
-      "en": "No Excel imports found yet.",
-      "ar": "لم يعثر على واردات (إكسيل) بعد",
-      "fr": "Aucune importation Excel n'a encore été trouvée."
-    },
-    {
-      "en": "No exchange rate set. Please set a rate in Settings before importing CFA sales.",
-      "ar": "لم يحدد سعر الصرف. يرجى تحديد معدل في ستينغز قبل استيراد مبيعات الوكالة.",
-      "fr": "Pas de taux de change fixé. Veuillez définir un taux dans Paramètres avant d'importer des ventes CFA."
-    },
-    {
       "en": "No expense accounts found",
       "ar": "لا توجد حسابات للنفقات",
       "fr": "Aucun compte de dépenses trouvé"
@@ -23734,11 +22824,6 @@
       "en": "No finalized bales at this location",
       "ar": "لا توجد حزم في هذا الموقع",
       "fr": "Pas de balles finalisées à cet endroit"
-    },
-    {
-      "en": "No finalized loads yet.",
-      "ar": "لم تكتمل التحميل بعد",
-      "fr": "Pas encore de chargement finalisé."
     },
     {
       "en": "No free stock available",
@@ -23869,11 +22954,6 @@
       "en": "No indirect expense accounts found",
       "ar": "لا توجد حسابات غير مباشرة للنفقات",
       "fr": "Pas de comptes de charges indirectes trouvés"
-    },
-    {
-      "en": "No individual bale records found.",
-      "ar": "لم يعثر على سجلات فردية",
-      "fr": "Aucun dossier individuel trouvé."
     },
     {
       "en": "No INTERCO-PARENT voucher found for PO ${po.poNumber}",
@@ -24051,11 +23131,6 @@
       "fr": "Proforma entièrement consommé"
     },
     {
-      "en": "No remaining quantity is available for a new loading.",
-      "ar": "لا توجد كمية متبقية متاحة لعملية تحميل جديدة.",
-      "fr": "Aucune quantité restante n’est disponible pour un nouveau chargement."
-    },
-    {
       "en": "remaining across all loadings",
       "ar": "متبقية عبر جميع عمليات التحميل",
       "fr": "restant sur tous les chargements"
@@ -24156,16 +23231,6 @@
       "fr": "Aucune session de chargement pour cette facture."
     },
     {
-      "en": "No loads currently being loaded.",
-      "ar": "لا يوجد تحميل حالياً",
-      "fr": "Aucune charge n'est actuellement chargée."
-    },
-    {
-      "en": "No loads in Expected to Load.",
-      "ar": "لا توجد حمولات متوقّعة إلى لود",
-      "fr": "Aucun chargement prévu."
-    },
-    {
       "en": "No loan or bank accounts found",
       "ar": "No loan or bank accounts found",
       "fr": "Aucun prêt ou compte bancaire trouvé"
@@ -24256,11 +23321,6 @@
       "fr": "Aucun logo importé."
     },
     {
-      "en": "No manual adjustments recorded yet.",
-      "ar": "لم تسجل أي تعديلات يدوية بعد.",
-      "fr": "Aucun ajustement manuel n'a encore été enregistré."
-    },
-    {
       "en": "No mapping",
       "ar": "No mapping",
       "fr": "Pas de cartographie"
@@ -24281,11 +23341,6 @@
       "fr": "Aucun contenant correspondant"
     },
     {
-      "en": "No matching factory containers found. Ensure the container numbers on orders match containers in the factory system.",
-      "ar": "لا توجد حاويات متطابقة ضمان تطابق أرقام الحاويات عند الطلب مع الحاويات في نظام المصنع.",
-      "fr": "Aucun conteneur d'usine correspondant trouvé. Assurez-vous que les numéros des conteneurs sur les commandes correspondent aux conteneurs dans le système d'usine."
-    },
-    {
       "en": "No matching items found.",
       "ar": "لم يتم العثور على أصناف مطابقة.",
       "fr": "Aucun article correspondant."
@@ -24299,11 +23354,6 @@
       "en": "No matching transactions found.",
       "ar": "لم يتم العثور على معاملات مطابقة.",
       "fr": "Aucune transaction correspondante."
-    },
-    {
-      "en": "No members assigned to this group yet.",
-      "ar": "لم يكلف أي عضو في هذه المجموعة بعد.",
-      "fr": "Aucun membre n'a encore été affecté à ce groupe."
     },
     {
       "en": "No merges recorded for this company yet.",
@@ -24486,19 +23536,9 @@
       "fr": "Aucune page. Importez un fichier Excel ou ajoutez une page."
     },
     {
-      "en": "No paid payroll runs found.",
-      "ar": "لم يتم العثور على كشوف المرتبات",
-      "fr": "Il n'y a pas de comptes de paie."
-    },
-    {
       "en": "No parent company configured",
       "ar": "لا توجد شركة أم",
       "fr": "Aucune société mère configurée"
-    },
-    {
-      "en": "No parent company configured. Please set the parent company in Settings first.",
-      "ar": "لا توجد شركة أبوة تم تشكيلها الرجاء وضع الشركة الأم في ستينغز أولا.",
-      "fr": "Pas de société mère configurée. Veuillez d'abord définir la société mère dans Paramètres."
     },
     {
       "en": "No parent company freight configured — nothing to sync",
@@ -24531,11 +23571,6 @@
       "fr": "Aucun paiement enregistré."
     },
     {
-      "en": "No payroll forecast data",
-      "ar": "لا توجد بيانات متوقعة كشوف المرتبات",
-      "fr": "Pas de données sur les prévisions de paie"
-    },
-    {
       "en": "No payroll records",
       "ar": "لا توجد سجلات رواتب",
       "fr": "Aucun enregistrement de paie"
@@ -24554,11 +23589,6 @@
       "en": "No payroll runs yet",
       "ar": "لا توجد تشغيلات رواتب بعد",
       "fr": "Aucune paie pour l’instant"
-    },
-    {
-      "en": "No payrolls need backfill",
-      "ar": "لا توجد كشوف المرتبات بحاجة إلى التعبئة",
-      "fr": "Il n ' est pas nécessaire de remplir les états de paie"
     },
     {
       "en": "No pending approvals",
@@ -24584,21 +23614,6 @@
       "en": "No pending pressing batches",
       "ar": "No pending urgent batches",
       "fr": "Pas de lots de pression en attente"
-    },
-    {
-      "en": "No pending, verified, or loading orders at this time.",
-      "ar": "لا توجد أوامر معلقة أو متحقق منها أو تحميل في الوقت الحالي.",
-      "fr": "Aucune commande en cours, vérifiée ou de chargement pour le moment."
-    },
-    {
-      "en": "No per-location % rates configured. Add locations to enable % auto-calculation.",
-      "ar": "No per-location % rates configured. إضافة مواقع لتمكين نسبة مئوية من الحساب الآلي.",
-      "fr": "Aucun taux par emplacement. Ajouter des emplacements pour activer % de calcul automatique."
-    },
-    {
-      "en": "No per-location rates configured. Add locations to enable auto-calculation.",
-      "ar": "لا توجد معدلات لكل موقع. إضافة مواقع للتمكين من الحساب الآلي",
-      "fr": "Aucun taux par emplacement configuré. Ajouter des emplacements pour activer le calcul automatique."
     },
     {
       "en": "No photo uploaded",
@@ -24639,11 +23654,6 @@
       "en": "No price total",
       "ar": "لا يوجد إجمالي سعر",
       "fr": "Aucun total de prix"
-    },
-    {
-      "en": "No prices set yet. Upload an Excel file or add manually below.",
-      "ar": "لم تحدد الأسعار بعد تحميل ملف إكسيل أو إضافة يدوية أدناه.",
-      "fr": "Pas encore de prix fixés. Télécharger un fichier Excel ou ajouter manuellement ci-dessous."
     },
     {
       "en": "No prices to update",
@@ -24966,11 +23976,6 @@
       "fr": "Aucun historique de changement trouvé"
     },
     {
-      "en": "No sold containers found",
-      "ar": "لا توجد حاويات مباعة",
-      "fr": "Aucun conteneur vendu trouvé"
-    },
-    {
       "en": "No source cost mismatches found.",
       "ar": "لم يتم العثور على عدم تطابق في تكلفة المصدر.",
       "fr": "Aucun écart de coût source."
@@ -25141,34 +24146,9 @@
       "fr": "Aucune tâche pour l’instant"
     },
     {
-      "en": "No test entries yet. Add one using the form.",
-      "ar": "لا يوجد اختبارات بعد أضف واحدة باستخدام الشكل",
-      "fr": "Pas encore d'entrée d'essai. Ajoutez-en un en utilisant le formulaire."
-    },
-    {
       "en": "No tracking data returned by 17track",
       "ar": "No tracking data returned by 17track",
       "fr": "Aucune donnée de suivi retournée par 17track"
-    },
-    {
-      "en": "No tracking events found yet.",
-      "ar": "لم يعثر على أي أحداث تعقّب بعد",
-      "fr": "Aucun événement de suivi trouvé."
-    },
-    {
-      "en": "No tracking events yet.",
-      "ar": "لا أحداث تعقب بعد",
-      "fr": "Pas encore d'événements de suivi."
-    },
-    {
-      "en": "No tracking provider configured. Add PARCELSAPP_API_KEY or ensure Chrome is available for Maersk direct tracking.",
-      "ar": "لا يوجد مُزوّد للتعقب أضف (بارسيلاسا بي) أو أضمن أن (كروم) متاح للتتبع المباشر لـ(ميرسك).",
-      "fr": "Aucun fournisseur de suivi configuré. Ajoutez PARCELSAPP API KEY ou assurez-vous que Chrome est disponible pour le suivi direct Maersk."
-    },
-    {
-      "en": "No tracking provider is configured. Add MAERSK_CONSUMER_KEY / MAERSK_CONSUMER_SECRET,",
-      "ar": "لا يوجد مزود للتتبع أضف (مارسك)",
-      "fr": "Aucun fournisseur de suivi n'est configuré. Ajouter MAERSK CONSUMER KEY / MAERSK CONSUMER SECRET,"
     },
     {
       "en": "No transactions",
@@ -25209,11 +24189,6 @@
       "en": "No transactions in this period",
       "ar": "لا توجد معاملات في هذه الفترة",
       "fr": "Aucune transaction sur cette période"
-    },
-    {
-      "en": "No transactions in this period.",
-      "ar": "No transactions in this period.",
-      "fr": "Aucune transaction au cours de cette période."
     },
     {
       "en": "No transactions yet",
@@ -25306,11 +24281,6 @@
       "fr": "Aucune avance sans pièce"
     },
     {
-      "en": "No upcoming freight payments",
-      "ar": "لا مدفوعات الشحن المقبلة",
-      "fr": "Pas de paiement de fret à venir"
-    },
-    {
       "en": "No users configured",
       "ar": "No users configured",
       "fr": "Aucun utilisateur configuré"
@@ -25379,11 +24349,6 @@
       "en": "No valid fields to update",
       "ar": "لا حقول صالحة للاستكمال",
       "fr": "Pas de champs valides à mettre à jour"
-    },
-    {
-      "en": "No valid FX rate available for ${currencyCode} on ${offloadDate}, and the container has no explicitly-set fxRateToUsd to fall back on. Provide fxRateToUsd explicitly to offload this container. (${getErrorMessage(err)})",
-      "ar": "No valid FX rate available for{{0}}on{{1}}و الحاوية ليس لديها مجموعة واضحة من وحدات الـ (فوكسرات) لتتراجع Provide fxRate ToUsd explicitly to offload this container. (.{{2}})",
-      "fr": "Pas de taux FX valide disponible pour{{0}}le{{1}}, et le conteneur n'a pas explicitement-set fxRateToUsd pour revenir sur. Fournir fxRateToUsd explicitement pour décharger ce conteneur. ({{2}})"
     },
     {
       "en": "No valid items found in Excel file. Expected columns: Source Location, Barcode, Quantity",
@@ -25664,11 +24629,6 @@
       "en": "not attempted",
       "ar": "لم تحاول",
       "fr": "pas tenté"
-    },
-    {
-      "en": "Not authorized to run bulk ETA refresh",
-      "ar": "غير مأذون له بإدارة الجزء الأكبر من اتفاق التجارة الحرة",
-      "fr": "Non autorisé à effectuer des opérations de rafraîchissement ETA en vrac"
     },
     {
       "en": "Not available offline",
@@ -26001,11 +24961,6 @@
       "fr": "Hors ligne"
     },
     {
-      "en": "Offline IndexedDB data cleared.",
-      "ar": "تم تطهير بيانات مؤشر التنمية البشرية",
-      "fr": "Données hors ligne de la BD indexées effacées."
-    },
-    {
       "en": "Offline Mode",
       "ar": "وضع عدم الاتصال",
       "fr": "Mode hors ligne"
@@ -26069,11 +25024,6 @@
       "en": "Offload Raw Stock",
       "ar": "تفريغ المخزون الخام",
       "fr": "Décharger le stock brut"
-    },
-    {
-      "en": "Offload record not found",
-      "ar": "لم يعثر على سجل للشحن",
-      "fr": "Enregistrement de déchargement non trouvé"
     },
     {
       "en": "Offload recorded",
@@ -26246,11 +25196,6 @@
       "fr": "Un ou plusieurs lieux de transfert n'appartiennent pas à la société actuelle"
     },
     {
-      "en": "One-time: split historical salary/bonus by city",
-      "ar": "المرتب التاريخي المقسم/الشهرة حسب المدينة",
-      "fr": "Une fois : salaire historique divisé/bonus par ville"
-    },
-    {
       "en": "only",
       "ar": "فقط",
       "fr": "seulement"
@@ -26296,11 +25241,6 @@
       "fr": "Seul l'administrateur et le propriétaire peuvent consulter les commandes"
     },
     {
-      "en": "Only Admin or Developer can permanently delete entries",
-      "ar": "لا يمكن أن تحذف القيود بصورة دائمة إلا أسماء أو مطور",
-      "fr": "Seul Admin ou développeur peut supprimer définitivement les entrées"
-    },
-    {
       "en": "Only Admin or Developer may apply Historical Replay.",
       "ar": "ولا يجوز إلا لأمين أو مطور تطبيق التلاعب التاريخي.",
       "fr": "Seul l'Admin ou le développeur peut appliquer Historical Replay."
@@ -26336,11 +25276,6 @@
       "fr": "Seul Admin ou Propriétaire peut recalculer les soldes"
     },
     {
-      "en": "Only Admin or Owner can run backfill",
-      "ar": "فقط أدمن أو مالك يمكن أن يهرب",
-      "fr": "Seul Admin ou propriétaire peut exécuter le remblayage"
-    },
-    {
       "en": "Only Admin or Owner can update advance cash accounts",
       "ar": "Only Admin or Owner can update advance cash accounts",
       "fr": "Seul l'administrateur ou le propriétaire peut mettre à jour les comptes de caisse anticipés"
@@ -26374,11 +25309,6 @@
       "en": "Only Admin, Owner, or Developer can run ledger repair",
       "ar": "فقط ادمين، مالك، أو مطور يمكنه إصلاح دفتر الأستاذ",
       "fr": "Seul Admin, propriétaire ou développeur peut exécuter la réparation du registre"
-    },
-    {
-      "en": "Only Admin, Owner, or Developer can run this migration",
-      "ar": "فقط ادمين، مالك، أو مطور يستطيع إدارة هذه الهجرة",
-      "fr": "Seul Admin, Propriétaire ou Développeur peut exécuter cette migration"
     },
     {
       "en": "Only Admin/Developer users can configure GitHub settings",
@@ -26419,11 +25349,6 @@
       "en": "Only admins can reset the smart transfer feedback baseline",
       "ar": "فقط الإعلانات يمكن أن تعيد صياغة خط الأساس",
       "fr": "Seuls les administrateurs peuvent réinitialiser la base de rétroaction de transfert intelligent"
-    },
-    {
-      "en": "Only bales with Garbage or Wiper category are eligible.",
-      "ar": "ولا يحق إلا الحصول على العلاوات من فئة المرآب أو الأرامل.",
-      "fr": "Seules les balles de catégorie Garbage ou Wiper sont admissibles."
     },
     {
       "en": "Only CANCELLED containers can be restored",
@@ -26499,11 +25424,6 @@
       "en": "Only LOADING orders can be finalized for loading",
       "ar": "لا يمكن وضع الصيغة النهائية إلا لأوامر الشحن",
       "fr": "Seules les commandes de chargement peuvent être finalisées"
-    },
-    {
-      "en": "Only manual repayment advances can receive repayments",
-      "ar": "ولا يمكن أن تتلقى المدفوعات سوى السلف اليدوية",
-      "fr": "Seules les avances de remboursement manuelles peuvent recevoir des remboursements"
     },
     {
       "en": "Only OFFLOADED or PARTIALLY_RECEIVED containers can be reversed",
@@ -26881,16 +25801,6 @@
       "fr": "Facultatif - laisser vide pour la valeur par défaut"
     },
     {
-      "en": "Optional — helps the system find the right carrier faster (e.g. MAERSK, CMA)",
-      "ar": "الاختياري - يساعد النظام على العثور على الناقل المناسب بسرعة (مثل شركة MAERSK, CMA)",
-      "fr": "Facultatif — aide le système à trouver le bon transporteur plus rapidement (par exemple MAERSK, CMA)"
-    },
-    {
-      "en": "Optional (Does not affect books)",
-      "ar": "اختياري (لا يؤثر على الكتب)",
-      "fr": "Facultatif (n'affecte pas les livres)"
-    },
-    {
       "en": "Optional description",
       "ar": "وصف اختياري",
       "fr": "Description facultative"
@@ -26926,11 +25836,6 @@
       "fr": "Note facultative pour cette entrée"
     },
     {
-      "en": "Optional note for this loading...",
-      "ar": "المذكرة الاختيارية لهذا التحميل",
-      "fr": "Note facultative pour ce chargement..."
-    },
-    {
       "en": "Optional note…",
       "ar": "ملاحظة اختيارية…",
       "fr": "Note facultative…"
@@ -26939,11 +25844,6 @@
       "en": "Optional notes",
       "ar": "ملاحظات اختيارية",
       "fr": "Notes facultatives"
-    },
-    {
-      "en": "Optional notes about this transfer",
-      "ar": "الملاحظات الاختيارية بشأن هذا النقل",
-      "fr": "Notes facultatives sur ce transfert"
     },
     {
       "en": "Optional notes for all",
@@ -27261,11 +26161,6 @@
       "fr": "OTW (En route)"
     },
     {
-      "en": "OTW / AT SEA",
-      "ar": "OTW/AT SEA",
-      "fr": "OTW / EN MER"
-    },
-    {
       "en": "OTW Clearing account not found for this company",
       "ar": "OTW Clearing account not found for this company",
       "fr": "OTW Compte de compensation non trouvé pour cette société"
@@ -27581,11 +26476,6 @@
       "fr": "Format du papier"
     },
     {
-      "en": "ParcelsApp monthly quota exhausted (${used}/${limit}) and no alternative providers are configured. Track Now is not available.",
-      "ar": "حصة بارسيلس آب الشهرية مستنفدة{{0}}/{{1}}() ولا يوجد موردون بديلون مهيأون. المسار الآن غير متاح",
-      "fr": "ParcellesApp quota mensuel épuisé ({{0}}/{{1}}) et aucun autre fournisseur n'est configuré. Track Now n'est pas disponible."
-    },
-    {
       "en": "ParcelsApp monthly quota exhausted (${used}/${limit}). Track Now is blocked until next month.",
       "ar": "حصة بارسيلس آب الشهرية مستنفدة{{0}}/{{1}}) المسار الآن مغلق حتى الشهر القادم",
       "fr": "ParcellesApp quota mensuel épuisé ({{0}}/{{1}}) . Track Now est bloqué jusqu'au mois prochain."
@@ -27614,16 +26504,6 @@
       "en": "Parent Co.",
       "ar": "الشركة الأم",
       "fr": "Société mère"
-    },
-    {
-      "en": "Parent company not found",
-      "ar": "الشركة الوالدية لم تجد",
-      "fr": "Entreprise mère non trouvée"
-    },
-    {
-      "en": "Parent company not found.",
-      "ar": "الشركة الأبوية لم تجد.",
-      "fr": "Société mère introuvable."
     },
     {
       "en": "Parent company updated.",
@@ -27776,11 +26656,6 @@
       "fr": "Mot de passe modifié avec succès"
     },
     {
-      "en": "Password changes require a connection",
-      "ar": "التغييرات في كلمة السر تتطلب اتصالا",
-      "fr": "Les modifications de mot de passe nécessitent une connexion"
-    },
-    {
       "en": "Password must be at least 4 characters",
       "ar": "كلمة السر يجب أن تكون على الأقل 4 شخصيات",
       "fr": "Le mot de passe doit être au moins 4 caractères"
@@ -27799,11 +26674,6 @@
       "en": "Password too short",
       "ar": "كلمة السر قصيرة",
       "fr": "Mot de passe trop court"
-    },
-    {
-      "en": "Passwords do not match",
-      "ar": "كلمات السر لا تتطابق",
-      "fr": "Les mots de passe ne correspondent pas"
     },
     {
       "en": "Passwords don't match",
@@ -28141,11 +27011,6 @@
       "fr": "Aperçu PDF"
     },
     {
-      "en": "PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT",
-      "ar": "PDF, JPG, PNG, WEBP, DOC, DOCX, XLSX, TXT",
-      "fr": "PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX, TXT"
-    },
-    {
       "en": "Pending &amp; Finalized Invoices",
       "ar": "الفواتير المعلقة والمنتهية",
       "fr": "Factures en attente &amp; finalisées"
@@ -28214,11 +27079,6 @@
       "en": "Per Bale",
       "ar": "لكل بالة",
       "fr": "Par balle"
-    },
-    {
-      "en": "Per Bale (fixed price per bale)",
-      "ar": "بير بالي (الثمن الثابت لكل بايل)",
-      "fr": "Par balle (prix fixe par balle)"
     },
     {
       "en": "Per KG",
@@ -28381,11 +27241,6 @@
       "fr": "Photo téléchargée pour le travailleur :{{0}}"
     },
     {
-      "en": "Physical bales on ground by category and product",
-      "ar": "الأعمدة الفيزيائية على الأرض حسب الفئة والناتج",
-      "fr": "Balles physiques au sol par catégorie et produit"
-    },
-    {
       "en": "Physical bales on ground by location",
       "ar": "حزام جسدي على الأرض",
       "fr": "Balles physiques au sol par emplacement"
@@ -28394,11 +27249,6 @@
       "en": "Pick a batch…",
       "ar": "اختر دفعة…",
       "fr": "Choisissez un lot…"
-    },
-    {
-      "en": "Pick a color design for the A4 label sheet.",
-      "ar": "اختر تصميم لون لصحيفة A4",
-      "fr": "Choisissez une couleur pour la feuille d'étiquette A4."
     },
     {
       "en": "Pick a customer above to view their proformas",
@@ -28516,16 +27366,6 @@
       "fr": "Ajoutez des articles au panier"
     },
     {
-      "en": "Please allow pop-ups to print labels",
-      "ar": "رجاءً إسمحْ للبوبِ للبصماتِ",
-      "fr": "Veuillez autoriser les pop-ups à imprimer des étiquettes"
-    },
-    {
-      "en": "Please contact your administrator to assign you to a location.",
-      "ar": "رجاءً إتّصلْ بمديرِكَ لإعْمالك إلى a موقع.",
-      "fr": "Veuillez contacter votre administrateur pour vous attribuer un emplacement."
-    },
-    {
       "en": "Please ensure the file is a valid Excel file (.xlsx)",
       "ar": "تأكد من أن الملف ملف إكسل صالح (‎.xlsx)",
       "fr": "Vérifiez que le fichier est un Excel valide (.xlsx)"
@@ -28559,11 +27399,6 @@
       "en": "Please enter a price",
       "ar": "يرجى إدخال السعر",
       "fr": "Saisissez un prix"
-    },
-    {
-      "en": "Please enter a supplier name",
-      "ar": "من فضلك أدخل اسم المورد",
-      "fr": "Veuillez saisir un nom de fournisseur"
     },
     {
       "en": "Please enter a valid number.",
@@ -28606,24 +27441,9 @@
       "fr": "Saisissez le texte à rechercher"
     },
     {
-      "en": "Please enter the cost per KG",
-      "ar": "يرجى إدخال التكلفة لكل خ ع",
-      "fr": "Veuillez indiquer le coût par KG"
-    },
-    {
-      "en": "Please enter the weight in KG",
-      "ar": "رجاءً إدخلْ الوزنَ في KG",
-      "fr": "Veuillez entrer le poids en KG"
-    },
-    {
       "en": "Please fill in all fields",
       "ar": "يرجى ملء جميع الحقول",
       "fr": "Remplissez tous les champs"
-    },
-    {
-      "en": "Please fill in required fields",
-      "ar": "يرجى ملء الحقول المطلوبة",
-      "fr": "Veuillez remplir les champs obligatoires"
     },
     {
       "en": "Please fix validation errors before importing",
@@ -28671,11 +27491,6 @@
       "fr": "Veuillez d’abord sélectionner une société"
     },
     {
-      "en": "Please select a company to access data tools.",
-      "ar": "يرجى اختيار شركة للحصول على أدوات البيانات.",
-      "fr": "Veuillez sélectionner une entreprise pour accéder aux outils de données."
-    },
-    {
       "en": "Please select a company to manage bales",
       "ar": "رجاءً إختارْ شركةً لتَدْبير الأعمدةِ",
       "fr": "Veuillez sélectionner une entreprise pour gérer les balles"
@@ -28686,19 +27501,9 @@
       "fr": "Sélectionnez une société pour gérer les codes-barres"
     },
     {
-      "en": "Please select a company to reset.",
-      "ar": "الرجاء اختيار شركة لإعادة ضبطها.",
-      "fr": "Veuillez sélectionner une entreprise à réinitialiser."
-    },
-    {
       "en": "Please select a customer for credit sale",
       "ar": "يرجى اختيار عميل للبيع الآجل",
       "fr": "Sélectionnez un client pour la vente à crédit"
-    },
-    {
-      "en": "Please select a date range",
-      "ar": "يرجى اختيار نطاق التاريخ",
-      "fr": "Veuillez sélectionner une plage de dates"
     },
     {
       "en": "Please select a destination location",
@@ -28731,11 +27536,6 @@
       "fr": "Sélectionnez un compte de la société mère pour comptabiliser le fret"
     },
     {
-      "en": "Please select a parent company.",
-      "ar": "الرجاء اختيار الشركة الأم.",
-      "fr": "Veuillez sélectionner une société mère."
-    },
-    {
       "en": "Please select a payment account",
       "ar": "يرجى اختيار حساب الدفع",
       "fr": "Sélectionnez un compte de paiement"
@@ -28751,16 +27551,6 @@
       "fr": "Sélectionnez un emplacement source dans la barre latérale du stock avant d’ajouter des articles."
     },
     {
-      "en": "Please select a subsidiary company to process.",
-      "ar": "يرجى اختيار شركة فرعية لتجهيزها.",
-      "fr": "Veuillez sélectionner une filiale à traiter."
-    },
-    {
-      "en": "Please select a subsidiary company to reverse.",
-      "ar": "يرجى اختيار شركة فرعية للعكس.",
-      "fr": "Veuillez sélectionner une filiale à inverser."
-    },
-    {
       "en": "Please select a supplier",
       "ar": "يرجى اختيار مورد",
       "fr": "Sélectionnez un fournisseur"
@@ -28774,11 +27564,6 @@
       "en": "Please select a warehouse location",
       "ar": "يرجى اختيار موقع المستودع",
       "fr": "Sélectionnez un emplacement d’entrepôt"
-    },
-    {
-      "en": "Please select a warehouse location first",
-      "ar": "يرجى اختيار موقع المستودع أولا",
-      "fr": "Veuillez d'abord sélectionner un entrepôt"
     },
     {
       "en": "Please select an account for all additional charges",
@@ -28949,16 +27734,6 @@
       "en": "POS Dashboard",
       "ar": "POS Dashboard",
       "fr": "Tableau de bord POS"
-    },
-    {
-      "en": "POS dashboard data unavailable",
-      "ar": "بيانات لوحات برمجيات POS غير متاحة",
-      "fr": "Données du tableau de bord de POS non disponibles"
-    },
-    {
-      "en": "POS Daybook Editable Days",
-      "ar": "POS Daybook Editable Days",
-      "fr": "Jours modifiables"
     },
     {
       "en": "POS drafts",
@@ -29621,11 +28396,6 @@
       "fr": "Traiter le paiement groupé"
     },
     {
-      "en": "Processed ${results.length} ${results.length === 1 ? \"company\" : \"companies\"} — ${adjustedCount} adjusted, ${skippedCount} already balanced.",
-      "ar": "المعالجة{{0}} {{1}} — {{2}}معدّل،{{3}}متوازن بالفعل",
-      "fr": "Traitement{{0}} {{1}} — {{2}}ajusté,{{3}}déjà équilibré."
-    },
-    {
       "en": "Processed ${results.length} companies",
       "ar": "المعالجة{{0}}الشركات",
       "fr": "Traitement{{0}}entreprises"
@@ -29786,11 +28556,6 @@
       "fr": "Comparaison de production"
     },
     {
-      "en": "Production cost is used for profitability reports and is not shown to customers.",
-      "ar": "وتُستخدم تكاليف الإنتاج في تقارير الربحية ولا تُعرض على العملاء.",
-      "fr": "Le coût de production est utilisé pour les rapports de rentabilité et n'est pas indiqué aux clients."
-    },
-    {
       "en": "Production Date",
       "ar": "تاريخ الإنتاج",
       "fr": "Date de production"
@@ -29929,11 +28694,6 @@
       "en": "Profit/Bag",
       "ar": "Profit/Bag",
       "fr": "Bénéfice/Bag"
-    },
-    {
-      "en": "Profit/Loss Comparison on POS Receipts",
-      "ar": "Profit/Loss Comparison on POS Receipts",
-      "fr": "Comparaison bénéfice/perte sur les recettes de POS"
     },
     {
       "en": "Profitability Analysis",
@@ -30154,11 +28914,6 @@
       "en": "Protected: Supplier Balances",
       "ar": "محمي: أرصدة الموردين",
       "fr": "Protégé : soldes fournisseurs"
-    },
-    {
-      "en": "Provide the supplier locked rate before this charge to undo it.",
-      "ar": "أدخل سعر المورد المثبّت قبل هذه الرسوم للتراجع عنها.",
-      "fr": "Indiquez le tarif fournisseur figé avant ces frais pour les annuler."
     },
     {
       "en": "Provide the supplier locked rate immediately before this charge.",
@@ -30456,11 +29211,6 @@
       "fr": "Taux / kg"
     },
     {
-      "en": "Rate / Price Columns",
-      "ar": "المعدل/برايس كولومنز",
-      "fr": "Taux / Colonnes de prix"
-    },
-    {
       "en": "Rate established at first offload — not editable here.",
       "ar": "حُدد السعر عند أول تفريغ — لا يمكن تعديله هنا.",
       "fr": "Tarif fixé au premier déchargement — non modifiable ici."
@@ -30539,11 +29289,6 @@
       "en": "Raw Material Stock",
       "ar": "مخزونات المواد الخام",
       "fr": "Matières premières"
-    },
-    {
-      "en": "Raw material suppliers owed",
-      "ar": "موردو المواد الخام",
-      "fr": "Fournisseurs de matières premières"
     },
     {
       "en": "Raw material usage is recorded at end of day during finalization — no mix batch needed at pressing time.",
@@ -30736,11 +29481,6 @@
       "fr": "Motif de la retenue..."
     },
     {
-      "en": "Reason for edit *",
-      "ar": "سبب التحرير",
-      "fr": "Motif de la modification *"
-    },
-    {
       "en": "Reason for Removal",
       "ar": "سبب الترحيل",
       "fr": "Motif du renvoi"
@@ -30769,11 +29509,6 @@
       "en": "Reassign…",
       "ar": "إعادة تعيين…",
       "fr": "Réaffecter…"
-    },
-    {
-      "en": "Recalculate All Employee Balances",
-      "ar": "Recalculate All Employee Balances",
-      "fr": "Recalculer tous les soldes des employés"
     },
     {
       "en": "Recalculate failed",
@@ -30916,11 +29651,6 @@
       "fr": "Changements récents"
     },
     {
-      "en": "Recent sync events (last 30)",
-      "ar": "الأحداث المتزامنة الأخيرة (آخر 30)",
-      "fr": "Événements de synchronisation récents (derniers 30)"
-    },
-    {
       "en": "Recent Vouchers",
       "ar": "القسائم الأخيرة",
       "fr": "Bons récents"
@@ -31034,11 +29764,6 @@
       "en": "Record a freight/shipping charge for this container",
       "ar": "تسجيل شحن/شحن هذه الحاوية",
       "fr": "Consigner un frais de fret/expédition pour ce conteneur"
-    },
-    {
-      "en": "Record a payment toward this freight charge",
-      "ar": "تسجيل دفعة لشحنة الشحن هذه",
-      "fr": "Enregistrez un paiement pour ce fret"
     },
     {
       "en": "Record a salary advance given to a worker",
@@ -31226,16 +29951,6 @@
       "fr": "Rafraîchir ETA (JSONCargo)"
     },
     {
-      "en": "Refresh ETA (Maersk / Hapag-Lloyd / MSC / CMA CGM)",
-      "ar": "Refresh ETA (Maersk / Hapag-Lloyd / MSC / CMA CGM)",
-      "fr": "Rafraîchir ETA (Maersk / Hapag-Lloyd / MSC / CMA CGM)"
-    },
-    {
-      "en": "Refresh ETAs via JSONCargo (Maersk / Hapag-Lloyd / MSC / CMA CGM)",
-      "ar": "Refresh ETAs via JSONCargo (Maersk / Hapag-Lloyd / MSC / CMA CGM)",
-      "fr": "Rafraîchir les ETA par JSONCargo (Maersk / Hapag-Lloyd / MSC / CMA CGM)"
-    },
-    {
       "en": "Refresh Files",
       "ar": "تحديث الملفات",
       "fr": "Actualiser les fichiers"
@@ -31244,11 +29959,6 @@
       "en": "Refresh groups",
       "ar": "تحديث المجموعات",
       "fr": "Actualiser les groupes"
-    },
-    {
-      "en": "Refresh smart transfer accuracy",
-      "ar": "إعادة دقة التحويل الذكية",
-      "fr": "Rafraîchir la précision du transfert intelligent"
     },
     {
       "en": "Refresh Status",
@@ -31626,11 +30336,6 @@
       "fr": "Correction terminée"
     },
     {
-      "en": "Repair complete: ${data.balesRepaired} bale(s) fixed",
-      "ar": "اكتمل الإصلاح:{{0}}مثبتة",
-      "fr": "Réparation terminée :{{0}}balle(s) fixe(s)"
-    },
-    {
       "en": "Repair errors",
       "ar": "أخطاء الإصلاح",
       "fr": "Erreurs de réparation"
@@ -31854,11 +30559,6 @@
       "en": "Replay end rate",
       "ar": "السعر النهائي لإعادة الاحتساب",
       "fr": "Taux final du recalcul"
-    },
-    {
-      "en": "Replaying all pending actions.",
-      "ar": "إعادة تمثيل جميع الإجراءات المعلقة.",
-      "fr": "Rejouer toutes les actions en cours."
     },
     {
       "en": "Report",
@@ -32161,16 +30861,6 @@
       "fr": "Remis en actif"
     },
     {
-      "en": "Results will appear automatically as each container is checked.",
-      "ar": "وستظهر النتائج تلقائياً عند فحص كل حاوية.",
-      "fr": "Les résultats apparaîtront automatiquement lorsque chaque conteneur sera vérifié."
-    },
-    {
-      "en": "Results will refresh shortly.",
-      "ar": "ستنعش النتائج قريباً",
-      "fr": "Les résultats seront actualisés sous peu."
-    },
-    {
       "en": "Resume",
       "ar": "استئناف",
       "fr": "Reprendre"
@@ -32381,16 +31071,6 @@
       "fr": "Vérifiez toutes les balles expédiées avant de générer la facture finale."
     },
     {
-      "en": "Review and action risky operations that need a second set of eyes before proceeding",
-      "ar": "استعراض العمليات الخطرة التي تحتاج إلى مجموعة ثانية من العينين قبل المضي قدما",
-      "fr": "Examen et action des opérations risquées qui nécessitent un second regard avant de procéder"
-    },
-    {
-      "en": "Review and action risky operations that need a second set of eyes.",
-      "ar": "Review and action risky operations that need a second set of eyes.",
-      "fr": "Examen et action opérations risquées qui ont besoin d'une seconde série d'yeux."
-    },
-    {
       "en": "Review and approve cross-company payment notifications",
       "ar": "استعراض الإخطارات المتعلقة بالمدفوعات عبر الشركات والموافقة عليها",
       "fr": "Examiner et approuver les notifications de paiement interentreprises"
@@ -32439,11 +31119,6 @@
       "en": "Review the post-offload impact before saving this charge.",
       "ar": "Review the post-offload impact beforeving this charge.",
       "fr": "Examiner l'impact après le déchargement avant d'économiser cette charge."
-    },
-    {
-      "en": "Review what was loaded vs the proforma before finalizing.",
-      "ar": "راجع ما تم تحميله ضد التموين قبل الانتهاء",
-      "fr": "Examiner ce qui a été chargé par rapport au proforma avant de finaliser."
     },
     {
       "en": "Revision belongs to a different company",
@@ -32561,11 +31236,6 @@
       "fr": "Rôle retiré"
     },
     {
-      "en": "Rollback already in progress",
-      "ar": "التراجع في التقدم",
-      "fr": "Le recul est déjà en cours"
-    },
-    {
       "en": "Rollback safety check failed: invalid target/source",
       "ar": "فشل التحقق من سلامة الاسترداد: الهدف غير الصحيح/المصدر",
       "fr": "La vérification de sécurité en marche arrière a échoué : cible/source invalide"
@@ -32664,11 +31334,6 @@
       "en": "Rule removed",
       "ar": "تم حذف القاعدة",
       "fr": "Règle supprimée"
-    },
-    {
-      "en": "Run automatically on the configured schedule",
-      "ar": "تشغيل آليا على الجدول الزمني المحدد",
-      "fr": "Exécuter automatiquement sur le planning configuré"
     },
     {
       "en": "Run Employee Payroll",
@@ -32801,11 +31466,6 @@
       "fr": "Déduction salariale :"
     },
     {
-      "en": "Salary groups migration complete",
-      "ar": "مجموعـات المرتبات",
-      "fr": "Groupes salariaux"
-    },
-    {
       "en": "Salary is auto-calculated from attendance. You can edit any values before paying.",
       "ar": "يُحسب الراتب تلقائيًا من الحضور. يمكنك تعديل أي قيمة قبل الدفع.",
       "fr": "Le salaire est calculé d’après les présences. Vous pouvez modifier les valeurs avant paiement."
@@ -32924,11 +31584,6 @@
       "en": "Sale voided",
       "ar": "تم إبطال البيع",
       "fr": "Vente annulée"
-    },
-    {
-      "en": "Sale will be synced when connection is restored.",
-      "ar": "البيع سيكون متزامنا عندما يعاد الاتصال",
-      "fr": "La vente sera synchronisée lorsque la connexion sera rétablie."
     },
     {
       "en": "saleDate, customerName, saleLines required",
@@ -33076,11 +31731,6 @@
       "fr": "Scanner"
     },
     {
-      "en": "Scan / Add Product",
-      "ar": "Scan/Add Product",
-      "fr": "Scanner / Ajouter un produit"
-    },
-    {
       "en": "Scan a bale to add it to the list",
       "ar": "امسح بالة لإضافتها إلى القائمة",
       "fr": "Scannez une balle pour l’ajouter à la liste"
@@ -33089,11 +31739,6 @@
       "en": "Scan a barcode above to get started",
       "ar": "امسحي شفرة فوق ليبدأ",
       "fr": "Scanner un code-barres ci-dessus pour commencer"
-    },
-    {
-      "en": "Scan a product to add it to the cart",
-      "ar": "مسح منتج لإضافةه إلى العربة",
-      "fr": "Scanner un produit pour l'ajouter au panier"
     },
     {
       "en": "Scan account balances for discrepancies and repair ledger drift",
@@ -33126,11 +31771,6 @@
       "fr": "Scannez le code-barres / la référence de la balle…"
     },
     {
-      "en": "Scan bale barcode or article code",
-      "ar": "الشوكة الشائكة أو شفرة المادة",
-      "fr": "Scanner le code-barres ou le code d'article"
-    },
-    {
       "en": "Scan bale ref code / barcode…",
       "ar": "امسح رمز مرجع البالة / الباركود…",
       "fr": "Scannez la référence / le code-barres de la balle…"
@@ -33141,29 +31781,14 @@
       "fr": "Scannez un code-barres ou recherchez..."
     },
     {
-      "en": "Scan barcode or type article code...",
-      "ar": "شفرة مسحوقة أو شفرة مادة...",
-      "fr": "Scannez le code-barres ou tapez le code article..."
-    },
-    {
       "en": "Scan barcode or type reference number and press Enter...",
       "ar": "امسح الباركود أو اكتب رقم المرجع واضغط Enter...",
       "fr": "Scannez le code-barres ou saisissez la référence, puis Entrée..."
     },
     {
-      "en": "Scan barcode or type reference...",
-      "ar": "شفرة مسحوق أو نوع مرجع...",
-      "fr": "Scanner le code-barres ou le type de référence..."
-    },
-    {
       "en": "Scan barcode, ref no., article code, item name (partial ok)…",
       "ar": "شفرة الشاشة، الحكم رقم، المادة، اسم صنف...",
       "fr": "Scannez le code-barres, réf, le code d'article, le nom de l'article (partiel ok)..."
-    },
-    {
-      "en": "Scan barcode, ref number, or article code…",
-      "ar": "شفرة الشواء، رقم طابق، أو شفرة المقالة...",
-      "fr": "Scanner le code-barres, le numéro de référence ou le code d'article..."
     },
     {
       "en": "Scan barcode...",
@@ -33216,16 +31841,6 @@
       "fr": "Analyse non trouvée"
     },
     {
-      "en": "Scan or enter barcode...",
-      "ar": "مسح أو دخول الشواء...",
-      "fr": "Scanner ou entrer le code-barres..."
-    },
-    {
-      "en": "Scan or type a reference (REF…) or article code…",
-      "ar": "مسح أو نوع مرجع (REF...) أو رمز المادة...",
-      "fr": "Scanner ou taper une référence (REF...) ou un code d'article..."
-    },
-    {
       "en": "Scan or type bale code...",
       "ar": "امسح أو اكتب رمز البالة...",
       "fr": "Scannez ou saisissez le code de la balle..."
@@ -33244,11 +31859,6 @@
       "en": "scanCode is required",
       "ar": "الفحوصات المطلوبة",
       "fr": "scanCode est nécessaire"
-    },
-    {
-      "en": "scanDate and referenceNumber are required",
-      "ar": "الفحوصات والمراجع المطلوبة",
-      "fr": "scanDate et numéro de référence sont requis"
     },
     {
       "en": "Scanned",
@@ -33294,11 +31904,6 @@
       "en": "Schedule Settings",
       "ar": "الجدول الزمني",
       "fr": "Réglages du calendrier"
-    },
-    {
-      "en": "Schedule time saved — runs daily at ${fmt12h(effHour)} (${tzLabel(effTz)})",
-      "ar": "الجدول الزمني المحفوظ - يعمل يوميا{{0}} ({{1}})",
-      "fr": "Temps économisé — fonctionne quotidiennement à{{0}} ({{1}})"
     },
     {
       "en": "Scheduled Payments (Pending)",
@@ -33751,11 +32356,6 @@
       "fr": "Recherche…"
     },
     {
-      "en": "section to add them.",
-      "ar": "جزء لإضافتها",
-      "fr": "section pour les ajouter."
-    },
-    {
       "en": "section.",
       "ar": "القسم",
       "fr": "Chapitre."
@@ -33786,11 +32386,6 @@
       "fr": "Les données sélectionnées ont été effacées avec succès"
     },
     {
-      "en": "Selected entries will be re-assigned here",
-      "ar": "سيعاد تعيين بعض القيود هنا",
-      "fr": "Les entrées sélectionnées seront réaffectées ici."
-    },
-    {
       "en": "Selected logo",
       "ar": "الشعار المحدد",
       "fr": "Logo sélectionné"
@@ -33801,19 +32396,9 @@
       "fr": "Sélection uniquement"
     },
     {
-      "en": "Selected parent company not found.",
-      "ar": "شركة أم مختارة لم تعثر عليها",
-      "fr": "La société mère sélectionnée n'a pas été trouvée."
-    },
-    {
       "en": "Selected proforma has no price lines",
       "ar": "Selected proforma has no price lines",
       "fr": "Le proforma sélectionné n'a pas de lignes de prix"
-    },
-    {
-      "en": "Selected subsidiary company not found.",
-      "ar": "Selected subsidiary company not found.",
-      "fr": "La filiale sélectionnée n'a pas été trouvée."
     },
     {
       "en": "selectedSupplierIds.has(id)) && (",
@@ -33931,11 +32516,6 @@
       "fr": "Envoyez le tableau des conteneurs en image à un groupe WhatsApp, manuellement ou selon un calendrier."
     },
     {
-      "en": "Send the daily ZIP export to a WhatsApp group every day",
-      "ar": "إرسال تصدير ZIP اليومية إلى مجموعةواتسابكل يوم",
-      "fr": "Envoyer l'exportation quotidienne de ZIP à un groupe WhatsApp tous les jours"
-    },
-    {
       "en": "Send time",
       "ar": "وقت الإرسال",
       "fr": "Heure d’envoi"
@@ -33944,11 +32524,6 @@
       "en": "Send Time (EST)",
       "ar": "وقت الإرسال (EST)",
       "fr": "Heure d’envoi (EST)"
-    },
-    {
-      "en": "Send to Expected to Load",
-      "ar": "إرسال إلى العنوان المتوقع",
-      "fr": "Envoyer au chargement prévu"
     },
     {
       "en": "Send via Email",
@@ -34416,11 +32991,6 @@
       "fr": "Afficher ou masquer des pages entières pour tous"
     },
     {
-      "en": "Show or hide the floating tools that appear on every page.",
-      "ar": "عرض أو إخفاء الأدوات العائمة التي تظهر على كل صفحة.",
-      "fr": "Afficher ou masquer les outils flottants qui apparaissent sur chaque page."
-    },
-    {
       "en": "Show proforma columns:",
       "ar": "تظهر الأعمدة:",
       "fr": "Afficher les colonnes de proforma :"
@@ -34579,11 +33149,6 @@
       "en": "Sold to",
       "ar": "بيعت إلى",
       "fr": "Vendu à"
-    },
-    {
-      "en": "Some cash/bank totals are provisional",
-      "ar": "بعض النقدية/المجاميع المصرفية مؤقتة",
-      "fr": "Certains totaux en espèces/banques sont provisoires"
     },
     {
       "en": "Some entries do not belong to the current company",
@@ -34954,11 +33519,6 @@
       "en": "Stale Transfer Flags",
       "ar": "علامات نقل قديمة",
       "fr": "Indicateurs de transfert obsolètes"
-    },
-    {
-      "en": "Stalled for over 5 minutes. Dismiss if needed.",
-      "ar": "مثبت لأكثر من 5 دقائق انصرف إذا لزم الأمر",
-      "fr": "Au total, plus de 5 minutes. Rompez si nécessaire."
     },
     {
       "en": "Standalone",
@@ -35771,16 +34331,6 @@
       "fr": "Filiale (Source)"
     },
     {
-      "en": "Subsidiary and parent company cannot be the same.",
-      "ar": "الشركة الفرعية والوالدة لا يمكن أن تكون نفسها.",
-      "fr": "La filiale et la société mère ne peuvent être les mêmes."
-    },
-    {
-      "en": "Subsidiary company not found.",
-      "ar": "الشركة الفرعية لم تجد.",
-      "fr": "Société filiale introuvable."
-    },
-    {
       "en": "Subsidiary...",
       "ar": "....",
       "fr": "Filiale..."
@@ -35814,11 +34364,6 @@
       "en": "Successfully imported ${totalRecords} records across ${Object.keys(summary).length} tables",
       "ar": "مستوردة بنجاح{{0}}السجلات{{1}}الجداول",
       "fr": "Importation réussie{{0}}des enregistrements{{1}}Tableaux"
-    },
-    {
-      "en": "Successfully reimported ${data.imported} bale(s) (${parseFloat(data.totalWeight).toFixed(1)} kg) with original reference numbers.",
-      "ar": "أعيد الإبلاغ بنجاح{{0}}(بال) (بال){{1}}(كغ) مع أرقام مرجعية أصلية.",
-      "fr": "Réimportation réussie{{0}}ou des balles ({{1}}kg) avec les numéros de référence originaux."
     },
     {
       "en": "Successfully reimported ${data.imported} bale(s) (${parseFloat(data.totalWeight).toFixed(1)} kg).",
@@ -36371,16 +34916,6 @@
       "fr": "L'entreprise cible dispose déjà de données (bales, conteneurs ou bons). L'importation ne doit être faite que sur une entreprise nouvelle/vide pour éviter les duplications."
     },
     {
-      "en": "Target company already has inventory. Please reset it first.",
-      "ar": "الشركة المستهدفة لديها قائمة جرد من فضلك أعدها أولاً",
-      "fr": "L'entreprise cible a déjà un inventaire. Réinitialisez-le d'abord."
-    },
-    {
-      "en": "Target company has no locations. Please create at least one location first.",
-      "ar": "الشركة المستهدفة ليس لديها مواقع الرجاء خلق موقع واحد على الأقل أولا.",
-      "fr": "La société cible n'a aucun emplacement. Veuillez créer au moins un emplacement d'abord."
-    },
-    {
       "en": "Target company is required",
       "ar": "الشركة المستهدفة مطلوبة",
       "fr": "L'entreprise cible est requise"
@@ -36611,11 +35146,6 @@
       "fr": "Le fichier Excel ne contient aucune ligne de données."
     },
     {
-      "en": "The Excel file is empty. Please add data rows and try again.",
-      "ar": "ملف إكسل فارغ يرجى إضافة صفوف البيانات ومحاولة مرة أخرى.",
-      "fr": "Le fichier Excel est vide. Veuillez ajouter des lignes de données et réessayer."
-    },
-    {
       "en": "The factory daybook could not be loaded.",
       "ar": "لا يمكن تحميل كتاب المصنع",
       "fr": "Le livre de jour de l'usine ne pouvait pas être chargé."
@@ -36629,16 +35159,6 @@
       "en": "The file uses the same layout as the ERP No Cost / Freight export.",
       "ar": "يستخدم الملف التنسيق نفسه لتصدير ERP بدون تكلفة / شحن.",
       "fr": "Le fichier utilise la même présentation que l’export ERP sans coût / fret."
-    },
-    {
-      "en": "The floating chat bubble in the bottom-right corner.",
-      "ar": "فقاعة الدردشة العائمة في الركن السفلي",
-      "fr": "La bulle de chat flottante dans le coin inférieur droit."
-    },
-    {
-      "en": "The floating notepad panel on the side of the screen.",
-      "ar": "اللوحة العائمة على جانب الشاشة",
-      "fr": "Le panneau flottant sur le côté de l'écran."
     },
     {
       "en": "The following items will have inventory issues after this import:",
@@ -36701,11 +35221,6 @@
       "fr": "L’écriture de solde d’ouverture sera retirée du stock brut."
     },
     {
-      "en": "The order has been approved and verified",
-      "ar": "تمت الموافقة على الأمر والتحقق منه",
-      "fr": "L'ordre a été approuvé et vérifié"
-    },
-    {
       "en": "The order has been returned for further loading",
       "ar": "أُعيد الطلب لمتابعة التحميل",
       "fr": "La commande a été remise en chargement"
@@ -36724,11 +35239,6 @@
       "en": "The payment voucher has been created for this payroll.",
       "ar": "تم إنشاء سند الدفع لهذه الرواتب.",
       "fr": "La pièce de paiement de cette paie a été créée."
-    },
-    {
-      "en": "The primary company for net position reporting.",
-      "ar": "The primary company for net position reporting.",
-      "fr": "L'entreprise principale pour les rapports de position nette."
     },
     {
       "en": "The product has been removed.",
@@ -36769,11 +35279,6 @@
       "en": "The retry found no stock matching the original report filters",
       "ar": "لم نجد أي مخزون يطابق مرشحات التقرير الأصلي",
       "fr": "La réessayer n'a trouvé aucun stock correspondant aux filtres originaux du rapport"
-    },
-    {
-      "en": "The sale details could not be loaded.",
-      "ar": "ولا يمكن تحميل تفاصيل البيع.",
-      "fr": "Les détails de la vente ne pouvaient pas être chargés."
     },
     {
       "en": "The SALES account is configured with type \"${salesAccount.accountType}\" but must be type \"Income\" for POS sales to work correctly. Please update the SALES account type in Accounts page.",
@@ -36846,11 +35351,6 @@
       "fr": "La pièce a été comptabilisée avec succès."
     },
     {
-      "en": "The ZIP has been queued for WhatsApp delivery.",
-      "ar": "لقد تم إستبعاد (زي بي) من أجل واتساب",
-      "fr": "Le ZIP est en attente pour la livraison de WhatsApp."
-    },
-    {
       "en": "The ZIP package was empty. Refresh the file list and try again.",
       "ar": "الطرد كان فارغاً اعيدي قائمة الملفات وحاولي مجدداً",
       "fr": "Le paquet ZIP était vide. Rafraîchir la liste des fichiers et réessayer."
@@ -36866,11 +35366,6 @@
       "fr": "Ses produits chargés et jamais chargés apparaîtront ici."
     },
     {
-      "en": "These bales will remain pending and can be finalized later.",
-      "ar": "وستظل هذه الأعمدة معلقة ويمكن الانتهاء منها في وقت لاحق.",
-      "fr": "Ces balles resteront en attente et pourront être finalisées ultérieurement."
-    },
-    {
       "en": "These barcodes have been scanned and added to inventory",
       "ar": "تم مسح هذه الباركودات وإضافتها إلى المخزون",
       "fr": "Ces codes-barres ont été scannés et ajoutés au stock"
@@ -36884,11 +35379,6 @@
       "en": "These need manual review - might indicate overselling or data issues",
       "ar": "هذه الحاجة إلى استعراض يدوي - قد تشير إلى الإفراط في البيع أو قضايا البيانات",
       "fr": "Ces besoins d'examen manuel - pourrait indiquer des problèmes de survente ou de données"
-    },
-    {
-      "en": "These prices are automatically applied when creating a proforma for this customer.",
-      "ar": "وتُطبق هذه الأسعار تلقائياً عند إنشاء بروموجة لهذا العميل.",
-      "fr": "Ces prix sont automatiquement appliqués lors de la création d'un proforma pour ce client."
     },
     {
       "en": "These will be billed to the customer and posted to the selected account",
@@ -36926,11 +35416,6 @@
       "fr": "Cette balle n'a pas d'ouvrier assigné. Veuillez sélectionner le travailleur qui a finalisé cette balle avant d'imprimer."
     },
     {
-      "en": "This bale is linked to a finalized/locked order and cannot be changed.",
-      "ar": "This bale is linked to a finalized/locked order and cannot be changed.",
-      "fr": "Cette balle est liée à un ordre finalisé/verrouillé et ne peut être modifiée."
-    },
-    {
       "en": "This bale is linked to a finalized/locked order and cannot be deleted from here.",
       "ar": "This bale is linked to a finalized/locked order and cannot be removed from here.",
       "fr": "Cette balle est liée à un ordre finalisé/verrouillé et ne peut être supprimée d'ici."
@@ -36949,11 +35434,6 @@
       "en": "This Company",
       "ar": "هذه الشركة",
       "fr": "Cette société"
-    },
-    {
-      "en": "This confirmation token has already been used. Re-run the preview to obtain a fresh token.",
-      "ar": "هذا التأكيد قد استخدم بالفعل اعيدي ترتيب المسابقة للحصول على رمز جديد",
-      "fr": "Cette confirmation a déjà été utilisée. Relancez l'aperçu pour obtenir un jeton frais."
     },
     {
       "en": "This container has already been fully offloaded",
@@ -36989,11 +35469,6 @@
       "en": "This device",
       "ar": "هذا الجهاز",
       "fr": "Cet appareil"
-    },
-    {
-      "en": "This document confirms the waste disposal of factory bales. A daybook expense entry has been created automatically.",
-      "ar": "وتؤكد هذه الوثيقة التخلص من النفايات في أعمدة المصنع. تم إنشاء مدخل للنفقات الكتابية آلياً",
-      "fr": "Ce document confirme l'élimination des déchets de balles d'usine. Une entrée de frais de daybook a été créée automatiquement."
     },
     {
       "en": "This draft payroll run will be permanently deleted. No ledger entries were created for it.",
@@ -37064,11 +35539,6 @@
       "en": "This is the last bale in the order. You must cancel the entire order instead.",
       "ar": "هذه آخر بالة في الطلب. يجب إلغاء الطلب بالكامل بدلاً من ذلك.",
       "fr": "C’est la dernière balle de la commande. Vous devez annuler toute la commande."
-    },
-    {
-      "en": "this issue can still be force-applied by checking them below.",
-      "ar": "ولا يزال من الممكن تطبيق هذه المسألة بالقوة بفحصها أدناه.",
-      "fr": "Cette question peut encore être appliquée avec force en les vérifiant ci-dessous."
     },
     {
       "en": "This item does not appear to be merged — it is currently active",
@@ -37181,11 +35651,6 @@
       "fr": "Cette règle sera supprimée. Les paiements déjà traités ne sont pas affectés."
     },
     {
-      "en": "This run has already been rolled back",
-      "ar": "هذه الركضة قد دُفعت بالفعل",
-      "fr": "Cette course a déjà été retournée"
-    },
-    {
       "en": "This sale (Dr)",
       "ar": "هذا البيع (مدين)",
       "fr": "Cette vente (Dt)"
@@ -37266,11 +35731,6 @@
       "fr": "Ceci déplacera l’expédition vers Terminé / Masqué. Vous pourrez la restaurer."
     },
     {
-      "en": "This will permanently delete ALL data associated with this company, including:",
-      "ar": "This will permanently delete all data associated with this company, including:",
-      "fr": "Ceci supprimera définitivement TOUTES les données associées à cette entreprise, y compris:"
-    },
-    {
       "en": "This will permanently delete the spreadsheet and all its data. This cannot be undone.",
       "ar": "سيحذف هذا جدول البيانات وجميع بياناته نهائيًا. لا يمكن التراجع عن ذلك.",
       "fr": "Ceci supprimera définitivement la feuille de calcul et toutes ses données. Action irréversible."
@@ -37334,11 +35794,6 @@
       "en": "timeout-${timeoutMs}ms",
       "ar": "وقت مستقطع{{0}}ms",
       "fr": "temps mort...{{0}}ms"
-    },
-    {
-      "en": "Timezone setting has been saved.",
-      "ar": "لقد تم إنقاذ نظام (تايمزون)",
-      "fr": "Le réglage du fuseau horaire a été enregistré."
     },
     {
       "en": "Tip: Export All first if you need a backup.",
@@ -37454,11 +35909,6 @@
       "en": "Toggle workers in or out of this group.",
       "ar": "أضف العمال إلى هذه المجموعة أو أزلهم منها.",
       "fr": "Ajoutez ou retirez des ouvriers de ce groupe."
-    },
-    {
-      "en": "Token algorithm version \"${algorithmVersion}\" does not match current engine \"${REPLAY_ALGORITHM_VERSION}\". Re-run the dry-run preview to get a fresh token.",
-      "ar": "نسخة خوارزمية مكسورة{{0}}لا يطابق المحرك الحالي{{1}}\"أعيدوا فحص الجاذبية\"",
-      "fr": "Version de l'algorithme symbolique \"{{0}}\" ne correspond pas au moteur actuel \"{{1}}\". Relancez l'aperçu pour obtenir un jeton frais."
     },
     {
       "en": "Token company mismatch",
@@ -38201,11 +36651,6 @@
       "fr": "Lien de suivi"
     },
     {
-      "en": "Tracking providers (tried in order)",
-      "ar": "مقدمو خدمات التعقب (مرتبة حسب الطلب)",
-      "fr": "Fournisseurs de suivi (essai en ordre)"
-    },
-    {
       "en": "Tracking Settings",
       "ar": "Tracking Settings",
       "fr": "Paramètres de suivi"
@@ -38219,11 +36664,6 @@
       "en": "Tracking started",
       "ar": "التعقب بدأ",
       "fr": "Début du suivi"
-    },
-    {
-      "en": "Tracking started for ${queued} container${queued !== 1 ? \"s\" : \"\"}. ETAs will update shortly.",
-      "ar": "التعقب بدأ{{0}}حاويات{{1}}- ستستكمل الاتفاقات البيئية قريبا.",
-      "fr": "Suivi commencé pour{{0}}conteneur{{1}}. Les ETA seront mises à jour sous peu."
     },
     {
       "en": "trackingEnabled must be a boolean",
@@ -38561,11 +37001,6 @@
       "fr": "Déclencher sur les comptes de caisse"
     },
     {
-      "en": "Trigger the daily ZIP export immediately and send it to the selected group.",
-      "ar": "ضاعف التصدير اليومي لشركة ZIP فوراً وأرسله إلى المجموعة المختارة",
-      "fr": "Déclenchez immédiatement l'export ZIP quotidien et envoyez-le au groupe sélectionné."
-    },
-    {
       "en": "Triggered when a loading is submitted and awaiting verification.",
       "ar": "تذمر عندما يقدم تحميل وينتظر التحقق منه.",
       "fr": "Déclenchement lorsqu'un chargement est soumis et en attente de vérification."
@@ -38669,11 +37104,6 @@
       "en": "Try a different item name or partial name",
       "ar": "جرّب اسم صنف آخر أو جزءًا من الاسم",
       "fr": "Essayez un autre nom ou une partie du nom"
-    },
-    {
-      "en": "Try a different keyword or browse all sections below.",
-      "ar": "جربي كلمة مفتاح مختلفة أو تمسحي جميع الأقسام أدناه",
-      "fr": "Essayez un mot-clé différent ou consultez toutes les sections ci-dessous."
     },
     {
       "en": "Try a different name or account code",
@@ -38836,19 +37266,9 @@
       "fr": "Impossible d’exporter"
     },
     {
-      "en": "Unable to export document",
-      "ar": "Unable to export document",
-      "fr": "Impossible d'exporter le document"
-    },
-    {
       "en": "Unable to load categories",
       "ar": "فئات غير قابلة للتحميل",
       "fr": "Impossible de charger les catégories"
-    },
-    {
-      "en": "Unable to load currency readiness data.",
-      "ar": "غير قادر على تحميل بيانات الاستعداد للعملة.",
-      "fr": "Impossible de charger les données de préparation à la monnaie."
     },
     {
       "en": "Unable to load details",
@@ -39241,11 +37661,6 @@
       "fr": "FX non résolu"
     },
     {
-      "en": "Unresolved legacy transactions or opening balances are excluded instead of being silently treated as USD.",
-      "ar": "وتُستبعد المعاملات أو الأرصدة الافتتاحية غير المُحلَّلة بدلاً من معاملتها بصمت كدولار.",
-      "fr": "Les opérations anciennes ou les soldes d'ouverture non résolus sont exclus au lieu d'être traités silencieusement comme des USD."
-    },
-    {
       "en": "Unrestricted",
       "ar": "غير مقيد",
       "fr": "Sans restriction"
@@ -39264,11 +37679,6 @@
       "en": "Unsupported currency code: \"${upper}\". Add it to currencyAmounts.ts if needed.",
       "ar": "رمز العملة غير المدعومة:{{0}}\". أضفها إلى مبالغ العملات إن لزم الأمر",
       "fr": "Code monétaire non pris en charge: \"{{0}}\". Ajoutez-le à la deviseMontants.ts si nécessaire."
-    },
-    {
-      "en": "Unsupported ExcelJS buffer result: ${Object.prototype.toString.call(value)}",
-      "ar": "نتيجة عازلة غير مدعومة من شركة ExcelJS:{{0}}",
-      "fr": "Résultat du tampon ExcelJS non pris en charge :{{0}}"
     },
     {
       "en": "Unsupported factory daybook voucher type: ${voucher.voucherType}",
@@ -39409,11 +37819,6 @@
       "en": "Upload accounting JSON to replace ALL data for this company.",
       "ar": "تحديث نظام المحاسبة (JON) لاستبدال جميع البيانات لهذه الشركة.",
       "fr": "Télécharger la comptabilité JSON pour remplacer TOUTES les données pour cette entreprise."
-    },
-    {
-      "en": "Upload an Excel file (.xlsx) to bulk-import containers. New suppliers will be created automatically.",
-      "ar": "ارفع ملف إكسل (.xlsx) لاستيراد الحاويات بالجملة. سيتم إنشاء الموردين الجدد تلقائيًا.",
-      "fr": "Téléchargez un fichier Excel (.xlsx) pour importer des conteneurs en masse. De nouveaux fournisseurs seront créés automatiquement."
     },
     {
       "en": "Upload an Excel file to bulk-assign categories (stock groups) to existing stock items by their item code.",
@@ -39564,11 +37969,6 @@
       "en": "Use Remote Support Mouse",
       "ar": "استخدام نظام الدعم عن بعد",
       "fr": "Utiliser la souris de support à distance"
-    },
-    {
-      "en": "Use the Import Excel button in the toolbar to upload containers.",
-      "ar": "استخدم زر \"إكسل\" في مخزن الأدوات لتحميل الحاويات",
-      "fr": "Utilisez le bouton Importer Excel dans la barre d'outils pour télécharger des conteneurs."
     },
     {
       "en": "Use the location WhatsApp settings endpoint to change WhatsApp reporting configuration",
@@ -39734,11 +38134,6 @@
       "en": "Username and password are required.",
       "ar": "ويُطلب اسم المستخدم وكلمة السر.",
       "fr": "Nom d'utilisateur et mot de passe sont requis."
-    },
-    {
-      "en": "Username will be changed on save",
-      "ar": "سيتغير اسم المستخدم",
-      "fr": "Le nom d'utilisateur sera changé lors de l'enregistrement"
     },
     {
       "en": "Users & Access",
@@ -40064,11 +38459,6 @@
       "en": "View voucher information",
       "ar": "عرض معلومات السند",
       "fr": "Voir les informations de la pièce"
-    },
-    {
-      "en": "View-only access (no posting)",
-      "ar": "الوصول فقط (لا نشر)",
-      "fr": "Accès direct (sans affichage)"
     },
     {
       "en": "View:",
@@ -40406,11 +38796,6 @@
       "fr": "WA envoyé"
     },
     {
-      "en": "Waiting for first frame…",
-      "ar": "في انتظار أول إطار...",
-      "fr": "Attendre le premier cadre..."
-    },
-    {
       "en": "Warehouse Location",
       "ar": "موقع المستودع",
       "fr": "Emplacement de l’entrepôt"
@@ -40656,11 +39041,6 @@
       "fr": "Ce que nous avons dépensé"
     },
     {
-      "en": "What's included in each export",
-      "ar": "ما هو وارد في كل تصدير",
-      "fr": "Ce qui est inclus dans chaque exportation"
-    },
-    {
       "en": "WhatsApp",
       "ar": "واتساب",
       "fr": "WhatsApp"
@@ -40714,11 +39094,6 @@
       "en": "WhatsApp export started",
       "ar": "بدأ تصدير واتساب",
       "fr": "Export WhatsApp lancé"
-    },
-    {
-      "en": "WhatsApp exports, group settings, and automated report delivery",
-      "ar": "تصدير واتساب، وإعدادات المجموعات، وتسليم التقارير الآلي",
-      "fr": "Exportations WhatsApp, paramètres de groupe et livraison automatisée des rapports"
     },
     {
       "en": "WhatsApp failed",
@@ -40796,11 +39171,6 @@
       "fr": "Test WhatsApp envoyé"
     },
     {
-      "en": "When enabled, this Manager can delete, void, and archive records.",
-      "ar": "ويمكن لهذا المدير، عندما يُمكّن من ذلك، أن يحذف ويُبطل سجلات المحفوظات.",
-      "fr": "Une fois activé, ce gestionnaire peut supprimer, vider et archiver les enregistrements."
-    },
-    {
       "en": "When off, no vouchers are created for POS sales.",
       "ar": "عند الإيقاف، لا تُنشأ أي سندات لمبيعات نقطة البيع.",
       "fr": "Lorsque c’est désactivé, aucune pièce n’est créée pour les ventes en caisse."
@@ -40829,16 +39199,6 @@
       "en": "Whole word only",
       "ar": "الكلمة كاملة فقط",
       "fr": "Mot entier uniquement"
-    },
-    {
-      "en": "Why is this change needed?",
-      "ar": "لماذا يلزم هذا التغيير؟",
-      "fr": "Pourquoi ce changement est-il nécessaire?"
-    },
-    {
-      "en": "Why is this correction needed?",
-      "ar": "لماذا يحتاج هذا التصويب؟",
-      "fr": "Pourquoi cette correction est-elle nécessaire?"
     },
     {
       "en": "Why was this revised? e.g. Shop sold 10 bales",
@@ -40899,11 +39259,6 @@
       "en": "Wipers",
       "ar": "المماسح",
       "fr": "Chiffons"
-    },
-    {
-      "en": "Wipers & Garbages — In Hand",
-      "ar": "المرآب - في اليد",
-      "fr": "Essuie-glaces et déchets — à la main"
     },
     {
       "en": "Wipers Re-Entry",
@@ -41466,11 +39821,6 @@
       "fr": "Vous n'avez pas accès à la société cible"
     },
     {
-      "en": "You have an ongoing sale. Leaving now will lose your unsaved changes.",
-      "ar": "لديك بيع مستمر المغادرة الآن ستفقد تغيراتك الغير مخلصة",
-      "fr": "Vous avez une vente en cours. Partir maintenant va perdre vos changements non sauvés."
-    },
-    {
       "en": "You have an unsaved draft. Restore it to continue where you left off.",
       "ar": "لديك مسودة غير محفوظة. استعدها للمتابعة من حيث توقفت.",
       "fr": "Vous avez un brouillon non enregistré. Restaurez-le pour reprendre."
@@ -41479,11 +39829,6 @@
       "en": "You may use the same location on both sides to compare different stock groups.",
       "ar": "يمكنك استخدام الموقع نفسه في الجانبين لمقارنة مجموعات مخزون مختلفة.",
       "fr": "Vous pouvez utiliser le même emplacement des deux côtés pour comparer des groupes de stock différents."
-    },
-    {
-      "en": "You're offline. Sales will be queued and synced when connection is restored.",
-      "ar": "أنت خارج الخط وسيتم تصفية المبيعات ومزامنة عند استعادة الاتصال.",
-      "fr": "Vous êtes hors ligne. Les ventes seront en file d'attente et synchronisées lorsque la connexion sera rétablie."
     },
     {
       "en": "Your Excel file should have these column headers:",
@@ -41514,16 +39859,6 @@
       "en": "Your role (${role || \"unknown\"}) does not have permission to use AI ${tier} actions",
       "ar": "دورك{{0}}لا تملك إذناً لإستعمال \"آي آي\"{{1}}الإجراءات",
       "fr": "Votre rôle ({{0}}) n'a pas la permission d'utiliser l'IA{{1}}Mesures à prendre"
-    },
-    {
-      "en": "Your shift has been closed. ${variance !== 0 ?",
-      "ar": "Your shift has been closed. ${variance !== 0 ?",
-      "fr": "Your shift has been closed. ${variance !== 0 ?"
-    },
-    {
-      "en": "Your shift has been opened successfully.",
-      "ar": "لقد تم فتح نوبتك بنجاح",
-      "fr": "Votre équipe a été ouverte avec succès."
     },
     {
       "en": "Your transaction has been saved as a draft",
@@ -41639,11 +39974,6 @@
       "en": "This bale has already been scanned: ${details}.",
       "ar": "تم مسح هذه البالة من قبل: {{0}}.",
       "fr": "Cette balle a déjà été scannée : {{0}}."
-    },
-    {
-      "en": "This bale has already been scanned for ${day}: ${details}.",
-      "ar": "تم مسح هذه البالة من قبل ليوم {{0}}: {{1}}.",
-      "fr": "Cette balle a déjà été scannée pour le {{0}} : {{1}}."
     }
   ],
   "additions": [
@@ -41671,11 +40001,6 @@
       "en": "Offloaded date",
       "ar": "تاريخ التفريغ",
       "fr": "Date de déchargement"
-    },
-    {
-      "en": "NVM — Finalize Only",
-      "ar": "لا يهم — إنهاء فقط",
-      "fr": "Peu importe — finaliser uniquement"
     },
     {
       "en": "Your locations",
@@ -41998,11 +40323,6 @@
       "fr": "La sélection d’un compte est requise"
     },
     {
-      "en": "The complete filtered daybook could not be loaded.",
-      "ar": "تعذر تحميل دفتر اليومية المصفّى بالكامل.",
-      "fr": "Impossible de charger l’intégralité du journal filtré."
-    },
-    {
       "en": "Supplier Defaults",
       "ar": "الإعدادات الافتراضية للمورّد",
       "fr": "Valeurs par défaut du fournisseur"
@@ -42093,16 +40413,6 @@
       "fr": "Pour chaque société, « Ce que nous avons » et « Ce que nous devons » proviennent directement de son calcul de position nette existant."
     },
     {
-      "en": "Combined What We Have, What We Owe, and Net Position across active ERP companies. Factory and Properties are excluded.",
-      "ar": "تجميع «ما لدينا» و«ما علينا» وصافي المركز عبر شركات ERP النشطة. المصنع والعقارات مستثناة.",
-      "fr": "Cumul de « Ce que nous avons », « Ce que nous devons » et de la position nette sur les sociétés ERP actives. L’usine et les biens immobiliers sont exclus."
-    },
-    {
-      "en": "Combine What We Have, What We Owe, and Net Position across active ERP companies. Factory and Properties are excluded.",
-      "ar": "ادمج «ما لدينا» و«ما علينا» وصافي المركز عبر شركات ERP النشطة. المصنع والعقارات مستثناة.",
-      "fr": "Combinez « Ce que nous avons », « Ce que nous devons » et la position nette sur les sociétés ERP actives. L’usine et les biens immobiliers sont exclus."
-    },
-    {
       "en": "No default",
       "ar": "بدون قيمة افتراضية",
       "fr": "Aucune valeur par défaut"
@@ -42181,11 +40491,6 @@
       "en": "Blank tracking fields backfilled",
       "ar": "تمت تعبئة حقول التتبع الفارغة",
       "fr": "Champs de suivi vides complétés"
-    },
-    {
-      "en": "${result.containersUpdated} container(s) updated · ${result.shopsFilled} shop name(s) · ${result.agentsFilled} agent(s).",
-      "ar": "تم تحديث {{0}} حاوية · {{1}} اسم محل · {{2}} وكيل.",
-      "fr": "{{0}} conteneur(s) mis à jour · {{1}} nom(s) de magasin · {{2}} agent(s)."
     },
     {
       "en": "Backfill failed",
@@ -42288,11 +40593,6 @@
       "fr": "Référence"
     },
     {
-      "en": "Reference only — this proforma does not cap this loading",
-      "ar": "للمرجع فقط — هذه البروفرما لا تفرض حداً على هذا التحميل",
-      "fr": "Référence uniquement — cette facture proforma ne limite pas ce chargement"
-    },
-    {
       "en": "Proforma",
       "ar": "البروفرما",
       "fr": "Proforma"
@@ -42321,11 +40621,6 @@
       "en": "Proforma is shown for reference only",
       "ar": "تُعرض البروفرما للمرجع فقط",
       "fr": "La proforma est affichée à titre de référence uniquement"
-    },
-    {
-      "en": "Review this loading beside the reusable proforma reference. Quantities are not capped across loadings.",
-      "ar": "راجع هذا التحميل إلى جانب مرجع البروفرما القابل لإعادة الاستخدام. لا تُفرض حدود للكميات عبر التحميلات.",
-      "fr": "Examinez ce chargement avec la référence proforma réutilisable. Les quantités ne sont pas plafonnées entre les chargements."
     },
     {
       "en": "On Proforma",
@@ -42361,26 +40656,6 @@
       "en": "Missing",
       "ar": "مفقود",
       "fr": "Manquant"
-    },
-    {
-      "en": "Reusable proforma — this proforma does not cap this loading",
-      "ar": "بروفرما قابلة لإعادة الاستخدام — هذه البروفرما لا تفرض حداً على هذا التحميل",
-      "fr": "Proforma réutilisable — cette proforma ne limite pas ce chargement"
-    },
-    {
-      "en": "Reusable proforma — quantities are informational",
-      "ar": "بروفرما قابلة لإعادة الاستخدام — الكميات للعرض فقط",
-      "fr": "Proforma réutilisable — les quantités sont indicatives"
-    },
-    {
-      "en": "Reusable proforma — statuses compare this loading only",
-      "ar": "بروفرما قابلة لإعادة الاستخدام — الحالات تقارن هذا التحميل فقط",
-      "fr": "Proforma réutilisable — les statuts comparent uniquement ce chargement"
-    },
-    {
-      "en": "Review this loading beside the reusable proforma. Quantities are not capped across loadings.",
-      "ar": "راجع هذا التحميل إلى جانب البروفرما القابلة لإعادة الاستخدام. لا تُفرض حدود للكميات عبر التحميلات.",
-      "fr": "Examinez ce chargement avec la proforma réutilisable. Les quantités ne sont pas plafonnées entre les chargements."
     },
     {
       "en": "Review this loading against the reusable proforma. Statuses are informational and apply to this loading only.",
@@ -42608,11 +40883,6 @@
       "fr": "Archiver {{0}} ?"
     },
     {
-      "en": "Historical rules and memberships will be kept.",
-      "ar": "سيتم الاحتفاظ بالقواعد والعضويات السابقة.",
-      "fr": "Les règles et appartenances historiques seront conservées."
-    },
-    {
       "en": "Are you sure you want to delete this advance?",
       "ar": "هل أنت متأكد أنك تريد حذف هذه السلفة؟",
       "fr": "Voulez-vous vraiment supprimer cette avance ?"
@@ -42626,11 +40896,6 @@
       "en": "Clear offline data?",
       "ar": "مسح البيانات دون اتصال؟",
       "fr": "Effacer les données hors ligne ?"
-    },
-    {
-      "en": "This will clear all offline IndexedDB data including sync queue and logs. The legacy localStorage queue will remain. Continue?",
-      "ar": "سيؤدي هذا إلى مسح جميع بيانات IndexedDB دون اتصال، بما في ذلك قائمة انتظار المزامنة والسجلات. ستبقى قائمة انتظار localStorage القديمة. هل تريد المتابعة؟",
-      "fr": "Cela effacera toutes les données IndexedDB hors ligne, y compris la file de synchronisation et les journaux. L'ancienne file localStorage sera conservée. Continuer ?"
     },
     {
       "en": "Enter a meaningful reason for this setup change (at least 5 characters):",
@@ -42661,11 +40926,6 @@
       "en": "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
       "ar": "سيؤدي استيراد هذه المعاينة الذكية إلى استبدال أمر تحويل المخزون الحالي غير المحفوظ. هل تريد المتابعة؟",
       "fr": "L'importation de cet aperçu intelligent remplacera l'ordre de transfert de stock actuel non enregistré. Continuer ?"
-    },
-    {
-      "en": "This will split historical salary/bonus expense entries by city (Lubumbashi / Kolwezi). Run once only. Continue?",
-      "ar": "سيؤدي هذا إلى تقسيم قيود مصروفات الرواتب والمكافآت التاريخية حسب المدينة (لوبومباشي / كولويزي). شغّله مرة واحدة فقط. هل تريد المتابعة؟",
-      "fr": "Cela répartira les écritures historiques de dépenses de salaires et de primes par ville (Lubumbashi / Kolwezi). À exécuter une seule fois. Continuer ?"
     },
     {
       "en": "Delete Rev ${revision.revisionNumber}? This cannot be undone.",
@@ -42916,11 +41176,6 @@
       "en": "Non-Bale Priority Items",
       "ar": "أصناف الأولوية غير البالات",
       "fr": "Articles prioritaires hors balles"
-    },
-    {
-      "en": "Permanent saved exclusions. These products print normally but are not automatically loaded or entered into Priority, Daily, or Ground Scan.",
-      "ar": "استثناءات محفوظة بشكل دائم. تُطبع هذه المنتجات بشكل عادي لكنها لا تُحمَّل ولا تُدخَل تلقائياً في مسح الأولوية أو المسح اليومي أو المسح الأرضي.",
-      "fr": "Exclusions enregistrées de façon permanente. Ces produits s'impriment normalement mais ne sont pas chargés ni saisis automatiquement dans le scan prioritaire, quotidien ou au sol."
     },
     {
       "en": "Deselect Filtered",
@@ -43358,16 +41613,6 @@
       "fr": "Dû à vous"
     },
     {
-      "en": "USD equivalent at current Factory Settings exchange rates",
-      "ar": "المعادل بالدولار الأمريكي وفق أسعار الصرف الحالية في إعدادات المصنع",
-      "fr": "Équivalent USD aux taux de change actuels des paramètres de l'usine"
-    },
-    {
-      "en": "Historical FX conversion needs review.",
-      "ar": "تحويل العملات التاريخي يحتاج إلى مراجعة.",
-      "fr": "La conversion de change historique doit être vérifiée."
-    },
-    {
       "en": "Invalid 20-ton quantity for supplier ${key}",
       "ar": "كمية 20 طنًا غير صالحة للمورد {{0}}",
       "fr": "Quantité de 20 tonnes invalide pour le fournisseur {{0}}"
@@ -43378,34 +41623,9 @@
       "fr": "Réparation de la date de chargement historique refusée : audit existant incomplet ou étranger"
     },
     {
-      "en": "Historical loading date repair refused: audit exists but saved dates were altered",
-      "ar": "تم رفض إصلاح تاريخ التحميل التاريخي: سجل التدقيق موجود لكن التواريخ المحفوظة تم تعديلها",
-      "fr": "Réparation de la date de chargement historique refusée : l'audit existe mais les dates enregistrées ont été modifiées"
-    },
-    {
-      "en": "Historical loading date repair refused: preflight matched ${locked.rowCount}/${PLAN.length} orders",
-      "ar": "تم رفض إصلاح تاريخ التحميل التاريخي: التحقق المسبق طابق {{0}}/{{1}} من الطلبات",
-      "fr": "Réparation de la date de chargement historique refusée : la vérification préalable a trouvé {{0}}/{{1}} commandes"
-    },
-    {
-      "en": "Historical loading date repair refused: incomplete before-image",
-      "ar": "تم رفض إصلاح تاريخ التحميل التاريخي: النسخة السابقة غير مكتملة",
-      "fr": "Réparation de la date de chargement historique refusée : image avant modification incomplète"
-    },
-    {
-      "en": "Historical loading date repair refused: incomplete update",
-      "ar": "تم رفض إصلاح تاريخ التحميل التاريخي: التحديث غير مكتمل",
-      "fr": "Réparation de la date de chargement historique refusée : mise à jour incomplète"
-    },
-    {
       "en": "Historical loading date repair refused: verification failed",
       "ar": "تم رفض إصلاح تاريخ التحميل التاريخي: فشل التحقق",
       "fr": "Réparation de la date de chargement historique refusée : échec de la vérification"
-    },
-    {
-      "en": "Order 207 date repair audit exists, but the saved date no longer matches",
-      "ar": "سجل تدقيق إصلاح تاريخ الطلب 207 موجود، لكن التاريخ المحفوظ لم يعد مطابقًا",
-      "fr": "L'audit de réparation de la date de la commande 207 existe, mais la date enregistrée ne correspond plus"
     },
     {
       "en": "Returned loading date repair refused: order 207 or its original event changed",
@@ -43581,11 +41801,6 @@
       "en": "Confirm this account represents USD funds held by the FX agent. Activate a EUR wallet using its existing posted USD balance? This does not change old vouchers.",
       "ar": "أكّد أن هذا الحساب يمثل أموالاً بالدولار لدى وكيل الصرف. هل تريد تفعيل محفظة يورو باستخدام الرصيد المرحّل؟ لن تتغير السندات القديمة.",
       "fr": "Confirmer que ce compte contient des USD détenus par l'agent. Activer le portefeuille EUR avec le solde USD comptabilisé ? Les anciens justificatifs restent inchangés."
-    },
-    {
-      "en": "Pay the selected USD beneficiary using the quoted EUR and exchange rate? This will post a journal.",
-      "ar": "هل تريد دفع المستفيد بالدولار باستخدام مبلغ اليورو والسعر المحددين؟ سيتم ترحيل قيد يومية.",
-      "fr": "Payer le bénéficiaire USD avec le montant EUR et le taux indiqués ? Une écriture de journal sera comptabilisée."
     },
     {
       "en": "FX Agent Accounts",
@@ -43953,11 +42168,6 @@
       "fr": "Balle ${bale.referenceNumber} remise en stock par ${actorName}. Motif : ${reason}"
     },
     {
-      "en": "This bale has only a legacy status deletion; use the status restoration path.",
-      "ar": "حُذفت هذه البالة وفق حالة قديمة فقط؛ استخدم مسار استعادة الحالة.",
-      "fr": "Cette balle n’a qu’une suppression d’état héritée ; utilisez la restauration de l’état."
-    },
-    {
       "en": "Bale status changed while restoring; transaction cancelled",
       "ar": "تغيرت حالة البالة أثناء الاستعادة؛ أُلغيت المعاملة",
       "fr": "Le statut de la balle a changé pendant la restauration ; opération annulée"
@@ -43991,11 +42201,6 @@
       "en": "EUR used in a later payment — reversal blocked",
       "ar": "تم استخدام اليورو في دفعة لاحقة — العكس محظور",
       "fr": "EUR utilisés dans un paiement ultérieur — annulation interdite"
-    },
-    {
-      "en": "Reason for reversal (required)",
-      "ar": "سبب العكس (إلزامي)",
-      "fr": "Motif de l'annulation (obligatoire)"
     },
     {
       "en": "Reverse to USD",
@@ -45853,11 +44058,6 @@
       "fr": "Chargement de la comptabilité de l'usine…"
     },
     {
-      "en": "Loading current company trial balance, policy and metadata controls…",
-      "ar": "جارٍ تحميل ميزان المراجعة والسياسة وضوابط البيانات الوصفية للشركة الحالية…",
-      "fr": "Chargement de la balance, de la politique et des contrôles de métadonnées de la société actuelle…"
-    },
-    {
       "en": "Loading dated ledger evidence…",
       "ar": "جارٍ تحميل أدلة الدفتر المؤرخة…",
       "fr": "Chargement des justificatifs datés du grand livre…"
@@ -45983,11 +44183,6 @@
       "fr": "Aucune facture au grand livre"
     },
     {
-      "en": "No booked amounts in this section.",
-      "ar": "لا توجد مبالغ مسجّلة في هذا القسم.",
-      "fr": "Aucun montant comptabilisé dans cette section."
-    },
-    {
       "en": "No containers match these filters.",
       "ar": "لا توجد حاويات تطابق هذه المرشحات.",
       "fr": "Aucun conteneur ne correspond à ces filtres."
@@ -46006,11 +44201,6 @@
       "en": "No orders match these filters.",
       "ar": "لا توجد طلبات تطابق هذه المرشحات.",
       "fr": "Aucune commande ne correspond à ces filtres."
-    },
-    {
-      "en": "No reviews are recorded for the current deployed revision.",
-      "ar": "لا توجد مراجعات مسجّلة للمراجعة المنشورة الحالية.",
-      "fr": "Aucune revue n'est enregistrée pour la révision déployée actuelle."
     },
     {
       "en": "No source documents match this filter.",
@@ -46348,11 +44538,6 @@
       "fr": "Lecture de la comptabilité des sociétés membres…"
     },
     {
-      "en": "Reading posted financial records…",
-      "ar": "جارٍ قراءة السجلات المالية المرحّلة…",
-      "fr": "Lecture des enregistrements financiers comptabilisés…"
-    },
-    {
       "en": "Reading posted voucher and account evidence…",
       "ar": "جارٍ قراءة أدلة السندات والحسابات المرحّلة…",
       "fr": "Lecture des justificatifs de pièces et de comptes comptabilisés…"
@@ -46368,24 +44553,9 @@
       "fr": "Écriture de change réalisé comptabilisée"
     },
     {
-      "en": "Reason for authorized FX posting",
-      "ar": "سبب ترحيل فروق العملة المصرّح به",
-      "fr": "Motif de la comptabilisation de change autorisée"
-    },
-    {
-      "en": "Reason for cancelling a match (required)",
-      "ar": "سبب إلغاء المطابقة (مطلوب)",
-      "fr": "Motif d'annulation du rapprochement (obligatoire)"
-    },
-    {
       "en": "Reason to revoke signed review (Owner only)",
       "ar": "سبب إلغاء المراجعة الموقّعة (المالك فقط)",
       "fr": "Motif de révocation de la revue signée (propriétaire uniquement)"
-    },
-    {
-      "en": "Reason when cancelling a match",
-      "ar": "السبب عند إلغاء المطابقة",
-      "fr": "Motif lors de l'annulation d'un rapprochement"
     },
     {
       "en": "Receipt USD",
@@ -46526,11 +44696,6 @@
       "en": "Required before Unmatch",
       "ar": "مطلوب قبل إلغاء المطابقة",
       "fr": "Obligatoire avant d'annuler le rapprochement"
-    },
-    {
-      "en": "Required reason for removing a linked allocation",
-      "ar": "السبب المطلوب لإزالة تخصيص مرتبط",
-      "fr": "Motif obligatoire pour supprimer une affectation liée"
     },
     {
       "en": "Residual USD",
@@ -46948,16 +45113,6 @@
       "fr": "Qu'est-ce qui a été examiné de façon indépendante ?"
     },
     {
-      "en": "Why is the match being cancelled?",
-      "ar": "لماذا يتم إلغاء المطابقة؟",
-      "fr": "Pourquoi le rapprochement est-il annulé ?"
-    },
-    {
-      "en": "Why recognize this realized difference?",
-      "ar": "لماذا يتم إثبات هذا الفرق المحقق؟",
-      "fr": "Pourquoi comptabiliser cet écart réalisé ?"
-    },
-    {
       "en": "Why this company should enter or leave the metadata pilot",
       "ar": "لماذا يجب أن تدخل هذه الشركة تجريب البيانات الوصفية أو تخرج منه",
       "fr": "Pourquoi cette société doit entrer dans le pilote de métadonnées ou en sortir"
@@ -47048,11 +45203,6 @@
       "fr": "Impossible d'annuler une vente à crédit sans son client d'origine"
     },
     {
-      "en": "Cash, card, bank, split tender, or customer credit. Credit is not money received.",
-      "ar": "نقداً أو بطاقة أو بنك أو دفع مجزأ أو آجل على العميل. الآجل ليس مبلغاً مقبوضاً.",
-      "fr": "Espèces, carte, banque, paiement fractionné ou crédit client. Le crédit n'est pas un encaissement."
-    },
-    {
       "en": "Charged to customer account",
       "ar": "مُحمّل على حساب العميل",
       "fr": "Imputé au compte client"
@@ -47138,11 +45288,6 @@
       "fr": "Couleur / taille exacte"
     },
     {
-      "en": "Exact variant is now available at the destination.",
-      "ar": "أصبح الصنف الدقيق متاحاً الآن في الوجهة.",
-      "fr": "La variante exacte est maintenant disponible à destination."
-    },
-    {
       "en": "Exchange / damaged item reason (optional except for no-restock)",
       "ar": "سبب الاستبدال / التلف (اختياري إلا عند عدم إعادة التخزين)",
       "fr": "Motif de l'échange / de l'article endommagé (facultatif sauf sans remise en stock)"
@@ -47163,19 +45308,9 @@
       "fr": "Montant final recalculé par le serveur à partir de la vente d'origine"
     },
     {
-      "en": "Find an exact variant to transfer",
-      "ar": "ابحث عن الصنف الدقيق المراد نقله",
-      "fr": "Trouver une variante exacte à transférer"
-    },
-    {
       "en": "Find original retail sale",
       "ar": "البحث عن بيع التجزئة الأصلي",
       "fr": "Rechercher la vente d'origine"
-    },
-    {
-      "en": "Find product / variant",
-      "ar": "البحث عن منتج / صنف",
-      "fr": "Rechercher un produit / une variante"
     },
     {
       "en": "Immediate",
@@ -47243,11 +45378,6 @@
       "fr": "Photo suivante"
     },
     {
-      "en": "No transfers waiting for receipt.",
-      "ar": "لا توجد تحويلات بانتظار الاستلام.",
-      "fr": "Aucun transfert en attente de réception."
-    },
-    {
       "en": "On account",
       "ar": "على الحساب",
       "fr": "Sur compte"
@@ -47286,11 +45416,6 @@
       "en": "Previous photo",
       "ar": "الصورة السابقة",
       "fr": "Photo précédente"
-    },
-    {
-      "en": "Product, color, size, SKU or barcode",
-      "ar": "المنتج أو اللون أو المقاس أو رمز الصنف أو الباركود",
-      "fr": "Produit, couleur, taille, référence ou code-barres"
     },
     {
       "en": "Receipt #, product name, SKU or barcode",
@@ -48068,11 +46193,6 @@
       "fr": "Trop de modifications : enregistrez au maximum 100 par lot."
     },
     {
-      "en": "User Access — Shadow Overrides",
-      "ar": "وصول المستخدم — الاستثناءات التجريبية",
-      "fr": "Accès utilisateur — Dérogations fantômes"
-    },
-    {
       "en": "Access API returned HTTP ${response.status}",
       "ar": "أعادت واجهة الوصول HTTP {{0}}",
       "fr": "L'API d'accès a renvoyé HTTP {{0}}"
@@ -48138,11 +46258,6 @@
       "fr": "Ressource à prévisualiser"
     },
     {
-      "en": "Reset visible to role",
-      "ar": "إعادة العناصر الظاهرة إلى الدور",
-      "fr": "Réinitialiser les éléments visibles au rôle"
-    },
-    {
       "en": "Review user-specific overrides",
       "ar": "مراجعة استثناءات المستخدم",
       "fr": "Vérifier les dérogations propres à l'utilisateur"
@@ -48153,19 +46268,9 @@
       "fr": "Rechercher les ressources de dérogation"
     },
     {
-      "en": "This user's role is protected or the company policy is not editable in shadow mode.",
-      "ar": "دور هذا المستخدم محمي أو أن سياسة الشركة غير قابلة للتعديل في الوضع التجريبي.",
-      "fr": "Le rôle de cet utilisateur est protégé ou la politique de la société n'est pas modifiable en mode fantôme."
-    },
-    {
       "en": "View as user — diagnostic preview",
       "ar": "العرض كمستخدم — معاينة تشخيصية",
       "fr": "Voir en tant qu'utilisateur — aperçu de diagnostic"
-    },
-    {
-      "en": "Why should this user's access change?",
-      "ar": "لماذا يجب تغيير وصول هذا المستخدم؟",
-      "fr": "Pourquoi l'accès de cet utilisateur doit-il changer ?"
     },
     {
       "en": "Permission change audit",
@@ -48563,19 +46668,9 @@
       "fr": "Impossible de charger l’audit historique."
     },
     {
-      "en": "Historical audit export could not be generated.",
-      "ar": "تعذر إنشاء ملف تصدير التدقيق التاريخي.",
-      "fr": "Impossible de générer l’export de l’audit historique."
-    },
-    {
       "en": "Unable to load the raw-material provenance report.",
       "ar": "تعذر تحميل تقرير تتبع المواد الخام.",
       "fr": "Impossible de charger le rapport de traçabilité des matières premières."
-    },
-    {
-      "en": "Could not generate raw-material audit export.",
-      "ar": "تعذر إنشاء تصدير تدقيق المواد الخام.",
-      "fr": "Impossible de générer l’export de l’audit des matières premières."
     },
     {
       "en": "Could not load production/bale/GL reconciliation.",
@@ -48583,19 +46678,9 @@
       "fr": "Impossible de charger le rapprochement production/balles/grand livre."
     },
     {
-      "en": "Could not generate the downstream reconciliation export.",
-      "ar": "تعذر إنشاء ملف تصدير مطابقة الإنتاج.",
-      "fr": "Impossible de générer l’export du rapprochement en aval."
-    },
-    {
       "en": "Cannot load the used-kg and carry-forward reconciliation.",
       "ar": "تعذر تحميل مطابقة الأوزان المستهلكة والترحيل.",
       "fr": "Impossible de charger le rapprochement des kg consommés et des reports."
-    },
-    {
-      "en": "Cannot generate the mix lifecycle CSV.",
-      "ar": "تعذر إنشاء ملف CSV لدورة الخلطات.",
-      "fr": "Impossible de générer le CSV du cycle de vie des mélanges."
     },
     {
       "en": "Current supplier rate, used only for the estimated cost if the sources are saved",
@@ -48801,11 +46886,6 @@
       "en": "active V2 rules",
       "ar": "قواعد V2 المفعّلة",
       "fr": "règles V2 actives"
-    },
-    {
-      "en": "V2 rules are not enforced for this company.",
-      "ar": "قواعد V2 غير مطبّقة لهذه الشركة.",
-      "fr": "Les règles V2 ne sont pas appliquées pour cette société."
     },
     {
       "en": "Your company's permission settings do not allow this action.",

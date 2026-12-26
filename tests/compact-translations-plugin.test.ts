@@ -34,6 +34,7 @@ describe("compact translations", () => {
     expect(compactTranslationModule(JSON.stringify([entry, { ...entry, note: "x" }]))).toBeNull();
     expect(compactTranslationModule(JSON.stringify([{ en: "Save", ar: "حفظ" }]))).toBeNull();
     expect(compactTranslationModule(JSON.stringify({ first: [entry], other: 3 }))).toBeNull();
+    expect(compactTranslationModule(JSON.stringify([{ ...entry, en: "Save\nnow" }]))).toBeNull();
     expect(compactTranslationModule("3")).toBeNull();
   });
 });
