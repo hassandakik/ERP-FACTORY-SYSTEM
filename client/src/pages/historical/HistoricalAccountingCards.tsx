@@ -1,10 +1,10 @@
 /** The cards of the historical accounting page, one per question it answers. */
+import { codeLabel } from "@/components/CodeLabel";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { prettify } from "./HistoricalAccountingHeader";
 import { HistoricalTrialBalanceTable } from "./useHistoricalAccountingState";
 import type { HistoricalState, SelectedReport } from "./useHistoricalAccountingState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -80,7 +80,7 @@ export function RetrospectiveBalancesCard({ selected }: SelectedReport) {
           {tNode("historical.accountingBasisTrialBalance", {
             fromDate: selected.fromDate,
             asOfDate: selected.asOfDate,
-            prettify: prettify(selected.basis),
+            prettify: codeLabel(selected.basis),
             value: selected.balance.balanced
               ? t("historical.balancedUnderCurrentLedger")
               : t("historical.notBalancedNoPlug"),

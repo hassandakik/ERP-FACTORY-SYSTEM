@@ -88,10 +88,6 @@ export function timeAgo(iso: string) {
   return ms < 60_000 ? aiCommandCenterText("ai-command-center.justNow") : formatTimeAgo(ms / 1000);
 }
 
-export function formatTaskType(t: string) {
-  return t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 export function StepRow({ step }: { step: PlanStep }) {

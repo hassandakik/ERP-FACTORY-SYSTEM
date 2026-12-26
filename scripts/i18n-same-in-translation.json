@@ -346,6 +346,12 @@
     "≈ {usdEq} USD"
   ],
   "keepAsWritten": {
+    "components/CodeLabel.tsx": {
+      "reason": "The shared label itself: a code nobody has translated yet still reads as words.",
+      "texts": [
+        "stored code"
+      ]
+    },
     "components/LanguageOnboardingDialog.tsx": {
       "reason": "Each language is named in its own language.",
       "texts": [
@@ -484,6 +490,18 @@
       "texts": [
         "Reject pending order and release reservation",
         "Cancel approved order and release remaining reservation"
+      ]
+    },
+    "pages/settings/AuditLogUtils.tsx": {
+      "reason": "Edit log fallback for a database table with no business name.",
+      "texts": [
+        "stored code"
+      ]
+    },
+    "pages/settings/normalizeAuditChanges.ts": {
+      "reason": "Edit log fallback for a database field with no business name.",
+      "texts": [
+        "stored code"
       ]
     },
     "pages/vouchers/stock-adjustment-form/useStockAdjustmentFormModel.ts": {

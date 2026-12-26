@@ -92,6 +92,7 @@ describe("English-only text in source", () => {
     expect(textsIn("export const html = (date) => `<h2>Bulk Bonus</h2><p>${date}</p>`;")).toEqual(["Bulk Bonus"]);
     const styled = "<style>td > b { color: red } i < b</style><p>Net Pay</p><script>run(a > b, c < d)</script>";
     expect(textsIn(`export const html = \`${styled}\`;`)).toEqual(["Net Pay"]);
+    expect(textsIn('export const label = (status) => status.replaceAll("_", " ");')).toEqual(["stored code"]);
     expect(textsIn("export const Size = ({ size }) => <b>{size[0].toUpperCase() + size.slice(1)}</b>;")).toEqual([
       "stored code",
     ]);

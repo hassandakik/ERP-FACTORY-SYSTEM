@@ -11,7 +11,8 @@ describe("stored codes in words", () => {
   it("names known codes, whatever their letter case, and reads unknown ones as words", () => {
     expect(codeLabel("IN_STOCK")).toBe("In Stock");
     expect(codeLabel("bank_fee")).toBe("Bank fee");
-    expect(codeLabel("NEW_KIND")).toBe("New kind");
+    expect(codeLabel("NEW_KIND")).toBe("NEW KIND");
+    expect(codeLabel("lateCreated")).toBe("Entered late");
     expect(codeLabel(null)).toBe("—");
   });
 

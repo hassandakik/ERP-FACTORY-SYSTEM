@@ -1,7 +1,7 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./UnifiedRentalAccounting.tsx
 import { Button } from "@/components/ui/button";
-import { name } from "./useUnifiedRentalAccountingState";
 import type { Expense } from "@/pages/unified-rental/useUnifiedRentalAccountingStateTypes";
 import type { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -21,7 +21,7 @@ export function UnifiedRentalExpenseRow({
   const { t, tNode } = useModuleTranslation(unifiedRentalCatalog);
   return (
     <div className="border-b py-2 flex flex-wrap items-center gap-3 text-sm">
-      <span>{name(e.category)}</span>
+      <span>{codeLabel(e.category)}</span>
       <a href={voucherLink(e.voucherId)} className="underline">
         {e.voucherNumber || "#" + e.voucherId}
       </a>

@@ -145,7 +145,7 @@ describe("Closed trip history and reopening", () => {
     expect(await screen.findByText("Closure #1 · supervisor")).toBeInTheDocument();
     expect(screen.getByText("Approved with discrepancies: One bale stayed at the dock")).toBeInTheDocument();
     expect(screen.getByText(/Reopened by admin on .* — Wrong truck plate/)).toBeInTheDocument();
-    expect(screen.getByText("DISPATCH CLOSED")).toBeInTheDocument();
+    expect(screen.getByText("Dispatch closed")).toBeInTheDocument();
 
     await page.user.click(screen.getByTestId("button-view-closure-91"));
     const dialog = await screen.findByRole("dialog", { name: "Saved closure comparison" });

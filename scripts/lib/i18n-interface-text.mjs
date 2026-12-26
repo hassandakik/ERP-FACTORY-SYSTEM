@@ -73,8 +73,7 @@ function showsRawCode(path, name) {
   return (
     /^replace(?:All)?$/.test(name) &&
     (from?.value ?? from?.pattern) === "_" &&
-    to?.value === " " &&
-    Boolean(path.findParent((parent) => parent.isJSXExpressionContainer()))
+    to?.value === " "
   );
 }
 

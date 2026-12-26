@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -145,7 +146,7 @@ function TripReviewDetails({ review }: { review: Review }) {
           <li key={r.baleId}>
             {tNode("retail.retailSackTripCorrection.bale", {
               baleId: r.baleId,
-              replaceAll: r.status?.replaceAll("_", " ") ?? "reserved",
+              replaceAll: codeLabel(r.status ?? "reserved"),
             })}
             {r.receiptId ? ` ${t("retail.receipt", { receiptId: r.receiptId })}` : ""}
             {r.voucherId ? ` ${t("retail.voucher3", { voucherId: r.voucherId })}` : ""}

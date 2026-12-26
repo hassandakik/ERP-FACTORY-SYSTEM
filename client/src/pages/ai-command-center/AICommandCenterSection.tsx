@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderEmptyTasks } from "./commandTaskEmptyState";
@@ -10,14 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { ErrorState } from "@/components/ui/page-state";
 import { AlertTriangle, Ban, Bot, CheckCheck, History, Loader2, Play, RotateCcw, ShieldCheck } from "lucide-react";
-import {
-  ApprovalCard,
-  STATUS_CONFIG,
-  StepRow,
-  formatTaskType,
-  timeAgo,
-  useAICommandCenterState,
-} from "./useAICommandCenterState";
+import { ApprovalCard, STATUS_CONFIG, StepRow, timeAgo, useAICommandCenterState } from "./useAICommandCenterState";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -69,7 +63,7 @@ export function AICommandCenterSection({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap mb-1">
           <Badge variant="secondary" className="text-xs">
-            {formatTaskType(task.taskType)}
+            {codeLabel(task.taskType)}
           </Badge>
           {statusCfg && (
             <Badge variant={statusCfg.variant} className="text-xs gap-1">
@@ -244,7 +238,7 @@ export function AICommandCenterSection({
                     <div className="mt-0.5 shrink-0">{cfg.icon}</div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-medium">{formatTaskType(task.taskType)}</span>
+                        <span className="text-xs font-medium">{codeLabel(task.taskType)}</span>
                         <Badge variant={cfg.variant} className="text-[11px] px-1.5 gap-1">
                           {cfg.label}
                         </Badge>

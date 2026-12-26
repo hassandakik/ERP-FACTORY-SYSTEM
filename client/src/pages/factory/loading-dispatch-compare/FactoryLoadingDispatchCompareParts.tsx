@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { labelSet } from "@/i18n/labelSet";
 /**
  * Types, formatters and presentational pieces for the Loading Dispatch
@@ -117,7 +118,7 @@ export function explainReason(reason: string): string {
         PLANNED_HERE_SCANNED_ELSEWHERE: factoryLoadingText("factory-loading.assignedToThisTrip2"),
         DUPLICATE_ACTIVE_VERIFICATION: factoryLoadingText("factory-loading.unexpectedDuplicateActiveVerif"),
       } as Record<string, string>
-    )[reason] || reason.replace(/_/g, " ").toLowerCase()
+    )[reason] || codeLabel(reason)
   );
 }
 

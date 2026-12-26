@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx to keep that module under the source-size cap.
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
@@ -113,7 +114,7 @@ export function useFactoryDispatchOrderDashboardState({
     history,
     historyRows,
     info,
-    label,
+    label: codeLabel,
     onCompareAll,
     onOpenTrip,
     onPhysicalReport,
@@ -129,12 +130,6 @@ export function useFactoryDispatchOrderDashboardState({
     value,
   };
 }
-const label = (s: string) =>
-  s
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/(^|\s)\S/g, (v) => v.toUpperCase());
-
 function createExportOrderExcel({
   setExportingExcel,
   base,

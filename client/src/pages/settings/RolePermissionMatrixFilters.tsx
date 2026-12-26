@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 // Extracted from ./RolePermissionMatrix.tsx
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,8 +10,16 @@ import { settingsUsersCatalog, settingsUsersText, type SettingsUsersMessageKey }
 
 export type Catalog = { companyId: number; editableRoles: string[]; mode: string; enforced: boolean };
 
-/** Actions the shared dictionary has no words for. */
 const ACTION_TEXT: Partial<Record<string, SettingsUsersMessageKey>> = {
+  view: "settings-users.action.view",
+  create: "settings-users.action.create",
+  edit: "settings-users.action.edit",
+  delete: "settings-users.action.delete",
+  approve: "settings-users.action.approve",
+  finalize: "settings-users.action.finalize",
+  void: "settings-users.action.void",
+  import: "settings-users.action.import",
+  export: "settings-users.action.export",
   manage_settings: "settings-users.action.manageSettings",
   manage_users: "settings-users.action.manageUsers",
   repair: "settings-users.action.repair",
@@ -19,8 +28,7 @@ const ACTION_TEXT: Partial<Record<string, SettingsUsersMessageKey>> = {
 
 export function describeAction(action: string): string {
   const key = ACTION_TEXT[action];
-  if (key) return settingsUsersText(key);
-  return action.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return key ? settingsUsersText(key) : codeLabel(action);
 }
 
 const groups = ["erp", "factory", "retail", "properties", "system"] as const;

@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { Badge } from "@/components/ui/badge";
 import type { BaleItem } from "./types";
 import { statusPillClass, tonePillClass } from "@/lib/statusColors";
@@ -53,7 +54,7 @@ const statusAppearance: Record<string, { label: string; className: string }> = {
 /** The badge's text, also used by the Excel export. */
 export function getBaleHistoryStatusLabel(bale: BaleItem): string {
   const status = getBaleHistoryDisplayStatus(bale);
-  return statusAppearance[status]?.label ?? status.replace(/_/g, " ");
+  return statusAppearance[status]?.label ?? codeLabel(status);
 }
 
 export function BaleHistoryStatusBadge({ bale }: { bale: BaleItem }) {
