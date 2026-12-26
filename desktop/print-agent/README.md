@@ -7,7 +7,7 @@ It has no stock, accounting, barcode/reference, or priority-scan write APIs.
 
 ## Build / install
 
-From the separate feature branch, use a Windows x64 build machine with Node.js
+From `main`, use a Windows x64 build machine with Node.js 24 or newer
 and access to the repository's locked npm dependencies:
 
 ```powershell
@@ -36,14 +36,14 @@ labels separately. Save the report before refreshing the page. It includes
 printer names and spooler responses. It cannot prove physical print quality.
 No setup printer selections are applied to ERP.
 
-### ERP acceptance on a test deployment
+### ERP acceptance
 
 1. Install the Windows drivers for the A4/A5 printer and the sticker printer.
    Set the appropriate paper/media size and color capability in the driver.
 2. Run HMD Print Agent Setup (once per Windows user). The agent normally starts
    with Windows; this can be changed in the tray menu. Its local setup opens
    only on first launch or on request.
-3. In the HMD ERP (on a branch/test environment supporting this feature), go to
+3. In the HMD ERP, go to
    factory label **Print Settings → Automatic dual printer (HMD Print Agent)**.
 4. Open local agent setup, generate the eight-digit code and enter it in ERP.
    Approve the browser's local-network permission for the trusted ERP origin
@@ -91,8 +91,9 @@ No setup printer selections are applied to ERP.
 ## Owner-controlled release channel
 
 The dedicated static site at https://hmd-print-agent-updates.onrender.com/
-publishes only the output of desktop/agent-feed/build.cjs. Deploy manually from
-the feature branch with auto-deploy off. With no manifest, status.json says
+publishes only the output of desktop/agent-feed/build.cjs. It deploys manually,
+with auto-deploy off, from the `feature/hmd-print-agent` branch. Keep that
+branch: installer files are committed there and never to `main`. With no manifest, status.json says
 inactive and there is no installable update. Do not deploy the ERP or change
 its live configuration to release an agent. Verify the free workspace limits
 before publication. A full update downloads approximately 116 MiB per PC.
@@ -105,26 +106,27 @@ before publication. A full update downloads approximately 116 MiB per PC.
    against the tool output. The fingerprint covers the DER public key.
 2. From desktop run `npm ci`, `npm run test:print-agent` and
    `npm run pinned:print-agent -- PATH_TO_HMD_PUBLIC_PEM` on the build machine.
-   Build the initial version 1.0.2 at commit 4e0b833e then repeat for version 1.0.3 with the same
-   public key. VERSION in print-agent/service.cjs is the version source.
+   The current VERSION is the first release; no earlier build is needed.
+   VERSION in print-agent/service.cjs is the version source.
    Use distinct version numbers for all subsequent releases. Verify the
    embedded key, installer name, SHA-256 and version for each build.
-3. The initial pinned installer must be installed manually. The older
-   TEST builds have no trust anchor. The owner verifies the 1.0.3 installer
-   hash through a trusted channel. In the local HTML tool unlock the existing
-   key in step 2, select the exact 1.0.3 EXE in step 3, enter the hash and
-   sign. Only manifest.json needs to go back to the publisher.
+3. The first pinned installer must be installed manually on each PC, because
+   the TEST builds have no trust anchor. Nothing needs publishing for it.
+   For each later version, build it with the same public key. The owner
+   verifies its installer hash through a trusted channel. In the local HTML
+   tool unlock the existing key in step 2, select the exact EXE in step 3,
+   enter the hash and sign. Only manifest.json needs to go back to the publisher.
 4. From desktop run
-   `node print-agent/stage-feed.cjs EXE MANIFEST TRUSTED_PUBLIC_PEM NEW_FOLDER 1.0.2`.
-   Replace 1.0.2 with the currently installed release when promoting later
-   versions. Copy the new folder's manifest.json, publisher-public.pem and
-   installer directory to agent-feed, replacing all previous parts. Never
+   `node print-agent/stage-feed.cjs EXE MANIFEST TRUSTED_PUBLIC_PEM NEW_FOLDER INSTALLED_VERSION`.
+   INSTALLED_VERSION is the release now on the PCs. Copy the new folder's
+   manifest.json, publisher-public.pem and installer directory to agent-feed
+   on the publishing branch, replacing all previous parts. Never
    include other files or use a staging folder containing signing material.
    Validate by running `node build.cjs` in agent-feed and check the rebuilt
    EXE hash. Publish the reviewed commit manually. Check the live status,
    signature and full downloaded hash before connecting pilot PCs.
 5. With printing idle, use the tray's Check for updates. Confirm that
-   Windows restarts the agent and displays 1.0.3 at /setup. Confirm that
+   Windows restarts the agent and displays the new version at /setup. Confirm that
    printer mappings and pairing survive. An unsuccessful install with the
    same version pair blocks automatic repeat launches. Inspect Windows logs
    and reinstall the verified version manually if necessary.
