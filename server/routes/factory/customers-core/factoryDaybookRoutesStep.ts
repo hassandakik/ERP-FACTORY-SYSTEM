@@ -14,6 +14,8 @@ import { eq, and, or, desc, sql, inArray, isNull } from "drizzle-orm";
 import { liveVoucherAmounts } from "./factoryDaybookRoutesHelpers";
 import type { Request, Response } from "express";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 type VoucherLiveData = {
   description: string;
@@ -46,8 +48,8 @@ function makeOffloadNarrationEnricher(offloadSupplierByRawStockId: Map<number, O
 }
 
 export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const companyId = resolveActiveCompanyId(req);
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const currentUserId = req.session.userId != null ? String(req.session.userId) : undefined;
   // startDate/endDate are reassigned by the unbounded-range guard below;
   // the other two are read as sent.

@@ -33,7 +33,7 @@ export const currentMainSupplierPartnerTranslations = [
   },
   {
     en: "proforma price",
-    ar: "سعر الفاتورة الأولية",
+    ar: "سعر البروفرما",
     fr: "prix proforma",
   },
   {

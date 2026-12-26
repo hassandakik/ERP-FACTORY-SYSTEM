@@ -1,4 +1,5 @@
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -108,7 +109,7 @@ export function useFactoryStatusBuilderSheetEditing({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
       toast({ title: "Page deleted" });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const importMutation = useMutation({
@@ -134,7 +135,7 @@ export function useFactoryStatusBuilderSheetEditing({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
       toast({ title: "Imported", description: `${sheets.length} page(s) imported.` });
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Import failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Import failed" }),
   });
 
   const handleExport = async () => {

@@ -1434,8 +1434,13 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "cte = literal CTE template with conditions.join (customerBalanceStatement.ts:69-93)",
+          "source": "cte returned by customerLinesCte in the same file: literal CTE template with conditions.join, reviewed in its own entry",
           "validation": "Contains only code-owned fragments and $n placeholders; req dates/held ids bound"
+        },
+        {
+          "expression": "baseCount",
+          "source": "values.length of the array customerLinesCte bound (customerBalanceStatement.ts)",
+          "validation": "an array length, used only as the number of the next $n placeholder"
         }
       ],
       "reason": "Page query text is CTE + literal ORDER/LIMIT/OFFSET placeholders; pagination limit/offset bound."
@@ -2888,8 +2893,13 @@
       "dynamicInputs": [
         {
           "expression": "cte",
-          "source": "cte = literal CTE template with conditions.join (customerBalanceStatement.ts:69-93)",
+          "source": "cte returned by customerLinesCte in the same file: literal CTE template with conditions.join, reviewed in its own entry",
           "validation": "Contains only code-owned fragments and $n placeholders; req dates/held ids bound"
+        },
+        {
+          "expression": "baseCount",
+          "source": "values.length of the array customerLinesCte bound (customerBalanceStatement.ts)",
+          "validation": "an array length, used only as the number of the next $n placeholder"
         }
       ],
       "reason": "Preceding-net query wraps the same CTE with a $n LIMIT placeholder; offset is bound."
@@ -7788,6 +7798,22 @@
       "reason": "NOT SQL: scanner false positive (key=value text). Pretty-format log line written to console."
     },
     {
+      "id": "a40fbb0ef24c8651eb31",
+      "path": "server/lib/logger.ts",
+      "kind": "assembled-sql-text",
+      "context": "formatPrettyCause",
+      "classification": "not-sql-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "String(root.message)",
+          "source": "message of the innermost cause of the logged error (server/lib/logger.ts formatPrettyCause)",
+          "validation": "Not SQL: joined into the console log line by emit()"
+        }
+      ],
+      "reason": "NOT SQL: scanner false positive (key=value text). Pretty-format log line written to console."
+    },
+    {
       "id": "9739cb7a42976045c356",
       "path": "tests/security-sql-injection-regression.test.ts",
       "kind": "query-text",
@@ -10399,20 +10425,20 @@
       "reason": "Identifiers come from pg_catalog of the disposable test database and from literal table names in test teardown; companyId is bound as $1. Test-only teardown code (tests/setup.ts cleanupTestData), never part of the server."
     },
     {
-      "id": "d04d112f9e6192b3b89c",
+      "id": "d83bdccd952bbe6341b5",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
       "kind": "assembled-sql-text",
-      "context": "runCustomerBalanceStatement",
+      "context": "customerLinesCte",
       "classification": "trusted-sql-fragment",
       "userControlled": "indirect-validated",
       "dynamicInputs": [
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "conditions (server/routes/account-transaction-pagination/customerBalanceStatement.ts:54-67): customerOwnedLinePredicate('ve','$2','$1') and liveVoucherPredicate('v','$2') (partyLineRules.ts:91-101) plus literal clauses with bindBase() placeholders",
+          "source": "conditions built in customerLinesCte of the same file: customerOwnedLinePredicate('ve','$2','$1') and liveVoucherPredicate('v','$2') (partyLineRules.ts:91-101) plus literal clauses with bindBase() placeholders",
           "validation": "Fragments built from literal alias and '$1'/'$2' validated by placeholderOrLiteral regex (partyLineRules.ts:55-60); held voucher ids and dates (from dateContext(req)) pushed to values and bound"
         }
       ],
-      "reason": "Conditions are code-built fragments whose only variable parts are $n placeholders; request dates, customer/company ids and held voucher ids are bound values, so no request text becomes SQL."
+      "reason": "Conditions are code-built fragments whose only variable parts are $n placeholders; request dates, customer/company ids and held voucher ids are bound values, so no request text becomes SQL. Moved unchanged from runCustomerBalanceStatement into customerLinesCte, 2026-12-25."
     },
     {
       "id": "d084455646409f45a9f3",
@@ -13324,7 +13350,7 @@
       "reason": "Only low_inventory and stock_inventory are passed as literal aliases. The location ID or allowed array goes into the parameter list via add, which emits a positional placeholder."
     },
     {
-      "id": "2b0b91aaff7d8d11de33",
+      "id": "d367447577411ed099c6",
       "path": "server/routes/global/allDaybookCte.ts",
       "kind": "assembled-sql-text",
       "context": "buildCte",
@@ -13355,9 +13381,14 @@
           "expression": "linkedOffloadUnion(linkedDate, linkedWhere)",
           "source": "server/routes/global/allDaybookCte.ts linkedOffloadUnion",
           "validation": "The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL."
+        },
+        {
+          "expression": "voucherAmount",
+          "source": "globalDaybookFeed.ts passes historicalPurchaseDaybookAmountSql (server/services/intercompany/historicalPurchaseDaybook.ts) or the literal v.total_amount; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used."
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts."
     },
     {
       "id": "b26adf48a0a1127dccf9",
@@ -13913,7 +13944,7 @@
       "reason": "S_DATE_START is a hard-coded number in layout.ts:122, and the template literal is a diagnostic message for the Excel layout self-check, not SQL at all (scanner false positive). No request, spreadsheet or DB value reaches it."
     },
     {
-      "id": "39be895b4c23989b4836",
+      "id": "4e3d346c798e0ca74d97",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
@@ -13936,14 +13967,14 @@
           "validation": "a `$n` placeholder"
         },
         {
-          "expression": "voucherConditions.join(\" AND \")",
+          "expression": "voucherWhere.join(\" AND \")",
           "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
           "validation": "search, amounts, types and locations are bound values"
         },
         {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "three string literals in daybookPaginationRoutes.ts",
-          "validation": "fixed SQL with fixed placeholders"
+          "expression": "offloadRowsCte(offloadConditions)",
+          "source": "offloadRowsCte in the same file, reviewed in its own entry",
+          "validation": "code-owned CTE text over the same three literal conditions"
         },
         {
           "expression": "retailTransferCte",
@@ -13964,9 +13995,14 @@
           "expression": "groupedLinkedOffloadDaybookRows",
           "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
           "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
+        },
+        {
+          "expression": "amount",
+          "source": "one of two constants in server/services/intercompany/historicalPurchaseDaybook.ts, or the literal v.total_amount, chosen by a boolean; from 3.45.1 wrapped in COALESCE with revisedImportedPurchaseAmountSql, a constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join. Re-reviewed 2026-12-21: the Golden Coast offload CTEs come from gcDaybookCtes, whose only inputs are the same reviewed conditions and placeholder. Re-reviewed 2026-12-21 (v3.24.10): the cancelled-offload CTE is a static server constant. The displayed purchase amount is one of the fixed expressions in server/services/intercompany/historicalPurchaseDaybook.ts. Re-reviewed 2026-12-25: the offload_rows CTE moved unchanged into offloadRowsCte."
     },
     {
       "id": "fdbcaeeb7926898e9c12",
@@ -14098,6 +14134,22 @@
         }
       ],
       "reason": "Rewrites each existing company-scope policy so the session scope is evaluated once per query (performance programme Phase 3). Nothing comes from request data: the input is the database's own policy catalog, rewritten by a literal pattern and replacement; no policy is added, removed or widened."
+    },
+    {
+      "id": "9b5bfb0346048a102410",
+      "path": "migrations/0112_company_scope_scan_sorting_and_grant_tables.sql",
+      "kind": "plpgsql-execute",
+      "context": "<sql>",
+      "classification": "catalog-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "format('CREATE POLICY %I ON public.%I USING (%s) WITH CHECK (%s)', target.table_name || '_company_scope_policy', target.table_name, expression, expression)",
+          "source": "table_name and company_type come from the literal VALUES list of five tables in the same block; expression is built there from literal text and company_type, which is 'integer' or 'text'.",
+          "validation": "Policy and table names are quoted with %I. The %s expression is a literal in the migration whose only variable part is one of the two literal type names; no table data, catalog text or request input reaches it."
+        }
+      ],
+      "reason": "Creates the standard evaluate-once company-scope policy on five named tables. Every part of the statement is a literal in the migration."
     },
     {
       "id": "2235d82e336ab60b384b",
@@ -15416,6 +15468,117 @@
         }
       ],
       "reason": "False positive: this template is the query string of a request the test sends to the app (its parameter names look like SQL words), not database text."
+    },
+    {
+      "id": "f62a924c0bad929785d9",
+      "path": "server/routes/voucher-entries/loadVoucherViewLineItems.ts",
+      "kind": "sql.raw",
+      "context": "historicalOriginalPurchaseOrder",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "historicalLegacyPurchaseJoin",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "The raw part is a constant join. The voucher and company ids beside it are bound parameters."
+    },
+    {
+      "id": "ce3040988ee89d132516",
+      "path": "tests/historical-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "visible",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "historicalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "visibleHistoricalPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "89d2f2f3a11f752bf69d",
+      "path": "tests/historical-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "historicalOriginalPurchaseDaybookAmountSql",
+          "source": "server-owned constant in server/services/intercompany/historicalPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expression against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "5c0f8a7d8ad730edb6f0",
+      "path": "server/routes/voucher/daybookHistoricalOtwFilter.ts",
+      "kind": "assembled-sql-text",
+      "context": "<module>",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "The Daybook filter text includes one constant predicate. No request value is part of it."
+    },
+    {
+      "id": "97b3053f69ad2a51c881",
+      "path": "tests/imported-purchase-daybook.node.test.mjs",
+      "kind": "query-text",
+      "context": "<module>",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "revisedImportedPurchaseAmountSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "revisedHistoricalSourcePurchaseSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        },
+        {
+          "expression": "visibleImportedPurchaseAdjustmentSql",
+          "source": "server-owned constant in server/services/intercompany/importedPurchaseDaybook.ts",
+          "validation": "module constant assembled only from other string constants in the same file; no parameter, request or database value is interpolated"
+        }
+      ],
+      "reason": "A test runs the constant daybook expressions against fixture rows. Nothing external reaches the text."
+    },
+    {
+      "id": "e0de9b5b9bb39d07cd01",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "offloadRowsCte",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        }
+      ],
+      "reason": "The offload_rows CTE of daybookBaseCtes: fixed SQL whose only inserted text is the caller's three literal conditions; no request value reaches it."
     }
   ]
 }

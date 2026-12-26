@@ -1,4 +1,5 @@
 // Extracted from ./factoryProductionAccountingAudit.ts to keep that module under the source-size cap.
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -156,8 +157,6 @@ export interface FactoryProductionAccountingAudit {
 
 export const value = (x: unknown) => new Decimal(String(x ?? "0"));
 
-export const money = (x: Decimal) => x.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
-
 export const absDiff = (a: unknown, b: unknown) => value(a).minus(value(b)).abs();
 
 export const limit = 201;
@@ -243,12 +242,17 @@ function buildContainerAuditRow(r: ContainerRow, native: string, issues: string[
     currency: native,
     rateConfirmed: native === "USD" || Boolean(r.rate_confirmed),
     receiptCount: Number(r.receipt_count),
-    receiptKg: money(value(r.receipt_kg)),
+    receiptKg: moneyString(value(r.receipt_kg)),
     receiptsUsd:
-      r.missing_receipt_values > 0 ? null : r.receipt_value_usd === null ? null : money(value(r.receipt_value_usd)),
-    rawReceivedKg: money(value(r.raw_received_kg)),
-    rawUsedKg: money(value(r.raw_used_kg)),
-    rawRemainingUsd: r.raw_missing_rate > 0 ? null : r.raw_value_usd === null ? null : money(value(r.raw_value_usd)),
+      r.missing_receipt_values > 0
+        ? null
+        : r.receipt_value_usd === null
+          ? null
+          : moneyString(value(r.receipt_value_usd)),
+    rawReceivedKg: moneyString(value(r.raw_received_kg)),
+    rawUsedKg: moneyString(value(r.raw_used_kg)),
+    rawRemainingUsd:
+      r.raw_missing_rate > 0 ? null : r.raw_value_usd === null ? null : moneyString(value(r.raw_value_usd)),
     originalReceivedKg: r.master_received_kg,
     declaredKg: r.declared_kg,
     firstReceiptDate: r.first_receipt_date,

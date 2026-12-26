@@ -22,6 +22,7 @@ import { registerEmployeeMigrationAndPermissionRoutes } from "./registerEmployee
 import { registerUserFeatureOverrideRoutes } from "./registerUserFeatureOverrideRoutes";
 import { assignedType } from "../../services/security/customUserTypes";
 import { loadVisibleErpPageKeys } from "../../services/security/personalAccessReads";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** GET /api/my-erp-pages' answer for the session company and role; GET /api/bootstrap reuses it. */
 export async function loadMyErpPages(companyId: number, role: string, userId: string) {
@@ -57,7 +58,7 @@ export function registerUserManagementRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       // Find all EMP-* ledger accounts (both active and soft-deleted)
@@ -124,7 +125,7 @@ export function registerUserManagementRoutes(app: Express) {
   app.get("/api/erp-user-page-access/:userId", requireAuth, requireRole("Admin"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       // An ERP page assignment is valid only for a member of this company.
       // Do not expose historical orphan grants to another company's admin.
       const [membership] = await db
@@ -148,7 +149,7 @@ export function registerUserManagementRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const pageKeys = parseErpPageGrantKeys(req.body?.pageKeys);
         if (pageKeys === null) {
@@ -189,7 +190,7 @@ export function registerUserManagementRoutes(app: Express) {
   app.get("/api/erp-user-hidden-costs/:userId", requireAuth, requireRole("Admin"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const [membership] = await db
         .select({ id: userCompanyRoles.id })
         .from(userCompanyRoles)
@@ -212,7 +213,7 @@ export function registerUserManagementRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const hiddenCostFields = parseErpHiddenCostFields(req.body?.hiddenCostFields);
         if (hiddenCostFields === null) {
           return res.status(400).json({ message: "hiddenCostFields must contain unique recognized ERP restrictions" });

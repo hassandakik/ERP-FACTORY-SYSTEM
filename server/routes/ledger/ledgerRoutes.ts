@@ -13,6 +13,7 @@ import { registerHistoricalCurrencyRepairCenterRoutes } from "../historicalCurre
 import { registerVoucherEntryCurrencyEditRoutes } from "./voucherEntryCurrencyEditRoutes";
 import { registerOpeningBalanceResolutionRoutes } from "../openingBalanceResolutionRoutes";
 import { registerGoldenCoastSystemAccountPresentation } from "./goldenCoastSystemAccountPresentation";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLedgerRoutes(app: Express) {
   // This module registers before the legacy bank/account/report/voucher-entry routes.
@@ -37,7 +38,7 @@ export function registerLedgerRoutes(app: Express) {
       const companyId = requestedCompanyId || sessionCompanyId;
 
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       if (requestedCompanyId && sessionCompanyId && requestedCompanyId !== sessionCompanyId) {
         return res.status(403).json({ message: "Access denied for selected company" });

@@ -10,8 +10,11 @@ import { Bot, Users, MessageCircle, Loader2, Check, Settings, History } from "lu
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
 import { ChatbotSettingsTabsContentSection, ChatbotSettingsAppliedPatches } from "./ChatbotSettingsTabsContentSection";
 import { ChatbotSettingsCard } from "./ChatbotSettingsCard";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatbotSettingsCatalog } from "@/i18n/catalog/chatbot-settings";
 
 export default function ChatbotSettings() {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
   const {
     patchHistoryError,
     refetchPatchHistory,
@@ -57,15 +60,15 @@ export default function ChatbotSettings() {
     ) : usersError && users.length === 0 ? (
       <ErrorState onAction={() => void refetchUsers()} actionLabel="Try again" className="py-8" />
     ) : users.length === 0 ? (
-      <EmptyState title="No users found." className="py-8" />
+      <EmptyState title={t("chatbot-settings.noUsersFound")} className="py-8" />
     ) : (
       <div className="table-responsive">
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Username</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-end">Chatbot Access</TableHead>
+              <TableHead>{t("chatbot-settings.username")}</TableHead>
+              <TableHead>{t("chatbot-settings.status")}</TableHead>
+              <TableHead className="text-end">{t("chatbot-settings.chatbotAccess")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -73,14 +76,16 @@ export default function ChatbotSettings() {
               <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
                 <TableCell className="font-medium">{user.username}</TableCell>
                 <TableCell>
-                  <Badge variant={user.active ? "default" : "secondary"}>{user.active ? "Active" : "Inactive"}</Badge>
+                  <Badge variant={user.active ? "default" : "secondary"}>
+                    {user.active ? t("chatbot-settings.active") : t("chatbot-settings.inactive")}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-end">
                   <Switch
                     checked={user.chatbotEnabled || false}
                     onCheckedChange={(checked) => toggleMutation.mutate({ userId: user.id, enabled: checked })}
                     disabled={toggleMutation.isPending}
-                    aria-label={`Chatbot Access: ${user.username}`}
+                    aria-label={t("chatbot-settings.chatbotAccessLabel", { username: String(user.username) })}
                     data-testid={`switch-chatbot-${user.id}`}
                   />
                 </TableCell>
@@ -93,7 +98,7 @@ export default function ChatbotSettings() {
   return (
     <div className="container mx-auto space-y-6 px-0 py-0 sm:px-6 sm:py-6">
       <PageHeader
-        title="AI Chatbot Settings"
+        title={t("chatbot-settings.aiChatbotSettings")}
         subtitle="Manage chatbot access and view conversations"
         icon={<Bot className="h-5 w-5 text-primary" />}
         backTarget="/settings"
@@ -101,46 +106,7 @@ export default function ChatbotSettings() {
 
       {chatStatus && !chatStatus.hasApiKey && <MissingApiKeyCard chatStatus={chatStatus} />}
 
-      {chatStatus?.isAdminOrOwner && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Settings className="h-5 w-5" />
-              AI Provider
-            </CardTitle>
-            <CardDescription>Choose which AI service powers the chatbot</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-              <Select
-                value={chatStatus?.selectedProvider || "gemini"}
-                onValueChange={(value) => providerMutation.mutate(value)}
-                disabled={providerMutation.isPending}
-              >
-                <SelectTrigger
-                  className="w-full sm:w-[200px]"
-                  aria-label="AI Provider"
-                  data-testid="select-ai-provider"
-                >
-                  <SelectValue placeholder="Select AI Provider" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gemini">Gemini (Google)</SelectItem>
-                  <SelectItem value="chatgpt">ChatGPT (OpenAI)</SelectItem>
-                  <SelectItem value="grok">Grok (xAI)</SelectItem>
-                </SelectContent>
-              </Select>
-              {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {chatStatus?.hasApiKey && (
-                <Badge variant="success">
-                  <Check className="h-3 w-3 me-1" />
-                  API Key Configured
-                </Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {chatStatus?.isAdminOrOwner && <AiProviderCard chatStatus={chatStatus} providerMutation={providerMutation} />}
 
       {chatStatus?.isAdminOrOwner && (
         <ChatbotSettingsCard
@@ -160,15 +126,15 @@ export default function ChatbotSettings() {
         <TabsList>
           <TabsTrigger value="users" data-testid="tab-users">
             <Users className="h-4 w-4" />
-            User Access
+            {t("chatbot-settings.userAccess")}
           </TabsTrigger>
           <TabsTrigger value="history" data-testid="tab-history">
             <MessageCircle className="h-4 w-4" />
-            Chat History
+            {t("chatbot-settings.chatHistory")}
           </TabsTrigger>
           <TabsTrigger value="patches" data-testid="tab-patches">
             <History className="h-4 w-4" />
-            Patch History
+            {t("chatbot-settings.patchHistory")}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="users" className="space-y-4">
@@ -176,12 +142,9 @@ export default function ChatbotSettings() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
-                User Chatbot Access
+                {t("chatbot-settings.userChatbotAccess")}
               </CardTitle>
-              <CardDescription>
-                Enable or disable AI chatbot access for each user. Only users with access enabled can use the floating
-                chat widget.
-              </CardDescription>
+              <CardDescription>{t("chatbot-settings.enableDisableAi")}</CardDescription>
             </CardHeader>
             <CardContent>{renderTableHeader()}</CardContent>
           </Card>
@@ -214,21 +177,81 @@ export default function ChatbotSettings() {
   );
 }
 
+type ChatbotState = ReturnType<typeof useChatbotSettingsState>;
+
+/** The global AI provider: Admins and Owners see it, only a Developer can switch it. */
+function AiProviderCard({
+  chatStatus,
+  providerMutation,
+}: {
+  chatStatus: NonNullable<ChatbotState["chatStatus"]>;
+  providerMutation: ChatbotState["providerMutation"];
+}) {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Settings className="h-5 w-5" />
+          {t("chatbot-settings.aiProvider")}
+        </CardTitle>
+        <CardDescription>
+          {chatStatus.canChangeProvider
+            ? t("chatbot-settings.chooseWhichAiService")
+            : t("chatbot-settings.aiServicePowers")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+          <Select
+            value={chatStatus?.selectedProvider || "gemini"}
+            onValueChange={(value) => providerMutation.mutate(value)}
+            disabled={providerMutation.isPending || !chatStatus.canChangeProvider}
+          >
+            <SelectTrigger
+              className="w-full sm:w-[200px]"
+              aria-label={t("chatbot-settings.aiProvider")}
+              data-testid="select-ai-provider"
+            >
+              <SelectValue placeholder={t("chatbot-settings.selectAiProvider")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="gemini">{t("chatbot-settings.geminiGoogle")}</SelectItem>
+              <SelectItem value="chatgpt">{t("chatbot-settings.chatgptOpenai")}</SelectItem>
+              <SelectItem value="grok">{t("chatbot-settings.grokXai")}</SelectItem>
+            </SelectContent>
+          </Select>
+          {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {chatStatus?.hasApiKey && (
+            <Badge variant="success">
+              <Check className="h-3 w-3 me-1" />
+              {t("chatbot-settings.apiKeyConfigured")}
+            </Badge>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function MissingApiKeyCard({ chatStatus }: { chatStatus: ReturnType<typeof useChatbotSettingsState>["chatStatus"] }) {
+  const { t, tNode } = useModuleTranslation(chatbotSettingsCatalog);
   return (
     <Card className="border-warning-soft-border bg-warning-soft">
       <CardContent className="pt-4">
         <div className="flex items-center gap-3">
           <Bot className="h-5 w-5 text-warning-soft-foreground" />
           <p className="text-sm">
-            <span className="font-medium">API Key Missing:</span> The {chatStatus?.providerName || "AI"} API key is not
-            configured. Please add the{" "}
-            {chatStatus?.selectedProvider === "chatgpt"
-              ? "OPENAI_API_KEY"
-              : chatStatus?.selectedProvider === "grok"
-                ? "XAI_API_KEY"
-                : "GEMINI_API_KEY"}{" "}
-            secret in the Secrets tab to enable the AI chatbot.
+            <span className="font-medium">{t("chatbot-settings.apiKeyMissing")}</span>{" "}
+            {tNode("chatbot-settings.apiKeyNotConfigured", {
+              providerName: chatStatus?.providerName || "AI",
+              value:
+                chatStatus?.selectedProvider === "chatgpt"
+                  ? "OPENAI_API_KEY"
+                  : chatStatus?.selectedProvider === "grok"
+                    ? "XAI_API_KEY"
+                    : "GEMINI_API_KEY",
+            })}
           </p>
         </div>
       </CardContent>

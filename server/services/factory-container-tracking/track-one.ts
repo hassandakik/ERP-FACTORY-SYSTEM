@@ -13,6 +13,25 @@ import { resolveEtaFromProvider, saveDirectEvents, saveTrackingCheck } from "./p
 import { ep, isValidContainerNumber } from "./progress-quota";
 export { trackViaParcelsAppFallback } from "./parcels-app-fallback";
 
+/** The ETA JSON Cargo just reported, or null when it has none or cannot be reached; neither stops the tracking. */
+async function etaFromJsonCargo(containerId: number, containerNumber: string): Promise<string | null> {
+  ep(containerId, "JSON Cargo ETA", "running");
+  try {
+    const jc = await refreshJsonCargoEta(containerId);
+    if (jc.status === "skipped_recent") ep(containerId, "JSON Cargo ETA", "skip", jc.message);
+    else {
+      const refreshed = jc.status === "updated" || jc.status === "unchanged";
+      ep(containerId, "JSON Cargo ETA", refreshed ? "success" : "fail", jc.message);
+      logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
+    }
+    return jc.newEta || null;
+  } catch (err: unknown) {
+    ep(containerId, "JSON Cargo ETA", "fail", getErrorMessage(err) ?? "Unexpected error");
+    logger.warn(`[FactoryTracking] : jsoncargo pre-check error`, { error: getErrorMessage(err) ?? err });
+    return null;
+  }
+}
+
 export async function trackOneContainer(
   containerId: number,
   containerNumber: string,
@@ -36,32 +55,10 @@ export async function trackOneContainer(
     .from(factoryContainers)
     .where(eq(factoryContainers.id, containerId))
     .limit(1);
-  let currentEta: string | null = currentRow?.arrivalDate ?? null;
-
-  if (normalizeJsonCargoCarrier(currentRow?.trackingCarrierHint)) {
-    ep(containerId, "JSON Cargo ETA", "running");
-    try {
-      const jc = await refreshJsonCargoEta(containerId);
-      const updateEta = () => {
-        if (jc.newEta) currentEta = jc.newEta;
-        if (jc.status === "skipped_recent") ep(containerId, "JSON Cargo ETA", "skip", jc.message);
-        else if (jc.status === "updated" || jc.status === "unchanged") {
-          ep(containerId, "JSON Cargo ETA", "success", jc.message);
-          logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
-        } else {
-          ep(containerId, "JSON Cargo ETA", "fail", jc.message);
-          logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
-        }
-      };
-      updateEta();
-    } catch (err: unknown) {
-      const recordAttempt = () => {
-        ep(containerId, "JSON Cargo ETA", "fail", getErrorMessage(err) ?? "Unexpected error");
-        logger.warn(`[FactoryTracking] : jsoncargo pre-check error`, { error: getErrorMessage(err) ?? err });
-      };
-      recordAttempt();
-    }
-  }
+  const currentEta =
+    (normalizeJsonCargoCarrier(currentRow?.trackingCarrierHint) &&
+      (await etaFromJsonCargo(containerId, containerNumber))) ||
+    (currentRow?.arrivalDate ?? null);
 
   if (!isValidContainerNumber(containerNumber)) {
     const errMsg = `Invalid container number format: "${containerNumber}" (must be 4 letters + 7 digits)`;

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 // Extracted from ./proformas.ts
@@ -12,6 +13,7 @@ import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { registerFactoryCustomerProformaCreateRoute } from "./createProforma";
 import { maskProformaLine, proformaFromRow, withCatalogueDetails, type ProformaRow } from "./proformaReadModel";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Row shape returned by the raw `customer_proforma_lines` queries below. */
 export type ProformaLineRow = {
@@ -46,8 +48,8 @@ type ProformaLine = {
 export function registerProformaListRoute(app: Express) {
   app.get("/api/factory/customer-proformas", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId);
       if (!reportAccess) return;

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -9,6 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { registerContainerDutyConfirmRoute } from "./registerContainerDutyConfirmRoute";
 import { registerPostOffloadChargeRoutes } from "./registerPostOffloadChargeRoutes";
 import { registerPostOffloadChargeUpdateRoute } from "./registerPostOffloadChargeUpdateRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockContainerRoutes(app: Express) {
   registerContainerDutyConfirmRoute(app);
@@ -17,8 +19,8 @@ export function registerRawStockContainerRoutes(app: Express) {
 
   app.get("/api/factory/container-commissions/:containerId", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const containerId = parseId(req.params.containerId);
 

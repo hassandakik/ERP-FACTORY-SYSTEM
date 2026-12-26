@@ -8,6 +8,7 @@ import { eq, and } from "drizzle-orm";
 import { rentalAutoTransferConfigs } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deleteAutoTransferConfigInput } from "./rentalWriteRouteSchemas";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerAutoTransferRuleDeleteRoutes(app: Express, urlPrefix: string) {
   // DELETE — remove a specific auto-transfer rule by ID
@@ -18,7 +19,7 @@ export function registerAutoTransferRuleDeleteRoutes(app: Express, urlPrefix: st
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, deleteAutoTransferConfigInput).params;
         await db
           .delete(rentalAutoTransferConfigs)

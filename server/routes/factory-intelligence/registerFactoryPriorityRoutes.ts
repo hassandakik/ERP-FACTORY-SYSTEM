@@ -1,4 +1,5 @@
 // Extracted from ./settings.ts
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -11,6 +12,7 @@ import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priorit
 import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // client/src/pages/factory/factorysettings/AutomaticPriorityPrintingCard.tsx sends { enabled }.
 const automaticPriorityModeInput = {
@@ -46,8 +48,8 @@ export const INITIAL_FACTORY_FEATURES = {
 export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/non-bale-priority-items", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const [row] = await db
         .select({ extraSettings: factorySettings.extraSettings })
         .from(factorySettings)
@@ -74,8 +76,8 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
     validateRequest(nonBalePriorityItemsInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const ids = req.body?.selectedIds;
         if (
           !Array.isArray(ids) ||
@@ -118,8 +120,8 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
   // is scoped ONLY to the active session company, and defaults to OFF.
   app.get("/api/factory/automatic-priority-mode", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const [row] = await db
         .select({ extraSettings: factorySettings.extraSettings })
         .from(factorySettings)
@@ -145,8 +147,8 @@ export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMid
     requireRole("Admin", "Owner"), // Developer is privileged by the shared middleware.
     validateRequest(automaticPriorityModeInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const { enabled } = validatedInput(req, automaticPriorityModeInput).body;
       try {
         const { changed } = await db.transaction(async (tx) => {

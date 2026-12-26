@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { verifyRestoreLocation, originalBaleDebit, currentBaleCode } from "./baleRestorationEvidence";
 import { restoreToStockInput } from "./restoreToStockInput";
 import { recoverBaleRecord } from "./recoverBaleRecord";
@@ -15,11 +16,9 @@ import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPol
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
 import { factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import {
-  baleWriteErrorResponse,
-  lockPriorityScanQueueTx,
-} from "./baleStatusWriteGuards";
+import { baleWriteErrorResponse, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleRestoreToStockRoute(app: Express) {
   /**
@@ -34,8 +33,8 @@ export function registerBaleRestoreToStockRoute(app: Express) {
     requireRole("Admin", "Owner"),
     validateRequest(restoreToStockInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid bale id" });
       const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";

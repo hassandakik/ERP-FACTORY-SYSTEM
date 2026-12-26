@@ -4,12 +4,14 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { pool, type Database } from "../../db";
 import {} from "@shared/schema";
 import { toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchesByDateRoutes(app: Express, requireAuth: RequestHandler, _db: Database) {
   // ── Mix batches by date ───────────────────────────────────────────────────
@@ -18,8 +20,8 @@ export function registerFactoryMixBatchesByDateRoutes(app: Express, requireAuth:
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const date = req.query.date as string;
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {

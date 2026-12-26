@@ -30,7 +30,8 @@ import { handleChargeLifecycleRequest } from "./stockTransferChargeLifecycleRout
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { HttpError } from "../../lib/httpError";
 import { PostingValidationError } from "../../services/accounting/postingValidationError";
-import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -55,13 +56,12 @@ function transferItemRefusal(
 
 /** Answer the closed-period, authority and posting refusals a charged transfer can raise. */
 function sendStockTransferChargeError(res: Response, error: unknown): boolean {
+  if (replyToPermissionContextError(res, error)) return true;
   const closedPeriod = closedPeriodErrorResponse(error);
   if (closedPeriod) {
     res.status(closedPeriod.status).json(closedPeriod.body);
   } else if (error instanceof HttpError) {
     res.status(error.statusCode).json({ message: error.message, code: error.code });
-  } else if (error instanceof ActiveCompanyPermissionContextError) {
-    res.status(error.status).json({ message: error.message, code: error.code });
   } else if (error instanceof PostingValidationError) {
     res.status(409).json({ message: error.message, code: error.code });
   } else {
@@ -176,7 +176,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
         });
       }
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       if (!voucherId) {
         return res.status(400).json({ message: "Either voucherId or sourceLocationId is required" });

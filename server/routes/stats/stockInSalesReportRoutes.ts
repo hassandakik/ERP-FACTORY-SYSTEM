@@ -15,6 +15,7 @@ import {
   locationAccessResponse,
   resolveRequestLocationIds,
 } from "./registerStockInSalesSummaryRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const movementQuerySchema = detailQuerySchema.pick({
   startDate: true,
@@ -41,7 +42,7 @@ export function registerStockInSalesReportRoutes(app: Express) {
 
   app.get("/api/reports/stock-in-sales/movements", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const parsed = movementQuerySchema.safeParse({
       startDate: firstQueryValue(req.query.startDate),
@@ -85,7 +86,7 @@ export function registerStockInSalesReportRoutes(app: Express) {
 
   app.get("/api/reports/stock-in-sales/comparison", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     const parsed = comparisonQuerySchema.safeParse({
       startDate: firstQueryValue(req.query.startDate),

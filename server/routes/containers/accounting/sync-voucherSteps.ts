@@ -12,6 +12,7 @@ import {
   PropertiesPurchasingRequired,
 } from "../../../services/intercompany/propertiesPurchasingPolicy";
 import { sendVoucherCorrectionRefusal } from "../../../services/factory/factoryVoucherCorrection";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export const syncVoucherInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -22,7 +23,7 @@ export const syncVoucherInput = { params: idParams, query: emptyQuery, body: emp
  */
 export async function syncVoucherStep1(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const { id } = validatedInput(req, syncVoucherInput).params;
 
   const [container] = await db

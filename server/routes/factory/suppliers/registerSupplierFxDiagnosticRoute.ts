@@ -1,4 +1,5 @@
 // Extracted from ./fxDiagnosticRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -14,6 +15,8 @@ import {
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
 import { getRawMaterialReconciliation } from "../../../services/factory/raw-material-reconciliation/rawMaterialReconciliation";
 import { lineAmount } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { standingOffloadCharges } from "../../../services/factory/post-offload-charge/standingCharges";
 
 export const ADMIN_ROLES = ["Admin", "Developer"] as const;
 
@@ -39,8 +42,8 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const suppliers = await db
           .select({ id: factorySuppliers.id, name: factorySuppliers.name })
@@ -66,12 +69,7 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         const offloadCharges = await db
           .select()
           .from(factoryOffloadAdditionalCharges)
-          .where(
-            and(
-              eq(factoryOffloadAdditionalCharges.companyId, companyId),
-              ne(factoryOffloadAdditionalCharges.currencyCode, "USD")
-            )
-          );
+          .where(and(standingOffloadCharges(companyId), ne(factoryOffloadAdditionalCharges.currencyCode, "USD")));
 
         const commissions = await db
           .select()

@@ -8,6 +8,8 @@ import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import type { ErpFeatureAccess } from "@/app/erpAccess";
 import { customRouteAllowed } from "@shared/customRoutePages";
 import { Button } from "@/components/ui/button";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export function CustomRouteGate({ role, children }: { role?: string | null; children: ReactNode }) {
   // Custom types can only be assigned to Normal Users. Other roles retain
@@ -17,6 +19,7 @@ export function CustomRouteGate({ role, children }: { role?: string | null; chil
 }
 
 function NormalUserRouteGate({ children }: { children: ReactNode }) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { selectedCompany } = useCompany();
   const [location] = useLocation();
   const query = useQuery<ErpFeatureAccess>({
@@ -27,9 +30,9 @@ function NormalUserRouteGate({ children }: { children: ReactNode }) {
   if (query.isError) {
     return (
       <section role="alert" className="p-4">
-        Unable to verify page access.{" "}
+        {t("shell.unableVerifyPage")}{" "}
         <Button variant="outline" onClick={() => void query.refetch()}>
-          Retry
+          {t("shell.retry")}
         </Button>
       </section>
     );
@@ -37,13 +40,13 @@ function NormalUserRouteGate({ children }: { children: ReactNode }) {
   if (!query.data)
     return (
       <p role="status" className="p-4">
-        Checking page access…
+        {t("shell.checkingPageAccess")}
       </p>
     );
   if (!customRouteAllowed(query.data.customRoutePaths, location)) {
     return (
       <section role="alert" className="p-4">
-        Your user type does not allow this page. Select an allowed page or contact your administrator.
+        {t("shell.userTypeDoesNot")}
       </section>
     );
   }

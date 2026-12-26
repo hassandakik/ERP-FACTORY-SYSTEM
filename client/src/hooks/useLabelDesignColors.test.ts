@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({
@@ -46,31 +47,31 @@ describe("useLabelDesignColors", () => {
   });
 
   it("provides static defaults and disables the query without a company", () => {
-    const result = useLabelDesignColors();
+    const { result } = renderHook(() => useLabelDesignColors());
     expect(getQuery().queryKey).toEqual(["/api/factory/label-design-colors", "no-company"]);
     expect(getQuery().enabled).toBe(false);
     expect(getQuery().staleTime).toBe(30_000);
-    expect(result.colors).toEqual([
+    expect(result.current.colors).toEqual([
       expect.objectContaining({ value: "blue", isDefault: true, hasCustom: false, lastModified: null }),
     ]);
-    expect(result.isLoading).toBe(false);
-    expect(result.refetch).toBe(fixture.refetch);
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.refetch).toBe(fixture.refetch);
   });
 
   it("scopes queries to the active company and exposes query data/loading", () => {
     fixture.company = { selectedCompany: { id: 18 } };
     fixture.data = [{ value: "violet", label: "Violet", color: "#404040" }];
     fixture.loading = true;
-    const result = useLabelDesignColors();
+    const { result } = renderHook(() => useLabelDesignColors());
     expect(getQuery().queryKey).toEqual(["/api/factory/label-design-colors", 18]);
     expect(getQuery().enabled).toBe(true);
-    expect(result.colors).toBe(fixture.data);
-    expect(result.isLoading).toBe(true);
+    expect(result.current.colors).toBe(fixture.data);
+    expect(result.current.isLoading).toBe(true);
   });
 
   it("transforms default and custom rows and publishes only valid custom timestamps", async () => {
     fixture.company = { selectedCompany: { id: 7 } };
-    useLabelDesignColors();
+    renderHook(() => useLabelDesignColors());
     const rows = [
       {
         id: 1,
@@ -121,14 +122,15 @@ describe("useLabelDesignColors", () => {
     expect(result[1].previewUrl).toBe("");
     expect(result[2].previewUrl).toBe("/labels/hmd-royal.jpg?banner=v3&c=7");
     expect(result[3].previewUrl).toBe("");
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null }, [
-      "blue",
-      "indigo",
-    ], rows.map(({ slug, label, colorHex }) => ({ value: slug, label, color: colorHex })));
+    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith(
+      { navy: 123456, blue: null, royal: null, indigo: null },
+      ["blue", "indigo"],
+      rows.map(({ slug, label, colorHex }) => ({ value: slug, label, color: colorHex }))
+    );
   });
 
   it("uses the static palette if the server response is not an array", async () => {
-    useLabelDesignColors();
+    renderHook(() => useLabelDesignColors());
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue({ error: "unexpected" }) }));
     const values = await getQuery().queryFn();
     expect(values).toEqual([expect.objectContaining({ value: "blue", isDefault: true })]);
@@ -136,7 +138,7 @@ describe("useLabelDesignColors", () => {
   });
 
   it("preserves an intentionally empty server-provided palette", async () => {
-    useLabelDesignColors();
+    renderHook(() => useLabelDesignColors());
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue([]) }));
     expect(await getQuery().queryFn()).toEqual([]);
     expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({}, [], []);

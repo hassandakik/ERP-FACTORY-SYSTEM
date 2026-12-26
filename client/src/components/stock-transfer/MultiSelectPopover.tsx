@@ -5,6 +5,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { type StockMeta } from "./smartTransferGeneratorTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockTransferCatalog } from "@/i18n/catalog/stock-transfer";
 
 export function MultiSelectPopover({
   label,
@@ -17,11 +19,14 @@ export function MultiSelectPopover({
   selected: number[];
   onChange: (ids: number[]) => void;
 }) {
+  const { t } = useModuleTranslation(stockTransferCatalog);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" className="w-full justify-between font-normal">
-          <span className="truncate">{selected.length > 0 ? `${label} (${selected.length})` : `All ${label}`}</span>
+          <span className="truncate">
+            {selected.length > 0 ? `${label} (${selected.length})` : t("stock-transfer.all", { label: String(label) })}
+          </span>
           <ChevronDown className="h-4 w-4 opacity-60" />
         </Button>
       </PopoverTrigger>
@@ -30,7 +35,7 @@ export function MultiSelectPopover({
           <p className="text-sm font-medium">{label}</p>
           {selected.length > 0 && (
             <Button type="button" size="sm" variant="ghost" onClick={() => onChange([])}>
-              Clear
+              {t("stock-transfer.clear")}
             </Button>
           )}
         </div>
@@ -52,7 +57,9 @@ export function MultiSelectPopover({
                 <span className="text-sm">{item.name}</span>
               </label>
             ))}
-            {items.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">No options</p>}
+            {items.length === 0 && (
+              <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("stock-transfer.noOptions")}</p>
+            )}
           </div>
         </ScrollArea>
       </PopoverContent>

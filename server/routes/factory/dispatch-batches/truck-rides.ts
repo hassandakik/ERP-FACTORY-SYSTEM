@@ -21,6 +21,7 @@ import { customerDispatchBatches, customerDispatchTruckRides } from "@shared/sch
 
 import { getCompanyId, getUsername } from "./_helpers";
 import { firstRow } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const optionalText = z.string().nullable().optional();
 const rideFields = z.strictObject({
@@ -43,7 +44,7 @@ export function registerDispatchTruckRideRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const batchId = validatedInput(req, addRideInput).params.id;
 
         const result = await db.transaction(async (tx) => {
@@ -105,7 +106,7 @@ export function registerDispatchTruckRideRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rideId = validatedInput(req, updateRideInput).params.id;
 
         const [ride] = await db

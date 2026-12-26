@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 export function stable(child: unknown): unknown {
   if (Array.isArray(child)) return child.map(stable);
@@ -12,9 +12,7 @@ export function stable(child: unknown): unknown {
 }
 
 export function linkedRevision(kind: "purchase" | "receipt", value: unknown): string {
-  return `hmd-linked-${kind === "receipt" ? "receipt-" : ""}${createHash("sha256")
-    .update(JSON.stringify(stable(value)))
-    .digest("hex")}`;
+  return `hmd-linked-${kind === "receipt" ? "receipt-" : ""}${sha256Hex(JSON.stringify(stable(value)))}`;
 }
 
 export function sameEffect(left: unknown, right: unknown): boolean {

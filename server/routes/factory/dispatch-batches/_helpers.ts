@@ -8,11 +8,12 @@ import { db } from "../../../db";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import { firstRow } from "../../../lib/queryResult";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 export function getCompanyId(req: Request): number | null {
-  return req.session.factoryCompanyId || req.session.currentCompanyId || null;
+  return resolveActiveCompanyId(req);
 }
 
 export function getUsername(req: Request): string {

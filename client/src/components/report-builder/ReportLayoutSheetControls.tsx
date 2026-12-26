@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { TemplateDefinition } from "@shared/reportBuilder/templateDefinition";
 import type { EditorCommand } from "./editorModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export function SheetControls({
   sheetKey,
@@ -16,26 +18,27 @@ export function SheetControls({
   disabled: boolean;
   apply: (c: EditorCommand) => boolean;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [draft, setDraft] = useState(name);
   const [confirm, setConfirm] = useState(false);
   return (
     <fieldset disabled={disabled} className="flex flex-wrap items-end gap-2">
       <label className="text-sm">
-        Worksheet name
+        {t("report-builder.worksheetName")}
         <Input value={draft} maxLength={31} onChange={(e) => setDraft(e.target.value)} />
       </label>
       <Button type="button" variant="outline" onClick={() => apply({ kind: "rename-sheet", sheetKey, name: draft })}>
-        Rename
+        {t("report-builder.rename")}
       </Button>
       <Button type="button" variant="outline" onClick={() => apply({ kind: "move-sheet", sheetKey, delta: -1 })}>
-        Move left
+        {t("report-builder.moveLeft")}
       </Button>
       <Button type="button" variant="outline" onClick={() => apply({ kind: "move-sheet", sheetKey, delta: 1 })}>
-        Move right
+        {t("report-builder.moveRight")}
       </Button>
       {!confirm ? (
         <Button type="button" variant="outline" onClick={() => setConfirm(true)}>
-          Remove sheet
+          {t("report-builder.removeSheet")}
         </Button>
       ) : (
         <>
@@ -46,10 +49,10 @@ export function SheetControls({
               if (apply({ kind: "remove-sheet", sheetKey })) setConfirm(false);
             }}
           >
-            Confirm remove sheet
+            {t("report-builder.confirmRemoveSheet")}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setConfirm(false)}>
-            Cancel
+            {t("report-builder.cancel")}
           </Button>
         </>
       )}
@@ -65,20 +68,18 @@ export function BindingConfig({
   disabled: boolean;
   apply: (c: EditorCommand) => boolean;
 }) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const [json, setJson] = useState(JSON.stringify(bindings, null, 2));
   const [error, setError] = useState("");
   return (
     <details className="space-y-2 rounded-md border p-3">
-      <summary className="cursor-pointer font-medium">Advanced source binding configuration</summary>
-      <p className="text-xs text-muted-foreground">
-        Only typed source selections are accepted. Server authorization is still required; this editor does not fetch
-        source data.
-      </p>
+      <summary className="cursor-pointer font-medium">{t("report-builder.advancedSource")}</summary>
+      <p className="text-xs text-muted-foreground">{t("report-builder.onlyTypedSource")}</p>
       <Textarea
         disabled={disabled}
         rows={10}
         className="font-mono text-xs"
-        aria-label="Source binding configuration"
+        aria-label={t("report-builder.sourceBinding")}
         value={json}
         onChange={(e) => setJson(e.target.value)}
       />
@@ -100,7 +101,7 @@ export function BindingConfig({
           }
         }}
       >
-        Apply bindings
+        {t("report-builder.applyBindings")}
       </Button>
     </details>
   );

@@ -5,10 +5,7 @@ import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { retailAllowedLocationIds } from "../pos/retailLocationAccess";
 import { getPosTransferScopes, isStockTransferVoucherType } from "../../services/pos/posDaybookTransferAccess";
 import { withPosZmwNativeTotals } from "../../services/pos/posVoucherNativeTotals";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { storage } from "../../storage";
 import { findCompanyLocation, repeatableRead } from "../../services/reports/offlineLedgerProjections";
 import { keepRoutineVoucher } from "../../services/accounting/operationalCorrectionVisibility";
@@ -16,6 +13,7 @@ import {
   isInternalFactoryAdvanceReconciliation,
   isInternalHistoricalSupplierCatchup,
 } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
+import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 export function exactDay(value: unknown): value is string {
@@ -102,8 +100,7 @@ export async function posDaybookProjection(req: Request, res: Response) {
 }
 
 export function sendContextError(res: Response, error: unknown) {
-  if (error instanceof ActiveCompanyPermissionContextError)
-    return res.status(error.status).json({ message: error.message, code: error.code });
+  if (replyToPermissionContextError(res, error)) return;
   return sendHttpError(res, error);
 }
 

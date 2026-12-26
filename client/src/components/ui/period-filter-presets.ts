@@ -1,62 +1,51 @@
 // Extracted from ./period-filter.tsx
-import {
-  format,
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  startOfMonth,
-  endOfMonth,
-  subMonths,
-  startOfYear,
-  subDays,
-} from "date-fns";
+import { startOfDay, endOfDay, startOfWeek, startOfMonth, endOfMonth, subMonths, startOfYear, subDays } from "date-fns";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import type { PeriodPreset } from "./PeriodFilterView";
 
 type PeriodDates = { fromDate: string; toDate: string };
 
-const formatDate = (d: Date) => format(d, "yyyy-MM-dd");
-
 const monthToDate = (today: Date): PeriodDates => ({
-  fromDate: formatDate(startOfMonth(today)),
-  toDate: formatDate(today),
+  fromDate: toIsoLocalDate(startOfMonth(today)),
+  toDate: toIsoLocalDate(today),
 });
 
 const PRESET_DATES: Partial<Record<PeriodPreset, (today: Date) => PeriodDates>> = {
   all_time: () => ({ fromDate: "", toDate: "" }),
   today: (today) => ({
-    fromDate: formatDate(startOfDay(today)),
-    toDate: formatDate(endOfDay(today)),
+    fromDate: toIsoLocalDate(startOfDay(today)),
+    toDate: toIsoLocalDate(endOfDay(today)),
   }),
   yesterday: (today) => {
     const yesterday = subDays(today, 1);
     return {
-      fromDate: formatDate(startOfDay(yesterday)),
-      toDate: formatDate(endOfDay(yesterday)),
+      fromDate: toIsoLocalDate(startOfDay(yesterday)),
+      toDate: toIsoLocalDate(endOfDay(yesterday)),
     };
   },
   this_week: (today) => ({
-    fromDate: formatDate(startOfWeek(today, { weekStartsOn: 1 })),
-    toDate: formatDate(today),
+    fromDate: toIsoLocalDate(startOfWeek(today, { weekStartsOn: 1 })),
+    toDate: toIsoLocalDate(today),
   }),
   last_7_days: (today) => ({
-    fromDate: formatDate(subDays(today, 6)),
-    toDate: formatDate(today),
+    fromDate: toIsoLocalDate(subDays(today, 6)),
+    toDate: toIsoLocalDate(today),
   }),
   this_month: monthToDate,
   last_1_month: (today) => {
     const lastMonth = subMonths(today, 1);
     return {
-      fromDate: formatDate(startOfMonth(lastMonth)),
-      toDate: formatDate(endOfMonth(lastMonth)),
+      fromDate: toIsoLocalDate(startOfMonth(lastMonth)),
+      toDate: toIsoLocalDate(endOfMonth(lastMonth)),
     };
   },
   last_6_months: (today) => ({
-    fromDate: formatDate(subMonths(today, 6)),
-    toDate: formatDate(today),
+    fromDate: toIsoLocalDate(subMonths(today, 6)),
+    toDate: toIsoLocalDate(today),
   }),
   this_year: (today) => ({
-    fromDate: formatDate(startOfYear(today)),
-    toDate: formatDate(today),
+    fromDate: toIsoLocalDate(startOfYear(today)),
+    toDate: toIsoLocalDate(today),
   }),
 };
 

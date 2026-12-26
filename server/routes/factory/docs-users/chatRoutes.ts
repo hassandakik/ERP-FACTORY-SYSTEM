@@ -12,7 +12,7 @@ import { broadcast } from "../../../wsServer";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { users, directMessages, insertDirectMessageSchema, userPresence } from "@shared/schema";
-import { eq, and, or, sql } from "drizzle-orm";
+import { eq, and, desc, or, sql } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -24,8 +24,22 @@ import {
   chatMarkReadInput,
   chatClearInput,
 } from "./chatRoutesHelpers";
+import { legacyListCeiling, sendLegacyListPage } from "../../../lib/sqlListPage";
 
 const CHAT_UPLOAD_OPTIONS = { limits: { fileSize: 25 * 1024 * 1024 }, fileFilter: rejectActiveContentUploads };
+
+/** Everyone the user has exchanged a message with, and how many of theirs the user has not read. */
+async function loadConversationSummaries(userId: string) {
+  const rows = await db
+    .select({
+      partnerId: sql<string>`CASE WHEN ${directMessages.senderId} = ${userId} THEN ${directMessages.receiverId} ELSE ${directMessages.senderId} END`,
+      unread: sql<number>`(count(*) FILTER (WHERE ${directMessages.receiverId} = ${userId} AND ${directMessages.readAt} IS NULL))::int`,
+    })
+    .from(directMessages)
+    .where(or(eq(directMessages.senderId, userId), eq(directMessages.receiverId, userId)))
+    .groupBy(sql`1`);
+  return new Map(rows.map((row) => [row.partnerId, row]));
+}
 
 export function registerFactoryChatRoutes(app: Express) {
   // ============ DIRECT MESSAGES / CHAT ============
@@ -116,45 +130,25 @@ export function registerFactoryChatRoutes(app: Express) {
       const presenceRecords = await db.select().from(userPresence);
       const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
 
-      const usersWithUnread = await Promise.all(
-        filtered.map(async (u) => {
-          const [unreadResult] = await db
-            .select({ count: sql<number>`count(*)::int` })
-            .from(directMessages)
-            .where(
-              and(
-                eq(directMessages.senderId, u.id),
-                eq(directMessages.receiverId, currentUserId),
-                sql`${directMessages.readAt} IS NULL`
-              )
-            );
-          const [msgResult] = await db
-            .select({ count: sql<number>`count(*)::int` })
-            .from(directMessages)
-            .where(
-              or(
-                and(eq(directMessages.senderId, u.id), eq(directMessages.receiverId, currentUserId)),
-                and(eq(directMessages.senderId, currentUserId), eq(directMessages.receiverId, u.id))
-              )
-            );
+      const conversations = await loadConversationSummaries(currentUserId);
 
-          // Find most recent presence record for this user
-          const userPresenceRecords = presenceRecords.filter((p) => p.userId === u.id);
-          const latestPresence = userPresenceRecords.sort(
-            (a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
-          )[0];
-          const isOnline = latestPresence ? new Date(latestPresence.lastSeen) > twoMinutesAgo : false;
-          const lastSeen = latestPresence ? latestPresence.lastSeen : null;
+      const usersWithUnread = filtered.map((u) => {
+        // Find most recent presence record for this user
+        const userPresenceRecords = presenceRecords.filter((p) => p.userId === u.id);
+        const latestPresence = userPresenceRecords.sort(
+          (a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
+        )[0];
+        const isOnline = latestPresence ? new Date(latestPresence.lastSeen) > twoMinutesAgo : false;
+        const lastSeen = latestPresence ? latestPresence.lastSeen : null;
 
-          return {
-            ...u,
-            unreadCount: unreadResult?.count || 0,
-            hasMessages: (msgResult?.count || 0) > 0,
-            isOnline,
-            lastSeen,
-          };
-        })
-      );
+        return {
+          ...u,
+          unreadCount: conversations.get(u.id)?.unread ?? 0,
+          hasMessages: conversations.has(u.id),
+          isOnline,
+          lastSeen,
+        };
+      });
 
       res.json(usersWithUnread);
     } catch (error: unknown) {
@@ -167,7 +161,10 @@ export function registerFactoryChatRoutes(app: Express) {
       const currentUserId = requireSessionUserId(req);
       const otherUserId = req.params.userId;
 
-      const messages = await db
+      // Newest first up to the ceiling, then turned round: a very long
+      // conversation loses its oldest messages, never the latest ones.
+      const ceiling = legacyListCeiling();
+      const newest = await db
         .select()
         .from(directMessages)
         .where(
@@ -176,9 +173,10 @@ export function registerFactoryChatRoutes(app: Express) {
             and(eq(directMessages.senderId, otherUserId), eq(directMessages.receiverId, currentUserId))
           )
         )
-        .orderBy(directMessages.createdAt);
+        .orderBy(desc(directMessages.createdAt), desc(directMessages.id))
+        .limit(ceiling + 1);
 
-      res.json(messages);
+      sendLegacyListPage(res, newest.slice(0, ceiling).reverse(), { limit: ceiling, hasMore: newest.length > ceiling });
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

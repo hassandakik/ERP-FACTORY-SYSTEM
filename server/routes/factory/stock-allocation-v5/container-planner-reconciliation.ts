@@ -20,6 +20,7 @@ import {
   writePlannerAudit,
   desiredUnlockedProducts,
 } from "./container-planner-reconciliation-helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 async function insertPlanLines(
   client: PlannerQueryable,
@@ -54,7 +55,7 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         const header = await loadPlanHeader(pool, companyId, planId, false);
@@ -85,7 +86,7 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
       try {
         const companyId = companyIdFor(req);
         const planId = positiveInt(validatedInput(req, reconcilePlanInput).params.planId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
         await client.query("BEGIN");

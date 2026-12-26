@@ -10,6 +10,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type LayoutNode = {
   key: string;
@@ -85,7 +86,7 @@ export function registerAccountDisplayLayoutRoutes(app: Express) {
   for (const path of ["/api/accounts/display-layout", "/api/factory/account-display-layout"]) {
     app.get(path, requireAuth, async (req, res) => {
       const companyId = resolveLayoutCompany(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         return res.json({ nodes: await readAccountDisplayLayout(companyId) });
       } catch (error) {
@@ -98,7 +99,7 @@ export function registerAccountDisplayLayoutRoutes(app: Express) {
 
     app.put(path, requireAuth, requireRole("Admin"), validateRequest(saveLayoutInput), async (req, res) => {
       const companyId = resolveLayoutCompany(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       let nodes: LayoutNode[];
       try {
         nodes = parseNodes(req.body?.nodes);

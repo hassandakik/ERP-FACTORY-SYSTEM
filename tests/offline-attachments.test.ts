@@ -282,4 +282,24 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
       expect(stored.rows[0].folder_id).toBeNull();
     });
   });
+
+  it("does not replay an upload for a user whose current role is POS", async () => {
+    const localFileId = await uploadOnLan(Buffer.from("till photo " + randomUUID()), null);
+    await relayEventStreamOnce({ client: pool, config: relayConfig, stream: "attachments", fetcher });
+    const event = await stagedEvent(localFileId);
+    await inRolledBackTx(async (client) => {
+      const setRole = (role: string) =>
+        client.query("UPDATE user_company_roles SET role = $1 WHERE user_id = $2 AND company_id = $3", [
+          role,
+          ctx.userId,
+          ctx.companyId,
+        ]);
+      await setRole("POS");
+      expect(await code(phase9AttachmentApplyHandler.authorize(client, event))).toBe(
+        "Phase9EventConflict:PHASE9_ACTOR_ROLE_NOT_PERMITTED"
+      );
+      await setRole("Normal User");
+      await expect(phase9AttachmentApplyHandler.authorize(client, event)).resolves.toBeUndefined();
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { searchAny } from "@shared/searchNormalization";
 /**
  * factoryStockAllocationV5Routes: V5StockAllocation endpoints.
@@ -13,6 +14,7 @@ import { requireAuth } from "../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { loadV5StockAllocation } from "./loadV5StockAllocation";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5StockAllocationRoutes(app: Express) {
   registerV5StockAllocationRoute(app);
@@ -67,8 +69,8 @@ function registerV5StockAllocationSummaryRoute(app: Express) {
   // Returns aggregate totals only — used for dashboard cards without loading the full list.
   app.get("/api/factory/v5/stock-allocation/summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const [inStockRaw, inLoadingRaw, expectedRaw] = await Promise.all([
         db.execute(

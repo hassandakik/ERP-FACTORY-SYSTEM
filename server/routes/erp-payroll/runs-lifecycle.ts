@@ -1,4 +1,4 @@
-import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
+import { readPayrollCorrectionEligibility } from "../../services/payroll/payrollCorrectionEligibility";
 import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDeductionSources";
 /**
  * payrollRoutes: PayrollRunLifecycle endpoints.
@@ -16,6 +16,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { payrollRunActionInput } from "./payrollWriteSchemas";
 import { erpPayrollRunItems, erpPayrollRuns, factoryWorkerDeductions, vouchers } from "@shared/schema";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerPayrollRunLifecycleRoutes(app: Express) {
   // Delete a DRAFT payroll run
@@ -27,7 +28,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const runId = parseInt(req.params.id);
         const [run] = await db
           .select()
@@ -53,7 +54,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const runId = parseInt(req.params.id);
         const [run] = await db
           .select()
@@ -117,7 +118,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
   app.get("/api/payroll/runs/diagnostic", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const allRuns = await db.select().from(erpPayrollRuns).where(eq(erpPayrollRuns.companyId, companyId));
       const paidRuns = allRuns.filter((r) => r.status === "PAID");

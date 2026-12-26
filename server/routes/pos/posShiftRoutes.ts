@@ -10,6 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -34,6 +35,52 @@ const closeShiftInput = {
     notes: z.string().nullable().optional(),
   }),
 } satisfies RequestSchemas;
+
+function registerShiftCloseRoute(app: Express) {
+  // Close a shift
+  app.post("/api/pos/shifts/:id/close", requireAuth, validateRequest(closeShiftInput), async (req, res) => {
+    try {
+      const shiftId = parseInt(req.params.id);
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const shift = await storage.getShiftById(shiftId);
+      if (!shift) {
+        return res.status(404).json({ message: "Shift not found" });
+      }
+
+      // Verify user owns this shift and it belongs to current company
+      if (shift.userId !== userId) {
+        return res.status(403).json({ message: "You can only close your own shifts" });
+      }
+      if (shift.companyId !== req.session.currentCompanyId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      if (shift.status === "closed") {
+        return res.status(400).json({ message: "Shift is already closed" });
+      }
+
+      const { closingCash, notes } = req.body;
+
+      if (closingCash === undefined || closingCash === null) {
+        return res.status(400).json({ message: "Closing cash amount is required" });
+      }
+      if (!parseMoneyInput(closingCash)) return res.status(400).json({ message: "Invalid amount" });
+
+      const closedShift = await storage.closeShift(shiftId, closingCash.toString(), notes, {
+        userId,
+        username: req.user?.username ?? null,
+      });
+      res.json(closedShift);
+    } catch (error: unknown) {
+      sendHttpError(res, error);
+    }
+  });
+}
 
 export function registerPosShiftRoutes(app: Express): void {
   // POS Shift Management Routes
@@ -128,7 +175,7 @@ export function registerPosShiftRoutes(app: Express): void {
       }
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { locationId, cashAccountId, openingCash, posStation } = req.body;
@@ -195,47 +242,5 @@ export function registerPosShiftRoutes(app: Express): void {
     }
   });
 
-  // Close a shift
-  app.post("/api/pos/shifts/:id/close", requireAuth, validateRequest(closeShiftInput), async (req, res) => {
-    try {
-      const shiftId = parseInt(req.params.id);
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-
-      const shift = await storage.getShiftById(shiftId);
-      if (!shift) {
-        return res.status(404).json({ message: "Shift not found" });
-      }
-
-      // Verify user owns this shift and it belongs to current company
-      if (shift.userId !== userId) {
-        return res.status(403).json({ message: "You can only close your own shifts" });
-      }
-      if (shift.companyId !== req.session.currentCompanyId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      if (shift.status === "closed") {
-        return res.status(400).json({ message: "Shift is already closed" });
-      }
-
-      const { closingCash, notes } = req.body;
-
-      if (closingCash === undefined || closingCash === null) {
-        return res.status(400).json({ message: "Closing cash amount is required" });
-      }
-      if (!parseMoneyInput(closingCash)) return res.status(400).json({ message: "Invalid amount" });
-
-      const closedShift = await storage.closeShift(shiftId, closingCash.toString(), notes, {
-        userId,
-        username: req.user?.username ?? null,
-      });
-      res.json(closedShift);
-    } catch (error: unknown) {
-      sendHttpError(res, error);
-    }
-  });
+  registerShiftCloseRoute(app);
 }

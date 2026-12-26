@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { ArrowDownLeft, Check, ChevronsUpDown, GripVertical, Plus, X } from "lucide-react";
 import { useDashboardFinancePanelState } from "./useDashboardFinancePanelState";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 export function DashboardFinancePanelSectionContent({
   addAccountMutation,
@@ -80,28 +82,26 @@ export function DashboardFinancePanelSectionContent({
   | "setSelectedAccountId"
   | "totalAvailable"
 >) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   return (
     <div className="p-4 sm:p-5">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-chart-2 flex items-center gap-1.5">
-          <ArrowDownLeft className="h-4 w-4" />
-          Available
-        </h3>
+        <AvailableSection />
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={isViewer} data-testid="button-add-cash-account">
               <Plus className="h-3.5 w-3.5 me-1" />
-              Add
+              {t("dashboard.add")}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add Account to Available</DialogTitle>
+              <DialogTitle>{t("dashboard.addAccountAvailable")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
                 <label htmlFor="dashboard-cash-account" className="text-sm font-medium mb-2 block">
-                  Account
+                  {t("dashboard.account")}
                 </label>
                 <Popover open={cashComboboxOpen} onOpenChange={setCashComboboxOpen}>
                   <PopoverTrigger asChild>
@@ -121,9 +121,9 @@ export function DashboardFinancePanelSectionContent({
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
                     <Command>
-                      <CommandInput placeholder="Search accounts..." />
+                      <CommandInput placeholder={t("dashboard.searchAccounts")} />
                       <CommandList>
-                        <CommandEmpty>No account found.</CommandEmpty>
+                        <CommandEmpty>{t("dashboard.noAccountFound")}</CommandEmpty>
                         <CommandGroup>
                           {availableCashAccounts.map((account) => (
                             <CommandItem
@@ -160,7 +160,7 @@ export function DashboardFinancePanelSectionContent({
                 className="w-full"
                 data-testid="button-save-cash-account"
               >
-                {addAccountMutation.isPending ? "Adding..." : "Add Account"}
+                {addAccountMutation.isPending ? t("dashboard.adding") : t("dashboard.addAccount")}
               </Button>
             </div>
           </DialogContent>
@@ -168,9 +168,9 @@ export function DashboardFinancePanelSectionContent({
       </div>
 
       {cashAccountsError ? (
-        <p className="text-sm text-destructive text-center py-4">Error loading accounts</p>
+        <p className="text-sm text-destructive text-center py-4">{t("dashboard.errorLoadingAccounts")}</p>
       ) : displayedCashAccounts.length === 0 ? (
-        <EmptyState title="No accounts added yet" className="min-h-0 py-6" />
+        <EmptyState title={t("dashboard.noAccountsAddedYet")} className="min-h-0 py-6" />
       ) : (
         <div className="space-y-1">
           {displayedCashAccounts.map((dca, index, list) => {
@@ -218,7 +218,7 @@ export function DashboardFinancePanelSectionContent({
                   {formatCashAmount(balance)}
                 </span>
                 <Button
-                  aria-label="Remove"
+                  aria-label={t("dashboard.remove")}
                   size="icon"
                   variant="ghost"
                   className="ms-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
@@ -232,11 +232,21 @@ export function DashboardFinancePanelSectionContent({
             );
           })}
           <div className="flex items-center justify-between py-2 px-2 bg-chart-2/10 rounded-sm font-semibold mt-1">
-            <span className="text-sm">Total Available</span>
+            <span className="text-sm">{t("dashboard.totalAvailable")}</span>
             <span className="text-sm font-mono text-chart-2">{formatCashAmount(totalAvailable)}</span>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function AvailableSection() {
+  const { t } = useModuleTranslation(dashboardCatalog);
+  return (
+    <h3 className="text-sm font-semibold text-chart-2 flex items-center gap-1.5">
+      <ArrowDownLeft className="h-4 w-4" />
+      {t("dashboard.available")}
+    </h3>
   );
 }

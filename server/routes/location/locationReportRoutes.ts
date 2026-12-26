@@ -15,6 +15,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { sendLocationStockWhatsappInput } from "./locationWriteSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const LOCATION_WHATSAPP_PERMISSION = "exp_whatsapp_send";
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
@@ -47,6 +48,24 @@ function manualIdempotencyKey(req: Request, companyId: number, locationId: numbe
   return `manual:${companyId}:${locationId}:${randomUUID()}`;
 }
 
+/** The stock group a report is limited to; null or "none" asks for the items without a group. */
+async function resolveReportGroup(
+  req: Request,
+  companyId: number
+): Promise<{ status: number; message: string } | { id: number | null | undefined; name: string | null }> {
+  if (!resolveHasGroupFilter(req)) return { id: undefined, name: null };
+  const rawGroupId: unknown = req.body?.stockGroupId;
+  if (rawGroupId === null || rawGroupId === "none") return { id: null, name: "Unassigned" };
+  const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
+  if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) return { status: 400, message: "Invalid stock group ID" };
+  const [group] = await db
+    .select({ id: stockGroups.id, name: stockGroups.name })
+    .from(stockGroups)
+    .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
+    .limit(1);
+  return group ?? { status: 404, message: "Stock group not found for this company" };
+}
+
 export function registerLocationReportRoutes(app: Express) {
   // Fail-closed UI probe for the WITH COST option. The POST route repeats these
   // checks, so hiding/disabling the option in the browser is only a UX layer.
@@ -75,42 +94,16 @@ export function registerLocationReportRoutes(app: Express) {
         if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const location = await storage.getLocationById(locationId);
         if (!location) return res.status(404).json({ message: "Location not found" });
         if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         const includeCost = parseIncludeCost(req.body?.includeCost);
-        const hasGroupFilter = resolveHasGroupFilter(req);
-        let stockGroupId: number | null | undefined = undefined;
-        let stockGroupName: string | null = null;
-
-        const applyGroupFilter = async () => {
-          if (hasGroupFilter) {
-            const rawGroupId = req.body?.stockGroupId;
-            if (rawGroupId === null || rawGroupId === "none") {
-              stockGroupId = null;
-              stockGroupName = "Unassigned";
-            } else {
-              const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
-              if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) {
-                return { value: res.status(400).json({ message: "Invalid stock group ID" }) };
-              }
-              const [group] = await db
-                .select({ id: stockGroups.id, name: stockGroups.name })
-                .from(stockGroups)
-                .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
-                .limit(1);
-              if (!group) return { value: res.status(404).json({ message: "Stock group not found for this company" }) };
-              stockGroupId = group.id;
-              stockGroupName = group.name;
-            }
-          }
-          return null;
-        };
-        const applyGroupFilterResult = await applyGroupFilter();
-        if (applyGroupFilterResult) return applyGroupFilterResult.value;
+        const group = await resolveReportGroup(req, companyId);
+        if ("message" in group) return res.status(group.status).json({ message: group.message });
+        const { id: stockGroupId, name: stockGroupName } = group;
 
         const result = await deliverLocationStockWhatsApp({
           companyId,

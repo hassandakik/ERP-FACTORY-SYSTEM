@@ -51,7 +51,7 @@ describe("GET /api/factory/bales/export-full.xlsx", () => {
         );
       });
       expect(defined(res, "res").headers["content-disposition"]).toBe(
-        'attachment; filename="bales_export_2026-05-04.xlsx"'
+        "attachment; filename=\"bales_export_2026-05-04.xlsx\"; filename*=UTF-8''bales_export_2026-05-04.xlsx"
       );
 
       const workbook = new ExcelJS.Workbook();
@@ -130,7 +130,9 @@ describe("GET /api/factory/bales/stock-register.xlsx", () => {
       const issued = await recordWorldQueries(w.client, async () => {
         res = await binary(w.agent.get("/api/factory/bales/stock-register.xlsx")).expect(200);
       });
-      expect(defined(res, "res").headers["content-disposition"]).toBe('attachment; filename="stock_register_all.xlsx"');
+      expect(defined(res, "res").headers["content-disposition"]).toBe(
+        "attachment; filename=\"stock_register_all.xlsx\"; filename*=UTF-8''stock_register_all.xlsx"
+      );
 
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(defined(res, "res").body as ArrayBuffer);
@@ -193,7 +195,7 @@ describe("GET /api/factory/bales/export-names.xlsx", () => {
         res = await binary(w.agent.get("/api/factory/bales/export-names.xlsx")).expect(200);
       });
       expect(defined(res, "res").headers["content-disposition"]).toBe(
-        `attachment; filename="bale_names_${w.companyId}.xlsx"`
+        `attachment; filename="bale_names_${w.companyId}.xlsx"; filename*=UTF-8''bale_names_${w.companyId}.xlsx`
       );
 
       const workbook = new ExcelJS.Workbook();

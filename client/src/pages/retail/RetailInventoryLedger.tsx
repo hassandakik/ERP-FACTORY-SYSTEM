@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -144,12 +145,7 @@ function useInventoryOpening(companyKey: number, role: string, canApply: boolean
   const preview = useMutation({
     mutationFn: async () => readJson<OpeningPlan>(retailLedgerApi.previewOpening(openingDate)),
     onSuccess: (result) => setPlan(result),
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening") }),
   });
 
   const apply = useMutation({
@@ -169,12 +165,7 @@ function useInventoryOpening(companyKey: number, role: string, canApply: boolean
       await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
       toast({ title: t("retail.retailLedgerPanel.retailInventoryOpeningApplied") });
     },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailLedgerPanel.couldNotApplyTheOpening"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.retailLedgerPanel.couldNotApplyTheOpening") }),
   });
 
   const reconciliation = reconciliationQuery.data;

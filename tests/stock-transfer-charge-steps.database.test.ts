@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { getOrCreateInventoryControlAccount } from "../server/services/accounting/inventoryControlAccount";
-import {
-  changeStockTransferChargeLifecycleTx,
-  type LifecycleInput,
-} from "../server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
+import { changeStockTransferChargeLifecycleTx } from "../server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
+import type { LifecycleInput } from "../server/services/inventory/stock-transfer-charges/chargeLifecycleOrder";
 import { normalizeStockTransferCharges } from "../server/services/inventory/stockTransferChargePosting";
 import { rowInserter } from "./helpers/insertRow";
 import { withReportWorld, type ReportWorld } from "./helpers/reportCaseWorld";
@@ -186,6 +184,28 @@ describe("charges on a stock transfer order", () => {
         revision: 4,
       });
       expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 20] }, 0]);
+      expect(await o.attach(false, false, "3")).toMatchObject({ status: "posted", revision: 5 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 23] }, 3]);
+    });
+  });
+
+  it("adds charges again after an order returned to draft and its charges were cleared", async () => {
+    await withReportWorld(async (w) => {
+      const o = await draftOrder(w);
+      const cleared = { clearDraftCharges: true as const, charges: [] };
+      await o.attach(true, false);
+      expect(await o.change("make-optional", 1)).toEqual({ status: "draft", revision: 2 });
+      expect(await o.change("save-draft", 2, cleared)).toEqual({ status: "cleared", revision: 3 });
+      expect(await o.attach(true, false, "5")).toMatchObject({ status: "posted", revision: 4 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 25] }, 5]);
+
+      await o.change("make-optional", 4);
+      await o.change("save-draft", 5, cleared);
+      expect(await o.attach(true, true, "6")).toEqual({ status: "draft", revision: 7 });
+      expect(await o.change("save-draft", 7, cleared)).toEqual({ status: "cleared", revision: 8 });
+      expect(await o.attach(true, true, "8")).toEqual({ status: "draft", revision: 9 });
+      expect(await o.change("finalize", 9)).toMatchObject({ status: "posted", revision: 10 });
+      expect([await o.stock(), await o.owed()]).toEqual([{ yard: [6, 30], shop: [4, 28] }, 8]);
     });
   });
 
@@ -270,7 +290,10 @@ describe("charges on a stock transfer order", () => {
       await o.refused("", [], () => o.change("attach", 0, { keepDraft: true, charges: [] }), first);
       await o.refused("", [], () => o.change("attach", 0, { charges: [o.freight("1")] }), first);
       const asset = await w.ledger("Till", "Cash");
-      for (const over of [{ creditAccountId: asset }, { debitAccountId: asset }])
+      for (const [over, message] of [
+        [{ creditAccountId: asset }, "each credit must be an active liability in that company"],
+        [{ debitAccountId: asset }, "Select Stock in Hand."],
+      ] as const)
         await o.refused(
           "",
           [],
@@ -280,7 +303,7 @@ describe("charges on a stock transfer order", () => {
               charges: [o.freight("1", over)],
               expectedOrder: o.expectedOrder(true),
             }),
-          "The debit must be the company Inventory control account"
+          message
         );
       expect([await o.stock(), await o.owed()]).toEqual([{ yard: [10, 50] }, 0]);
     });

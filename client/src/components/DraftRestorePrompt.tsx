@@ -1,6 +1,8 @@
 import { RotateCcw, Trash2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertPanel } from "@/components/AlertPanel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 interface DraftRestorePromptProps {
   draftAge: string;
@@ -20,21 +22,22 @@ export function DraftRestorePrompt({
   onRestore,
   onDiscard,
 }: DraftRestorePromptProps) {
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <AlertPanel
       tone="warning"
       icon={FileText}
       title={label}
-      description={`saved ${draftAge}`}
+      description={t("panels.saved", { draftAge: String(draftAge) })}
       actions={
         <>
           <Button type="button" size="sm" variant="outline" onClick={onRestore} data-testid="button-restore-draft">
             <RotateCcw className="h-3.5 w-3.5 me-1" />
-            Restore
+            {t("panels.restore")}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={onDiscard} data-testid="button-discard-draft">
             <Trash2 className="h-3.5 w-3.5 me-1" />
-            Discard
+            {t("panels.discard")}
           </Button>
         </>
       }

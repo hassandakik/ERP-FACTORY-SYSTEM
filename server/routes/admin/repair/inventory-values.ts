@@ -18,6 +18,7 @@ import {
 import {} from "@shared/schema";
 import { sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type CorruptedInventoryRow = {
   id: number;
@@ -32,12 +33,59 @@ type CorruptedInventoryRow = {
 
 const repairInventoryValuesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
+/** Each corrupted row with the rate and value the repair would write, and why. */
+function previewInventoryRepair(corruptedRows: CorruptedInventoryRow[]) {
+  const previewRows = [];
+  for (const row of corruptedRows) {
+    const qty = toMoney(row.quantity).toNumber();
+    const oldRate = toMoney(row.average_rate).toNumber();
+    const oldValue = toMoney(row.total_value).toNumber();
+
+    let newValue = oldValue;
+    let newRate = oldRate;
+    const reasons: string[] = [];
+
+    if (qty <= 0 && oldValue > 0.01) reasons.push("qty <= 0 but value > 0");
+    const collectValuationWarnings = () => {
+      if (oldRate < 0) reasons.push("negative average_rate");
+      if (qty > 0 && oldValue < -0.01) reasons.push("qty > 0 but total_value < 0");
+      if (qty <= 0 && Math.abs(oldRate) > 0.001) reasons.push("qty <= 0 but rate != 0");
+
+      if (qty <= 0) {
+        newValue = 0;
+        newRate = 0;
+      } else if (qty > 0 && oldValue < 0) {
+        newValue = 0;
+        newRate = 0;
+      } else if (oldRate < 0) {
+        newRate = 0;
+      }
+
+      return {
+        id: row.id,
+        locationId: row.location_id,
+        locationName: row.location_name || "Unknown",
+        stockItemId: row.stock_item_id,
+        stockItemName: row.stock_item_name || "Unknown",
+        quantity: qty,
+        oldRate,
+        oldValue,
+        newRate,
+        newValue,
+        reason: reasons.join("; "),
+      };
+    };
+    previewRows.push(collectValuationWarnings());
+  }
+  return previewRows;
+}
+
 export function registerAdminInventoryValueRepairRoutes(app: Express) {
   app.get("/api/admin/repair-inventory-values/preview", requireAuth, requireRole("Admin"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const detectResult = await db.execute(
@@ -62,48 +110,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
         return res.json({ rows: [] });
       }
 
-      const previewRows = [];
-      for (const row of corruptedRows) {
-        const qty = toMoney(row.quantity).toNumber();
-        const oldRate = toMoney(row.average_rate).toNumber();
-        const oldValue = toMoney(row.total_value).toNumber();
-
-        let newValue = oldValue;
-        let newRate = oldRate;
-        const reasons: string[] = [];
-
-        if (qty <= 0 && oldValue > 0.01) reasons.push("qty <= 0 but value > 0");
-        const collectValuationWarnings = () => {
-          if (oldRate < 0) reasons.push("negative average_rate");
-          if (qty > 0 && oldValue < -0.01) reasons.push("qty > 0 but total_value < 0");
-          if (qty <= 0 && Math.abs(oldRate) > 0.001) reasons.push("qty <= 0 but rate != 0");
-
-          if (qty <= 0) {
-            newValue = 0;
-            newRate = 0;
-          } else if (qty > 0 && oldValue < 0) {
-            newValue = 0;
-            newRate = 0;
-          } else if (oldRate < 0) {
-            newRate = 0;
-          }
-
-          return {
-            id: row.id,
-            locationId: row.location_id,
-            locationName: row.location_name || "Unknown",
-            stockItemId: row.stock_item_id,
-            stockItemName: row.stock_item_name || "Unknown",
-            quantity: qty,
-            oldRate,
-            oldValue,
-            newRate,
-            newValue,
-            reason: reasons.join("; "),
-          };
-        };
-        previewRows.push(collectValuationWarnings());
-      }
+      const previewRows = previewInventoryRepair(corruptedRows);
 
       res.json({ rows: previewRows });
     } catch (error: unknown) {
@@ -121,7 +128,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         // Wave 11: refused after the company's perpetual-inventory cut-over.
         await assertNoInventoryCutoverTx(db, companyId, "repair-inventory-values");

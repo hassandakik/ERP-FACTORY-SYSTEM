@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -13,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5LocationSummaryRoutes(app: Express) {
   // ── GET /api/factory/v5/location-summary ──────────────────────────────────
@@ -26,8 +28,8 @@ export function registerV5LocationSummaryRoutes(app: Express) {
   // Does NOT read proforma_stock_reservations or any V2/V3 table.
   app.get("/api/factory/v5/location-summary", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const locationId = parseInt(String(req.query.locationId));
       if (!locationId || isNaN(locationId))

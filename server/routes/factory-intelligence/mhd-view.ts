@@ -1,4 +1,5 @@
 /** Company-scoped, display-only product aliases and ordering for Factory MHD View. */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { eq, sql } from "drizzle-orm";
@@ -39,7 +40,7 @@ const MHD_ERROR = {
 const normalizeCode = (code: string) => code.trim().toUpperCase();
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req));
 
 function readView(extra: unknown): MhdView {
   const raw = isObject(extra) ? extra.mhdView : null;
@@ -89,7 +90,7 @@ async function companyProducts(db: AppDb, companyId: number): Promise<ProductRow
     }));
 }
 
-export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
+function registerMhdViewReadRoute(db: AppDb, app: Express, requireAuth: AuthMiddleware) {
   app.get("/api/factory/mhd-view", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
     if (!Number.isSafeInteger(companyId) || companyId <= 0)
@@ -113,6 +114,10 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
       return sendHttpError(res, error);
     }
   });
+}
+
+export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
+  registerMhdViewReadRoute(db, app, requireAuth);
 
   app.put(
     "/api/factory/mhd-view",

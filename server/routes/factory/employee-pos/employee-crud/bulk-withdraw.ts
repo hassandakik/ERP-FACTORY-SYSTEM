@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
@@ -20,6 +21,7 @@ import {
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -55,8 +57,8 @@ export function registerFactoryEmployeeBulkWithdrawRoutes(app: Express) {
     validateRequest(bulkWithdrawInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { withdrawals, date, notes, cashAccountId } = req.body;
         if (!withdrawals || !Array.isArray(withdrawals) || withdrawals.length === 0)
           return res.status(400).json({ message: "No withdrawals provided" });

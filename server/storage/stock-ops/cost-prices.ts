@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { db, type DatabaseOrTransaction } from "../../db";
 import * as schema from "@shared/schema";
@@ -160,6 +160,16 @@ async function assertInlineEditableTransferLine(transferId: number, companyId: n
   }
 }
 
+/** The item a line is changed to has to belong to the same company as the line. */
+async function assertItemOfCompany(stockItemId: number | undefined, companyId: number | undefined): Promise<void> {
+  if (stockItemId === undefined || companyId === undefined) return;
+  const [item] = await db
+    .select({ id: schema.stockItems.id })
+    .from(schema.stockItems)
+    .where(and(eq(schema.stockItems.id, stockItemId), eq(schema.stockItems.companyId, companyId)));
+  if (!item) throw new PostedStockLineEditError(404, "Stock item not found");
+}
+
 async function assertInlineEditableAdjustmentLine(adjustmentId: number, companyId: number | undefined): Promise<void> {
   const [document] = await db
     .select({ companyId: schema.vouchers.companyId, optional: schema.vouchers.optional })
@@ -197,6 +207,7 @@ export async function updateStockTransferItem(
     .where(eq(schema.stockTransferItems.id, id));
   if (!currentItem) throw new Error("Stock transfer item not found");
   await assertInlineEditableTransferLine(currentItem.transferId, companyId);
+  await assertItemOfCompany(updates.stockItemId, companyId);
 
   const updateData: LineItemUpdate = {};
   if (updates.stockItemId !== undefined) updateData.stockItemId = updates.stockItemId;
@@ -226,6 +237,7 @@ export async function updateStockAdjustmentItem(
     .where(eq(schema.stockAdjustmentItems.id, id));
   if (!currentItem) throw new Error("Stock adjustment item not found");
   await assertInlineEditableAdjustmentLine(currentItem.adjustmentId, companyId);
+  await assertItemOfCompany(updates.stockItemId, companyId);
 
   const updateData: LineItemUpdate = {};
   if (updates.stockItemId !== undefined) updateData.stockItemId = updates.stockItemId;

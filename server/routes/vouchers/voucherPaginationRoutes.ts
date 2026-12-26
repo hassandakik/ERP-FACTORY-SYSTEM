@@ -20,6 +20,7 @@ import {
   ROUTINE_CORRECTION_VOUCHER_ID,
 } from "../../services/accounting/operationalCorrectionVisibility";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,7 +45,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
 
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       let startDate = normalizeDate(req.query.startDate);
       let endDate = normalizeDate(req.query.endDate);

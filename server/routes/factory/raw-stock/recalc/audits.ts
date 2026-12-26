@@ -4,12 +4,14 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { getMixBatchSourceCostMismatchPreview, getFullAuditScan } from "../../../../services/factory/raw-stock-recalc";
 import { ADMIN_ROLES } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcAuditRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────────────────
@@ -21,8 +23,8 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const result = await getFullAuditScan(companyId);
         res.json(result);
@@ -42,8 +44,8 @@ export function registerRawStockRecalcAuditRoutes(app: Express) {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const result = await getMixBatchSourceCostMismatchPreview(companyId);
         res.json(result);

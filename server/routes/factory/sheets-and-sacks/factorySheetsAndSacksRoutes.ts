@@ -18,6 +18,7 @@ import {
   updateSheetsAndSacksItem,
   writeSheetsAndSacksStock,
 } from "./factorySheetsAndSacksItemQueries";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export { insertLog };
 
@@ -53,7 +54,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
   app.get("/api/factory/sheets-sacks", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { rows } = await listSheetsAndSacksItems(companyId);
       res.json(rows);
@@ -71,7 +72,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!(await hasWriteAccess(req, companyId))) return res.status(403).json({ message: "Access denied" });
 
         const { type, name } = req.body;
@@ -106,7 +107,7 @@ export function registerFactorySheetsAndSacksRoutes(app: Express) {
       try {
         const companyId = getFactoryCompanyId(req);
         const id = parseInt(req.params.id);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!(await hasWriteAccess(req, companyId))) return res.status(403).json({ message: "Access denied" });
 
         const { quantity, unitPrice, packQty, pcsPerPack } = req.body;

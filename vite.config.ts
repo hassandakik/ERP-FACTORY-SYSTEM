@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { execFileSync } from "node:child_process";
-import releaseHistory from "./client/src/lib/releaseHistory.json";
+import { readReleaseHistory } from "./scripts/lib/releaseNotes.mjs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
@@ -49,9 +49,9 @@ export default defineConfig({
   plugins: [
     productionNodeEnvPlugin,
     releaseBuildInfoPlugin({
-      historyPath: path.resolve(import.meta.dirname, "client/src/lib/releaseHistory.json"),
+      readHistory: () => readReleaseHistory(import.meta.dirname),
       resolveInfo: () => ({
-        version: releaseHistory[0].version,
+        version: readReleaseHistory(import.meta.dirname)[0].version,
         commit: releaseCommit(),
         builtAt: new Date().toISOString(),
       }),

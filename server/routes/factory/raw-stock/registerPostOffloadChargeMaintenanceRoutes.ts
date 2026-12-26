@@ -1,4 +1,6 @@
 // Extracted from ./registerPostOffloadChargeUpdateRoute.ts
+import type { SQL } from "drizzle-orm";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { parseMoneyInput } from "../../../lib/money";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -16,6 +18,22 @@ import { and, desc, eq } from "drizzle-orm";
 import { ADMIN_ROLES, positiveRequestAmount } from "./registerContainerDutyConfirmRoute";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { legacyRebuildPostOffloadChargeInput, undoPostOffloadChargeInput } from "./containerChargeRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
+
+function dutyAuditList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factoryDutyAuditLog)
+        .where(scope)
+        .orderBy(desc(factoryDutyAuditLog.createdAt), desc(factoryDutyAuditLog.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factoryDutyAuditLog, scope),
+  };
+}
 
 export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
   // ── DELETE /api/factory/containers/:id/post-offload-charges/:chargeId ────────
@@ -27,8 +45,8 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     validateRequest(undoPostOffloadChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { id: containerId, chargeId } = validatedInput(req, undoPostOffloadChargeInput).params;
 
         const { expectedVersion, undoDate, legacyBaselineRate } = req.body || {};
@@ -101,8 +119,8 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
     validateRequest(legacyRebuildPostOffloadChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { id: containerId, chargeId } = validatedInput(req, legacyRebuildPostOffloadChargeInput).params;
 
         const { legacyBaselineRate, expectedVersion } = req.body || {};
@@ -155,19 +173,14 @@ export function registerPostOffloadChargeMaintenanceRoutes(app: Express) {
 
   app.get("/api/factory/containers/:id/duty-audit-log", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const containerId = parseId(req.params.id);
 
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
-      const logs = await db
-        .select()
-        .from(factoryDutyAuditLog)
-        .where(and(eq(factoryDutyAuditLog.companyId, companyId), eq(factoryDutyAuditLog.containerId, containerId)))
-        .orderBy(desc(factoryDutyAuditLog.createdAt));
-
-      res.json(logs);
+      const scope = and(eq(factoryDutyAuditLog.companyId, companyId), eq(factoryDutyAuditLog.containerId, containerId));
+      await sendBoundedList(req, res, dutyAuditList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching duty audit log:", { error: error });
       sendHttpError(res, error);

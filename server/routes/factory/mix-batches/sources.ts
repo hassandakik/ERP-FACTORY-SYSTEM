@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
@@ -30,6 +31,7 @@ import {
   mixCostForPressing,
   sendFactoryCostBasisRefusal,
 } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchSourceRoutes(app: Express) {
   // Assign existing (unlinked) bales to a mix batch
@@ -39,8 +41,8 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
     validateRequest(assignBalesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const mixBatchId = parseId(req.params.id);
 
@@ -121,8 +123,8 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
 
   app.get("/api/factory/mix-batches/:id/sources", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
 

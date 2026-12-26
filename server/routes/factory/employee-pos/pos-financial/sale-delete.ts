@@ -17,6 +17,7 @@ import { HttpError } from "../../../../lib/httpError";
 import { FactoryPosSaleRefusalError } from "../../../../services/accounting/factoryPosReceipt";
 import { FactoryPosAccessDeniedError } from "../../../../services/factory/factoryPosSale/factoryPosSaleCreate";
 import { voidFactoryPosSale } from "../../../../services/factory/factoryPosSale/factoryPosSaleVoid";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export function registerPosSaleDeleteRoutes(app: Express) {
   // DELETE /api/factory/pos/sales/:id — void a factory POS sale
@@ -27,7 +28,7 @@ export function registerPosSaleDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         await voidFactoryPosSale({
-          companyId: req.session.factoryCompanyId || req.session.currentCompanyId,
+          companyId: resolveActiveCompanyId(req) ?? undefined,
           saleId: parseInt(req.params.id),
           actor: { userId: req.session.userId, username: req.session.username },
           refSac: {

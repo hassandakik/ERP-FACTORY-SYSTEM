@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db, type RawQueryRow } from "../../../../db";
@@ -13,6 +14,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { sqlArray } from "../../../../lib/sqlArray";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import { toFiniteNumber, toPositiveInteger } from "@shared/typeGuards";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 /**
  * Outstanding advance balance per employee. `SUM(numeric)` comes back as a
@@ -29,8 +31,8 @@ export function registerFactoryEmployeePayrollPreviewRoutes(app: Express) {
   // Returns attendance-based salary calculation for each active employee
   app.get("/api/factory/employee-payroll-preview", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
       if (!startDate || !endDate) return res.status(400).json({ message: "startDate and endDate are required" });
 

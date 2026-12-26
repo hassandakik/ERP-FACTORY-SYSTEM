@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
@@ -15,11 +16,12 @@ import { toMoney } from "../../../../lib/money";
 import { loadEmployeeLedgerAmounts } from "../../../../services/accounting/employeeLedgerAmounts";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { createEmployeeInput, updateEmployeeInput, deleteEmployeeInput } from "./employeeInput";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 export function registerFactoryEmployeeCrudRoutes(app: Express) {
   app.get("/api/factory/employees", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       res.set("Cache-Control", "no-store");
       const ledgerAmounts = await loadEmployeeLedgerAmounts(companyId);
@@ -53,8 +55,8 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
   // GET /api/factory/employees/:id - single employee
   app.get("/api/factory/employees/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -84,8 +86,8 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     validateRequest(createEmployeeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { firstName, lastName, code, department, phone, monthlySalary, joinDate, active } = req.body;
         if (!firstName || !lastName) return res.status(400).json({ message: "First name and last name are required" });
@@ -146,8 +148,8 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     validateRequest(updateEmployeeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -188,8 +190,8 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     validateRequest(deleteEmployeeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });
@@ -215,8 +217,8 @@ function registerEmployeeStatementRoute(app: Express) {
   // GET /api/factory/employees/:id/statement - running ledger from voucher entries
   app.get("/api/factory/employees/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid employee ID" });

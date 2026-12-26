@@ -9,6 +9,8 @@ import { TabsContent } from "@/components/ui/tabs";
 import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
 import { EmptyState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 export { ERPRunPayrollViewDialogSection } from "./ERPRunPayrollViewDialogSection";
 
 export function ERPRunPayrollViewTabsContentSection({
@@ -37,6 +39,7 @@ export function ERPRunPayrollViewTabsContentSection({
   | "setPayDialogRun"
   | "setUndoRunId"
 >) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   return (
     <TabsContent value="history" className="mt-4">
       {runsLoading ? (
@@ -46,25 +49,20 @@ export function ERPRunPayrollViewTabsContentSection({
           ))}
         </div>
       ) : payrollRuns.length === 0 ? (
-        <EmptyState
-          icon={History}
-          title="No payroll runs yet"
-          description="Select workers and run a payroll to get started."
-          className="py-20"
-        />
+        <NoPayrollRunsYetSection />
       ) : (
         <>
           <div className="border rounded-md overflow-x-auto">
             <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Notes</TableHead>
-                  <TableHead className="text-end">Workers</TableHead>
-                  <TableHead className="text-end">Total Base</TableHead>
-                  <TableHead className="text-end">Net Payable</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
+                  <TableHead>{t("payroll.date")}</TableHead>
+                  <TableHead>{t("payroll.notes")}</TableHead>
+                  <TableHead className="text-end">{t("payroll.workers")}</TableHead>
+                  <TableHead className="text-end">{t("payroll.totalBaseLabel")}</TableHead>
+                  <TableHead className="text-end">{t("payroll.netPayableLabel")}</TableHead>
+                  <TableHead>{t("payroll.status")}</TableHead>
+                  <TableHead className="text-end">{t("payroll.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -82,11 +80,13 @@ export function ERPRunPayrollViewTabsContentSection({
                     <TableCell>
                       {run.status === "PAID" ? (
                         <Badge variant="success" className="no-default-active-elevate">
-                          Paid{run.managementCorrection?.revision ? " · corrected" : ""}
+                          {tNode("payroll.paidLabel", {
+                            value: run.managementCorrection?.revision ? ` ${t("payroll.corrected")}` : "",
+                          })}
                         </Badge>
                       ) : (
                         <Badge variant="warning" className="no-default-active-elevate">
-                          Draft
+                          {t("payroll.draftText")}
                         </Badge>
                       )}
                     </TableCell>
@@ -96,7 +96,7 @@ export function ERPRunPayrollViewTabsContentSection({
                           size="sm"
                           variant="ghost"
                           onClick={() => printRun(run)}
-                          title="Print / PDF"
+                          title={t("payroll.printPdf")}
                           data-testid={`button-print-run-${run.id}`}
                         >
                           <Printer className="h-4 w-4" />
@@ -105,7 +105,7 @@ export function ERPRunPayrollViewTabsContentSection({
                           size="sm"
                           variant="ghost"
                           onClick={voidAsync(() => exportRunExcel(run))}
-                          title="Export Excel"
+                          title={t("payroll.exportExcel")}
                           data-testid={`button-excel-run-${run.id}`}
                         >
                           <FileSpreadsheet className="h-4 w-4" />
@@ -121,14 +121,14 @@ export function ERPRunPayrollViewTabsContentSection({
                               data-testid={`button-pay-run-${run.id}`}
                             >
                               <DollarSign className="h-3.5 w-3.5 me-1" />
-                              Pay
+                              {t("payroll.pay")}
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
                               onClick={() => setDeleteRunId(run.id)}
                               className="text-destructive"
-                              title="Delete draft"
+                              title={t("payroll.deleteDraftLabel")}
                               data-testid={`button-delete-run-${run.id}`}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -151,5 +151,17 @@ export function ERPRunPayrollViewTabsContentSection({
         </>
       )}
     </TabsContent>
+  );
+}
+
+function NoPayrollRunsYetSection() {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <EmptyState
+      icon={History}
+      title={t("payroll.noPayrollRunsYet")}
+      description={t("payroll.selectWorkersRun")}
+      className="py-20"
+    />
   );
 }

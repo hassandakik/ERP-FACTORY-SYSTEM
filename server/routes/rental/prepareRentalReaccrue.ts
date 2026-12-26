@@ -23,21 +23,11 @@ import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import { correctedLedgerRowNarrations, ledgerRowsKey } from "./correctedLedgerRowNarrations";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
-export async function prepareRentalReaccrue(req: Request, res: Response, module: RentalModule) {
-  const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-
-  // HADI historical rent is already reconciled in its original vouchers.
-  // Do not create reversal/correction journals or reset any old month links.
-  if (isHadiHistoricAccrualRepair(companyId, module)) {
-    return { done: true as const, value: res.status(409).json(HADI_HISTORICAL_ACCRUAL_GUARD) };
-  }
-
-  await ensureMonthlyForCompany(companyId, module);
-
+async function activeShopContracts(companyId: number, module: RentalModule) {
   // 1. Find all active SHOP contract IDs for this company (module-aware)
-  const shopContracts = await db
+  return await db
     .select({ id: propertyContracts.id })
     .from(propertyContracts)
     .innerJoin(propertyUnits, eq(propertyUnits.id, propertyContracts.unitId))
@@ -49,6 +39,21 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
         eq(propertyUnits.unitType, "SHOP")
       )
     );
+}
+
+export async function prepareRentalReaccrue(req: Request, res: Response, module: RentalModule) {
+  const companyId = getCompanyId(req);
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
+
+  // HADI historical rent is already reconciled in its original vouchers.
+  // Do not create reversal/correction journals or reset any old month links.
+  if (isHadiHistoricAccrualRepair(companyId, module)) {
+    return { done: true as const, value: res.status(409).json(HADI_HISTORICAL_ACCRUAL_GUARD) };
+  }
+
+  await ensureMonthlyForCompany(companyId, module);
+
+  const shopContracts = await activeShopContracts(companyId, module);
 
   // Do not post new corrective journals for months whose accrual links
   // point to deleted vouchers. Such months may already be fully expensed.

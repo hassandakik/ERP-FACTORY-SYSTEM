@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
@@ -16,6 +17,7 @@ import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import { ZERO } from "./rawStockReceiptRoutesTypes";
 import { registerRawStockListRoute } from "./registerRawStockListRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockReceiptRoutes(app: Express) {
   registerRawStockListRoute(app);
@@ -47,8 +49,8 @@ function registerRawStockReceiptCostRoutes(app: Express) {
     validateRequest(deductReceivedInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { supplierId, kg, notes, reference, costPerKg, currencyCode, txDate } = req.body;
         if (!supplierId) return res.status(400).json({ message: "supplierId is required" });

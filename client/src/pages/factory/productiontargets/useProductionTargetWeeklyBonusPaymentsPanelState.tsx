@@ -1,4 +1,5 @@
 // Extracted from ./ProductionTargetWeeklyBonusPaymentsPanel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -100,12 +101,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
         "/api/factory/production-target-bonuses/weekly-reconciliation?" + new URLSearchParams({ start, end }).toString()
       ),
     onSuccess: (data) => setAudit(data),
-    onError: (error: Error) =>
-      toast({
-        title: "Could not reconcile weekly bonuses",
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: "Could not reconcile weekly bonuses" }),
   });
   const payment = useMutation({
     mutationFn: () => {
@@ -154,8 +150,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
       setReverseRow(null);
       void queryClient.invalidateQueries({ queryKey: [base] });
     },
-    onError: (error: Error) =>
-      toast({ title: "Reversal not posted", description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Reversal not posted" }),
   });
   return {
     accountError,

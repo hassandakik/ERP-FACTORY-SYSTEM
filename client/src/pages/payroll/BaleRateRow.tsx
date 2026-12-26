@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export type BaleRateScope = Pick<
   EditEmployeeDialogProps,
@@ -26,11 +28,12 @@ interface BaleRateRowProps {
 
 /** Which company's sales the rate reads. Changing it clears the location, which belongs to one company. */
 function RateCompany({ scope, place, testName, index, onPlace }: BaleRateRowProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { otherCompanies, selectedCompany } = scope;
   if (otherCompanies.length === 0) {
     return (
       <div className="flex h-9 min-w-0 items-center truncate rounded-md border bg-background px-3 text-xs text-muted-foreground">
-        {selectedCompany?.name || "Company"}
+        {selectedCompany?.name || t("payroll.company")}
       </div>
     );
   }
@@ -41,13 +44,13 @@ function RateCompany({ scope, place, testName, index, onPlace }: BaleRateRowProp
     >
       <SelectTrigger
         className="h-9 min-w-0 text-xs"
-        aria-label="Company"
+        aria-label={t("payroll.company")}
         data-testid={`select-${testName}-company-${index}`}
       >
-        <SelectValue placeholder={selectedCompany?.name || "Company"} />
+        <SelectValue placeholder={selectedCompany?.name || t("payroll.company")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="__current__">{selectedCompany?.name || "This company"}</SelectItem>
+        <SelectItem value="__current__">{selectedCompany?.name || t("payroll.thisCompany")}</SelectItem>
         {otherCompanies.map((company) => (
           <SelectItem key={company.id} value={String(company.id)}>
             {company.name}
@@ -60,6 +63,7 @@ function RateCompany({ scope, place, testName, index, onPlace }: BaleRateRowProp
 
 /** One location's bale bonus: whose sales, which location, how much. */
 export function BaleRateRow(props: BaleRateRowProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const { scope, place, amount, placeholder, testName, index, removeLabel, onPlace, onAmount, onRemove } = props;
   const locations = place.sourceCompanyId
     ? scope.allCompanyLocations.filter((location) => String(location.companyId) === place.sourceCompanyId)
@@ -70,10 +74,10 @@ export function BaleRateRow(props: BaleRateRowProps) {
       <Select value={place.locationId} onValueChange={(locationId) => onPlace({ locationId })}>
         <SelectTrigger
           className="h-9 min-w-0"
-          aria-label="Location"
+          aria-label={t("payroll.location")}
           data-testid={`select-${testName}-location-${index}`}
         >
-          <SelectValue placeholder="Location" />
+          <SelectValue placeholder={t("payroll.location")} />
         </SelectTrigger>
         <SelectContent>
           {locations.map((location) => (

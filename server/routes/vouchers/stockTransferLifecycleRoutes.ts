@@ -23,9 +23,14 @@ import {
   finalizeStockTransferWithCapture,
   saveStockTransferWithCapture,
 } from "../../services/inventory/stockTransferWorkflowCapture";
+import {
+  expectedVoucherVersion,
+  readVoucherEditVersionForClient,
+} from "../../services/accounting/voucher/voucherEditVersion";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { sendError } from "./stockTransferLifecycleRoutesHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const lifecycleItemSchema = z.object({
   stockItemId: z.coerce.number().int().positive(),
@@ -38,6 +43,8 @@ const putSchema = z.object({
   destinationLocationId: z.coerce.number().int().positive(),
   notes: z.string().optional().default(""),
   items: z.array(lifecycleItemSchema).min(1),
+  /** The editVersion the edit was made against; absent from older clients. */
+  expectedVersion: z.string().optional(),
 });
 
 const transferPatchSchema = z.object({
@@ -71,6 +78,22 @@ async function getVoucher(voucherId: number) {
   return voucher;
 }
 
+async function reopenPostedTransfer(req: Request, res: Response, companyId: number, voucherId: number) {
+  if (hasRolePermission(req.session.currentRole, "pos.terminal")) {
+    return res.status(403).json({ message: "POS users cannot reopen a posted stock transfer" });
+  }
+
+  const result = await reopenStockTransferAsDraft(
+    companyId,
+    voucherId,
+    { voucherDate: req.body.voucherDate, description: req.body.description },
+    { expectedVersion: expectedVoucherVersion(req.body), route: "PATCH /api/vouchers/:id" }
+  );
+  // The transfer editor saves the lines next, against this version.
+  const editVersion = await readVoucherEditVersionForClient(voucherId, companyId);
+  return res.json({ success: true, ...result, editVersion });
+}
+
 /**
  * Registered before generic and legacy voucher handlers. These handlers own
  * Stock Transfer draft/post transitions only; unrelated voucher types call next().
@@ -85,7 +108,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     try {
       if (req.body?.optional === undefined) return next();
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const voucherId = Number(req.params.id);
       if (!Number.isInteger(voucherId) || voucherId <= 0)
         return res.status(400).json({ message: "Invalid voucher ID" });
@@ -112,15 +135,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         });
       }
 
-      if (hasRolePermission(req.session.currentRole, "pos.terminal")) {
-        return res.status(403).json({ message: "POS users cannot reopen a posted stock transfer" });
-      }
-
-      const result = await reopenStockTransferAsDraft(companyId, voucherId, {
-        voucherDate: req.body.voucherDate,
-        description: req.body.description,
-      });
-      return res.json({ success: true, ...result });
+      return await reopenPostedTransfer(req, res, companyId, voucherId);
     } catch (error) {
       return sendError(res, error, "Reopen");
     }
@@ -129,7 +144,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
   app.put("/api/stock-transfers/:id", requireAuth, validateRequest(putInput), async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const transferId = validatedInput(req, putInput).params.id;
 
       const parsed = putSchema.parse(req.body);
@@ -140,6 +155,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         destinationLocationId: parsed.destinationLocationId,
         notes: parsed.notes,
         items: parsed.items,
+        versionCheck: { expectedVersion: expectedVoucherVersion(parsed), route: "PUT /api/stock-transfers/:id" },
       });
       return res.json({
         transfer: {
@@ -149,6 +165,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
         },
         items: result.items,
         lifecycle: result,
+        editVersion: await readVoucherEditVersionForClient(result.voucherId, companyId),
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -166,7 +183,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         if (!Number.isInteger(voucherId) || voucherId <= 0)
           return res.status(400).json({ message: "Invalid voucher ID" });
@@ -205,6 +222,10 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
           description: parsed.description,
           voucherDate: parsed.voucherDate,
           items,
+          versionCheck: {
+            expectedVersion: expectedVoucherVersion(req.body),
+            route: "PATCH /api/vouchers/:id/transfer",
+          },
         });
         return res.json({ success: true, voucherId, transferId: transfer.id, lifecycle: result });
       } catch (error) {
@@ -223,7 +244,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const voucherId = Number(req.params.id);
         if (!Number.isInteger(voucherId) || voucherId <= 0)
           return res.status(400).json({ message: "Invalid voucher ID" });
@@ -265,7 +286,7 @@ export function registerStockTransferLifecycleRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const transferId = validatedInput(req, approveInput).params.id;
         const [transfer] = await db
           .select({ voucherId: stockTransferVouchers.voucherId })

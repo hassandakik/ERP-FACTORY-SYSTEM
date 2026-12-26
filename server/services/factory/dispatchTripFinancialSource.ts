@@ -12,7 +12,6 @@ import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendmen
  * The physical bale reference stays inside the snapshot; the ERP PO exporter
  * will group the rows by ARTICLE CODE, not physical bale barcode.
  */
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
@@ -24,6 +23,7 @@ import {
   type DispatchSourceInput,
 } from "./dispatchTripFinancialSourceHelpers";
 import { refuse } from "./DispatchFinancialSourceError";
+import { sha256Hex } from "../../lib/sha256";
 export { DispatchFinancialSourceError } from "./DispatchFinancialSourceError";
 export type {
   DispatchFinancialSourceErrorCode,
@@ -102,23 +102,21 @@ export function createDispatchTripFinancialSource(input: DispatchSourceInput): D
   const bales = result.sort((a, b) => a.baleId - b.baleId);
   const goodsSubtotal = sumMoney(bales.map((b) => b.lineTotal)).toFixed(2);
   const totalWeightKg = bales.reduce((sum, b) => sum.plus(b.weightKg), new MoneyDecimal(0)).toFixed(3);
-  const sourceFingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        version: 1,
-        companyId: input.companyId,
-        orderId: input.orderId,
-        dispatchId: input.dispatchId,
-        customerId: input.customerId,
-        closureHistoryId,
-        closureRevision: input.closureRevision,
-        manifestFingerprint: input.manifestFingerprint,
-        bales,
-        goodsSubtotal,
-        totalWeightKg,
-      })
-    )
-    .digest("hex");
+  const sourceFingerprint = sha256Hex(
+    JSON.stringify({
+      version: 1,
+      companyId: input.companyId,
+      orderId: input.orderId,
+      dispatchId: input.dispatchId,
+      customerId: input.customerId,
+      closureHistoryId,
+      closureRevision: input.closureRevision,
+      manifestFingerprint: input.manifestFingerprint,
+      bales,
+      goodsSubtotal,
+      totalWeightKg,
+    })
+  );
 
   return {
     companyId: input.companyId,

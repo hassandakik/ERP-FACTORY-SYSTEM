@@ -1,11 +1,11 @@
 // Extracted from ./factoryProductionAccountingAudit.ts
+import { moneyString } from "../../../lib/money";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import {
   absDiff,
   limit,
-  money,
   severity,
   value,
   type FactoryInvoiceAudit,
@@ -138,16 +138,18 @@ export async function invoicesTx(
       containerNumber: r.container_number,
       status: String(r.status),
       invoiceDate: dated,
-      grandTotal: money(value(r.grand_total)),
+      grandTotal: moneyString(value(r.grand_total)),
       customerId: Number(r.customer_id),
       postedVoucherId: hasInvoice ? Number(r.journal_id) : null,
       postedVoucherDate: r.journal_date,
-      expectedReceivableNative: isFinal ? money(nativeExpected) : null,
-      postedReceivableNative: r.posted_receivable_native === null ? null : money(value(r.posted_receivable_native)),
-      postedReceivableUsd: r.posted_receivable_base === null ? null : money(value(r.posted_receivable_base)),
-      costOfBalesUsd: money(cost),
-      postedCogsUsd: r.posted_cogs === null ? null : money(value(r.posted_cogs)),
-      postedFinishedGoodsCreditUsd: r.posted_finished_credit === null ? null : money(value(r.posted_finished_credit)),
+      expectedReceivableNative: isFinal ? moneyString(nativeExpected) : null,
+      postedReceivableNative:
+        r.posted_receivable_native === null ? null : moneyString(value(r.posted_receivable_native)),
+      postedReceivableUsd: r.posted_receivable_base === null ? null : moneyString(value(r.posted_receivable_base)),
+      costOfBalesUsd: moneyString(cost),
+      postedCogsUsd: r.posted_cogs === null ? null : moneyString(value(r.posted_cogs)),
+      postedFinishedGoodsCreditUsd:
+        r.posted_finished_credit === null ? null : moneyString(value(r.posted_finished_credit)),
       bales: Number(r.bales),
       issues,
       severity: severity(issues, critical),

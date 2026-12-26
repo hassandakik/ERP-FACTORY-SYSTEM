@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerV5ContainerPlanUpdateRoutes } from "./registerV5ContainerPlanUpdateRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -35,7 +36,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
   app.get("/api/factory/v5/container-plans", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await pool.query(
         `SELECT p.id, p.name, p.status, p.capacity_bales AS "capacityBales",
@@ -68,7 +69,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
     try {
       const companyId = companyIdFor(req);
       const planId = positiveInt(req.params.planId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
       const plan = await loadPlanDetail(pool, companyId, planId);
@@ -88,7 +89,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
       const client = await pool.connect();
       try {
         const companyId = companyIdFor(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const capacityBales = Number(req.body?.capacityBales);
         if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {

@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../lib/exportWorker/workbookWorker";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { loadCompanyExcelAppearance } from "./excelAppearanceSettings";
 /**
@@ -107,7 +108,7 @@ export async function generateSpSalesFormExcelV2(params: SpSalesFormV2Params): P
       { name: "ENTRY", purpose: "report" },
     ],
   });
-  const buf = await wb.xlsx.writeBuffer();
+  const buf = await writeWorkbookBuffer(wb);
   logger.info(`[spSalesFormExportV2] done bufferSize=${buf.byteLength}`);
   return Buffer.from(buf);
 }

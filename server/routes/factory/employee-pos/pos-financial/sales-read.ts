@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
@@ -12,6 +13,7 @@ import { requireAuth } from "../../../../auth";
 import { factoryPosSales, factoryPosSaleItems, ledgerAccounts } from "@shared/schema";
 import { eq, and, desc, inArray, isNull, asc, count } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../../../services/accounting/postableLedgerAccountPolicy";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerPosSalesReadRoutes(app: Express) {
   // Read-only dropdown options for Factory POS. Do not use /api/ledger-accounts:
@@ -20,8 +22,8 @@ export function registerPosSalesReadRoutes(app: Express) {
   app.get("/api/factory/pos/account-options", requireAuth, async (req: Request, res: Response) => {
     try {
       // Always scope to the active Factory company; never accept companyId from query/body.
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const accounts = await db
         .select({
           id: ledgerAccounts.id,
@@ -47,8 +49,8 @@ export function registerPosSalesReadRoutes(app: Express) {
 
   app.get("/api/factory/pos/sales", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const scope = eq(factoryPosSales.companyId, companyId);
       return await sendBoundedList(req, res, {
         rows: (limit, offset) =>
@@ -69,8 +71,8 @@ export function registerPosSalesReadRoutes(app: Express) {
   // GET /api/factory/pos/sales/:id — single sale with items
   app.get("/api/factory/pos/sales/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const saleId = parseInt(req.params.id);
       const [sale] = await db
         .select()

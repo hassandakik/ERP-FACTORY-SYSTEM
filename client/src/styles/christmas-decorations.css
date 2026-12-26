@@ -1,6 +1,6 @@
 /*
  * Phase 3 — seasonal shell ornaments, opt-in with a single document attribute.
- * Decorative only: do not change layout dimensions, route behavior or focus.
+ * Decorative only: reserve a header row without changing routes or focus.
  * No remote resources, JS timers or per-page animation loops.
  */
 

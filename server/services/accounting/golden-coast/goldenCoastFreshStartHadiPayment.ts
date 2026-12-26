@@ -1,9 +1,11 @@
-import { createHash } from "node:crypto";
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
 import { buildGenericVoucherPostingRequest } from "../genericVoucherPosting";
 import { GOLDEN_COAST_CUTOVER_DATE } from "./goldenCoastCutoverFifo";
+import { sha256Hex } from "../../../lib/sha256";
+import { positiveIdCheck } from "../../../lib/requiredValue";
 
 export const GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE = "golden-coast-fresh-start-hadi-payment";
 const MONEY_SCALE = 2;
@@ -50,12 +52,7 @@ export interface GoldenCoastFreshStartHadiPaymentPlan extends GoldenCoastFreshSt
   hadiIntercompanyAssetAfterUsd: string;
 }
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0)
-    throw new GoldenCoastFreshStartHadiPaymentError(`${field} must be a positive integer`);
-  return id;
-}
+const positiveId = positiveIdCheck((message) => new GoldenCoastFreshStartHadiPaymentError(message));
 
 function decimal(value: unknown, field: string): Decimal {
   try {
@@ -80,10 +77,6 @@ function nonNegativeMoney(value: unknown, field: string): Decimal {
   const parsed = decimal(value, field);
   if (parsed.lt(0)) throw new GoldenCoastFreshStartHadiPaymentError(`${field} cannot be negative`);
   return parsed;
-}
-
-function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
 }
 
 function parseDate(value: unknown): string {
@@ -137,7 +130,7 @@ export function parseGoldenCoastFreshStartHadiPayment(input: {
     companyId,
     hadiCompanyId,
     paymentDate: parseDate(raw.paymentDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
     clientRequestId,
     reference,
     hadiCashAccount: parseCashAccount(raw.hadiCashAccount),
@@ -163,18 +156,18 @@ export function planGoldenCoastFreshStartHadiPayment(input: {
   const maximum = Decimal.min(payable, outstanding, hadiAsset);
   if (amount.gt(maximum)) {
     throw new GoldenCoastFreshStartHadiPaymentError(
-      `Fresh Start payment ${money(amount)} exceeds the available payable/HADI balance ${money(maximum)}`,
+      `Fresh Start payment ${moneyString(amount)} exceeds the available payable/HADI balance ${moneyString(maximum)}`,
       "GC_FRESH_START_HADI_PAYMENT_EXCEEDS_AVAILABLE"
     );
   }
   return {
     ...input.payment,
-    gcSalesCashPayableBeforeUsd: money(payable),
-    gcSalesCashPayableAfterUsd: money(payable.minus(amount)),
-    outstandingHadiSalesCashBeforeUsd: money(outstanding),
-    outstandingHadiSalesCashAfterUsd: money(outstanding.minus(amount)),
-    hadiIntercompanyAssetBeforeUsd: money(hadiAsset),
-    hadiIntercompanyAssetAfterUsd: money(hadiAsset.minus(amount)),
+    gcSalesCashPayableBeforeUsd: moneyString(payable),
+    gcSalesCashPayableAfterUsd: moneyString(payable.minus(amount)),
+    outstandingHadiSalesCashBeforeUsd: moneyString(outstanding),
+    outstandingHadiSalesCashAfterUsd: moneyString(outstanding.minus(amount)),
+    hadiIntercompanyAssetBeforeUsd: moneyString(hadiAsset),
+    hadiIntercompanyAssetAfterUsd: moneyString(hadiAsset.minus(amount)),
   };
 }
 
@@ -182,10 +175,7 @@ export function goldenCoastFreshStartHadiPaymentDigest(input: {
   payment: GoldenCoastFreshStartHadiPaymentInput;
   accounts: GoldenCoastFreshStartHadiPaymentAccounts;
 }): string {
-  return createHash("sha256")
-    .update(JSON.stringify({ payment: input.payment, accounts: input.accounts }))
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(JSON.stringify({ payment: input.payment, accounts: input.accounts })).slice(0, 32);
 }
 
 export function goldenCoastFreshStartHadiPaymentIdempotencyKey(
@@ -219,7 +209,7 @@ export function buildGoldenCoastFreshStartHadiPaymentPostings(input: {
   positiveId(accounts.gcSalesCashAccountId, "gcSalesCashAccountId");
   positiveId(accounts.goldenCoastHadiIntercompanyAccountId, "goldenCoastHadiIntercompanyAccountId");
   positiveId(accounts.hadiGoldenCoastIntercompanyAccountId, "hadiGoldenCoastIntercompanyAccountId");
-  const amount = money(positiveMoney(plan.amountUsd, "amountUsd"));
+  const amount = moneyString(positiveMoney(plan.amountUsd, "amountUsd"));
   const suffix = plan.reference ? ` — ${plan.reference}` : "";
   const gcDescription = releaseDebtEnglish(`HADI paid Fresh Start for Golden Coast${suffix}`);
   const hadiDescription = releaseDebtEnglish(`Fresh Start payment on behalf of Golden Coast${suffix}`);

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import {
   syncOtherChargesInput,
   type OtherChargeInput,
@@ -17,7 +18,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { parseId } from "../../../lib/parseId";
 
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import { getOrCreateLedgerAccount } from "../helpers/_helpers";
@@ -32,12 +33,33 @@ import {
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+
+/** The container's other charges become exactly the prepared list. */
+async function replaceContainerChargesTx(
+  tx: DbTransaction,
+  containerId: number,
+  companyId: number,
+  preparedCharges: ReturnType<typeof prepareVoucherCharges>["preparedCharges"]
+) {
+  await tx
+    .delete(factoryContainerOtherCharges)
+    .where(
+      and(
+        eq(factoryContainerOtherCharges.containerId, containerId),
+        eq(factoryContainerOtherCharges.companyId, companyId)
+      )
+    );
+
+  const insertValues = preparedCharges.map(({ fxRate: _fxRate, ...charge }) => charge);
+  return insertValues.length > 0 ? await tx.insert(factoryContainerOtherCharges).values(insertValues).returning() : [];
+}
 
 export function registerFactoryContainerOtherChargesRoutes(app: Express) {
   app.get("/api/factory/containers/:id/other-charges", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
       const charges = await db
@@ -63,7 +85,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = resolveCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const containerId = validatedInput(req, syncOtherChargesInput).params.id;
         const { charges } = req.body as { charges?: OtherChargeInput[]; isCreate?: boolean };
         if (charges !== undefined && !Array.isArray(charges)) {
@@ -182,20 +204,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
             });
           }
 
-          await tx
-            .delete(factoryContainerOtherCharges)
-            .where(
-              and(
-                eq(factoryContainerOtherCharges.containerId, containerId),
-                eq(factoryContainerOtherCharges.companyId, companyId)
-              )
-            );
-
-          const insertValues = preparedCharges.map(({ fxRate: _fxRate, ...charge }) => charge);
-          const newCharges =
-            insertValues.length > 0
-              ? await tx.insert(factoryContainerOtherCharges).values(insertValues).returning()
-              : [];
+          const newCharges = await replaceContainerChargesTx(tx, containerId, companyId, preparedCharges);
 
           await tx
             .update(factoryContainers)

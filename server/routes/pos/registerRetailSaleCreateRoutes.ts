@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { checkDiscountApproval } from "../../services/retail/checkDiscountApproval";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { mayManageOnlineOrders } from "../../services/retail/onlineOrderStaffInbox";
 import { fulfillOnlineOrderTx } from "../../services/retail/onlineOrderFulfillment";
@@ -6,21 +6,15 @@ import type { z } from "zod";
 // Extracted from ./registerRetailSaleReturnRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, eq } from "drizzle-orm";
-import { retailDiscountApprovals } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { resolveRetailSaleCustomer } from "./retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
-  approvalCoversRequest,
   evaluateRetailDiscountPolicy,
-  ExpiredRetailApprovalTokenError,
   InvalidRetailApprovalTokenError,
-  retailApprovalFingerprint,
   RetailApprovalReuseError,
-  verifyRetailApprovalToken,
 } from "../../services/retail/retailDiscountApproval";
 import {
   effectiveManualDiscountPercent,
@@ -38,6 +32,7 @@ import {
 import { aggregateRetailCartItems } from "../../services/retail/retailStockMath";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { saleInput } from "./registerRetailCartRoutes";
+import { sha256Hex } from "../../lib/sha256";
 
 export function registerRetailSaleCreateRoutes(app: Express) {
   app.post("/api/pos/retail/sales", requireAuth, validateRequest(saleInput), async (req, res) => {
@@ -106,74 +101,17 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         hasManualDiscount: manual.any,
       });
 
-      let approval: RetailSaleInput["approval"] = null;
-      const checkApproval = async () => {
-        if (policy.requiresApproval) {
-          if (!body.approvalToken) {
-            return {
-              value: res.status(428).json({
-                code: "DISCOUNT_APPROVAL_REQUIRED",
-                message: "A manager must approve this discount or price override",
-                reasons: policy.reasons,
-                discountLimitPercent: settings.discountLimitPercent,
-                effectiveDiscountPercent,
-              }),
-            };
-          }
-          let payload: ReturnType<typeof verifyRetailApprovalToken>;
-          try {
-            payload = verifyRetailApprovalToken(body.approvalToken);
-          } catch (error) {
-            const expired = error instanceof ExpiredRetailApprovalTokenError;
-            return {
-              value: res.status(428).json({
-                code: expired ? "DISCOUNT_APPROVAL_EXPIRED" : "DISCOUNT_APPROVAL_INVALID",
-                message: getErrorMessage(error),
-              }),
-            };
-          }
-          const fingerprint = retailApprovalFingerprint(requestedLines, orderDiscount);
-          const covers = coversCashierApproval(payload, {
-            companyId,
-            userId,
-            fingerprint,
-            effectiveDiscountPercent,
-            hasPriceOverride,
-          });
-          if (!covers) {
-            return {
-              value: res.status(428).json({
-                code: "DISCOUNT_APPROVAL_INVALID",
-                message:
-                  "This approval was issued for a different cart, cashier or company — ask the manager to approve again.",
-              }),
-            };
-          }
-          const [record] = await db
-            .select({ id: retailDiscountApprovals.id })
-            .from(retailDiscountApprovals)
-            .where(
-              and(
-                eq(retailDiscountApprovals.companyId, companyId),
-                eq(retailDiscountApprovals.tokenId, payload.tokenId)
-              )
-            )
-            .limit(1);
-          if (!record) {
-            return {
-              value: res.status(428).json({ code: "DISCOUNT_APPROVAL_INVALID", message: "Approval record not found" }),
-            };
-          }
-          approval = {
-            approvalId: record.id,
-            approvedByUserId: payload.managerUserId,
-            approvedByName: payload.managerName,
-          };
-        }
-        return null;
-      };
-      const checkApprovalResult = await checkApproval();
-      if (checkApprovalResult) return checkApprovalResult.value;
+      const approved = await checkDiscountApproval(policy.requiresApproval, body.approvalToken, {
+        companyId,
+        userId,
+        requestedLines,
+        orderDiscount,
+        effectiveDiscountPercent,
+        hasPriceOverride,
+        reasons: policy.reasons,
+        discountLimitPercent: settings.discountLimitPercent,
+      });
+      if ("refusal" in approved) return res.status(428).json(approved.refusal);
 
       const resolved = await resolveRetailSaleCustomer(companyId, body);
       if ("status" in resolved) return res.status(resolved.status).json(resolved.body);
@@ -194,16 +132,11 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         orderDiscount,
         settings,
         promotions,
-        approval,
+        approval: approved.approval,
       };
       const result = await db.transaction((tx) =>
         body.onlineOrderId
-          ? fulfillOnlineOrderTx(
-              tx,
-              body.onlineOrderId,
-              createHash("sha256").update(JSON.stringify(body)).digest("hex"),
-              input
-            )
+          ? fulfillOnlineOrderTx(tx, body.onlineOrderId, sha256Hex(JSON.stringify(body)), input)
           : createRetailSaleInTx(tx, input)
       );
 
@@ -260,30 +193,6 @@ function missingDiscountReason(
       !line.discountReason?.trim()
   );
   return missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim());
-}
-
-function coversCashierApproval(
-  payload: ReturnType<typeof verifyRetailApprovalToken>,
-  request: {
-    companyId: number;
-    userId: string;
-    fingerprint: string;
-    effectiveDiscountPercent: number;
-    hasPriceOverride: boolean;
-  }
-): boolean {
-  const { companyId, userId, fingerprint, effectiveDiscountPercent, hasPriceOverride } = request;
-  return (
-    payload.companyId === companyId &&
-    payload.cashierUserId === userId &&
-    payload.fingerprint === fingerprint &&
-    approvalCoversRequest(payload, {
-      companyId,
-      cashierUserId: userId,
-      effectiveDiscountPercent,
-      hasPriceOverride,
-    })
-  );
 }
 
 function saleErrorStatus(message: string): number {

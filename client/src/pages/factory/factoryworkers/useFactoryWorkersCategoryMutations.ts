@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryWorkersRosterModel.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -17,7 +18,7 @@ export function useFactoryWorkersCategoryMutations({
       setCategoryDialogOpen(false);
       toast({ title: "Category created" });
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const updateCatMutation = useMutation({
@@ -33,7 +34,7 @@ export function useFactoryWorkersCategoryMutations({
       setCategoryDialogOpen(false);
       toast({ title: "Category updated" });
     },
-    onError: (e: Error) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const deleteCatMutation = useMutation({
@@ -45,7 +46,7 @@ export function useFactoryWorkersCategoryMutations({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       toast({ title: "Category deleted" });
     },
-    onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
   return { createCatMutation, updateCatMutation, deleteCatMutation };
 }

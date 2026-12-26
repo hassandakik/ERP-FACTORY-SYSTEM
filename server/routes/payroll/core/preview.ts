@@ -21,6 +21,7 @@ import { summarizePayrollPreview } from "./summarizePayrollPreview";
 import { registerPayrollPreviewExcelRoutes } from "./registerPayrollPreviewExcelRoutes";
 import { loadApprovedMachinePayroll } from "../../../services/payroll/approvedMachinePayroll";
 import { PayrollServiceError } from "../../../services/payroll/payrollServiceError";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function transportOverrideReader(overrides?: Record<string, unknown>) {
   return (workerId: number) => {
@@ -96,7 +97,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           workerIds,
           periodStart,

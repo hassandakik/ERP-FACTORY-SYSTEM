@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { defined } from "@shared/defined";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -123,7 +124,7 @@ export function useStockTransferOrderQueries() {
     existingTransfer,
   } = formState;
 
-  const { data: existingVoucher } = useQuery<ExistingVoucherHeader | undefined>({
+  const { data: existingVoucher } = useEditSourceQuery<ExistingVoucherHeader | undefined>({
     queryKey: [API.vouchers.root.path, editVoucherId],
     queryFn: () => fetchVoucherHeader(editVoucherId),
     enabled: !!editVoucherId,

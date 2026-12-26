@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => {
       where: () => QueryBuilder;
       orderBy: () => QueryBuilder;
       limit: () => QueryBuilder;
+      offset: () => QueryBuilder;
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
     }
     const builder: QueryBuilder = {
@@ -16,6 +17,7 @@ const harness = vi.hoisted(() => {
       where: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
       limit: vi.fn(() => builder),
+      offset: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(result).then(resolve, reject),
     };
@@ -46,7 +48,9 @@ vi.mock("drizzle-orm", () => ({
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
   desc: (column: unknown) => ({ type: "desc", column }),
   inArray: (column: unknown, values: unknown[]) => ({ type: "inArray", column, values }),
-  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
+  sql: Object.assign((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }), {
+    join: (parts: unknown[]) => ({ parts }),
+  }),
 }));
 vi.mock("@shared/schema", () => ({
   factoryCategories: { id: "cats.id", name: "cats.name", companyId: "cats.companyId" },
@@ -76,6 +80,8 @@ interface ResponseBody {
 }
 
 interface ResHarness {
+  locals: Response["locals"];
+  setHeader: Response["setHeader"];
   statusCode: number;
   body?: unknown;
   status: (code: number) => ResHarness;
@@ -101,6 +107,8 @@ function req(overrides: Record<string, unknown> = {}) {
 function resHarness() {
   const headers = new Map<string, unknown>();
   const res: ResHarness = {
+    locals: {},
+    setHeader: vi.fn<Response["setHeader"]>(),
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {

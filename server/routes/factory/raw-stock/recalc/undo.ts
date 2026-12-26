@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -13,6 +14,7 @@ import { recalcUndoInput } from "../rawStockWriteRouteSchemas";
 import { pool } from "../../../../db";
 
 import { ADMIN_ROLES } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcUndoRoutes(app: Express) {
   // ── Undo log — list recent applies ─────────────────────────────────────────
@@ -23,7 +25,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = undoCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { rows } = await pool.query(
           `SELECT id, company_id AS "companyId", user_id AS "userId", username,
                   description, container_count AS "containerCount",
@@ -55,7 +57,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = undoCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { undoLogId } = req.body;
         if (!undoLogId || isNaN(parseInt(undoLogId))) {
@@ -221,7 +223,9 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[recalc undo] error:", { error: err });
-        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to undo recalculation" });
+        const buildMessageMessageErrFailedResponse = () => ({
+          message: getErrorMessage(err) || "Failed to undo recalculation",
+        });
         res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }
@@ -233,7 +237,7 @@ function requireRestoredRow(count: number | null, message: string) {
 }
 
 function undoCompanyId(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 
 function undoActor(req: Request) {

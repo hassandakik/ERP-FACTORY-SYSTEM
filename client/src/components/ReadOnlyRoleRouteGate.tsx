@@ -19,6 +19,8 @@ import { useLocation } from "wouter";
 import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { decideReadOnlyRoleRoute } from "@shared/permissionPageCatalog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 export const READ_ONLY_ROUTE_CHANGE_MESSAGE =
   "This page changes existing records. Your role can view records but cannot edit, delete, approve, import or repair them.";
@@ -26,6 +28,7 @@ export const READ_ONLY_ROUTE_CREATE_MESSAGE =
   "This page creates a kind of record that is not available to Create Only users. You can still add the approved new records shown on other pages.";
 
 export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null | undefined; children: ReactNode }) {
+  const { t } = useModuleTranslation(shellCatalog);
   const [location, navigate] = useLocation();
   const decision = useMemo(() => decideReadOnlyRoleRoute(role, location), [role, location]);
 
@@ -49,9 +52,9 @@ export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null 
       <div className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 space-y-2">
-          <h1 className="text-base font-semibold">This page is not available to your role</h1>
+          <h1 className="text-base font-semibold">{t("shell.pageNotAvailableRole")}</h1>
           <p className="text-sm text-muted-foreground">{message}</p>
-          <p className="text-xs text-muted-foreground">Ask a company administrator if you need this access.</p>
+          <p className="text-xs text-muted-foreground">{t("shell.askCompany")}</p>
           <div className="pt-2">
             <Button
               type="button"
@@ -64,7 +67,7 @@ export function ReadOnlyRoleRouteGate({ role, children }: { role: string | null 
                 else navigate("/", { replace: true });
               }}
             >
-              Go back
+              {t("shell.goBack")}
             </Button>
           </div>
         </div>

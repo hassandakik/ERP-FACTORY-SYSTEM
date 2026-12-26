@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
@@ -20,6 +21,7 @@ import { withFactoryValuationEventTx } from "../../../services/factory/factorySt
 import { MixLifecycleRefusal, requireMixFinalizeDecision } from "../../../services/factory/mixLifecycle";
 import { registerMixBatchDeleteRoute } from "./registerMixBatchDeleteRoute";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
   // ── Finalize a mix batch (mark as fully consumed/completed) ──
@@ -29,8 +31,8 @@ export function registerFactoryMixBatchFinalizeDeleteRoutes(app: Express) {
     validateRequest(finalizeMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

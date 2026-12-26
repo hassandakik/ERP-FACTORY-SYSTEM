@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -16,6 +18,26 @@ import path from "path";
 import fs from "fs";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteFactoryByIdInput, uploadProductImageInput } from "./factoryProductRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../lib/sqlListPage";
+
+function productImageList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factoryBaleProductImages)
+        .where(scope)
+        .orderBy(
+          asc(factoryBaleProductImages.sortOrder),
+          asc(factoryBaleProductImages.uploadedAt),
+          asc(factoryBaleProductImages.id)
+        )
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factoryBaleProductImages, scope),
+  };
+}
 
 export function registerFactoryProductImageRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -45,17 +67,13 @@ export function registerFactoryProductImageRoutes(app: Express) {
 
   app.get("/api/factory/bale-product-images", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const { articleCode } = req.query;
       const conditions = [eq(factoryBaleProductImages.companyId, companyId)];
       if (articleCode) conditions.push(eq(factoryBaleProductImages.articleCode, String(articleCode)));
-      const images = await db
-        .select()
-        .from(factoryBaleProductImages)
-        .where(and(...conditions))
-        .orderBy(asc(factoryBaleProductImages.sortOrder), asc(factoryBaleProductImages.uploadedAt));
-      res.json(images);
+      const scope = and(...conditions);
+      await sendBoundedList(req, res, productImageList(scope));
     } catch (e: unknown) {
       sendHttpError(res, e);
     }
@@ -76,8 +94,8 @@ export function registerFactoryProductImageRoutes(app: Express) {
     validateRequest(uploadProductImageInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No image uploaded" });
         const { articleCode, productId } = req.body;
         if (!articleCode) return res.status(400).json({ message: "articleCode is required" });
@@ -106,8 +124,8 @@ export function registerFactoryProductImageRoutes(app: Express) {
     validateRequest(deleteFactoryByIdInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [img] = await db

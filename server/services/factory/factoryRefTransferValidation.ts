@@ -11,13 +11,13 @@ import { committedFactoryBaleIds } from "./shared/factoryBaleCommitments";
 import {
   baleItemCodes,
   baleItemCoder,
-  groupBy,
   markInventoryShortfalls,
   stockItemDemand,
   transferCandidate,
   transferLocations,
   type TransferCandidate,
 } from "./factoryRefTransferValidationRows";
+import { groupBy } from "../../lib/groupBy";
 
 export type { TransferCandidate };
 export interface TransferValidation {

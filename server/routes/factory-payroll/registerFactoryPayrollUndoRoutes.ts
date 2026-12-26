@@ -1,4 +1,5 @@
 // Extracted from ./update.ts
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
@@ -19,6 +20,7 @@ import {
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.post(
@@ -28,10 +30,8 @@ export function registerFactoryPayrollUndoRoutes(app: Express, requireAuth: Requ
     async (req: Request, res: Response) => {
       try {
         if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.query.companyId
-          ? parseOptionalId(req.query.companyId)
-          : req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });

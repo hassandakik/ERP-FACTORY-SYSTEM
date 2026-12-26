@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -12,14 +13,15 @@ import { factoryDaybookRoutesStep } from "./factoryDaybookRoutesStep";
 import { filterFactoryDaybookRows } from "./factoryDaybookRoutesFilter";
 import { enrichFactoryDaybookBaleStockRows } from "./factoryDaybookRoutesBaleStock";
 import { bonusVoucherExclusions } from "../shared/bonusDaybookVoucherExclusion";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDaybookRoutes(app: Express) {
   // Live totals for visible Loading Started rows. Small, company-scoped response
   // so the daybook can update dollar amounts without reloading its full history.
   app.get("/api/factory/daybook/loading-amounts", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rawOrderIds = req.query.orderIds;
       if (typeof rawOrderIds !== "string" || !/^\d+(,\d+)*$/.test(rawOrderIds)) {

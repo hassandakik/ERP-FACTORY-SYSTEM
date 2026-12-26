@@ -12,8 +12,11 @@ import {
 } from "./BarcodeReferenceResultsLoadedOrderCard";
 import { BarcodeReferenceSummaryCard } from "./BarcodeReferenceSummaryCard";
 import { BarcodeBaleStockActions } from "./BarcodeBaleStockActions";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog, BarcodelookupMessage } from "@/i18n/catalog/barcodelookup";
 
 export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const result = model.referenceResult;
   if (!result) return null;
 
@@ -22,7 +25,9 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
       <div className="rounded-2xl border border-blue-200/70 bg-blue-50 p-8 text-center text-muted-foreground shadow-sm dark:border-blue-400/25 dark:bg-slate-900 ">
         <Hash className="h-10 w-10 mx-auto mb-3 opacity-25" />
         <p className="text-sm">
-          No record found for reference "<span className="font-mono">{model.searchValue}</span>"
+          {tNode("barcodelookup.noRecordFound", {
+            searchValue: <span className="font-mono">{model.searchValue}</span>,
+          })}
         </p>
       </div>
     );
@@ -38,7 +43,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
               <Layers className="h-5 w-5" aria-hidden="true" />
             </span>
-            <h3 className="text-base font-bold tracking-tight sm:text-lg">Bale Reference Details</h3>
+            <h3 className="text-base font-bold tracking-tight sm:text-lg">{t("barcodelookup.baleReferenceDetails")}</h3>
             {baleInfo && <BaleStatusBadge status={baleInfo.status} />}
           </div>
           {model.isAdmin && model.canChangeExistingRecords && (
@@ -49,7 +54,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
         <BarcodeReferenceSummaryCard labelPrint={labelPrint} model={model} baleInfo={baleInfo} result={result} />
         {baleInfo?.status === "LOST" && (
           <p className="mx-4 mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-            Lost physical stock — still included in Net Position. Recover it only when the bale is found.
+            {t("barcodelookup.lostPhysicalStock")}
           </p>
         )}
       </section>
@@ -76,7 +81,7 @@ function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, 
       data-testid="button-change-product"
     >
       <Pencil className="h-3.5 w-3.5 me-1" />
-      Change Product
+      <BarcodelookupMessage k="barcodelookup.changeProduct" />
     </Button>
   );
 }
@@ -91,7 +96,7 @@ function renderSwapBaleButton(openSwap: () => void) {
       data-testid="button-swap-bale"
     >
       <ArrowLeftRight className="h-3.5 w-3.5 me-1 text-warning-soft-foreground" />
-      Swap Bale
+      <BarcodelookupMessage k="barcodelookup.swapBale" />
     </Button>
   );
 }
@@ -99,6 +104,7 @@ function renderSwapBaleButton(openSwap: () => void) {
 type ReferenceProps = { model: BarcodeLookupModel; result: NonNullable<BarcodeLookupModel["referenceResult"]> };
 
 function BaleActions({ model, result, reference }: ReferenceProps & { reference: string }) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const { baleInfo } = result;
   const { isOpenLoading, canReturnToStock } = baleAvailability(result);
   const openSwap = () => {
@@ -126,7 +132,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
           data-testid="button-return-to-stock"
         >
           <Undo2 className="h-3.5 w-3.5 me-1 text-blue-500" />
-          Return to Stock
+          {t("barcodelookup.returnStock")}
         </Button>
       )}
       {renderButtonChangeProduct(baleInfo, openProductChange)}
@@ -139,13 +145,14 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
         data-testid="button-delete-bale-everywhere"
       >
         <Trash2 className="h-3.5 w-3.5 me-1" />
-        Delete Bale
+        {t("barcodelookup.deleteBale")}
       </Button>
     </div>
   );
 }
 
 function RecoveryAction({ model, result }: ReferenceProps) {
+  const { t } = useModuleTranslation(barcodelookupCatalog);
   const { baleInfo } = result;
   return (
     (result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
@@ -159,23 +166,24 @@ function RecoveryAction({ model, result }: ReferenceProps) {
       >
         <ArchiveRestore className="h-3.5 w-3.5 me-1" />
         {model.restoreDeletedMutation.isPending
-          ? "Restoring…"
+          ? t("barcodelookup.restoringLabel")
           : result.legacyMissingRecord
-            ? "Recover Missing Bale"
+            ? t("barcodelookup.recoverMissingBale")
             : baleInfo?.archivedRecord
-              ? "Recover Deleted Record"
-              : "Restore to Stock"}
+              ? t("barcodelookup.recoverDeletedRecordLabel")
+              : t("barcodelookup.restoreStock")}
       </Button>
     )
   );
 }
 
 function BaleHistory({ model, result }: ReferenceProps) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
         <History className="h-4 w-4 text-muted-foreground" />
-        <span className="font-semibold text-sm">Change Log</span>
+        <span className="font-semibold text-sm">{t("barcodelookup.changeLog")}</span>
       </div>
       <div className="px-4 divide-y">
         {result.auditHistory.map((entry) => {
@@ -207,7 +215,9 @@ function BaleHistory({ model, result }: ReferenceProps) {
                   <span className="text-xs text-muted-foreground">{model.formatDate(entry.createdAt)}</span>
                 </div>
                 {changedFields.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1 truncate">Changed: {changedFields.join(", ")}</p>
+                  <p className="text-xs text-muted-foreground mt-1 truncate">
+                    {tNode("barcodelookup.changed", { changedFields: changedFields.join(", ") })}
+                  </p>
                 )}
               </div>
             </div>

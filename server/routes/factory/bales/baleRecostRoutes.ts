@@ -2,6 +2,7 @@
  * The reviewed re-cost of unsold bales and open mixes (accounting audit wave
  * 11): preview → Owner confirm → apply. See services/factory/baleRecost.ts.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 
 import { requireAuth, requireRole } from "../../../auth";
@@ -16,6 +17,7 @@ import {
 } from "../../../services/factory/historicalBaleCostAudit";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // No client screen posts this yet; the shape is the one the handler reads. It
 // keeps its own confirm and plan-hash checks.
@@ -28,7 +30,7 @@ const recostApplyInput = {
   }),
 } satisfies RequestSchemas;
 
-const companyOf = (req: Request) => req.session.factoryCompanyId || req.session.currentCompanyId;
+const companyOf = (req: Request) => resolveActiveCompanyId(req);
 
 export function registerBaleRecostRoutes(app: Express) {
   // Screening-only historical cost audit. Does not reprice sold bales or
@@ -40,7 +42,7 @@ export function registerBaleRecostRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = companyOf(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const rawGroup = req.query.group;
         if (
           rawGroup != null &&
@@ -56,7 +58,8 @@ export function registerBaleRecostRoutes(app: Express) {
             : typeof req.query.orderId === "string"
               ? Number(req.query.orderId)
               : NaN;
-        const hasLimitMustBe250 = () => !Number.isSafeInteger(limit) ||
+        const hasLimitMustBe250 = () =>
+          !Number.isSafeInteger(limit) ||
           !Number.isSafeInteger(offset) ||
           limit < 1 ||
           limit > 250 ||
@@ -90,7 +93,7 @@ export function registerBaleRecostRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = companyOf(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.json(await planBaleRecost(companyId));
       } catch (error: unknown) {
         logger.error("Error previewing the bale re-cost:", { error });
@@ -108,7 +111,7 @@ export function registerBaleRecostRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = companyOf(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const planHash = req.body?.planHash;
         if (typeof planHash !== "string" || !/^[0-9a-f]{64}$/.test(planHash)) {

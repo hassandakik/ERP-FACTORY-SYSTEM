@@ -1,5 +1,5 @@
 // Extracted from ./useStockTransferFormModel.ts to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { StockTransferFormData } from "../stocktransferform/types";
@@ -56,10 +56,7 @@ export function useStockTransferImportMutation({
       setImportDestLocation("");
       setImportNotes("");
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import error", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Import error" }),
   });
 }
 

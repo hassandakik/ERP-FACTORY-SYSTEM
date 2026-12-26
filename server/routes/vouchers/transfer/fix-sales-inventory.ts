@@ -17,6 +17,7 @@ import {
 import { inventory, stockItems, vouchers, salesItems, locations } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const fixSalesInventoryInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -32,7 +33,7 @@ export function registerSalesInventoryFixRoutes(app: Express) {
 
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       // Wave 11: rewrites stock with no journal; refused after the cut-over.
       await assertNoInventoryCutoverTx(db, companyId, "fix-sales-inventory");

@@ -17,6 +17,7 @@ import { generateBilingualWorkerBalesPdf } from "../../lib/workerBalesBilingualP
 import { sendWhatsAppFileByUploadPos } from "../../services/whatsappService";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Both routes read an optional date (falls back to X-Client-Date) and a PDF
 // language from the body or the query string.
@@ -103,7 +104,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const date = (req.query.date as string) || getClientDate(req);
         const [session] = await db
           .select()
@@ -126,7 +127,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const language = requestedLanguage(req);
         const date = (req.body?.date as string) || getClientDate(req);
         const endedBy = req.session?.username ?? req.session?.userId ?? null;
@@ -184,7 +185,7 @@ export function registerEndProductionRoutes(app: Express, requireAuth: RequestHa
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         const companyId = req.session?.factoryCompanyId || req.session?.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const language = requestedLanguage(req);
         const date = (req.body?.date as string) || getClientDate(req);
         const groups = await fetchBaleGroupsForDate(companyId, date, language);

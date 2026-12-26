@@ -14,8 +14,6 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { removeSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
 import { STOCK_ADJUSTMENT_VOUCHER_TYPES } from "../../accounting/perpetualInventory/stockAdjustments";
 import { reverseTransferLegExactTx } from "../conservedStockTransfer";
-import { createDatabaseStockMovementAdapter } from "../databaseStockMovementAdapter";
-import { postStockMovementTx } from "../stockMovementIntegrityService";
 import {
   inventoryLedgerNetTx,
   restoreIssuedValueTx,
@@ -23,8 +21,7 @@ import {
   saleCogsInventoryCreditTx,
   saleLineValuesTx,
 } from "../value-exact-reversal/valueExactReversal";
-
-const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
+import { reversalMovementPoster } from "./reversalMovementPoster";
 
 export const TRANSFER_LOCATION_MISSING_MESSAGE =
   "This stock transfer cannot be reversed: its source or destination location is missing.";
@@ -56,41 +53,7 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
   const deltas: Decimal[] = [];
   // The voucher's own Inventory lines leave the ledger with it.
   let ledgerDelta = (await inventoryLedgerNetTx(tx, companyId, [voucher.id])).negated();
-  const actor = getActor(input);
-  const movement = async (params: {
-    stockItemId: number;
-    quantity: Decimal;
-    unitCost: Decimal;
-    fromLocationId?: number;
-    toLocationId?: number;
-    kind: "transfer" | "adjustment";
-    sourceSuffix: string;
-    keySuffix: string;
-    lineId: number;
-  }) => {
-    if (params.quantity.isZero()) return;
-    await postStockMovementTx(
-      tx,
-      {
-        companyId,
-        stockItemId: params.stockItemId,
-        kind: params.kind,
-        quantity: params.quantity.abs().toString(),
-        unitCost: (params.unitCost.isNegative() ? new MoneyDecimal(0) : params.unitCost).toString(),
-        fromLocationId: params.fromLocationId,
-        toLocationId: params.toLocationId,
-        occurredAt: input.occurredAt,
-        source: {
-          sourceType: `${input.sourcePrefix}_${params.sourceSuffix}`,
-          sourceId: String(voucher.id),
-          idempotencyKey: `${input.keyPrefix}:${params.keySuffix}:${companyId}:${voucher.id}:${params.lineId}`,
-        },
-        actor,
-        allowNegativeStock: true,
-      },
-      canonicalStockMovementAdapter
-    );
-  };
+  const movement = reversalMovementPoster(tx, input);
   const rateOf = (value: Decimal, quantity: Decimal) =>
     quantity.isZero() ? new MoneyDecimal(0) : value.dividedBy(quantity.abs());
 
@@ -236,16 +199,6 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
   };
   await applyStockAdjustment();
   return { voucher, companyId, deltas, ledgerDelta, movement, rateOf };
-}
-
-function getActor(input: VoucherStockReversalInput) {
-  return input.actor
-    ? {
-        userId: input.actor.userId ?? undefined,
-        username: input.actor.username ?? undefined,
-        reason: input.actor.reason,
-      }
-    : undefined;
 }
 
 function isProduction(type: string, signed: Decimal) {

@@ -1,7 +1,7 @@
 import type { BiometryType as NativeBiometry } from "@aparajita/capacitor-biometric-auth";
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Fingerprint, ScanFace } from "lucide-react";
 import { apiRequest, resetCsrfToken } from "@/lib/queryClient";
 import { loadBiometricCredentials, loadNativePreferences } from "@/lib/biometricCredentials";
@@ -9,7 +9,22 @@ import { markChristmasLoginEntrancePending } from "@/lib/christmasLoginEntrance"
 import { OPT_IN_KEY, passkeySnoozeKey, passkeyStorageKey } from "./LoginIsPasskeySnoozed";
 import { useLoginFormState } from "./useLoginFormState";
 
+/** Whether the page is in its dark theme, followed while the sign-in page is open. */
+function useIsDarkTheme() {
+  const [isDark, setIsDark] = useState(
+    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+  );
+  useEffect(() => {
+    const el = document.documentElement;
+    const obs = new MutationObserver(() => setIsDark(el.classList.contains("dark")));
+    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+  return isDark;
+}
+
 export function useLoginState() {
+  const isDark = useIsDarkTheme();
   const loginFormState = useLoginFormState();
   const {
     toast,
@@ -41,7 +56,6 @@ export function useLoginState() {
     hasSavedPasskey,
     setHasSavedPasskey,
     pendingPasskeyUser,
-    isDark,
     isNative,
     passkeySupported,
     loginMutation,

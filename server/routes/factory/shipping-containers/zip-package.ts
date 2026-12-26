@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../lib/contentDisposition";
 import { type ShippingZipEntry, buildShippingZipBuffer } from "./shippingZipBuffer";
 export { buildShippingZipBuffer } from "./shippingZipBuffer";
 /**
@@ -24,13 +25,14 @@ import path from "path";
 import fs from "fs";
 
 import { fetchInternalBuffer, getCompanyId } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingZipPackageRoutes(app: Express) {
   // ── GET download ZIP package ──────────────────────────────────────────────────
   app.get("/api/factory/shipping-container-rows/:id/zip-package", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
@@ -181,7 +183,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
 
       // Only send response after the ZIP is fully built — clean, no partial writes.
       res.setHeader("Content-Type", "application/zip");
-      res.setHeader("Content-Disposition", `attachment; filename="${zipFilename}"`);
+      res.setHeader("Content-Disposition", contentDisposition(zipFilename));
       res.setHeader("Content-Length", zipBuffer.length);
       res.end(zipBuffer);
     } catch (error: unknown) {

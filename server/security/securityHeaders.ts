@@ -3,6 +3,9 @@ import helmet, { type HelmetOptions } from "helmet";
 
 import { CSP_REPORT_PATH } from "./contentSecurityPolicy";
 
+/** The optional HMD Print Agent on the same PC; label printing is the only page feature that calls it. */
+const PRINT_AGENT_ORIGIN = "http://127.0.0.1:17843";
+
 /**
  * Build the HTTP security-header policy for the ERP shell.
  *
@@ -10,7 +13,9 @@ import { CSP_REPORT_PATH } from "./contentSecurityPolicy";
  * executable script is served from our own origin. Development keeps the two
  * Vite allowances (`unsafe-inline` and `unsafe-eval`) because the React refresh
  * preamble is injected into transformed HTML and source maps use eval-like
- * constructs. Those allowances never reach NODE_ENV=production.
+ * constructs. Those allowances never reach NODE_ENV=production. The one inline
+ * script a production page has is the build's import map, allowed by its exact
+ * hash (importMapScriptSource.ts).
  *
  * Inline styles remain allowed because the existing React UI uses style
  * attributes extensively. This does not weaken script execution because
@@ -23,7 +28,10 @@ import { CSP_REPORT_PATH } from "./contentSecurityPolicy";
  * (server/security/contentSecurityPolicy.ts), so a blocked resource shows up
  * in the logs instead of failing silently.
  */
-export function buildSecurityHeaderOptions(nodeEnv = process.env.NODE_ENV): HelmetOptions {
+export function buildSecurityHeaderOptions(
+  nodeEnv = process.env.NODE_ENV,
+  inlineScriptSources: readonly string[] = []
+): HelmetOptions {
   const isProduction = nodeEnv === "production";
 
   return {
@@ -36,12 +44,12 @@ export function buildSecurityHeaderOptions(nodeEnv = process.env.NODE_ENV): Helm
         frameAncestors: ["'self'"],
         frameSrc: ["'self'", "blob:"],
         formAction: ["'self'"],
-        scriptSrc: isProduction ? ["'self'"] : ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+        scriptSrc: isProduction ? ["'self'", ...inlineScriptSources] : ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         fontSrc: ["'self'", "data:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: isProduction ? ["'self'", "https:", "wss:", "http://127.0.0.1:17843"] : ["'self'", "http:", "https:", "ws:", "wss:"],
+        connectSrc: isProduction ? ["'self'", "https:", "wss:", PRINT_AGENT_ORIGIN] : ["'self'", "http:", "https:", "ws:", "wss:"],
         workerSrc: ["'self'", "blob:"],
         mediaSrc: ["'self'", "blob:", "data:"],
         manifestSrc: ["'self'"],
@@ -55,6 +63,9 @@ export function buildSecurityHeaderOptions(nodeEnv = process.env.NODE_ENV): Helm
   };
 }
 
-export function securityHeadersMiddleware(nodeEnv = process.env.NODE_ENV): RequestHandler {
-  return helmet(buildSecurityHeaderOptions(nodeEnv));
+export function securityHeadersMiddleware(
+  nodeEnv = process.env.NODE_ENV,
+  inlineScriptSources: readonly string[] = []
+): RequestHandler {
+  return helmet(buildSecurityHeaderOptions(nodeEnv, inlineScriptSources));
 }

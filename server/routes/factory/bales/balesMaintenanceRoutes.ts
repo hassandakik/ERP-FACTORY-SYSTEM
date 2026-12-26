@@ -5,6 +5,7 @@
  * Registered by registerBalesCrudRoutes in ./balesCrudRoutes.ts at the
  * original position; Express resolves first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
@@ -23,6 +24,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -31,8 +33,8 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     validateRequest(productNameInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -93,8 +95,8 @@ export function registerBalesMaintenanceRoutes(app: Express) {
     validateRequest(repackInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

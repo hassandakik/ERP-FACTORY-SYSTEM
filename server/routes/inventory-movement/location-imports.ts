@@ -31,6 +31,7 @@ import {
 } from "./location-importsHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerLocationImportRoutes(app: Express) {
   // Update cost prices by barcode for a location
@@ -65,7 +66,7 @@ export function registerLocationImportRoutes(app: Express) {
 
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Validate location exists and belongs to current company

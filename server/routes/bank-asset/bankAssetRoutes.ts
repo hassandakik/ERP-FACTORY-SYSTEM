@@ -20,6 +20,7 @@ import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "../impor
 import { toMoney } from "../../lib/money";
 import { registerFixedAssetRoutes } from "./registerFixedAssetRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const FIXED_ASSET_HAS_OPENING_CODE = "FIXED_ASSET_HAS_OPENING" as const;
 export const FIXED_ASSET_HAS_OPENING_MESSAGE =
@@ -47,7 +48,7 @@ export function registerBankAssetRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid asset ID" });
 

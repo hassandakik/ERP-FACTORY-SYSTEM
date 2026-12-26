@@ -71,8 +71,15 @@ export interface RealizedFxPreview {
 }
 
 export async function loadMatchTx(tx: DbTransaction, companyId: number, matchId: number) {
+  const [matched] = await loadMatchesTx(tx, companyId, [matchId]);
+  return matched;
+}
+
+/** The given matches with both of their voucher lines, in the order given; one that cannot be read is refused. */
+export async function loadMatchesTx(tx: DbTransaction, companyId: number, matchIds: number[]) {
+  if (matchIds.length === 0) return [];
   await assertTransactionCompanyScope(tx, companyId);
-  const matched = resultRows<MatchedRow>(
+  const rows = resultRows<MatchedRow>(
     await tx.execute(sql`
     SELECT m.id,m.company_id,m.domain,m.party_id,m.amount::text,m.currency,
       m.applied_on::text,m.voided_at::text,m.charge_entry_id,m.settlement_entry_id,
@@ -109,10 +116,13 @@ export async function loadMatchTx(tx: DbTransaction, companyId: number, matchId:
       LEFT JOIN vouchers rv ON rv.id=rec.voucher_id AND rv.company_id=m.company_id
       LEFT JOIN vouchers reversal ON reversal.reversal_of_voucher_id=rv.id
         AND reversal.company_id=m.company_id AND reversal.deleted_at IS NULL
-    WHERE m.company_id=${companyId} AND m.id=${matchId}
-    LIMIT 1
+    WHERE m.company_id=${companyId} AND m.id IN (${sql.join(matchIds, sql`,`)})
   `)
-  )[0];
-  if (!matched) throw new MonetaryFxError("FX_MATCH_NOT_FOUND", "No matching record exists in this company", 404);
-  return matched;
+  );
+  const rowById = new Map(rows.map((row) => [Number(row.id), row]));
+  return matchIds.map((matchId) => {
+    const matched = rowById.get(matchId);
+    if (!matched) throw new MonetaryFxError("FX_MATCH_NOT_FOUND", "No matching record exists in this company", 404);
+    return matched;
+  });
 }

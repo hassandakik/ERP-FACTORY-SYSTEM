@@ -11,12 +11,13 @@ import {
   type PageRow,
   type ProformaDetail,
 } from "./factoryStockAllocationV5PaginationRoutesTypes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Company, filters and paging of one paginated stock-allocation request. */
 export function stockAllocationV5RequestStep1(req: Request, res: Response) {
   const session = req.session;
   const companyId = session.factoryCompanyId || session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const productFilter = queryText(req.query.productFilter);
   const customerFilter = queryText(req.query.customerFilter);
@@ -45,6 +46,21 @@ export function stockAllocationV5RequestStep1(req: Request, res: Response) {
     limit,
     offset,
   };
+}
+
+function addOrderToProforma(detail: Record<string, unknown>, proforma: ProformaDetail) {
+  const expectedQty = Number(detail.expectedQty || 0);
+  const loadedQty = Number(detail.loadedQty || 0);
+  proforma.containers.push({
+    orderId: Number(detail.orderId),
+    containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
+    status: String(detail.status),
+    expectedQty,
+    loadedQty,
+    remainingQty: Math.max(expectedQty - loadedQty, 0),
+  });
+  proforma.totalExpected += expectedQty;
+  proforma.containerCount += 1;
 }
 
 /** Adds each page article's proforma and container details (one query for the whole page). */
@@ -154,18 +170,7 @@ async function attachProformaDetails(
         }
 
         if (detail.orderId != null) {
-          const expectedQty = Number(detail.expectedQty || 0);
-          const loadedQty = Number(detail.loadedQty || 0);
-          proforma.containers.push({
-            orderId: Number(detail.orderId),
-            containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
-            status: String(detail.status),
-            expectedQty,
-            loadedQty,
-            remainingQty: Math.max(expectedQty - loadedQty, 0),
-          });
-          proforma.totalExpected += expectedQty;
-          proforma.containerCount += 1;
+          addOrderToProforma(detail, proforma);
         }
       }
     }

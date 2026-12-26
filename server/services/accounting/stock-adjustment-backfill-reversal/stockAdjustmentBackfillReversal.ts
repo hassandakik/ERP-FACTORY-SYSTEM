@@ -45,7 +45,7 @@
  * - Vouchers whose backfill lines are not all USD are skipped (NON_USD_VOUCHER)
  *   and left for a reviewed manual entry.
  */
-import { createHash } from "node:crypto";
+import { moneyString } from "../../../lib/money";
 
 import { sql } from "drizzle-orm";
 
@@ -59,11 +59,11 @@ import {
   deriveBackfillReversalPlanBody,
   BACKFILL_REVERSAL_MESSAGES,
   ZERO,
-  money,
   type BackfillReversalOptions,
   type BackfillReversalPlan,
 } from "./deriveBackfillReversalPlanBody";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   BACKFILL_REVERSAL_OFFSET_CODES,
   BACKFILL_REVERSAL_MIN_REASON,
@@ -94,7 +94,7 @@ async function derivePlan(
   options: BackfillReversalOptions
 ): Promise<BackfillReversalPlan> {
   const { body } = await deriveBackfillReversalPlanBody(executor, companyId, options);
-  return { ...body, planHash: createHash("sha256").update(JSON.stringify(body)).digest("hex") };
+  return { ...body, planHash: sha256Hex(JSON.stringify(body)) };
 }
 
 /** Read-only plan for the company. */
@@ -145,7 +145,7 @@ export function applyStockAdjustmentBackfillReversal(
             voucherNumber: voucher.reversalVoucherNumber,
             voucherType: "Journal",
             voucherDate: plan.voucherDate,
-            totalAmount: money(total),
+            totalAmount: moneyString(total),
             description: narration,
             currency: "USD",
             sourceModule: "ERP",

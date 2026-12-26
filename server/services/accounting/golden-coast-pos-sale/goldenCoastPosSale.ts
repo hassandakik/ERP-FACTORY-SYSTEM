@@ -26,7 +26,6 @@
 // Supplier Partner `/api/sp/sales` payable-only posting are intentionally NOT
 // reused: Phase 4 retired both for Golden Coast companies.
 
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest, PostingActor } from "../centralPostingEngine";
@@ -39,6 +38,7 @@ import {
   type GoldenCoastPhase5SaleInput,
   type GoldenCoastPhase5SalePlan,
 } from "./goldenCoastPosSaleDecimalOf";
+import { sha256Hex } from "../../../lib/sha256";
 export {
   GOLDEN_COAST_CURRENT_INVENTORY_FIFO_SOURCE,
   GOLDEN_COAST_PHASE5_MAX_REQUEST_ID_LENGTH,
@@ -91,25 +91,22 @@ export function goldenCoastPhase5SaleDigest(input: {
   saleSideAccount: GoldenCoastPhase5SaleSideAccount;
 }): string {
   const { sale, saleSideAccount } = input;
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId: sale.companyId,
-        locationId: sale.locationId,
-        saleDate: sale.saleDate,
-        customerName: sale.customerName,
-        notes: sale.notes ?? null,
-        saleSideAccount: { kind: saleSideAccount.kind, id: saleSideAccount.id },
-        lines: sale.lines.map((line) => ({
-          stockItemId: line.stockItemId,
-          qty: new Decimal(line.qty).toFixed(),
-          unitPriceUsd: new Decimal(line.unitPriceUsd).toFixed(),
-          description: line.description ?? null,
-        })),
-      })
-    )
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(
+    JSON.stringify({
+      companyId: sale.companyId,
+      locationId: sale.locationId,
+      saleDate: sale.saleDate,
+      customerName: sale.customerName,
+      notes: sale.notes ?? null,
+      saleSideAccount: { kind: saleSideAccount.kind, id: saleSideAccount.id },
+      lines: sale.lines.map((line) => ({
+        stockItemId: line.stockItemId,
+        qty: new Decimal(line.qty).toFixed(),
+        unitPriceUsd: new Decimal(line.unitPriceUsd).toFixed(),
+        description: line.description ?? null,
+      })),
+    })
+  ).slice(0, 32);
 }
 
 export function goldenCoastPhase5SourceId(

@@ -1,5 +1,5 @@
 // Extracted from ./IntercompanyPosTab.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -96,9 +96,7 @@ export function useIntercompanyPosTabState() {
       void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-pos-config"] });
       toast({ title: "Saved", description: "Intercompany POS transfer config saved." });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const [rebuildFrom, setRebuildFrom] = useState("");
@@ -120,9 +118,7 @@ export function useIntercompanyPosTabState() {
         variant: result.failedDates.length ? "destructive" : "default",
       });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const otherCompanies = allCompanies.filter((c) => c.id !== selectedCompany?.id);

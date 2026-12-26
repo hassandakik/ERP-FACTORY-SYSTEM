@@ -31,7 +31,6 @@
 import React from "react";
 import { afterEach } from "vitest";
 import { cleanup, configure, render, type RenderResult } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Router, Route } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -51,6 +50,7 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmHost } from "@/components/ConfirmHost";
+import { setupPageUser, type PageUser } from "./pageUser";
 import { installFakeApi, type FakeApi, type HttpMethod } from "./fakeApi";
 import { expectNoAxeViolations } from "./axe";
 import {
@@ -81,7 +81,7 @@ export interface RenderPageOptions extends HarnessSessionOptions {
 }
 
 export interface RenderedPage extends RenderResult {
-  user: ReturnType<typeof userEvent.setup>;
+  user: PageUser;
   api: FakeApi;
   session: HarnessSession;
   /** Current router path (with query string), after any navigation the page did. */
@@ -183,7 +183,7 @@ export function renderPage(ui: React.ReactElement, options: RenderPageOptions = 
   const controls: { setLocation: (location: Partial<Location> | null) => void } = { setLocation: () => undefined };
   pendingScan = options.axe ?? "default";
   const result = render(ui, { wrapper: Shell });
-  const user = userEvent.setup({ delay: null });
+  const user = setupPageUser();
 
   return {
     ...result,

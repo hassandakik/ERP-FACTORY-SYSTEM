@@ -8,8 +8,10 @@
  * calls every session-authenticated route whose declared roles exclude View
  * Only, plus the admin and maintenance routes whose role check lives in the
  * handler (their manifest rule reads "any"), and every call must be refused
- * with 403 (or one of the reviewed refusals below). Every ID names a real record of the company, so a policy that
- * looks the record up before the role check cannot answer 404 instead. Each request runs in its own savepoint, so a route that wrongly
+ * with 403 (or one of the reviewed refusals below). The boundary checks the
+ * route's own requireRole before any policy runs, and every ID names a real
+ * record of the company, so a policy that looks the record up cannot answer
+ * 404 instead. Each request runs in its own savepoint, so a route that wrongly
  * accepted the call cannot change what later routes see.
  */
 import fs from "node:fs";
@@ -56,18 +58,11 @@ const REVIEWED_REFUSALS: { reason: string; matches: (route: SweptRoute, status: 
     {
       // server/middleware/productionBonusVoucherBoundary.ts refuses every
       // caller's change to a production bonus voucher, before authorization.
+      // POST /api/vouchers/:id/finalize also has a pass-through registration
+      // with no role guard, so the boundary applies no session-role list there.
       reason: "production bonus voucher lock",
       matches: (_route, status, body) =>
         status === 409 && (body as { code?: string } | null)?.code === "PRODUCTION_BONUS_VOUCHER_LOCKED",
-    },
-    {
-      // server/middleware/intercompanyConfigurationScope.ts answers 404 for a
-      // company whose intercompany settings the caller may not manage.
-      reason: "intercompany member list hides companies the caller cannot manage",
-      matches: (route, status, body) =>
-        route.routePath === "/api/companies/:id/member-ids" &&
-        status === 404 &&
-        (body as { message?: string } | null)?.message === "Company not found",
     },
   ];
 
@@ -140,10 +135,11 @@ describe("privileged-route refusal sweep", () => {
     expect(excludesRole(rule("POST /api/screen-feed/admin/runtime/emergency-stop#1", "any"), ROLE)).toBe(true);
   });
 
-  // One HTTP request per route, each through the full stack: about a minute
-  // locally, about 6 minutes on a typical CI database shard, and just over 10
-  // minutes on a slow runner (PR #4205). The budget covers the slow runner; the
-  // assertions are unchanged.
+  // One HTTP request per route, each through the full stack: under a minute on
+  // a fresh database, but about 6 minutes (just over 10 on a slow runner, PR
+  // #4205) late in a CI shard whose database earlier files have filled. PR
+  // checks therefore run this file in its own "access sweeps" backend job on a
+  // fresh database; the budget still covers the slow case for other runs.
   it("refuses a View Only user on every route View Only may not use", { timeout: 900_000 }, () =>
     withFactoryWorld(async (w) => {
       const viewer = await w.agentFor(ROLE);

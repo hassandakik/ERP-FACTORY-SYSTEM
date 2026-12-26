@@ -6,6 +6,8 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { EmptyState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog, AnalyticsMessage } from "@/i18n/catalog/analytics";
 
 type SalesCardProps = Pick<
   ReturnType<typeof useSalesSectionPanelState>,
@@ -17,11 +19,12 @@ export function FactoryPosSalesCard({
   loadingFactoryPos,
   setSelectedPosCustomer,
 }: SalesCardProps) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <Card className="p-6">
       <div className="mb-4">
-        <h3 className="text-lg font-medium">Factory POS</h3>
-        <p className="text-sm text-muted-foreground mt-1">Point-of-sale transactions, by customer</p>
+        <h3 className="text-lg font-medium">{t("analytics.factoryPos")}</h3>
+        <p className="text-sm text-muted-foreground mt-1">{t("analytics.pointSale")}</p>
       </div>
       {loadingFactoryPos ? (
         <div className="space-y-3">
@@ -30,7 +33,7 @@ export function FactoryPosSalesCard({
           ))}
         </div>
       ) : !factoryPosSummary || (factoryPosSummary.byCustomer ?? []).length === 0 ? (
-        <EmptyState title="No factory POS sales data available" />
+        <EmptyState title={t("analytics.noFactoryPosSales")} />
       ) : (
         <div className="table-responsive">
           <DataTable
@@ -46,7 +49,7 @@ export function FactoryPosSalesCard({
             footerRows={
               factoryPosSummary.grand && (
                 <TableRow className="font-semibold border-t-2">
-                  <TableCell>Total</TableCell>
+                  <TableCell>{t("analytics.totalLabel")}</TableCell>
                   <TableCell className="text-end hidden sm:table-cell">{factoryPosSummary.grand.sales}</TableCell>
                   <TableCell className="text-end font-mono">
                     {formatAmount(parseFloat(factoryPosSummary.grand.totalAmount))}
@@ -93,7 +96,7 @@ function customerColumns(
             }}
             data-testid={`button-pos-customer-${row.customerId ?? `walk-in-${idx}`}`}
           >
-            {row.customerName || "Walk-in / Cash"}
+            {row.customerName || <AnalyticsMessage k="analytics.walkCash" />}
           </button>
         </>
       ),

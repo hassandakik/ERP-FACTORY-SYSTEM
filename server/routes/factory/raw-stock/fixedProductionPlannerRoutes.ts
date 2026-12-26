@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { pool } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -5,6 +6,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { savePlannerInput, unlockPlannerInput } from "./rawStockWriteRouteSchemas";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 interface PlannerRow {
   allocations_20t: Record<string, number> | null;
@@ -17,7 +19,7 @@ interface PlannerRow {
 const EDITORS = [requireAuth, requireRole("Admin", "Developer", "Owner")] as const;
 
 function companyIdFor(req: Request): number | null {
-  const raw = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const raw = resolveActiveCompanyId(req);
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
@@ -39,7 +41,7 @@ function sendPlanner(res: Response, row?: PlannerRow) {
 export function registerFixedProductionPlannerRoutes(app: Express) {
   app.get("/api/factory/raw-stock/fixed-production-planner", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyIdFor(req);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     try {
       const result = await pool.query<PlannerRow>(
         `SELECT allocations_20t, is_locked, revision, updated_at, updated_by
@@ -59,7 +61,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
     validateRequest(savePlannerInput),
     async (req: Request, res: Response) => {
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const input: unknown = req.body?.allocations20t;
       const expectedRevision = req.body?.expectedRevision;
       if (
@@ -78,7 +80,8 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         const supplierKey = getSupplierKey(key);
         const categoryKey = getCategoryKey(key);
         const uncategorizedKey = key === "cat:uncategorized";
-        const hasInvalid20TonQuantity = () => !(supplierKey || categoryKey || uncategorizedKey) ||
+        const hasInvalid20TonQuantity = () =>
+          !(supplierKey || categoryKey || uncategorizedKey) ||
           typeof value !== "number" ||
           !Number.isFinite(value) ||
           value < 0 ||
@@ -141,7 +144,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
     validateRequest(unlockPlannerInput),
     async (req: Request, res: Response) => {
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const expectedRevision = req.body?.expectedRevision;
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision <= 0) {
         return res.status(400).json({ message: "Invalid plan revision" });

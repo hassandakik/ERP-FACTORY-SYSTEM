@@ -1,4 +1,5 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -44,6 +45,14 @@ export function useLinkedTradesEditorContentState({
   const [invoiceKey, setInvoiceKey] = useState("");
   const [invoiceEvidence, setInvoiceEvidence] = useState("");
   const [chargeType, setChargeType] = useState("freight");
+  const [freightCreditor, setFreightCreditor] = useState("default");
+  const creditorAccounts = useQuery<
+    Array<{ id: number; code: string; name: string; accountType: string; active: boolean }>
+  >({
+    queryKey: companyQueryKey(API.ledgerAccounts.picker.path, companyId),
+    queryFn: () => json(API.ledgerAccounts.picker.path),
+    enabled: companyId > 0 && isProperties && ["Owner", "Developer"].includes(selectedCompany?.role ?? ""),
+  });
   const [face, setFace] = useState("");
   const [chosen, setChosen] = useState<number[]>([]);
   const [proposal, setProposal] = useState<AllocationPreview | null>(null);
@@ -57,6 +66,7 @@ export function useLinkedTradesEditorContentState({
   const [grantScope, setGrantScope] = useState<"invoice" | "relationship">("invoice");
   useEffect(() => {
     setSelected(null);
+    setFreightCreditor("default");
     setRows([]);
     setChosen([]);
     setProposal(null);
@@ -131,7 +141,7 @@ export function useLinkedTradesEditorContentState({
       void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
     },
-    onError: (e: Error) => toast({ title: "Edit refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Edit refused" }),
   });
   const previewMutation = useMutation({
     mutationFn: async () => {
@@ -150,7 +160,7 @@ export function useLinkedTradesEditorContentState({
         description: "Review and confirm these amounts; they are not posted yet.",
       });
     },
-    onError: (e: Error) => toast({ title: "Allocation not available", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Allocation not available" }),
   });
   const confirmMutation = useMutation({
     mutationFn: async () => {
@@ -164,6 +174,9 @@ export function useLinkedTradesEditorContentState({
         sourceCompanyId: companyId,
         invoiceKey: invoiceKey.trim(),
         chargeType,
+        ...(chargeType === "freight" && freightCreditor !== "default"
+          ? { creditorAccountId: Number(freightCreditor) }
+          : {}),
         faceAmount: face,
         evidenceReference: invoiceEvidence.trim(),
         postingDate: chargeDate,
@@ -179,8 +192,15 @@ export function useLinkedTradesEditorContentState({
       setProposal(null);
       toast({ title: "Shared invoice confirmed", description: "Every affected linked PO was updated atomically." });
       invalidateLinkedTradeLists(companyId);
+      void queryClient.invalidateQueries({
+        predicate: (query) =>
+          typeof query.queryKey[0] === "string" &&
+          /^\/api\/(containers|purchase-orders|ledger-accounts|suppliers|daybook|vouchers)(\/|\?|$)/.test(
+            query.queryKey[0]
+          ),
+      });
     },
-    onError: (e: Error) => toast({ title: "Confirmation refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Confirmation refused" }),
   });
   const reallocateMutation = useMutation({
     mutationFn: async () => {
@@ -206,7 +226,7 @@ export function useLinkedTradesEditorContentState({
       });
       invalidateLinkedTradeLists(companyId);
     },
-    onError: (e: Error) => toast({ title: "Redistribution refused", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Redistribution refused" }),
   });
   const grantMutation = useMutation({
     mutationFn: async () => {
@@ -220,10 +240,10 @@ export function useLinkedTradesEditorContentState({
       return response.json();
     },
     onSuccess: () => toast({ title: "Shared Charge Editor permission granted" }),
-    onError: (e: Error) => toast({ title: "Permission not granted", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Permission not granted" }),
   });
-  const trades = list.data?.trades ?? [];
-  const editTrades = physicalContainerId ? activeScopedTrades : trades;
+  const trades = physicalContainerId ? activeScopedTrades : (list.data?.trades ?? []);
+  const editTrades = trades;
   const proposedTotal = proposal ? proposal.allocations.reduce((s, a) => s + toCents(manual[a.tradeId] || "0"), 0) : 0;
   const reallocatedTotal = invoice.data
     ? invoice.data.allocations.reduce((s, a) => s + toCents(newAmounts[a.tradeId] ?? a.amount), 0)
@@ -234,6 +254,9 @@ export function useLinkedTradesEditorContentState({
     chargeType,
     chosen,
     confirmMutation,
+    creditorAccounts,
+    freightCreditor,
+    setFreightCreditor,
     copy,
     detail,
     editMutation,

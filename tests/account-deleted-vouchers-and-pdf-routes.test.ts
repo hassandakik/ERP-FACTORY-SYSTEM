@@ -137,7 +137,9 @@ describe("account statement PDF", () => {
         );
         expect(res.status, kind).toBe(200);
         expect(res.headers["content-type"]).toBe("application/pdf");
-        expect(res.headers["content-disposition"], kind).toBe(`attachment; filename=statement_${expected[kind]}.pdf`);
+        expect(res.headers["content-disposition"], kind).toBe(
+          `attachment; filename="statement_${expected[kind]}.pdf"; filename*=UTF-8''statement_${expected[kind]}.pdf`
+        );
         expect((res.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
       }
       const missing = await w.agent.get(`/api/accounts/ledger/2147483000/statement-pdf`);

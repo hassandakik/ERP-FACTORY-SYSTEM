@@ -1,6 +1,8 @@
 import { Loader2, Paperclip, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatCatalog } from "@/i18n/catalog/chat";
 
 interface ChatWidgetInputProps {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -27,6 +29,7 @@ export function ChatWidgetInput({
   handleSend,
   isError,
 }: ChatWidgetInputProps) {
+  const { t } = useModuleTranslation(chatCatalog);
   return (
     <div className="p-4 border-t bg-background">
       <div className="flex items-center gap-1 bg-muted/50 dark:bg-zinc-800/50 rounded-2xl border border-border/60 px-1 pe-1.5 focus-within:border-blue-300 dark:focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-100 dark:focus-within:ring-blue-900/40 transition-all">
@@ -35,7 +38,7 @@ export function ChatWidgetInput({
           type="file"
           accept=".pdf,.xlsx,.xls,.csv"
           className="hidden"
-          aria-label="Import PO from file"
+          aria-label={t("chat.importPoFile")}
           onChange={handleFileSelect}
           data-testid="input-po-file"
         />
@@ -45,14 +48,14 @@ export function ChatWidgetInput({
           className="h-9 w-9 rounded-xl shrink-0 text-muted-foreground"
           onClick={() => fileInputRef.current?.click()}
           disabled={poDraftUploading || isPending}
-          title="Import PO from file"
+          title={t("chat.importPoFile")}
           data-testid="button-upload-po-file"
         >
           {poDraftUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
         </Button>
         <Input
           ref={inputRef as React.RefObject<HTMLInputElement>}
-          placeholder="Ask anything..."
+          placeholder={t("chat.askAnything")}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -61,7 +64,7 @@ export function ChatWidgetInput({
           data-testid="input-chat-message"
         />
         <Button
-          aria-label="Send"
+          aria-label={t("chat.send")}
           size="icon"
           className="h-9 w-9 rounded-xl shrink-0 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-black dark:hover:bg-white"
           onClick={() => handleSend()}
@@ -73,11 +76,11 @@ export function ChatWidgetInput({
       </div>
       {isError && (
         <p className="text-xs text-destructive mt-2" data-testid="text-chat-error">
-          Failed to send message. Please try again.
+          {t("chat.failedSendMessage")}
         </p>
       )}
       <p className="text-center mt-2 text-[11px] text-muted-foreground/50 font-medium tracking-wide uppercase">
-        AI responses may be inaccurate
+        {t("chat.aiResponsesMay")}
       </p>
     </div>
   );

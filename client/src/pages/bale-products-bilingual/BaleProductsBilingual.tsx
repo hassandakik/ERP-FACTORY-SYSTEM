@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { SearchField } from "@/components/ui/search-field";
 import { useEffect, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -72,10 +73,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: language === "ar" ? "تم إنشاء الفئة" : "Category created" });
     },
-    onError: (error: Error) => {
-      if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   return (

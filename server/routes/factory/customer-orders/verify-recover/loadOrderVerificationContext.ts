@@ -7,10 +7,12 @@ import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
 import { plusMoney } from "../../../../lib/money";
 import { splitEvenly, type RawOrderLineRow, type RawOrderRow } from "./verification-summary-types";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 export async function loadOrderVerificationContext(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const companyId = resolveActiveCompanyId(req);
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const orderId = parseId(req.params.id);
 

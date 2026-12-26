@@ -7,7 +7,7 @@ import { ViewUsd } from "@/components/ViewUsd";
 import { useState, useMemo } from "react";
 import { ErrorState } from "@/components/ui/page-state";
 import { useQuery } from "@tanstack/react-query";
-import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useFormatters } from "@/lib/format/useFormatters";
 import { Banknote, RotateCcw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -97,7 +97,7 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
 }
 
 export function RepaymentsView() {
-  const { formatDisplayDate } = useDateFormat();
+  const { formatDateOrDash: formatDate } = useFormatters();
   const { selectedCompany } = useCompany();
   const [filterWorker, setFilterWorker] = useState("all");
 
@@ -133,15 +133,6 @@ export function RepaymentsView() {
     const totalRepaid = list.reduce((s, r) => s + parseFloat(r.amount || "0"), 0);
     return { totalRepaid, count: list.length };
   }, [list]);
-
-  const formatDate = (val: string | null | undefined) => {
-    if (!val) return "\u2014";
-    try {
-      return formatDisplayDate(val);
-    } catch {
-      return "\u2014";
-    }
-  };
 
   if (isLoading) return <RepaymentsSkeleton />;
 

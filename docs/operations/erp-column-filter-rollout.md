@@ -815,3 +815,16 @@ Every table on these routes was inventoried from source. Each bullet below is ei
 Focused checks: `tests/ui/accounting/consolidation-trial-filters.test.tsx`, `tests/ui/accounting/historical-trial-filters.test.tsx`, `tests/ui/accounting/rental-accounting-period-filters.test.tsx`, `tests/ui/cost-center-report-filters.test.tsx`, `tests/ui/factory/containers/container-tracking-refs.test.tsx`, `tests/ui/factory-all-containers-filters.test.tsx`, `tests/ui/erp-container-cost-report-filters.test.tsx`, `tests/ui/location-sales-transactions-filters.test.tsx`, `tests/ui/factory/factory-statement-column-filters.test.tsx`, `tests/ui/rental-payments-log-filters.test.tsx`, `tests/ui/factory/factory-supplier-ledger-filters.test.tsx` and `tests/ui/rental-units-directory-filters.test.tsx` (each: rule narrows rows, no amount facets, totals keep their documented scope, no writes).
 
 Nothing is still open in these groups.
+
+## Page discovery reconciliation (2026-12-25)
+
+Every entry of the [page discovery map](erp-column-filter-page-discovery.md) was compared with this register and the source on `main`. Most were already covered here under a feature name, not their route. These had no decision yet:
+
+- **Qualified: Factory Containers** (`/factory/containers`, `/factory/containers-hub`), both the on-the-way summary and the All Containers list. `GET /api/factory/containers` returns the company's complete list. Container #, Supplier, Origin, Weight (kg) and Status filter after the toolbar search and status. Commission, charges and value are never offered. On the summary, supplier groups, supplier totals and the grand totals follow the visible containers. On the list, the count, groups and export follow them, and a rule change clears the bulk selection, so "Delete Selected" never includes a hidden container. Rules reset with the company.
+- **Qualified: Company Transfer History** (`/company-transfer`, `/properties/transfer`). `GET /api/simple-company-transfers` returns every transfer of the active company with no limit. Date, From, From Account, To, To Account and Note filter; Amount is not offered. The export follows the visible rows.
+- **Excluded (capped):** login history (latest 500 sign-ins) and the FX activity history in net position (truncated reads that ask for a narrower date range). A rule over a capped read would hide matches without saying so.
+- **Excluded (workflow):** the stock item import preview, the automatic transfer rules on the company transfer page, and the Factory OTW tracking board in the production report (inline ETA and notes editing, bulk selection and its own toolbar).
+- **Excluded (summary):** the per-day country activity grid in the financial overview (one small aggregate per company and period) and the group net position settings page (one row per company with group totals).
+- **No table:** voucher create and edit, account create, supplier edit and new Factory container are forms or redirects.
+
+Focused checks: `tests/ui/factory/containers/containers-column-filters.test.tsx` and `tests/ui/company-transfer-history-filters.test.tsx`.

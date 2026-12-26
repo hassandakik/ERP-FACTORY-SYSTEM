@@ -19,6 +19,8 @@ import { requireCreateOnlyVerifiedCreate } from "../../../services/security/crea
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { renameLocationGroupTx } from "../../../services/rental/renameLocationGroup";
 
 export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -31,7 +33,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = insertPropertyUnitSchema.parse({ ...req.body, companyId });
         // Phase 21 (B): the write and its audit commit together.
         const created = await db.transaction(async (tx) => {
@@ -114,7 +116,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, updateUnitInput).params;
         // A location heading is stored on units, not in a separate group table.
         // Rename every matching unit atomically; never modify leases, ledgers, or vouchers.
@@ -144,34 +146,11 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
               eq(propertyUnits.module, module),
               eq(propertyUnits.unitType, anchor.unitType)
             );
-            const collision = await tx
-              .select({ id: propertyUnits.id })
-              .from(propertyUnits)
-              .where(and(scope, eq(propertyUnits.locationGroup, locationGroup)))
-              .limit(1);
-            if (collision.length) return { conflict: true as const };
-
-            const updated = await tx
-              .update(propertyUnits)
-              .set({ locationGroup })
-              .where(and(scope, eq(propertyUnits.locationGroup, previousGroup)))
-              .returning({ id: propertyUnits.id, unitNumber: propertyUnits.unitNumber });
-            for (const unit of updated) {
-              await logAudit(
-                {
-                  userId: getSessionUserId(req),
-                  username: req.session.username || "unknown",
-                  companyId,
-                  action: "update",
-                  tableName: "property_units",
-                  recordId: unit.id,
-                  recordIdentifier: unit.unitNumber,
-                  changes: { locationGroup: { old: previousGroup, new: locationGroup } },
-                },
-                tx
-              );
-            }
-            return { conflict: false as const, updatedCount: updated.length };
+            return await renameLocationGroupTx(
+              tx,
+              { scope, locationGroup, previousGroup, companyId },
+              { userId: getSessionUserId(req), username: req.session.username }
+            );
           });
           if (result.conflict) {
             return res.status(409).json({ message: "This location group already exists. Choose another name." });
@@ -243,7 +222,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, deleteUnitInput).params;
         const [active] = await db
           .select()

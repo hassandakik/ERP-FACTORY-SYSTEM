@@ -1,9 +1,9 @@
 // Extracted from ./voucherPathto6Boundary.ts
-import { createHash } from "node:crypto";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { isVoucherRequestPayload, type VoucherRequestPayload } from "@shared/voucherPathIdentityPolicy";
+import { sha256Hex } from "../../../lib/sha256";
 
 type GuardRow = {
   id: number | string;
@@ -28,9 +28,7 @@ function canonicalize(value: unknown): unknown {
 }
 
 export function sha256(value: unknown): string {
-  return createHash("sha256")
-    .update(JSON.stringify(canonicalize(value)))
-    .digest("hex");
+  return sha256Hex(JSON.stringify(canonicalize(value)));
 }
 
 /** The request fields that locate a voucher write: its path and claimed company. */

@@ -9,10 +9,10 @@ The three aggregate contexts below are the intended repository policy. The live 
 | Producer | Required contexts |
 | --- | --- |
 | `pr-checks.yml` | `Check / Build / Lint / Test` — core and applicable UI, migration and Actions quality checks |
-| `security.yml` | `Security CI` — dependency, secrets, focused permissions, Semgrep and fuzz |
+| `security.yml` | `Security CI` — dependency, secrets, focused permissions, Semgrep, CodeQL and fuzz |
 | `domain-contracts.yml` | `Business CI` — domain selection, accounting/stock/offline and reusable browser contracts |
 
-Individual check names remain visible for diagnosis. The aggregate rejects failed, cancelled, missing or unexpectedly skipped selected jobs. Scheduled CodeQL and explicitly excluded bot/fork checks retain their existing scope; a skip is not a pass for a selected test.
+Individual check names remain visible for diagnosis. The aggregate rejects failed, cancelled, missing or unexpectedly skipped selected jobs. CodeQL also runs on every pull request, except from Dependabot and forks, whose tokens cannot upload results; explicitly excluded bot/fork checks retain their existing scope; a skip is not a pass for a selected test.
 
 Required producer workflows must run on every PR targeting `main`. They cannot use workflow-level path filters. The policy verifier parses YAML, checks exact job names, and rejects missing PR events, restricted paths, branch exclusions, and missing synchronization events. It runs inside the always-selected Repository Audits lane, whose result is enforced by the aggregate check. The read-only maintenance audit also checks the live rules against this policy.
 
@@ -21,7 +21,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | Workflow | Automatic events | Manual entry point and purpose |
 | --- | --- | --- |
 | `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, `database-migrations`, or `runner-smoke` |
-| `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
+| `security.yml` | PR (including CodeQL), weekly CodeQL on main, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
 | `domain-contracts.yml` | Relevant PR changes targeting main | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, `posting-postgres`, or `desktop-responsive` (the desktop route audit, reported outside the Business CI aggregate) |
 | `e2e.yml` | Reusable workflow called by Domain Contracts on PRs to main | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` runs browser/query suites only; use PR Checks for source-size and migrations |
 | `native-builds.yml` | Weekly desktop, mobile and Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
@@ -31,7 +31,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
 | `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-maintenance.yml` | Main pushes and maintenance schedules, including release recovery every 10 minutes | Choose one job per run, including `automatic-release-recovery` on main or `source-line-report` for a line-count report |
+| `repo-maintenance.yml` | Maintenance schedules | Choose one job per run, including `source-line-report` for a line-count report |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
@@ -130,7 +130,7 @@ Main CI runs on main pushes and builds and migrates a disposable PostgreSQL 18 d
 
 ### Scheduled workload isolation
 
-The nightly mutation and restore jobs start before the 02:15 UTC audit, instead of competing for runners during its heavy regression and recording jobs. The eight recording shards retain their full coverage with at most four running at once. Queue delays can still overlap schedules. Weekly native checks now exercise the desktop and mobile shell as well as Gradle integrity, without a dormant PR path detector. All manual specialist selectors remain available. Nightly manual `system-regression` failures also trigger the existing investigation report.
+The nightly mutation and restore jobs start before the 02:15 UTC audit, instead of competing for runners during its heavy regression and recording jobs. The eight recording shards retain their full coverage with at most four running at once. Queue delays can still overlap schedules. Weekly native checks now exercise the desktop and mobile shell as well as Gradle integrity, without a dormant PR path detector. The nightly backend regression runs in four test shards plus the access sweeps, like the PR checks, because one runner could no longer finish it inside its time limit. All manual specialist selectors remain available. Nightly manual `system-regression` failures also trigger the existing investigation report.
 
 ### Ruleset and Render rollout
 

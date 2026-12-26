@@ -8,6 +8,8 @@ import { ClipboardCheck, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { err } from "./CostCenterHistoricalTypes";
 import { useCostCenterHistoricalState } from "./useCostCenterHistoricalState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 export function CostCenterHistoricalReconciliation({
   reconError,
@@ -19,19 +21,17 @@ export function CostCenterHistoricalReconciliation({
   ReturnType<typeof useCostCenterHistoricalState>,
   "reconError" | "reconErrorText" | "reconLoading" | "reconciliation" | "refreshRecon"
 >) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   return (
     <div className="rounded-md border p-3 space-y-2">
       <div className="flex gap-2 items-center justify-between">
-        <h3 className="text-sm font-semibold">Historical Expense Reconciliation</h3>
+        <h3 className="text-sm font-semibold">{t("financial.historicalExpense")}</h3>
         <Button variant="ghost" size="sm" onClick={() => void refreshRecon()}>
-          <RefreshCw className="h-3 w-3 me-1" /> Refresh
+          <RefreshCw className="h-3 w-3 me-1" /> {t("financial.refresh")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Control totals cover eligible posted expense debit sources only, not your complete general ledger or P&L.
-        Existing allocations stay linked to their original historical USD values.
-      </p>
-      {reconLoading && <p className="text-sm text-muted-foreground">Reading source control totals…</p>}
+      <p className="text-xs text-muted-foreground">{t("financial.controlTotalsCover")}</p>
+      {reconLoading && <p className="text-sm text-muted-foreground">{t("financial.readingSourceControl")}</p>}
       {reconError && (
         <p role="alert" className="text-sm text-destructive">
           {err(reconErrorText)}
@@ -40,39 +40,38 @@ export function CostCenterHistoricalReconciliation({
       {reconciliation && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           <div>
-            <p className="text-xs text-muted-foreground">Eligible sources</p>
+            <p className="text-xs text-muted-foreground">{t("financial.eligibleSources")}</p>
             <p className="font-semibold">{reconciliation.sourceCount}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Source book value USD</p>
+            <p className="text-xs text-muted-foreground">{t("financial.sourceBookValueUsd")}</p>
             <p className="font-mono font-semibold">{formatFixed(reconciliation.postedUsd)}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Allocated USD</p>
+            <p className="text-xs text-muted-foreground">{t("financial.allocatedUsd")}</p>
             <p className="font-mono font-semibold">{formatFixed(reconciliation.allocatedUsd)}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Unallocated USD</p>
+            <p className="text-xs text-muted-foreground">{t("financial.unallocatedUsd")}</p>
             <p className="font-mono font-semibold">{formatFixed(reconciliation.unallocatedUsd)}</p>
           </div>
           {reconciliation.overallocatedSources > 0 && (
             <p role="alert" className="text-sm text-destructive col-span-full">
-              {reconciliation.overallocatedSources} source allocations exceed their USD book value; resolve before
-              approving a new batch.
+              {tNode("financial.sourceAllocations", { overallocatedSources: reconciliation.overallocatedSources })}
             </p>
           )}
         </div>
       )}
       {reconciliation && reconciliation.nativeCurrencies.length > 0 && (
         <div className="overflow-x-auto border rounded-md">
-          <p className="px-2 pt-2 text-xs font-semibold">Original-currency control totals (no FX revaluation)</p>
+          <p className="px-2 pt-2 text-xs font-semibold">{t("financial.originalCurrency")}</p>
           <MobileCardsTable className="text-xs w-full min-w-[480px]">
             <thead>
               <tr className="text-start">
-                <th className="p-2">Currency</th>
-                <th className="p-2 text-end">Source</th>
-                <th className="p-2 text-end">Assigned</th>
-                <th className="p-2 text-end">Unallocated</th>
+                <th className="p-2">{t("financial.currency")}</th>
+                <th className="p-2 text-end">{t("financial.source")}</th>
+                <th className="p-2 text-end">{t("financial.assigned")}</th>
+                <th className="p-2 text-end">{t("financial.unallocatedLabel")}</th>
               </tr>
             </thead>
             <tbody>
@@ -84,7 +83,9 @@ export function CostCenterHistoricalReconciliation({
                   <td className="p-2 text-end font-mono">
                     {formatFixed(row.unallocatedNative)}
                     {row.overallocatedSources > 0 && (
-                      <span className="block text-destructive">Overallocated: {row.overallocatedSources}</span>
+                      <span className="block text-destructive">
+                        {tNode("financial.overallocated", { overallocatedSources: row.overallocatedSources })}
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -123,20 +124,18 @@ export function CostCenterHistoricalPanels({
   | "splits"
   | "valid"
 >) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   return (
     <div className="rounded-md border p-3 space-y-3">
-      <h3 className="text-sm font-semibold">Manual Bulk Allocation</h3>
-      <p className="text-xs text-muted-foreground">
-        Applies only to fully unallocated, active, unreversed eligible expense debit entries. Payments, intercompany
-        records, migrated/protected vouchers, pending loadings and inventory asset movements are excluded.
-      </p>
+      <h3 className="text-sm font-semibold">{t("financial.manualBulkAllocation")}</h3>
+      <p className="text-xs text-muted-foreground">{t("financial.appliesOnlyFully")}</p>
       {splits.map((split, index) => (
         <div key={index} className="flex flex-wrap gap-2 items-end">
           <div className="space-y-1 flex-1 min-w-[160px]">
-            <Label htmlFor={"historical-cc-center-" + index}>Cost Center</Label>
+            <Label htmlFor={"historical-cc-center-" + index}>{t("financial.costCenter")}</Label>
             <Select value={split.costCenterId} onValueChange={(v) => changeSplit(index, { costCenterId: v })}>
-              <SelectTrigger id={"historical-cc-center-" + index} aria-label="Cost Center">
-                <SelectValue placeholder="Choose active center" />
+              <SelectTrigger id={"historical-cc-center-" + index} aria-label={t("financial.costCenter")}>
+                <SelectValue placeholder={t("financial.chooseActiveCenter")} />
               </SelectTrigger>
               <SelectContent>
                 {centers
@@ -151,7 +150,7 @@ export function CostCenterHistoricalPanels({
           </div>
           <SplitPercent index={index} value={split.percent} onChange={(percent) => changeSplit(index, { percent })} />
           <Button
-            title="Remove split"
+            title={t("financial.removeSplit")}
             size="icon"
             variant="ghost"
             onClick={() => {
@@ -173,14 +172,14 @@ export function CostCenterHistoricalPanels({
             setSplits((s) => [...s, { costCenterId: "", percent: "" }]);
           }}
         >
-          <Plus className="h-3 w-3 me-1" /> Add split
+          <Plus className="h-3 w-3 me-1" /> {t("financial.addSplitLabel")}
         </Button>
         <span className={"text-xs " + (pctTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
-          {pctTotal.toFixed(4)}% assigned; remaining balance stays Unallocated
+          {tNode("financial.assignedRemaining", { pctTotal: pctTotal.toFixed(4) })}
         </span>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="historical-cc-reason">Required Audit Reason</Label>
+        <Label htmlFor="historical-cc-reason">{t("financial.requiredAuditReason")}</Label>
         <Input
           id="historical-cc-reason"
           maxLength={500}
@@ -193,17 +192,18 @@ export function CostCenterHistoricalPanels({
       </div>
       <Button disabled={!valid || previewWrite.isPending || applyWrite.isPending} onClick={() => previewWrite.mutate()}>
         <ClipboardCheck className="h-4 w-4 me-2" />
-        {previewWrite.isPending ? "Preparing…" : "Preview Historical Allocation (Dry Run)"}
+        {previewWrite.isPending ? t("financial.preparing") : t("financial.previewHistorical")}
       </Button>
     </div>
   );
 }
 
 function SplitPercent(props: { index: number; value: string; onChange: (percent: string) => void }) {
+  const { t } = useModuleTranslation(financialCatalog);
   const id = "historical-cc-percent-" + props.index;
   return (
     <div className="space-y-1 w-28">
-      <Label htmlFor={id}>Percent</Label>
+      <Label htmlFor={id}>{t("financial.percent")}</Label>
       <Input id={id} inputMode="decimal" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );

@@ -3,6 +3,7 @@
  * against the catalogue production price, gated by the user's cost visibility.
  * Extracted from orderCrudRoutes.ts and registered from the same place.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { customerOrderLines, customerOrders, customers, factoryBaleProducts } from "@shared/schema";
@@ -13,12 +14,13 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { toMoney } from "../../../../lib/money";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderProfitabilityRoute(app: Express): void {
   app.get("/api/factory/customer-orders/:id/profitability", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });

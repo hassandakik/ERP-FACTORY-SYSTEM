@@ -15,6 +15,50 @@ import { ContainerListViewTableBody } from "./ContainerListViewTableBody";
 
 const STATUS_FILTER = { "aria-label": "Status", "data-testid": "select-filter-status" } as const;
 
+function ContainerListHead({
+  filteredContainers,
+  selectedIds,
+  setSelectedIds,
+}: Pick<ContainerListViewProps, "selectedIds" | "setSelectedIds"> & {
+  filteredContainers: NonNullable<ContainerListViewProps["filteredContainers"]>;
+}) {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-card dark:bg-slate-900">
+      <TableRow className="border-b border-border/70 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
+        <TableHead className="w-10 py-2">
+          <Checkbox
+            checked={filteredContainers.length > 0 && filteredContainers.every((c) => selectedIds.has(c.id))}
+            onCheckedChange={(checked) => {
+              if (checked) setSelectedIds(() => new Set(filteredContainers.map((c) => c.id)));
+              else setSelectedIds(() => new Set());
+            }}
+            aria-label="Select all"
+            data-testid="checkbox-select-all"
+          />
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          Container #
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("commission")}
+        </TableHead>
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("weightKg")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("totalValue")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("status")}
+        </TableHead>
+        <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("actions")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
 export function ContainerListView({
   containers,
   filteredContainers,
@@ -34,6 +78,7 @@ export function ContainerListView({
   onPostOffload,
   onReverseOffload,
   onNavigateOffload,
+  columnControls,
 }: ContainerListViewProps) {
   const { recordChanges, recordChangeReason, toggleSupplier, groups } = useContainerListViewState({
     filteredContainers,
@@ -124,42 +169,15 @@ export function ContainerListView({
         />
       </div>
 
+      <div className="px-4 pt-3 empty:hidden sm:px-5">{columnControls}</div>
       <div data-horizontal-scroll="true" className="overflow-x-auto">
         {filteredContainers && filteredContainers.length > 0 ? (
           <Table mobileLayout="cards" wrapperClassName="overflow-visible rounded-none border-0">
-            <TableHeader className="sticky top-0 z-30 bg-card dark:bg-slate-900">
-              <TableRow className="border-b border-border/70 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
-                <TableHead className="w-10 py-2">
-                  <Checkbox
-                    checked={filteredContainers.length > 0 && filteredContainers.every((c) => selectedIds.has(c.id))}
-                    onCheckedChange={(checked) => {
-                      if (checked) setSelectedIds(() => new Set(filteredContainers.map((c) => c.id)));
-                      else setSelectedIds(() => new Set());
-                    }}
-                    aria-label="Select all"
-                    data-testid="checkbox-select-all"
-                  />
-                </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Container #
-                </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  {uiLabel("commission")}
-                </TableHead>
-                <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  {uiLabel("weightKg")}
-                </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  {uiLabel("totalValue")}
-                </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  {uiLabel("status")}
-                </TableHead>
-                <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  {uiLabel("actions")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
+            <ContainerListHead
+              filteredContainers={filteredContainers}
+              selectedIds={selectedIds}
+              setSelectedIds={setSelectedIds}
+            />
             <ContainerListViewTableBody
               expandedSuppliers={expandedSuppliers}
               groups={groups}

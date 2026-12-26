@@ -2,15 +2,13 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { logger } from "../../../lib/logger";
 import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { canEditPressingTargets } from "./pressingHourlyTargetRules";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 
 // Individual worker history stays scoped. View Only can read company-wide reports but never correct scans.
 const MANAGER_ROLES = new Set<string>(PRIVILEGED_ROLES);
@@ -41,9 +39,7 @@ export function handleError(res: Response, error: unknown) {
       issues: error.issues,
     });
   }
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
+  if (replyToPermissionContextError(res, error)) return;
   if (error instanceof ReportPermissionError) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }

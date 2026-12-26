@@ -18,6 +18,7 @@ import { noBodyByIdInput, updateTransferInput } from "./baleTransferRoutesSchema
 import { strictIds } from "../helpers/companyOwnership";
 import { baleTransfers, baleTransferItems, productionBales } from "@shared/schema";
 import { registerBaleTransferCreateRoutes, allBalesOwned } from "./registerBaleTransferCreateRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The transfer when it belongs to `companyId`; every route by id goes through this. */
 async function ownTransfer(transferId: number, companyId: number) {
@@ -33,7 +34,7 @@ export function registerBaleTransferRoutes(app: Express) {
   app.get("/api/bale-transfers", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(baleTransfers.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -78,7 +79,7 @@ export function registerBaleTransferRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const transferId = parseInt(req.params.id);
         if (isNaN(transferId)) return res.status(400).json({ message: "Invalid transfer ID" });
 
@@ -112,7 +113,7 @@ export function registerBaleTransferRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const transferId = parseInt(req.params.id);
         if (isNaN(transferId)) return res.status(400).json({ message: "Invalid transfer ID" });
 
@@ -157,7 +158,7 @@ export function registerBaleTransferRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { items, status, notes } = req.body;
         const transferId = parseInt(req.params.id, 10);
         if (isNaN(transferId)) return res.status(400).json({ message: "Invalid transfer ID" });

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { respondToFailure, respondToConflict, isReplayConflict, summarizeScope } from "./historicalReplayResponses";
 
 // Extracted from ./registerHistoricalReplayRoutesV4.ts
@@ -5,7 +6,6 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { inspectPhase5ReplayScopeSafety } from "../../../services/factory/historical-replay/downstreamGate";
 import { logger } from "../../../lib/logger";
-import crypto from "crypto";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { historicalReplayApplyInput } from "./rawStockWriteRouteSchemas";
@@ -35,6 +35,8 @@ import {
   type ExactReplayUndoEnvelope,
   type HistoricalReplayTokenPayload,
 } from "./restoreExactReplayCosts";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sha256Hex } from "../../../lib/sha256";
 
 export function registerHistoricalReplayV4ApplyRoute(app: Express) {
   app.post(
@@ -44,14 +46,14 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
     validateRequest(historicalReplayApplyInput),
     async (req, res) => {
       function readReplayContext() {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const userId = String(req.session.userId ?? "");
         const username = req.session.username ?? null;
         return { companyId, userId, username };
       }
 
       const { companyId, userId, username } = readReplayContext();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const providedToken = req.body?.confirmationToken;
       const isDryRun = req.body?.dryRun === true || !providedToken;
@@ -179,7 +181,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
                 )
               : { rows: [] as Array<{ name: string }> };
           const supplierNames = supplierNameResult.rows.map((row) => row.name).join(", ");
-          const tokenHash = crypto.createHash("sha256").update(providedToken).digest("hex");
+          const tokenHash = sha256Hex(providedToken);
           const baleIds = replayBaleIdsForScope(signedScope, payload.includeFinalizedBales === true);
 
           const result = await applyHistoricalCostReplay({

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { baleGrades } from "@shared/baleArticleCodes";
 import { companyBalePrefix } from "../../../services/factory/companyBalePrefix";
 import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
@@ -17,6 +18,7 @@ import { requireAuth } from "../../../auth";
 import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { registerProductDetailRoute } from "./registerProductDetailRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductReadRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -25,8 +27,8 @@ export function registerFactoryProductReadRoutes(app: Express) {
 
   app.get("/api/factory/bale-products", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, {
         comparisonKind: req.query.comparisonKind,
@@ -64,8 +66,8 @@ export function registerFactoryProductReadRoutes(app: Express) {
 
   app.get("/api/factory/bale-products/generate-code", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const grade = req.query.grade as string;
       const prefix = baleGrades(await companyBalePrefix(companyId)).find((item) => item.value === grade)?.prefix;
@@ -119,8 +121,8 @@ export function registerFactoryProductReadRoutes(app: Express) {
   // GET /api/factory/bale-products/merge-stats — must be before /:id to avoid interception
   app.get("/api/factory/bale-products/merge-stats", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await loadRows(companyId);
 
@@ -132,8 +134,8 @@ export function registerFactoryProductReadRoutes(app: Express) {
 
   app.get("/api/factory/bale-products/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

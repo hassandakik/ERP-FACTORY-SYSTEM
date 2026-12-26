@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../../excelHelper";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 /**
  * factoryInvoiceLoadingRoutes: InvoiceLoadingSessionReport endpoints.
@@ -8,7 +9,7 @@ import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWor
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
-import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
+import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerOrders, customers, factoryInvoiceLoadingSessions, factoryInvoiceLoadingBales } from "@shared/schema";
@@ -17,6 +18,7 @@ import { eq, and } from "drizzle-orm";
 import { buildLoadingSummary, cellFill, colHeaders, dataCell, getCompanyId, sectionHeader } from "./_helpers";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { registerSessionPdfExport } from "./registerSessionPdfExport";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
   // GET /api/factory/invoice-loading-sessions/:sessionId/export/excel
@@ -26,7 +28,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const sessionId = parseId(req.params.sessionId);
 
@@ -218,11 +220,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
           expectedSheetNames: ["Session"],
           sheets: [{ name: "Session", purpose: "report" }],
         });
-        const xlsBuf2 = Buffer.from(await wb.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", contentDisposition(filename));
-        res.setHeader("Content-Length", xlsBuf2.byteLength);
-        res.end(xlsBuf2);
+        await sendWorkbook(res, wb, filename);
       } catch (error: unknown) {
         if (!res.headersSent) sendHttpError(res, error);
       }

@@ -18,6 +18,7 @@
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { requireAuth } from "../auth";
+import { edgeStatusRateLimit } from "./edgeRateLimit";
 import { csrfTokenGuard } from "../security/csrfProtection";
 import { originGuard } from "../security/originGuard";
 import { pool } from "../db";
@@ -63,7 +64,11 @@ class OperatorAccessRefusal extends Error {
 }
 
 /** The signed-in user, an allowed role in the active company, and (for writes) their password again. */
-async function operatorContext(req: Request, roles: readonly string[], options?: { write: true; password: unknown; lanConfig?: EdgeConfiguration }) {
+async function operatorContext(
+  req: Request,
+  roles: readonly string[],
+  options?: { write: true; password: unknown; lanConfig?: EdgeConfiguration }
+) {
   const lanConfig = options?.lanConfig;
   await assertActiveCompanyAccess(req);
   const ctx = await getActiveCompanyPermissionContext(req);
@@ -105,35 +110,45 @@ function cloudOperatorConsole() {
 
 // The edge boundary registers these routes before the app-wide origin guard and
 // CSRF middleware (server/index.ts), so each write mounts both itself.
+
+/** Pause/resume of the LAN relay, on the LAN server only. */
+function registerLanSyncControlRoute(app: Express, config: EdgeConfiguration) {
+  app.post(
+    "/api/edge/operator/sync-control",
+    operatorWriteLimit,
+    originGuard,
+    csrfTokenGuard,
+    requireAuth,
+    async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      try {
+        const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], {
+          write: true,
+          password: req.body?.password,
+          lanConfig: config,
+        });
+        await recordPhase10OperatorSyncControl(pool, {
+          siteId: String(config.siteId),
+          companyId,
+          userId,
+          action: req.body?.action,
+          reason: req.body?.reason,
+        });
+        return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
+      } catch (error) {
+        return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
+      }
+    }
+  );
+}
+
 export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfiguration) {
   if (config.mode === "lan") {
-    app.post(
-      "/api/edge/operator/sync-control",
-      operatorWriteLimit,
-      originGuard,
-      csrfTokenGuard,
-      requireAuth,
-      async (req, res) => {
-        res.setHeader("Cache-Control", "no-store");
-        try {
-          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], { write: true, password: req.body?.password, lanConfig: config });
-          await recordPhase10OperatorSyncControl(pool, {
-            siteId: String(config.siteId),
-            companyId,
-            userId,
-            action: req.body?.action,
-            reason: req.body?.reason,
-          });
-          return res.json(await readPhase10SyncControl(pool, String(config.siteId)));
-        } catch (error) {
-          return sendOperatorError(res, error, "EDGE_OPERATOR_SYNC_CONTROL_UNAVAILABLE");
-        }
-      }
-    );
+    registerLanSyncControlRoute(app, config);
     return;
   }
 
-  app.get("/api/edge/operator/conflicts", requireAuth, async (req, res) => {
+  app.get("/api/edge/operator/conflicts", edgeStatusRateLimit, requireAuth, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const console = cloudOperatorConsole();
     if (!console) return res.status(404).json({ code: "EDGE_OPERATOR_CONSOLE_DISABLED" });
@@ -160,7 +175,10 @@ export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfigur
       const console = cloudOperatorConsole();
       if (!console) return res.status(404).json({ code: "EDGE_OPERATOR_CONSOLE_DISABLED" });
       try {
-        const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], { write: true, password: req.body?.password });
+        const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], {
+          write: true,
+          password: req.body?.password,
+        });
         if (companyId !== console.companyId) return res.status(403).json({ code: "EDGE_OPERATOR_COMPANY_MISMATCH" });
         return res.json(
           await decidePhase10Conflict(pool, {

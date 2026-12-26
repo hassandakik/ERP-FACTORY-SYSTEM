@@ -32,7 +32,6 @@
  *   applied (PERIOD_CLOSED) and the closed-period trigger is never bypassed;
  *   one audit row holds every month before and after, with its vouchers.
  */
-import { createHash } from "node:crypto";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -49,6 +48,7 @@ import {
   type PlanLine,
   type LegacyPrepaidRecognitionPlan,
 } from "./deriveLegacyPrepaidPlanBody";
+import { sha256Hex } from "../../lib/sha256";
 export type { LegacyPrepaidPlanRow, LegacyPrepaidRecognitionPlan } from "./deriveLegacyPrepaidPlanBody";
 
 export const LEGACY_PREPAID_MESSAGES = {
@@ -75,7 +75,7 @@ async function derivePlan(
   lock: boolean
 ): Promise<LegacyPrepaidRecognitionPlan> {
   const { body } = await deriveLegacyPrepaidPlanBody(executor, companyId, module, expenseAccountName, lock);
-  const planHash = createHash("sha256").update(JSON.stringify(body)).digest("hex");
+  const planHash = sha256Hex(JSON.stringify(body));
   return { ...body, planHash };
 }
 

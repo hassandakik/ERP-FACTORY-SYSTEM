@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { containersCatalog } from "@/i18n/catalog/containers";
 
 export function ContainerErpHeader({
   m,
@@ -35,22 +37,19 @@ export function ContainerErpHeader({
   v: ContainerErpView;
   containerData: NonNullable<ContainerDetailErpViewModel["containerData"]>;
 }) {
+  const { t, tNode } = useModuleTranslation(containersCatalog);
   return (
     <PageHeader
-      title={<span data-testid="text-container-number">Container {v.container.containerNumber}</span>}
+      title={
+        <span data-testid="text-container-number">
+          {tNode("containers.container", { containerNumber: v.container.containerNumber })}
+        </span>
+      }
       backTarget={m.backUrl}
       meta={
         <>
-          <Badge
-            variant={
-              v.container.status === "OTW" ? "default" : v.container.status === "OFFLOADED" ? "secondary" : "outline"
-            }
-            className="shrink-0"
-            data-testid="badge-status"
-          >
-            {v.container.status}
-          </Badge>
-          <span>Imported on {m.formatDisplayDate(v.container.importDate)}</span>
+          <StatusSection v={v} />
+          <span>{tNode("containers.imported", { importDate: m.formatDisplayDate(v.container.importDate) })}</span>
         </>
       }
     >
@@ -67,19 +66,19 @@ export function ContainerErpHeader({
           data-testid="button-view-offload"
         >
           <ExternalLink className="w-4 h-4" />
-          View Offload
+          {t("containers.viewOffload")}
         </Button>
       )}
       {m.linkedTrade?.received && (
         <span className="text-sm text-muted-foreground">
-          Received {m.formatDisplayDate(m.linkedTrade.received.postingDate)}
+          {tNode("containers.received", { postingDate: m.formatDisplayDate(m.linkedTrade.received.postingDate) })}
         </span>
       )}
       {/* Actions dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="gap-2" data-testid="button-actions-dropdown">
-            Actions
+            {t("containers.actions")}
             <ChevronDown className="w-4 h-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -100,11 +99,23 @@ export function ContainerErpHeader({
           data-testid="button-delete-container"
         >
           <Trash2 className="w-4 h-4" />
-          <span className="hidden sm:inline">Delete Container</span>
-          <span className="sm:hidden">Delete</span>
+          <span className="hidden sm:inline">{t("containers.deleteContainer")}</span>
+          <span className="sm:hidden">{t("containers.delete")}</span>
         </Button>
       )}
     </PageHeader>
+  );
+}
+
+function StatusSection({ v }: { v: ContainerErpView }) {
+  return (
+    <Badge
+      variant={v.container.status === "OTW" ? "default" : v.container.status === "OFFLOADED" ? "secondary" : "outline"}
+      className="shrink-0"
+      data-testid="badge-status"
+    >
+      {v.container.status}
+    </Badge>
   );
 }
 
@@ -145,6 +156,7 @@ function containerActionVisibility({ m, v }: HeaderProps) {
 }
 
 function ContainerActionsMenuItems({ m, v }: HeaderProps) {
+  const { t } = useModuleTranslation(containersCatalog);
   const vis = containerActionVisibility({ m, v });
   return (
     <>
@@ -156,7 +168,7 @@ function ContainerActionsMenuItems({ m, v }: HeaderProps) {
             data-testid="button-sync-voucher"
           >
             <RefreshCw className="w-4 h-4 me-2" />
-            {m.syncVoucherMutation.isPending ? "Syncing..." : "Sync Supplier Balance"}
+            {m.syncVoucherMutation.isPending ? t("containers.syncing") : t("containers.syncSupplierBalance")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>
@@ -170,30 +182,30 @@ function ContainerActionsMenuItems({ m, v }: HeaderProps) {
         data-testid="button-verify-container"
       >
         <FileText className="w-4 h-4 me-2" />
-        Verify
+        {t("containers.verify")}
       </DropdownMenuItem>
       {vis.sell && (
         <DropdownMenuItem onClick={() => m.setShowSellDialog(true)} data-testid="button-sell-container">
           <HandCoins className="w-4 h-4 me-2" />
-          Sell Container
+          {t("containers.sellContainer")}
         </DropdownMenuItem>
       )}
       {vis.offload && (
         <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-offload-container">
           <Truck className="w-4 h-4 me-2" />
-          Offload Container
+          {t("containers.offloadContainer")}
         </DropdownMenuItem>
       )}
       {vis.correctLinked && (
         <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-correct-linked-offload">
-          <Edit className="w-4 h-4 me-2" /> Edit / Reverse Linked Offload
+          <Edit className="w-4 h-4 me-2" /> {t("containers.editReverseLinked")}
         </DropdownMenuItem>
       )}
       {vis.editOffload && (
         <>
           <DropdownMenuItem onClick={() => m.setShowOffloadDialog(true)} data-testid="button-edit-offload">
             <Edit className="w-4 h-4 me-2" />
-            Edit Offload
+            {t("containers.editOffload")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
@@ -203,7 +215,7 @@ function ContainerActionsMenuItems({ m, v }: HeaderProps) {
             data-testid="button-reverse-offload"
           >
             <RotateCcw className="w-4 h-4 me-2" />
-            Reverse Offload
+            {t("containers.reverseOffload")}
           </DropdownMenuItem>
         </>
       )}
@@ -212,27 +224,28 @@ function ContainerActionsMenuItems({ m, v }: HeaderProps) {
 }
 
 function ContainerExportMenu({ m }: { m: ContainerDetailErpViewModel }) {
+  const { t } = useModuleTranslation(containersCatalog);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="gap-2" data-testid="button-export-dropdown">
           <Download className="w-4 h-4" />
-          Export
+          {t("containers.export")}
           <ChevronDown className="w-4 h-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem onClick={voidAsync(m.handleExportContainer)} data-testid="button-export-excel">
           <Download className="w-4 h-4 me-2" />
-          Full Export
+          {t("containers.fullExport")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={voidAsync(m.handleExportContainerNoCost)} data-testid="button-export-no-cost">
           <Download className="w-4 h-4 me-2" />
-          No Cost / Freight Export
+          {t("containers.noCostFreightExport")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={voidAsync(m.handlePrint)} data-testid="button-export-pdf">
           <Printer className="w-4 h-4 me-2" />
-          Export PDF
+          {t("containers.exportPdf")}
         </DropdownMenuItem>
         {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && <DropdownMenuSeparator />}
         {!m.isPropertiesContainer && !m.linkedTrade && m.canChangeExistingRecords && (
@@ -245,7 +258,7 @@ function ContainerExportMenu({ m }: { m: ContainerDetailErpViewModel }) {
             data-testid="button-import-pricing"
           >
             <Upload className="w-4 h-4 me-2" />
-            Import Pricing (Excel)
+            {t("containers.importPricingExcelLabel")}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

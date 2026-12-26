@@ -15,17 +15,44 @@ import {
   readLinkedContainerReportRows,
 } from "../../services/stats/readLinkedContainerReportRows";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 async function memberCompanyIds(user: { id: string } | undefined): Promise<number[]> {
   const memberships = await storage.getUserCompaniesWithRoles(defined(user, "authenticated user").id);
   return memberships.map((membership) => membership.companyId);
 }
 
+/** The latest offload of each visible container. Its total already includes the purchase order's charges, so a report adds
+only the offloading part to the grand total. */
+async function loadLatestOffloads(containerData: { id: number; status: string }[]) {
+  // Load the most recent offload for each visible container in one batch.
+  // Offload total_charges already includes purchase-order charges; the
+  // report must add ONLY the offloading portion on top of grandTotal.
+  const offloadedIds = containerData
+    .filter((container) => container.status === "OFFLOADED")
+    .map((container) => container.id);
+  const offloadRows = offloadedIds.length
+    ? await db
+        .select({
+          containerId: containerOffloads.containerId,
+          duties: containerOffloads.duties,
+          officeCharges: containerOffloads.officeCharges,
+          transportFees: containerOffloads.transportFees,
+          transferCharges: containerOffloads.transferCharges,
+          totalCharges: containerOffloads.totalCharges,
+        })
+        .from(containerOffloads)
+        .where(inArray(containerOffloads.containerId, offloadedIds))
+        .orderBy(desc(containerOffloads.id))
+    : [];
+  return indexOffloads(offloadRows);
+}
+
 export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const { status, supplierId, startDate, endDate, allCompanies, specificCompanyId } = req.query;
       let reportCompanyIds = [companyId];
       if (allCompanies === "true") {
@@ -91,27 +118,7 @@ export function registerContainerReportRoutes(app: Express) {
         .orderBy(
           isOffloaded ? sql`${containers.offloadDate} DESC NULLS LAST` : sql`${containers.importDate} DESC NULLS LAST`
         );
-      // Load the most recent offload for each visible container in one batch.
-      // Offload total_charges already includes purchase-order charges; the
-      // report must add ONLY the offloading portion on top of grandTotal.
-      const offloadedIds = containerData
-        .filter((container) => container.status === "OFFLOADED")
-        .map((container) => container.id);
-      const offloadRows = offloadedIds.length
-        ? await db
-            .select({
-              containerId: containerOffloads.containerId,
-              duties: containerOffloads.duties,
-              officeCharges: containerOffloads.officeCharges,
-              transportFees: containerOffloads.transportFees,
-              transferCharges: containerOffloads.transferCharges,
-              totalCharges: containerOffloads.totalCharges,
-            })
-            .from(containerOffloads)
-            .where(inArray(containerOffloads.containerId, offloadedIds))
-            .orderBy(desc(containerOffloads.id))
-        : [];
-      const offloadsByContainer = indexOffloads(offloadRows);
+      const offloadsByContainer = await loadLatestOffloads(containerData);
 
       // Active charge vouchers are the same live source used on Offload Detail.
       // A later voucher edit, or a soft-deleted voucher, must be reflected in

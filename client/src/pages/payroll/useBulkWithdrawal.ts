@@ -5,6 +5,8 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { PayrollPaymentFx } from "./PayrollCurrencyControl";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 /** The bulk withdrawal dialog: one paying account, an amount per employee. */
 export interface BulkWithdrawalController {
@@ -27,6 +29,7 @@ export function useBulkWithdrawal(env: PayrollActionEnv): {
   openBulkWithdrawal: () => void;
   controller: BulkWithdrawalController;
 } {
+  const { t } = useModuleTranslation(payrollCatalog);
   const [bulkWithdrawalDialogOpen, setBulkWithdrawalDialogOpen] = useState(false);
   const [bulkWithdrawalDate, setBulkWithdrawalDate] = useState(toIsoLocalDate(new Date()));
   const [bulkWithdrawalNotes, setBulkWithdrawalNotes] = useState("");
@@ -51,7 +54,10 @@ export function useBulkWithdrawal(env: PayrollActionEnv): {
     },
     onSuccess: () => {
       const count = Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length;
-      env.toast({ title: "Saved", description: `Processed withdrawals for ${count} employees` });
+      env.toast({
+        title: t("payroll.saved"),
+        description: t("payroll.processedWithdrawals", { count: String(count) }),
+      });
       void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkWithdrawalDialogOpen(false);
       setBulkWithdrawalAmounts({});

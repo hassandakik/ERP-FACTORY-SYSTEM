@@ -1,3 +1,5 @@
+import { sendWorkbook } from "../../../../excelHelper";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Workbook, Worksheet } from "exceljs";
 import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
 /**
@@ -9,7 +11,6 @@ import { toArrayBuffer } from "../../../../lib/bufferCompatibility";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { contentDisposition } from "../../../../lib/contentDisposition";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -20,12 +21,13 @@ import fs from "fs";
 
 import { buildExportFilename } from "../shared/orderHelpers";
 import { toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderPendingExportRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/pending-export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const orderId = parseId(req.params.id);
 
@@ -101,11 +103,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
       totalRow.getCell("totalWeight").numFmt = "#,##0.00";
 
       const safeName = buildExportFilename([String(orderId), customerName], "xlsx");
-      const xlsBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", contentDisposition(`loading_${safeName}`));
-      res.setHeader("Content-Length", xlsBuffer.byteLength);
-      res.end(xlsBuffer);
+      await sendWorkbook(res, workbook, `loading_${safeName}`);
     } catch (error: unknown) {
       logger.error("Error exporting pending loading:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);

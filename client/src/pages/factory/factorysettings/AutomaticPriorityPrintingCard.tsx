@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -54,9 +55,7 @@ export function AutomaticPriorityPrintingCard() {
         title: updated.enabled ? "Automatic Priority Printing enabled" : "Automatic Priority Printing disabled",
       });
     },
-    onError: (error: Error) => {
-      toast({ title: "Could not change automatic printing", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not change automatic printing" }),
   });
 
   const canEdit = data?.canEdit === true;

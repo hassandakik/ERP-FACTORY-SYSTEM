@@ -11,10 +11,10 @@ import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
+import { requireAuth, requireNonPOS } from "../../../auth";
 import { storedFiles } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import {
@@ -26,6 +26,8 @@ import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/attachmentEnvelope.mj
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerFileFolderRoutes, deleteByIdInput } from "./registerFileFolderRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sha256Hex } from "../../../lib/sha256";
 
 /** Multipart form fields (strings after multer); the file itself is req.file. */
 const uploadFileInput = {
@@ -47,18 +49,82 @@ function capturedFolderId(folderIdNum: number | null): number | null {
   return folderIdNum !== null && Number.isSafeInteger(folderIdNum) && folderIdNum > 0 ? folderIdNum : null;
 }
 
+/** Rename a file or move it to another folder. */
+async function updateStoredFile(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return sendNoCompanySelected(res);
+    const fileId = parseInt(req.params.id);
+    const { displayName, folderId } = req.body;
+    const updates: PgUpdateSetSource<typeof storedFiles> = {};
+    if (displayName !== undefined) updates.displayName = displayName || null;
+    if (folderId !== undefined) updates.folderId = folderId === null ? null : parseInt(folderId);
+    if (Object.keys(updates).length === 0) return res.status(400).json({ message: "Nothing to update" });
+    // Factory LAN server or a PC in entry mode (plan batch 4): the rename / move and its record for the cloud commit together.
+    const lanCapture = isPhase9LanPrimary() || pcLocalEntryMode();
+    const updated = await db.transaction(async (tx) => {
+      const [before] = lanCapture
+        ? await tx
+            .select({ displayName: storedFiles.displayName, folderId: storedFiles.folderId })
+            .from(storedFiles)
+            .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
+            .for("update")
+        : [];
+      const [row] = await tx
+        .update(storedFiles)
+        .set(updates)
+        .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
+        .returning({ id: storedFiles.id, displayName: storedFiles.displayName, folderId: storedFiles.folderId });
+      if (row && before) {
+        await capturePhase9AttachmentUpdateTx(tx, {
+          companyId,
+          localFileId: fileId,
+          actorUserId: String(req.session.userId),
+          actorUsername: req.session.username || "unknown",
+          requestId: randomUUID(),
+          fileRef: await phase9AttachmentFileRefTx(tx, fileId),
+          before: { displayName: before.displayName ?? null, folderId: before.folderId ?? null },
+          after: { displayName: row.displayName ?? null, folderId: row.folderId ?? null },
+        });
+      }
+      return row;
+    });
+    if (!updated) return res.status(404).json({ message: "File not found" });
+    res.json({ message: "File updated" });
+  } catch (error: unknown) {
+    sendHttpError(res, error);
+  }
+}
+
+async function deleteStoredFile(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return sendNoCompanySelected(res);
+    const fileId = parseInt(req.params.id);
+    const [deleted] = await db
+      .delete(storedFiles)
+      .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
+      .returning({ id: storedFiles.id });
+    if (!deleted) return res.status(404).json({ message: "File not found" });
+    res.json({ message: "File deleted" });
+  } catch (error: unknown) {
+    sendHttpError(res, error);
+  }
+}
+
 export function registerFileRoutes(app: Express) {
   registerFileFolderRoutes(app);
 
   app.post(
     "/api/files/upload",
     requireAuth,
+    requireNonPOS,
     generalUpload.single("file"),
     validateRequest(uploadFileInput),
     async (req: import("express").Request, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!companyId) return res.status(400).json({ message: "No company context" });
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
         const { description, folderId } = req.body;
@@ -101,7 +167,7 @@ export function registerFileRoutes(app: Express) {
               fileType: (file.mimetype || "application/octet-stream").slice(0, 255),
               fileSize: file.size,
               description: typeof description === "string" && description ? description.slice(0, 1000) : null,
-              sha256: createHash("sha256").update(file.buffer).digest("hex"),
+              sha256: sha256Hex(file.buffer),
               uploadedOn: utcToday(),
             });
           }
@@ -114,56 +180,14 @@ export function registerFileRoutes(app: Express) {
     }
   );
 
-  app.patch("/api/files/:id", requireAuth, validateRequest(updateFileInput), async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const fileId = parseInt(req.params.id);
-      const { displayName, folderId } = req.body;
-      const updates: PgUpdateSetSource<typeof storedFiles> = {};
-      if (displayName !== undefined) updates.displayName = displayName || null;
-      if (folderId !== undefined) updates.folderId = folderId === null ? null : parseInt(folderId);
-      if (Object.keys(updates).length === 0) return res.status(400).json({ message: "Nothing to update" });
-      // Factory LAN server or a PC in entry mode (plan batch 4): the rename / move and its record for the cloud commit together.
-      const lanCapture = isPhase9LanPrimary() || pcLocalEntryMode();
-      const updated = await db.transaction(async (tx) => {
-        const [before] = lanCapture
-          ? await tx
-              .select({ displayName: storedFiles.displayName, folderId: storedFiles.folderId })
-              .from(storedFiles)
-              .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
-              .for("update")
-          : [];
-        const [row] = await tx
-          .update(storedFiles)
-          .set(updates)
-          .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
-          .returning({ id: storedFiles.id, displayName: storedFiles.displayName, folderId: storedFiles.folderId });
-        if (row && before) {
-          await capturePhase9AttachmentUpdateTx(tx, {
-            companyId,
-            localFileId: fileId,
-            actorUserId: String(req.session.userId),
-            actorUsername: req.session.username || "unknown",
-            requestId: randomUUID(),
-            fileRef: await phase9AttachmentFileRefTx(tx, fileId),
-            before: { displayName: before.displayName ?? null, folderId: before.folderId ?? null },
-            after: { displayName: row.displayName ?? null, folderId: row.folderId ?? null },
-          });
-        }
-        return row;
-      });
-      if (!updated) return res.status(404).json({ message: "File not found" });
-      res.json({ message: "File updated" });
-    } catch (error: unknown) {
-      sendHttpError(res, error);
-    }
-  });
+  app.patch("/api/files/:id", requireAuth, requireNonPOS, validateRequest(updateFileInput), (req, res) =>
+    updateStoredFile(req, res)
+  );
 
   app.get("/api/files/:id/download", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const [file] = await db
         .select()
@@ -184,7 +208,7 @@ export function registerFileRoutes(app: Express) {
   app.get("/api/files/:id/preview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const fileId = parseInt(req.params.id);
       const [file] = await db
         .select()
@@ -201,19 +225,7 @@ export function registerFileRoutes(app: Express) {
     }
   });
 
-  app.delete("/api/files/:id", requireAuth, validateRequest(deleteByIdInput), async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const fileId = parseInt(req.params.id);
-      const [deleted] = await db
-        .delete(storedFiles)
-        .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
-        .returning({ id: storedFiles.id });
-      if (!deleted) return res.status(404).json({ message: "File not found" });
-      res.json({ message: "File deleted" });
-    } catch (error: unknown) {
-      sendHttpError(res, error);
-    }
-  });
+  app.delete("/api/files/:id", requireAuth, requireNonPOS, validateRequest(deleteByIdInput), (req, res) =>
+    deleteStoredFile(req, res)
+  );
 }

@@ -1,5 +1,4 @@
 // Extracted from ./scope.ts to keep that module under the source-size cap.
-import crypto from "crypto";
 import { pool } from "../../../db";
 import {
   FINALIZED_BALE_STATUSES,
@@ -13,6 +12,7 @@ import {
   computeCanonicalCosts,
   loadContainerUniverse,
 } from "./read-model";
+import { sha256Hex } from "../../../lib/sha256";
 
 export function computeReplayFingerprint(
   companyId: number,
@@ -94,7 +94,7 @@ export function computeReplayFingerprint(
         .sort((a, b) => a - b),
     },
   };
-  return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return sha256Hex(JSON.stringify(payload));
 }
 
 export function buildNotFinalizedClause(includeFinalizedBales: boolean): string {

@@ -145,7 +145,7 @@ function SmallFigure({ kpi, figure, onOpen }: { kpi: ReportKpi; figure: Figure; 
 }
 
 const LARGE = 4;
-const COLUMNS: Partial<Record<number, string>> = { 1: "", 2: "", 3: "sm:grid-cols-3", 5: "xl:grid-cols-5" };
+const COLUMNS: Partial<Record<number, string>> = { 1: "", 2: "", 3: "sm:grid-cols-3", 5: "xl:grid-cols-5", 6: "md:grid-cols-3 2xl:grid-cols-6" };
 
 /** The marked figures large; a page that marks none shows its first ones large. */
 export function splitKpis(kpis: readonly ReportKpi[]) {

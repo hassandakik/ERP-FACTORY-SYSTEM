@@ -1,11 +1,12 @@
+import type { Dispatch, SetStateAction } from "react";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Settings, Printer, TestTube } from "lucide-react";
+import { Printer, TestTube } from "lucide-react";
 import {
   getPrintMode,
   setPrintMode,
@@ -18,7 +19,10 @@ import {
 import { buildZplTestLabel } from "@/lib/zplBuilder";
 import { voidAsync } from "@/lib/voidAsync";
 import { HmdPrintAgentSettings } from "./HmdPrintAgentSettings";
+import { PrintSettingsAccess } from "./PrintSettingsAccess";
 import { WorkstationPrinterSettings } from "./WorkstationPrinterSettings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { printingCatalog } from "@/i18n/catalog/printing";
 
 export type PaperFormat = "A4" | "A5";
 
@@ -35,7 +39,11 @@ export function setPaperFormatSetting(format: PaperFormat) {
 }
 
 export function LabelPrintSettings() {
-  const [open, setOpen] = useState(false);
+  return <PrintSettingsAccess>{(close) => <LabelPrintSettingsDialog close={close} />}</PrintSettingsAccess>;
+}
+
+function LabelPrintSettingsDialog({ close }: { close: () => void }) {
+  const { t } = useModuleTranslation(printingCatalog);
   const [mode, setMode] = useState<PrintMode>(getPrintMode());
   const [printer, setPrinter] = useState(getPrinterName());
   const [paperFormat, setPaperFormat] = useState<PaperFormat>(getPaperFormat());
@@ -48,12 +56,16 @@ export function LabelPrintSettings() {
     setMode(getPrintMode());
     setPrinter(getPrinterName());
     setPaperFormat(getPaperFormat());
-  }, [open]);
+  }, []);
 
   const handleModeChange = (newMode: string) => {
     const m = newMode as PrintMode;
     setMode(m);
     setPrintMode(m);
+    if (m === "QZ_DUAL")
+      void import("@/lib/baleLabelWarmup")
+        .then(({ warmFactoryLabelPrinting }) => warmFactoryLabelPrinting())
+        .catch(() => undefined);
   };
 
   const handlePrinterChange = (name: string) => {
@@ -67,10 +79,18 @@ export function LabelPrintSettings() {
       const list = await listPrinters();
       setPrinters(list);
       if (list.length === 0) {
-        toast({ title: "No printers found", description: "Make sure QZ Tray is running", variant: "destructive" });
+        toast({
+          title: t("printing.noPrintersFound"),
+          description: t("printing.makeSureQzTray"),
+          variant: "destructive",
+        });
       }
     } catch (err) {
-      toast({ title: "Error loading printers", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("printing.errorLoadingPrinters"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setLoadingPrinters(false);
     }
@@ -81,72 +101,52 @@ export function LabelPrintSettings() {
     try {
       const zpl = buildZplTestLabel();
       await printRawZpl(zpl);
-      toast({ title: "Test label sent", description: "Check your Zebra printer" });
+      toast({ title: t("printing.testLabelSent"), description: t("printing.checkZebraPrinter") });
     } catch (err) {
-      toast({ title: "Test print failed", description: getErrorDetails(err).message, variant: "destructive" });
+      toast({
+        title: t("printing.testPrintFailed"),
+        description: getErrorDetails(err).message,
+        variant: "destructive",
+      });
     } finally {
       setTestPrinting(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" data-testid="button-label-print-settings">
-          <Settings className="w-4 h-4 me-1" />
-          Print Settings
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+    >
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Label Print Settings</DialogTitle>
+          <DialogTitle>{t("printing.labelPrintSettings")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Paper Format</Label>
-            <Select
-              value={paperFormat}
-              onValueChange={(val) => {
-                const f = val as PaperFormat;
-                setPaperFormat(f);
-                setPaperFormatSetting(f);
-              }}
-            >
-              <SelectTrigger aria-label="Paper Format" data-testid="select-paper-format">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="A4">A4 - 1 label per sheet</SelectItem>
-                <SelectItem value="A5">A5 - For A5 printers</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label>{t("printing.paperFormat")}</Label>
+            <PaperFormatSelect paperFormat={paperFormat} setPaperFormat={setPaperFormat} />
             <p className="text-xs text-muted-foreground">
-              {paperFormat === "A4"
-                ? "Each A4 sheet prints the logo at the top and bottom, one barcode label at the right, and a separate sticker print job."
-                : "Each bale prints 2 A5 portrait pages, preserving the preprinted space above the first label and the separate name-only page. Select A5, Portrait and 100% scale."}
+              {paperFormat === "A4" ? t("printing.eachA4SheetPrints") : t("printing.eachBalePrints2")}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label>Print Mode</Label>
+            <Label>{t("printing.printMode")}</Label>
             <Select value={mode} onValueChange={handleModeChange}>
-              <SelectTrigger aria-label="Print Mode" data-testid="select-print-mode">
+              <SelectTrigger aria-label={t("printing.printMode")} data-testid="select-print-mode">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="BROWSER">Browser Print (Default)</SelectItem>
-                <SelectItem value="HMD_AGENT">Automatic dual printer (HMD Print Agent)</SelectItem>
-                <SelectItem value="QZ_DUAL">Automatic dual printer (QZ Tray)</SelectItem>
-                <SelectItem value="ZEBRA_RAW">Zebra RAW (ZPL via QZ Tray)</SelectItem>
+                <SelectItem value="BROWSER">{t("printing.browserPrintDefault")}</SelectItem>
+                <SelectItem value="HMD_AGENT">{t("printing.hmdAgentMode")}</SelectItem>
+                <SelectItem value="QZ_DUAL">{t("printing.automaticDualPrinter")}</SelectItem>
+                <SelectItem value="ZEBRA_RAW">{t("printing.zebraRawZplVia")}</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              {mode === "BROWSER"
-                ? "Labels print through browser print dialog (works with any printer)."
-                : mode === "QZ_DUAL" || mode === "HMD_AGENT"
-                  ? "Send paper and sticker to the assigned printers with no browser tabs. Browser printing is the fallback."
-                  : "Unbranded, non-priority labels may print directly through QZ Tray. Branded or priority labels open in the browser because Zebra RAW cannot reproduce color."}
-            </p>
+            <LabelsPrintThroughNote mode={mode} />
           </div>
 
           {mode === "HMD_AGENT" && <HmdPrintAgentSettings paperFormat={paperFormat} />}
@@ -155,11 +155,15 @@ export function LabelPrintSettings() {
           {mode === "ZEBRA_RAW" && (
             <>
               <div className="space-y-2">
-                <Label>Zebra Printer</Label>
+                <Label>{t("printing.zebraPrinter")}</Label>
                 <div className="flex gap-2">
                   <Select value={printer} onValueChange={handlePrinterChange}>
-                    <SelectTrigger aria-label="Zebra Printer" data-testid="select-zebra-printer" className="flex-1">
-                      <SelectValue placeholder="Select printer..." />
+                    <SelectTrigger
+                      aria-label={t("printing.zebraPrinter")}
+                      data-testid="select-zebra-printer"
+                      className="flex-1"
+                    >
+                      <SelectValue placeholder={t("printing.selectPrinter")} />
                     </SelectTrigger>
                     <SelectContent>
                       {printers.map((p) => (
@@ -170,7 +174,7 @@ export function LabelPrintSettings() {
                     </SelectContent>
                   </Select>
                   <Button
-                    aria-label="Refresh"
+                    aria-label={t("printing.refresh")}
                     variant="outline"
                     size="icon"
                     onClick={voidAsync(handleRefreshPrinters)}
@@ -180,13 +184,11 @@ export function LabelPrintSettings() {
                     <Printer className="w-4 h-4" />
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Click the printer icon to scan for available printers. QZ Tray must be running.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("printing.clickPrinterIconScan")}</p>
               </div>
 
               <div className="space-y-2">
-                <Label>Test Print</Label>
+                <Label>{t("printing.testPrint")}</Label>
                 <Button
                   variant="outline"
                   onClick={voidAsync(handleTestPrint)}
@@ -195,11 +197,9 @@ export function LabelPrintSettings() {
                   className="w-full"
                 >
                   <TestTube className="w-4 h-4 me-1" />
-                  {testPrinting ? "Sending..." : "Print Test Label (Darkness Check)"}
+                  {testPrinting ? t("printing.sending") : t("printing.printTestLabel")}
                 </Button>
-                <p className="text-xs text-muted-foreground">
-                  Prints a test label with ^MD30 darkness to verify output is dark enough.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("printing.printsTestLabelMd30")}</p>
               </div>
             </>
           )}
@@ -209,3 +209,43 @@ export function LabelPrintSettings() {
   );
 }
 
+function LabelsPrintThroughNote({ mode }: { mode: PrintMode }) {
+  const { t } = useModuleTranslation(printingCatalog);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {mode === "BROWSER"
+        ? t("printing.labelsPrintThrough")
+        : mode === "QZ_DUAL" || mode === "HMD_AGENT"
+          ? t("printing.sendPaperSticker")
+          : t("printing.unbrandedNonPriority")}
+    </p>
+  );
+}
+
+function PaperFormatSelect({
+  paperFormat,
+  setPaperFormat,
+}: {
+  paperFormat: PaperFormat;
+  setPaperFormat: Dispatch<SetStateAction<PaperFormat>>;
+}) {
+  const { t } = useModuleTranslation(printingCatalog);
+  return (
+    <Select
+      value={paperFormat}
+      onValueChange={(val) => {
+        const f = val as PaperFormat;
+        setPaperFormat(f);
+        setPaperFormatSetting(f);
+      }}
+    >
+      <SelectTrigger aria-label={t("printing.paperFormat")} data-testid="select-paper-format">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="A4">{t("printing.a41LabelPer")}</SelectItem>
+        <SelectItem value="A5">{t("printing.a5A5Printers")}</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}

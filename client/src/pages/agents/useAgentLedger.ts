@@ -3,6 +3,7 @@
  * used to own inline. Query keys, selectors, URLs, and cache-invalidation
  * behaviour are identical to the original implementation in pages/Agents.tsx.
  */
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -12,6 +13,7 @@ import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
+import { agentsText as t } from "@/i18n/catalog/agents";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -164,9 +166,9 @@ export function useAgentLedger(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
-      toast({ title: "Account added to Agent Ledger" });
+      toast({ title: t("agents.accountAddedAgent") });
     },
-    onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("agents.saveFailed") }),
   });
 
   const removeMutation = useMutation({
@@ -181,9 +183,9 @@ export function useAgentLedger(
     onSuccess: (_, accountId) => {
       void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
-      toast({ title: "Account removed from Agent Ledger" });
+      toast({ title: t("agents.accountRemovedAgent") });
     },
-    onError: (e: Error) => toast({ title: "Remove failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("agents.removeFailed") }),
   });
 
   return {

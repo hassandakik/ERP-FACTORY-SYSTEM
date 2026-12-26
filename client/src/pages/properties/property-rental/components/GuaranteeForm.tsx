@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import { errorToast } from "@/lib/errorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * GuaranteeForm — extracted sub-component.
@@ -19,6 +21,8 @@ import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { propertiesCatalog, propertiesText as t } from "@/i18n/catalog/properties";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -36,6 +40,7 @@ function GuaranteeForm({
   unitId: number;
   payments: Payment[];
 }) {
+  const { t, tNode } = useModuleTranslation(propertiesCatalog);
   const apiBase = useApiBase();
   const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
@@ -102,10 +107,10 @@ function GuaranteeForm({
         notes: postNotes,
       }),
     onSuccess: () => {
-      toast({ title: "Guarantee posted to statement" });
+      toast({ title: t("properties.guaranteePosted") });
       invalidate();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.saveFailed"), e.message)),
   });
 
   const moveToCash = useMutation({
@@ -117,11 +122,10 @@ function GuaranteeForm({
         notes: moveNotes,
       }),
     onSuccess: () => {
-      toast({ title: "Guarantee moved to cash successfully" });
+      toast({ title: t("properties.guaranteeMovedCash") });
       invalidate();
     },
-    onError: (e: ClientErrorLike) =>
-      toast({ title: "Transfer failed", description: e.message, variant: "destructive" }),
+    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.transferFailed"), e.message)),
   });
 
   const applyToRent = useMutation({
@@ -132,10 +136,10 @@ function GuaranteeForm({
         notes: rentNotes,
       }),
     onSuccess: () => {
-      toast({ title: "Guarantee applied to rent", description: "Rent ledger updated. No cash moved." });
+      toast({ title: t("properties.guaranteeAppliedRent"), description: t("properties.rentLedgerUpdatedNo") });
       invalidate();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Apply failed", description: e.message, variant: "destructive" }),
+    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.applyFailed"), e.message)),
   });
 
   const undoGuaranteeAsRent = useMutation({
@@ -144,14 +148,14 @@ function GuaranteeForm({
       const data = (await res.json()) as { reversed?: number };
       setUndoConfirm(false);
       toast({
-        title: "Guarantee reversed",
-        description: `${data.reversed} payment(s) removed. Rent months restored to unpaid.`,
+        title: t("properties.guaranteeReversed"),
+        description: t("properties.paymentSRemovedRent", { reversed: String(data.reversed) }),
       });
       invalidate();
     },
     onError: (e: ClientErrorLike) => {
       setUndoConfirm(false);
-      toast({ title: "Undo failed", description: e.message, variant: "destructive" });
+      toast(errorToast(t("properties.undoFailed"), e.message));
     },
   });
 
@@ -220,34 +224,34 @@ function GuaranteeForm({
       {hasGuaranteeApplied && (
         <div className="border border-destructive/40 rounded-md p-3 space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-destructive">Undo: Guarantee Applied as Rent</p>
+            <p className="text-sm font-semibold text-destructive">{t("properties.undoGuaranteeApplied")}</p>
             <Badge variant="destructive" className="text-xs">
-              {guaranteeAppliedPayments.length} payment{guaranteeAppliedPayments.length !== 1 ? "s" : ""} — $
-              {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {tNode("properties.payments", {
+                count: guaranteeAppliedPayments.length,
+                guaranteeAppliedTotal: formatNumber(guaranteeAppliedTotal, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }),
+              })}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            The guarantee was applied toward rent on {guaranteeAppliedPayments.length} month
-            {guaranteeAppliedPayments.length !== 1 ? "s" : ""}. Clicking below will reverse all those payments, restore
-            those months to unpaid, and reverse the accounting voucher entries. The guarantee deposit itself remains
-            intact.
+            {tNode("properties.guaranteeApplied", { count: guaranteeAppliedPayments.length })}
           </p>
           {!undoConfirm ? (
             <div className="flex justify-end">
-              <Button
-                variant="destructive"
-                onClick={() => setUndoConfirm(true)}
-                data-testid={`button-${testIdPrefix}-undo-guarantee-rent`}
-              >
-                Undo Guarantee as Rent
-              </Button>
+              <UndoGuaranteeRentButton setUndoConfirm={setUndoConfirm} testIdPrefix={testIdPrefix} />
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 flex-wrap bg-destructive/10 rounded-md p-2">
               <p className="text-xs font-medium text-destructive">
-                This will reverse {guaranteeAppliedPayments.length} payment(s) totalling $
-                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you
-                sure?
+                {tNode("properties.reversePaymentS", {
+                  count: guaranteeAppliedPayments.length,
+                  guaranteeAppliedTotal: formatNumber(guaranteeAppliedTotal, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 3,
+                  }),
+                })}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -256,7 +260,7 @@ function GuaranteeForm({
                   onClick={() => setUndoConfirm(false)}
                   disabled={undoGuaranteeAsRent.isPending}
                 >
-                  Cancel
+                  {t("properties.cancel")}
                 </Button>
                 <Button
                   variant="destructive"
@@ -265,7 +269,7 @@ function GuaranteeForm({
                   disabled={undoGuaranteeAsRent.isPending}
                   data-testid={`button-${testIdPrefix}-undo-guarantee-rent-confirm`}
                 >
-                  {undoGuaranteeAsRent.isPending ? "Reversing…" : "Yes, Reverse"}
+                  {undoGuaranteeAsRent.isPending ? t("properties.reversing") : t("properties.yesReverse")}
                 </Button>
               </div>
             </div>
@@ -273,6 +277,25 @@ function GuaranteeForm({
         </div>
       )}
     </div>
+  );
+}
+
+function UndoGuaranteeRentButton({
+  setUndoConfirm,
+  testIdPrefix,
+}: {
+  setUndoConfirm: Dispatch<SetStateAction<boolean>>;
+  testIdPrefix: string;
+}) {
+  const { t } = useModuleTranslation(propertiesCatalog);
+  return (
+    <Button
+      variant="destructive"
+      onClick={() => setUndoConfirm(true)}
+      data-testid={`button-${testIdPrefix}-undo-guarantee-rent`}
+    >
+      {t("properties.undoGuaranteeRent")}
+    </Button>
   );
 }
 
@@ -285,10 +308,10 @@ function useResetGuarantee(
   return useMutation({
     mutationFn: () => apiRequest("DELETE", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {}),
     onSuccess: () => {
-      toast({ title: "Guarantee status reset" });
+      toast({ title: t("properties.guaranteeStatusReset") });
       invalidate();
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Reset failed", description: e.message, variant: "destructive" }),
+    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.resetFailed"), e.message)),
   });
 }
 // ──────────────────────────────────────────────────────────

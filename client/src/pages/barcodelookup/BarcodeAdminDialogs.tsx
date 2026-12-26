@@ -17,8 +17,11 @@ import { ChangeLinkedProductDialog, type BarcodeLookupModel } from "./ChangeLink
 import { SwapBaleDialog } from "./SwapBaleDialog";
 import { ReturnToStockDialog } from "./BarcodeAdminReturnDialog";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { barcodelookupCatalog } from "@/i18n/catalog/barcodelookup";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
+  const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const {
     referenceNumber,
     legacyMissingRecord,
@@ -51,42 +54,37 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
           <DialogHeader>
             <DialogTitle>
               {legacyMissingRecord
-                ? "Recover Missing Bale"
+                ? t("barcodelookup.recoverMissingBale")
                 : recoverRecordOnly
-                  ? "Recover Deleted Bale Record"
-                  : "Restore Deleted Bale to Stock"}
+                  ? t("barcodelookup.recoverDeletedBale")
+                  : t("barcodelookup.restoreDeletedBale")}
             </DialogTitle>
             <DialogDescription>
               <span className="block">
-                {recoverRecordOnly ? "Recover the deleted record for " : "Restore "}
+                {recoverRecordOnly ? `${t("barcodelookup.recoverDeletedRecord")} ` : `${t("barcodelookup.restore")} `}
                 <span className="font-mono font-semibold">{referenceNumber}</span>
                 {legacyMissingRecord
-                  ? " using the surviving label and deletion audit."
+                  ? ` ${t("barcodelookup.usingSurvivingLabel")}`
                   : recoverRecordOnly
-                    ? " from audit history."
-                    : " to its original location."}
+                    ? ` ${t("barcodelookup.auditHistory")}`
+                    : ` ${t("barcodelookup.originalLocation")}`}
               </span>
               <span className="mt-2 block">
-                {recoverRecordOnly
-                  ? "The bale will remain deleted. No inventory or accounting amounts will change."
-                  : "The original stock debit will be reversed exactly once when applicable. The deletion record remains in the audit history."}
+                {recoverRecordOnly ? t("barcodelookup.baleRemainDeletedNo") : t("barcodelookup.originalStockDebit")}
               </span>
             </DialogDescription>
           </DialogHeader>
           {legacyMissingRecord && (
             <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground">
-                The original row is missing. Enter only verified historical details. This reconstructs a deleted record,
-                not an additional stock receipt.
-              </p>
+              <p className="text-muted-foreground">{t("barcodelookup.originalRowMissing")}</p>
               <label className="block">
-                Original stock location
+                {t("barcodelookup.originalStock")}
                 <select
                   className="mt-1 block w-full rounded-md border bg-background p-2"
                   value={locationId}
                   onChange={(e) => setLocationId(e.target.value)}
                 >
-                  <option value="">Select verified location</option>
+                  <option value="">{t("barcodelookup.selectVerified")}</option>
                   {recoveryLocations
                     .filter((l) => l.active !== false)
                     .map((l) => (
@@ -97,7 +95,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
                 </select>
               </label>
               <label className="block">
-                Verified weight (kg)
+                {t("barcodelookup.verifiedWeightKg")}
                 <input
                   className="mt-1 block w-full rounded-md border bg-background p-2"
                   inputMode="decimal"
@@ -106,17 +104,17 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
                 />
               </label>
               <label className="block">
-                Original total bale cost (company base currency)
+                {t("barcodelookup.originalTotalBale")}
                 <input
                   className="mt-1 block w-full rounded-md border bg-background p-2"
                   inputMode="decimal"
                   value={totalCost}
                   onChange={(e) => setTotalCost(e.target.value)}
-                  placeholder="Enter verified cost"
+                  placeholder={t("barcodelookup.enterVerifiedCost")}
                 />
               </label>
               <label className="block">
-                Original stock entry date
+                {t("barcodelookup.originalStockEntry")}
                 <input
                   className="mt-1 block w-full rounded-md border bg-background p-2"
                   type="date"
@@ -131,21 +129,20 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
                   onChange={(e) => setConfirmedStock(e.target.checked)}
                   className="mt-1"
                 />
-                I have physically verified this bale and confirmed it is already counted in ERP stock at the selected
-                location.
+                {t("barcodelookup.iPhysicallyVerified")}
               </label>
             </div>
           )}
           {recoverRecordOnly && (
             <div className="space-y-2">
               <label htmlFor="bale-restore-reason" className="text-sm font-medium">
-                Reason for restoration
+                {t("barcodelookup.reasonRestoration")}
               </label>
               <Textarea
                 id="bale-restore-reason"
                 value={model.restoreReason}
                 onChange={(event) => model.setRestoreReason(event.target.value)}
-                placeholder="Why is this bale being returned to inventory?"
+                placeholder={t("barcodelookup.whyBaleBeingReturned")}
                 maxLength={500}
                 data-testid="input-restore-bale-reason"
               />
@@ -157,7 +154,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               onClick={() => model.setShowRestoreDeletedDialog(false)}
               disabled={model.restoreDeletedMutation.isPending}
             >
-              Cancel
+              {t("barcodelookup.cancel")}
             </Button>
             <Button
               disabled={
@@ -192,10 +189,10 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               data-testid="button-confirm-restore-deleted-bale"
             >
               {model.restoreDeletedMutation.isPending
-                ? "Restoring..."
+                ? t("barcodelookup.restoring")
                 : recoverRecordOnly
-                  ? "Confirm Recover Record"
-                  : "Confirm Restore to Stock"}
+                  ? t("barcodelookup.confirmRecoverRecord")
+                  : t("barcodelookup.confirmRestoreStock")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -204,11 +201,11 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
       <Dialog open={model.showDeleteDialog} onOpenChange={model.setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Bale Everywhere</DialogTitle>
+            <DialogTitle>{t("barcodelookup.deleteBaleEverywhere")}</DialogTitle>
             <DialogDescription>
-              This will permanently soft-delete the factory bale record for{" "}
-              <span className="font-mono font-semibold">{referenceNumber}</span>. The label print history will remain
-              for audit purposes. This action cannot be undone from here.
+              {tNode("barcodelookup.permanentlySoft", {
+                referenceNumber: <span className="font-mono font-semibold">{referenceNumber}</span>,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 flex-wrap">
@@ -217,7 +214,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               onClick={() => model.setShowDeleteDialog(false)}
               disabled={model.deleteBaleMutation.isPending}
             >
-              Cancel
+              {t("barcodelookup.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -225,7 +222,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
               onClick={() => referenceNumber && model.deleteBaleMutation.mutate(referenceNumber)}
               data-testid="button-confirm-delete-bale"
             >
-              {model.deleteBaleMutation.isPending ? "Deleting..." : "Yes, Delete Bale"}
+              {model.deleteBaleMutation.isPending ? t("barcodelookup.deleting") : t("barcodelookup.yesDeleteBale")}
             </Button>
           </DialogFooter>
         </DialogContent>

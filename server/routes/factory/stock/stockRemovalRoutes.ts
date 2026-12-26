@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -18,6 +19,7 @@ import { factoryBales, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, sql, isNull, asc } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { removeBalesByProductInput, removeBalesInput } from "./stockEntryRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockRemovalRoutes(app: Express) {
   app.post(
@@ -26,8 +28,8 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
     validateRequest(removeBalesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { baleIds, supervisorUsername, supervisorPassword, reason } = req.body;
 
@@ -90,8 +92,8 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
     validateRequest(removeBalesByProductInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { productId, locationId, qty, supervisorUsername, supervisorPassword, reason } = req.body;
 

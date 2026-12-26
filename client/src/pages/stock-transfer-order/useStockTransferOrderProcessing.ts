@@ -7,6 +7,7 @@ import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStock
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
 import { confirmAction } from "@/components/ConfirmHost";
+import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import type { ExistingStockTransfer } from "../stocktransferorder/types";
 import { matchesSavedDraft } from "./stockTransferChargeGuards";
 import { orderShape, type ChargeOrderForm } from "./stockTransferChargeActions";
@@ -105,6 +106,7 @@ export function useStockTransferOrderProcessing({
       transferDate,
     });
 
+  const saveErrorText = useSaveErrorText();
   const processOrderMutation = useMutation({
     mutationFn: (data: ChargeOrderForm) =>
       submitStockTransferOrder({ hasDraft, draftKey, charges, editVoucherId, existingTransfer, existingVoucher }, data),
@@ -119,11 +121,8 @@ export function useStockTransferOrderProcessing({
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
-      toast({
-        title: "Save failed",
-        description: error instanceof Error ? error.message : "Failed to process order",
-        variant: "destructive",
-      });
+      const description = error instanceof Error ? saveErrorText(error, error.message) : "Failed to process order";
+      toast({ title: "Save failed", description, variant: "destructive" });
     },
   });
   return {

@@ -35,6 +35,7 @@ import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockT
 import { validateRequest } from "../../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
 import { getSessionCompanyId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerStockTransferImportRoutes(app: Express) {
   registerStockTransferImportPreviewRoutes(app);
@@ -53,7 +54,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { destinationLocationId, transferDate, notes, items } = req.body;

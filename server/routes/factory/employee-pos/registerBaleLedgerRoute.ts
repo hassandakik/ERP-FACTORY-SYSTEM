@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
@@ -9,6 +10,7 @@ import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /**
  * A bale row from the waste-ledger projections.
@@ -38,8 +40,8 @@ export function registerBaleLedgerRoute(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Load all relevant data
         const [allBalesRaw, allProducts, allCategories, pendingOrderBaleIdsRaw, staleOrderBaleIdsRaw] =

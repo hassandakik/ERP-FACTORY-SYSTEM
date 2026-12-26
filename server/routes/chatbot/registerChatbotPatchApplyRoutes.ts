@@ -14,6 +14,7 @@ import { resolveWorkspacePath, readProjectFileRaw } from "../../lib/codeAgentToo
 import { z } from "zod";
 import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // filePath and newContent stay optional: the handler answers its own 400 without them.
 const applyPatchInput = {
@@ -130,7 +131,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       const userRole = req.session.currentRole;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -166,7 +167,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const patchId = parseInt(req.params.id, 10);
         if (isNaN(patchId)) return res.status(400).json({ message: "Invalid patch id" });

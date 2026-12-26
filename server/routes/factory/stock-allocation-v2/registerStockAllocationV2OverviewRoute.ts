@@ -1,4 +1,5 @@
 // Extracted from ./factoryStockAllocationV2Routes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -9,6 +10,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { syncProformaReservations } from "./_stockReservationHelper";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** `article_code` plus a count, as the stock aggregation queries return it. */
 export type ArticleCountRow = { articleCode: string; count: number };
@@ -92,8 +94,8 @@ export function registerStockAllocationV2OverviewRoute(app: Express) {
   // Phase 5: frontend renders these values directly — no availability math on client.
   app.get("/api/factory/v2/stock-allocation", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Bootstrap / reconcile: sync all active proformas so the reservations table is current.
       // This is lightweight when already in sync (one UPDATE per proforma at most).

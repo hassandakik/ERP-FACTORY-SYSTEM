@@ -11,6 +11,7 @@ import { buildSummary, loadPlanHeader } from "./loadShipmentRows";
 import { registerV5ContainerShipmentRoutes } from "./registerV5ContainerShipmentRoutes";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createDocumentInput, deleteDocumentInput } from "./registerV5ContainerPlanShipmentRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
   // Shipment board for the whole plan.
@@ -18,7 +19,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
     try {
       const companyId = companyIdFor(req);
       const planId = positiveInt(req.params.planId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
       const client: PlannerQueryable = pool;
@@ -47,7 +48,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
         const containerId = positiveInt(req.params.containerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
 
         const result = await pool.query(
@@ -77,7 +78,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         const companyId = companyIdFor(req);
         const planId = positiveInt(req.params.planId);
         const containerId = positiveInt(req.params.containerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
 
         const result = await pool.query(
@@ -110,7 +111,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         const documentType = req.body?.documentType;
         const title = normalizeShipmentReference(req.body?.title, 200);
 
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
         if (!isContainerDocumentType(documentType)) {
           return res.status(400).json({ message: "Unknown document type" });
@@ -169,7 +170,7 @@ export function registerV5ContainerPlanShipmentRoutes(app: Express): void {
         const planId = positiveInt(params.planId);
         const containerId = positiveInt(params.containerId);
         const documentId = positiveInt(params.documentId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId || !documentId) {
           return res.status(400).json({ message: "Invalid plan, container or document id" });
         }

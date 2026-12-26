@@ -24,6 +24,7 @@ import { z } from "zod";
 import { emptyBody, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { registerAdvanceReconcileRoutes } from "./registerAdvanceReconcileRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const deleteAdvanceInput = {
   params: idParams,
@@ -53,7 +54,7 @@ export function registerAdvanceDeleteRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can delete advances" });
         }
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = validatedInput(req, deleteAdvanceInput).params.id;
 
         const [advance] = await db

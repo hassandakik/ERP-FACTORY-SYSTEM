@@ -17,6 +17,7 @@ import { storage } from "../../../storage";
 import { requireAuth, requireRole } from "../../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { computeRawBalance } from "../userManagementRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const PLUG_DISABLED_MESSAGE =
   "Equity adjustments are no longer written. The difference is reported as it is; investigate it and post a correcting entry.";
@@ -34,7 +35,7 @@ export function registerAdminEquityRepairRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const rawBalance = await computeRawBalance(companyId);

@@ -6,12 +6,15 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { SellingLocationOptions } from "./PayrollFields";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import type { BulkBonusAutoCalc } from "./useBulkBonus";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function BulkBonusAutoCalculator({
   auto,
   locations,
   allCompanyLocations,
 }: { auto: BulkBonusAutoCalc } & Pick<BulkDialogsProps, "locations" | "allCompanyLocations">) {
+  const { t } = useModuleTranslation(payrollCatalog);
   const {
     bulkBonusAutoMonth,
     setBulkBonusAutoMonth,
@@ -26,7 +29,7 @@ export function BulkBonusAutoCalculator({
   } = auto;
   return (
     <div className="border rounded-md p-3 space-y-2 bg-muted/30">
-      <p className="text-sm font-medium">Auto-Calculate from Saved Rates</p>
+      <p className="text-sm font-medium">{t("payroll.autoCalculateSaved")}</p>
       <div className="flex flex-wrap gap-2 items-center">
         <Button
           type="button"
@@ -34,7 +37,7 @@ export function BulkBonusAutoCalculator({
           variant={bulkBonusAutoMonth === "thisMonth" ? "default" : "outline"}
           onClick={() => setBulkBonusAutoMonth("thisMonth")}
         >
-          This Month
+          {t("payroll.month")}
         </Button>
         <Button
           type="button"
@@ -42,21 +45,21 @@ export function BulkBonusAutoCalculator({
           variant={bulkBonusAutoMonth === "custom" ? "default" : "outline"}
           onClick={() => setBulkBonusAutoMonth("custom")}
         >
-          Custom
+          {t("payroll.custom")}
         </Button>
         {bulkBonusAutoMonth === "custom" && (
           <>
             <Input
               type="date"
               className="h-8 w-36 text-sm"
-              aria-label="Start date"
+              aria-label={t("payroll.startDate")}
               value={bulkBonusAutoStart}
               onChange={(e) => setBulkBonusAutoStart(e.target.value)}
             />
             <Input
               type="date"
               className="h-8 w-36 text-sm"
-              aria-label="End date"
+              aria-label={t("payroll.endDate")}
               value={bulkBonusAutoEnd}
               onChange={(e) => setBulkBonusAutoEnd(e.target.value)}
             />
@@ -74,18 +77,18 @@ export function BulkBonusAutoCalculator({
           ) : (
             <RefreshCw className="h-4 w-4 me-1" />
           )}
-          Calculate All
+          {t("payroll.calculateAll")}
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground whitespace-nowrap">Sales % location:</span>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">{t("payroll.salesLocation")}</span>
         <Select value={bulkBonusAutoPctLocationId} onValueChange={setBulkBonusAutoPctLocationId}>
           <SelectTrigger
             className="h-7 text-xs w-44"
-            aria-label="Sales % location:"
+            aria-label={t("payroll.salesLocation")}
             data-testid="select-bulk-bonus-pct-location"
           >
-            <SelectValue placeholder="Select for % bonus" />
+            <SelectValue placeholder={t("payroll.selectBonus")} />
           </SelectTrigger>
           <SelectContent>
             <SellingLocationOptions locations={locations} allCompanyLocations={allCompanyLocations} />
@@ -99,14 +102,11 @@ export function BulkBonusAutoCalculator({
             className="h-7 px-2 text-xs"
             onClick={() => setBulkBonusAutoPctLocationId("")}
           >
-            Clear
+            {t("payroll.clear")}
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Per-unit bale rates use their configured locations. Sales % bonus uses the location selected above (leave blank
-        to skip % calculation).
-      </p>
+      <p className="text-xs text-muted-foreground">{t("payroll.perUnitBaleRates")}</p>
     </div>
   );
 }

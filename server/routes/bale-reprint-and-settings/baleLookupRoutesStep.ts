@@ -1,19 +1,14 @@
 import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
-import { eq, and, desc, sql, isNull } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { canViewBookingInfo } from "../factory/customer-orders/bookingInfo";
-import {
-  auditLog,
-  customerOrderBales,
-  customerOrders,
-  customers,
-  factoryBaleProducts,
-  factoryBales,
-} from "@shared/schema";
+import { auditLog, factoryBaleProducts, factoryBales } from "@shared/schema";
 import type { Request, Response } from "express";
 import { effectiveBaleStatus } from "../../services/factory/baleCurrentOrderState";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { findBaleOrder } from "../../services/factory/baleLoadedOrder";
 
 export type BaleLookupInfo = Pick<
   typeof factoryBales.$inferSelect,
@@ -75,7 +70,7 @@ async function getCompanyFactoryBaleProductByArticleCode(articleCode: string | n
 export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const referenceNumber = decodeURIComponent(req.params.referenceNumber).trim().toUpperCase();
@@ -122,54 +117,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
 
       const directWorkerName = await lookupBaleWorker(directBale);
 
-      // Check if this bale is in a non-deleted outbound order.
-      // Soft-deleted orders are historical records only and must not make a bale look loaded.
-      const [directOrderBale] = await db
-        .select({
-          orderId: customerOrderBales.orderId,
-          status: customerOrders.status,
-          invoiceNumber: customerOrders.invoiceNumber,
-          orderDate: customerOrders.orderDate,
-          containerNumber: customerOrders.containerNumber,
-          shippingCompany: customerOrders.shippingCompany,
-          containerNotes: customerOrders.containerNotes,
-          destination: customerOrders.destination,
-          bookingInfo: customerOrders.bookingInfo,
-          loadingStartedAt: customerOrders.loadingStartedAt,
-          loadingFinalizedAt: customerOrders.loadingFinalizedAt,
-          grandTotal: customerOrders.grandTotal,
-          totalQtyBales: customerOrders.totalQtyBales,
-          customerName: customers.legalName,
-          priceUsed: customerOrderBales.priceUsed,
-          baleWeight: customerOrderBales.weight,
-          scannedBy: customerOrderBales.scannedBy,
-        })
-        .from(customerOrderBales)
-        .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-        .leftJoin(customers, eq(customerOrders.customerId, customers.id))
-        .where(
-          and(
-            sql`LOWER(TRIM(${customerOrderBales.baleReference})) = LOWER(TRIM(${referenceNumber}))`,
-            eq(customerOrders.companyId, companyId),
-            isNull(customerOrders.deletedAt)
-          )
-        )
-        .orderBy(
-          sql`CASE ${customerOrders.status}
-            WHEN 'FINALIZED' THEN 0 WHEN 'SOLD' THEN 1
-            WHEN 'DISPATCHED' THEN 2 WHEN 'VERIFIED' THEN 3
-            WHEN 'PENDING_VERIFICATION' THEN 4 WHEN 'LOADING' THEN 5 WHEN 'DRAFT' THEN 6
-            ELSE 9 END`
-        )
-        .limit(1);
-      let directLoadedOnOrder = null;
-      if (directOrderBale) {
-        directLoadedOnOrder = {
-          ...directOrderBale,
-          bookingInfo: bookingInfoVisible ? directOrderBale.bookingInfo : null,
-          canViewBookingInfo: bookingInfoVisible,
-        };
-      }
+      const directLoadedOnOrder = await findBaleOrder(referenceNumber, companyId, bookingInfoVisible);
 
       const directEffectiveStatus = effectiveBaleStatus(directBale.status, directLoadedOnOrder?.status);
 

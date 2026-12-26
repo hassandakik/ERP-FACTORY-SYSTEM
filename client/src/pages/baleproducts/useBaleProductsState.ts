@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { filterCatalog } from "../bale-products-bilingual/BaleProductsBilingualHelpers";
 import { type CatalogView, fetchLanguageCatalog, useBaleProductCostVisibility } from "./useBaleProductCostVisibility";
+import { baleproductsText as t } from "@/i18n/catalog/baleproducts";
 
 export function useBaleProductsState(catalogView?: CatalogView) {
   const { selectedCompany } = useCompany();
@@ -182,12 +184,9 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       setNewCategoryName("");
-      toast({ title: "Category created" });
+      toast({ title: t("baleproducts.categoryCreated") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.saveFailed") }),
   });
 
   const updateCategoryMutation = useMutation({
@@ -200,12 +199,9 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingCategory(null);
-      toast({ title: "Category updated" });
+      toast({ title: t("baleproducts.categoryUpdated") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.updateFailed") }),
   });
 
   const deleteCategoryMutation = useMutation({
@@ -216,12 +212,9 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      toast({ title: "Category deleted" });
+      toast({ title: t("baleproducts.categoryDeleted") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("baleproducts.deleteFailed") }),
   });
   return {
     activeProducts,

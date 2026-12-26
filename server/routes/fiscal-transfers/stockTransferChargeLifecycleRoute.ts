@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import type { z } from "zod";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
@@ -13,6 +12,7 @@ import {
 } from "../../services/inventory/stock-transfer-charges/chargeLifecyclePersistence";
 import { requireChargedStockTransferActor } from "./stockTransferChargeRequest";
 import type { createStockTransferInput } from "./createSchemas";
+import { sha256Hex } from "../../lib/sha256";
 
 export async function handleChargeLifecycleRequest(req: Request, res: Response, companyId: number | undefined) {
   const input = req.body as z.infer<typeof createStockTransferInput.body>;
@@ -28,7 +28,7 @@ export async function handleChargeLifecycleRequest(req: Request, res: Response, 
   }
   const actor = await requireChargedStockTransferActor(req, companyId);
   const date = getClientDate(req);
-  const digest = createHash("sha256").update(JSON.stringify(operation)).digest("hex");
+  const digest = sha256Hex(JSON.stringify(operation));
   const result = await changeStockTransferChargeLifecycle({
     ...operation,
     companyId,

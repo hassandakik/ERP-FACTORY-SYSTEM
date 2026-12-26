@@ -14,6 +14,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers parseInt the id and answer 404 for anything that matches no row.
 const folderNameBody = z.strictObject({ name: z.string().nullable().optional() });
@@ -28,7 +29,7 @@ export function registerFileFolderRoutes(app: Express) {
   app.get("/api/file-folders", requireAuth, async (req: import("express").Request, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!companyId) return res.status(400).json({ message: "No company context" });
       const folders = await db
         .select()
@@ -49,7 +50,7 @@ export function registerFileFolderRoutes(app: Express) {
     async (req: import("express").Request, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!companyId) return res.status(400).json({ message: "No company context" });
         const { name } = req.body;
         if (!name?.trim()) return res.status(400).json({ message: "Folder name required" });
@@ -69,7 +70,7 @@ export function registerFileFolderRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const folderId = parseInt(req.params.id);
         const { name } = req.body;
         if (!name?.trim()) return res.status(400).json({ message: "Folder name required" });
@@ -94,7 +95,7 @@ export function registerFileFolderRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const folderId = parseInt(req.params.id);
         const filesInFolder = await db
           .select({ id: storedFiles.id })
@@ -122,7 +123,7 @@ export function registerFileFolderRoutes(app: Express) {
   app.get("/api/files", requireAuth, async (req: import("express").Request, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!companyId) return res.status(400).json({ message: "No company context" });
       const scope = eq(storedFiles.companyId, companyId);
       const pageOfFiles = (limit: number, offset: number) =>

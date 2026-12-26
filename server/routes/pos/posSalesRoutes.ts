@@ -12,6 +12,7 @@ import { isCreatedPosSale } from "../../services/pos/posSaleTypes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Every field createPosSale reads (services/pos/posSaleTypes.ts PosSaleRequestBody),
 // in the shapes the POS screen and its offline queues send
@@ -62,7 +63,7 @@ export function registerPosSalesRoutes(app: Express): void {
       logger.info("POS sale create started", { module: "pos", action: "createSale", userId: _uid, companyId: _cid });
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const [currentCoRow] = await db
           .select({ companyType: companies.companyType })
           .from(companies)

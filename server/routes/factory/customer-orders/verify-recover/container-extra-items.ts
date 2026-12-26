@@ -2,6 +2,7 @@
  * Container-specific additions to expected items, separate from the reusable
  * customer proforma. Only Admin, Developer and Owner may write/read these edits.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
@@ -91,7 +92,7 @@ export function registerContainerExtraExpectedLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!allowed(req)) return res.status(403).json({ message: "Access denied" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const orderId = parseId(req.params.id);
         if (!companyId || orderId === null) return res.status(400).json({ message: "Company and order required" });
         const order = await findOrder(db, companyId, orderId, false);
@@ -116,7 +117,7 @@ export function registerContainerExtraExpectedLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!allowed(req)) return res.status(403).json({ message: "Access denied" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const orderId = parseId(req.params.id);
         if (!companyId || orderId === null) return res.status(400).json({ message: "Company and order required" });
         await findOrder(db, companyId, orderId, false);
@@ -141,7 +142,7 @@ export function registerContainerExtraExpectedLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!allowed(req)) return res.status(403).json({ message: "Access denied" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const orderId = parseId(req.params.id);
         if (!companyId || orderId === null) return res.status(400).json({ message: "Company and order required" });
         const result = await saveExtraItems(companyId, orderId, validateExtraItems([req.body]));
@@ -159,7 +160,7 @@ export function registerContainerExtraExpectedLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!allowed(req)) return res.status(403).json({ message: "Access denied" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const orderId = parseId(req.params.id);
         if (!companyId || orderId === null) return res.status(400).json({ message: "Company and order required" });
         const result = await saveExtraItems(companyId, orderId, validateExtraItems(req.body?.items));
@@ -177,7 +178,7 @@ export function registerContainerExtraExpectedLineRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!allowed(req)) return res.status(403).json({ message: "Access denied" });
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req);
         const orderId = parseId(req.params.id);
         const articleCode = String(req.params.articleCode ?? "")
           .trim()

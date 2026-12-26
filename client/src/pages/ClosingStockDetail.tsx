@@ -12,7 +12,7 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { formatFixed, formatStockBalance } from "@/lib/format/numbers";
 import { apiRequest } from "@/lib/queryClient";
 
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -39,16 +39,6 @@ interface ClosingStockDetailData {
     rate: number;
     value: number;
   };
-}
-
-function formatNumber(value: number | null | undefined, decimals: number = 2): string {
-  if (value == null || isNaN(value)) return "";
-  return formatNumberInLanguage(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
-
-function formatQty(value: number): string {
-  if (value === 0) return "";
-  return `${formatNumber(value)} BL`;
 }
 
 export default function ClosingStockDetail() {
@@ -87,7 +77,7 @@ export default function ClosingStockDetail() {
               <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
               {item.name}
             </div>
-            <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+            <div className="text-end font-mono text-sm">{formatStockBalance(item.closing.quantity)}</div>
             <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
             <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
           </div>
@@ -124,7 +114,7 @@ export default function ClosingStockDetail() {
           {data?.totals && (
             <ErpMobileSummaryGrid
               items={[
-                { label: "Quantity", value: `${formatNumber(data.totals.quantity)} BL` },
+                { label: "Quantity", value: `${formatFixed(data.totals.quantity)} BL` },
                 { label: "Value", value: formatAmount(data.totals.value) },
               ]}
             />
@@ -147,7 +137,7 @@ export default function ClosingStockDetail() {
                   subtitle={item.code}
                   value={formatAmount(item.closing.value)}
                   fields={[
-                    { label: "Quantity", value: formatQty(item.closing.quantity) || "—", numeric: true },
+                    { label: "Quantity", value: formatStockBalance(item.closing.quantity) || "—", numeric: true },
                     { label: "Rate", value: formatAmount(item.closing.rate), numeric: true },
                   ]}
                 />
@@ -244,7 +234,7 @@ function ClosingStockTotals({
     <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
       <div className="grid grid-cols-5 p-3 font-bold">
         <div className="col-span-2">{t("stock.closeDetail.total")}</div>
-        <div className="text-end font-mono">{formatNumber(totals.quantity)} BL</div>
+        <div className="text-end font-mono">{formatFixed(totals.quantity)} BL</div>
         <div className="text-end font-mono">{formatAmount(totals.rate)}</div>
         <div className="text-end font-mono">{formatAmount(totals.value)}</div>
       </div>

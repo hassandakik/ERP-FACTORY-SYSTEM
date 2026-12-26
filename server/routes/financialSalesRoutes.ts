@@ -25,6 +25,7 @@ import { salePaymentSideAmount, signedSaleTotal } from "../services/pos/edit/clo
 import { changeManagementPeriodForRequest, retainedEarningsAccountRefusal } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../lib/requestContext";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 // The handler keeps its own required-field and date checks and messages.
 const closeFiscalPeriodInput = {
@@ -55,7 +56,7 @@ export function registerFinancialSalesRoutes(app: Express) {
       }
 
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const { periodStartDate, periodEndDate, retainedEarningsAccountId, notes, managementAction } = req.body;
@@ -128,7 +129,7 @@ export function registerFinancialSalesRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const locationId = parseInt(req.params.locationId);

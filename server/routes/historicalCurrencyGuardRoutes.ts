@@ -3,6 +3,7 @@ import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireAuth, requireNonPOS } from "../auth";
 import { getHistoricalCurrencyReadiness } from "../services/accounting/historicalCurrencyReadiness";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 function isGuardedFinancialPath(pathname: string): boolean {
   // Only guard reports that AGGREGATE across currencies and need base-USD amounts
@@ -55,7 +56,7 @@ export function registerHistoricalCurrencyGuardRoutes(app: Express) {
   app.get("/api/accounts/multi-currency/readiness", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const asOfDate = typeof req.query.toDate === "string" ? req.query.toDate : null;
       return res.json(await getHistoricalCurrencyReadiness(companyId, asOfDate));
     } catch (error: unknown) {

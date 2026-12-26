@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 
 import { requireAuth } from "../../../auth";
@@ -32,7 +33,7 @@ export function registerRawStockOffloadRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const plan = await planContainerOffload({
-          companyId: req.session.factoryCompanyId || req.session.currentCompanyId,
+          companyId: resolveActiveCompanyId(req),
           body: req.body as OffloadRequestBody,
           clientDate: getClientDate(req),
         });

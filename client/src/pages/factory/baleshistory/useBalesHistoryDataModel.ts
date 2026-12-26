@@ -1,4 +1,5 @@
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -63,10 +64,7 @@ export function useBalesHistoryDataModel() {
       invalidateBaleStatusQueries();
       toast({ title: "Status updated" });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error updating status", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Error updating status" }),
   });
 
   const bulkUpdateStatus = useMutation({
@@ -80,10 +78,7 @@ export function useBalesHistoryDataModel() {
       setBulkStatus("");
       toast({ title: "Bulk status updated" });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error updating status", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Error updating status" }),
   });
 
   const updateProductName = useMutation({
@@ -97,10 +92,7 @@ export function useBalesHistoryDataModel() {
       setEditingNameId(null);
       toast({ title: "Product name updated" });
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Error updating name", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Error updating name" }),
   });
 
   const { data: returnToStockOrderInfo, isLoading: orderInfoLoading } = useQuery({

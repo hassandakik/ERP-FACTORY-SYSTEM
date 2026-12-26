@@ -7,6 +7,7 @@ import { changeManagementPeriod } from "../../services/accounting/managementPeri
 import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** POST /api/fiscal-period/close with a managementAction: preview, lock or reopen the management lock. */
 export async function changeManagementPeriodForRequest(req: Request, companyId: number) {
@@ -57,7 +58,7 @@ async function respondManagementLockState(req: Request, res: Response, companyId
 export async function handleFiscalPeriodClosures(req: Request, res: Response) {
   try {
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
 
     if (req.query.management === "1") return await respondManagementLockState(req, res, req.session.currentCompanyId);

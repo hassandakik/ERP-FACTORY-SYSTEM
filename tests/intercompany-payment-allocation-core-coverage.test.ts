@@ -9,6 +9,7 @@ import type { PoolClient } from "pg";
 
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import {
   autoAllocateNewTradeCreditTx,
@@ -18,6 +19,7 @@ import {
   releasePaymentAllocationsTx,
   tradeAppliedTx,
 } from "../server/services/intercompany/payment-core/paymentAllocationCore";
+import { getPairPaymentHistory } from "../server/services/intercompany/paymentQueries";
 
 let paySeq = 0;
 
@@ -154,6 +156,38 @@ describe("intercompany payment allocation core", () => {
         [older, "50.00", "new_import_credit"],
         [newer, "30.00", "new_import_credit"],
       ]);
+    });
+  });
+
+  it("reads the whole payment history's allocations once", async () => {
+    await withRolledBackPool(async (client) => {
+      const world = await createIntercompanyTradeWorld(client);
+      const cash = await cashLedgers(world);
+      const [first, second] = [await world.trade("A"), await world.trade("B")];
+      const history = () => getPairPaymentHistory(world.relationshipId, world.identity());
+      expect(await history()).toEqual({ relationshipId: world.relationshipId, history: [] });
+
+      const later = await payment(world, cash, "50.00", "2026-06-20");
+      const earlier = await payment(world, cash, "20.00", "2026-06-05");
+      await allocate(client, later, second.tradeId, "10.10", "manual");
+      await allocate(client, later, first.tradeId, "30.00", "manual");
+      await allocate(client, later, first.tradeId, "-30.00", "reversal_release");
+      await allocate(client, later, second.tradeId, "0.15", "manual");
+      const issued = await recordWorldQueries(client, async () => {
+        expect((await history()).history).toMatchObject([
+          { id: earlier, credit: "20.00", applied: [] },
+          { id: later, credit: "39.75", applied: [{ tradeId: second.tradeId, amount: "10.25" }] },
+        ]);
+      });
+      expect(issued.filter((sql) => /from "intercompany_payment_allocations"/i.test(sql))).toHaveLength(1);
+
+      const listed = await recordWorldQueries(client, () =>
+        db.transaction(async (tx) => {
+          const credits = await pairCreditsTx(tx, world.relationshipId);
+          expect(credits.map((credit) => credit.available.toFixed(2))).toEqual(["20.00", "39.75"]);
+        })
+      );
+      expect(listed.filter((sql) => /from "intercompany_payment_allocations"/i.test(sql))).toHaveLength(1);
     });
   });
 

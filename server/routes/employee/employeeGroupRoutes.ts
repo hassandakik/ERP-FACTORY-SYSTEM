@@ -6,14 +6,13 @@
  */
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
-import { and, eq } from "drizzle-orm";
-import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { employees, insertEmployeeGroupSchema } from "@shared/schema";
+import { insertEmployeeGroupSchema } from "@shared/schema";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { registerEmployeeGroupCrudRoutes, groupBodyFields, deleteGroupInput } from "./registerEmployeeGroupCrudRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const createWorkerGroupInput = {
   query: emptyQuery,
@@ -32,7 +31,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
   app.get("/api/worker-groups/with-members", requireAuth, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const companyId = req.session.currentCompanyId;
       const allGroups = await storage.getAllEmployeeGroups(companyId);
@@ -41,25 +40,14 @@ export function registerEmployeeGroupRoutes(app: Express) {
       // Worker groups are a strict Worker-only boundary. Old bad memberships
       // may still exist in employee_group_members, so resolve each membership
       // through employees and omit anything that is not employeeType=Worker.
-      const groupsWithMembers = await Promise.all(
-        workerGroups.map(async (group) => {
-          const memberRecords = await storage.getEmployeeGroupMembers(group.id, companyId, "Worker");
-          const members = await Promise.all(
-            memberRecords.map(async (member) => {
-              if (member.employeeId === null) return undefined;
-              const [worker] = await db
-                .select()
-                .from(employees)
-                .where(and(eq(employees.id, member.employeeId), eq(employees.companyId, companyId)));
-              return worker?.employeeType === "Worker" ? worker : undefined;
-            })
-          );
-          return {
-            ...group,
-            members: members.filter((member): member is NonNullable<typeof member> => Boolean(member)),
-          };
-        })
+      const workersByGroup = await storage.getWorkersByGroup(
+        workerGroups.map((group) => group.id),
+        companyId
       );
+      const groupsWithMembers = workerGroups.map((group) => ({
+        ...group,
+        members: workersByGroup.get(group.id) ?? [],
+      }));
       res.json(groupsWithMembers);
     } catch (error: unknown) {
       sendHttpError(res, error);
@@ -74,7 +62,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const parsed = insertEmployeeGroupSchema.parse({
           ...req.body,
@@ -97,7 +85,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const groupId = parseInt(req.params.id);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const deleted = await storage.deleteEmployeeGroup(groupId, companyId, "Worker");
@@ -112,7 +100,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
   app.get("/api/worker-groups/:id/members", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
       const group = await storage.getEmployeeGroupById(groupId, companyId, "Worker");
@@ -134,7 +122,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const companyId = req.session.currentCompanyId;
         const groupId = parseInt(req.params.groupId);
@@ -162,7 +150,7 @@ export function registerEmployeeGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         const companyId = req.session.currentCompanyId;
         const groupId = parseInt(req.params.groupId);

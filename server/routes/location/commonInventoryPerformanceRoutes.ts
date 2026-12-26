@@ -15,7 +15,6 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
 import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
-import { createHash } from "node:crypto";
 import {
   parsePage,
   parsePageSize,
@@ -23,6 +22,8 @@ import {
   registerStockQueryDirectoryRoutes,
   offlineStockItemConditions,
 } from "./stockQueryDirectoryRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sha256Hex } from "../../lib/sha256";
 
 export function registerCommonInventoryPerformanceRoutes(app: Express): void {
   registerStockQueryDirectoryRoutes(app);
@@ -33,7 +34,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
 
     try {
       const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const page = parsePage(req.query.page);
       const pageSize = parsePageSize(req.query.pageSize);
@@ -77,7 +78,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
       if (hasRolePermission(req.user?.role, "pos.terminal")) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const page = parsePage(req.query.page);
       const pageSize = parseInventoryPageSize(req.query.pageSize);
@@ -185,7 +186,7 @@ async function readOfflineStockItemPages(req: Request, res: Response) {
     if (Object.keys(req.query).some((key) => !allowed.has(key)))
       return res.status(400).json({ message: "Unsupported offline Stock Items scope" });
     const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
     const pageSize = Number(req.query.pageSize);
     if (![100, 250].includes(pageSize))
       return res.status(400).json({ message: "Unsupported offline Stock Items page size" });
@@ -210,7 +211,7 @@ async function readOfflineStockItemPages(req: Request, res: Response) {
     if (rows.length > 5_000)
       return res.status(413).json({ message: "Stock Items scope exceeds the offline preparation limit" });
     const capturedAt = new Date().toISOString();
-    const revision = createHash("sha256").update(JSON.stringify({ companyId, capturedAt, rows })).digest("hex");
+    const revision = sha256Hex(JSON.stringify({ companyId, capturedAt, rows }));
     const totalPages = Math.ceil(rows.length / pageSize);
     const pages = Array.from({ length: Math.max(1, totalPages) }, (_, index) => ({
       page: index + 1,

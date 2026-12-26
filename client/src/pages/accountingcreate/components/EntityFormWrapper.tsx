@@ -1,3 +1,4 @@
+import { errorToast } from "@/lib/errorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * EntityFormWrapper — extracted sub-component.
@@ -21,6 +22,7 @@ import { EmployeeForm } from "./EmployeeForm";
 import { SupplierForm } from "./SupplierForm";
 import { StockGroupForm } from "./StockGroupForm";
 import { StockItemForm } from "./StockItemForm";
+import { accountingcreateText as t } from "@/i18n/catalog/accountingcreate";
 
 export // Wrapper component to properly recreate form when entity changes
 function EntityFormWrapper({
@@ -52,8 +54,10 @@ function EntityFormWrapper({
     },
     onSuccess: (data) => {
       toast({
-        title: `${config.label} created`,
-        description: `"${data.name || data.legalName || data.code || "New record"}" is ready to use.`,
+        title: t("accountingcreate.created", { label: String(config.label) }),
+        description: t("accountingcreate.readyUse", {
+          name: String(data.name || data.legalName || data.code || t("accountingcreate.newRecord")),
+        }),
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
       });
@@ -78,11 +82,7 @@ function EntityFormWrapper({
         return;
       }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: "Save failed",
-        description: error.message || "Failed to create record",
-        variant: "destructive",
-      });
+      toast(errorToast(t("accountingcreate.saveFailed"), error.message || t("accountingcreate.failedCreateRecord")));
     },
   });
 

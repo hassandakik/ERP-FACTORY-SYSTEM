@@ -12,11 +12,10 @@ import {
 import { assertCompaniesAccess, getCompanyAccessContext } from "../../security/companyAccessBoundary";
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
-import { migrationClearingAmounts, migrationDestinationTotal } from "./accountMigrationBalancePlan";
+import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
 import {
   AccountMigrationRoundTripConflict,
   applyDatabaseScope,
-  baseAmount,
   findMatchingMigration,
   getOrCreateMigrationClearingAccount,
   idArray,
@@ -32,6 +31,7 @@ import {
 } from "./registerAccountMigrationRoundTripRoutesSteps";
 import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
+import { insertReturnedEntriesTx } from "../../services/admin/accountMigrationReturnEntries";
 
 /**
  * Intercepts the normal account-migration undo only when the account received
@@ -201,44 +201,12 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
                   }
                 );
 
-                if (plan.selectedEntries.length > 0) {
-                  await tx.insert(voucherEntries).values(
-                    plan.selectedEntries.map((entry) => ({
-                      voucherId: destinationVoucher.id,
-                      ledgerAccountId: entry.ledgerAccountId,
-                      debitAmount: entry.debitAmount ?? "0",
-                      creditAmount: entry.creditAmount ?? "0",
-                      narration: entry.narration
-                        ? `Returned from ${sourceVoucher.voucherNumber} - ${entry.narration}`
-                        : `Returned from ${sourceVoucher.voucherNumber}`,
-                      transactionCurrency: entry.transactionCurrency,
-                      transactionDebitAmount: entry.transactionDebitAmount,
-                      transactionCreditAmount: entry.transactionCreditAmount,
-                      baseDebitAmount: entry.baseDebitAmount ?? baseAmount(entry.debitAmount),
-                      baseCreditAmount: entry.baseCreditAmount ?? baseAmount(entry.creditAmount),
-                      historicalExchangeRate: entry.historicalExchangeRate,
-                      rateConvention: entry.rateConvention,
-                    }))
-                  );
-                }
-
-                const clearing = migrationClearingAmounts(plan);
-                if (clearing) {
-                  await tx.insert(voucherEntries).values({
-                    voucherId: destinationVoucher.id,
-                    ledgerAccountId: originalClearingAccountId,
-                    debitAmount: clearing.debitAmount,
-                    creditAmount: clearing.creditAmount,
-                    narration: `Account migration return clearing for ${sourceVoucher.voucherNumber}`,
-                    transactionCurrency: "USD",
-                    transactionDebitAmount: baseAmount(clearing.debitAmount),
-                    transactionCreditAmount: baseAmount(clearing.creditAmount),
-                    baseDebitAmount: baseAmount(clearing.debitAmount),
-                    baseCreditAmount: baseAmount(clearing.creditAmount),
-                    historicalExchangeRate: "1.0000000000",
-                    rateConvention: "IDENTITY",
-                  });
-                }
+                await insertReturnedEntriesTx(tx, {
+                  plan,
+                  destinationVoucher,
+                  sourceVoucher,
+                  originalClearingAccountId,
+                });
 
                 const selectedEntryIds = plan.selectedEntries.map((entry) => entry.id);
                 if (selectedEntryIds.length > 0) {

@@ -11,6 +11,8 @@ import { EditorMessages, EditorToolbar, WorksheetTabs } from "./ReportLayoutEdit
 import { SheetWorkspace } from "./SheetWorkspace";
 import { DraftPreviewSection, ReportAutomationSections } from "./ReportPublishingPanels";
 import { nextSheetName, useDraftSave, useEditorHistory, useEditorSelection } from "./useEditorSession";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
 
 export interface ReportLayoutEditorProps {
   templateId: string;
@@ -43,6 +45,7 @@ export function ReportLayoutEditor(props: ReportLayoutEditorProps) {
   );
 }
 function EditorSession(props: ReportLayoutEditorProps) {
+  const { t } = useModuleTranslation(reportBuilderCatalog);
   const { templateId, latestVersionId, readOnly, onSave, mappingCatalog } = props;
   const doc = useEditorHistory(props.initialDefinition, readOnly);
   const { version, save } = useDraftSave(doc, {
@@ -63,7 +66,7 @@ function EditorSession(props: ReportLayoutEditorProps) {
   };
   const savedVersion = { ...props, version, dirty: doc.dirty, saving: doc.saving };
   return (
-    <section className="space-y-4" aria-label="Report layout editor">
+    <section className="space-y-4" aria-label={t("report-builder.reportLayoutEditor")}>
       <EditorToolbar doc={doc} readOnly={readOnly} canSave={!!onSave} save={save} />
       <EditorMessages doc={doc} readOnly={readOnly} canSave={!!onSave} />
       <WorksheetTabs

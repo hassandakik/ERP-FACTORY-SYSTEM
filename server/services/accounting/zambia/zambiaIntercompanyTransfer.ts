@@ -5,9 +5,9 @@
  * No new cross-company exchange rate or implicit current-rate translation.
  */
 import Decimal from "decimal.js";
-import { createHash } from "node:crypto";
 import { assertApprovedZmwVoucherRate } from "./zambiaVoucherRatePolicy";
 import { TransferRouteError } from "../../../routes/transfers/transferErrors";
+import { sha256Hex } from "../../../lib/sha256";
 
 /**
  * Stable posting number for a ZMW transfer retry. The central engine includes
@@ -18,7 +18,7 @@ export function zambiaTransferVoucherNumber(prefix: string, clientRequestId: str
   if (!/^[A-Za-z0-9._:-]{1,128}$/.test(clientRequestId)) {
     throw new TransferRouteError(400, "ZMW intercompany transfer requires a clientRequestId for safe retries");
   }
-  const digest = createHash("sha256").update(clientRequestId).digest("hex").slice(0, 24);
+  const digest = sha256Hex(clientRequestId).slice(0, 24);
   return `${prefix}-ZMW-${digest}`;
 }
 

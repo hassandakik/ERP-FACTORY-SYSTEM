@@ -2,6 +2,7 @@
 import { storage } from "../../storage";
 import { MoneyDecimal } from "../../lib/money";
 import type { Request, Response } from "express";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function initLocationMonthlyBuckets(req: Request, res: Response) {
   const locationId = parseInt(req.params.locationId);
@@ -12,7 +13,7 @@ export async function initLocationMonthlyBuckets(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
 
   if (!companyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   // Get the stock item and location info

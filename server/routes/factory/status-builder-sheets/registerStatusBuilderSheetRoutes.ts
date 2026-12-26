@@ -1,4 +1,5 @@
 // Extracted from ./factoryStatusBuilderSheetsRoutes.ts
+import type { SQL } from "drizzle-orm";
 import { parseOptionalId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -11,6 +12,7 @@ import { eq, and, asc } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createSheetInput, updateSheetInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
 import { getSessionCompanyId } from "../../../lib/requestContext";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 
 export type SRow = { id?: string; label: string; cells: unknown[] };
 
@@ -92,17 +94,27 @@ async function logStatusBuilderChanges({
   }
 }
 
+function statusSheetList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(statusBuilderSheets)
+        .where(scope)
+        .orderBy(asc(statusBuilderSheets.orderIndex), asc(statusBuilderSheets.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(statusBuilderSheets, scope),
+  };
+}
+
 export function registerStatusBuilderSheetRoutes(app: Express) {
   // ── List all sheets ────────────────────────────────────────────────────────
   app.get("/api/factory/status-builder/sheets", requireAuth, async (req, res) => {
     try {
       const companyId = getSessionCompanyId(req);
-      const sheets = await db
-        .select()
-        .from(statusBuilderSheets)
-        .where(eq(statusBuilderSheets.companyId, companyId))
-        .orderBy(asc(statusBuilderSheets.orderIndex), asc(statusBuilderSheets.id));
-      res.json(sheets);
+      const scope = eq(statusBuilderSheets.companyId, companyId);
+      await sendBoundedList(req, res, statusSheetList(scope));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

@@ -16,6 +16,8 @@ import {
   type FactoryArabicImportMode,
 } from "./useFactoryArabicTranslationActionsState";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { productNamesCatalog, productNamesText, ProductNamesMessage } from "@/i18n/catalog/product-names";
 export type { FactoryArabicImportMode } from "./useFactoryArabicTranslationActionsState";
 
 interface FactoryArabicTranslationActionsProps {
@@ -23,6 +25,7 @@ interface FactoryArabicTranslationActionsProps {
 }
 
 function CodeList({ label, values }: { label: string; values: string[] }) {
+  const { t } = useModuleTranslation(productNamesCatalog);
   if (values.length === 0) return null;
   const displayed = values.slice(0, 20);
   return (
@@ -32,13 +35,16 @@ function CodeList({ label, values }: { label: string; values: string[] }) {
       </p>
       <p className="mt-1 wrap-break-word font-mono text-xs">
         {displayed.join(", ")}
-        {values.length > displayed.length ? ` … and ${values.length - displayed.length} more` : ""}
+        {values.length > displayed.length
+          ? ` ${t("product-names.more", { value: String(values.length - displayed.length) })}`
+          : ""}
       </p>
     </div>
   );
 }
 
 export function FactoryArabicTranslationActions({ className }: FactoryArabicTranslationActionsProps) {
+  const { t, tNode } = useModuleTranslation(productNamesCatalog);
   const {
     toast,
     inputRef,
@@ -71,7 +77,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
       onClick={() => applyMutation.mutate()}
       data-testid="button-apply-arabic-import"
     >
-      {applyMutation.isPending ? "Applying…" : "Apply Arabic translations"}
+      {applyMutation.isPending ? t("product-names.applying") : t("product-names.applyArabic")}
     </Button>
   );
   return (
@@ -80,7 +86,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
         {renderExport(canExport, exportTemplate, exporting)}
         {canImport && recordChanges.allowed && (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-testid="button-import-arabic-names">
-            <Upload className="me-2 h-4 w-4" /> Import Arabic Names
+            <Upload className="me-2 h-4 w-4" /> {t("product-names.importArabicNames")}
           </Button>
         )}
       </div>
@@ -97,7 +103,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="factory-arabic-workbook">Arabic translation workbook (.xlsx)</Label>
+              <Label htmlFor="factory-arabic-workbook">{t("product-names.arabicTranslationWorkbook")}</Label>
               <input
                 ref={inputRef}
                 id="factory-arabic-workbook"
@@ -108,8 +114,8 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                   const selected = event.target.files?.[0] || null;
                   if (selected && !selected.name.toLowerCase().endsWith(".xlsx")) {
                     toast({
-                      title: "Unsupported file",
-                      description: "Choose the .xlsx template exported from Bale Explorer.",
+                      title: t("product-names.unsupportedFile"),
+                      description: t("product-names.chooseXlsxTemplate"),
                       variant: "destructive",
                     });
                     event.target.value = "";
@@ -125,7 +131,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
             </div>
 
             <div className="space-y-2">
-              <Label>Update mode</Label>
+              <Label>{t("product-names.updateMode")}</Label>
               <Select
                 value={mode}
                 onValueChange={(value) => {
@@ -133,12 +139,12 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                   setPreview(null);
                 }}
               >
-                <SelectTrigger aria-label="Update mode" data-testid="select-arabic-import-mode">
+                <SelectTrigger aria-label={t("product-names.updateMode")} data-testid="select-arabic-import-mode">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="fill-missing">Fill missing Arabic names only</SelectItem>
-                  <SelectItem value="replace-existing">Replace existing Arabic names</SelectItem>
+                  <SelectItem value="fill-missing">{t("product-names.fillMissingArabic")}</SelectItem>
+                  <SelectItem value="replace-existing">{t("product-names.replaceExisting")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -146,45 +152,43 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
             {preview && (
               <div className="space-y-3 rounded-md border p-4 text-sm" data-testid="arabic-import-preview">
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                  <span>Total rows: {preview.totalRows}</span>
-                  <span>Matched products: {preview.matchedProducts}</span>
-                  <span>Rows to apply: {preview.rowsToApply}</span>
-                  <span>Unchanged rows: {preview.unchangedRows}</span>
-                  <span>Products to update: {preview.productsToUpdate}</span>
-                  <span>Categories to update: {preview.categoriesToUpdate}</span>
-                  <span>Unknown codes: {preview.unknownArticleCodes.length}</span>
-                  <span>Invalid rows: {preview.blankOrInvalidArabicNames}</span>
+                  <span>{tNode("product-names.totalRows", { totalRows: preview.totalRows })}</span>
+                  <span>{tNode("product-names.matchedProducts", { matchedProducts: preview.matchedProducts })}</span>
+                  <span>{tNode("product-names.rowsApply", { rowsToApply: preview.rowsToApply })}</span>
+                  <span>{tNode("product-names.unchangedRows", { unchangedRows: preview.unchangedRows })}</span>
+                  <span>{tNode("product-names.productsUpdate", { productsToUpdate: preview.productsToUpdate })}</span>
+                  <span>
+                    {tNode("product-names.categoriesUpdate", { categoriesToUpdate: preview.categoriesToUpdate })}
+                  </span>
+                  <span>{tNode("product-names.unknownCodes", { count: preview.unknownArticleCodes.length })}</span>
+                  <span>
+                    {tNode("product-names.invalidRows", {
+                      blankOrInvalidArabicNames: preview.blankOrInvalidArabicNames,
+                    })}
+                  </span>
                 </div>
 
-                <CodeList label="Unknown article codes" values={preview.unknownArticleCodes} />
-                <CodeList label="Duplicate article codes in workbook" values={preview.duplicateArticleCodes} />
-                <CodeList label="Ambiguous article codes in catalog" values={preview.ambiguousArticleCodes} />
+                <CodeList label={t("product-names.unknownArticleCodes")} values={preview.unknownArticleCodes} />
+                <CodeList label={t("product-names.duplicateArticle")} values={preview.duplicateArticleCodes} />
+                <CodeList label={t("product-names.ambiguousArticle")} values={preview.ambiguousArticleCodes} />
 
                 {preview.categoryConflicts > 0 && (
                   <p className="rounded-md border border-destructive/30 bg-destructive/5 p-2 font-medium text-destructive">
-                    {preview.categoryConflicts} categor
-                    {preview.categoryConflicts === 1 ? "y has" : "ies have"} conflicting Arabic translations in this
-                    workbook.
+                    {tNode("product-names.categories", {
+                      count: Number(preview.categoryConflicts),
+                      categoryConflicts: preview.categoryConflicts,
+                    })}
                   </p>
                 )}
 
                 {preview.blocked && (
-                  <p className="font-medium text-destructive">
-                    Apply is blocked until duplicate or ambiguous article codes and category conflicts are corrected.
-                  </p>
+                  <p className="font-medium text-destructive">{t("product-names.applyBlockedUntil")}</p>
                 )}
 
                 {rejectedRows && rejectedRows.length > 0 && (
                   <div className="max-h-44 overflow-auto rounded-md border">
                     <table className="w-full text-xs">
-                      <thead className="sticky top-0 bg-background">
-                        <tr className="border-b">
-                          <th className="p-2 text-start">Row</th>
-                          <th className="p-2 text-start">Article code</th>
-                          <th className="p-2 text-start">Status</th>
-                          <th className="p-2 text-start">Reason</th>
-                        </tr>
-                      </thead>
+                      <RowSection />
                       <tbody>
                         {rejectedRows.slice(0, 50).map((row) => (
                           <tr key={`${row.rowNumber}-${row.articleCode}`} className="border-b last:border-0">
@@ -205,7 +209,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
           <DialogFooter className="flex-wrap gap-2">
             {canExport && rejectedRows && rejectedRows.length > 0 && (
               <Button variant="outline" onClick={voidAsync(downloadErrors)}>
-                <FileSpreadsheet className="me-2 h-4 w-4" /> Download error workbook
+                <FileSpreadsheet className="me-2 h-4 w-4" /> {t("product-names.downloadError")}
               </Button>
             )}
             <Button
@@ -214,7 +218,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
               onClick={() => previewMutation.mutate()}
               data-testid="button-preview-arabic-import"
             >
-              {previewMutation.isPending ? "Previewing…" : "Preview"}
+              {previewMutation.isPending ? t("product-names.previewing") : t("product-names.preview")}
             </Button>
             {renderButton()}
           </DialogFooter>
@@ -223,12 +227,26 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
     </>
   );
 }
+
+function RowSection() {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  return (
+    <thead className="sticky top-0 bg-background">
+      <tr className="border-b">
+        <th className="p-2 text-start">{t("product-names.row")}</th>
+        <th className="p-2 text-start">{t("product-names.articleCode")}</th>
+        <th className="p-2 text-start">{t("product-names.status")}</th>
+        <th className="p-2 text-start">{t("product-names.reason")}</th>
+      </tr>
+    </thead>
+  );
+}
 function renderExport(canExport: boolean, exportTemplate: () => Promise<void>, exporting: boolean) {
   return (
     canExport && (
       <ExportButton
         kind="excel"
-        label="Export Excel (Arabic Names Template)"
+        label={productNamesText("product-names.exportExcelArabic")}
         size="sm"
         onClick={voidAsync(exportTemplate)}
         busy={exporting}
@@ -239,7 +257,13 @@ function renderExport(canExport: boolean, exportTemplate: () => Promise<void>, e
 }
 
 function fileClass(file: File | null) {
-  return file && <p className="text-xs text-muted-foreground">Selected: {file.name}</p>;
+  return (
+    file && (
+      <p className="text-xs text-muted-foreground">
+        <ProductNamesMessage k="product-names.selected" params={{ name: file.name }} />
+      </p>
+    )
+  );
 }
 
 function actionClass(className: string | undefined) {
@@ -251,13 +275,11 @@ function hasFileActions(canImport: boolean, canExport: boolean) {
 }
 
 function ImportDialogHeader() {
+  const { t } = useModuleTranslation(productNamesCatalog);
   return (
     <DialogHeader>
-      <DialogTitle>Import Arabic product and category names</DialogTitle>
-      <DialogDescription>
-        Products are matched only by the normalized exact article code/barcode in the current Factory company. English
-        names, article codes, prices, weights, quantities, stock, costing and accounting records are never changed.
-      </DialogDescription>
+      <DialogTitle>{t("product-names.importArabicProduct")}</DialogTitle>
+      <DialogDescription>{t("product-names.productsMatchedOnly")}</DialogDescription>
     </DialogHeader>
   );
 }

@@ -78,6 +78,29 @@ export async function postTargetBonusPayments(
   return db.transaction((tx) => postTargetBonusPaymentsInTransaction(tx, companyId, command, actor));
 }
 
+/** A reviewed weekly worker/week must never also receive a new daily payment. */
+async function rejectWeeklyBonusDayTx(tx: DbTransaction, workerId: number, date: string, companyId: number) {
+  // A reviewed weekly worker/week must never also receive a new daily payment.
+  const weeklyClaim = first(
+    await tx.execute(sql`
+        SELECT 1 FROM factory_target_bonus_weekly_reviews
+        WHERE company_id = ${companyId} AND worker_id = ${workerId}
+          AND ${date}::date BETWEEN week_start AND week_end LIMIT 1
+      `)
+  );
+  if (weeklyClaim) conflict("Weekly flat bonus review already covers this worker/day");
+  const weeklyMode = first(
+    await tx.execute(sql`
+        SELECT method FROM factory_production_target_bonus_weekly_methods
+        WHERE company_id = ${companyId}
+          AND effective_week <= (${date}::date - (EXTRACT(ISODOW FROM ${date}::date)::integer - 1))
+        ORDER BY effective_week DESC, id DESC LIMIT 1
+      `)
+  );
+  if (weeklyMode?.method === "weekly_flat")
+    conflict("Weekly flat bonus is selected for this production week; daily payouts are disabled");
+}
+
 /** Shared with checkout's review+pay transaction, rolling back every action on
  * error. The company lock serializes concurrent bonus writers. */
 export async function postTargetBonusPaymentsInTransaction(
@@ -143,25 +166,7 @@ export async function postTargetBonusPaymentsInTransaction(
       });
       continue;
     }
-    // A reviewed weekly worker/week must never also receive a new daily payment.
-    const weeklyClaim = first(
-      await tx.execute(sql`
-        SELECT 1 FROM factory_target_bonus_weekly_reviews
-        WHERE company_id = ${companyId} AND worker_id = ${review.workerId}
-          AND ${choice.date}::date BETWEEN week_start AND week_end LIMIT 1
-      `)
-    );
-    if (weeklyClaim) conflict("Weekly flat bonus review already covers this worker/day");
-    const weeklyMode = first(
-      await tx.execute(sql`
-        SELECT method FROM factory_production_target_bonus_weekly_methods
-        WHERE company_id = ${companyId}
-          AND effective_week <= (${choice.date}::date - (EXTRACT(ISODOW FROM ${choice.date}::date)::integer - 1))
-        ORDER BY effective_week DESC, id DESC LIMIT 1
-      `)
-    );
-    if (weeklyMode?.method === "weekly_flat")
-      conflict("Weekly flat bonus is selected for this production week; daily payouts are disabled");
+    await rejectWeeklyBonusDayTx(tx, review.workerId, choice.date, companyId);
     const manualBonus = first(
       await tx.execute(sql`
         SELECT 1 FROM factory_target_bonus_manual_payments

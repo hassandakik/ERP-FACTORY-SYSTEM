@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { PostingActor, CentralPostingRequest } from "../centralPostingEngine";
@@ -10,7 +10,6 @@ import {
   MONEY_SCALE,
   accountTarget,
   decimal,
-  money,
   type GoldenCoastPhase8ContainerInput,
   type GoldenCoastPhase8FundedContainerState,
   type GoldenCoastPhase8FundingPlan,
@@ -19,7 +18,12 @@ import {
   type GoldenCoastPhase8RoleAccounts,
 } from "./parseGoldenCoastContainerInput";
 import { resolveGoldenCoastChargeFunding } from "./goldenCoastContainerOffloadHelpers";
-export { parseGoldenCoastPhase8OffloadInput, planGoldenCoastPhase8Offload, resolveGoldenCoastChargeFunding } from "./goldenCoastContainerOffloadHelpers";
+import { sha256Hex } from "../../../lib/sha256";
+export {
+  parseGoldenCoastPhase8OffloadInput,
+  planGoldenCoastPhase8Offload,
+  resolveGoldenCoastChargeFunding,
+} from "./goldenCoastContainerOffloadHelpers";
 export {
   GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER,
   GOLDEN_COAST_PHASE8_MAX_REQUEST_ID_LENGTH,
@@ -116,14 +120,14 @@ export function buildGoldenCoastFreshStartExcelFundingPosting(input: {
   const entries = [
     {
       ledgerAccountId: stockOtwAccountId,
-      debitAmount: money(amount),
+      debitAmount: moneyString(amount),
       creditAmount: "0.00",
       narration: `Fresh Start FZE container ${container.invoiceNumber} goods in transit`,
     },
     {
       ledgerAccountId: otwClearingAccountId,
       debitAmount: "0.00",
-      creditAmount: money(amount),
+      creditAmount: moneyString(amount),
       narration: `Fresh Start FZE container ${container.invoiceNumber} Goods OTW Clearing`,
     },
   ];
@@ -145,7 +149,7 @@ export function buildGoldenCoastFreshStartExcelFundingPosting(input: {
     ...built.request,
     source: {
       sourceType: GOLDEN_COAST_PHASE8_SOURCE_TYPE,
-      sourceId: `container:${container.clientRequestId}:${createHash("sha256").update(JSON.stringify({ container, invoiceTotalUsd })).digest("hex").slice(0, 20)}:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`,
+      sourceId: `container:${container.clientRequestId}:${sha256Hex(JSON.stringify({ container, invoiceTotalUsd })).slice(0, 20)}:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`,
       idempotencyKey: `gc8:${container.companyId}:${container.clientRequestId}:fund`,
     },
   };

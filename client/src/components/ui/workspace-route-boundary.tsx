@@ -5,6 +5,8 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LoadingState } from "@/components/ui/page-state";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 const workspaceConsistencyClasses = [
   // The shared workspace uses the available content width. Individual reading
@@ -66,6 +68,7 @@ export function WorkspaceConsistencyBoundary({
 
 /** A timed recovery action for a lazy module or route that never resolves. */
 function RouteLoadingFallback({ title, description, fill }: { title: string; description: string; fill?: boolean }) {
+  const { t } = useModuleTranslation(shellCatalog);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setSlow(true), 12_000);
@@ -77,7 +80,7 @@ function RouteLoadingFallback({ title, description, fill }: { title: string; des
       <LoadingState
         className={fill ? "h-full border-0 bg-transparent" : undefined}
         title={title}
-        description={slow ? "This page is taking longer than expected. You can reload it safely." : description}
+        description={slow ? t("shell.pageTakingLongerThan") : description}
       />
       {slow && (
         <div className="mt-3 flex justify-center">
@@ -86,7 +89,7 @@ function RouteLoadingFallback({ title, description, fill }: { title: string; des
             className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => window.location.reload()}
           >
-            Reload page
+            {t("shell.reloadPage")}
           </button>
         </div>
       )}

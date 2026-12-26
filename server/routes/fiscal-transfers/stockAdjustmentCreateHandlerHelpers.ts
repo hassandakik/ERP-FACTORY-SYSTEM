@@ -10,6 +10,7 @@ import { DuplicateStockAdjustmentError } from "../../storage/stock-ops/transfers
 import { infrastructurePostingIdentity } from "../../services/accounting/infrastructureVoucherIdentity";
 import { getCurrentExchangeRate } from "../helpers/_helpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export type AdjustmentType = "Production" | "Consumption" | "Mixed";
 
@@ -71,7 +72,7 @@ export async function createWithVoucher(
   }
 ) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return res.status(400).json({ message: "No company selected" });
+  if (!companyId) return sendNoCompanySelected(res);
   const { header } = input;
   const voucherDate = typeof header.voucherDate === "string" ? header.voucherDate.trim() : "";
   if (!ISO_DATE.test(voucherDate)) {

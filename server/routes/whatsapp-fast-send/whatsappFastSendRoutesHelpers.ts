@@ -11,6 +11,7 @@ import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatement
 import { sendBufferFast } from "./whatsappFastSendRoutesSendBufferFast";
 import { getPosWaSettings } from "../../services/whatsappServiceHelpers";
 import { readAccountStatementWhatsAppReceipt } from "../../services/accountStatementWhatsAppDelivery";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function sendAccountStatementFast(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
@@ -22,7 +23,7 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     }
     const companyId = req.session.currentCompanyId;
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 

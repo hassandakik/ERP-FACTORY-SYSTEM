@@ -25,6 +25,10 @@ function toAsciiDigits(raw: string): string {
  * keeping the partial states people pass through while typing ("", "-", "1.").
  * A comma is read as the decimal separator (French and Arabic keyboards) unless
  * the text also contains a dot, in which case commas are thousands separators.
+ *
+ * A whole-number field stops at the decimal separator and keeps it ("4.5" gives
+ * "4."), so the digits after it are never read as part of the whole number. Only
+ * a complete group of thousands ("1,250") is joined up.
  */
 export function sanitizeNumericText(raw: string, rules: NumericInputRules): string {
   let text = toAsciiDigits(raw)
@@ -32,16 +36,15 @@ export function sanitizeNumericText(raw: string, rules: NumericInputRules): stri
     .replace(/\u066b/g, ".")
     .replace(/\u066c/g, ",")
     .replace(/\u2212/g, "-");
+  if (!rules.allowDecimal && /^-?\d{1,3}(,\d{3})+$/.test(text)) text = text.replace(/,/g, "");
   text = text.includes(".") ? text.replace(/,/g, "") : text.replace(/,/g, ".");
 
   const negative = rules.allowNegative && text.startsWith("-");
   let body = text.replace(/[^0-9.]/g, "");
-  if (rules.allowDecimal) {
-    const dot = body.indexOf(".");
-    if (dot !== -1) body = body.slice(0, dot + 1) + body.slice(dot + 1).replace(/\./g, "");
-    if (body.startsWith(".")) body = `0${body}`;
-  } else {
-    body = body.replace(/\./g, "");
+  const dot = body.indexOf(".");
+  if (dot !== -1) {
+    const decimals = rules.allowDecimal ? body.slice(dot + 1).replace(/\./g, "") : "";
+    body = `${body.slice(0, dot) || "0"}.${decimals}`;
   }
   return negative ? `-${body}` : body;
 }
@@ -89,7 +92,7 @@ export function inferAllowNegative(min: unknown): boolean {
 }
 
 export function numericPattern(rules: NumericInputRules): string {
-  return `${rules.allowNegative ? "-?" : ""}[0-9]*${rules.allowDecimal ? "(?:\\.[0-9]*)?" : ""}`;
+  return `${rules.allowNegative ? "-?" : ""}[0-9]*${rules.allowDecimal ? "(?:\\.[0-9]*)?" : "\\.?"}`;
 }
 
 /** Native min/max checking, which a text input no longer does on its own. Empty when valid. */

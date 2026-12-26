@@ -10,6 +10,38 @@ import { PostOffloadDialog } from "./PostOffloadDialog";
 import { BulkDeleteDialog, SingleDeleteDialog, ReverseOffloadDialog } from "./ContainerDialogs";
 import { useFactoryContainersState } from "./useFactoryContainersState";
 
+function ViewModeButton({
+  viewMode,
+  showList,
+  showSummary,
+}: {
+  viewMode: "list" | "summary";
+  showList: () => void;
+  showSummary: () => void;
+}) {
+  return viewMode === "summary" ? (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={showList}
+      data-testid="button-view-list"
+      className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
+    >
+      <AlertCircle className="h-4 w-4" /> All Containers
+    </Button>
+  ) : (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={showSummary}
+      data-testid="button-view-summary"
+      className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
+    >
+      <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Factory Containers
+    </Button>
+  );
+}
+
 export default function FactoryContainers() {
   const {
     bulkDeleteOpen,
@@ -17,6 +49,8 @@ export default function FactoryContainers() {
     editingContainer,
     expandedSuppliers,
     filteredContainers,
+    listColumnControls,
+    otwColumnControls,
     fmtOtwKg,
     hasActiveFilters,
     error,
@@ -86,30 +120,14 @@ export default function FactoryContainers() {
                   Delete Selected ({selectedIds.size})
                 </Button>
               )}
-              {viewMode === "summary" ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                  data-testid="button-view-list"
-                  className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
-                >
-                  <AlertCircle className="h-4 w-4" /> All Containers
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedIds(new Set());
-                    setViewMode("summary");
-                  }}
-                  data-testid="button-view-summary"
-                  className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
-                >
-                  <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Factory Containers
-                </Button>
-              )}
+              <ViewModeButton
+                viewMode={viewMode}
+                showList={() => setViewMode("list")}
+                showSummary={() => {
+                  setSelectedIds(new Set());
+                  setViewMode("summary");
+                }}
+              />
               {!recordChanges.isCreateOnly && (
                 <Button
                   onClick={() => navigate("/factory/containers/new")}
@@ -144,6 +162,7 @@ export default function FactoryContainers() {
           toggleOtwGroup={toggleOtwGroup}
           fmtOtwKg={fmtOtwKg}
           onViewContainer={setViewContainer}
+          columnControls={otwColumnControls}
         />
       )}
 
@@ -168,6 +187,7 @@ export default function FactoryContainers() {
           onPostOffload={setPostOffloadContainer}
           onReverseOffload={setReversingContainer}
           onNavigateOffload={() => navigate("/factory/raw-stock")}
+          columnControls={listColumnControls}
         />
       )}
 

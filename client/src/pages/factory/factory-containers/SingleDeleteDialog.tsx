@@ -1,4 +1,5 @@
 // Extracted from ./ContainerDialogs.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,10 +44,7 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
       toast({ title: "Deleted", description: "Container removed" });
       onClose();
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   return (

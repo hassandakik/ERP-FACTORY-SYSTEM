@@ -1,3 +1,4 @@
+import { workerDeductionList } from "../../../services/payroll/workerPayLists";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
@@ -11,10 +12,7 @@ import {
   COMPLETE_HISTORY_ROW_LIMIT,
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc, count } from "drizzle-orm";
 import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
@@ -31,6 +29,8 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 
 // The handlers parse the amount with parseMoneyInput and answer their own 400s
 // for a missing amount or date.
@@ -61,7 +61,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getErpCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = validatedInput(req, createDeductionInput).params.id;
         const { amount, reason, deductionDate } = req.body;
         const exactAmount = parseMoneyInput(amount);
@@ -94,7 +94,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getErpCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const deductionId = validatedInput(req, deleteDeductionInput).params.id;
         const [existing] = await db
           .select()
@@ -119,7 +119,7 @@ function registerFactoryDeductions(app: Express) {
   app.get("/api/factory/worker-deductions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (req.query.companyId !== undefined && req.query.companyId !== String(companyId))
         return res.status(403).json({ message: "Company scope mismatch" });
       const scope = eq(factoryWorkerDeductions.companyId, companyId);
@@ -165,8 +165,7 @@ function registerFactoryDeductions(app: Express) {
       });
     } catch (error: unknown) {
       if (sendHistoryCapacityError(res, error)) return;
-      if (error instanceof ActiveCompanyPermissionContextError)
-        return res.status(error.status).json({ message: error.message, code: error.code });
+      if (replyToPermissionContextError(res, error)) return;
       sendHttpError(res, error);
     }
   });
@@ -175,15 +174,14 @@ function registerFactoryDeductions(app: Express) {
   app.get("/api/factory/workers/:id/deductions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
-      const deductions = await db
-        .select()
-        .from(factoryWorkerDeductions)
-        .where(and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.workerId, workerId)))
-        .orderBy(desc(factoryWorkerDeductions.createdAt));
-      res.json(deductions);
+      const scope = and(
+        eq(factoryWorkerDeductions.companyId, companyId),
+        eq(factoryWorkerDeductions.workerId, workerId)
+      );
+      await sendBoundedList(req, res, workerDeductionList(scope));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }
@@ -197,7 +195,7 @@ function registerFactoryDeductions(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = validatedInput(req, createDeductionInput).params.id;
         const { amount, reason, deductionDate } = req.body;
         const exactAmount = parseMoneyInput(amount);
@@ -231,7 +229,7 @@ function registerFactoryDeductions(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const deductionId = validatedInput(req, deleteDeductionInput).params.id;
         const [existing] = await db
           .select()
@@ -274,7 +272,7 @@ function registerPayrollRead(app: Express) {
   app.get("/api/payroll/worker-deductions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getErpCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const rows = await loadRows(companyId);
       res.json(
         rows.map(({ employeeFirstName, employeeLastName, ...row }) => ({

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { contentDisposition } from "../../../lib/contentDisposition";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -13,7 +14,7 @@ import { factoryShippingContainerRows, factoryShippingContainerDocuments } from 
 import { eq } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
-import { getCompanyId, safeDownloadName, scrUpload } from "./_helpers";
+import { getCompanyId, scrUpload } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { registerShippingContainerDocumentListRoute } from "./registerShippingContainerDocumentListRoute";
@@ -22,6 +23,7 @@ import { respondWithSavedShippingContainerDocument } from "./documentsSteps";
 import * as queries from "./documentsQueries";
 import { apiError } from "@shared/i18n/serverMessages";
 import { storedUploadExtension } from "../../../security/uploadedFileResponse";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerDocumentRoutes(app: Express) {
   registerShippingContainerDocumentListRoute(app);
@@ -35,7 +37,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id } = validatedInput(req, schemas.uploadShippingRowDocumentInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
@@ -83,7 +85,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { id, docId } = validatedInput(req, schemas.deleteShippingRowDocumentInput).params;
 
@@ -115,7 +117,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.get("/api/factory/shipping-container-docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const filename = req.params.filename;
 
@@ -153,7 +155,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
       res.setHeader("Content-Type", ct);
       const isInline = ct.startsWith("image/") || ct === "application/pdf";
       const disposition = isInline ? "inline" : "attachment";
-      res.setHeader("Content-Disposition", `${disposition}; filename="${safeDownloadName(docRow.originalName)}"`);
+      res.setHeader("Content-Disposition", contentDisposition(docRow.originalName, disposition));
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving document:", { error: error });
@@ -170,7 +172,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.uploadShippingInvoiceInput).params;
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
@@ -219,7 +221,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 
         const [row] = await queries.selectOwnedShippingInvoiceFileName(companyId, id);
@@ -253,7 +255,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
   app.get("/api/factory/shipping-invoice-docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const filename = req.params.filename;
 
       // Path traversal guard (applied before any I/O)
@@ -280,7 +282,7 @@ export function registerShippingContainerDocumentRoutes(app: Express) {
 
       const buffer = Buffer.from(row.shippingInvoiceFileData, "base64");
       if (row.shippingInvoiceFileType) res.setHeader("Content-Type", row.shippingInvoiceFileType);
-      res.setHeader("Content-Disposition", `inline; filename="${safeDownloadName(row.shippingInvoiceOriginalName)}"`);
+      res.setHeader("Content-Disposition", contentDisposition(row.shippingInvoiceOriginalName, "inline"));
       res.send(buffer);
     } catch (error: unknown) {
       logger.error("Error serving shipping invoice:", { error: error });

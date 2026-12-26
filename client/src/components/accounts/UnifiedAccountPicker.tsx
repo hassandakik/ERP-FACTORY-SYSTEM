@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,8 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { searchAny } from "@shared/searchNormalization";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export type AccountPickerChoice = {
   /** Stable opaque posting key, e.g. "123" or "ledger:123". */
@@ -63,6 +66,7 @@ export function filterAccountPickerChoices(
  * Display and search always use names only; accounting IDs remain unchanged.
  */
 export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
+  const { t } = useModuleTranslation(accountsCatalog);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const multiple = props.mode === "multiple";
@@ -124,13 +128,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
         className={cn("w-[min(420px,calc(100vw-2rem))] p-0", props.contentClassName)}
       >
         <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder={props.searchPlaceholder ?? "Search account name..."}
-            aria-label="Search accounts..."
-            data-testid={props.searchTestId ?? (props.testId ? `${props.testId}-search` : undefined)}
-          />
+          <SearchAccountNameSection query={query} setQuery={setQuery} props={props} />
           <PickerOptions
             options={filtered}
             selected={selectedSet}
@@ -142,13 +140,34 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
           {(props.mode === "multiple" ? values.length > 0 : props.allowClear && Boolean(props.value)) && (
             <div className="border-t p-2 text-end">
               <Button type="button" size="sm" variant="ghost" onClick={handleClear}>
-                {props.clearLabel ?? (multiple ? "Clear all" : "Clear account")}
+                {props.clearLabel ?? (multiple ? t("accounts.clearAll") : t("accounts.clearAccount"))}
               </Button>
             </div>
           )}
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function SearchAccountNameSection({
+  query,
+  setQuery,
+  props,
+}: {
+  query: string;
+  setQuery: Dispatch<SetStateAction<string>>;
+  props: UnifiedAccountPickerProps;
+}) {
+  const { t } = useModuleTranslation(accountsCatalog);
+  return (
+    <CommandInput
+      value={query}
+      onValueChange={setQuery}
+      placeholder={props.searchPlaceholder ?? t("accounts.searchAccountName")}
+      aria-label={t("accounts.searchAccounts")}
+      data-testid={props.searchTestId ?? (props.testId ? `${props.testId}-search` : undefined)}
+    />
   );
 }
 
@@ -160,6 +179,7 @@ type PickerOptionsProps = Pick<CommonProps, "options" | "emptyMessage" | "option
 
 /** The matches. Messages stay outside the listbox, which may hold only options. */
 function PickerOptions({ options, selected, limit, emptyMessage, optionTestId, onSelect }: PickerOptionsProps) {
+  const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
     <>
       <CommandList className="max-h-64">
@@ -184,10 +204,12 @@ function PickerOptions({ options, selected, limit, emptyMessage, optionTestId, o
         )}
       </CommandList>
       {options.length === 0 && (
-        <p className="px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage ?? "No matching accounts."}</p>
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+          {emptyMessage ?? t("accounts.noMatchingAccounts")}
+        </p>
       )}
       {options.length >= limit && (
-        <p className="px-3 pb-2 text-xs text-muted-foreground">Showing first {limit} matches. Refine your search.</p>
+        <p className="px-3 pb-2 text-xs text-muted-foreground">{tNode("accounts.showingFirstMatches", { limit })}</p>
       )}
     </>
   );

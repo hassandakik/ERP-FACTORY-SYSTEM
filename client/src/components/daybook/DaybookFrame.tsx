@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import type { DaybookTab } from "./useDaybookTab";
 import "./daybook-frame.css";
 import "./daybook-filter-and-table.css";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function DaybookPage({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -51,8 +53,9 @@ export function DaybookHeader({
   exportDisabled = false,
   children,
 }: DaybookHeaderProps) {
+  const { t } = useModuleTranslation(daybookCatalog);
   return (
-    <section className="daybook-hero" aria-label="Daybook heading">
+    <section className="daybook-hero" aria-label={t("daybook.daybookHeading")}>
       <PageHeader
         title={title}
         subtitle={subtitle}
@@ -216,6 +219,7 @@ export function DaybookShowHiddenButton({
   onToggle: () => void;
   hiddenCount: number;
 }) {
+  const { t } = useModuleTranslation(daybookCatalog);
   return (
     <Button
       variant="ghost"
@@ -226,7 +230,7 @@ export function DaybookShowHiddenButton({
       data-testid="button-show-hidden"
     >
       <EyeOff className="w-4 h-4" />
-      {showHidden ? "Showing hidden" : "Show hidden"}
+      {showHidden ? t("daybook.showingHidden") : t("daybook.showHidden")}
     </Button>
   );
 }
@@ -253,13 +257,14 @@ export function DaybookTableState({
   emptyDescription?: string;
   emptyAction?: ReactNode;
 }): React.JSX.Element | null {
+  const { t } = useModuleTranslation(daybookCatalog);
   if (errorMessage) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center" role="alert" data-testid="daybook-error">
         <p className="text-sm text-destructive">{errorMessage}</p>
         {onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry} data-testid="button-daybook-retry">
-            Try again
+            {t("daybook.tryAgain")}
           </Button>
         )}
       </div>
@@ -267,7 +272,12 @@ export function DaybookTableState({
   }
   if (isLoading) {
     return (
-      <div className="space-y-2 p-4" role="status" aria-label="Loading transactions" data-testid="daybook-loading">
+      <div
+        className="space-y-2 p-4"
+        role="status"
+        aria-label={t("daybook.loadingTransactions")}
+        data-testid="daybook-loading"
+      >
         {Array.from({ length: 6 }).map((_, index) => (
           <Skeleton key={index} className="h-8 w-full" />
         ))}

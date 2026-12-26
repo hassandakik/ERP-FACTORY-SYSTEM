@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -33,7 +34,7 @@ const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentr
 const canManage = (req: Request): boolean =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 const companyFor = (req: Request): number | null => {
-  const id = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+  const id = Number(resolveActiveCompanyId(req));
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 type WeeklyVersion = ProductionBonusWeeklyMethodVersion & {
@@ -70,8 +71,7 @@ async function readEffective(companyId: number, weekStart: string): Promise<Week
   return row ? { ...row, id: Number(row.id) } : null;
 }
 
-/** Phase 12 ONLY: no weekly bonus calculations, approvals, vouchers or payroll claims. */
-export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): void {
+function registerWeeklyMethodReadRoute(app: Express) {
   app.get(
     "/api/factory/production-target-bonuses/weekly-method",
     requireAuth,
@@ -109,6 +109,11 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       }
     }
   );
+}
+
+/** Phase 12 ONLY: no weekly bonus calculations, approvals, vouchers or payroll claims. */
+export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): void {
+  registerWeeklyMethodReadRoute(app);
 
   app.post(
     "/api/factory/production-target-bonuses/weekly-method",
@@ -124,11 +129,12 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
       const amount = parseWeeklyFlatBonusUsd(req.body?.flatBonusUsd);
       const note: unknown = req.body?.note ?? "";
       const requestKey: unknown = req.body?.requestKey;
-      const resolveMethodPerExtraBale = () => (method !== "per_extra_bale" && method !== "weekly_flat") ||
-      !isBonusCategoryDate(effectiveWeek) ||
-      mondayOfProductionBonusWeek(effectiveWeek) !== effectiveWeek ||
-      amount === null ||
-      (method === "weekly_flat" && Number(amount) <= 0);
+      const resolveMethodPerExtraBale = () =>
+        (method !== "per_extra_bale" && method !== "weekly_flat") ||
+        !isBonusCategoryDate(effectiveWeek) ||
+        mondayOfProductionBonusWeek(effectiveWeek) !== effectiveWeek ||
+        amount === null ||
+        (method === "weekly_flat" && Number(amount) <= 0);
       if (
         resolveMethodPerExtraBale() ||
         (method === "per_extra_bale" && Number(amount) !== 0) ||

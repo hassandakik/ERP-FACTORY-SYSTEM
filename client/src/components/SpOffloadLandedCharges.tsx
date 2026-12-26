@@ -12,6 +12,8 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import type { deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import type { useSpOffloadDialogModel } from "./SpOffloadDialogModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadCatalog } from "@/i18n/catalog/offload";
 
 export function fmt2(v: string | number | null | undefined) {
   const n = parseFloat(String(v ?? "0"));
@@ -39,25 +41,15 @@ export function SpOffloadLandedCharges({
   sp: ReturnType<typeof useSpOffloadDialogModel>;
   container: SpOffloadContainer;
 }) {
+  const { t: mt } = useModuleTranslation(offloadCatalog);
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <p className="text-sm font-medium">Landed Charges</p>
-          <p className="text-xs text-muted-foreground">Added to base cost to compute final unit cost</p>
-        </div>
-        <Button type="button" variant="outline" size="sm" onClick={costs.addCharge} data-testid="button-sp-add-charge">
-          <Plus className="h-3.5 w-3.5 me-1" />
-          Add Charge
-        </Button>
-      </div>
+      <SpAddChargeSection costs={costs} />
 
       {costs.invoiceCharges.length > 0 && (
         <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1" data-testid="sp-invoice-charges">
           <p className="text-xs font-medium text-muted-foreground">
-            {sp.freshStartOtw
-              ? "Already included in Goods OTW — allocated into stock cost once on offload"
-              : "From the container invoice — added automatically (Cr Cost Clearing)"}
+            {sp.freshStartOtw ? mt("offload.alreadyIncludedGoodsOtw") : mt("offload.containerInvoice")}
           </p>
           {costs.invoiceCharges.map((c) => (
             <div key={c.kind} className="flex items-center justify-between text-xs">
@@ -69,9 +61,7 @@ export function SpOffloadLandedCharges({
       )}
 
       {sp.chargeLines.length === 0 && costs.invoiceCharges.length === 0 && (
-        <p className="text-sm text-muted-foreground py-2">
-          No charges — all stock cost will equal the discounted base cost.
-        </p>
+        <p className="text-sm text-muted-foreground py-2">{mt("offload.noChargesAllStock")}</p>
       )}
 
       {sp.chargeLines.map((charge, idx) => (
@@ -81,7 +71,7 @@ export function SpOffloadLandedCharges({
         >
           {/* Charge type */}
           <div className="col-span-2 sm:col-span-4">
-            <Label className="text-xs">Type</Label>
+            <Label className="text-xs">{mt("offload.type")}</Label>
             <Select value={charge.chargeType} onValueChange={(v) => costs.updateCharge(idx, "chargeType", v)}>
               <SelectTrigger {...TYPE_TRIGGER} data-testid={`select-sp-charge-type-${idx}`}>
                 <SelectValue />
@@ -98,11 +88,11 @@ export function SpOffloadLandedCharges({
 
           {/* Description */}
           <div className="col-span-1 sm:col-span-3">
-            <Label className="text-xs">Description</Label>
+            <Label className="text-xs">{mt("offload.description")}</Label>
             <Input
               value={charge.description}
               onChange={(e) => costs.updateCharge(idx, "description", e.target.value)}
-              placeholder="e.g., Port fees"
+              placeholder={mt("offload.eGPortFees")}
               className="h-8 text-xs mt-1"
               data-testid={`input-sp-charge-desc-${idx}`}
             />
@@ -110,7 +100,7 @@ export function SpOffloadLandedCharges({
 
           {/* Amount */}
           <div className="col-span-1 sm:col-span-2">
-            <Label className="text-xs">Amount (USD)</Label>
+            <Label className="text-xs">{mt("offload.amountUsd")}</Label>
             <NumericInput
               step="0.01"
               value={charge.amountUsd}
@@ -123,7 +113,9 @@ export function SpOffloadLandedCharges({
 
           {/* Credit account picker — varies by type */}
           <div className="col-span-1 sm:col-span-2">
-            <Label className="text-xs">{charge.chargeType === "parent_agent" ? "Agent" : "Credit Account"}</Label>
+            <Label className="text-xs">
+              {charge.chargeType === "parent_agent" ? mt("offload.agent") : mt("offload.creditAccount")}
+            </Label>
             <div className="mt-1">
               {charge.chargeType === "prepaid_used" ? (
                 <Select
@@ -131,7 +123,7 @@ export function SpOffloadLandedCharges({
                   onValueChange={(v) => costs.updateCharge(idx, "prepaidChargeId", v)}
                 >
                   <SelectTrigger {...PREPAID_TRIGGER} data-testid={`select-sp-charge-prepaid-${idx}`}>
-                    <SelectValue placeholder="Select prepaid" />
+                    <SelectValue placeholder={mt("offload.selectPrepaid")} />
                   </SelectTrigger>
                   <SelectContent>
                     {(container.prepaid || []).map((p) => (
@@ -149,7 +141,7 @@ export function SpOffloadLandedCharges({
                     value: String(a.id),
                     name: a.bankName,
                   }))}
-                  placeholder={"Select bank"}
+                  placeholder={mt("offload.selectBank")}
                   testId={`select-sp-charge-bank-${idx}`}
                   className="h-8 text-xs"
                 />
@@ -158,7 +150,7 @@ export function SpOffloadLandedCharges({
                   value={charge.creditLedgerAccountId}
                   onChange={(v) => costs.updateCharge(idx, "creditLedgerAccountId", v)}
                   options={sp.ledgerAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
-                  placeholder={"Select account"}
+                  placeholder={mt("offload.selectAccount")}
                   testId={`select-sp-charge-ledger-${idx}`}
                   className="h-8 text-xs"
                 />
@@ -170,14 +162,14 @@ export function SpOffloadLandedCharges({
                     value: String(a.ledger_account_id),
                     name: a.account_name,
                   }))}
-                  placeholder={"Select agent"}
+                  placeholder={mt("offload.selectAgent")}
                   testId={`select-sp-charge-agent-${idx}`}
                   className="h-8 text-xs"
                 />
               ) : (
                 <div className="h-8 flex items-center px-1">
                   <Badge variant="secondary" className="text-xs">
-                    Auto → Cost Clearing
+                    {mt("offload.autoCostClearing")}
                   </Badge>
                 </div>
               )}
@@ -187,7 +179,7 @@ export function SpOffloadLandedCharges({
           {/* Remove */}
           <div className="col-span-1 justify-self-end sm:col-span-1 flex items-end justify-end pb-0.5">
             <Button
-              aria-label="Remove"
+              aria-label={mt("offload.remove")}
               type="button"
               variant="ghost"
               size="icon"
@@ -199,6 +191,22 @@ export function SpOffloadLandedCharges({
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function SpAddChargeSection({ costs }: { costs: ReturnType<typeof deriveSpOffloadDialogView> }) {
+  const { t: mt } = useModuleTranslation(offloadCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div>
+        <p className="text-sm font-medium">{mt("offload.landedCharges")}</p>
+        <p className="text-xs text-muted-foreground">{mt("offload.addedBaseCostCompute")}</p>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={costs.addCharge} data-testid="button-sp-add-charge">
+        <Plus className="h-3.5 w-3.5 me-1" />
+        {mt("offload.addCharge")}
+      </Button>
     </div>
   );
 }

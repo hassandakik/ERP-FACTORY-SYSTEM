@@ -29,6 +29,7 @@ import { ledgerPostingLeafCondition } from "../../services/accounting/postableLe
 import { createRentalLogTag } from "./correctedLedgerRowNarrations";
 import { registerRentalReaccrueRoutes } from "./registerRentalReaccrueRoutes";
 import { registerAutoTransferRuleDeleteRoutes } from "./rentalAccrualConfigRoutesHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerRentalAccrualConfigRoutes(
   app: Express,
@@ -63,7 +64,7 @@ function registerRentalAccrualReversalRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (module !== "ERP")
           return res.status(400).json({ message: "Accrual reversal is only available for ERP module" });
 
@@ -167,7 +168,7 @@ function registerRentalAccrualReversalRoutes(
   app.get(`${urlPrefix}/auto-transfer-config`, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       // Return all configs for this company+module, enriched with names
       const allCfgs = await db
         .select()
@@ -215,7 +216,7 @@ function registerRentalAccrualReversalRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // The request identity is not a rule column.
         const { clientRequestId: _clientRequestId, ...data } = validatedInput(req, createAutoTransferConfigInput).body;
 

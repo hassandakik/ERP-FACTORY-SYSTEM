@@ -1,5 +1,6 @@
 // Extracted from ./transactions.ts
-import { eq, and, or, isNull, sql } from "drizzle-orm";
+import { postedVouchersOf } from "../stock-summary/postedStock";
+import { eq, and, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import {
@@ -9,7 +10,8 @@ import {
   stockAdjustmentVouchers,
   stockAdjustmentItems,
 } from "@shared/schema";
-import { parseMoneyInput } from "../../lib/money";
+import { parseMoneyInput, toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import type { computeLocationTransactionsOpening } from "./computeLocationTransactionsOpening";
 
 export function finite(value: string | number | null | undefined): number {
@@ -64,9 +66,7 @@ export async function collectLocationTransferAdjustmentRows({
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`${vouchers.voucherDate}::date >= ${startDate}::date`,
         sql`${vouchers.voucherDate}::date <= ${endDate}::date`,
         or(
@@ -76,23 +76,16 @@ export async function collectLocationTransferAdjustmentRows({
       )
     )
     .orderBy(vouchers.voucherDate);
-  const locIds = new Set<number>();
-  for (const t of rangeTransfers) {
-    if (t.sourceLocationId) locIds.add(t.sourceLocationId);
-    if (t.destinationLocationId) locIds.add(t.destinationLocationId);
-  }
-  const locMap: Record<number, string> = {};
-  for (const lid of Array.from(locIds)) {
-    const l = await storage.getLocationById(lid);
-    if (l) locMap[lid] = l.name;
-  }
+  const locationNames = await storage.getLocationNamesByIds(
+    rangeTransfers.flatMap((t) => [t.sourceLocationId, t.destinationLocationId])
+  );
   for (const t of rangeTransfers) {
     const q = finite(t.quantity);
     const rate = Math.max(finite(t.rate), 0);
     const value = Math.max(finite(t.totalAmount), 0);
-    const resolveSrcName = () => t.sourceLocationId ? locMap[t.sourceLocationId] || "Unknown" : "Unknown";
+    const resolveSrcName = () => (t.sourceLocationId && locationNames.get(t.sourceLocationId)) || "Unknown";
     const srcName = resolveSrcName();
-    const dstName = locMap[t.destinationLocationId] || "Unknown";
+    const dstName = locationNames.get(t.destinationLocationId) || "Unknown";
     if (t.sourceLocationId === locationId) {
       txns.push({
         date: t.voucherDate,
@@ -131,6 +124,7 @@ export async function collectLocationTransferAdjustmentRows({
       quantity: stockAdjustmentItems.quantity,
       rate: stockAdjustmentItems.rate,
       totalAmount: stockAdjustmentItems.totalAmount,
+      adjustmentType: stockAdjustmentVouchers.adjustmentType,
     })
     .from(stockAdjustmentItems)
     .innerJoin(stockAdjustmentVouchers, eq(stockAdjustmentItems.adjustmentId, stockAdjustmentVouchers.id))
@@ -138,9 +132,7 @@ export async function collectLocationTransferAdjustmentRows({
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(stockAdjustmentVouchers.locationId, locationId),
         sql`${vouchers.voucherDate}::date >= ${startDate}::date`,
         sql`${vouchers.voucherDate}::date <= ${endDate}::date`
@@ -155,7 +147,14 @@ export async function collectLocationTransferAdjustmentRows({
 }
 
 function readQuantityAndValue(
-  a: { voucherDate: string; voucherId: number; quantity: string; rate: string; totalAmount: string },
+  a: {
+    voucherDate: string;
+    voucherId: number;
+    quantity: string;
+    rate: string;
+    totalAmount: string;
+    adjustmentType: string;
+  },
   txns: TxRaw[]
 ) {
   const rawQty = finite(a.quantity);
@@ -163,7 +162,7 @@ function readQuantityAndValue(
   const qty = Math.abs(rawQty);
   const rate = Math.max(finite(a.rate), 0);
   const value = Math.abs(rawValue);
-  const isIn = rawQty > 0;
+  const isIn = isStockAdjustmentIn(a.adjustmentType, toMoney(rawQty));
   txns.push({
     date: a.voucherDate,
     particulars: isIn ? "Production" : "Consumption",

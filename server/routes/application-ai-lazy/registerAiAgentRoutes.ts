@@ -10,6 +10,7 @@ import { resolveChatAccess, type ChatAccess } from "../../chat/chatAccess";
 import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handlers parse the id with parseInt and answer 400 on NaN, so the param stays a string.
 const aiAgentIdActionInput = {
@@ -74,7 +75,7 @@ export function registerAiAgentRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const taskId = parseInt(req.params.id);
         if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });
@@ -104,7 +105,7 @@ export function registerAiAgentRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const approvalId = parseInt(req.params.id);
         if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });
@@ -172,7 +173,7 @@ export function registerAiAgentRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const approvalId = parseInt(req.params.id);
         if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });

@@ -1,4 +1,5 @@
 // Extracted from ./productImportRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -10,8 +11,45 @@ import { factoryBaleProducts } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const validateBaleImportInput = { body: emptyBody } satisfies RequestSchemas;
+
+/** The first of the named columns that has a value, whatever the case of its header. */
+function getVal(row: Record<string, unknown>, ...keys: string[]) {
+  const rowKeys = Object.keys(row);
+  for (const k of keys) {
+    const found = rowKeys.find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
+    if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== "") return row[found];
+  }
+  return undefined;
+}
+
+function readProductionDate(row: Record<string, unknown>) {
+  const rawDate = getVal(
+    row,
+    "PRODUCTION DATE",
+    "Production Date",
+    "productionDate",
+    "production_date",
+    "date",
+    "Date"
+  );
+  const parseImportDate = () => {
+    if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+      return rawDate;
+    } else if (rawDate) {
+      const dateStr = String(rawDate).trim();
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) {
+        return parsed;
+      }
+    }
+    return null;
+  };
+
+  return parseImportDate();
+}
 
 export function registerBaleImportValidationRoute(app: Express) {
   app.post(
@@ -21,24 +59,14 @@ export function registerBaleImportValidationRoute(app: Express) {
     validateRequest(validateBaleImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
         const sheetName = workbook.SheetNames[0];
         const rows = sheetRowsAsObjects(workbook.sheets.get(sheetName));
-
-        const getVal = (row: Record<string, unknown>, ...keys: string[]) => {
-          const rowKeys = Object.keys(row);
-          for (const k of keys) {
-            const found = rowKeys.find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
-            if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== "")
-              return row[found];
-          }
-          return undefined;
-        };
 
         const allProducts = await db
           .select()
@@ -102,29 +130,7 @@ export function registerBaleImportValidationRoute(app: Express) {
           }
           const weight = toMoney(product.weightPerBaleKg || "25").toNumber();
 
-          const rawDate = getVal(
-            row,
-            "PRODUCTION DATE",
-            "Production Date",
-            "productionDate",
-            "production_date",
-            "date",
-            "Date"
-          );
-          const parseImportDate = () => {
-            if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
-              return rawDate;
-            } else if (rawDate) {
-              const dateStr = String(rawDate).trim();
-              const parsed = new Date(dateStr);
-              if (!isNaN(parsed.getTime())) {
-                return parsed;
-              }
-            }
-            return null;
-          };
-
-          const prodDate = parseImportDate();
+          const prodDate = readProductionDate(row);
           if (!prodDate) {
             skippedRows.push({ rowIndex: i + 2, articleCode, reason: "No valid production date" });
             continue;

@@ -3,6 +3,8 @@ import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type AccountTransactionRowsProps } from "./AccountTransactionRowsModel";
 import { useAccountTransactionRowsState } from "./useAccountTransactionRowsState";
 import { AccountTransactionRowsTableBody } from "./AccountTransactionRowsTableBody";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 export type { AccountStatementRow, AccountTransactionRowsProps } from "./AccountTransactionRowsModel";
 
 export function AccountTransactionRows({
@@ -105,6 +107,7 @@ function AccountStatementTableHeader({
     ReturnType<typeof useAccountTransactionRowsState>,
     "allSelectableSelected" | "handleSelectAllRows" | "showDestination"
   > & { testIdPrefix: string }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-background">
       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -112,19 +115,20 @@ function AccountStatementTableHeader({
           <Checkbox
             checked={allSelectableSelected}
             onCheckedChange={handleSelectAllRows}
-            aria-label="Select all"
+            aria-label={t("accounts.selectAll")}
             data-testid={`${testIdPrefix}checkbox-select-all`}
           />
         </TableHead>
         <TableHead className="col-date w-[100px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {columnHeaders?.render("date", "desktop") ?? "Date"}
+          {columnHeaders?.render("date", "desktop") ?? t("accounts.date")}
         </TableHead>
         <TableHead className="col-particulars py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {columnHeaders?.render("particulars", "desktop") ?? "Particulars"} {columnHeaders?.render("type", "desktop")}
+          {columnHeaders?.render("particulars", "desktop") ?? t("accounts.particulars")}{" "}
+          {columnHeaders?.render("type", "desktop")}
         </TableHead>
         {appMode === "factory" && (
           <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Notes
+            {t("accounts.notes")}
           </TableHead>
         )}
         {showDestination && (
@@ -132,22 +136,22 @@ function AccountStatementTableHeader({
             className="w-[150px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             data-testid="column-customer-destination"
           >
-            Destination
+            {t("accounts.destination")}
           </TableHead>
         )}
         {!hideBalances && (
           <TableHead className="col-amount text-end w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Debit
+            {t("accounts.debit")}
           </TableHead>
         )}
         {!hideBalances && (
           <TableHead className="col-amount text-end w-[120px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Credit
+            {t("accounts.credit")}
           </TableHead>
         )}
         {!hideBalances && (
           <TableHead className="col-balance text-end w-[130px] py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Balance
+            {t("accounts.balance")}
           </TableHead>
         )}
       </TableRow>

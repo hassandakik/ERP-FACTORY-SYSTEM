@@ -19,6 +19,7 @@ import {
 } from "./locationWhatsappScheduleRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
 const requireTotalValueAccess = requireSensitiveAccess("fld_total_value");
@@ -100,7 +101,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         const locationId = Number.parseInt(req.params.locationId, 10);
         if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const location = await storage.getLocationById(locationId);
         if (!location) return res.status(404).json({ message: "Location not found" });
@@ -137,7 +138,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         const locationId = Number.parseInt(req.params.locationId, 10);
         if (!Number.isFinite(locationId)) return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const location = await storage.getLocationById(locationId);
         if (!location) return res.status(404).json({ message: "Location not found" });

@@ -11,8 +11,11 @@ import {
   CostCenterReportsFilters,
 } from "./CostCenterReportsControls";
 import { CostCenterReportsTables } from "./CostCenterReportsTables";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { financialCatalog } from "@/i18n/catalog/financial";
 
 export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[] }) {
+  const { t, tNode } = useModuleTranslation(financialCatalog);
   const {
     accountFilter,
     accounts,
@@ -83,17 +86,13 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base flex items-center gap-2">
-            <BarChart3 className="w-4 h-4" /> Reports, Budgets & Analytics
+            <BarChart3 className="w-4 h-4" /> {t("financial.reportsBudgets")}
           </CardTitle>
-          <Button size="sm" variant="ghost" title="Refresh cost center reporting" onClick={() => void refetch()}>
-            <RefreshCw className="w-4 h-4 me-1" /> Refresh
+          <Button size="sm" variant="ghost" title={t("financial.refreshCostCenter")} onClick={() => void refetch()}>
+            <RefreshCw className="w-4 h-4 me-1" /> {t("financial.refresh")}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Amounts use posted historical USD. Expense credits reduce expense; reversed and optional vouchers are
-          excluded. Capitalized inventory is displayed separately from operating expense. Monthly budgets are not
-          prorated for partial date ranges.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("financial.amountsUsePosted")}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <CostCenterReportsFilters
@@ -115,13 +114,13 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
           to={to}
           treatment={treatment}
         />
-        {!queryActive && <p className="text-sm text-destructive">Select a valid date range.</p>}
+        {!queryActive && <p className="text-sm text-destructive">{t("financial.selectValidDateRange")}</p>}
         {isError && (
           <p role="alert" className="text-sm text-destructive">
-            Cannot load report: {message(error)}
+            {tNode("financial.cannotLoadReport", { message: message(error) })}
           </p>
         )}
-        {isLoading && <p className="text-sm text-muted-foreground">Loading analytical report…</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">{t("financial.loadingAnalytical")}</p>}
         {summary && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
@@ -145,27 +144,20 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
               ))}
             </div>
             {accountFilter !== "all" && (
-              <p className="text-xs text-muted-foreground">
-                Account filters do not proportionally divide cost-center budgets; budget comparison is omitted for this
-                filtered view.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("financial.accountFiltersDoNot")}</p>
             )}
             {centerFilter !== "all" && (
-              <p className="text-xs text-muted-foreground">
-                Unallocated source spending cannot be attributed to a specific center and is excluded from this
-                selected-center view.
-              </p>
+              <p className="text-xs text-muted-foreground">{t("financial.unallocatedSource")}</p>
             )}
             {consolidated && (
               <p className="text-xs text-muted-foreground">
-                Consolidated from {summary.companyIds.length} companies with approved accounting access. This is an
-                analytical view: no intercompany vouchers are recreated.
+                {tNode("financial.consolidated", { count: summary.companyIds.length })}
               </p>
             )}
             {chart.length > 0 && (
               <div className="rounded-md border p-2">
-                <p className="text-sm font-medium px-2">Monthly expense vs budget</p>
-                <div className="h-64 w-full" role="img" aria-label="Cost center expense versus budget monthly trend">
+                <p className="text-sm font-medium px-2">{t("financial.monthlyExpenseVs")}</p>
+                <div className="h-64 w-full" role="img" aria-label={t("financial.costCenterExpense")}>
                   <ResponsiveContainer width="100%" height="100%">
                     {renderCostTrendChart(summary.totals)}
                   </ResponsiveContainer>
@@ -196,7 +188,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
                   disabled={offset === 0 || activityLoading}
                   onClick={() => setOffset((v) => Math.max(0, v - 50))}
                 >
-                  Previous
+                  {t("financial.previous")}
                 </Button>
                 <Button
                   variant="outline"
@@ -204,7 +196,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
                   disabled={activityLoading || (activity?.activity.length || 0) < 50}
                   onClick={() => setOffset((v) => v + 50)}
                 >
-                  Next
+                  {t("financial.next")}
                 </Button>
               </div>
             )}

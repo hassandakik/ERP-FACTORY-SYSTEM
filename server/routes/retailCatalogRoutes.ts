@@ -1,3 +1,4 @@
+import { contentDisposition } from "../lib/contentDisposition";
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
 import { storedFiles } from "@shared/schema";
@@ -86,7 +87,7 @@ async function serveCatalogMedia(req: Request, res: Response) {
       : { bytes: original, type: file.fileType, cacheable: true };
     if (media.cacheable) markCacheable();
     res.setHeader("Content-Type", media.type);
-    res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(file.displayName || file.fileName)}"`);
+    res.setHeader("Content-Disposition", contentDisposition(file.displayName || file.fileName, "inline"));
     res.setHeader("Content-Length", String(media.bytes.length));
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.end(media.bytes);

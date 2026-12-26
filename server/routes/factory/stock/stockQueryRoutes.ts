@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -15,12 +16,13 @@ import { resultRows } from "../../../lib/queryResult";
 import { getAuthoritativeAvailableStockSnapshot } from "../../../services/factory/authoritativeAvailableStock";
 import { buildArticleCodeStockCountRecord } from "../../../services/factory/authoritativeStockPatch";
 import { availableBaleStockRows, parseArticleCodesQuery, parseLocationIdQuery } from "./stockQueryRouteHelpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/stock-entry/in-stock", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { locationId } = req.query;
       // Ground Scan must compare physical scans with available stock only.
@@ -105,8 +107,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   // including the bale count per location. Used by Ground Scan to auto-scope verification.
   app.get("/api/factory/stock-entry/in-stock-locations", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const groundScan = req.query.groundScan === "1";
       const groundScanFilter = groundScan
@@ -162,8 +164,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   // Returns array of IN_STOCK bales with referenceNumber, weightKg, etc. for a single articleCode.
   app.get("/api/factory/bale-stock-list", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const articleCode = ((req.query.articleCode as string) || "").trim();
       if (!articleCode) return res.status(400).json({ message: "articleCode is required" });
@@ -255,8 +257,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
   // bales already tied to active/finalized customer orders.
   app.get("/api/factory/bale-stock-count", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const articleCodes = parseArticleCodesQuery(req.query.articleCodes);
       if (articleCodes.length === 0) return res.json({});

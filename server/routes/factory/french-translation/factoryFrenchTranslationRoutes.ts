@@ -1,10 +1,10 @@
+import { sendWorkbook } from "../../../excelHelper";
 import type { Express, Request } from "express";
 import ExcelJS from "exceljs";
 import { spreadsheetUpload } from "../../helpers/uploadHelpers";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { contentDisposition } from "../../../lib/contentDisposition";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { z } from "zod";
 import {
@@ -22,7 +22,6 @@ import {
   importApplyRow,
 } from "./factoryFrenchTranslationRoutesHelpers";
 
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const upload = spreadsheetUpload;
 
 function factoryCompanyId(req: Request): number | null {
@@ -151,10 +150,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
       result.rows.forEach((row) => sheet.addRow(row));
       sheet.getRow(1).font = { bold: true };
       sheet.views = [{ state: "frozen", ySplit: 1 }];
-      const buffer = await workbook.xlsx.writeBuffer();
-      res.setHeader("Content-Type", XLSX_MIME);
-      res.setHeader("Content-Disposition", contentDisposition("factory-french-translations.xlsx"));
-      return res.send(Buffer.from(buffer));
+      return await sendWorkbook(res, workbook, "factory-french-translations.xlsx");
     } catch (error: unknown) {
       return sendHttpError(res, error);
     }

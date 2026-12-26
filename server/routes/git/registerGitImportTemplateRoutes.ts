@@ -1,4 +1,5 @@
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
+import { sendWorkbook } from "../../excelHelper";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import ExcelJS from "exceljs";
@@ -8,6 +9,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { containers } from "../../../shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerGitImportTemplateRoutes(app: Express) {
   // ─── ETA-only template — 2 columns: Container # + New ETA ───────────────
@@ -19,7 +21,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // Fetch all active containers for this company
         const rows = await db
           .select({
@@ -86,10 +88,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
         ws.views = [{ state: "frozen", ySplit: 2 }];
 
         const today = utcToday().replace(/-/g, "");
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="eta_update_${today}.xlsx"`);
-        const buf = Buffer.from(await wb.xlsx.writeBuffer());
-        res.send(buf);
+        await sendWorkbook(res, wb, `eta_update_${today}.xlsx`);
       } catch (err: unknown) {
         logger.error("[ETA template]", { error: err });
         sendHttpError(res, err);
@@ -224,10 +223,7 @@ export function registerGitImportTemplateRoutes(app: Express) {
           ws.getColumn(i + 1).width = w;
         });
 
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", 'attachment; filename="container_import_template.xlsx"');
-        const buf = Buffer.from(await wb.xlsx.writeBuffer());
-        res.send(buf);
+        await sendWorkbook(res, wb, "container_import_template.xlsx");
       } catch (err: unknown) {
         logger.error("[GIT import template]", { error: err });
         sendHttpError(res, err);

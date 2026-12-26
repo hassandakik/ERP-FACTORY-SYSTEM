@@ -13,6 +13,7 @@ import { getFactoryTrackingProgress } from "../../services/factory-container-tra
 import { getFactoryEtaTrackingSummary } from "../../services/factory-json-cargo-tracking/factoryJsonCargoTrackingService";
 import { requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 // Automated tracking is disabled: these routes answer 410 and read no input.
 const disabledTrackingItemInput = {
@@ -65,7 +66,7 @@ export function registerFactoryContainerTrackingRoutes(app: Express) {
     requireNonPOS,
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveActiveCompanyId(req) ?? undefined;
         const summary = await getFactoryEtaTrackingSummary(companyId);
         res.json(summary);
       } catch (err: unknown) {

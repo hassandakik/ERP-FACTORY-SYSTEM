@@ -4,6 +4,8 @@ import { Banknote, CheckCheck, Users, WalletCards } from "lucide-react";
 import type { Employee } from "@shared/schema";
 import type { WorkerGroup } from "./payrollTypes";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 interface WorkersTabStatsProps {
   workersOnly: Employee[];
@@ -22,12 +24,15 @@ export function WorkersTabStats({
   totalAmount,
   formatAmount,
 }: WorkersTabStatsProps) {
+  const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card className="border-border/70 bg-card/70 p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total workers</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("payroll.totalWorkers")}
+            </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{workersOnly.length}</p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -39,7 +44,9 @@ export function WorkersTabStats({
       <Card className="border-border/70 bg-card/70 p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Active workers</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("payroll.activeWorkers")}
+            </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{activeWorkers}</p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
@@ -51,7 +58,9 @@ export function WorkersTabStats({
       <Card className="border-border/70 bg-card/70 p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Worker groups</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("payroll.workerGroups")}
+            </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{workerGroupsOnly.length}</p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
@@ -63,7 +72,9 @@ export function WorkersTabStats({
       <Card className="border-border/70 bg-card/70 p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected to pay</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t("payroll.selectedToPay")}
+            </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{selectedPayments.length}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{formatAmount(totalAmount)}</p>
           </div>

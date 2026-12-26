@@ -1,4 +1,5 @@
 // Extracted from ./balesCrudRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -22,6 +23,7 @@ import {
 import { registerBaleListRoute } from "./registerBaleListRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The handlers Number() each id and keep their own list, status and date
 // checks (and messages); the schemas only pin the shape.
@@ -53,8 +55,8 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
     validateRequest(bulkStatusInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { ids, status } = req.body;
         if (!Array.isArray(ids) || ids.length === 0)
@@ -152,8 +154,8 @@ export function registerBaleBulkUpdateRoutes(app: Express) {
     validateRequest(bulkDateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { ids, stockEntryDate } = req.body;
         if (!Array.isArray(ids) || ids.length === 0)

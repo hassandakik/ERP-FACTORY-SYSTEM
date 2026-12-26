@@ -2,7 +2,12 @@ import { sql } from "drizzle-orm";
 import type { stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
-import { readChargeSnapshot, stockChargeConflict } from "../stockTransferChargeLifecycleState";
+import {
+  readChargeSnapshot,
+  stockChargeConflict,
+  stockChargeState,
+  type StockChargeLifecycleState,
+} from "../stockTransferChargeLifecycleState";
 
 export interface ExpectedOrder {
   voucherDate: string;
@@ -42,6 +47,33 @@ export function assertFirstChargeOrder({ transfer, voucher }: Order, items: Line
   }
 }
 
+/**
+ * Clearing the charges empties the order's charge state. When those charges had
+ * been posted before, continue from the last revision: starting again at one
+ * would reuse the posting identities of the earlier journals and movements.
+ */
+export async function readFirstChargeStart(
+  tx: DbTransaction,
+  companyId: number,
+  transferId: number
+): Promise<StockChargeLifecycleState> {
+  const cleared = await tx.execute<{ state: unknown }>(sql`
+    SELECT changes->'chargeLifecycle'->'old' AS state FROM audit_log
+    WHERE company_id = ${companyId} AND table_name = 'stock_transfer_charge_lifecycle'
+      AND action = 'clear-draft-charges' AND record_id = ${transferId}
+    ORDER BY id DESC LIMIT 1
+  `);
+  const last = stockChargeState(cleared.rows[0]?.state);
+  if (!last?.suspendedJournalIds && !last?.reopenedFromJournalId) return { status: "draft", revision: 0, charges: [] };
+  return {
+    status: "draft",
+    revision: last.revision + 1,
+    charges: [],
+    suspendedJournalIds: last.suspendedJournalIds,
+    reopenedFromJournalId: last.reopenedFromJournalId,
+  };
+}
+
 // Lock the balances before checking for intervening issues. A later replenishment
 // must not let a historical cost be assigned to replacement stock.
 export async function assertFirstChargeStock(
@@ -69,7 +101,10 @@ export async function assertFirstChargeStock(
       )) > coalesce(max(id) FILTER (WHERE quantity_delta < 0), 0) AS safe
     FROM canonical_stock_movements
     WHERE company_id = ${companyId} AND location_id = ${locationId}
-      AND stock_item_id IN (${sql.join([...required.keys()].map((id) => sql`${id}`), sql`, `)})
+      AND stock_item_id IN (${sql.join(
+        [...required.keys()].map((id) => sql`${id}`),
+        sql`, `
+      )})
     GROUP BY stock_item_id
   `);
   if (movements.rows.length !== required.size || movements.rows.some((row) => !row.safe)) {

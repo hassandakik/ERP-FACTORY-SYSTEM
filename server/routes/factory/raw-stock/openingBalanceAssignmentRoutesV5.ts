@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { HttpError } from "../../../lib/httpError";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -8,6 +9,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { assignToBalesInput } from "./rawStockWriteRouteSchemas";
 import { pool } from "../../../db";
 import { parseId } from "../../../lib/parseId";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 function normalizeBaleIds(value: unknown): number[] | null {
   if (!Array.isArray(value) || value.length === 0) return null;
@@ -27,8 +29,8 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
     requireAuth,
     validateRequest(assignToBalesInput),
     async (req: import("express").Request, res: import("express").Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rawStockId = parseId(req.params.rawStockId);
       if (rawStockId == null) return res.status(400).json({ message: "Invalid raw stock id" });

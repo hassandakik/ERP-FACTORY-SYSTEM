@@ -7,6 +7,7 @@ import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { AGING_KINDS, getAgingReport, type AgingKind } from "../../services/reports/agingReport";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -14,7 +15,7 @@ export function registerAgingReportRoutes(app: Express) {
   app.get("/api/reports/aging", requireAuth, requireRole("Admin", "Owner", "Manager"), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const kind = req.query.kind;
       if (typeof kind !== "string" || !AGING_KINDS.includes(kind as AgingKind)) {
         return res.status(400).json({ message: "kind must be customer, supplier or factorySupplier" });

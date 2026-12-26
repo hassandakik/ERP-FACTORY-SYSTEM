@@ -1,4 +1,5 @@
 // Extracted from ./balesImportRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -14,6 +15,7 @@ import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./balesImportRoutesSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleImportBatchRoutes(app: Express) {
   app.post(
@@ -23,8 +25,8 @@ export function registerBaleImportBatchRoutes(app: Express) {
     validateRequest(baleImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { bales, fileName } = req.body;
         if (!Array.isArray(bales) || bales.length === 0) {
@@ -160,8 +162,8 @@ export function registerBaleImportBatchRoutes(app: Express) {
   // ── Bale Import Batches – list ─────────────────────────────────────────────
   app.get("/api/factory/bale-import-batches", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(factoryBaleImportBatches.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -184,8 +186,8 @@ export function registerBaleImportBatchRoutes(app: Express) {
   // ── Bale Import Batches – bales in a batch ────────────────────────────────
   app.get("/api/factory/bale-import-batches/:id/bales", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const batchId = parseId(req.params.id);
 

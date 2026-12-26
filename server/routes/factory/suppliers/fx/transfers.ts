@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { deleteFxTransferInput } from "./deleteFxTransferInput";
 /**
  * supplierFxRoutes: SupplierFxTransfer endpoints.
@@ -42,12 +43,13 @@ import {
   optionalFinancialOperationInput,
 } from "../../../../services/accounting/financialOperationRequest";
 import { createFxTransferInput } from "./createFxTransferInput";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerSupplierFxTransferRoutes(app: Express) {
   app.get("/api/factory/supplier-fx-transfers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const scope = eq(factorySupplierFxTransfers.companyId, companyId);
       return await sendBoundedList(req, res, {
         rows: (limit, offset) =>
@@ -72,8 +74,8 @@ export function registerSupplierFxTransferRoutes(app: Express) {
     validateRequest(createFxTransferInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertFactorySupplierFxTransferSchema.parse({
           ...(financialOperationRequestPayload(req.body) as object),
@@ -220,8 +222,8 @@ export function registerSupplierFxTransferRoutes(app: Express) {
     validateRequest(deleteFxTransferInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [transfer] = await db

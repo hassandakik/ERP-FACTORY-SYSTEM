@@ -33,6 +33,7 @@ import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { moneyString, parseMoneyInput } from "../../lib/money";
 import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { resolveBonusSalesCompanyId } from "./registerPayrollBonusCalculationRoutes";
 
 export interface BonusLocationOption {
@@ -110,7 +111,7 @@ export function registerPayrollBonusRoutes(app: Express) {
   // Payroll - Location options for bonus rates and % bonuses
   app.get("/api/payroll/bonus-locations", requireAuth, requireNonPOS, async (req, res) => {
     try {
-      if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
+      if (!req.session.currentCompanyId) return sendNoCompanySelected(res);
       const userId = String(req.session.userId ?? req.user?.id ?? "");
       if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
       return res.json({ locations: await loadBonusLocationOptions(userId) });
@@ -124,7 +125,7 @@ export function registerPayrollBonusRoutes(app: Express) {
   app.get("/api/payroll/sales-summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const sessionCompanyId = req.session.currentCompanyId;
-      if (!sessionCompanyId) return res.status(400).json({ message: "No company selected" });
+      if (!sessionCompanyId) return sendNoCompanySelected(res);
       const { locationId, startDate, endDate, sourceCompanyId } = req.query;
       if (!locationId || !startDate || !endDate) {
         return res.status(400).json({ message: "locationId, startDate, and endDate are required" });
@@ -174,7 +175,7 @@ export function registerPayrollBonusRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { employeeId, amount, date, notes } = req.body;

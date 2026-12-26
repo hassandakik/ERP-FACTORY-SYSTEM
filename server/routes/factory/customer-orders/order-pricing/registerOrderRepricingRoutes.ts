@@ -1,4 +1,5 @@
 // Extracted from ./registerOrderPricingRoutes.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -25,6 +26,7 @@ import {
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -173,8 +175,8 @@ export function registerOrderRepricingRoutes(app: Express) {
     validateRequest(repairPerKgPricesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         // Find all LOADING / PENDING_VERIFICATION orders that have a proforma
         const ordersToScan = await db

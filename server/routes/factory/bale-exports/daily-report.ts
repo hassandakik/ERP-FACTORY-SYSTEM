@@ -1,3 +1,6 @@
+import { sendWorkbook } from "../../../excelHelper";
+import { contentDisposition } from "../../../lib/contentDisposition";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { buildUniversalExcelWorkbook, type UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
  * factoryBaleExportRoutes: FactoryDailyReport endpoints.
@@ -21,12 +24,13 @@ import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/
 import { eq, and, sql } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDailyReportRoutes(app: Express) {
   app.get("/api/factory/daily-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const date = req.query.date as string | undefined;
       const allTime = !date || date === "all";
@@ -62,9 +66,9 @@ export function registerFactoryDailyReportRoutes(app: Express) {
 
   app.get("/api/factory/daily-report/export", requireAuth, async (req: Request, res: Response) => {
     try {
-      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => resolveActiveCompanyId(req);
       const companyId = resolveCompanyId();
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const dateParam = req.query.date as string | undefined;
       const resolveFormat = () => (req.query.format as string) || "excel";
       const format = resolveFormat();
@@ -144,17 +148,13 @@ export function registerFactoryDailyReportRoutes(app: Express) {
             },
           ],
         });
-        const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.xlsx"`);
-        res.setHeader("Content-Length", buffer.byteLength);
-        return res.end(buffer);
+        return await sendWorkbook(res, workbook, `raw-production-report-${filenameDate}.xlsx`);
       }
       if (format === "pdf") {
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4", layout: "landscape" });
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.pdf"`);
+        res.setHeader("Content-Disposition", contentDisposition(`raw-production-report-${filenameDate}.pdf`));
         doc.pipe(res);
 
         addCompanyLogo(doc, allTime, dateParam);

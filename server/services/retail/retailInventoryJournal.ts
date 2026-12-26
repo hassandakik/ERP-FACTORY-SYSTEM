@@ -35,7 +35,6 @@
  *     ledger and the sub-ledger; the perpetual reconciliation, the readiness
  *     report and the integrity diagnostic show it.
  */
-import { createHash } from "node:crypto";
 
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
@@ -64,6 +63,7 @@ import {
   type RetailStockValueTracker,
   type RetailInventoryReconciliation,
 } from "./retailInventoryJournalHelpers";
+import { sha256Hex } from "../../lib/sha256";
 export { applyRetailInventoryOpening, writeRetailInventoryOpeningPlanTx } from "./writeRetailInventoryOpeningPlanTx";
 export type {
   RetailStockKey,
@@ -95,7 +95,7 @@ export async function previewRetailInventoryOpening(companyId: number, openingDa
 /** A source id that fits a voucher number: as given up to 60 characters, else a 24-hex digest of it. */
 export function retailStockSourceId(raw: string | number): string {
   const text = String(raw);
-  return text.length <= 60 ? text : createHash("sha256").update(text).digest("hex").slice(0, 24);
+  return text.length <= 60 ? text : sha256Hex(text).slice(0, 24);
 }
 
 type StockPosting = Parameters<RetailStockValueTracker["post"]>[0];

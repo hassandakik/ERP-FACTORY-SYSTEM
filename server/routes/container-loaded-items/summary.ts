@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -213,11 +214,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
         const safeSupplierS = (supplier?.legalName || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
         const safeContainerS = (container?.containerNumber || String(containerId)).replace(/[^a-zA-Z0-9]/g, "");
         const summaryFileName = `Verification Summary ${safeSupplierS} ${safeContainerS}.xlsx`;
-        const xlsBuffer2 = Buffer.from(await wb.xlsx.writeBuffer());
-        res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        res.setHeader("Content-Disposition", `attachment; filename="${summaryFileName}"`);
-        res.setHeader("Content-Length", xlsBuffer2.byteLength);
-        res.end(xlsBuffer2);
+        await sendWorkbook(res, wb, summaryFileName);
       } catch (error: unknown) {
         logger.error("Summary export error:", { error: error });
         if (!res.headersSent) sendHttpError(res, error);

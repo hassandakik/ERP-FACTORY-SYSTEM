@@ -1,5 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 import type { AccountDialogsProps } from "./accountTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 /** "2126…@c.us" as a phone number; group chat ids stay as they are. */
 export const formatChatId = (id: string) => (id.endsWith("@c.us") ? `+${id.slice(0, -5)}` : id);
@@ -18,20 +20,16 @@ export function WhatsAppChatChoices({
   waRuleDraft,
   setWaRuleDraft,
 }: Props) {
-  if (waChatsLoading) return <div className="p-4 text-center text-sm text-muted-foreground">Loading chats...</div>;
+  const { t } = useModuleTranslation(accountsCatalog);
+  if (waChatsLoading)
+    return <div className="p-4 text-center text-sm text-muted-foreground">{t("accounts.loadingChats")}</div>;
   if (waChatsError && filteredWaChats.length === 0) {
-    return (
-      <div className="p-4 text-center text-sm text-destructive">
-        Unable to load WhatsApp contacts. Refresh contacts or enter a full international phone number.
-      </div>
-    );
+    return <div className="p-4 text-center text-sm text-destructive">{t("accounts.unableLoadWhatsapp")}</div>;
   }
   if (filteredWaChats.length === 0) {
     return (
       <div className="p-4 text-center text-sm text-muted-foreground">
-        {waChatSearch.trim()
-          ? "No matching chats. Try another name or enter a full international phone number."
-          : "No chats returned. Refresh contacts or enter a full international phone number."}
+        {waChatSearch.trim() ? t("accounts.noMatchingChatsTry") : t("accounts.noChatsReturned")}
       </div>
     );
   }

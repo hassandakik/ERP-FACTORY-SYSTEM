@@ -1,3 +1,5 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../excelHelper";
 import { sendGcLshiMovement } from "./gcLshiMovement";
 import type { Request, Response } from "express";
 import type { Express } from "express";
@@ -51,7 +53,7 @@ async function sendNetPositionExcel(
   // ── Send file ─────────────────────────────────────────────────────────
   const dateTag = getClientDate(req);
   styleUniversalFinancialWorkbook(wb, wb.worksheets?.map((ws) => ({ name: ws.name })) ?? []);
-  const xlsBuffer = Buffer.from(await wb.xlsx.writeBuffer());
+  const xlsBuffer = await writeWorkbookBuffer(wb);
   // Non-fatal: audit write must not block the Excel download
   try {
     await logAudit({
@@ -67,9 +69,6 @@ async function sendNetPositionExcel(
   } catch (auditErr) {
     logger.error("[NetPositionExcel] audit write failed:", { error: auditErr });
   }
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="Net_Position_${dateTag}.xlsx"`);
-  res.setHeader("Content-Length", xlsBuffer.byteLength);
-  res.end(xlsBuffer);
+  sendWorkbookBytes(res, xlsBuffer, `Net_Position_${dateTag}.xlsx`);
   return {};
 }

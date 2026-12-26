@@ -1,3 +1,4 @@
+import { sendWorkbook } from "../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import { toArrayBuffer } from "../../lib/bufferCompatibility";
@@ -245,11 +246,7 @@ export async function generateExcel(
     workbook,
     workbook.worksheets.map((ws) => ({ name: ws.name }))
   );
-  const xlsBuffer2 = Buffer.from(await workbook.xlsx.writeBuffer());
-  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.xlsx"`);
-  res.setHeader("Content-Length", xlsBuffer2.byteLength);
-  res.end(xlsBuffer2);
+  await sendWorkbook(res, workbook, `supplier_usage_report_${startDate}_${endDate}.xlsx`);
 }
 
 function mixCells(

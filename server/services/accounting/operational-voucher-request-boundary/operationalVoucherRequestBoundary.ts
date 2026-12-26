@@ -1,5 +1,4 @@
 import { isRecord } from "@shared/typeGuards";
-import { createHash } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 
@@ -13,6 +12,7 @@ import {
   PHASE4_OPERATIONAL_POST_PATHS,
   type StoredOperationalRequest,
 } from "./operationalVoucherRequestBoundaryModel";
+import { sha256Hex } from "../../../lib/sha256";
 
 function rowsFromExecute<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
@@ -39,7 +39,7 @@ function requestFingerprint(req: Request): string {
     authorization: replayAuthorizationContext(req),
   };
   const serialized = JSON.stringify(payload) ?? "null";
-  return createHash("sha256").update(serialized).digest("hex");
+  return sha256Hex(serialized);
 }
 
 function requestIdentity(req: Request): string | null {

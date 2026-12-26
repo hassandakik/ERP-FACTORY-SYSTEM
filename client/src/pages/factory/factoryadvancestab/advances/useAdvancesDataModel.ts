@@ -1,4 +1,5 @@
 // Extracted from ./useAdvancesModel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { assertRecordChange } from "../utils";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -108,10 +109,7 @@ export function useAdvancesDataModel() {
       setPostAccountingOpen(false);
       setPostCashAccountId("");
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const [repayByMonthOpen, setRepayByMonthOpen] = useState(false);

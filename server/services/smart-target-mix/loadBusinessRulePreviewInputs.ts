@@ -19,6 +19,16 @@ import {
   type SourceOption,
 } from "./smartTransferBusinessRulesAllocateWithSharedCaps";
 
+function groupLinesByItem(lines: SmartTransferSourceOptimizedLine[]) {
+  const linesByItem = new Map<number, SmartTransferSourceOptimizedLine[]>();
+  for (const line of lines) {
+    const list = linesByItem.get(line.stockItemId) ?? [];
+    list.push(line);
+    linesByItem.set(line.stockItemId, list);
+  }
+  return linesByItem;
+}
+
 export async function loadBusinessRulePreviewInputs(
   companyId: number,
   sourceLocationIds: number[],
@@ -134,12 +144,7 @@ export async function loadBusinessRulePreviewInputs(
   const categoryNameById = new Map(categoryRows.map((row) => [row.id, row.name]));
   const stockGroupNameById = new Map(stockGroupRows.map((row) => [row.id, row.name]));
 
-  const linesByItem = new Map<number, SmartTransferSourceOptimizedLine[]>();
-  for (const line of base.lines) {
-    const list = linesByItem.get(line.stockItemId) ?? [];
-    list.push(line);
-    linesByItem.set(line.stockItemId, list);
-  }
+  const linesByItem = groupLinesByItem(base.lines);
 
   const rawItems: Array<{
     stockItemId: number;

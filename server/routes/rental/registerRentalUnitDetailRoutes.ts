@@ -17,6 +17,7 @@ import { contractBillingSchedule } from "./units-contracts/contractBillingSchedu
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { loadRentalDetailUnit } from "./loadRentalDetailUnit";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -32,7 +33,7 @@ export function registerRentalUnitDetailRoutes(
   app.get(`${urlPrefix}/units/:id/detail`, requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
 

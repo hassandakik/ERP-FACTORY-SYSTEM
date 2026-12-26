@@ -1,6 +1,5 @@
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -31,6 +30,7 @@ import {
   type MirroredPaymentInput,
 } from "./accessiblePaymentPair";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../lib/sha256";
 
 export function paymentLines(
   usd: string,
@@ -49,31 +49,29 @@ export function paymentLines(
 
 function reviewedPayment(input: MirroredPaymentInput, mode: PaymentMode = "regular") {
   const { native, rate, base, currency } = validatePayment(input);
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        ...historicalPaymentEvidence(mode),
-        pair: input.relationshipId,
-        paymentDate: input.paymentDate,
-        currency,
-        native: native.toFixed(6),
-        rate: rate.toFixed(10),
-        base: base.toFixed(2),
-        transferReference: input.transferReference.trim(),
-        confirmationEvidence: input.confirmationEvidence.trim(),
-        reason: input.reason.trim(),
-        sourceCash: input.sourceReceiptAccount,
-        destinationCash: input.destinationPaymentAccount,
-        allocations: [...input.allocations]
-          .map((a) => ({
-            tradeId: a.tradeId,
-            version: a.expectedVersion,
-            amount: cents(a.amount).toFixed(2),
-          }))
-          .sort((a, b) => a.tradeId - b.tradeId),
-      })
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify({
+      ...historicalPaymentEvidence(mode),
+      pair: input.relationshipId,
+      paymentDate: input.paymentDate,
+      currency,
+      native: native.toFixed(6),
+      rate: rate.toFixed(10),
+      base: base.toFixed(2),
+      transferReference: input.transferReference.trim(),
+      confirmationEvidence: input.confirmationEvidence.trim(),
+      reason: input.reason.trim(),
+      sourceCash: input.sourceReceiptAccount,
+      destinationCash: input.destinationPaymentAccount,
+      allocations: [...input.allocations]
+        .map((a) => ({
+          tradeId: a.tradeId,
+          version: a.expectedVersion,
+          amount: cents(a.amount).toFixed(2),
+        }))
+        .sort((a, b) => a.tradeId - b.tradeId),
+    })
+  );
   return { native, rate, base, currency, fingerprint };
 }
 

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -18,6 +19,7 @@ import { factorySuppliers, factoryContainers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // Rows come from the client's Excel mapper (all strings). The handler checks
 // each row and reports per-row errors, so the values stay loosely typed here.
@@ -129,8 +131,8 @@ export function registerFactoryContainerImportRoutes(app: Express) {
     validateRequest(importContainersInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { rows } = req.body;
         const hasRowsImport = () => !Array.isArray(rows) || rows.length === 0;
         if (hasRowsImport()) {

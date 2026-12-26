@@ -9,6 +9,7 @@ import { verifyContainerScope } from "./verifyContainerScope";
  * synthetic negative id so their quantity is never silently dropped.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
+import { requireNonPOS } from "../../auth";
 import { pool } from "../../db";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -16,16 +17,23 @@ import { buildSupplierProfitRows, type ProfitSourceItem } from "./analysis-core"
 import { getProfitCheckSupplierScope } from "./supplier-scope";
 import { validateRequest } from "../../lib/validateRequest";
 import { analyzeInput, VALID_SOURCE_TYPES } from "./analyzeHelpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+
+function invalidAnalyzeInput(supplierId: number, sourceType: string): string | null {
+  if (!Number.isInteger(supplierId) || supplierId <= 0) return "supplierId required";
+  return VALID_SOURCE_TYPES.has(sourceType) ? null : "Invalid sourceType";
+}
 
 export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: RequestHandler) {
   app.post(
     "/api/supplier-profit-check/analyze",
     requireAuth,
+    requireNonPOS,
     validateRequest(analyzeInput),
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const {
           supplierId: rawSupplierId,
@@ -38,17 +46,8 @@ export function registerSupplierProfitAnalyzeRoutes(app: Express, requireAuth: R
           locationId: rawLocationId,
         } = req.body;
         const supplierId = Number(rawSupplierId);
-        const validateSupplier = () => {
-          if (!Number.isInteger(supplierId) || supplierId <= 0) {
-            return { value: res.status(400).json({ message: "supplierId required" }) };
-          }
-          if (!VALID_SOURCE_TYPES.has(sourceType)) {
-            return { value: res.status(400).json({ message: "Invalid sourceType" }) };
-          }
-          return null;
-        };
-        const validateSupplierResult = validateSupplier();
-        if (validateSupplierResult) return validateSupplierResult.value;
+        const invalid = invalidAnalyzeInput(supplierId, sourceType);
+        if (invalid) return res.status(400).json({ message: invalid });
 
         const supplierScope = await getProfitCheckSupplierScope(supplierId, companyId);
         if (!supplierScope) {

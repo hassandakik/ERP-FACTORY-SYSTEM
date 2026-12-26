@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { detectProductColumns, readArticleCode, readProductDetails, hasPositivePrice } from "./productImportRow";
 // Extracted from ./productImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
@@ -12,6 +13,7 @@ import { and, eq } from "drizzle-orm";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { factoryProductSpreadsheetUpload } from "./factoryProductSpreadsheetUpload";
 import { isProductSourceOnlyRow, readProductSource } from "@shared/factoryProductSource";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const productImportExcelInput = { body: emptyBody } satisfies RequestSchemas;
 
@@ -23,8 +25,8 @@ export function registerProductExcelImportRoute(app: Express) {
     validateRequest(productImportExcelInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 

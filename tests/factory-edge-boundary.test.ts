@@ -4,6 +4,7 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("../server/db", () => ({ pool: { query: vi.fn() } }));
 import { makeFactoryEdgeWriteGuard } from "../server/edge/edgeBoundary";
+import { makeEdgeWriteRateLimit } from "../server/edge/edgeRateLimit";
 import { readFactoryEdgeConfiguration } from "../server/edge/edgeRuntimePolicy.mjs";
 
 const env = {
@@ -42,7 +43,11 @@ function fixture(
   // Fixture-level limiter (well above test volume) so the stub handlers are
   // rate-limited like the real edge routes.
   app.use(rateLimit({ windowMs: 60_000, max: 10_000, standardHeaders: true, legacyHeaders: false }));
-  app.use("/api", makeFactoryEdgeWriteGuard(config, provisioned, hasAuthority, hasPressingCapture));
+  app.use(
+    "/api",
+    makeEdgeWriteRateLimit(config),
+    makeFactoryEdgeWriteGuard(config, provisioned, hasAuthority, hasPressingCapture)
+  );
   app.post("/api/factory/pressing-machines/confirm", (_req, res) => res.status(201).json({ ok: true }));
   app.post("/api/vouchers/with-entries", (_req, res) => res.json({ ok: true }));
   app.post("/api/factory/bales", (_req, res) => res.json({ unsafe: true }));
@@ -139,5 +144,22 @@ describe("edge runtime write safety", () => {
       201
     );
     expect((await request(fixture({}, ok, ok, ok)).post("/api/factory/pressing-machines/confirm")).status).toBe(423);
+  });
+
+  it("bounds how often one client can trigger the LAN write proofs, without counting reads or cloud traffic", async () => {
+    const limited = (override: Record<string, string>) => {
+      const app = express();
+      app.use(makeEdgeWriteRateLimit(readFactoryEdgeConfiguration({ ...env, ...override })));
+      app.use((_req, res) => res.status(204).end());
+      return app;
+    };
+    const lan = limited({});
+    const first = await request(lan).post("/api/vouchers");
+    expect(first.status).toBe(204);
+    expect(first.headers["ratelimit-limit"]).toBe("600");
+    expect(first.headers["ratelimit-remaining"]).toBe("599");
+    expect((await request(lan).get("/api/vouchers")).headers["ratelimit-limit"]).toBeUndefined();
+    const cloud = await request(limited({ FACTORY_EDGE_MODE: "cloud" })).post("/api/vouchers");
+    expect(cloud.headers["ratelimit-limit"]).toBeUndefined();
   });
 });

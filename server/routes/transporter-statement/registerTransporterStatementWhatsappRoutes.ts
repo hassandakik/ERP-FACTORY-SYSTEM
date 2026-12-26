@@ -20,6 +20,7 @@ import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
 import type { TransporterSummaryRow, AllocationTotalRow } from "./transporterStatementRows";
 import { registerTransporterSettingsRoutes, accountParams } from "./registerTransporterSettingsRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export { addDays, extractContainerNumber, type TransporterStatementRow } from "./transporterStatementRows";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -34,6 +35,26 @@ const sendWhatsappInput = {
   }),
 } satisfies RequestSchemas;
 
+async function loadPaidByCreditEntry(companyId: number) {
+  // Fetch paid amounts from allocations
+  const allocRows = await db.execute<RawQueryRow<AllocationTotalRow>>(sql`
+        SELECT credit_entry_id, SUM(allocated_amount) AS paid_amount
+        FROM transporter_payment_allocations
+        WHERE company_id = ${companyId}
+        GROUP BY credit_entry_id
+      `);
+  const buildPaidMap = () => {
+    const paidMap = new Map<number, Decimal>();
+    for (const a of allocRows.rows) {
+      const creditEntryId = toPositiveInteger(a.credit_entry_id);
+      if (creditEntryId === undefined) continue;
+      paidMap.set(creditEntryId, toMoney(a.paid_amount as string | number | null));
+    }
+    return paidMap;
+  };
+  return buildPaidMap();
+}
+
 export function registerTransporterStatementWhatsappRoutes(app: Express) {
   registerTransporterSettingsRoutes(app);
 
@@ -47,7 +68,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accountId = parseId(req.params.accountId);
         if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 
@@ -79,23 +100,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         ORDER BY v.voucher_date ASC, ve.id ASC
       `);
 
-        // Fetch paid amounts from allocations
-        const allocRows = await db.execute<RawQueryRow<AllocationTotalRow>>(sql`
-        SELECT credit_entry_id, SUM(allocated_amount) AS paid_amount
-        FROM transporter_payment_allocations
-        WHERE company_id = ${companyId}
-        GROUP BY credit_entry_id
-      `);
-        const buildPaidMap = () => {
-          const paidMap = new Map<number, Decimal>();
-          for (const a of allocRows.rows) {
-            const creditEntryId = toPositiveInteger(a.credit_entry_id);
-            if (creditEntryId === undefined) continue;
-            paidMap.set(creditEntryId, toMoney(a.paid_amount as string | number | null));
-          }
-          return paidMap;
-        };
-        const paidMap = buildPaidMap();
+        const paidMap = await loadPaidByCreditEntry(companyId);
 
         const allRows = rawEntries.rows;
         const charged: Decimal[] = [];

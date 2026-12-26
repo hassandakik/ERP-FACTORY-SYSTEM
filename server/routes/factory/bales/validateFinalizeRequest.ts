@@ -2,11 +2,13 @@
 import type { Request, Response } from "express";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { checkFactoryAdmin } from "../helpers/_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export async function validateFinalizeRequest(req: Request, res: Response) {
   if (!checkFactoryAdmin(req, res)) return { done: true as const, value: undefined };
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const companyId = resolveActiveCompanyId(req);
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const { pressingBatchId, scannedBaleIds, erpLocationId, mixBatchId } = req.body;
 

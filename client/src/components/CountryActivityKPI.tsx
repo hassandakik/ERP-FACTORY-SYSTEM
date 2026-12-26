@@ -19,6 +19,8 @@ import {
   type CompanyActivity,
 } from "./CountryActivityKPIContainerChargesDialog";
 import { WINDOW_DAYS, CompanyDayGrid } from "./CountryActivityKPIParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { dashboardCatalog } from "@/i18n/catalog/dashboard";
 
 // ── Single company row ────────────────────────────────────────────────────────
 function CompanyRow({ company }: { company: CompanyActivity }) {
@@ -116,6 +118,7 @@ function ActivityBody({
   activityUnavailable: boolean;
   companies: CompanyActivity[] | null;
 }) {
+  const { t } = useModuleTranslation(dashboardCatalog);
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -124,10 +127,10 @@ function ActivityBody({
     );
   }
   if (activityUnavailable) {
-    return <p className="text-sm text-destructive text-center py-8">Failed to load activity data — please refresh.</p>;
+    return <p className="text-sm text-destructive text-center py-8">{t("dashboard.failedLoadActivity")}</p>;
   }
   if (!companies || companies.length === 0) {
-    return <EmptyState title="No ERP companies found." className="m-3 py-8" />;
+    return <EmptyState title={t("dashboard.noErpCompaniesFound")} className="m-3 py-8" />;
   }
   return (
     <div className="px-2 py-1">
@@ -140,6 +143,7 @@ function ActivityBody({
 
 // ── Main exported component ───────────────────────────────────────────────────
 export function CountryActivityKPI() {
+  const { t, tNode } = useModuleTranslation(dashboardCatalog);
   const language = useApplicationLanguageCode();
   const today = useMemo(() => {
     const d = new Date();
@@ -176,10 +180,8 @@ export function CountryActivityKPI() {
             <Globe className="h-4 w-4 text-primary" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold leading-none">Activity by Company</span>
-            <span className="block text-xs text-muted-foreground mt-0.5">
-              Offloaded containers &amp; imports per day
-            </span>
+            <span className="block text-sm font-semibold leading-none">{t("dashboard.activityCompany")}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{t("dashboard.offloadedContainers")}</span>
           </span>
 
           {expanded ? (
@@ -200,11 +202,11 @@ export function CountryActivityKPI() {
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="gap-1 text-xs" data-testid="badge-total-offloads">
               <Container className="h-3 w-3" />
-              {summary.totalOffloads} offloaded
+              {tNode("dashboard.offloaded", { totalOffloads: summary.totalOffloads })}
             </Badge>
             <Badge variant="secondary" className="gap-1 text-xs" data-testid="badge-total-purchases">
               <ShoppingCart className="h-3 w-3" />
-              {summary.totalPurchases} imported
+              {tNode("dashboard.imported", { totalPurchases: summary.totalPurchases })}
             </Badge>
           </div>
         )}
@@ -217,7 +219,7 @@ export function CountryActivityKPI() {
             className="h-7 w-7"
             onClick={() => setOffset((o) => o + 1)}
             data-testid="button-activity-prev"
-            title="Previous day"
+            title={t("dashboard.previousDay")}
           >
             <ChevronLeft data-directional-icon="true" className="h-4 w-4" />
           </Button>
@@ -233,7 +235,7 @@ export function CountryActivityKPI() {
             onClick={() => setOffset((o) => Math.max(0, o - 1))}
             disabled={!canGoForward}
             data-testid="button-activity-next"
-            title="Next day"
+            title={t("dashboard.nextDay")}
           >
             <ChevronRight data-directional-icon="true" className="h-4 w-4" />
           </Button>

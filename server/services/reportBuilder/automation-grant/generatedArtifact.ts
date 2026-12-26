@@ -1,15 +1,15 @@
-import { createHash } from "node:crypto";
 import type { WorksheetPlan } from "@shared/reportBuilder/worksheetLayout";
 import { REPORT_OUTPUT_LIMITS as L } from "@shared/reportBuilder/generationCommands";
 import { TemplateError } from "../templateAccess";
 import { renderFormattedWorkbook } from "./formattedWorkbook";
 import type { PrivateLayoutArtifact } from "./importedStyleSource";
+import { sha256Hex } from "../../../lib/sha256";
 export const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export interface ReportPrivateStore {
   get(input: { companyId: number; key: string; maxBytes: number }): Promise<Buffer>;
   putNew(input: { companyId: number; key: string; bytes: Buffer; sha256: string; contentType: string }): Promise<void>;
 }
-export const artifactDigest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+export const artifactDigest = (bytes: Buffer) => sha256Hex(bytes);
 export function verifyArtifactBytes(bytes: Buffer, expected: { sizeBytes: number; sha256: string }): Buffer {
   if (
     !Buffer.isBuffer(bytes) ||

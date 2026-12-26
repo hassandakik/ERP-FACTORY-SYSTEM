@@ -4,6 +4,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Button } from "@/components/ui/button";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
 // Local shape matching how this component actually uses stock items.
 interface StockItem {
@@ -32,6 +34,7 @@ export function StockItemCombobox({
   /** Accessible name for the trigger; a combobox does not take its name from its text. */
   ariaLabel?: string;
 }) {
+  const { t } = useModuleTranslation(vouchersCatalog);
   const [open, setOpen] = useState(false);
 
   const sortedStockItems = [...stockItems].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
@@ -49,15 +52,15 @@ export function StockItemCombobox({
           onFocus={onFocus}
           onKeyDown={onKeyDown}
         >
-          {value ? value.name : "Select stock item..."}
+          {value ? value.name : t("vouchers.selectStockItem")}
           <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2rem)] sm:w-[400px] p-0 bg-popover text-popover-foreground">
         <Command className="bg-popover text-popover-foreground">
-          <CommandInput placeholder="Search stock items..." className="bg-popover text-popover-foreground" />
+          <CommandInput placeholder={t("vouchers.searchStockItems")} className="bg-popover text-popover-foreground" />
           <CommandList className="bg-popover text-popover-foreground">
-            <CommandEmpty>No stock item found.</CommandEmpty>
+            <CommandEmpty>{t("vouchers.noStockItemFound")}</CommandEmpty>
             <CommandGroup>
               {sortedStockItems.map((item) => (
                 <CommandItem

@@ -1,4 +1,5 @@
 // Extracted from ./useAgentCardState.ts
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ export function useAgentCardPrepaid(
       setReplaceTarget(null);
       setReplaceAmountWarning(null);
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Replace failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Replace failed" }),
   });
   return { resetOrder, dbPrepaidIds, isDbOverride, setAllPrepaidMutation, replacePrepaidMutation };
 }

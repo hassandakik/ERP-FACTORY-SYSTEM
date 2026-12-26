@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -25,6 +26,7 @@ import {
 } from "../../../../services/factory/repairToken";
 import { ADMIN_ROLES, ZeroCostSourceTokenPayload } from "./_helpers";
 import { parseMoneyInput } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockZeroCostSourceRoutes(app: Express) {
   // Read-only scan for mix-batch-source rows recorded with cost 0 despite real
@@ -38,8 +40,8 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const rows = await getZeroCostMixBatchSourcesPreview(companyId);
         res.json(rows);
       } catch (err: unknown) {
@@ -63,8 +65,8 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
     validateRequest(recalcZeroCostSourcesApplyInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { sourceIds, manualRates, confirm, confirmationToken } = req.body;
         if (!Array.isArray(sourceIds) || sourceIds.length === 0) {
           return res.status(400).json({ message: "sourceIds must be a non-empty array" });

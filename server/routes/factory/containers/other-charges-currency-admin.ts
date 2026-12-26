@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -26,6 +27,7 @@ import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Non-USD other charges per container: the container's own charge first, then its charge-table rows. */
 function groupOtherChargesByContainer(
@@ -95,8 +97,8 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
     requireRole("Admin"),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const nonUsdContainerCharges = await db
           .select({
@@ -153,8 +155,8 @@ export function registerFactoryContainerOtherChargesCurrencyAdminRoutes(app: Exp
     validateRequest(fixOtherChargesCurrencyInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { containerIds } = req.body as { containerIds: number[] };
         if (!Array.isArray(containerIds) || containerIds.length === 0) {

@@ -8,6 +8,7 @@ import { requireAuth } from "../../../auth";
 import { getCompanyId } from "./_helpers";
 import { renderSessionLoadingReportHtml } from "./reportHtml";
 import { renderSessionLoadingReportPdf } from "./reportPdf";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSessionPdfExport(app: Express) {
   // GET /api/factory/invoice-loading-sessions/:sessionId/export/pdf
@@ -17,7 +18,7 @@ export function registerSessionPdfExport(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const sessionId = parseId(req.params.sessionId);
 

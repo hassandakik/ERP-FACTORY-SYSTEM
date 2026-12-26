@@ -8,6 +8,7 @@ import { db } from "../../db";
 import { stockTransferRevisionItems } from "@shared/schema";
 import type { LifecycleError } from "../immutableStockTransferRevisionInput";
 import { resultRows } from "../../lib/queryResult";
+import { positiveIdCheck } from "../../lib/requiredValue";
 
 export type StockTransferRevisionStatus = "pending" | "approved" | "rejected" | "cancelled" | "superseded";
 
@@ -19,11 +20,7 @@ export function firstRow<T extends Record<string, unknown> = Record<string, unkn
   return rows<T>(result)[0];
 }
 
-export function positiveInteger(value: unknown, label: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) throw new Error(`${label} must be a positive integer`);
-  return parsed;
-}
+export const positiveInteger = positiveIdCheck((message) => new Error(message));
 
 export function lifecycleError(message: string, code: string): LifecycleError {
   const error: LifecycleError = new Error(message);

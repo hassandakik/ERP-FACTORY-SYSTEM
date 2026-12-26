@@ -10,16 +10,23 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
 import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 // Shared mutation hook — invalidates the full containers list on success
 export function useInlinePatch(containerId: number) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const qc = useQueryClient();
   const { toast } = useToast();
   return useMutation({
     mutationFn: (patch: Record<string, unknown>) => apiRequest("PATCH", gitTrackingPatchUrl(containerId), patch),
     onSuccess: () => invalidateApiFamily(qc, "/api/git/containers"),
     onError: (error) =>
-      toast({ title: "Save failed", description: getErrorDetails(error).message, variant: "destructive" }),
+      toast({
+        title: t("git-containers.saveFailed"),
+        description: getErrorDetails(error).message,
+        variant: "destructive",
+      }),
   });
 }
 
@@ -43,6 +50,7 @@ export function InlineTextCell({
   width?: string;
   uppercase?: boolean;
 }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
@@ -74,7 +82,7 @@ export function InlineTextCell({
         setVal(value ?? "");
         setEditing(true);
       }}
-      title="Click to edit"
+      title={t("git-containers.clickEdit")}
       className={cn(
         "cursor-text text-start underline decoration-dashed underline-offset-2 decoration-muted-foreground/40",
         mono && "font-mono"
@@ -94,6 +102,7 @@ function getLocalDateYmd() {
 }
 
 export function InlineBoolCell({ id, field, value }: { id: number; field: string; value: boolean | null | undefined }) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const mutation = useInlinePatch(id);
   return (
     <button
@@ -114,7 +123,7 @@ export function InlineBoolCell({ id, field, value }: { id: number; field: string
       disabled={mutation.isPending}
       aria-label={trackingFieldLabel(field)}
       aria-pressed={!!value}
-      title={field === "docReceived" ? "Toggle docs and set Docs Sent date automatically" : "Click to toggle"}
+      title={field === "docReceived" ? t("git-containers.toggleDocsSetDocs") : t("git-containers.clickToggle")}
       className="flex items-center justify-center"
     >
       {value ? (

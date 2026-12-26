@@ -11,27 +11,20 @@ import {
   type ConvergenceReconciliationAdapter,
   type StockConvergenceSnapshot,
 } from "./convergence/convergenceReconciliation";
+import { positiveIdCheck, requiredTextCheck } from "../../lib/requiredValue";
 
 export type AuthoritativeStockSnapshotLoader = (input: {
   tx: DrizzleTransaction;
   companyId: number;
 }) => Promise<StockConvergenceSnapshot[]>;
 
-function asInteger(value: unknown, field: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", `${field} must be a positive integer`);
-  }
-  return parsed;
-}
+const asInteger = positiveIdCheck(
+  (message) => new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", message)
+);
 
-function asDecimalString(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    throw new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", `${field} is required`);
-  }
-  return normalized;
-}
+const asDecimalString = requiredTextCheck(
+  (message) => new ConvergenceReconciliationError("CONVERGENCE_DATABASE_ROW_INVALID", message)
+);
 
 /**
  * Loads the authoritative accounting reconciliation surface directly from the

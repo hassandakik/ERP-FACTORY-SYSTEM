@@ -1,4 +1,5 @@
 // Extracted from ./FactoryInvoiceLoadingScan.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -99,9 +100,7 @@ export function useFactoryInvoiceLoadingScanState() {
       void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Removed", description: "Bale removed and returned to unloaded." });
     },
-    onError: (err) => {
-      toast({ title: "Remove failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Remove failed" }),
   });
 
   const completeSessionMutation = useMutation({
@@ -113,9 +112,7 @@ export function useFactoryInvoiceLoadingScanState() {
       leaveClosedSession(invoiceId, setActiveSessionId);
       toast({ title: "Completed", description: "Loading session completed successfully." });
     },
-    onError: (err) => {
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Update failed" }),
   });
 
   const cancelSessionMutation = useMutation({
@@ -127,9 +124,7 @@ export function useFactoryInvoiceLoadingScanState() {
       leaveClosedSession(invoiceId, setActiveSessionId);
       toast({ title: "Cancelled", description: "Loading session cancelled." });
     },
-    onError: (err) => {
-      toast({ title: "Cancel failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Cancel failed" }),
   });
 
   const createRemainingProformaMutation = useMutation({
@@ -141,9 +136,7 @@ export function useFactoryInvoiceLoadingScanState() {
       toast({ title: "Proforma created", description: `"${data.proformaName}" is ready. Opening now…` });
       navigate(`/factory/sales/proformas/${data.proformaId}`);
     },
-    onError: (err) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const handleScan = (e: React.FormEvent) => {

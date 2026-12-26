@@ -1,13 +1,10 @@
 import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express, NextFunction, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db } from "../../db";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
-import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
-import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
+import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
 import {
   applyGoldenCoastOwnerWithdrawalTemplate,
@@ -17,7 +14,6 @@ import {
 } from "../../services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal";
 
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,
@@ -26,12 +22,12 @@ import {
   postingStatus,
 } from "./centralJournalCreateRouteHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { postManualJournal } from "../../services/vouchers/manualJournalPosting";
 export {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,
 } from "./centralJournalCreateRouteHelpers";
-
-const postingDependencies = createDatabasePostingDependencies();
 
 async function createActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (req.body?.optional === true) {
@@ -52,7 +48,7 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
     });
 
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
 
@@ -148,35 +144,7 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
     };
     const built = buildJournal();
 
-    const result = await db.transaction(async (tx) => {
-      const posted = await postBalancedVoucherTx(tx, built.request, postingDependencies);
-
-      if (!posted.replayed) {
-        await applyEmployeeBalanceDeltasTx({
-          tx,
-          companyId,
-          entries: posted.entries,
-        });
-        // Wave 16 (B): the rich voucher audit is written in the posting
-        // transaction; an audit failure rolls the journal back.
-        const auditEntries = await snapshotVoucherEntries(posted.entries, tx);
-        await logAudit(
-          {
-            userId: getSessionUserId(req),
-            username: req.session.username || "unknown",
-            companyId,
-            action: "create",
-            tableName: "vouchers",
-            recordId: posted.voucher.id,
-            recordIdentifier: posted.voucher.voucherNumber,
-            changes: buildVoucherChangesForCreate(posted.voucher, auditEntries),
-          },
-          tx
-        );
-      }
-
-      return posted;
-    });
+    const result = await postManualJournal(built.request, getSessionUserId(req), req.session.username, companyId);
 
     let whatsapp: {
       prompt: boolean;

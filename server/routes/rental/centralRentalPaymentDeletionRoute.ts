@@ -9,6 +9,7 @@ import { getCompanyId } from "./shared";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { deletePaymentInput } from "./rentalWriteRouteSchemas";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerCentralRentalPaymentDeletionRoute(app: Express, module: RentalModule, urlPrefix: string): void {
   app.delete(
@@ -20,7 +21,7 @@ export function registerCentralRentalPaymentDeletionRoute(app: Express, module: 
       try {
         const companyId = Number(getCompanyId(req));
         if (!Number.isInteger(companyId) || companyId <= 0) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const paymentId = validatedInput(req, deletePaymentInput).params.id;

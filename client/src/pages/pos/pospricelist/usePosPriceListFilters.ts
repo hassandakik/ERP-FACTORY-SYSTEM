@@ -4,6 +4,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
+import type { PriceEdit } from "./types";
 
 export function usePosPriceListFilters() {
   const { formatAmount } = useCurrencyContext();
@@ -13,9 +14,7 @@ export function usePosPriceListFilters() {
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [salesPeriod, setSalesPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
-  const [editingItem, setEditingItem] = useState<{ stockItemId: number; locationId: number; value: string } | null>(
-    null
-  );
+  const [editingItem, setEditingItem] = useState<PriceEdit | null>(null);
   const [showUnpriced, setShowUnpriced] = useState(false);
   const [hideZeroQty, setHideZeroQty] = useState(false);
   const [showZeroQty, setShowZeroQty] = useState(false);

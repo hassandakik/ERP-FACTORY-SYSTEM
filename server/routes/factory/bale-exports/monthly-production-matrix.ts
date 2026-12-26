@@ -1,4 +1,5 @@
 /** Company-scoped monthly bale-production matrix and shared row order. */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sql, eq } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
@@ -10,6 +11,7 @@ import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../li
 import { mergeActiveMatrixOrder } from "./monthly-production-order";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixState.tsx sends { productIds }.
 // The handler answers a missing or malformed list with its own message.
@@ -20,7 +22,7 @@ const matrixOrderInput = {
 
 type DbRow = Record<string, unknown>;
 const number = (value: unknown) => Number(value ?? 0);
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req));
 const validCompany = (id: number) => Number.isSafeInteger(id) && id > 0;
 const getSavedOrder = (extra: unknown): number[] => {
   const raw =
@@ -33,7 +35,7 @@ const getSavedOrder = (extra: unknown): number[] => {
 export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
   app.get("/api/factory/monthly-production-matrix", requireAuth, async (req: Request, res: Response) => {
     const companyId = companyFor(req);
-    if (!validCompany(companyId)) return res.status(400).json({ message: "No company selected" });
+    if (!validCompany(companyId)) return sendNoCompanySelected(res);
     const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     try {
@@ -92,7 +94,7 @@ export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
     validateRequest(matrixOrderInput),
     async (req: Request, res: Response) => {
       const companyId = companyFor(req);
-      if (!validCompany(companyId)) return res.status(400).json({ message: "No company selected" });
+      if (!validCompany(companyId)) return sendNoCompanySelected(res);
       const access = await authorizeFactoryPageAccess(req, "factory/monthly-production-matrix");
       if (!access.allowed) return sendFactoryAccessDenied(res, access);
       const ids: unknown = req.body?.productIds;

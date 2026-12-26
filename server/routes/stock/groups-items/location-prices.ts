@@ -12,7 +12,6 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItemLocationPrices, stockItems } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { saveLocationPrice, PosPriceWriteError } from "../../../services/pos/posPriceListEdit";
-import { ActiveCompanyPermissionContextError } from "../../../services/security/activeCompanyPermissionContext";
 import { z } from "zod";
 import {
   emptyBody,
@@ -21,6 +20,8 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 
 // saveLocationPrice checks the ids and the price and answers POS_PRICE_INPUT_INVALID.
 const saveLocationPriceInput = {
@@ -45,7 +46,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const prices = await storage.getAllLocationPrices(companyId);
       res.json(prices);
@@ -64,7 +65,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
 
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const prices = await storage.getStockItemLocationPrices(stockItemId, companyId);
@@ -84,9 +85,9 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
         const result = await saveLocationPrice(req, req.params.id, req.body?.locationId, req.body?.sellingPrice);
         res.json({ message: "Location price updated successfully", ...result });
       } catch (error: unknown) {
-        if (error instanceof PosPriceWriteError || error instanceof ActiveCompanyPermissionContextError) {
+        if (replyToPermissionContextError(res, error)) return;
+        if (error instanceof PosPriceWriteError)
           return res.status(error.status).json({ code: error.code, message: error.message });
-        }
         sendHttpError(res, error);
       }
     }
@@ -106,7 +107,7 @@ export function registerStockItemLocationPriceRoutes(app: Express) {
         }
 
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         // Reached by id alone: the price must be on one of this company's stock items.
         const [owned] = await db
           .select({ id: stockItemLocationPrices.id })

@@ -1,4 +1,5 @@
 // Extracted from ./historicalReplayRoutesV4.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -21,6 +22,7 @@ import {
   restoreExactReplayCosts,
 } from "./restoreExactReplayCosts";
 import { registerHistoricalReplayV4ApplyRoute } from "./registerHistoricalReplayV4ApplyRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /**
  * Registers exact replay routes before the preserved legacy raw-stock module.
@@ -29,8 +31,8 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
   // Exact stale-safe undo intercept. Non-replay undo entries fall through to the
   // preserved legacy handler registered after this module.
   app.post("/api/factory/raw-stock/recalc/undo", requireAuth, requireRole(...ADMIN_ROLES), async (req, res, next) => {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const companyId = resolveActiveCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
     const undoLogId = Number.parseInt(String(req.body?.undoLogId ?? ""), 10);
     if (!Number.isInteger(undoLogId) || undoLogId <= 0) return next();
 
@@ -147,8 +149,8 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req, res) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       try {
         const preview = await previewHistoricalCostReplay(companyId);
         res.json(preview);

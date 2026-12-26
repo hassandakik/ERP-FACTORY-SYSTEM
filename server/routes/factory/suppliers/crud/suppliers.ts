@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
@@ -23,6 +24,7 @@ import {
 } from "./suppliersHelpers";
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const setBrokerInput = {
   params: stringIdParams,
@@ -46,8 +48,8 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
     validateRequest(setBrokerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const { isBroker } = req.body;
@@ -97,8 +99,8 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
     validateRequest(supplierActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 

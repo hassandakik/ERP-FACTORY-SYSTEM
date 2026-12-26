@@ -1,8 +1,10 @@
 // Extracted from ./monthly-summary.ts
-import { eq, and, or, isNull, sql } from "drizzle-orm";
+import { activeOffloadsOf, postedVouchersOf } from "../stock-summary/postedStock";
+import { eq, and, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import {
   containers,
   containerOffloads,
@@ -20,6 +22,31 @@ import {
 import type { initLocationMonthlyBuckets } from "./initLocationMonthlyBuckets";
 
 type Bucket = { inQty: Decimal; inVal: Decimal; outQty: Decimal; outVal: Decimal; soldQty: Decimal; soldVal: Decimal };
+
+async function loadOffloadedItems(stockItemId: number, companyId: number, locationId: number, year: number) {
+  // 5. Container Offloads at this location (Inwards - from PO imports)
+  // Primary: use containerOffloadItems.totalValue — the exact dollar amount written to inventory.
+  // This avoids the discrepancy between poLineItems.lineTotal + additionalCostPerBale and the
+  // actual landed cost (which also includes PO freight via container.chargesTotal).
+  return await db
+    .select({
+      offloadId: containerOffloads.id,
+      month: sql<number>`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt})`,
+      quantity: containerOffloadItems.quantity,
+      totalValue: containerOffloadItems.totalValue,
+    })
+    .from(containerOffloads)
+    .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
+    .innerJoin(containerOffloadItems, eq(containerOffloadItems.offloadId, containerOffloads.id))
+    .where(
+      and(
+        eq(containerOffloadItems.stockItemId, stockItemId),
+        activeOffloadsOf(companyId),
+        eq(containerOffloads.locationId, locationId),
+        sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
+      )
+    );
+}
 
 export async function accumulateLocationMonthlyMovements({
   ZERO,
@@ -63,9 +90,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         or(
           eq(stockTransferItems.sourceLocationId, locationId),
@@ -99,9 +124,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(stockAdjustmentVouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
@@ -122,9 +145,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         eq(vouchers.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
@@ -151,8 +172,7 @@ export async function accumulateLocationMonthlyMovements({
       and(
         eq(creditNoteItems.stockItemId, stockItemId),
         eq(creditNoteItems.locationId, locationId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`
       )
     );
@@ -165,28 +185,7 @@ export async function accumulateLocationMonthlyMovements({
     else addOut(month, qty, val);
   }
 
-  // 5. Container Offloads at this location (Inwards - from PO imports)
-  // Primary: use containerOffloadItems.totalValue — the exact dollar amount written to inventory.
-  // This avoids the discrepancy between poLineItems.lineTotal + additionalCostPerBale and the
-  // actual landed cost (which also includes PO freight via container.chargesTotal).
-  const modernOffloadData = await db
-    .select({
-      offloadId: containerOffloads.id,
-      month: sql<number>`EXTRACT(MONTH FROM ${containerOffloads.offloadedAt})`,
-      quantity: containerOffloadItems.quantity,
-      totalValue: containerOffloadItems.totalValue,
-    })
-    .from(containerOffloads)
-    .innerJoin(containers, eq(containerOffloads.containerId, containers.id))
-    .innerJoin(containerOffloadItems, eq(containerOffloadItems.offloadId, containerOffloads.id))
-    .where(
-      and(
-        eq(containerOffloadItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
-        eq(containerOffloads.locationId, locationId),
-        sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
-      )
-    );
+  const modernOffloadData = await loadOffloadedItems(stockItemId, companyId, locationId, year);
 
   // Track which offload IDs were handled by the modern method to avoid double-counting
   const modernOffloadIds = new Set(modernOffloadData.map((r) => r.offloadId));
@@ -212,7 +211,7 @@ export async function accumulateLocationMonthlyMovements({
     .where(
       and(
         eq(poLineItems.stockItemId, stockItemId),
-        eq(containers.companyId, companyId),
+        activeOffloadsOf(companyId),
         eq(containerOffloads.locationId, locationId),
         sql`EXTRACT(YEAR FROM ${containerOffloads.offloadedAt}) = ${year}`
       )
@@ -233,7 +232,7 @@ export async function accumulateLocationMonthlyMovements({
       const month = Number(row.month);
       const qty = toMoney(row.quantity).abs();
       const val = toMoney(row.totalAmount).abs();
-      if (row.adjustmentType === "Production" || toMoney(row.quantity).greaterThan(0)) addIn(month, qty, val);
+      if (isStockAdjustmentIn(row.adjustmentType, toMoney(row.quantity))) addIn(month, qty, val);
       else addOut(month, qty, val);
     }
   }

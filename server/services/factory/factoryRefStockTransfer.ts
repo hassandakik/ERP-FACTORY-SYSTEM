@@ -57,14 +57,35 @@ export async function listFactoryRefTransfers(tx: DbTransaction, companyId: numb
     .where(and(eq(auditLog.companyId, companyId), eq(auditLog.tableName, TABLE)))
     .orderBy(desc(auditLog.id))
     .limit(100);
-  const results: FactoryTransferReceipt[] = [];
-  for (const row of rows) {
-    const record = decode(row.changes);
-    const header = record.header.new;
-    const reversed = !header.reversalOf && !!(await findReceipt(tx, companyId, reverseNumber(header.voucherNumber)));
-    results.push(receipt(record, reversed));
-  }
-  return results;
+  const records = rows.map((row) => decode(row.changes));
+  const reversed = await findReversedNumbers(
+    tx,
+    companyId,
+    records.filter((record) => !record.header.new.reversalOf).map((record) => record.header.new.voucherNumber)
+  );
+  return records.map((record) => receipt(record, reversed.has(record.header.new.voucherNumber)));
+}
+
+/** Which of these original transfers have a readable reversal record. */
+async function findReversedNumbers(
+  tx: DbTransaction,
+  companyId: number,
+  voucherNumbers: string[]
+): Promise<Set<string>> {
+  if (voucherNumbers.length === 0) return new Set();
+  const reversals = await tx
+    .select({ number: auditLog.recordIdentifier, changes: auditLog.changes })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.companyId, companyId),
+        eq(auditLog.tableName, TABLE),
+        inArray(auditLog.recordIdentifier, voucherNumbers.map(reverseNumber))
+      )
+    );
+  for (const reversal of reversals) decode(reversal.changes);
+  const found = new Set(reversals.map((reversal) => reversal.number));
+  return new Set(voucherNumbers.filter((number) => found.has(reverseNumber(number))));
 }
 
 /** One stock item's leg of a transfer: moved at conserved value, or a reversal

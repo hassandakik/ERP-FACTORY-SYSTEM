@@ -20,6 +20,7 @@ import { getFactoryCompanyId } from "./_helpers";
 import multer from "multer";
 import { rejectActiveContentUploads, storedUploadExtension } from "../../security/uploadedFileResponse";
 import { sendWorkerDocumentFromDatabase } from "./sendWorkerDocumentFromDatabase";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   // Use memory storage so file bytes are always available in req.file.buffer —
@@ -41,7 +42,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = parseId(req.params.id);
         if (workerId === null) return res.status(400).json({ message: "Invalid id" });
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
@@ -93,7 +94,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
   app.get("/api/factory/workers/:id/documents", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const workerId = parseId(req.params.id);
       if (workerId === null) return res.status(400).json({ message: "Invalid id" });
       const docs = await db
@@ -125,7 +126,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const workerId = parseId(req.params.id);
         if (workerId === null) return res.status(400).json({ message: "Invalid id" });
         const docId = parseId(req.params.docId);
@@ -159,7 +160,7 @@ export function registerFactoryWorkerDocumentRoutes(app: Express, requireAuth: R
   app.get("/api/factory/uploads/workers/docs/:filename", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const filename = req.params.filename;
       const base = path.resolve(process.cwd(), "uploads", "workers", "docs");
       const filePath = path.resolve(base, filename);

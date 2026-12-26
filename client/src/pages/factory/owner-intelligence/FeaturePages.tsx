@@ -6,13 +6,11 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
-import { BreakEvenPage } from "./BreakEvenPage";
 import { CountForm } from "./CountForm";
 import { IntelligencePage } from "./IntelligencePage";
 import { PlanningPage } from "./PlanningPage";
 import { type BasisChoice, basisParams, PriceBasisSelect, SETTINGS_BASIS } from "./PriceBasisSelect";
 import { SimulatorPage } from "./SimulatorPage";
-import { TargetsPanel } from "./TargetsPanel";
 import { useSuiteCompany } from "./useReport";
 import { useSharedWrite } from "./useSharedWrite";
 
@@ -21,14 +19,6 @@ function LiveProfitPage() {
   return (
     <IntelligencePage feature="live-profit" params={basisParams(basis)} onResetFilters={() => setBasis(SETTINGS_BASIS)}>
       {() => ({ controls: <PriceBasisSelect value={basis} onChange={setBasis} /> })}
-    </IntelligencePage>
-  );
-}
-
-function ExpectedActualPage() {
-  return (
-    <IntelligencePage feature="expected-actual">
-      {({ report, onReload }) => ({ forms: <TargetsPanel today={report.period.to} onSaved={onReload} /> })}
     </IntelligencePage>
   );
 }
@@ -129,17 +119,15 @@ const plain = (feature: IntelligenceFeatureKey) => () => <IntelligencePage featu
 const PAGES: Record<IntelligenceFeatureKey, ComponentType> = {
   "owner-dashboard": plain("owner-dashboard"),
   "live-profit": LiveProfitPage,
-  "break-even": BreakEvenPage,
-  "expected-actual": ExpectedActualPage,
+  "expected-actual": plain("expected-actual"),
   "price-simulator": SimulatorPage,
-  "labor-cost": plain("labor-cost"),
   "stock-aging": plain("stock-aging"),
   "dead-stock": DeadStockPage,
   "production-planning": PlanningPage,
   "balance-control": ReconciliationPage,
 };
 
-/** One route component for all ten features; another company starts from its own layout, choices and figures. */
+/** One route component for all eight features; another company starts from its own layout, choices and figures. */
 export default function FeaturePage({ feature }: { feature: IntelligenceFeatureKey }) {
   const { companyId } = useSuiteCompany();
   const Page = PAGES[feature];

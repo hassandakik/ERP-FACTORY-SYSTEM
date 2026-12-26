@@ -20,6 +20,7 @@ import {
   verifyRepairToken,
 } from "../services/factory/repairToken";
 import { PRIVILEGED_ROLES } from "../lib/privilegedRoles";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 const ALLOWED_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
@@ -80,7 +81,7 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
       if (!requireRepairRole(req, res)) return;
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const [readiness, cases] = await Promise.all([
           getHistoricalCurrencyReadiness(companyId),
           listHistoricalRepairCases(companyId),
@@ -109,7 +110,7 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
       if (!requireRepairRole(req, res)) return;
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const actor = actorFromRequest(req);
         const repairs = (req.body?.repairs ?? []) as HistoricalRepairInput[];
         const plan = await planHistoricalCurrencyRepairs(companyId, repairs);
@@ -143,7 +144,7 @@ export function registerHistoricalCurrencyRepairCenterRoutes(app: Express) {
       if (!requireRepairRole(req, res)) return;
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const actor = actorFromRequest(req);
         const token = verifyRepairToken<RepairCenterTokenPayload>(req.body?.confirmationToken);
         if (token.purpose !== "historical-currency-repair-center") {

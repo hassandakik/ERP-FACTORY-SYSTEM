@@ -10,6 +10,7 @@ import {
   correctClosedContainerLineTx,
   readContainerLineCorrectionOptions,
 } from "../../services/containers/closedContainerLineCorrection";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const readInput = { params: idParams, query: emptyQuery } satisfies RequestSchemas;
 const correctInput = {
@@ -47,7 +48,7 @@ export function registerContainerLineCorrectionRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.json(await readContainerLineCorrectionOptions(companyId, validatedInput(req, readInput).params.id));
       } catch (error) {
         sendError(res, error);
@@ -62,7 +63,7 @@ export function registerContainerLineCorrectionRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, correctInput);
         const access = await getActiveCompanyPermissionContext(req);
         const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };

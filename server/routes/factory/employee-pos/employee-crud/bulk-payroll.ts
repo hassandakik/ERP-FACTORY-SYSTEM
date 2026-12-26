@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { db } from "../../../../db";
@@ -25,6 +26,7 @@ import {
   planAdvanceRecoveriesTx,
 } from "../../../../services/factory/employeeAdvancePosting";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -63,8 +65,8 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
     validateRequest(bulkPayrollInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { deposits, date, notes, effectiveDate } = req.body;
         if (!deposits || !Array.isArray(deposits) || deposits.length === 0) {

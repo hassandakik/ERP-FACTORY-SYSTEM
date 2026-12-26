@@ -1,4 +1,7 @@
 // Extracted from ./costCenterReportingRoutes.ts
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
+import { sendWorkbookBytes } from "../../excelHelper";
+import { contentDisposition } from "../../lib/contentDisposition";
 import { buildUniversalExcelWorkbook } from "@shared/universal-excel/engine";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Response } from "express";
@@ -13,6 +16,66 @@ function exportRowValues(items: object[], cols: string[]): string[][] {
     const values = new Map<string, unknown>(Object.entries(item));
     return cols.map((col) => String(values.get(col) ?? ""));
   });
+}
+
+/** Keeps the original precision: a value too large for a faithful Excel number stays text. */
+async function costCenterWorkbook(rowData: string[][], cols: string[], view: string, filters: Filters) {
+  // The underlying scoped report controls company access and the 5,000-row
+  // ceiling above. Preserve original precision for 20,6 historical FX: values
+  // too large for faithful Excel doubles remain text, not rounded amounts.
+  const numericColumns = new Set([
+    "expense",
+    "inventoryCost",
+    "budget",
+    "variance",
+    "unallocated",
+    "amountNative",
+    "amountUsd",
+    "entries",
+    "members",
+  ]);
+  const rows = rowData.map((line) =>
+    Object.fromEntries(
+      line.map((value, index) => {
+        if (numericColumns.has(cols[index]) && /^[-+]?\d+(?:\.\d+)?$/.test(value)) {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed) && Math.abs(parsed) < 1e12) {
+            return [cols[index], parsed];
+          }
+        }
+        return [cols[index], value];
+      })
+    )
+  );
+  const { workbook } = buildUniversalExcelWorkbook({
+    schemaVersion: 1,
+    mode: "import-template",
+    title: "Cost Center — " + view,
+    filters: [
+      { label: "Date from", value: filters.from },
+      { label: "Date to", value: filters.to },
+    ],
+    sheets: [
+      {
+        kind: "table",
+        name: "Cost Centers",
+        headerRow: 1,
+        freezeHeader: true,
+        autoFilter: true,
+        columns: cols.map((key) => ({
+          key,
+          header: key,
+          type: "auto" as const,
+          width: 22,
+        })),
+        rows,
+      },
+    ],
+  });
+  // Row 1 is part of the legacy CSV/XLSX round-trip contract. Apply shared
+  // branding to its EXISTING header and print area without inserting rows.
+  styleUniversalFinancialWorkbook(workbook, [{ name: "Cost Centers", headerRow: 1 }]);
+  return await writeWorkbookBuffer(workbook);
 }
 
 export async function exportReport(res: Response, scope: Scope, filters: Filters, format: string, view: string) {
@@ -58,74 +121,17 @@ export async function exportReport(res: Response, scope: Scope, filters: Filters
     const escape = (v: string) => '"' + safe(v).replace(/"/g, '""') + '"';
     const contents = "\uFEFF" + [cols, ...rowData].map((c) => c.map(escape).join(",")).join("\r\n");
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.csv"');
+    res.setHeader("Content-Disposition", contentDisposition(`${name}.csv`));
     return res.send(contents);
   }
   if (format === "xlsx") {
-    // The underlying scoped report controls company access and the 5,000-row
-    // ceiling above. Preserve original precision for 20,6 historical FX: values
-    // too large for faithful Excel doubles remain text, not rounded amounts.
-    const numericColumns = new Set([
-      "expense",
-      "inventoryCost",
-      "budget",
-      "variance",
-      "unallocated",
-      "amountNative",
-      "amountUsd",
-      "entries",
-      "members",
-    ]);
-    const rows = rowData.map((line) =>
-      Object.fromEntries(
-        line.map((value, index) => {
-          if (numericColumns.has(cols[index]) && /^[-+]?\d+(?:\.\d+)?$/.test(value)) {
-            const parsed = Number(value);
-            if (Number.isFinite(parsed) && Math.abs(parsed) < 1e12) {
-              return [cols[index], parsed];
-            }
-          }
-          return [cols[index], value];
-        })
-      )
-    );
-    const { workbook } = buildUniversalExcelWorkbook({
-      schemaVersion: 1,
-      mode: "import-template",
-      title: "Cost Center — " + view,
-      filters: [
-        { label: "Date from", value: filters.from },
-        { label: "Date to", value: filters.to },
-      ],
-      sheets: [
-        {
-          kind: "table",
-          name: "Cost Centers",
-          headerRow: 1,
-          freezeHeader: true,
-          autoFilter: true,
-          columns: cols.map((key) => ({
-            key,
-            header: key,
-            type: "auto" as const,
-            width: 22,
-          })),
-          rows,
-        },
-      ],
-    });
-    // Row 1 is part of the legacy CSV/XLSX round-trip contract. Apply shared
-    // branding to its EXISTING header and print area without inserting rows.
-    styleUniversalFinancialWorkbook(workbook, [{ name: "Cost Centers", headerRow: 1 }]);
-    const buffer = await workbook.xlsx.writeBuffer();
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.xlsx"');
-    return res.end(Buffer.from(buffer));
+    const buffer = await costCenterWorkbook(rowData, cols, view, filters);
+    return sendWorkbookBytes(res, buffer, `${name}.xlsx`);
   }
   if (format === "pdf") {
     const pdf = new PDFDocument({ margin: 34, size: "A4", layout: "landscape" });
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", 'attachment; filename="' + name + '.pdf"');
+    res.setHeader("Content-Disposition", contentDisposition(`${name}.pdf`));
     pdf.pipe(res);
     const viewTitle: Record<string, string> = {
       summary: "Budget & Expense Report",

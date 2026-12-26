@@ -1,5 +1,4 @@
 // Extracted from ./retailInventoryJournal.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { eq, sql } from "drizzle-orm";
 import { retailInventoryOpenings } from "@shared/schema";
@@ -9,6 +8,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { ensureRetailAccountingSettingsTx } from "./retail-financial/retailFinancialService";
 import { cents, retailSystemAccountIdTx } from "./retail-sack-custody/retailLedgerPosting";
+import { sha256Hex } from "../../lib/sha256";
 
 export const RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT = "RETAIL-INVENTORY-ADJUSTMENT";
 
@@ -195,21 +195,19 @@ export async function planRetailInventoryOpeningTx(
     tx,
     sql`SELECT MAX(id) AS id FROM retail_stock_movements WHERE company_id = ${companyId}`
   );
-  const planHash = createHash("sha256")
-    .update(
-      JSON.stringify({
-        companyId,
-        openingDate,
-        subLedgerValue: subLedgerValue.toFixed(2),
-        ledgerBalance: ledgerBalance.toFixed(2),
-        amount: amount.toFixed(2),
-        inventoryAccountId: settings.inventoryAssetLedgerAccountId,
-        inventoryAccountIds,
-        equityAccountId,
-        lastMovementId: last?.id ?? null,
-      })
-    )
-    .digest("hex");
+  const planHash = sha256Hex(
+    JSON.stringify({
+      companyId,
+      openingDate,
+      subLedgerValue: subLedgerValue.toFixed(2),
+      ledgerBalance: ledgerBalance.toFixed(2),
+      amount: amount.toFixed(2),
+      inventoryAccountId: settings.inventoryAssetLedgerAccountId,
+      inventoryAccountIds,
+      equityAccountId,
+      lastMovementId: last?.id ?? null,
+    })
+  );
   return {
     companyId,
     openingDate,

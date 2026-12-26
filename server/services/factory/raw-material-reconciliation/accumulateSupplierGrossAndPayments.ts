@@ -18,6 +18,8 @@ import {
 } from "../voucherEntryCurrency";
 import { amountOf, times } from "./rawMaterialReconciliationHelpers";
 import type { rawMaterialReconciliationStep } from "./rawMaterialReconciliationStep";
+import { supplierPaidFreight } from "../../../routes/factory/suppliers/_supplierStatementHelpers";
+import { standingOffloadCharges } from "../post-offload-charge/standingCharges";
 
 type RawMaterialReconciliationStepResult = Awaited<ReturnType<typeof rawMaterialReconciliationStep>>;
 
@@ -153,7 +155,8 @@ function accumulatePayableContainers(state: RawMaterialReconciliationStepResult)
     const amt = times(amountOf(c.actualReceivedKg || c.totalKg), amountOf(c.ratePerKg));
 
     if (amt) recordGross(state, { supplierId: c.supplierId, cc, amt, source: "container", rowId: c.id }, c);
-    const freight = amountOf(c.freight);
+    // Freight the factory paid itself is not owed to the supplier.
+    const freight = supplierPaidFreight(c).toNumber();
     if (freight)
       recordGross(
         state,
@@ -169,7 +172,7 @@ async function accumulateAdditionalCharges(state: RawMaterialReconciliationStepR
   const allOffloadCharges = await db
     .select()
     .from(factoryOffloadAdditionalCharges)
-    .where(eq(factoryOffloadAdditionalCharges.companyId, companyId));
+    .where(standingOffloadCharges(companyId));
   for (const oc of allOffloadCharges) {
     const supplierId = oc.supplierId ?? allContainersById.get(oc.containerId)?.supplierId ?? null;
     if (!supplierId) continue;

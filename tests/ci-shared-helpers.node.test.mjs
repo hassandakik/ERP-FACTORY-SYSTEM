@@ -26,12 +26,34 @@ const EXAMPLES = {
   "money-helper": ["const money = (value: unknown) => new Decimal(String(value));", "const money = z.string();"],
   "error-reply": ["res.status(500).json({ message });", "sendHttpError(res, error);"],
   "error-responder": ["export function sendError(res: Response, error: unknown) {", "sendError(res, error);"],
+  "no-company-reply": [
+    'if (!companyId) return res.status(400).json({ message: "No company selected" });',
+    "if (!companyId) return sendNoCompanySelected(res);",
+  ],
+  "permission-context-reply": [
+    "if (error instanceof ActiveCompanyPermissionContextError)\n  return res.status(error.status).json({ message: error.message, code: error.code });",
+    "if (replyToPermissionContextError(res, error)) return;",
+  ],
+  sha256: ['const hash = createHash("sha256").update(text, "utf8").digest("hex");', "const hash = sha256Hex(text);"],
   "route-id": ["function positiveId(value: unknown): number | null {", "const id = positiveId(req.params.id);"],
+  "required-value": [
+    "function positiveId(value: unknown, field: string): number {",
+    "const positiveId = positiveIdCheck((message) => new SaleError(message));",
+  ],
   "list-pagination": ["function parsePagination(req: Request): {", "const page = parseListPagination(req.query);"],
   "escape-html": ["const escapeHtml = (value: string) => value;", 'import { escapeHtml } from "@shared/escapeHtml";'],
   "is-record": ["function isRecord(value: unknown): value is Row {", "if (isRecord(value)) return;"],
   "display-format": ["const fmt = (n: number) => n.toFixed(2);", "const { formatMoney } = useFormatters();"],
   "stat-card": ["export function KpiCard({ label }: Props) {", "return <StatCard title={title} />;"],
+  "save-error-toast": [
+    'onError: (e: Error) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),',
+    'onError: saveErrorToast(toast, { title: "Save failed" }),',
+  ],
+  "content-disposition": [
+    'res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);',
+    'res.setHeader("Content-Disposition", contentDisposition(fileName));',
+  ],
+  "excel-bytes": ["const bytes = await workbook.xlsx.writeBuffer();", "await sendWorkbook(res, workbook, fileName);"],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],
 };

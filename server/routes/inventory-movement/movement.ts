@@ -16,6 +16,7 @@ import {
   inventoryMovementLimiter,
   getInventoryMovementBalanceAsOf,
 } from "./registerInventoryMovementSummaryRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function resolveDrillDates({
   year,
@@ -54,7 +55,7 @@ export function registerInventoryMovementReportRoutes(app: Express) {
   app.get("/api/inventory/movement/drill", requireAuth, inventoryMovementLimiter, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const {
         stockItemId: stockItemIdRaw,

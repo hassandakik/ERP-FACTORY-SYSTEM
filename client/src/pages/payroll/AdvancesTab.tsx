@@ -15,8 +15,11 @@ import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
 import { AdvanceTableRow } from "./AdvanceTableRow";
 import { RecordRepaymentDialog } from "./RecordRepaymentDialog";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 export function AdvancesTab(props: AdvancesTabProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const {
     addWorkerDeductionDialogOpen,
     addWorkerDeductionForm,
@@ -91,14 +94,14 @@ export function AdvancesTab(props: AdvancesTabProps) {
 
   const advanceTableHeaders = (
     <TableRow>
-      <TableHead>Worker</TableHead>
-      <TableHead>Date</TableHead>
-      <TableHead className="text-end">Amount</TableHead>
-      <TableHead className="text-end">Remaining</TableHead>
-      <TableHead>Type</TableHead>
-      <TableHead>Status</TableHead>
-      <TableHead>Notes</TableHead>
-      <TableHead className="text-end">Actions</TableHead>
+      <TableHead>{t("payroll.worker")}</TableHead>
+      <TableHead>{t("payroll.date")}</TableHead>
+      <TableHead className="text-end">{t("payroll.amount")}</TableHead>
+      <TableHead className="text-end">{t("payroll.remaining")}</TableHead>
+      <TableHead>{t("payroll.type")}</TableHead>
+      <TableHead>{t("payroll.status")}</TableHead>
+      <TableHead>{t("payroll.notes")}</TableHead>
+      <TableHead className="text-end">{t("payroll.actions")}</TableHead>
     </TableRow>
   );
 
@@ -106,44 +109,22 @@ export function AdvancesTab(props: AdvancesTabProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <SectionHeading className="max-sm:text-xl">Advances + Deductions</SectionHeading>
-          <p className="text-muted-foreground">Manage and track worker salary advances and repayments</p>
+          <SectionHeading className="max-sm:text-xl">{t("payroll.advancesDeductions")}</SectionHeading>
+          <p className="text-muted-foreground">{t("payroll.manageTrackWorker")}</p>
         </div>
       </div>
 
       <Tabs value={advancesTab} onValueChange={(value) => isPayrollAdvancesTab(value) && setAdvancesTab(value)}>
-        <TabsList aria-label="Advance and deduction sections">
-          <TabsTrigger value="advances">Advances</TabsTrigger>
-          <TabsTrigger value="repayments">Repayments</TabsTrigger>
-          <TabsTrigger value="worker-deductions">Worker Deductions</TabsTrigger>
+        <TabsList aria-label={t("payroll.advanceDeduction")}>
+          <TabsTrigger value="advances">{t("payroll.advances")}</TabsTrigger>
+          <TabsTrigger value="repayments">{t("payroll.repayments")}</TabsTrigger>
+          <TabsTrigger value="worker-deductions">{t("payroll.workerDeductions")}</TabsTrigger>
         </TabsList>
 
         {/* ── Advances sub-tab ── */}
         <TabsContent value="advances" className="space-y-4 pt-4">
           {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="border rounded-md p-4 flex items-center gap-3">
-              <Banknote className="h-8 w-8 text-blue-500 shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground">Total Given</p>
-                <p className="text-lg font-bold">{formatAmount(stats.total)}</p>
-              </div>
-            </div>
-            <div className="border rounded-md p-4 flex items-center gap-3">
-              <TrendingDown className="h-8 w-8 text-warning-soft-foreground shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground">Outstanding</p>
-                <p className="text-lg font-bold">{formatAmount(stats.outstanding)}</p>
-              </div>
-            </div>
-            <div className="border rounded-md p-4 flex items-center gap-3">
-              <Activity className="h-8 w-8 text-success-soft-foreground shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground">Active Advances</p>
-                <p className="text-lg font-bold">{stats.active}</p>
-              </div>
-            </div>
-          </div>
+          <TotalGivenSection formatAmount={formatAmount} stats={stats} />
 
           {/* Filters + actions */}
           <AdvancesTabSection
@@ -164,7 +145,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
                 {outstanding.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      No outstanding advances
+                      {t("payroll.noOutstanding")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -183,9 +164,9 @@ export function AdvancesTab(props: AdvancesTabProps) {
                 data-testid="button-toggle-paid-advances"
               >
                 <span className="flex items-center gap-2">
-                  <Badge variant="success">Fully Paid</Badge>
+                  <Badge variant="success">{t("payroll.fullyPaid")}</Badge>
                   <span className="text-muted-foreground">
-                    {paid.length} advance{paid.length !== 1 ? "s" : ""}
+                    {tNode("payroll.advancesLabel", { count: paid.length })}
                   </span>
                 </span>
                 {showPaid ? (
@@ -213,15 +194,23 @@ export function AdvancesTab(props: AdvancesTabProps) {
         />
 
         {/* ── Worker Deductions sub-tab ── */}
-        {deductionsFailed ? <TabsContent value="worker-deductions"><p role="alert" className="p-4">{deductionsError?.message ?? "Complete worker deductions are unavailable."}</p></TabsContent> : <AdvancesTabTabsContentSection
-          deductionsLoading={deductionsLoading}
-          deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
-          formatAmount={formatAmount}
-          formatDisplayDate={formatDisplayDate}
-          recordChanges={recordChanges}
-          setAddWorkerDeductionDialogOpen={setAddWorkerDeductionDialogOpen}
-          workerDeductions={workerDeductions}
-        />}
+        {deductionsFailed ? (
+          <TabsContent value="worker-deductions">
+            <p role="alert" className="p-4">
+              {deductionsError?.message ?? t("payroll.completeWorker")}
+            </p>
+          </TabsContent>
+        ) : (
+          <AdvancesTabTabsContentSection
+            deductionsLoading={deductionsLoading}
+            deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
+            formatAmount={formatAmount}
+            formatDisplayDate={formatDisplayDate}
+            recordChanges={recordChanges}
+            setAddWorkerDeductionDialogOpen={setAddWorkerDeductionDialogOpen}
+            workerDeductions={workerDeductions}
+          />
+        )}
       </Tabs>
 
       <AdvanceReassignDialog
@@ -260,6 +249,41 @@ export function AdvancesTab(props: AdvancesTabProps) {
         deductionForm={deductionForm}
         deductionMutation={deductionMutation}
       />
+    </div>
+  );
+}
+
+function TotalGivenSection({
+  formatAmount,
+  stats,
+}: {
+  formatAmount: ReturnType<typeof useAdvancesTabState>["formatAmount"];
+  stats: ReturnType<typeof useAdvancesTabState>["stats"];
+}) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="border rounded-md p-4 flex items-center gap-3">
+        <Banknote className="h-8 w-8 text-blue-500 shrink-0" />
+        <div>
+          <p className="text-xs text-muted-foreground">{t("payroll.totalGiven")}</p>
+          <p className="text-lg font-bold">{formatAmount(stats.total)}</p>
+        </div>
+      </div>
+      <div className="border rounded-md p-4 flex items-center gap-3">
+        <TrendingDown className="h-8 w-8 text-warning-soft-foreground shrink-0" />
+        <div>
+          <p className="text-xs text-muted-foreground">{t("payroll.outstanding")}</p>
+          <p className="text-lg font-bold">{formatAmount(stats.outstanding)}</p>
+        </div>
+      </div>
+      <div className="border rounded-md p-4 flex items-center gap-3">
+        <Activity className="h-8 w-8 text-success-soft-foreground shrink-0" />
+        <div>
+          <p className="text-xs text-muted-foreground">{t("payroll.activeAdvances")}</p>
+          <p className="text-lg font-bold">{stats.active}</p>
+        </div>
+      </div>
     </div>
   );
 }

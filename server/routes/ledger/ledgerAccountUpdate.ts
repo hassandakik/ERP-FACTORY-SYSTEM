@@ -34,6 +34,46 @@ import {
   VALID_LEDGER_SUBTYPES,
 } from "./ledgerParentErrorResponse";
 
+/** Refuses an opening balance without its side and a subtype that does not fit the account type. */
+function checkedAccountChanges(
+  parsed: ReturnType<typeof parseLedgerInput>,
+  existingAccount: typeof ledgerAccounts.$inferSelect
+) {
+  // Validate opening balance amount and side must both be present or both absent
+  const hasBalance = parsed.openingBalance && !toMoney(parsed.openingBalance).isZero();
+  const hasSide = parsed.openingBalanceSide && (parsed.openingBalanceSide as string) !== "";
+
+  const mapLedgerFields = () => {
+    if (hasBalance && !hasSide) {
+      throw new LedgerAccountUpdateRefusal(400, { message: "Opening balance requires Dr/Cr side" });
+    }
+
+    // Validate subType based on accountType if accountType is being updated
+    const accountType = parsed.accountType || existingAccount.accountType;
+    if (parsed.subType && parsed.subType !== "Group" && VALID_LEDGER_SUBTYPES[accountType]) {
+      const allowedAccountTypes = parsed.subType === "sp_payable" ? ["Liability", "Accounts Payable"] : [accountType];
+      if (!VALID_LEDGER_SUBTYPES[accountType].includes(parsed.subType) || !allowedAccountTypes.includes(accountType)) {
+        throw new LedgerAccountUpdateRefusal(400, {
+          message: `Invalid subType "${parsed.subType}" for accountType "${accountType}". Valid options: ${VALID_LEDGER_SUBTYPES[accountType].join(", ")}`,
+        });
+      }
+    }
+
+    // Atomic: ledger update + reverse-sync to linked customer must succeed
+    // together or both roll back. Wave 16 (B): the account is locked, the
+    // history rules applied (an account with posted lines changes its opening
+    // only by an Admin or Owner, keeps its type category and its company),
+    // and the audit row is written in the same transaction.
+    const updates: Partial<typeof parsed> = { ...parsed };
+    return updates;
+  };
+  const updates = mapLedgerFields();
+  delete updates.id;
+  delete updates.deletedAt;
+  if (updates.companyId === existingAccount.companyId) delete updates.companyId;
+  return updates;
+}
+
 export async function updateLedgerAccountTx(
   tx: DbTransaction,
   edit: {
@@ -133,38 +173,7 @@ export async function updateLedgerAccountTx(
   };
   await applyAccountFields();
 
-  // Validate opening balance amount and side must both be present or both absent
-  const hasBalance = parsed.openingBalance && !toMoney(parsed.openingBalance).isZero();
-  const hasSide = parsed.openingBalanceSide && (parsed.openingBalanceSide as string) !== "";
-
-  const mapLedgerFields = () => {
-    if (hasBalance && !hasSide) {
-      throw new LedgerAccountUpdateRefusal(400, { message: "Opening balance requires Dr/Cr side" });
-    }
-
-    // Validate subType based on accountType if accountType is being updated
-    const accountType = parsed.accountType || existingAccount.accountType;
-    if (parsed.subType && parsed.subType !== "Group" && VALID_LEDGER_SUBTYPES[accountType]) {
-      const allowedAccountTypes = parsed.subType === "sp_payable" ? ["Liability", "Accounts Payable"] : [accountType];
-      if (!VALID_LEDGER_SUBTYPES[accountType].includes(parsed.subType) || !allowedAccountTypes.includes(accountType)) {
-        throw new LedgerAccountUpdateRefusal(400, {
-          message: `Invalid subType "${parsed.subType}" for accountType "${accountType}". Valid options: ${VALID_LEDGER_SUBTYPES[accountType].join(", ")}`,
-        });
-      }
-    }
-
-    // Atomic: ledger update + reverse-sync to linked customer must succeed
-    // together or both roll back. Wave 16 (B): the account is locked, the
-    // history rules applied (an account with posted lines changes its opening
-    // only by an Admin or Owner, keeps its type category and its company),
-    // and the audit row is written in the same transaction.
-    const updates: Partial<typeof parsed> = { ...parsed };
-    return updates;
-  };
-  const updates = mapLedgerFields();
-  delete updates.id;
-  delete updates.deletedAt;
-  if (updates.companyId === existingAccount.companyId) delete updates.companyId;
+  const updates = checkedAccountChanges(parsed, existingAccount);
   {
     await lockAccountRow(tx, "ledger_accounts", accountId);
     const [before] = await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.id, accountId));

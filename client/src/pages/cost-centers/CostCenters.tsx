@@ -19,8 +19,11 @@ import { errorMessage } from "./CostCentersHelpers";
 import { useCostCentersState } from "./useCostCentersState";
 import { CostCentersCard } from "./CostCentersCard";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { costCentersCatalog } from "@/i18n/catalog/cost-centers";
 
 export default function CostCenters() {
+  const { t, tNode } = useModuleTranslation(costCentersCatalog);
   const {
     isFactory,
     baseUrl,
@@ -72,52 +75,47 @@ export default function CostCenters() {
   return (
     <div className="space-y-4 p-3 sm:p-5">
       <PageHeader
-        title="Cost Centers"
+        title={t("cost-centers.costCenters")}
         subtitle="Analytical expense tracking — separate from the general ledger"
         onBack={() => navigate(isFactory ? "/factory/accounts" : "/accounts")}
       />
       <div className="flex flex-wrap items-center gap-2 justify-between">
         <div className="flex flex-wrap gap-2 items-center">
           <SearchField
-            aria-label="Search cost centers"
-            placeholder="Search by name or code"
+            aria-label={t("cost-centers.searchCostCenters")}
+            placeholder={t("cost-centers.searchNameCode")}
             value={filter}
             onValueChange={setFilter}
             wrapperClassName="w-full sm:w-64"
           />
           <Button variant="outline" size="sm" onClick={() => setIncludeArchived((v) => !v)}>
-            {includeArchived ? "Hide archived" : "Show archived"}
+            {includeArchived ? t("cost-centers.hideArchived") : t("cost-centers.showArchived")}
           </Button>
-          <Button variant="ghost" size="icon" title="Refresh" onClick={() => void refetch()}>
+          <Button variant="ghost" size="icon" title={t("cost-centers.refresh")} onClick={() => void refetch()}>
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
         {canWrite && (
           <Button onClick={() => edit()} data-testid="create-cost-center">
-            <Plus className="w-4 h-4 me-2" /> Add Cost Center
+            <Plus className="w-4 h-4 me-2" /> {t("cost-centers.addCostCenter")}
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Cost centers group expenses for analysis. They cannot receive payments or vouchers as ledger accounts. Budget
-        reporting, historical reconciliation, and controlled allocations are available below.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("cost-centers.costCentersGroup")}</p>
       {isError && (
         <p role="alert" className="text-destructive text-sm">
-          Could not load cost centers: {errorMessage(error)}. Check that the database migrations were applied.
+          {tNode("cost-centers.couldNotLoadCost", { errorMessage: errorMessage(error) })}
         </p>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Cost Center Directory</CardTitle>
+            <CardTitle className="text-base">{t("cost-centers.costCenterDirectory")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
-            {isLoading && <p className="text-sm text-muted-foreground">Loading cost centers…</p>}
+            {isLoading && <p className="text-sm text-muted-foreground">{t("cost-centers.loadingCostCenters")}</p>}
             {!isLoading && rows.length === 0 && !isError && (
-              <p className="text-sm text-muted-foreground p-6 text-center">
-                No matching centers. Create one to start tracking costs.
-              </p>
+              <p className="text-sm text-muted-foreground p-6 text-center">{t("cost-centers.noMatchingCenters")}</p>
             )}
             {rows.map(({ center, depth }) => (
               <div
@@ -144,7 +142,7 @@ export default function CostCenters() {
                     <span className="block text-xs text-muted-foreground">{center.code}</span>
                   </span>
                 </button>
-                {!center.active && <Badge variant="secondary">Archived</Badge>}
+                {!center.active && <Badge variant="secondary">{t("cost-centers.archived")}</Badge>}
                 {canWrite && (
                   <>
                     <Button variant="ghost" size="icon" title={"Edit " + center.name} onClick={() => edit(center)}>
@@ -190,7 +188,7 @@ export default function CostCenters() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Cost Center" : "New Cost Center"}</DialogTitle>
+            <DialogTitle>{editingId ? t("cost-centers.editCostCenter") : t("cost-centers.newCostCenter")}</DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"
@@ -200,35 +198,35 @@ export default function CostCenters() {
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="cc-code">Code</Label>
+              <Label htmlFor="cc-code">{t("cost-centers.code")}</Label>
               <Input
                 id="cc-code"
                 required
                 maxLength={50}
                 value={form.code}
                 onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
-                placeholder="e.g. WH-01"
+                placeholder={t("cost-centers.eGWh01")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cc-name">Name</Label>
+              <Label htmlFor="cc-name">{t("cost-centers.name")}</Label>
               <Input
                 id="cc-name"
                 required
                 maxLength={180}
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Warehouse Operations"
+                placeholder={t("cost-centers.warehouseOperations")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cc-parent">Parent Cost Center</Label>
+              <Label htmlFor="cc-parent">{t("cost-centers.parentCostCenter")}</Label>
               <Select value={form.parentId} onValueChange={(v) => setForm((p) => ({ ...p, parentId: v }))}>
                 <SelectTrigger id="cc-parent">
-                  <SelectValue placeholder="No parent" />
+                  <SelectValue placeholder={t("cost-centers.noParent")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="root">None (top level)</SelectItem>
+                  <SelectItem value="root">{t("cost-centers.noneTopLevel")}</SelectItem>
                   {centers
                     .filter((c) => c.active && c.id !== editingId)
                     .map((c) => (
@@ -240,7 +238,7 @@ export default function CostCenters() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cc-description">Description (optional)</Label>
+              <Label htmlFor="cc-description">{t("cost-centers.descriptionOptional")}</Label>
               <Textarea
                 id="cc-description"
                 maxLength={2000}
@@ -250,10 +248,10 @@ export default function CostCenters() {
             </div>
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                Cancel
+                {t("cost-centers.cancel")}
               </Button>
               <Button type="submit" disabled={!form.code.trim() || !form.name.trim() || save.isPending}>
-                {save.isPending ? "Saving…" : "Save Cost Center"}
+                {save.isPending ? t("cost-centers.saving") : t("cost-centers.saveCostCenter")}
               </Button>
             </DialogFooter>
           </form>

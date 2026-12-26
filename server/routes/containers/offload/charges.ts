@@ -13,6 +13,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { containers, containerOffloads, vouchers, voucherEntries, locations, ledgerAccounts } from "@shared/schema";
 import { eq, and, or, sql, like, ilike } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerContainerOffloadChargeRoutes(app: Express) {
   // ── Offload charges summary (duties + transport + office) with account names ──
@@ -22,7 +23,7 @@ export function registerContainerOffloadChargeRoutes(app: Express) {
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
 
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       // Get the offload record along with container + location details
       const [offloadRow] = await db

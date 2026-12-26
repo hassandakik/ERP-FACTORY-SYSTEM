@@ -15,6 +15,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor as postingActor,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, incomeAccountName, shopExpenseAccountName } = ctx;
@@ -26,7 +27,7 @@ export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRout
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const {
           params: { id },
           body: { amount, cashAccountId, paymentDate, notes },
@@ -144,7 +145,7 @@ export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRout
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, resetGuaranteeToStatementInput).params;
 
         const [contract] = await db

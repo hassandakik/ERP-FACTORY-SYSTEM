@@ -175,6 +175,12 @@ describe("top-up refusals", () => {
         .post(`/api/factory/mix-batches/${id}/top-up`)
         .send({ batchSources: [{ sourceBatchId: 2147483000, weightKg: "1" }] });
       expect(missing.body.message).toMatch(/Source batch 2147483000 not found/);
+      const itself = await w.agent
+        .post(`/api/factory/mix-batches/${id}/top-up`)
+        .send({ batchSources: [{ sourceBatchId: id, weightKg: "1" }] });
+      expect(itself.status).toBe(400);
+      expect(itself.body.message).toBe("A mix batch cannot be topped up from itself");
+      expect(await rowOf(w, id)).toMatchObject({ total: 100, used: 0 });
       const parent = await batch(w, { total: "10", used: "8" });
       const over = await w.agent
         .post(`/api/factory/mix-batches/${id}/top-up`)

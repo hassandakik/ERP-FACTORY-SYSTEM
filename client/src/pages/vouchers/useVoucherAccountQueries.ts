@@ -22,18 +22,15 @@ export interface UseVoucherQueriesProps {
   accountPickersNeeded: boolean;
   activeTab: string;
   isPOS: boolean;
-  posLocationId?: number | null;
 }
 
 export function useVoucherAccountQueries({
   selectedCompany,
   isFactoryCompany,
-  isPropertiesCompany,
   voucherIdToEdit,
   accountPickersNeeded,
   activeTab,
   isPOS,
-  posLocationId,
 }: Pick<
   UseVoucherQueriesProps,
   | "selectedCompany"
@@ -43,7 +40,6 @@ export function useVoucherAccountQueries({
   | "accountPickersNeeded"
   | "activeTab"
   | "isPOS"
-  | "posLocationId"
 >) {
   const queryClient = useQueryClient();
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
@@ -108,7 +104,7 @@ export function useVoucherAccountQueries({
   });
   const buildUseQueryInput = () => ({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
-    enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
+    enabled: loadVoucherAccountData && accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
   const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>(buildUseQueryInput());
@@ -142,9 +138,6 @@ export function useVoucherAccountQueries({
     enabled: needsStockData,
   });
 
-  const posLocation = isPOS && posLocationId ? locations.find((l) => l.id === posLocationId) : null;
-  const posLocationName = posLocation?.name || "";
-
   const { data: myLocations = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: ["/api/my-locations"],
     enabled: isPOS,
@@ -175,8 +168,6 @@ export function useVoucherAccountQueries({
     customersFetched,
     stockItems,
     locations,
-    posLocation,
-    posLocationName,
     myLocations,
     employees,
   };

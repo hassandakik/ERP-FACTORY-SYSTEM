@@ -17,6 +17,7 @@ import { stockTransferVouchers, vouchers } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const updateNotesInput = {
   params: stringIdParams,
@@ -33,7 +34,7 @@ export function registerStockTransferRevisionReadRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseInt(req.params.id);
         if (!id) return res.status(400).json({ message: "Transfer ID is required" });
         const { notes } = req.body;

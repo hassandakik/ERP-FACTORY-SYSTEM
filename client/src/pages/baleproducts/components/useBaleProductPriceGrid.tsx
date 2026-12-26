@@ -9,6 +9,8 @@ import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog, baleproductsText } from "@/i18n/catalog/baleproducts";
 
 type PriceField = "productionPrice" | "sellingPrice";
 type PriceCell = { id: number; field: PriceField; value: string };
@@ -93,8 +95,8 @@ function priceSaver(state: PriceState) {
     const amount = Number(raw);
     if (!validPrice(raw, amount)) {
       toast({
-        title: "Invalid price",
-        description: "Enter a non-negative price with up to two decimals.",
+        title: baleproductsText("baleproducts.invalidPrice"),
+        description: baleproductsText("baleproducts.enterNonNegative"),
         variant: "destructive",
       });
       inputRef.current?.focus();
@@ -128,6 +130,7 @@ function priceSaver(state: PriceState) {
   return save;
 }
 export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState>) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   const state = usePriceState(...args);
   const { edit, setEdit, writes, inputRef, tableRef, canEdit, rows, fields, cellFor } = state;
   const save = priceSaver(state);
@@ -170,11 +173,11 @@ export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState
     return (
       <button
         type="button"
-        aria-label={`Edit ${label}`}
+        aria-label={t("baleproducts.editLabel", { label: String(label) })}
         title={
           write?.status === "failed"
-            ? `Save failed for ${write.value}; click to retry`
-            : "Click to edit; Enter saves and moves down; arrow keys navigate; Escape cancels"
+            ? t("baleproducts.saveFailedClickRetry", { value: String(write.value) })
+            : t("baleproducts.clickEditEnterSaves")
         }
         aria-busy={write?.status === "saving"}
         className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-end hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
@@ -307,8 +310,16 @@ async function persistPrice(
   } catch (error) {
     updateWrite(cell, { value, status: "failed" });
     toast({
-      title: `Price not saved: ${current.name}`,
-      description: `${field === "productionPrice" ? "Production cost" : "Selling price"} ${value}. ${error instanceof Error ? error.message : "Please retry."} Click the marked price to retry.`,
+      title: baleproductsText("baleproducts.priceNotSaved", { name: String(current.name) }),
+      description: baleproductsText("baleproducts.clickMarkedPrice", {
+        value: String(
+          field === "productionPrice"
+            ? baleproductsText("baleproducts.productionCost")
+            : baleproductsText("baleproducts.sellingPriceLabel")
+        ),
+        value2: String(value),
+        value3: String(error instanceof Error ? error.message : baleproductsText("baleproducts.pleaseRetry")),
+      }),
       variant: "destructive",
     });
   } finally {
@@ -324,7 +335,10 @@ function handleSavingCell(
 ) {
   if (Number(prior.value) === amount) setEdit(next);
   else {
-    toast({ title: "This price is still saving", description: "Retry this cell when its save finishes." });
+    toast({
+      title: baleproductsText("baleproducts.priceStillSaving"),
+      description: baleproductsText("baleproducts.retryCellWhenSave"),
+    });
     inputRef.current?.focus();
   }
 }

@@ -1,0 +1,21 @@
+{
+  "bulk-stock-correction.bulkStockCorrection": "Correction groupée du stock",
+  "bulk-stock-correction.cancelPreview": "Annuler l’aperçu",
+  "bulk-stock-correction.completedUnits": "Terminé : {removed} unités retirées de {lines} lignes dans {vouchers} pièces. Rechargez une nouvelle liste pour une autre correction.",
+  "bulk-stock-correction.confirmStock": "Confirmer les corrections de stock",
+  "bulk-stock-correction.confirmingReduces": "La confirmation réduit la production et le stock actuel, met à jour la comptabilité et annule les pièces vides. Le stock peut devenir négatif.",
+  "bulk-stock-correction.dateStockLocation": "Date\tStock In\tLocation\tItem Name\tQty Produced\tQty to Remove",
+  "bulk-stock-correction.duplicateOriginal": "Ligne d’origine sélectionnée en double. Effacez l’une des quantités de retrait.",
+  "bulk-stock-correction.everyNonzeroRemoval": "Chaque retrait non nul doit rester dans la quantité produite et correspondre à une pièce d’origine.",
+  "bulk-stock-correction.findOriginalVouchers": "Rechercher les pièces d’origine",
+  "bulk-stock-correction.importExcelCsv": "Importer Excel ou CSV",
+  "bulk-stock-correction.invalid": "Invalide",
+  "bulk-stock-correction.loadPastedRows": "Charger les lignes collées",
+  "bulk-stock-correction.matchedUnitsRemove": "correspondances · {total} unités à retirer",
+  "bulk-stock-correction.notPreviewed": "Sans aperçu",
+  "bulk-stock-correction.pasteStockHistory": "Collez l’historique du stock ou importez Excel",
+  "bulk-stock-correction.processing": "Traitement…",
+  "bulk-stock-correction.rows": "{count} lignes ·",
+  "bulk-stock-correction.setMatchedRowsFull": "Définir les lignes correspondantes en retrait total",
+  "bulk-stock-correction.useMmDdYyyy": "Utilisez MM/DD/YYYY ou YYYY-MM-DD. Les quantités de retrait vides sont ignorées. Seules les correspondances exactes de date, d’emplacement, d’article et de quantité produite peuvent être appliquées."
+}

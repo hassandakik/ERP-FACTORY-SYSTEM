@@ -11,9 +11,17 @@ import { spreadsheetUpload } from "../helpers/_helpers";
 import { inventory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { ownLocationIds } from "../helpers/companyOwnership";
-import { readExcel, sheetToJson, createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
+import {
+  readExcel,
+  sheetToJson,
+  createWorkbook,
+  jsonToSheet,
+  writeWorkbook,
+  sendWorkbookBytes,
+} from "../../excelHelper";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const silentTransferParseInput = {
   query: emptyQuery,
@@ -23,6 +31,26 @@ const silentTransferParseInput = {
     destinationLocationId: z.string().optional(),
   }),
 } satisfies RequestSchemas;
+
+/** Files a transfer line as valid, or as a warning when the source cannot cover it. */
+function sortBySourceStock(
+  warnItems: Record<string, unknown>[],
+  item: { quantity: number; currentStock: number; afterTransfer: number },
+  validItems: Record<string, unknown>[]
+) {
+  if (item.currentStock <= 0 && item.quantity > 0) {
+    // No stock at all at this source
+    warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
+  } else if (item.afterTransfer < 0) {
+    // Partial stock — will go negative
+    warnItems.push({
+      ...item,
+      warnReason: `Insufficient stock (available: ${item.currentStock.toFixed(2)}, short by: ${Math.abs(item.afterTransfer).toFixed(2)})`,
+    });
+  } else {
+    validItems.push(item);
+  }
+}
 
 export function registerSilentTransferUploadRoutes(app: Express) {
   // Template download
@@ -36,9 +64,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
       const workbook = createWorkbook();
       jsonToSheet(workbook, sampleData, "Transfer");
       const buffer = await writeWorkbook(workbook);
-      res.setHeader("Content-Disposition", "attachment; filename=Silent_Transfer_Template.xlsx");
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.send(buffer);
+      sendWorkbookBytes(res, buffer, "Silent_Transfer_Template.xlsx");
     } catch (err: unknown) {
       sendHttpError(res, err);
     }
@@ -54,7 +80,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const { sourceLocationId, destinationLocationId } = req.body;
@@ -87,8 +113,8 @@ export function registerSilentTransferUploadRoutes(app: Express) {
         const seenBarcodes = new Map<string, number>(); // barcode → first rowNum
 
         const processImportRows = async () => {
-          const validItems = [];
-          const warnItems = []; // insufficient stock but can still be applied
+          const validItems: Record<string, unknown>[] = [];
+          const warnItems: Record<string, unknown>[] = []; // insufficient stock but can still be applied
           for (let i = 0; i < rawData.length; i++) {
             const row = rawData[i];
             const rowNum = i + 2;
@@ -145,18 +171,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
             });
             const item = getItem();
 
-            if (currentStock <= 0 && quantity > 0) {
-              // No stock at all at this source
-              warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
-            } else if (afterTransfer < 0) {
-              // Partial stock — will go negative
-              warnItems.push({
-                ...item,
-                warnReason: `Insufficient stock (available: ${currentStock.toFixed(2)}, short by: ${Math.abs(afterTransfer).toFixed(2)})`,
-              });
-            } else {
-              validItems.push(item);
-            }
+            sortBySourceStock(warnItems, item, validItems);
           }
           return { validItems, warnItems };
         };

@@ -1,5 +1,5 @@
 // Extracted from ./EditProformaV5Drawer.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -186,9 +186,7 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
       toast({ title: "Proforma updated", description: "All changes saved." });
       onSuccess();
     },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Failed to save", description: e.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to save" }),
   });
 
   function applyCatalogSellingPrice() {

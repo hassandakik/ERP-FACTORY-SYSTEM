@@ -1,4 +1,5 @@
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
@@ -6,7 +7,6 @@ import { logger } from "../../../../lib/logger";
 import { reassignPostedDispatchesTx } from "../../../../services/factory/reassignPostedDispatchesTx";
 import { TripFinancialPostingError } from "../../../../services/factory/dispatchTripFinancialPosting";
 import { DispatchFinancialSourceError } from "../../../../services/factory/dispatchTripFinancialSource";
-import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -25,6 +25,13 @@ import {
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { loadTripColumns } from "../../../../services/factory/customer-orders/order-crud/loadTripColumns";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { knownError, knownErrorReply } from "../../../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply(
+  [knownError(TripFinancialPostingError), knownError(DispatchFinancialSourceError, { status: 409 })],
+  { closedPeriod: true }
+);
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {
@@ -54,8 +61,8 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
     validateRequest(changeCustomerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canReassignLoading(req)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign loadings" });
         }
@@ -119,14 +126,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
         });
         res.json(orderAnswer(req.session, updated));
       } catch (error: unknown) {
-        if (error instanceof TripFinancialPostingError) {
-          return res.status(error.status).json({ code: error.code, message: error.message });
-        }
-        if (error instanceof DispatchFinancialSourceError) {
-          return res.status(409).json({ code: error.code, message: error.message });
-        }
-        const period = closedPeriodErrorResponse(error);
-        if (period) return res.status(period.status).json(period.body);
+        if (replyToKnownError(res, error)) return;
         logger.error("Error reassigning loading customer:", { error });
         sendHttpError(res, error);
       }
@@ -135,8 +135,8 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
 
   app.get("/api/factory/customer-orders", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const conditions = [eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt)];
       const queryCustomerId = parseOptionalId(req.query.customerId);

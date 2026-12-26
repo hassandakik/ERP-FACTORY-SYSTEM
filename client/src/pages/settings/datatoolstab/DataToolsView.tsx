@@ -24,6 +24,8 @@ import { SectionHeading, ToolCard } from "./DataToolsViewParts";
 import type { DataToolsLocation } from "./types";
 import type { DataToolsAppMode } from "./useDataToolsReferenceData";
 import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { settingsCatalog } from "@/i18n/catalog/settings";
 
 export interface DataToolsViewProps {
   selectedCompany: { name: string } | null;
@@ -55,6 +57,7 @@ export function DataToolsView({
   onOpenBulkRename,
   children,
 }: DataToolsViewProps) {
+  const { t, tNode } = useModuleTranslation(settingsCatalog);
   if (!selectedCompany) {
     return (
       <Card className="border-dashed bg-muted/20">
@@ -63,8 +66,8 @@ export function DataToolsView({
             <Database className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Select a company</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Choose a company to access its data tools.</p>
+            <h2 className="text-lg font-semibold tracking-tight">{t("settings.selectCompany")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("settings.chooseCompanyAccess")}</p>
           </div>
         </CardContent>
       </Card>
@@ -77,15 +80,17 @@ export function DataToolsView({
     <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
       <div className="rounded-xl border border-border/60 bg-background/70 p-3">
         <p className="text-2xl font-semibold tabular-nums">{locations.length}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Locations</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("settings.locations")}</p>
       </div>
       <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-        <p className="text-2xl font-semibold tabular-nums">{canManageData ? "Full" : "Standard"}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Access level</p>
+        <p className="text-2xl font-semibold tabular-nums">
+          {canManageData ? t("settings.full") : t("settings.standard")}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("settings.accessLevel")}</p>
       </div>
       <div className="rounded-xl border border-border/60 bg-background/70 p-3">
-        <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? "Factory" : "ERP"}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Mode</p>
+        <p className="text-2xl font-semibold tabular-nums">{appMode === "factory" ? t("settings.factory") : "ERP"}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("settings.mode")}</p>
       </div>
     </div>
   );
@@ -104,15 +109,16 @@ export function DataToolsView({
               </Badge>
             </div>
             <div>
-              <SharedSectionHeading>Data Tools</SharedSectionHeading>
+              <SharedSectionHeading>{t("settings.dataTools")}</SharedSectionHeading>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Practical tools for importing, organizing, and maintaining data in{" "}
-                <span className="font-medium text-foreground">{selectedCompany.name}</span>.
+                {tNode("settings.practicalTools", {
+                  name: <span className="font-medium text-foreground">{selectedCompany.name}</span>,
+                })}
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-              Access and actions are filtered by your role.
+              {t("settings.accessActions")}
             </div>
           </div>
           {renderLocations()}
@@ -124,14 +130,14 @@ export function DataToolsView({
       <section className="space-y-4">
         <SectionHeading
           icon={Boxes}
-          title="Import & inventory"
-          description="Bring inventory in and move it between locations with controlled tools."
+          title={t("settings.importInventory")}
+          description={t("settings.bringInventoryMove")}
         />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ToolCard
             icon={FileSpreadsheet}
-            title="Import stock"
-            description="Bulk import inventory quantities from an Excel file."
+            title={t("settings.importStock")}
+            description={t("settings.bulkImportInventory")}
             action={
               <Button
                 className="h-10 w-full"
@@ -140,15 +146,15 @@ export function DataToolsView({
                 data-testid="button-open-stock-import"
               >
                 <Upload className="me-2 h-4 w-4" />
-                Import Stock
+                {t("settings.importStockLabel")}
               </Button>
             }
           >
             <div className="space-y-2">
-              <Label htmlFor="stock-import-location">Select location</Label>
+              <Label htmlFor="stock-import-location">{t("settings.selectLocation")}</Label>
               <Select value={stockLocationId} onValueChange={onStockLocationChange}>
                 <SelectTrigger id="stock-import-location" data-testid="select-location-stock-import">
-                  <SelectValue placeholder="Choose location..." />
+                  <SelectValue placeholder={t("settings.chooseLocation")} />
                 </SelectTrigger>
                 <SelectContent>
                   {locations.map((location) => (
@@ -163,8 +169,8 @@ export function DataToolsView({
 
           <ToolCard
             icon={ArrowLeftRight}
-            title="Silent Stock Transfer"
-            description="Move stock between locations through an Excel upload without creating a daybook entry."
+            title={t("settings.silentStockTransfer")}
+            description={t("settings.moveStockBetween")}
             action={
               <Button
                 variant="outline"
@@ -173,7 +179,7 @@ export function DataToolsView({
                 data-testid="button-open-silent-transfer"
               >
                 <ArrowLeftRight className="me-2 h-4 w-4" />
-                Open Silent Transfer
+                {t("settings.openSilentTransfer")}
               </Button>
             }
           />
@@ -183,17 +189,13 @@ export function DataToolsView({
       </section>
 
       <section className="space-y-4">
-        <SectionHeading
-          icon={Sparkles}
-          title="Operations & maintenance"
-          description="Use focused tools for controlled adjustments, renaming, and cleanup."
-        />
+        <SectionHeading icon={Sparkles} title={t("settings.operations")} description={t("settings.useFocusedTools")} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {isDeveloperWorkspace && (
             <ToolCard
               icon={Package}
-              title="Silent Production / Consumption"
-              description="Directly adjust inventory up or down without creating a daybook entry."
+              title={t("settings.silentProduction")}
+              description={t("settings.directlyAdjust")}
               accent="blue"
               action={
                 <Button
@@ -203,7 +205,7 @@ export function DataToolsView({
                   data-testid="button-open-silent-production"
                 >
                   <Package className="me-2 h-4 w-4" />
-                  Open Adjustment Tool
+                  {t("settings.openAdjustmentTool")}
                 </Button>
               }
             />
@@ -212,8 +214,8 @@ export function DataToolsView({
           {appMode !== "factory" && canManageData && (
             <ToolCard
               icon={Edit}
-              title="Bulk rename stock items"
-              description="Find and replace text across multiple stock item names at once."
+              title={t("settings.bulkRenameStockItems")}
+              description={t("settings.findReplaceText")}
               action={
                 <Button
                   variant="outline"
@@ -222,7 +224,7 @@ export function DataToolsView({
                   data-testid="button-open-bulk-rename"
                 >
                   <Edit className="me-2 h-4 w-4" />
-                  Open Bulk Rename
+                  {t("settings.openBulkRename")}
                 </Button>
               }
             />
@@ -237,13 +239,13 @@ export function DataToolsView({
           {appMode === "factory" && canManageData && (
             <ToolCard
               icon={ArrowLeftRight}
-              title="Merge bale products"
-              description="Combine duplicate bale products while moving all bales to the item you keep."
+              title={t("settings.mergeBaleProducts")}
+              description={t("settings.combineDuplicateBale")}
               action={
                 <Link href="/factory/merge-bale-products">
                   <Button variant="outline" className="h-10 w-full" data-testid="button-open-merge-products">
                     <ArrowLeftRight className="me-2 h-4 w-4" />
-                    Open Merge Tool
+                    {t("settings.openMergeTool")}
                   </Button>
                 </Link>
               }
@@ -258,6 +260,7 @@ export function DataToolsView({
 }
 
 function DataToolsIntro() {
+  const { t } = useModuleTranslation(settingsCatalog);
   return (
     <Card className="overflow-hidden border-primary/20 bg-primary/3 shadow-xs">
       <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -266,17 +269,15 @@ function DataToolsIntro() {
             <Upload className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Factory setup</p>
-            <h3 className="mt-1 text-base font-semibold tracking-tight">Import factory data</h3>
-            <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Import bales, raw stock, opening balances, and production records from one dedicated tool.
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">{t("settings.factorySetup")}</p>
+            <h3 className="mt-1 text-base font-semibold tracking-tight">{t("settings.importFactoryData")}</h3>
+            <p className="mt-1 max-w-xl text-sm text-muted-foreground">{t("settings.importBalesRawStock")}</p>
           </div>
         </div>
         <Link href="/factory/import">
           <Button data-testid="button-go-to-import" className="w-full shrink-0 sm:w-auto">
             <Upload className="me-2 h-4 w-4" />
-            Open Import Tool
+            {t("settings.openImportTool")}
           </Button>
         </Link>
       </CardContent>

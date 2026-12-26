@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -10,14 +11,15 @@ import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import type { WasteLedgerBaleRow } from "./registerBaleLedgerRoute";
 import { registerWasteDispatchBaleHistoryRoutes } from "./registerWasteDispatchBaleHistoryRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleLedgerDetailsRoute(app: Express) {
   // Lazy-loaded bale-level detail for a single section + product row of the Bale Ledger.
   // Keeps the main /api/factory/bale-ledger response small by not returning baleDetails there.
   app.get("/api/factory/bale-ledger/details", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const section = String(req.query.section || "");
       // A query parameter is only a string when it appears once; anything else

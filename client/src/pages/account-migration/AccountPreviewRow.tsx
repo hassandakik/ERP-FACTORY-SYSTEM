@@ -4,8 +4,11 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { fmtSigned, type AccountPreviewItem } from "./AccountMultiSelect";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountMigrationCatalog } from "@/i18n/catalog/account-migration";
 
 export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
+  const { t, tNode } = useModuleTranslation(accountMigrationCatalog);
   const [expanded, setExpanded] = useState(false);
   const ob = parseFloat(item.account.openingBalance || "0");
   return (
@@ -20,63 +23,81 @@ export function AccountPreviewRow({ item }: { item: AccountPreviewItem }) {
           <span className="font-mono text-xs text-muted-foreground shrink-0">{item.account.code}</span>
           {item.codeConflict && (
             <Badge variant="warning" className="text-xs shrink-0">
-              Renamed
+              {t("account-migration.renamed")}
             </Badge>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-muted-foreground">
-            {item.postedEntryCount} posted / {item.entryCount} historical
-          </span>
-          {expanded ? (
-            <ChevronUp className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          )}
-        </div>
+        <PostedHistoricalSection item={item} expanded={expanded} />
       </button>
       {expanded && (
         <div className="px-3 pb-3 space-y-2 border-t pt-3">
           <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-4">
             <div>
-              <p className="text-xs text-muted-foreground">Debits</p>
+              <p className="text-xs text-muted-foreground">{t("account-migration.debits")}</p>
               <p className="font-mono font-medium">{formatFixed(item.totalDebit)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Credits</p>
+              <p className="text-xs text-muted-foreground">{t("account-migration.credits")}</p>
               <p className="font-mono font-medium">{formatFixed(item.totalCredit)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Opening balance</p>
+              <p className="text-xs text-muted-foreground">{t("account-migration.openingBalance")}</p>
               <p className="font-mono font-medium">
                 {ob !== 0 ? `${formatFixed(ob)} ${item.account.openingBalanceSide}` : "—"}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Closing balance to transfer</p>
+              <p className="text-xs text-muted-foreground">{t("account-migration.closingBalance")}</p>
               <p className="font-mono font-semibold">{fmtSigned(item.closingBalance)}</p>
             </div>
           </div>
           {item.postedEntryCount !== item.entryCount && (
             <p className="text-xs text-muted-foreground">
-              {item.entryCount - item.postedEntryCount} excluded/non-posted historical entries are not included in the
-              closing balance.
+              {tNode("account-migration.excludedNonPosted", { value: item.entryCount - item.postedEntryCount })}
             </p>
           )}
           {item.touchedVoucherCount > 0 && (
             <p className="text-xs text-muted-foreground">
-              {item.exclusiveVoucherCount} voucher{item.exclusiveVoucherCount !== 1 ? "s" : ""} will move
-              {item.sharedVoucherCount > 0 && `, ${item.sharedVoucherCount} shared (stay in source)`}
+              {tNode("account-migration.vouchersMove", {
+                count: Number(item.exclusiveVoucherCount),
+                exclusiveVoucherCount: item.exclusiveVoucherCount,
+                value:
+                  item.sharedVoucherCount > 0 &&
+                  t("account-migration.sharedStaySource", { sharedVoucherCount: String(item.sharedVoucherCount) }),
+              })}
             </p>
           )}
           {item.codeConflict && (
             <p className="text-xs text-warning-soft-foreground">
-              Code <span className="font-mono">{item.account.code}</span> conflicts with existing account "
-              {item.codeConflict.name}" — will be renamed to{" "}
-              <span className="font-mono">{item.account.code}-MIGRATED</span>
+              {tNode("account-migration.codeConflicts", {
+                code: <span className="font-mono">{item.account.code}</span>,
+                name: item.codeConflict.name,
+                span: (
+                  <span className="font-mono">{tNode("account-migration.migrated", { code: item.account.code })}</span>
+                ),
+              })}
             </p>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+function PostedHistoricalSection({ item, expanded }: { item: AccountPreviewItem; expanded: boolean }) {
+  const { tNode } = useModuleTranslation(accountMigrationCatalog);
+  return (
+    <div className="flex items-center gap-2 shrink-0">
+      <span className="text-xs text-muted-foreground">
+        {tNode("account-migration.postedHistorical", {
+          postedEntryCount: item.postedEntryCount,
+          entryCount: item.entryCount,
+        })}
+      </span>
+      {expanded ? (
+        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+      ) : (
+        <ChevronDown className="h-4 w-4 text-muted-foreground" />
       )}
     </div>
   );

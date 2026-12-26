@@ -1,7 +1,7 @@
 import type { Worksheet } from "exceljs";
 import { FACTORY_INVOICE_EXTRA_LABELS } from "../shared/factoryInvoiceTranslations";
 
-export function normalizeBuffer(raw: import("exceljs").Buffer) {
+export function normalizeBuffer(raw: import("exceljs").Buffer | Buffer) {
   const buffer = Buffer.isBuffer(raw) ? Buffer.from(raw) : Buffer.from(raw as ArrayBuffer);
   if (buffer.length < 2 || buffer.subarray(0, 2).toString("ascii") !== "PK") {
     throw new Error(FACTORY_INVOICE_EXTRA_LABELS.en.invalidWorkbook);

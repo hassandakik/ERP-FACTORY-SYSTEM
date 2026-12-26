@@ -44,8 +44,6 @@ const simulatorSchema = z.strictObject({
   expensePercent: change,
   fxPercent: change.default(0),
 });
-const breakEvenSchema = z.strictObject({ fixedPercent: change, valuePercent: change, variablePercent: change });
-export type BreakEvenScenario = z.infer<typeof breakEvenSchema>;
 
 const overridesSchema = z.record(z.string().min(3).max(200), z.number().int().min(0).max(1_000_000));
 const planningSchema = z.strictObject({
@@ -62,12 +60,11 @@ export type PlanningScenario = z.infer<typeof planningSchema>;
 /** Features that can save what-if scenarios, and what one holds. */
 export const SCENARIO_SCHEMAS = {
   "price-simulator": simulatorSchema,
-  "break-even": breakEvenSchema,
   "production-planning": planningSchema,
 } as const;
 export type ScenarioFeature = keyof typeof SCENARIO_SCHEMAS;
 export const SCENARIO_FEATURES = Object.keys(SCENARIO_SCHEMAS) as [ScenarioFeature, ...ScenarioFeature[]];
-export const scenarioPayloadSchema = z.union([simulatorSchema, breakEvenSchema, planningSchema]);
+export const scenarioPayloadSchema = z.union([simulatorSchema, planningSchema]);
 export const scenarioNameSchema = z.string().trim().min(1).max(120);
 
 export interface SavedScenario<T = unknown> {

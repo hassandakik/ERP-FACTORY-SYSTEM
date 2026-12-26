@@ -14,6 +14,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function getCompanyId(req: Request): number | null {
   const s = req.session;
@@ -41,7 +42,7 @@ export function registerFactoryContactRoutes(app: Express) {
   app.get("/api/factory/contacts", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(factoryContacts.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -68,7 +69,7 @@ export function registerFactoryContactRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { body } = validatedInput(req, createContactInput);
 
         const [row] = await db
@@ -91,7 +92,7 @@ export function registerFactoryContactRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, updateContactInput);
 
         const id = parseInt(params.id);
@@ -119,7 +120,7 @@ export function registerFactoryContactRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseInt(validatedInput(req, deleteContactInput).params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });

@@ -3,13 +3,13 @@
  * Recording the envelope in the same transaction as the voucher makes the
  * source durable; it does NOT authorize applying it against the cloud ledger.
  */
-import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import { readFactoryEdgeConfiguration } from "./edgeRuntimePolicy.mjs";
 import { EdgeRefusal } from "./edgeRefusal";
 import { resultRows } from "../lib/queryResult";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
 import { PHASE8_CASH_BOX_VOUCHER_TYPES, phase8CashBoxRefusal } from "./cashBoxPolicy.mjs";
+import { sha256Hex } from "../lib/sha256";
 
 /** Stable object-key order for comparing a JSONB record after remote transport. */
 export function canonicalEdgeVoucherPayload(voucher: unknown, entries: readonly unknown[]): string {
@@ -95,7 +95,7 @@ export async function captureEdgeVoucherTx(tx: EdgeOutboxSqlExecutor, evidence: 
   const operationId = evidence.requestId;
   await assertCashBoxVoucherTx(tx, evidence);
   const payload = canonicalEdgeVoucherPayload(evidence.voucher, evidence.entries);
-  const hash = createHash("sha256").update(payload, "utf8").digest("hex");
+  const hash = sha256Hex(payload);
   // Ordered captures serialize to commit in the same order as sequence
   // allocation. A future relay must still use acknowledgements, not simply
   // advance past unconfirmed rows.

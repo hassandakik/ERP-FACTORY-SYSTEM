@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -6,6 +7,7 @@ import { requireAuth } from "../../../auth";
 import { customerOrders, customers, containers } from "@shared/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // Disabled endpoint (always 410); no client calls it and it takes no input.
 const trackNowInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -13,8 +15,8 @@ const trackNowInput = { query: emptyQuery, body: emptyBody } satisfies RequestSc
 export function registerOrderTrackingRoutes(app: Express) {
   app.get("/api/factory/invoice-container-tracking", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db
         .select({

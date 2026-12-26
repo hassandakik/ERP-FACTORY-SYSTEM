@@ -1,4 +1,5 @@
 // Extracted from ./supplier-rate.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
@@ -13,6 +14,7 @@ import { eq, and } from "drizzle-orm";
 import { pool } from "../../../../db";
 import { ADMIN_ROLES } from "./_helpers";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerSupplierRateAuditRoutes(app: Express) {
   // Read audit log for past supplier-rate/recompute events
@@ -25,8 +27,8 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       try {
         // DISTINCT ON keeps the most-recent recompute event per supplier
@@ -88,8 +90,8 @@ export function registerSupplierRateAuditRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(supplierRateRestoreInput),
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const { restorations } = req.body;
       if (!Array.isArray(restorations) || restorations.length === 0) {

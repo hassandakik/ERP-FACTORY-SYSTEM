@@ -3,6 +3,7 @@ import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import * as schema from "@shared/schema";
+import { offloadMovement } from "./offloadMovement";
 import { reverseExistingOffload } from "./reverse";
 import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
@@ -150,10 +151,8 @@ export async function persistContainerOffloadLifecycle(
         {
           companyId: input.companyId,
           stockItemId: item.stockItemId,
-          kind: "receipt",
-          quantity: item.quantity.toFixed(3),
+          ...offloadMovement("received", item.quantity, input.locationId),
           unitCost: item.rate.toFixed(2),
-          toLocationId: input.locationId,
           occurredAt: new Date().toISOString(),
           source: {
             sourceType: "container-offload",
@@ -189,7 +188,7 @@ export async function persistContainerOffloadLifecycle(
     // reversal of the old receipt is.
     const newBeforeCutover = await isPreCutoverOffloadChangeTx(tx, input.companyId, input.offloadDate);
     const received = storedItems.reduce<Decimal>((sum, item) => sum.plus(item.valueMoved), new MoneyDecimal(0));
-    const resolveValueDelta = () => newBeforeCutover ? reversalDelta.plus(received) : reversalDelta;
+    const resolveValueDelta = () => (newBeforeCutover ? reversalDelta.plus(received) : reversalDelta);
     await postPreCutoverOffloadMovementTx(tx, {
       companyId: input.companyId,
       containerId: input.containerId,

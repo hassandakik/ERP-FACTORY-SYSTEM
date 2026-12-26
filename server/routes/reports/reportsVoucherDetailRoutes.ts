@@ -17,12 +17,13 @@ import {
   vouchers,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerReportsVoucherDetailRoutes(app: Express) {
   app.get("/api/voucher-detail/:voucherId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const voucherId = parseInt(req.params.voucherId);
       if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid voucher ID" });

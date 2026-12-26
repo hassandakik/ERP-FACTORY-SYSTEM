@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { utcToday } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
@@ -21,10 +22,11 @@ import {
 } from "../../../../lib/validateRequest";
 import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
 import { writeRuleVersion } from "./production-positions-parts";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const actor = (req: import("express").Request) =>
   String(req.session?.userId ?? req.session?.username ?? "unknown").slice(0, 100);
-const companyIdFor = (req: import("express").Request) => req.session?.factoryCompanyId || req.session?.currentCompanyId;
+const companyIdFor = (req: import("express").Request) => resolveActiveCompanyId(req);
 
 // Fields shared by create and update, without defaults: zod 4's .partial()
 // still applies .default() values, so an update built from a defaulted schema
@@ -89,7 +91,7 @@ export function registerProductionPositionRoutes(app: Express) {
   app.get("/api/factory/production-positions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = companyIdFor(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const asOf = typeof req.query.asOf === "string" && DATE_RE.test(req.query.asOf) ? req.query.asOf : utcToday();
       const positions = await db
         .select({ id: factoryProductionPositions.id })
@@ -156,7 +158,7 @@ export function registerProductionPositionRoutes(app: Express) {
       try {
         if (!checkFactoryAdmin(req, res)) return;
         const companyId = companyIdFor(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const body = createSchema.parse(req.body);
         const workerIds = await validateWorkers(companyId, body.workerIds);
         const effectiveFrom = body.effectiveFrom || utcToday();

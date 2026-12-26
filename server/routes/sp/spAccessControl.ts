@@ -26,6 +26,8 @@ export const SP_PERMISSIONS = [
 
 type SpPermission = (typeof SP_PERMISSIONS)[number];
 
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 const ROLE_DEFAULTS: Record<string, readonly SpPermission[]> = {
   Developer: SP_PERMISSIONS,
   Admin: SP_PERMISSIONS,
@@ -72,7 +74,15 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
   if ((path === "/offload" || path === "/golden-coast/phase8/offload") && method === "POST") return "sp_offload";
   if (path.includes("container") && method !== "GET") return "sp_container_manage";
   if ((path.includes("sales") || path.includes("sale")) && method !== "GET") return "sp_sales_create";
-  return "sp_view";
+  return remainingPathPermission(method);
+}
+
+/**
+ * Every other write (prepaid charges, item code aliases) changes the books or
+ * the stock mapping, so read access alone must never be enough for it.
+ */
+function remainingPathPermission(method: string): SpPermission {
+  return READ_METHODS.has(method) ? "sp_view" : "sp_container_manage";
 }
 
 /**

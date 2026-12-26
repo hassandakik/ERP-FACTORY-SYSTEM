@@ -33,6 +33,7 @@ import {
   containerParams,
   baleTokens,
 } from "./registerV5ContainerBaleRemovalRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const assignBalesInput = {
   params: containerParams,
@@ -100,7 +101,7 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         const { params } = validatedInput(req, assignBalesInput);
         const planId = positiveInt(params.planId);
         const containerId = positiveInt(params.containerId);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
 
         const auto = req.body?.auto === true;

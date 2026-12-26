@@ -7,6 +7,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
 import type { Account } from "@/pages/accounts/accountTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function EditAccountParentGroupField({
   editForm,
@@ -17,6 +19,7 @@ export function EditAccountParentGroupField({
   model: { model: AccountsLegacyModel }["model"];
   alterSelectedAccount: Account;
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <FormField
       control={editForm.control}
@@ -26,7 +29,7 @@ export function EditAccountParentGroupField({
         const selectedGroup = filteredGroups.find((g) => g.id === field.value);
         return (
           <FormItem className="flex flex-col">
-            <FormLabel>Parent Group</FormLabel>
+            <FormLabel>{t("accounts.parentGroup")}</FormLabel>
             <Popover open={model.parentGroupOpen} onOpenChange={model.setParentGroupOpen}>
               <PopoverTrigger asChild>
                 <FormControl>
@@ -36,15 +39,15 @@ export function EditAccountParentGroupField({
                     className="w-full justify-between font-normal"
                     data-testid="select-alter-parent-group"
                   >
-                    <span className="truncate">{selectedGroup ? selectedGroup.name : "— No group —"}</span>
+                    <span className="truncate">{selectedGroup ? selectedGroup.name : t("accounts.noGroup")}</span>
                     <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </FormControl>
               </PopoverTrigger>
               <PopoverContent className="w-[300px] p-0">
                 <Command>
-                  <CommandInput placeholder="Search groups…" />
-                  <CommandEmpty>No groups found.</CommandEmpty>
+                  <CommandInput placeholder={t("accounts.searchGroups")} />
+                  <CommandEmpty>{t("accounts.noGroupsFound")}</CommandEmpty>
                   <CommandGroup>
                     <CommandItem
                       value="__none__"
@@ -53,8 +56,8 @@ export function EditAccountParentGroupField({
                         model.setParentGroupOpen(false);
                       }}
                     >
-                      <Check className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")} />— No
-                      group —
+                      <Check className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")} />
+                      {t("accounts.noGroup")}
                     </CommandItem>
                     {filteredGroups.map((g) => (
                       <CommandItem

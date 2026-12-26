@@ -11,6 +11,7 @@ import {
   StockTransferDeletionError,
 } from "../../services/stock-transfer-deletion/stockTransferDeletion";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function parseVoucherId(value: unknown): number | null {
   const id = Number(value);
@@ -26,7 +27,7 @@ async function deleteStockTransfer(req: Request, res: Response, next: NextFuncti
 
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
-    res.status(400).json({ message: "No company selected" });
+    sendNoCompanySelected(res);
     return;
   }
 

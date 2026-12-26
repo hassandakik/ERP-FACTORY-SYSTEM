@@ -12,12 +12,13 @@ import { locationPriceGroups } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { replacePriceGroupsInput } from "./transferAdjRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerLocationPriceGroupRoutes(app: Express) {
   app.get("/api/location-price-groups", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rows = await db.select().from(locationPriceGroups).where(eq(locationPriceGroups.companyId, companyId));
 
@@ -50,7 +51,7 @@ export function registerLocationPriceGroupRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         // groups: Array<{ masterLocationId: number; followerLocationIds: number[] }>
         const { groups } = req.body as { groups: { masterLocationId: number; followerLocationIds: number[] }[] };

@@ -14,6 +14,8 @@ import {
 } from "@/components/sidebar/sidebarPrimitives";
 import { usePosNavigationItems, type PosNavItem } from "./usePosNavigationItems";
 import type { ShellUser } from "./shellUser";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { shellCatalog } from "@/i18n/catalog/shell";
 
 interface PosSidebarProps {
   user: ShellUser;
@@ -25,11 +27,12 @@ interface PosSidebarProps {
 }
 
 function UnreadBadge({ count }: { count: number | undefined }) {
+  const { t } = useModuleTranslation(shellCatalog);
   if (count === undefined || count <= 0) return null;
   return (
     <Badge
       className="min-w-5 justify-center rounded-full px-1.5 text-[11px]"
-      aria-label={`${count} unread`}
+      aria-label={t("shell.unreadText", { count: String(count) })}
       data-testid="badge-chat-unread-pos"
     >
       {count}
@@ -43,6 +46,7 @@ function UnreadBadge({ count }: { count: number | undefined }) {
  * restricted navigation is unchanged; only the chrome is shared.
  */
 export function PosSidebar({ user, posImportEnabled, chatUnread, identity, onLogout }: PosSidebarProps) {
+  const { t } = useModuleTranslation(shellCatalog);
   const { selectedCompany } = useCompany();
   const posNavItems = usePosNavigationItems({
     user,
@@ -71,11 +75,11 @@ export function PosSidebar({ user, posImportEnabled, chatUnread, identity, onLog
 
   return (
     <Sidebar className="premium-shell-sidebar" data-pos-sidebar="shared">
-      <ModuleHeader icon={ShoppingCart} label="Business OS" tagline="Point of Sale" accent={MODULE_ACCENT.pos} />
+      <BusinessOsModuleHeader />
       <SidebarContent className="premium-nav-scroll overflow-y-auto px-3 py-2">
         <div className="mb-3 flex items-center gap-2">{identity}</div>
 
-        <nav aria-label="Point of sale navigation" className="mb-2 space-y-0.5">
+        <nav aria-label={t("shell.pointSaleNavigation")} className="mb-2 space-y-0.5">
           {primaryNavItems.map((item) => (
             <SidebarFlatLink
               key={item.path}
@@ -91,7 +95,7 @@ export function PosSidebar({ user, posImportEnabled, chatUnread, identity, onLog
         </nav>
 
         {toolNavItems.length > 0 && (
-          <nav aria-label="Additional point of sale tools" className="border-t border-sidebar-border/60 pt-2">
+          <nav aria-label={t("shell.additionalPointSale")} className="border-t border-sidebar-border/60 pt-2">
             <SidebarSectionGroup
               section={toolsSection}
               isOpen={toolsExpanded}
@@ -111,5 +115,17 @@ export function PosSidebar({ user, posImportEnabled, chatUnread, identity, onLog
         />
       </div>
     </Sidebar>
+  );
+}
+
+function BusinessOsModuleHeader() {
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <ModuleHeader
+      icon={ShoppingCart}
+      label={t("shell.businessOs")}
+      tagline="Point of Sale"
+      accent={MODULE_ACCENT.pos}
+    />
   );
 }

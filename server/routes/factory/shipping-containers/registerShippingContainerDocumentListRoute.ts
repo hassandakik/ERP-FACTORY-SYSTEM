@@ -7,13 +7,14 @@ import { requireAuth } from "../../../auth";
 import { factoryShippingContainerRows, factoryShippingContainerDocuments } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerShippingContainerDocumentListRoute(app: Express) {
   // ── GET documents for a row ───────────────────────────────────────────────────
   app.get("/api/factory/shipping-container-rows/:id/documents", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });

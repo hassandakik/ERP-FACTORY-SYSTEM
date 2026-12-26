@@ -14,6 +14,7 @@ import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { renderInvoiceLoadingReportHtml } from "./reportHtml";
 import { renderInvoiceLoadingReportPdf } from "./reportPdf";
 import { registerInvoiceLoadingExcelExportRoute } from "./registerInvoiceLoadingExcelExportRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerInvoiceLoadingReportRoutes(app: Express) {
   registerInvoiceLoadingExcelExportRoute(app);
@@ -25,7 +26,7 @@ export function registerInvoiceLoadingReportRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const invoiceId = parseId(req.params.invoiceId);
 

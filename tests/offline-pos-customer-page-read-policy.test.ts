@@ -9,6 +9,7 @@ const activeCompanyAccess: EffectiveRouteAccess = {
   companyScope: "active-company",
   crossCompany: new Set(),
   companyRoles: [],
+  sessionRoleAllow: null,
   permissions: [],
   policies: [],
   pathCompanyIds: [],

@@ -1,8 +1,7 @@
 // Extracted from ./stockAdjustmentBackfillReversal.ts
-import type Decimal from "decimal.js";
+import { moneyString, MoneyDecimal, toMoney } from "../../../lib/money";
 import { sql } from "drizzle-orm";
 import { type DatabaseOrTransaction } from "../../../db";
-import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { companyBusinessDate } from "../companyBusinessDate";
 import {
   STOCK_ADJUSTMENT_BACKFILL_NARRATION_PATTERN,
@@ -82,8 +81,6 @@ type LineRow = {
 } & Record<string, unknown>;
 
 export const ZERO = new MoneyDecimal(0);
-
-export const money = (value: Decimal) => value.toFixed(2);
 
 function normalizeOptions(options: BackfillReversalOptions) {
   const offset: BackfillReversalOffsetCode = options.offset ?? "OPENING_BALANCE_EQUITY";
@@ -176,8 +173,8 @@ export async function deriveBackfillReversalPlanBody(
           account: "INVENTORY",
           ledgerAccountId: row.inventory_account_id,
           entryId: row.entry_id,
-          debit: money(debit),
-          credit: money(credit),
+          debit: moneyString(debit),
+          credit: moneyString(credit),
         });
         inventoryDebit = inventoryDebit.plus(debit);
         inventoryCredit = inventoryCredit.plus(credit);
@@ -188,8 +185,8 @@ export async function deriveBackfillReversalPlanBody(
           account: offset,
           ledgerAccountId: offsetAccount.id,
           entryId: null,
-          debit: money(net.isNegative() ? net.negated() : ZERO),
-          credit: money(net.isPositive() ? net : ZERO),
+          debit: moneyString(net.isNegative() ? net.negated() : ZERO),
+          credit: moneyString(net.isPositive() ? net : ZERO),
         });
       }
       lineCount += group.length;
@@ -201,8 +198,8 @@ export async function deriveBackfillReversalPlanBody(
         reversalVoucherNumber: stockAdjustmentBackfillReversalNumber(voucherId),
         backfillLines: group.map((row) => ({
           entryId: row.entry_id,
-          debit: money(toMoney(row.debit)),
-          credit: money(toMoney(row.credit)),
+          debit: moneyString(toMoney(row.debit)),
+          credit: moneyString(toMoney(row.credit)),
         })),
         journal,
       });
@@ -227,8 +224,8 @@ export async function deriveBackfillReversalPlanBody(
     total: {
       vouchers: vouchers.length,
       lines: lineCount,
-      inventoryDebit: money(inventoryDebit),
-      inventoryCredit: money(inventoryCredit),
+      inventoryDebit: moneyString(inventoryDebit),
+      inventoryCredit: moneyString(inventoryCredit),
     },
     blockers,
   };

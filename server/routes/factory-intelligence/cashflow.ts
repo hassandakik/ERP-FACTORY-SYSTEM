@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -11,12 +12,13 @@ import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { factoryWorkers, containerFreight, containerFreightPayments, customerOrders } from "@shared/schema";
 import { MoneyDecimal, moneyString, sumMoney, toMoney } from "../../lib/money";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryCashflowRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.get("/api/factory/cashflow", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const days = parseInt(req.query.days as string) || 30;
       const today = new Date();

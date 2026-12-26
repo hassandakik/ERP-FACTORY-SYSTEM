@@ -2,6 +2,8 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Info } from "lucide-react";
 import type { ReportContainer } from "../types";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 function ContainerCostBreakdown({
   container,
@@ -10,6 +12,7 @@ function ContainerCostBreakdown({
   container: ReportContainer;
   formatAmount: (value: number) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
   const money = (value: string) => formatAmount(parseFloat(value || "0"));
   const breakdown = container.chargeBreakdown;
   const lines = [
@@ -28,7 +31,9 @@ function ContainerCostBreakdown({
   ] as const;
   return (
     <div className="space-y-2 text-sm">
-      <div className="font-semibold">Container {container.containerNumber} — cost breakdown</div>
+      <div className="font-semibold">
+        {tNode("analytics.containerCost", { containerNumber: container.containerNumber })}
+      </div>
       <div className="space-y-1">
         {lines.map(([label, amount], index) => (
           <div
@@ -41,7 +46,7 @@ function ContainerCostBreakdown({
         ))}
       </div>
       <div className="flex justify-between gap-4 border-t-2 pt-2 font-bold">
-        <span>Total container cost</span>
+        <span>{t("analytics.totalContainerCost")}</span>
         <span className="font-mono tabular-nums">{money(container.totalContainerCost)}</span>
       </div>
     </div>
@@ -55,12 +60,13 @@ export function CostBreakdownButton({
   container: ReportContainer;
   formatAmount: (value: number) => string;
 }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`View cost breakdown for container ${container.containerNumber}`}
+          aria-label={t("analytics.viewCostBreakdown", { containerNumber: String(container.containerNumber) })}
           className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
           <span>{formatAmount(parseFloat(container.totalContainerCost || "0"))}</span>

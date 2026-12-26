@@ -1,5 +1,4 @@
 import { readConnectorVoucher } from "./ledgerVoucher";
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
@@ -15,6 +14,7 @@ import { readBoundedAccountStatementPage } from "../reportBuilder/source-engine/
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
 import { roleFeaturePermissions, userCompanyRoles, userFeatureOverrides, users } from "@shared/schema";
 import type { AccountingBinding } from "hmd-system-connector/accounting";
+import { sha256Hex } from "../../lib/sha256";
 
 const SYSTEM_ROLES = new Set(["Admin", "Developer", "Owner"]);
 const NON_ERP_READ_ROLES = new Set(["POS", "Create Only"]);
@@ -45,7 +45,7 @@ function asTransaction(context: unknown): DbTransaction {
 function withRevision<T extends object>(value: T): T & { revision: string } {
   return {
     ...value,
-    revision: `hmd-${createHash("sha256").update(JSON.stringify(value)).digest("hex")}`,
+    revision: `hmd-${sha256Hex(JSON.stringify(value))}`,
   };
 }
 

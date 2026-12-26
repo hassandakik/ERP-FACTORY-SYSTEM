@@ -14,6 +14,7 @@ import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership"
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { applySilentTransfer } from "../../services/inventory/silentTransferService";
 import { registerSilentTransferUploadRoutes } from "./registerSilentTransferUploadRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The handlers read ids with parseInt and amounts with parseMoneyInput. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -56,7 +57,7 @@ export function registerSilentTransferRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { sourceLocationId, destinationLocationId, items } = req.body;
         if (!sourceLocationId || !destinationLocationId || !Array.isArray(items) || items.length === 0) {

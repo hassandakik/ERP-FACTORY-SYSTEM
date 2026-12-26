@@ -1,4 +1,5 @@
 // Extracted from ./registerRawStockAdjustmentDeleteRoute.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -15,6 +16,7 @@ import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { factoryDocumentRate, FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerRawStockAdjustmentCreateRoute(app: Express) {
   // POST create a new adjustment (ADD or REMOVE), or create a new standalone manual material
@@ -24,8 +26,8 @@ export function registerRawStockAdjustmentCreateRoute(app: Express) {
     validateRequest(createAdjustmentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { type, kg, costPerKg, currencyCode, supplierId, materialLabel, notes, reference, date, createVoucher } =
           req.body;
         if (!type || !["ADD", "REMOVE"].includes(type))

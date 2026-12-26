@@ -3,12 +3,15 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AccountsLegacyModel } from "./useAccountsLegacyModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { accountsCatalog } from "@/i18n/catalog/accounts";
 
 export function EditAccountOpeningBalanceFields({
   editForm,
 }: {
   editForm: { model: AccountsLegacyModel }["model"]["editForm"];
 }) {
+  const { t } = useModuleTranslation(accountsCatalog);
   return (
     <div className="grid grid-cols-2 gap-4">
       <FormField
@@ -16,7 +19,7 @@ export function EditAccountOpeningBalanceFields({
         name="openingBalance"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Opening Balance</FormLabel>
+            <FormLabel>{t("accounts.openingBalance")}</FormLabel>
             <FormControl>
               <NumericInput step="0.01" {...field} value={field.value ?? "0"} data-testid="input-alter-balance" />
             </FormControl>
@@ -29,7 +32,7 @@ export function EditAccountOpeningBalanceFields({
         name="openingBalanceSide"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Balance Side</FormLabel>
+            <FormLabel>{t("accounts.balanceSide")}</FormLabel>
             <Select onValueChange={field.onChange} value={field.value || "Dr"}>
               <FormControl>
                 <SelectTrigger data-testid="select-alter-balance-side">
@@ -37,8 +40,8 @@ export function EditAccountOpeningBalanceFields({
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="Dr">Dr (Debit)</SelectItem>
-                <SelectItem value="Cr">Cr (Credit)</SelectItem>
+                <SelectItem value="Dr">{t("accounts.drDebit")}</SelectItem>
+                <SelectItem value="Cr">{t("accounts.crCredit")}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />

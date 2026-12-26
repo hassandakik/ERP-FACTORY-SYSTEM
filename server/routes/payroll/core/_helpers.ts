@@ -4,7 +4,7 @@
  * Extracted verbatim from the former single-file payrollCoreRoutes.ts.
  */
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { isUniqueViolation } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import multer from "multer";
@@ -14,10 +14,11 @@ import { factoryWorkerAdvances, ledgerAccounts } from "@shared/schema";
 import type { AttendanceStatusRow } from "../../../services/payroll/factoryPayrollGenerationPolicy";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { exactMonthlyPay, exactMonthlyPayFromAttendance } from "./workerPayAmounts";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** Prefer the factory-pinned company ID so cross-tab ERP company switches don't corrupt factory writes. */
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 /** Write a single daybook entry (factory audit log). */
@@ -94,7 +95,7 @@ export async function findOrCreateLedger(
       throw err;
 
       function isDuplicateLedger() {
-        return (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
+        return isUniqueViolation(err);
       }
     }
   }

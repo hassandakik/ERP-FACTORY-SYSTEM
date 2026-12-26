@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
@@ -8,6 +9,7 @@ import { parseListPagination, setListPaginationHeaders } from "../../../lib/list
 import { validateRequest } from "../../../lib/validateRequest";
 import { createDailyScanInput, deleteDailyScanInput, readAfterId } from "./factoryDailyScanRoutesHelpers";
 import { respondToRejectedDailyScan } from "./factoryDailyScanRejection";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryDailyScanRoutes(app: Express) {
   app.get(
@@ -15,8 +17,8 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const date = String(req.query.date || "");
         if (!date) return res.status(400).json({ message: "date query param required (YYYY-MM-DD)" });
         const pagination = parseListPagination(req.query, { defaultPageSize: 500, maxPageSize: 1000, force: true });
@@ -70,8 +72,8 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const pagination = parseListPagination(req.query, { defaultPageSize: 90, maxPageSize: 365, force: true });
         const params: unknown[] = [companyId];
         const clauses = ["company_id = $1"];
@@ -113,8 +115,8 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     requireAuth,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const date = String(req.query.date || "");
         if (!date) return res.status(400).json({ message: "date query param required (YYYY-MM-DD)" });
 
@@ -199,8 +201,8 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       const startedAt = Date.now();
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const userId = req.session.userId;
         logger.info("Factory bale scan started", {
           module: "factory",
@@ -266,8 +268,8 @@ function registerDailyScanRemovalRoute(app: Express) {
     validateRequest(deleteDailyScanInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isFinite(id)) return res.status(400).json({ message: "Invalid id" });
         const result = await pool.query(

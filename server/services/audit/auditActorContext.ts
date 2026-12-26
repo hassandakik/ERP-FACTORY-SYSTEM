@@ -29,7 +29,7 @@
  * with: open the transaction inside the context.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../lib/sha256";
 
 export interface AuditActorContext {
   /** Actor id: the signed-in user's id, or `system:<job>`. Empty = unknown. */
@@ -71,7 +71,7 @@ function bounded(value: unknown, max = MAX_FIELD_LENGTH): string | null {
 /** sha256 hex of a session id; null for none. */
 export function hashSessionId(sessionId: string | null | undefined): string | null {
   const id = bounded(sessionId, 1_000);
-  return id ? createHash("sha256").update(id).digest("hex") : null;
+  return id ? sha256Hex(id) : null;
 }
 
 export function runWithAuditActor<T>(context: AuditActorContext, callback: () => T): T {

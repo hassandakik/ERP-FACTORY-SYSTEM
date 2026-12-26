@@ -171,7 +171,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
     await asOwner();
   });
 
-  it("refuses a foreign-company insert on every table 0068 covers", async () => {
+  it("refuses a foreign-company insert on every covered table", async () => {
     const covered = await client.query<{ table_name: string; company_type: string }>(
       `SELECT c.relname AS table_name, format_type(a.atttypid, a.atttypmod) AS company_type
          FROM pg_class c
@@ -181,8 +181,9 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         ORDER BY 1`
     );
     // 312 from 0068, plus supplier_masters (0072), the six Retail online-order tables
-    // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy.
-    expect(covered.rows.length).toBe(320);
+    // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy,
+    // and the five tables of 0112.
+    expect(covered.rows.length).toBe(325);
     await asRuntime();
     await scope({ companyId: companyA });
     const notRefused: string[] = [];

@@ -20,6 +20,7 @@ import {
 } from "@shared/schema";
 import { eq, and, inArray, sql, isNull } from "drizzle-orm";
 import { registerPosPriceListReadRoutes } from "./registerPosPriceListReadRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerPosPriceListRoutes(app: Express) {
   registerPosPriceListReadRoutes(app);
@@ -28,7 +29,7 @@ export function registerPosPriceListRoutes(app: Express) {
   app.get("/api/pos/price-list-by-masters", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
 

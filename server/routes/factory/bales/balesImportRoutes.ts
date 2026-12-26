@@ -4,10 +4,11 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import {
@@ -23,6 +24,57 @@ import { registerBaleImportTemplateRoute } from "./registerBaleImportTemplateRou
 import { validateRequest } from "../../../lib/validateRequest";
 import { openingRawStockImportInput } from "./balesImportRoutesSchemas";
 import { registerOpeningStockRecalcRoute } from "./registerOpeningStockRecalcRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import type Decimal from "decimal.js";
+
+/** The OB- container that carries one row of opening stock. */
+async function insertOpeningContainerTx({
+  supplierId,
+  notes,
+  row,
+  companyId,
+  containerNumber,
+  kgVal,
+  rateVal,
+  currency,
+  fxRate,
+  costPerKgUsd,
+}: {
+  supplierId: number;
+  notes: unknown;
+  row: DbTransaction;
+  companyId: number;
+  containerNumber: string;
+  kgVal: Decimal;
+  rateVal: Decimal;
+  currency: string;
+  fxRate: Decimal;
+  costPerKgUsd: Decimal;
+}) {
+  const [container] = await row
+    .insert(factoryContainers)
+    .values({
+      companyId,
+      containerNumber,
+      supplierId,
+      origin: "Opening Import",
+      totalKg: String(kgVal),
+      ratePerKg: String(rateVal),
+      declaredKg: String(kgVal),
+      actualReceivedKg: String(kgVal),
+      finalPayableAmount: kgVal.times(rateVal).toFixed(),
+      differenceKg: "0",
+      currencyCode: currency,
+      fxRateToUsd: String(fxRate),
+      fxRateConfirmed: true,
+      ratePerKgUsd: String(costPerKgUsd),
+      finalPayableAmountUsd: kgVal.times(costPerKgUsd).toFixed(),
+      notes: String(notes || "Opening stock import"),
+      status: "OPENING_BALANCE",
+    })
+    .returning();
+  return container;
+}
 
 export function registerBalesImportRoutes(app: Express) {
   const openingStockRecalc = registerOpeningStockRecalcRoute(app);
@@ -41,8 +93,8 @@ export function registerBalesImportRoutes(app: Express) {
     validateRequest(openingRawStockImportInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { items } = req.body;
         if (!Array.isArray(items) || items.length === 0) {
@@ -120,28 +172,18 @@ export function registerBalesImportRoutes(app: Express) {
                   const costPerKgUsd = currency === "USD" ? rateVal : rateVal.times(fxRate);
                   const containerNumber = `OB-${String(nextNum).padStart(4, "0")}`;
 
-                  const [container] = await row
-                    .insert(factoryContainers)
-                    .values({
-                      companyId,
-                      containerNumber,
-                      supplierId: supplier.id,
-                      origin: "Opening Import",
-                      totalKg: String(kgVal),
-                      ratePerKg: String(rateVal),
-                      declaredKg: String(kgVal),
-                      actualReceivedKg: String(kgVal),
-                      finalPayableAmount: kgVal.times(rateVal).toFixed(),
-                      differenceKg: "0",
-                      currencyCode: currency,
-                      fxRateToUsd: String(fxRate),
-                      fxRateConfirmed: true,
-                      ratePerKgUsd: String(costPerKgUsd),
-                      finalPayableAmountUsd: kgVal.times(costPerKgUsd).toFixed(),
-                      notes: String(item.notes || "Opening stock import"),
-                      status: "OPENING_BALANCE",
-                    })
-                    .returning();
+                  const container = await insertOpeningContainerTx({
+                    supplierId: supplier.id,
+                    notes: item.notes,
+                    row,
+                    companyId,
+                    containerNumber,
+                    kgVal,
+                    rateVal,
+                    currency,
+                    fxRate,
+                    costPerKgUsd,
+                  });
 
                   const [rawStock] = await row
                     .insert(factoryRawStock)

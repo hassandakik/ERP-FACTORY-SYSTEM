@@ -198,6 +198,7 @@
   "factory.machineShiftEditor.timezone": "Fuseau horaire",
   "factory.machineShiftEditor.to": "À",
   "factory.machineShiftEditor.workingDay": "Jour ouvré",
+  "factory.offloadDialog.materialRateMissing": "Aucun taux de change {currency}/USD trouvé à la date du déchargement. Ajoutez ce taux aux taux de change de l’usine, puis rouvrez ce déchargement.",
   "factory.ownerIntelligence.aDifferenceUpToThisSizeCounts": "Un écart jusqu’à cette valeur est considéré comme rapproché. L’écart exact reste toujours affiché.",
   "factory.ownerIntelligence.aFeatureThatIsOffHasNo": "Une fonction désactivée n’a ni menu, ni page, ni calcul. Ses réglages et scénarios enregistrés sont conservés.",
   "factory.ownerIntelligence.aFixedRatePerKg": "Un tarif fixe par KG",

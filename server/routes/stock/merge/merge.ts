@@ -12,6 +12,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { inventory, stockItems, stockItemCodeAliases, locations } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { registerStockItemMergeCommitRoutes } from "./registerStockItemMergeCommitRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** A stored inventory numeric as a plain number for the preview; missing is 0. */
 function previewNumber(value: string | null | undefined): number {
@@ -22,7 +23,7 @@ export function registerStockItemMergeRoutes(app: Express) {
   app.get("/api/stock-items/:id/merge-preview", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const keptId = parseInt(req.params.id);
       const duplicateId = parseInt(req.query.duplicateId as string);

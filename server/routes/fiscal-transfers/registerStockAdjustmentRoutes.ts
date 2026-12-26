@@ -30,6 +30,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -116,7 +117,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { params, body } = validatedInput(req, updateStockAdjustmentInput);
         const id = parseInt(params.id);
         if (!id) {
@@ -183,7 +184,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
   app.get("/api/waste-dispatches", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(wasteDispatches.companyId, companyId);
       const pageOfDispatches = (limit: number, offset: number) =>
@@ -220,7 +221,7 @@ export function registerStockAdjustmentRoutes(app: Express) {
     try {
       const id = parseInt(req.params.id);
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const [dispatch] = await db
         .select({

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import {
   readImportField,
   buildBaleEntry,
@@ -33,6 +34,7 @@ import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { adminOrOwner } from "./productImportRoutesAdminOrOwner";
 import { registerProductExcelImportRoute } from "./registerProductExcelImportRoute";
 import { registerBaleImportValidationRoute } from "./registerBaleImportValidationRoute";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // The settings screen posts the file and an optional locationId form field.
 const baleImportExcelInput = {
@@ -60,8 +62,8 @@ function registerBaleExcelImportRoute(app: Express) {
     validateRequest(baleImportExcelInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
@@ -94,41 +96,41 @@ function registerBaleExcelImportRoute(app: Express) {
         logBatch(rows);
         const updateSkippedDetails = () => {
           for (const row of rows) {
-          const articleCode = readArticleCode(row);
-          if (!articleCode) {
-            skippedRows++;
-            skippedDetails.push("Row with empty article code");
-            continue;
-          }
+            const articleCode = readArticleCode(row);
+            if (!articleCode) {
+              skippedRows++;
+              skippedDetails.push("Row with empty article code");
+              continue;
+            }
 
-          const product = productByArticle.get(articleCode);
-          if (!product) {
-            skippedRows++;
-            skippedDetails.push(`Article code "${articleCode}" not found in products`);
-            continue;
-          }
+            const product = productByArticle.get(articleCode);
+            if (!product) {
+              skippedRows++;
+              skippedDetails.push(`Article code "${articleCode}" not found in products`);
+              continue;
+            }
 
-          const rawQty = parseInt(
-            String(readImportField(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1")
-          );
-          if (isNaN(rawQty) || rawQty <= 0) {
-            skippedRows++;
-            skippedDetails.push(`Article "${articleCode}" has invalid quantity`);
-            continue;
-          }
-          const qty = rawQty;
-          const weight = toMoney(product.weightPerBaleKg || "25").toNumber();
+            const rawQty = parseInt(
+              String(readImportField(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1")
+            );
+            if (isNaN(rawQty) || rawQty <= 0) {
+              skippedRows++;
+              skippedDetails.push(`Article "${articleCode}" has invalid quantity`);
+              continue;
+            }
+            const qty = rawQty;
+            const weight = toMoney(product.weightPerBaleKg || "25").toNumber();
 
-          const prodDate = readProductionDate(row);
-          if (!prodDate) {
-            skippedRows++;
-            skippedDetails.push(`Article "${articleCode}" has no valid production date`);
-            continue;
-          }
+            const prodDate = readProductionDate(row);
+            if (!prodDate) {
+              skippedRows++;
+              skippedDetails.push(`Article "${articleCode}" has no valid production date`);
+              continue;
+            }
 
-          rowGroups.push({ product, qty, weight, prodDate });
-          totalBalesNeeded += qty;
-        }
+            rowGroups.push({ product, qty, weight, prodDate });
+            totalBalesNeeded += qty;
+          }
         };
         updateSkippedDetails();
 

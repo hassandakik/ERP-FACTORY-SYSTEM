@@ -1,5 +1,15 @@
-import { eq, inArray } from "drizzle-orm";
-import { stockItems, stockTransferVouchers, stockTransferItems, locations } from "@shared/schema";
+import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
+import { stockChargeState } from "./stockTransferChargeLifecycleState";
+import { sumMoney } from "../../lib/money";
+import { and, eq, inArray } from "drizzle-orm";
+import {
+  stockItems,
+  stockTransferVouchers,
+  stockTransferItems,
+  locations,
+  ledgerAccounts,
+  vouchers,
+} from "@shared/schema";
 import { db } from "../../db";
 
 /** Stock-transfer lines of one voucher with their resolved source location
@@ -18,6 +28,7 @@ export async function loadStockTransferVoucherViewItems(voucherId: number) {
       stockItemId: stockTransferItems.stockItemId,
       sourceLocationId: stockTransferItems.sourceLocationId,
       quantity: stockTransferItems.quantity,
+      valueMoved: stockTransferItems.valueMoved,
       rate: stockTransferItems.rate,
       totalAmount: stockTransferItems.totalAmount,
       stockItemName: stockItems.name,
@@ -47,10 +58,59 @@ export async function loadStockTransferVoucherViewItems(voucherId: number) {
     ? (locationMap.get(transferVoucher.sourceLocationId) ?? "")
     : "";
 
-  return transferItemsList.map((item) => ({
-    ...item,
-    sourceLocationName: item.sourceLocationId
-      ? (locationMap.get(item.sourceLocationId) ?? transferSourceName)
-      : transferSourceName,
-  }));
+  const state = stockChargeState(transferVoucher.chargeLifecycle);
+  const charges = state?.status === "posted" ? state.charges : [];
+  const plan = charges.length
+    ? allocateTransferChargeCosts(
+        transferItemsList.map((item) => ({
+          itemId: item.stockItemId,
+          sourceId: item.sourceLocationId ?? 0,
+          quantity: item.quantity,
+          sourceValue: item.valueMoved ?? item.totalAmount,
+        })),
+        sumMoney(charges.map((c) => c.amountUsd)).toFixed(2)
+      )
+    : null;
+  const creditors = plan
+    ? await db
+        .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
+        .from(ledgerAccounts)
+        .innerJoin(vouchers, eq(vouchers.companyId, ledgerAccounts.companyId))
+        .where(
+          and(
+            eq(vouchers.id, voucherId),
+            inArray(
+              ledgerAccounts.id,
+              charges.map((c) => c.creditAccountId)
+            )
+          )
+        )
+    : [];
+  const names = new Map(creditors.map((row) => [row.id, row.name]));
+  const costs = new Map(plan?.lines.map((line) => [`${line.sourceId}:${line.itemId}`, line] as const));
+  return transferItemsList.map(({ valueMoved: _source, ...item }, index) => {
+    const cost = costs.get(`${item.sourceLocationId ?? 0}:${item.stockItemId}`);
+    return {
+      ...item,
+      rate: cost?.receivedRate ?? item.rate,
+      totalAmount: cost?.receivedValue ?? item.totalAmount,
+      extraCost: cost?.chargeValue,
+      transferCosts:
+        plan && index === 0
+          ? {
+              base: plan.sourceValue,
+              extra: plan.chargeTotal,
+              perBale: plan.surchargePerBale,
+              charges: charges.map(({ description, amountUsd, creditAccountId }) => ({
+                description,
+                amountUsd,
+                creditor: names.get(creditAccountId),
+              })),
+            }
+          : undefined,
+      sourceLocationName: item.sourceLocationId
+        ? (locationMap.get(item.sourceLocationId) ?? transferSourceName)
+        : transferSourceName,
+    };
+  });
 }

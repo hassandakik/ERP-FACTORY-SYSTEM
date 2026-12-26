@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { wantsListPagination } from "../../lib/listPagination";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
@@ -12,6 +13,7 @@ import {
   stockEntryHistoryHeaderWhere,
 } from "../../services/factory/stockEntryHistoryHeaderSql";
 import { GROUP_ORDER_SQL, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function sendNoStore(res: Response, body: unknown) {
   return res.set("Cache-Control", "private, no-store").json(body);
@@ -57,7 +59,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
       if (!wantsListPagination(req.query)) return handleLegacyHistory(req, res, next);
       try {
         const companyId = historyCompany(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const history = readHistoryRequest(req);
         const { startDate, endDate, workerIds, workerCategoryIds, productIds, locationIds } = history;
@@ -271,7 +273,7 @@ function handleLegacyHistory(req: Request, res: Response, next: NextFunction) {
 }
 
 function historyCompany(req: Request) {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+  return resolveActiveCompanyId(req);
 }
 function useProductionDates(req: Request, search: string) {
   return !search || req.query.scopeDate === "1";

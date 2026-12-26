@@ -10,9 +10,11 @@ import { stockTransferVouchers, vouchers } from "@shared/schema";
 import { nextStockTransferRevision } from "../inventory/stockTransferJournal";
 import { assertTransferNotAlreadyPostedTx } from "../inventory/transferCanonicalAlreadyPostedGuard";
 import type { DbTransaction } from "../../db";
+import { assertCurrentVoucherVersion, type EditVersionCheck } from "../accounting/voucher/assertEditVersion";
 import { MoneyDecimal, lineAmount } from "../../lib/money";
 import {
   assertCompanyScope,
+  isStockTransferType,
   loadTransferItems,
   lockTransferByVoucher,
   persistedRowsToItems,
@@ -70,13 +72,7 @@ export async function finalizeOptionalStockTransferTx(
     const locked = await lockTransferByVoucher(tx, voucherId);
     if (!locked) throw new Error("Stock transfer not found");
     if (Number(locked.company_id) !== companyId) throw new Error("Stock transfer belongs to a different company");
-    if (
-      locked.voucher_type !== "Stock Transfer" &&
-      locked.voucher_type !== "StockTransfer" &&
-      locked.voucher_type !== "Transfer"
-    ) {
-      throw new Error("Voucher is not a stock transfer");
-    }
+    if (!isStockTransferType(locked.voucher_type)) throw new Error("Voucher is not a stock transfer");
     if (locked.deleted_at) throw new Error("Deleted stock transfers cannot be finalized");
 
     const transferId = Number(locked.id);
@@ -168,7 +164,8 @@ export async function finalizeStockTransferByTransferId(companyIdInput: number, 
 export async function reopenStockTransferAsDraft(
   companyIdInput: number,
   voucherIdInput: number,
-  headerUpdates: { voucherDate?: string; description?: string } = {}
+  headerUpdates: { voucherDate?: string; description?: string } = {},
+  versionCheck?: EditVersionCheck
 ): Promise<StockTransferLifecycleResult> {
   const companyId = positiveInteger(companyIdInput, "Company ID");
   const voucherId = positiveInteger(voucherIdInput, "Voucher ID");
@@ -177,14 +174,9 @@ export async function reopenStockTransferAsDraft(
     const locked = await lockTransferByVoucher(tx, voucherId);
     if (!locked) throw new Error("Stock transfer not found");
     if (Number(locked.company_id) !== companyId) throw new Error("Stock transfer belongs to a different company");
-    if (
-      locked.voucher_type !== "Stock Transfer" &&
-      locked.voucher_type !== "StockTransfer" &&
-      locked.voucher_type !== "Transfer"
-    ) {
-      throw new Error("Voucher is not a stock transfer");
-    }
+    if (!isStockTransferType(locked.voucher_type)) throw new Error("Voucher is not a stock transfer");
     if (locked.deleted_at) throw new Error("Deleted stock transfers cannot be changed");
+    if (versionCheck) await assertCurrentVoucherVersion(tx, { id: voucherId, companyId }, versionCheck);
 
     const transferId = Number(locked.id);
     const destinationLocationId = Number(locked.destination_location_id);

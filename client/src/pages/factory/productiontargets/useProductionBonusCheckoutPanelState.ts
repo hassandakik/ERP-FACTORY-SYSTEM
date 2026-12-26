@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -196,7 +197,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
       toast({ title: t("rateSaved") });
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: (error: Error) => toast({ title: t("rateFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("rateFailed") }),
   });
   const reverseMutation = useMutation({
     mutationFn: (reason?: string) => {
@@ -220,7 +221,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
     },
-    onError: (error: Error) => toast({ title: t("reverseFailed"), description: error.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("reverseFailed") }),
   });
   return {
     accountId,

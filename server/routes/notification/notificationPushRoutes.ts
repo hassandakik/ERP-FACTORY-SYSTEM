@@ -1,5 +1,4 @@
 import type { Express, Request, Response } from "express";
-import { createHash } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { DEFAULT_PUSH_MUTE_PREFERENCES } from "../../services/notificationPushPolicy";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { webPushPublicKey, isWebPushConfigured, validateBrowserSubscription } fr
 import { startWebPushRetryWorker } from "../../services/notificationPushDelivery";
 import { validateRequest, emptyQuery, emptyBody, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sha256Hex } from "../../lib/sha256";
 
 const subscribeInput = {
   query: emptyQuery,
@@ -73,7 +73,7 @@ export function registerPushSubscriptionRoutes(app: Express): void {
     return res.json(
       records.map(({ endpoint, ...record }) => ({
         ...record,
-        endpointHash: createHash("sha256").update(endpoint).digest("hex"),
+        endpointHash: sha256Hex(endpoint),
       }))
     );
   });

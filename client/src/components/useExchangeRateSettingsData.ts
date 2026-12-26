@@ -1,5 +1,5 @@
 // Extracted from ./ExchangeRateSettings.tsx
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -16,6 +16,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { Company, ExchangeRate } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
+import { currencyText as t } from "@/i18n/catalog/currency";
 
 const exchangeRateFormSchema = z.object({
   rate: companyRateValueSchema,
@@ -133,8 +134,8 @@ export function useExchangeRateSettingsData() {
     onSuccess: async ({ savedCompanyId, savedDate, fxRevaluation }) => {
       const revaluation = fxRevaluationSummary(fxRevaluation);
       toast({
-        title: "Exchange rate saved",
-        description: `${revaluation.description} Native balances are unchanged.`,
+        title: t("currency.exchangeRateSaved"),
+        description: t("currency.nativeBalances", { description: String(revaluation.description) }),
         ...(revaluation.problem ? { variant: "destructive" as const } : {}),
       });
       refreshAfterFxRevaluation(fxRevaluation);
@@ -146,10 +147,7 @@ export function useExchangeRateSettingsData() {
         setShowForm(false);
       }
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("currency.saveFailed") }),
   });
   return {
     toast,

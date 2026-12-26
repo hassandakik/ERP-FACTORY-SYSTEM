@@ -8,7 +8,7 @@ import {
   intercompanySharedChargePoAllocations,
   intercompanyTrades,
 } from "@shared/schema";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import {
   applyCostDeltasTx,
@@ -21,6 +21,7 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
+import { assertSharedFreightCreditorTx } from "./sharedFreightCreditor";
 import { fullPoCost } from "./payment-core/tradeRevisionMath";
 import {
   CODES,
@@ -30,6 +31,32 @@ import {
   validateAllocations,
   type ConfirmSharedChargeInput,
 } from "./previewSharedChargeAllocation";
+
+async function rejectDuplicateInvoiceTx(tx: DbTransaction, sourceCompanyId: number, invoiceKey: string) {
+  const [same] = await tx
+    .select()
+    .from(intercompanySharedChargeInvoices)
+    .where(
+      and(
+        eq(intercompanySharedChargeInvoices.sourceCompanyId, sourceCompanyId),
+        eq(intercompanySharedChargeInvoices.externalInvoiceKey, invoiceKey)
+      )
+    );
+  if (same) rejectEdit("That external shared invoice has already been entered", "IC_CHARGE_DUPLICATE");
+}
+
+async function loadUnreceivedTradesTx(tx: DbTransaction, allocations: { tradeId: number; expectedVersion: number }[]) {
+  const data = [];
+  for (const entry of allocations) {
+    const snap = await loadTradeTx(tx, entry.tradeId);
+    requireUnreceived(snap);
+    if (snap.trade.version !== entry.expectedVersion) {
+      rejectEdit("The container price changed; refresh the invoice allocation", "IC_CHARGE_STALE_VERSION");
+    }
+    data.push(snap);
+  }
+  return data;
+}
 
 export async function confirmSharedCharge(input: ConfirmSharedChargeInput, identity: EditIdentity) {
   const face = assertInvoiceInput(input);
@@ -62,31 +89,16 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
     () =>
       db.transaction(async (tx) => {
         await lockSource(tx, input.sourceCompanyId);
-        const [same] = await tx
-          .select()
-          .from(intercompanySharedChargeInvoices)
-          .where(
-            and(
-              eq(intercompanySharedChargeInvoices.sourceCompanyId, input.sourceCompanyId),
-              eq(intercompanySharedChargeInvoices.externalInvoiceKey, input.invoiceKey)
-            )
-          );
-        if (same) rejectEdit("That external shared invoice has already been entered", "IC_CHARGE_DUPLICATE");
-        const data = [];
-        for (const entry of input.allocations) {
-          const snap = await loadTradeTx(tx, entry.tradeId);
-          requireUnreceived(snap);
-          if (snap.trade.version !== entry.expectedVersion) {
-            rejectEdit("The container price changed; refresh the invoice allocation", "IC_CHARGE_STALE_VERSION");
-          }
-          data.push(snap);
-        }
+        await assertSharedFreightCreditorTx(tx, input.sourceCompanyId, input.chargeType, input.creditorAccountId);
+        await rejectDuplicateInvoiceTx(tx, input.sourceCompanyId, input.invoiceKey);
+        const data = await loadUnreceivedTradesTx(tx, input.allocations);
         const [invoice] = await tx
           .insert(intercompanySharedChargeInvoices)
           .values({
             sourceCompanyId: input.sourceCompanyId,
             externalInvoiceKey: input.invoiceKey,
             chargeType: input.chargeType,
+            creditorAccountId: input.creditorAccountId ?? null,
             faceAmount: face.toFixed(2),
             evidenceReference: input.evidenceReference.trim(),
             currency: "USD",
@@ -113,6 +125,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
               externalInvoiceKey: input.invoiceKey,
               invoiceId: invoice.id,
               allocatedAmount: amount.toFixed(2),
+              creditorAccountId: input.creditorAccountId ?? null,
             },
           });
           const [charge] = await tx
@@ -143,6 +156,7 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
             actorUserId: identity.actorUserId,
             reason: input.reason,
             chargeEvidenceReference: input.evidenceReference,
+            freightCreditorAccountId: input.creditorAccountId,
             poDeltas: pos.map((p) => ({
               poId: p.poId,
               goods: new MoneyDecimal(0),
@@ -158,7 +172,12 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
             applied.vouchers,
             identity,
             "shared_invoice_confirm",
-            { invoiceId: invoice.id, amount: amount.toFixed(2), invoiceReference: input.invoiceKey }
+            {
+              invoiceId: invoice.id,
+              amount: amount.toFixed(2),
+              invoiceReference: input.invoiceKey,
+              creditorAccountId: input.creditorAccountId ?? null,
+            }
           );
           result.push({ tradeId: snap.trade.id, version, amount: amount.toFixed(2), landedCost: applied.amountAfter });
         }

@@ -5,6 +5,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { wantsContinuousChunk } from "./daybookPaginationRoutesHelpers";
 import { daybookDateRange } from "./daybookPaginationRoutesRequest";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { visibleHistoricalPurchaseAdjustmentSql } from "../../services/intercompany/historicalPurchaseDaybook";
 import { visibleLinkedReceiptJournalSql } from "./linkedOffloadDaybookSql";
 import { daybookBaseCtes } from "./daybookPaginationRoutesSql";
 import {
@@ -29,6 +30,7 @@ import { daybookColumnContract } from "@shared/daybookColumnHeaders";
 import { retailTransferDaybookCteForUser } from "./retailTransferDaybookSql";
 import { retailSupplierReceiptDaybookCteForUser } from "./retailSupplierReceiptDaybookSql";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The retail transfer and supplier receipt CTEs, for non-POS users without a cost-center filter. */
 function daybookRetailCtes(scope: DaybookScope, voucherConditions: string[], bind: DaybookBind) {
@@ -59,7 +61,7 @@ function invalidDaybookFacetRequest(query: Request["query"]) {
 
 async function handleDaybook(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return res.status(400).json({ message: "No company selected" });
+  if (!companyId) return sendNoCompanySelected(res);
 
   const { startDate, endDate } = daybookDateRange(req);
   const values: unknown[] = [companyId, startDate, endDate];
@@ -81,7 +83,7 @@ async function handleDaybook(req: Request, res: Response) {
     filters.statusFilter !== "optional" &&
     (scope.ccRaw === undefined || scope.ccRaw === "all");
   const linkedSchema = await hasLinkedOffloadReadSchema();
-  if (linkedSchema) voucherConditions.push(visibleLinkedReceiptJournalSql);
+  if (linkedSchema) voucherConditions.push(visibleLinkedReceiptJournalSql, visibleHistoricalPurchaseAdjustmentSql);
   const includeLinkedOffloads = resolveScopePosOffloadConditions() && linkedSchema;
   const baseCtes = daybookBaseCtes(
     voucherConditions,
@@ -89,7 +91,9 @@ async function handleDaybook(req: Request, res: Response) {
     hideStockTransferAmountsParam,
     retailCte,
     receiptCte,
-    includeLinkedOffloads
+    includeLinkedOffloads,
+    linkedSchema,
+    filters.hideHistoricalOtw
   );
   const headers = parseDaybookHeaders(req.query.headerFilters);
   if (!headers) return res.status(400).json({ message: "Invalid Daybook column filters" });

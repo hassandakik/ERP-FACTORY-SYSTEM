@@ -4,6 +4,8 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
@@ -39,12 +41,28 @@ import {
   sessionRetirementActor,
 } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
+
+function supplierPaymentList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(factorySupplierPayments)
+        .where(scope)
+        .orderBy(desc(factorySupplierPayments.date), desc(factorySupplierPayments.id))
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(factorySupplierPayments, scope),
+  };
+}
 
 export function registerFactorySupplierPaymentRoutes(app: Express) {
   app.get("/api/factory/supplier-payments", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const supplierId = req.query.supplierId ? parseOptionalId(req.query.supplierId) : null;
 
       // Also fetch all sub-accounts of the supplier to include their payments
@@ -62,12 +80,8 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
         paymentConditions.push(inArray(factorySupplierPayments.supplierId, supplierIds));
       }
 
-      const payments = await db
-        .select()
-        .from(factorySupplierPayments)
-        .where(and(...paymentConditions))
-        .orderBy(desc(factorySupplierPayments.date));
-      res.json(payments);
+      const scope = and(...paymentConditions);
+      await sendBoundedList(req, res, supplierPaymentList(scope));
     } catch (error: unknown) {
       logger.error("Error fetching supplier payments:", { error: error });
       sendHttpError(res, error);
@@ -80,8 +94,8 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     validateRequest(createSupplierPaymentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertFactorySupplierPaymentSchema.parse({ ...req.body, companyId });
 
@@ -209,8 +223,8 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
     validateRequest(deleteSupplierPaymentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [payment] = await db

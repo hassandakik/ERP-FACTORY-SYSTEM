@@ -8,8 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Plus, TrendingUp } from "lucide-react";
 import { useExchangeRateSettingsData, type ExchangeRateFormData } from "./useExchangeRateSettingsData";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { currencyCatalog } from "@/i18n/catalog/currency";
 
 export function ExchangeRateSettings() {
+  const { t, tNode } = useModuleTranslation(currencyCatalog);
   const exchangeRateSettingsData = useExchangeRateSettingsData();
   const {
     toast,
@@ -31,17 +34,9 @@ export function ExchangeRateSettings() {
   if (!company?.displayCurrency || company.displayCurrency === "none") {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
-            Exchange Rates
-          </CardTitle>
-          <CardDescription>Multi-currency is not enabled for this company.</CardDescription>
-        </CardHeader>
+        <ExchangeRatesCardHeader />
         <CardContent>
-          <p className="text-muted-foreground text-sm">
-            To enable multi-currency, set a display currency for this company in the Companies settings.
-          </p>
+          <p className="text-muted-foreground text-sm">{t("currency.enableMultiCurrency")}</p>
         </CardContent>
       </Card>
     );
@@ -50,8 +45,8 @@ export function ExchangeRateSettings() {
   const onSubmit = (data: ExchangeRateFormData) => {
     if (!canEditRate || !todayRateCheck?.today) {
       toast({
-        title: "Cannot save exchange rate",
-        description: "The company business date is unavailable or your role cannot edit rates.",
+        title: t("currency.cannotSaveExchange"),
+        description: t("currency.companyBusinessDate"),
         variant: "destructive",
       });
       return;
@@ -59,14 +54,16 @@ export function ExchangeRateSettings() {
     createRateMutation.mutate(data);
   };
 
-  const renderRefreshCw = () => <Button
-    type="submit"
-    disabled={createRateMutation.isPending || !todayRateCheck?.today}
-    data-testid="button-save-exchange-rate"
-  >
-    {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
-    Save Rate
-  </Button>;
+  const renderRefreshCw = () => (
+    <Button
+      type="submit"
+      disabled={createRateMutation.isPending || !todayRateCheck?.today}
+      data-testid="button-save-exchange-rate"
+    >
+      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
+      {t("currency.saveRate")}
+    </Button>
+  );
   return (
     <Card>
       <CardHeader>
@@ -74,10 +71,13 @@ export function ExchangeRateSettings() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5" />
-              Exchange Rates
+              {t("currency.exchangeRates")}
             </CardTitle>
             <CardDescription>
-              {company?.baseCurrency} to {company?.displayCurrency} conversion rates
+              {tNode("currency.conversionRates", {
+                baseCurrency: company?.baseCurrency,
+                displayCurrency: company?.displayCurrency,
+              })}
             </CardDescription>
           </div>
           {canEditRate && (
@@ -88,7 +88,7 @@ export function ExchangeRateSettings() {
               data-testid="button-add-exchange-rate"
             >
               <Plus className="h-4 w-4 me-1" />
-              Set Rate
+              {t("currency.setRate")}
             </Button>
           )}
         </div>
@@ -98,22 +98,24 @@ export function ExchangeRateSettings() {
           <div className="p-4 bg-muted rounded-lg">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Latest effective rate (as of the company business date)</p>
+                <p className="text-sm text-muted-foreground">{t("currency.latestEffectiveRate")}</p>
                 <p className="text-2xl font-bold">
                   1 {company?.baseCurrency} = {parseFloat(latestRate.rate).toLocaleString()} {company?.displayCurrency}
                 </p>
               </div>
-              <Badge variant="secondary">Effective: {formatDisplayDate(latestRate.effectiveDate)}</Badge>
+              <Badge variant="secondary">
+                {tNode("currency.effective", { effectiveDate: formatDisplayDate(latestRate.effectiveDate) })}
+              </Badge>
             </div>
           </div>
         )}
 
         {todayRateCheck && !todayRateCheck.hasRate && (
           <p className="text-sm text-warning-soft-foreground" data-testid="exchange-rate-not-today">
-            No rate recorded for {todayRateCheck.today}.{" "}
-            {latestRate
-              ? "The most recent earlier rate remains available for applicable new transactions."
-              : "No usable rate is available. Foreign-currency transactions require a confirmed rate."}
+            {tNode("currency.noRateRecorded", {
+              today: todayRateCheck.today,
+              value: latestRate ? t("currency.mostRecentEarlier") : t("currency.noUsableRate"),
+            })}
           </p>
         )}
         {showForm && canEditRate && (
@@ -134,7 +136,10 @@ export function ExchangeRateSettings() {
                             <NumericInput
                               {...field}
                               step="0.000001"
-                              placeholder={`Enter ${displayCurrency} per ${baseCurrency}`}
+                              placeholder={t("currency.enterPer", {
+                                displayCurrency: String(displayCurrency),
+                                baseCurrency: String(baseCurrency),
+                              })}
                               data-testid="input-exchange-rate"
                             />
                           </FormControl>
@@ -147,7 +152,7 @@ export function ExchangeRateSettings() {
                       name="effectiveDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Effective Date</FormLabel>
+                          <FormLabel>{t("currency.effectiveDate")}</FormLabel>
                           <FormControl>
                             <Input {...field} type="date" data-testid="input-effective-date" />
                           </FormControl>
@@ -164,7 +169,7 @@ export function ExchangeRateSettings() {
                       onClick={() => setShowForm(false)}
                       data-testid="button-cancel-exchange-rate"
                     >
-                      Cancel
+                      {t("currency.cancel")}
                     </Button>
                   </div>
                 </form>
@@ -174,15 +179,9 @@ export function ExchangeRateSettings() {
         )}
         {exchangeRates.length > 0 && (
           <div>
-            <h4 className="font-medium mb-2">Rate History</h4>
+            <h4 className="font-medium mb-2">{t("currency.rateHistory")}</h4>
             <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Rate</TableHead>
-                  <TableHead>Conversion</TableHead>
-                </TableRow>
-              </TableHeader>
+              <DateTableHeader />
               <TableBody>
                 {exchangeRates.map((rate) => (
                   <TableRow key={rate.id} data-testid={`row-exchange-rate-${rate.id}`}>
@@ -200,13 +199,38 @@ export function ExchangeRateSettings() {
 
         {!isLoading && exchangeRates.length === 0 && !latestRate && (
           <p className="text-muted-foreground text-sm text-center py-4">
-            No exchange rates set for this company's currency pair.{" "}
-            {canEditRate
-              ? "Set a rate before accepting foreign-currency transactions."
-              : "Ask an Admin or Owner to set a rate."}
+            {tNode("currency.noExchangeRatesSet", {
+              value: canEditRate ? t("currency.setRateBefore") : t("currency.askAdminOwnerSet"),
+            })}
           </p>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ExchangeRatesCardHeader() {
+  const { t } = useModuleTranslation(currencyCatalog);
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <TrendingUp className="h-5 w-5" />
+        {t("currency.exchangeRates")}
+      </CardTitle>
+      <CardDescription>{t("currency.multiCurrencyNot")}</CardDescription>
+    </CardHeader>
+  );
+}
+
+function DateTableHeader() {
+  const { t } = useModuleTranslation(currencyCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>{t("currency.date")}</TableHead>
+        <TableHead>{t("currency.rate")}</TableHead>
+        <TableHead>{t("currency.conversion")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

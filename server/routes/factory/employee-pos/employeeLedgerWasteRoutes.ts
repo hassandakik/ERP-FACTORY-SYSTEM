@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express } from "express";
@@ -19,6 +20,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const deleteWasteDispatchInput = {
   params: stringIdParams,
@@ -45,8 +47,8 @@ function registerWasteDispatchRoutes(app: Express) {
     validateRequest(deleteWasteDispatchInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const dispatchId = parseInt(req.params.id);
         if (isNaN(dispatchId)) return res.status(400).json({ message: "Invalid dispatch id" });

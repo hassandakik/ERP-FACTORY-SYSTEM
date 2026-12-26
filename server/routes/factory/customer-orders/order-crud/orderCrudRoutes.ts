@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
@@ -19,6 +20,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The handler re-parses with insertCustomerOrderSchema after forcing companyId
 // and status, so the body is that insert shape. Clients send companyId (the
@@ -50,8 +52,8 @@ export function registerOrderCrudRoutes(app: Express) {
     validateRequest(createOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertCustomerOrderSchema.parse({ ...req.body, companyId, status: "DRAFT" });
         if (parsed.locationId != null) {
@@ -116,8 +118,8 @@ function registerBaleLookupRoute(app: Express) {
 
   app.get("/api/factory/bale-lookup", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const code = req.query.code as string;
       const locationId = req.query.locationId ? parseOptionalId(req.query.locationId) : null;

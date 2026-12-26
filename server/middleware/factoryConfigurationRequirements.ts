@@ -49,6 +49,13 @@ function isConfigurationAsset(path: string) {
 }
 
 export function resolveConfigurationAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
+  if (path === "/print-settings-authorize" && req.method === "POST") {
+    return anyOf(
+      requirement("factory/stock-entry"),
+      requirement("factory/bales-hub"),
+      requirement("factory/bale-relabeling")
+    );
+  }
   const intelligence = resolveIntelligenceSuite(path);
   if (intelligence) return intelligence;
   // Admin/configuration mutation surfaces. Operational reads of label assets,

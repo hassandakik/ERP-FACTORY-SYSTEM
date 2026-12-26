@@ -6,10 +6,11 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { unbalancedImportedVouchers, IMPORT_UNBALANCED_VOUCHERS_MESSAGE } from "./companyImportValidation";
 import type { Request, Response } from "express";
 import type { CompanyExportPayload, DynamicTable, ImportRow } from "./companyImportRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function companyImportRoutesStep({ req, res }: { req: Request; res: Response }) {
   const targetCompanyId = req.session.currentCompanyId;
-  if (!targetCompanyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!targetCompanyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   // The route has already refused a request without a file.
   const jsonStr = req.file?.buffer.toString("utf-8") ?? "";

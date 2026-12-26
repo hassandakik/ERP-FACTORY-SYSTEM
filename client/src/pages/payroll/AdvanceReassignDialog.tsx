@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -12,6 +13,8 @@ import type { getApiRequest } from "@/lib/factoryApi";
 import type { Employee } from "@shared/schema";
 import type { SalaryAdvance } from "./payrollSchemas";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { payrollCatalog } from "@/i18n/catalog/payroll";
 
 interface AdvanceReassignDialogProps {
   target: SalaryAdvance | null;
@@ -25,6 +28,7 @@ const reassignSchema = z.object({ workerId: requiredChoice() });
 
 /** Admin/Owner/Developer correction of the worker a salary advance belongs to. */
 export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, onClose }: AdvanceReassignDialogProps) {
+  const { t, tNode } = useModuleTranslation(payrollCatalog);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const { formatAmount } = useCurrencyContext();
@@ -37,7 +41,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       return await apiRequest("PATCH", `/api/salary-advances/${advanceId}/worker`, { employeeId });
     },
     onSuccess: () => {
-      toast({ title: "Advance updated", description: "The advance is now assigned to the selected worker." });
+      toast({ title: t("payroll.advanceUpdated"), description: t("payroll.advanceNowAssigned") });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", companyId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", companyId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", companyId] });
@@ -45,9 +49,7 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       onClose();
     },
-    onError: (error: Error) => {
-      toast({ title: "Unable to change worker", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: t("payroll.unableChangeWorker") }),
   });
 
   return (
@@ -55,11 +57,13 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       open={!!target}
       onOpenChange={(open) => !open && onClose()}
       form={form}
-      title="Change Advance Worker"
+      title={t("payroll.changeAdvanceWorker")}
       description={
         <>
-          Reassign {target ? formatAmount(parseFloat(target.amount)) : "this advance"} from {target?.employeeName}. The
-          amount, date and remaining balance stay unchanged.
+          {tNode("payroll.reassignAmountDate", {
+            value: target ? formatAmount(parseFloat(target.amount)) : t("payroll.advance"),
+            employeeName: target?.employeeName,
+          })}
         </>
       }
       resetValues={() => ({ workerId: target ? String(target.employeeId) : "" })}
@@ -78,10 +82,10 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
       <FormSelectField
         control={form.control}
         name="workerId"
-        label="Correct Worker"
+        label={t("payroll.correctWorker")}
         testId="select-reassign-advance-worker"
-        placeholder="Select worker"
-        description="The linked accounting entry will move to the corrected worker. An advance with applied repayments or in a closed accounting period cannot be reassigned."
+        placeholder={t("payroll.selectWorker")}
+        description={t("payroll.linkedAccounting")}
         options={workers.map((worker) => ({
           value: String(worker.id),
           label: `${worker.code ? `${worker.code} - ` : ""}${worker.firstName} ${worker.lastName}`,

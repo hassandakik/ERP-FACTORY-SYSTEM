@@ -34,6 +34,7 @@ async function seed(client: PoolClient) {
     rate?: number;
     freight?: number | null;
     freightCurrency?: string | null;
+    freightPaidBy?: string | null;
     deleted?: boolean;
     otherCharges?: number | null;
     otherChargesSupplierId?: number | null;
@@ -44,8 +45,8 @@ async function seed(client: PoolClient) {
         `INSERT INTO factory_containers
          (company_id, container_number, supplier_id, status, currency_code, fx_rate_to_usd, fx_rate_confirmed,
           actual_received_kg, total_kg, rate_per_kg, freight, freight_currency_code, deleted_at,
-          other_charges, other_charges_supplier_id, other_charges_currency_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CASE WHEN $13 THEN NOW() END, $14, $15, $16)
+          other_charges, other_charges_supplier_id, other_charges_currency_code, freight_paid_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CASE WHEN $13 THEN NOW() END, $14, $15, $16, $17)
        RETURNING id`,
         [
           companyId,
@@ -64,6 +65,7 @@ async function seed(client: PoolClient) {
           values.otherCharges ?? null,
           values.otherChargesSupplierId ?? null,
           values.otherChargesCurrency ?? null,
+          values.freightPaidBy ?? "supplier",
         ]
       )
       .then(firstId);
@@ -85,6 +87,9 @@ async function seed(client: PoolClient) {
     supplierId: dollar,
     kg: 10,
     rate: 3,
+    // Paid by the factory itself, so it is not owed to the supplier.
+    freight: 50,
+    freightPaidBy: "own",
     otherCharges: 7,
     otherChargesSupplierId: agent,
     otherChargesCurrency: "TZS",

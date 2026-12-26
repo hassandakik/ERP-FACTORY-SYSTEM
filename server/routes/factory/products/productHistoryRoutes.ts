@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, NextFunction, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -19,6 +20,7 @@ import {
   hasCurrentBaleOrder,
 } from "../../../services/factory/baleCurrentOrderState";
 import { registerProductLocationHistoryRoutes } from "./registerProductLocationHistoryRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductHistoryRoutes(app: Express) {
   // Shared implementation for the monthly-overview query (year-level view).
@@ -190,8 +192,8 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
     "/api/factory/bale-product-history/:productId/:locationId",
     requireAuth,
     async (req: Request, res: Response) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const productId = parseId(req.params.productId);
       if (productId === null) return res.status(400).json({ message: "Invalid id" });
       const locationId = parseId(req.params.locationId);
@@ -210,8 +212,8 @@ export function registerFactoryProductHistoryRoutes(app: Express) {
     requireAuth,
     async (req: Request, res: Response, next: NextFunction) => {
       if (req.params.year === "all-bales") return next();
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const productId = parseId(req.params.productId);
       if (productId === null) return res.status(400).json({ message: "Invalid id" });
       const locationId = parseId(req.params.locationId);

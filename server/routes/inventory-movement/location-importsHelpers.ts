@@ -12,6 +12,7 @@ import {
   sendInventoryCutoverRefusal,
 } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const locationImportBudget = privilegedRequestBudget({
   maxBodyBytes: 1024 * 1024,
@@ -68,7 +69,7 @@ export async function handleImportCostPrices(req: Request, res: Response) {
     }
 
     if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
+      return sendNoCompanySelected(res);
     }
 
     const location = await storage.getLocationById(locationId);

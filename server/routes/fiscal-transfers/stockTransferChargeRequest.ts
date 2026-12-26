@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { Request } from "express";
 import type { z } from "zod";
 import type { createStockTransferInput } from "./createSchemas";
@@ -9,6 +8,7 @@ import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { toMoney } from "../../lib/money";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { normalizeStockTransferCharges } from "../../services/inventory/stockTransferChargePosting";
+import { sha256Hex } from "../../lib/sha256";
 
 type CreateStockTransferBody = z.infer<typeof createStockTransferInput.body>;
 
@@ -43,17 +43,15 @@ export async function readAuthorizedStockTransferCharges(req: Request, companyId
   }
   const normalizedCharges = normalizeStockTransferCharges(charges);
   const sourceLines = chargedSourceLines(input);
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        destinationLocationId: Number(input.destinationLocationId),
-        voucherDate: input.voucherDate ?? null,
-        sourceLines,
-        charges: normalizedCharges,
-        draft: input.optional === true,
-      })
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify({
+      destinationLocationId: Number(input.destinationLocationId),
+      voucherDate: input.voucherDate ?? null,
+      sourceLines,
+      charges: normalizedCharges,
+      draft: input.optional === true,
+    })
+  );
   return { actor, charges: normalizedCharges, fingerprint, sourceLines, draft: input.optional === true };
 }
 

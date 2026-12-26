@@ -1,3 +1,5 @@
+import { revisedHistoricalSourcePurchaseSql } from "../../services/intercompany/importedPurchaseDaybook";
+
 // Match the posting engine's identities, not voucher narration.
 // Covers the one-time Properties centralization transfers (OTW POs, supplier
 // balances, parent credit and freight handovers): non-cash migration journals
@@ -19,6 +21,7 @@ const HISTORICAL_OTW_EXCLUSION = `NOT EXISTS (
       'properties-freight-handover-out',
       'properties-freight-handover-in'
     )
+    AND NOT (otw.source_type = 'properties-historical-otw-source-po' AND ${revisedHistoricalSourcePurchaseSql})
 )`;
 
 export function shouldHideDaybookHistoricalOtw(value: unknown): boolean {

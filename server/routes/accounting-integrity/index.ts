@@ -32,6 +32,7 @@ import { listUnpostedFactoryInvoices } from "../../services/accounting/perpetual
 import { reconcilePerpetualInventory } from "../../services/accounting/perpetualInventory/reconciliation";
 import { registerAccountingIntegrityCheckRoutes, ISO_DATE } from "./registerAccountingIntegrityCheckRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const factoryFxRepairApplyInput = {
   query: emptyQuery,
@@ -61,7 +62,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         // The reviewed plan's hash is required (wave 17 C, owner decision 4).
         const expectedPlanHash = typeof req.body?.planHash === "string" ? req.body.planHash.trim() : "";
@@ -99,7 +100,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const effectiveFrom = typeof req.query.effectiveFrom === "string" ? req.query.effectiveFrom : undefined;
         if (effectiveFrom !== undefined && !ISO_DATE.test(effectiveFrom)) {
           return res.status(400).json({ message: "Invalid date" });
@@ -121,7 +122,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const result = await db.transaction((tx) => syncFactoryStockJournalTx(tx, companyId));
         res.json(result);
       } catch (error: unknown) {
@@ -138,7 +139,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.json(await reconcilePerpetualInventory(db, companyId));
       } catch (error: unknown) {
         sendHttpError(res, error);
@@ -155,7 +156,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.json(await listUnpostedFactoryInvoices(db, companyId));
       } catch (error: unknown) {
         sendHttpError(res, error);
@@ -171,7 +172,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const effectiveFrom = req.body?.effectiveFrom;
         if (typeof effectiveFrom !== "string" || !ISO_DATE.test(effectiveFrom)) {

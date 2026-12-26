@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../../auth";
 import { getExportPriceVisibility } from "../../../../helpers/exportVisibility";
@@ -11,11 +12,12 @@ import {
 } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 async function exportInvoiceExcel(req: Request, res: Response) {
   try {
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const companyId = resolveActiveCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
 
     const orderId = parseId(req.params.id);
     if (orderId === null) return res.status(400).json({ message: "Invalid order ID" });

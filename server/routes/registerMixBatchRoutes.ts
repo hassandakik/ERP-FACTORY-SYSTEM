@@ -8,6 +8,7 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { createMixBatch, mixBatchSourceKinds } from "./mixBatchCreation";
+import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 /** parseInt / parseMoneyInput read numbers and numeric strings. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -36,7 +37,7 @@ export function registerMixBatchRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const id = parseInt(req.params.id);

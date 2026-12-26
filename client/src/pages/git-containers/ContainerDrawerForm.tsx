@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format/dates";
 import { LabelledInput, LabelledNumericInput, LabelledTextarea } from "@/components/ui/labelled-input";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtDate, DrawerForm, EnrichedContainerRow } from "./gitContainerTypes";
+import { DrawerForm, EnrichedContainerRow } from "./gitContainerTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 
 interface ContainerDrawerFormProps {
   form: DrawerForm;
@@ -25,6 +28,7 @@ export function ContainerDrawerForm({
   maxOffload,
   daysDelayed,
 }: ContainerDrawerFormProps) {
+  const { t } = useModuleTranslation(gitContainersCatalog);
   const transUpper = form.transporter.toUpperCase();
   const transLabel =
     transUpper.includes("FARHAT") || transUpper.includes("CONTINENTAL")
@@ -38,19 +42,19 @@ export function ContainerDrawerForm({
   const renderMaxOffload = () => (
     <div className="grid grid-cols-2 gap-3">
       <div>
-        <p className="text-xs text-muted-foreground">Max Offload Date</p>
+        <p className="text-xs text-muted-foreground">{t("git-containers.maxOffloadDate")}</p>
         <p
           className={cn(
             "text-sm font-medium",
             maxOffload && new Date(maxOffload) < new Date() ? "text-destructive-soft-foreground" : ""
           )}
         >
-          {fmtDate(maxOffload)}
+          {formatTrackingDay(maxOffload)}
           {maxOffload && form.transporter && <span className="text-xs text-muted-foreground ms-1">{transLabel}</span>}
         </p>
       </div>
       <div>
-        <p className="text-xs text-muted-foreground">Days Delayed</p>
+        <p className="text-xs text-muted-foreground">{t("git-containers.daysDelayed")}</p>
         <p
           className={cn(
             "text-sm font-medium",
@@ -61,10 +65,10 @@ export function ContainerDrawerForm({
         </p>
       </div>
       <div>
-        <p className="text-xs text-muted-foreground">Offload Overdue</p>
+        <p className="text-xs text-muted-foreground">{t("git-containers.offloadOverdue")}</p>
         <p className="text-sm font-medium">
           {container.isOverdue ? (
-            <span className="text-destructive-soft-foreground">Yes</span>
+            <span className="text-destructive-soft-foreground">{t("git-containers.yes")}</span>
           ) : (
             <span className="text-muted-foreground">—</span>
           )}
@@ -74,17 +78,12 @@ export function ContainerDrawerForm({
   );
   return (
     <div className="space-y-4 pt-2">
-      {!canEdit && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          <span>
-            This container belongs to <strong>{container.companyName}</strong>. Switch to that company to edit it.
-          </span>
-        </div>
-      )}
+      {!canEdit && <ContainerBelongsSection container={container} />}
       {/* ── Calculated read-only preview ── */}
       <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calculated (read-only)</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          {t("git-containers.calculatedReadOnly")}
+        </p>
         {renderMaxOffload()}
       </div>
 
@@ -92,9 +91,9 @@ export function ContainerDrawerForm({
 
       {/* ── Shop Name ── */}
       <LabelledInput
-        label="Shop Name"
+        label={t("git-containers.shopName")}
         wrapperClassName="space-y-1"
-        placeholder="e.g. ABC SHOP"
+        placeholder={t("git-containers.eGAbcShop")}
         value={form.shopName}
         onChange={(e) => set("shopName", e.target.value)}
         disabled={!canEdit}
@@ -103,7 +102,7 @@ export function ContainerDrawerForm({
 
       {/* ── ETA DAS ── */}
       <LabelledInput
-        label="ETA DAS"
+        label={t("git-containers.etaDas")}
         wrapperClassName="space-y-1"
         type="date"
         value={form.eta}
@@ -115,26 +114,26 @@ export function ContainerDrawerForm({
       {/* ── Transporter + Transport Fee ── */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs">Transporter</Label>
+          <Label className="text-xs">{t("git-containers.transporter")}</Label>
           <Select
             value={form.transporter || "__none"}
             onValueChange={(v) => set("transporter", v === "__none" ? "" : v)}
             disabled={!canEdit}
           >
-            <SelectTrigger aria-label="Transporter" data-testid="select-drawer-transporter">
+            <SelectTrigger aria-label={t("git-containers.transporter")} data-testid="select-drawer-transporter">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none">—</SelectItem>
-              <SelectItem value="FARHAT">FARHAT (+11d)</SelectItem>
-              <SelectItem value="CONTINENTAL">CONTINENTAL (+11d)</SelectItem>
-              <SelectItem value="KDOUH">KDOUH (+12d)</SelectItem>
-              <SelectItem value="TRH">TRH (+14d)</SelectItem>
+              <SelectItem value="FARHAT">{t("git-containers.farhat11d")}</SelectItem>
+              <SelectItem value="CONTINENTAL">{t("git-containers.continental11d")}</SelectItem>
+              <SelectItem value="KDOUH">{t("git-containers.kdouh12d")}</SelectItem>
+              <SelectItem value="TRH">{t("git-containers.trh14d")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <LabelledNumericInput
-          label="Transport Fee ($)"
+          label={t("git-containers.transportFee")}
           wrapperClassName="space-y-1"
           placeholder="0"
           value={form.transportFee}
@@ -147,18 +146,18 @@ export function ContainerDrawerForm({
       {/* ── Truck + Location ── */}
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <LabelledInput
-          label="Truck / Number Plate"
+          label={t("git-containers.truckNumberPlate")}
           wrapperClassName="space-y-1"
-          placeholder="T123ABC"
+          placeholder={t("git-containers.t123abc")}
           value={form.numberPlate}
           onChange={(e) => set("numberPlate", e.target.value)}
           disabled={!canEdit}
           data-testid="input-drawer-plate"
         />
         <LabelledInput
-          label="Location"
+          label={t("git-containers.location")}
           wrapperClassName="space-y-1"
-          placeholder="e.g. Kasumbalesa"
+          placeholder={t("git-containers.eGKasumbalesa")}
           value={form.trackingLocation}
           onChange={(e) => set("trackingLocation", e.target.value)}
           disabled={!canEdit}
@@ -169,7 +168,7 @@ export function ContainerDrawerForm({
       {/* ── Border Date ── */}
       <div className="space-y-1">
         <Label htmlFor="drawer-border-date" className="text-xs">
-          Border Date
+          {t("git-containers.borderDate")}
         </Label>
         <Input
           type="date"
@@ -179,22 +178,22 @@ export function ContainerDrawerForm({
           id="drawer-border-date"
           data-testid="input-drawer-border-date"
         />
-        <p className="text-xs text-muted-foreground">Used to calculate Max Offload Date based on transporter</p>
+        <p className="text-xs text-muted-foreground">{t("git-containers.usedCalculateMax")}</p>
       </div>
 
       {/* ── Declarant + Duty Fee ── */}
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <LabelledInput
-          label="Declarant / Agent"
+          label={t("git-containers.declarantAgent")}
           wrapperClassName="space-y-1"
-          placeholder="e.g. ATLAS"
+          placeholder={t("git-containers.eGAtlas")}
           value={form.agent}
           onChange={(e) => set("agent", e.target.value)}
           disabled={!canEdit}
           data-testid="input-drawer-agent"
         />
         <LabelledNumericInput
-          label="Duty Fee ($)"
+          label={t("git-containers.dutyFee")}
           wrapperClassName="space-y-1"
           placeholder="0"
           value={form.dutyFee}
@@ -207,20 +206,20 @@ export function ContainerDrawerForm({
       {/* ── Docs ── */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs">Docs Received</Label>
+          <Label className="text-xs">{t("git-containers.docsReceived")}</Label>
           <div className="flex items-center gap-2 pt-1">
             <Switch
-              aria-label="Docs Received"
+              aria-label={t("git-containers.docsReceived")}
               checked={form.docReceived}
               onCheckedChange={(v) => set("docReceived", v)}
               disabled={!canEdit}
               data-testid="switch-drawer-docs-received"
             />
-            <span className="text-sm">{form.docReceived ? "Yes" : "No"}</span>
+            <span className="text-sm">{form.docReceived ? t("git-containers.yes") : t("git-containers.no")}</span>
           </div>
         </div>
         <LabelledInput
-          label="Docs Sent to Transporter"
+          label={t("git-containers.docsSentTransporter")}
           wrapperClassName="space-y-1"
           type="date"
           value={form.docsSentDate}
@@ -232,7 +231,7 @@ export function ContainerDrawerForm({
 
       {/* ── Tracking Link ── */}
       <LabelledInput
-        label="Tracking Link"
+        label={t("git-containers.trackingLink")}
         wrapperClassName="space-y-1"
         placeholder="https://…"
         value={form.trackingLink}
@@ -243,10 +242,10 @@ export function ContainerDrawerForm({
 
       {/* ── Notes ── */}
       <LabelledTextarea
-        label="Notes"
+        label={t("git-containers.notes")}
         wrapperClassName="space-y-1"
         rows={3}
-        placeholder="Additional notes…"
+        placeholder={t("git-containers.additionalNotes")}
         value={form.trackingDescription}
         onChange={(e) => set("trackingDescription", e.target.value)}
         disabled={!canEdit}
@@ -255,15 +254,25 @@ export function ContainerDrawerForm({
 
       {/* ── BL Docs ── */}
       <LabelledTextarea
-        label="BL Docs"
+        label={t("git-containers.blDocs")}
         wrapperClassName="space-y-1"
         rows={3}
-        placeholder="BL document notes…"
+        placeholder={t("git-containers.blDocumentNotes")}
         value={form.blDocs}
         onChange={(e) => set("blDocs", e.target.value)}
         disabled={!canEdit}
         data-testid="input-drawer-bl-docs"
       />
+    </div>
+  );
+}
+
+function ContainerBelongsSection({ container }: { container: ContainerDrawerFormProps["container"] }) {
+  const { tNode } = useModuleTranslation(gitContainersCatalog);
+  return (
+    <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground">
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+      <span>{tNode("git-containers.containerBelongs", { companyName: <strong>{container.companyName}</strong> })}</span>
     </div>
   );
 }

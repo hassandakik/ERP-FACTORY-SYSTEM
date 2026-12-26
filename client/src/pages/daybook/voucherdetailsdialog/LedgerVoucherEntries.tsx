@@ -93,7 +93,14 @@ function StockEntryRows({
             {!isPOSUser && (
               <>
                 <TableCell className="text-end font-mono">{formatAmount(rate)}</TableCell>
-                <TableCell className="text-end font-mono">{formatAmount(totalAmount)}</TableCell>
+                <TableCell className="text-end font-mono">
+                  {formatAmount(totalAmount)}
+                  {isStockTransferType && (entry as { extraCost?: string }).extraCost && (
+                    <div className="text-xs text-muted-foreground">
+                      incl. +{formatAmount(Number((entry as { extraCost?: string }).extraCost))}
+                    </div>
+                  )}
+                </TableCell>
               </>
             )}
           </TableRow>
@@ -200,6 +207,21 @@ function MixedFooter({
 
 export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
   const { selectedVoucher, viewVoucherEntries, isPOSUser, isStockTransferType, transferDetail, user } = props;
+  const costs =
+    isStockTransferType && user && !isPOSUser && !hasRolePermission(user.role, "pos.terminal")
+      ? (
+          viewVoucherEntries?.[0] as
+            | {
+                transferCosts?: {
+                  base: string;
+                  extra: string;
+                  perBale: string;
+                  charges: { description: string; creditor?: string; amountUsd: string }[];
+                };
+              }
+            | undefined
+        )?.transferCosts
+      : undefined;
   const isStockEntry = isStockEntryVoucherType(selectedVoucher.voucherType);
   const isSingleAmount = isSingleAmountVoucherType(selectedVoucher.voucherType);
 
@@ -216,6 +238,28 @@ export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
           <span>→</span>
           <span className="font-medium text-foreground">{transferDetail.destinationLocationName || "—"}</span>
         </div>
+      )}
+      {costs && (
+        <section className="rounded-md border p-3 text-sm space-y-1">
+          <div className="flex justify-between">
+            <span>Original stock value</span>
+            <span>{props.formatAmount(Number(costs.base))}</span>
+          </div>
+          {costs.charges.map((charge, index) => (
+            <div key={index} className="flex justify-between gap-4">
+              <span>
+                {charge.description}
+                {charge.creditor && <span className="text-muted-foreground"> · {charge.creditor}</span>}
+              </span>
+              <span>+{props.formatAmount(Number(charge.amountUsd))}</span>
+            </div>
+          ))}
+          <div className="flex justify-between font-semibold border-t pt-1">
+            <span>Added to Stock in Hand ({props.formatAmount(Number(costs.perBale))} per bale)</span>
+            <span>+{props.formatAmount(Number(costs.extra))}</span>
+          </div>
+          <p className="text-muted-foreground">Item rates and totals below include these charges.</p>
+        </section>
       )}
       <div className="border rounded-md">
         <Table mobileLayout="cards" data-mobile-card-density="compact">

@@ -5,10 +5,11 @@ import { propertyMonthlyLedger, propertyContracts, propertyUnits } from "../../.
 import { eq, sql } from "drizzle-orm";
 import { LedgerDrift, VoucherEntryMissing, parseNum } from "./_helpers";
 import { resultRows } from "../../lib/queryResult";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export async function collectBalanceRepairFindings(req: Request, res: Response) {
   const companyId: number | undefined = req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   // ── 1. Ledger drift: paid_amount vs sum of property_payments ─────────
   const allLedger = await db.select().from(propertyMonthlyLedger).where(eq(propertyMonthlyLedger.companyId, companyId));

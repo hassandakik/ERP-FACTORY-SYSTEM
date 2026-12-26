@@ -17,6 +17,7 @@ import { debitMinusCredit, signedOpeningBalance } from "../../lib/money";
 import { dashboardAccountSelections, dashboardPayableAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { registerDashboardCashAccountRoutes } from "./registerDashboardCashAccountRoutes";
 import { reorderDashboardAccountsInput } from "./registerDashboardPayableAccountRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler keeps its own check that :type is availableCash or cashToPay.
 const saveDashboardAccountSelectionInput = {
@@ -40,7 +41,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { orderedIds } = req.body as { orderedIds: number[] };
         if (!Array.isArray(orderedIds)) return res.status(400).json({ message: "orderedIds must be an array" });
         await Promise.all(
@@ -64,7 +65,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
 
       const selectionType = req.params.type;
@@ -144,7 +145,7 @@ function registerDashboardPayableAccountRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const selectionType = req.params.type;

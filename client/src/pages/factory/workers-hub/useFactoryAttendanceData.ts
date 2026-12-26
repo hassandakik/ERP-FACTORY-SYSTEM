@@ -1,5 +1,5 @@
 // Extracted from ./FactoryAttendance.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -130,9 +130,7 @@ export function useFactoryAttendanceData() {
     onSuccess: () => {
       toast({ title: "Attendance image sent to WhatsApp" });
     },
-    onError: (err: Error) => {
-      toast({ title: "Failed to send WhatsApp image", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Failed to send WhatsApp image" }),
   });
 
   const saveMutation = useMutation({
@@ -149,10 +147,7 @@ export function useFactoryAttendanceData() {
       });
       toast({ title: "Attendance saved", description: `Saved for ${selectedDate}` });
     },
-    onError: (err: ClientErrorLike) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const handleSave = useCallback(() => {

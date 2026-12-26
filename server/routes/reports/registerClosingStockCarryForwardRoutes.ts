@@ -24,6 +24,7 @@ import {
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { countedInventoryByItem, ZERO, addStock, averageRate } from "./registerClosingStockSummaryRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler passes asOfDate to new Date() when it is truthy.
 const carryforwardClosingStockInput = {
@@ -42,7 +43,7 @@ export function registerClosingStockCarryForwardRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         // Wave 11: rewriting the opening stock is refused after the cut-over.

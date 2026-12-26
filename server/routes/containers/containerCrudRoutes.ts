@@ -20,6 +20,7 @@ import {
   type RequestSchemas,
 } from "../../lib/validateRequest";
 import { getContainerDetail } from "./containerDetailRoute";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const deleteContainerInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -31,7 +32,7 @@ export function registerContainerCrudRoutes(app: Express) {
   app.get("/api/containers/otw-items", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const companyId = req.session.currentCompanyId;
       const hasTradeTable = await hasIntercompanyTradesTable();

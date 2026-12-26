@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../auth";
 import { checkFactoryAdmin } from "./helpers/_helpers";
@@ -31,7 +32,7 @@ export function registerFactoryProductionTargetBonusReportRoutes(
   app.get("/api/factory/production-target-bonuses/report", requireAuth, async (req: Request, res: Response) => {
     try {
       if (!checkFactoryAdmin(req, res)) return;
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No factory company selected" });
       const start = String(req.query.start ?? "");
       const end = String(req.query.end ?? "");

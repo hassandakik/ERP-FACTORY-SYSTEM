@@ -432,6 +432,22 @@
     {
       "id": "0108_factory_read_and_line_lookup_indexes",
       "checksum": "485a92018911c05599b5612c56a93f347158c8d8941afe1bdb28c9e991b45930"
+    },
+    {
+      "id": "0109_shared_freight_creditor",
+      "checksum": "fc12b33241fa8d610e41b405ec25f8fc4787b74522342b424a181015bfa0caf2"
+    },
+    {
+      "id": "0110_transfer_cost_entries",
+      "checksum": "c361b3d7a79cba1d8e89d1ce1dcffa0462ef0b52df4d005d988f8795fe17f2b3"
+    },
+    {
+      "id": "0111_consolidate_kolwezi_transfer_charges",
+      "checksum": "cabdbe04620925e4d3e190408d857a13a289844ab3002dbfa65574da17655633"
+    },
+    {
+      "id": "0112_company_scope_scan_sorting_and_grant_tables",
+      "checksum": "f3a32ab6329fa14798c1b4ba4adee81eba94e3c61b687bdeb85a70a57964aded"
     }
   ]
 }

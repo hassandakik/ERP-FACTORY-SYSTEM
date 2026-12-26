@@ -1,8 +1,9 @@
 import type { Request } from "express";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 /** The Factory company the request acts for, or null when the session has none. */
 export function companyIdFor(req: Request): number | null {
-  const value = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const value = resolveActiveCompanyId(req);
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }

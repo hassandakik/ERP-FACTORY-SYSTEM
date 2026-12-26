@@ -1,4 +1,5 @@
 // Extracted from ./crud.ts to keep that module under the source-size cap.
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -9,6 +10,7 @@ import { factoryContainers, factoryRawStock, factorySuppliers } from "@shared/sc
 import { and, eq } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { registerOpeningBalanceCreateRoute } from "./registerOpeningBalanceCreateRoute";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerOpeningBalanceReadRoute(app: Express) {
   registerOpeningBalanceCreateRoute(app);
@@ -16,8 +18,8 @@ export function registerOpeningBalanceReadRoute(app: Express) {
   // GET a single opening-balance raw stock record
   app.get("/api/factory/raw-stock/opening-balance/:id", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const id = parseId(req.params.id);
 

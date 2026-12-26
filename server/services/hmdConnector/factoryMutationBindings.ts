@@ -1,6 +1,5 @@
 import type { PhysicalEvidence } from "./modulePhysical";
 import { sameEffect } from "./effectRevision";
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
@@ -15,6 +14,7 @@ import { factoryAttendanceToday } from "../../routes/factory/attendanceEditPolic
 import { writeAuditEvent } from "../audit/auditService";
 import { factoryAttendance } from "@shared/schema";
 import type { FactoryBinding } from "hmd-system-connector/factory";
+import { sha256Hex } from "../../lib/sha256";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 
@@ -44,7 +44,7 @@ function asTransaction(context: unknown): DbTransaction {
 }
 
 function revision(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 async function authorizeFactory(context: unknown, actor: ConnectorActor, companyId: number): Promise<boolean> {

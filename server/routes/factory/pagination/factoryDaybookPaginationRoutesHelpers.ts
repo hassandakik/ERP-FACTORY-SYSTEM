@@ -7,6 +7,7 @@ import { parseMoneyInput, toMoney } from "../../../lib/money";
 import { parseListPagination } from "../../../lib/listPagination";
 import { getClientDate } from "../../../lib/dateUtils";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
@@ -101,7 +102,7 @@ async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyI
 export async function factoryDaybookRequestStep1(req: Request, res: Response) {
   const session = req.session;
   const companyId = session.factoryCompanyId || session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
 
   const currentUserId = session.userId != null ? String(session.userId) : undefined;
   const role = String(session.currentRole || session.role || "");

@@ -22,6 +22,7 @@ import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { writeAuditEvent } from "../../services/audit/auditService";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export const ZERO_BALANCES_AFTER_CLOSE_MESSAGE =
   "Opening balances cannot be zeroed after a fiscal period has been closed. Post an adjusting journal dated after the closed period instead.";
@@ -52,7 +53,7 @@ export function registerLedgerZeroBalanceRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
 
         const { accountIds } = req.body ?? {};

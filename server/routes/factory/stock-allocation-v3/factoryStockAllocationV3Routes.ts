@@ -17,6 +17,7 @@ import {
 } from "./registerStockAllocationV3LoadRoutes";
 import { validateRequest } from "../../../lib/validateRequest";
 import { registerStockAllocationV3LoadBaleRoutes } from "./registerStockAllocationV3LoadBaleRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryStockAllocationV3Routes(app: Express) {
   registerStockAllocationV3LoadRoutes(app);
@@ -39,7 +40,7 @@ function registerStockAllocationV3LoadFinalizeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -70,7 +71,7 @@ function registerStockAllocationV3LoadFinalizeRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 
@@ -101,7 +102,7 @@ function registerStockAllocationV3LoadFinalizeRoutes(app: Express) {
   app.get("/api/factory/v3/proformas", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const result = await db.execute(sql`
         SELECT
@@ -150,7 +151,7 @@ function registerStockAllocationV3LoadFinalizeRoutes(app: Express) {
   app.get("/api/factory/v3/proformas/:id/loads", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const proformaId = parseId(req.params.id);
       if (proformaId === null) return res.status(400).json({ message: "Invalid id" });
 

@@ -15,6 +15,9 @@ type EditorState = ReturnType<typeof useLinkedTradesEditorContentState>;
 export function SharedInvoiceConfirmationCard(
   props: Pick<
     EditorState,
+    | "creditorAccounts"
+    | "freightCreditor"
+    | "setFreightCreditor"
     | "invoiceKey"
     | "setInvoiceKey"
     | "face"
@@ -35,7 +38,7 @@ export function SharedInvoiceConfirmationCard(
     | "proposedTotal"
     | "confirmMutation"
     | "previewMutation"
-  >
+  > & { requireFreightCreditor?: boolean }
 ) {
   const { chosen, face, previewMutation } = props;
   return (
@@ -49,16 +52,61 @@ export function SharedInvoiceConfirmationCard(
       </CardHeader>
       <CardContent className="space-y-3">
         <SharedInvoiceFields {...props} />
+        {props.chargeType === "freight" && (
+          <div>
+            <Label htmlFor="ic-freight-creditor">Freight creditor (source-company liability)</Label>
+            <Select
+              value={props.freightCreditor}
+              onValueChange={(value) => {
+                props.setFreightCreditor(value);
+                props.setProposal(null);
+              }}
+            >
+              <SelectTrigger id="ic-freight-creditor">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default" disabled={props.requireFreightCreditor}>
+                  {props.requireFreightCreditor ? "Choose a freight creditor" : "Existing supplier / accrual policy"}
+                </SelectItem>
+                {(props.creditorAccounts.data ?? [])
+                  .filter(
+                    (account) =>
+                      account.active &&
+                      ["Liability", "Current Liability", "Accounts Payable"].includes(account.accountType)
+                  )
+                  .map((account) => (
+                    <SelectItem key={account.id} value={String(account.id)}>
+                      {account.name} ({account.code})
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            {props.freightCreditor !== "default" && (
+              <p className="text-sm text-muted-foreground">
+                The selected carrier is credited instead of the goods supplier; both companies receive the matching
+                cost.
+              </p>
+            )}
+          </div>
+        )}
         <SharedInvoiceSelection {...props} />
         <Button
           type="button"
           variant="outline"
-          disabled={!chosen.length || !face || previewMutation.isPending}
+          disabled={
+            !chosen.length ||
+            !face ||
+            previewMutation.isPending ||
+            (props.requireFreightCreditor && props.chargeType === "freight" && props.freightCreditor === "default")
+          }
           onClick={() => previewMutation.mutate()}
         >
           Preview proportional allocation
         </Button>
-        <SharedInvoicePreview {...props} />
+        {(!props.requireFreightCreditor || props.chargeType !== "freight" || props.freightCreditor !== "default") && (
+          <SharedInvoicePreview {...props} />
+        )}
       </CardContent>
     </Card>
   );
@@ -111,7 +159,13 @@ function SharedInvoiceFields({
         </div>
         <div>
           <Label htmlFor="ic-invoice-type">Charge type</Label>
-          <Select value={chargeType} onValueChange={setChargeType}>
+          <Select
+            value={chargeType}
+            onValueChange={(value) => {
+              setChargeType(value);
+              setProposal(null);
+            }}
+          >
             <SelectTrigger id="ic-invoice-type">
               <SelectValue />
             </SelectTrigger>

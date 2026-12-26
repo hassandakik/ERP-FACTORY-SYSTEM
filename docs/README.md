@@ -95,6 +95,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
 | [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |
 | [factory-net-position-historical.md](accounting/factory-net-position-historical.md) | Factory Net Position as-of dates: known-at-cutoff rules, verification and history limits |
+| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Adding a third-party carrier's freight to an open linked Properties import |
 | [factory-rent-open-exception.md](accounting/factory-rent-open-exception.md) | Factory Mode unresolved Warehouse 5001 November rent, preserved prepaid balance and safe-reconciliation rules |
 | [factory-worker-advance-ledger-audit-2026-11-03.md](accounting/factory-worker-advance-ledger-audit-2026-11-03.md) | Factory Worker Advances production reconciliation, verified accrual repair, and residual historical exceptions |
 | [financial-close-and-migrations.md](accounting/financial-close-and-migrations.md) | Period locks and production migrations |
@@ -111,6 +112,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | [hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase3-reconciliation-2026-11-10.md) | HMD Kinshasa rent reconciliation |
 | [hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md](accounting/hmd-kinshasa-shop-rent-phase4-permanent-prevention-2026-11-10.md) | HMD Kinshasa rent permanent safeguards |
 | [inventory-cost-memory-policy.md](accounting/inventory-cost-memory-policy.md) | Cost-memory rules for the current implementation |
+| [linked-third-party-freight.md](accounting/linked-third-party-freight.md) | Adding third-party freight and charges to an open linked Properties import, and how each allocation posts |
 | [october-2026-paid-payroll-overlap-reclassification-20261103.md](accounting/october-2026-paid-payroll-overlap-reclassification-20261103.md) | Current safeguards and backdated accounting evidence for approved paid-payroll overlap reclassification |
 | [october-2026-salary-reconciliation-20261103.md](accounting/october-2026-salary-reconciliation-20261103.md) | Read-only October payroll, paid cash and salary advances reconciliation (no journal edits) |
 | [vouchers-flow.md](accounting/vouchers-flow.md) | Voucher lifecycle |
@@ -190,12 +192,20 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [phase4-main-ruleset-hardening.md](security/phase4-main-ruleset-hardening.md) | Current main ruleset security gaps, immutable dependency pinning and required administrative verification |
 | [program-8b-approval-exception-workflows.md](security/program-8b-approval-exception-workflows.md) | Control model for high-risk actions |
 | [raw-sql-audit.md](security/raw-sql-audit.md) | Raw SQL injection audit results and the `npm run check:raw-sql` review gate (allowlist, register, how to fix findings) |
+| [write-route-access-classification.md](security/write-route-access-classification.md) | Write routes with no declared rule: why each is right, where its check lives, and the gaps that were fixed |
 | [write-route-validation.md](security/write-route-validation.md) | Zod input validation on every write route: the `validateRequest` helper, strict schemas, and the `npm run audit:write-validation` gate |
 | [scorecard-review-and-exceptions.md](security/scorecard-review-and-exceptions.md) | Security scorecard review and documented exceptions |
 | [security-posture.md](security/security-posture.md) | Current security controls, residual risks and how the posture is measured |
 | [security-privacy.md](security/security-privacy.md) | Authentication, sessions, data handling |
 | [account-security-alerts.md](security/account-security-alerts.md) | Alerts to the account and chosen admins for lockouts, recovery codes, password, passkey and authenticator changes |
 | [two-factor-sign-in.md](security/two-factor-sign-in.md) | Two-step verification for Owner, Admin and Developer accounts: enrolment, recovery codes, resets and keys |
+| [incident-response-plan.md](security/incident-response-plan.md) | Draft security incident plan: roles, severity, containment actions, notification and review |
+| [vulnerability-disclosure-policy.md](security/vulnerability-disclosure-policy.md) | How to report a vulnerability, response targets, scope and safe harbor; published at `/.well-known/security.txt` |
+| [penetration-test-scope.md](security/penetration-test-scope.md) | Draft scope and rules of engagement for an external penetration test |
+| [soc2-readiness.md](security/soc2-readiness.md) | Self-assessment against the SOC 2 common criteria and what the owner needs to do |
+| [security-training-and-access-review.md](security/security-training-and-access-review.md) | Security training and the quarterly privileged-access review procedure |
+| [permissions-v2-enforcement-readiness.md](security/permissions-v2-enforcement-readiness.md) | What `PERMISSIONS_V2_ENFORCEMENT` does, its gates, risks and the recommended order for turning it on |
+| [main-ruleset-require-ci.md](security/main-ruleset-require-ci.md) | Draft `main` ruleset change that requires CI before merging and keeps release recovery working |
 
 ## Engineering — [`engineering/`](engineering/)
 
@@ -211,6 +221,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [qz-print-fast-formats.md](engineering/qz-print-fast-formats.md) | Opt-in native sticker and hybrid A4 QZ Tray formats, and qualifying them on a workstation |
+| [qz-print-performance.md](engineering/qz-print-performance.md) | Continuous QZ Tray printing: the ordered print queue, failure handling and qualification evidence |
 | [shared-helpers.md](engineering/shared-helpers.md) | The one shared helper for each common need; new copies fail the PR check |
 | [unification-plan.md](engineering/unification-plan.md) | What is left to unify, in order, with counts and risk |
 | [account-rename-resilience.md](engineering/account-rename-resilience.md) | Account rename resilience |
@@ -272,6 +284,8 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
 | [Phase 5 architecture review](engineering/phase-five/README.md) | Structural review and dependency analysis |
+| [qz-print-fast-formats.md](engineering/qz-print-fast-formats.md) | Faster A4 and native sticker formats for QZ Tray and how a printer qualifies for them |
+| [qz-print-performance.md](engineering/qz-print-performance.md) | How continuous QZ Tray label printing queues jobs, handles failures and was measured |
 | [single-masters.md](engineering/single-masters.md) | One definition per table and the shared supplier master |
 | [code-shape-baseline-exception-20261210.md](engineering/code-shape-baseline-exception-20261210.md) | Function-size maxima raised after the audit merges (for review) |
 | [code-shape-baseline-main-merge-20261210.md](engineering/code-shape-baseline-main-merge-20261210.md) | Code-shape and raw-literal growth taken in from the main merge, per file |

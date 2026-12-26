@@ -24,6 +24,7 @@ import { syncContainerCommissionJournalTx } from "../../../services/factory/cont
 import { toMoney } from "../../../lib/money";
 import { clientRequestId, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { prepareContainerCreate } from "./prepareContainerCreate";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 // The handler re-parses with the session companyId; the body never carries it.
 // Every key the clients send is a factory_containers column in this schema,
@@ -41,7 +42,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
     async (req: Request, res: Response) => {
       const _t = Date.now();
       const _uid = req.session.userId;
-      const _cid = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const _cid = resolveActiveCompanyId(req) ?? undefined;
       try {
         const containerCreate = await prepareContainerCreate(_uid, _cid, req, res);
         if (containerCreate.done) return containerCreate.value;

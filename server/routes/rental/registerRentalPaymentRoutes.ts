@@ -13,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { ledgerAccounts, propertyContracts, propertyUnits } from "@shared/schema";
 import { getClientDate } from "../../lib/dateUtils";
 import { PROPERTIES_RENT_CASH_CODE, propertiesRentCashboxSetupValues } from "../../services/rental/rentalCashboxPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** The signed-in user, as the actor of an audited rental posting (phase 19 B). */
 export function requestActor(req: Request): { userId: string; username: string } {
@@ -68,6 +69,43 @@ function sendCreatePaymentError(res: Response, e: unknown, tag: string) {
   return sendHttpError(res, e);
 }
 
+/** Explicit, zero-balance setup: it never reposts or reallocates old rental receipts, and running it again changes nothing. */
+function registerPropertiesCashboxRoute(app: Express, urlPrefix: string) {
+  app.post(
+    `${urlPrefix}/cashbox/ensure`,
+    requireAuth,
+    requireRole("Admin", "Owner", "Developer"),
+    validateRequest(rentalActionInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
+        await db
+          .insert(ledgerAccounts)
+          .values(propertiesRentCashboxSetupValues(companyId))
+          .onConflictDoNothing({ target: [ledgerAccounts.companyId, ledgerAccounts.code] });
+        const [account] = await db
+          .select()
+          .from(ledgerAccounts)
+          .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, PROPERTIES_RENT_CASH_CODE)))
+          .limit(1);
+        if (!account || account.deletedAt || !account.active || account.accountType !== "Cash") {
+          return res.status(409).json({
+            message:
+              "The Properties cashbox code is already held by a deleted or incompatible account. Restore or correct it before continuing.",
+          });
+        }
+        return res.json({ id: account.id, code: account.code, name: account.name, accountType: account.accountType });
+      } catch (e: unknown) {
+        logger.error("[PROPERTIES/rental] cashbox setup:", { error: e });
+        return res
+          .status(500)
+          .json({ message: "Could not create the Properties cashbox without changing existing accounts." });
+      }
+    }
+  );
+}
+
 export function registerRentalPaymentRoutes(
   app: Express,
   module: RentalModule,
@@ -80,39 +118,7 @@ export function registerRentalPaymentRoutes(
   // Explicit, zero-balance setup; never repost or reallocate historical rental receipts.
   // The endpoint is scoped to the selected Properties company and is idempotent by code.
   if (module === "PROPERTIES") {
-    app.post(
-      `${urlPrefix}/cashbox/ensure`,
-      requireAuth,
-      requireRole("Admin", "Owner", "Developer"),
-      validateRequest(rentalActionInput),
-      async (req: Request, res: Response) => {
-        try {
-          const companyId = getCompanyId(req);
-          if (!companyId) return res.status(400).json({ message: "No company selected" });
-          await db
-            .insert(ledgerAccounts)
-            .values(propertiesRentCashboxSetupValues(companyId))
-            .onConflictDoNothing({ target: [ledgerAccounts.companyId, ledgerAccounts.code] });
-          const [account] = await db
-            .select()
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, PROPERTIES_RENT_CASH_CODE)))
-            .limit(1);
-          if (!account || account.deletedAt || !account.active || account.accountType !== "Cash") {
-            return res.status(409).json({
-              message:
-                "The Properties cashbox code is already held by a deleted or incompatible account. Restore or correct it before continuing.",
-            });
-          }
-          return res.json({ id: account.id, code: account.code, name: account.name, accountType: account.accountType });
-        } catch (e: unknown) {
-          logger.error("[PROPERTIES/rental] cashbox setup:", { error: e });
-          return res
-            .status(500)
-            .json({ message: "Could not create the Properties cashbox without changing existing accounts." });
-        }
-      }
-    );
+    registerPropertiesCashboxRoute(app, urlPrefix);
   }
 
   app.post(
@@ -122,7 +128,7 @@ export function registerRentalPaymentRoutes(
     async (req: Request, res: Response) => {
       try {
         const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const data = validatedInput(req, createPaymentInput).body;
 
         if (module === "PROPERTIES") {

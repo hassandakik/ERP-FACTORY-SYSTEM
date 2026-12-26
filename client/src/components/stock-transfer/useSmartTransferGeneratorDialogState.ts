@@ -7,6 +7,7 @@ import {
   numberValue,
   type SmartTransferGeneratorDialogProps,
 } from "./useSmartTransferGeneratorFormState";
+import { stockTransferText as t } from "@/i18n/catalog/stock-transfer";
 export type { SmartTransferGeneratorDialogProps } from "./useSmartTransferGeneratorFormState";
 
 export function classificationBadge(classification: PerformanceClassification): string {
@@ -26,6 +27,14 @@ export function classificationBadge(classification: PerformanceClassification): 
   }
 }
 
+/** Another destination starts over: the suggested lines were worked out for the old one. */
+const destinationChanger =
+  (form: ReturnType<typeof useSmartTransferGeneratorFormState>) => (destinationLocationId: number) => {
+    if (form.previewMutation.isPending || destinationLocationId === form.destinationLocationId) return;
+    form.setDestinationLocationId(destinationLocationId);
+    form.clearPreview();
+  };
+
 export function useSmartTransferGeneratorDialogState({
   open,
   onOpenChange,
@@ -35,7 +44,6 @@ export function useSmartTransferGeneratorDialogState({
   const {
     toast,
     destinationLocationId,
-    setDestinationLocationId,
     sourceLocationIds,
     setSourceLocationIds,
     targetQuantity,
@@ -68,6 +76,7 @@ export function useSmartTransferGeneratorDialogState({
     previewMutation,
   } = smartTransferGeneratorFormState;
 
+  const changeDestination = destinationChanger(smartTransferGeneratorFormState);
   const toggleSource = (id: number) => {
     if (id === destinationLocationId) return;
     setSourceLocationIds((current) =>
@@ -108,7 +117,7 @@ export function useSmartTransferGeneratorDialogState({
 
   const addManualLine = () => {
     if (!manualItemId || !manualSourceId) {
-      toast({ title: "Select an item and source", variant: "destructive" });
+      toast({ title: t("stock-transfer.selectItemSource"), variant: "destructive" });
       return;
     }
     const item = stockItems.find((candidate) => candidate.id === manualItemId);
@@ -118,8 +127,8 @@ export function useSmartTransferGeneratorDialogState({
     const quantity = Math.max(0, Math.floor(numberValue(manualQuantity, 0)));
     if (quantity <= 0 || quantity > inventory.available) {
       toast({
-        title: "Invalid quantity",
-        description: `Available after reserve: ${inventory.available}`,
+        title: t("stock-transfer.invalidQuantity"),
+        description: t("stock-transfer.availableAfter", { available: String(inventory.available) }),
         variant: "destructive",
       });
       return;
@@ -189,12 +198,12 @@ export function useSmartTransferGeneratorDialogState({
   const importPreview = () => {
     if (!destinationLocationId) return;
     if (validationErrors.length > 0) {
-      toast({ title: "Fix preview errors", description: validationErrors[0], variant: "destructive" });
+      toast({ title: t("stock-transfer.fixPreviewErrors"), description: validationErrors[0], variant: "destructive" });
       return;
     }
     const orderItems = mergeSmartPreviewLines(lines);
     if (orderItems.length === 0) {
-      toast({ title: "Preview is empty", variant: "destructive" });
+      toast({ title: t("stock-transfer.previewEmpty"), variant: "destructive" });
       return;
     }
     onImport({ destinationLocationId, sourceLocationIds, orderItems });
@@ -220,7 +229,7 @@ export function useSmartTransferGeneratorDialogState({
     preview,
     previewMutation,
     setCategoryIds,
-    setDestinationLocationId,
+    changeDestination,
     setExpandedLineIds,
     setIncludeOtw,
     setLines,

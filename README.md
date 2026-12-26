@@ -10,6 +10,8 @@ PostgreSQL) that also ships as native mobile apps via Capacitor and as an
 Electron desktop app, with English, Arabic (right-to-left) and French
 interfaces.
 
+> **Changing code?** Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It lists what every pull request must meet.
+
 ## Tech stack
 
 | Layer | Technologies |

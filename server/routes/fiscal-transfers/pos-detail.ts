@@ -22,6 +22,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
 import { getPosTransferScope, posTransferVisibleItems } from "../../services/pos/posDaybookTransferAccess";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function sendTransferNotFound(res: Response) {
   return res.status(404).json({ message: "Transfer not found" });
@@ -32,7 +33,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
   app.get("/api/pos-transfer-detail", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const rawId = req.query.voucherId;
       const voucherId = getVoucherId(rawId);

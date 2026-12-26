@@ -1,4 +1,5 @@
 // Extracted from ./useJournalFormState.ts
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -29,7 +30,6 @@ export function useJournalFormSetup(props: JournalFormProps) {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
   const isFactoryCompany = selectedCompany?.companyType === "factory";
-  const isPropertiesCompany = selectedCompany?.companyType === "properties";
   const isFactoryMode = appMode === "factory";
   const modePrefix = useModePrefix();
   const [, setLocation] = useLocation();
@@ -48,7 +48,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
   });
   const { data: suppliers = [], isFetched: suppliersFetched } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, selectedCompany?.id],
-    enabled: accountPickersNeeded && !!selectedCompany && !isPropertiesCompany,
+    enabled: accountPickersNeeded && !!selectedCompany,
     staleTime: 5 * 60 * 1000,
   });
   const { data: factorySuppliersList = [] } = useQuery<FactorySupplierBasic[]>({
@@ -79,7 +79,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
 
   const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
-    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany && !isPropertiesCompany,
+    enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany,
     staleTime: 30 * 1000,
     queryFn: async () => {
       const response = await fetch(`/api/suppliers?search=${encodeURIComponent(debouncedAccountSearch)}&limit=50`, {
@@ -101,7 +101,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
       return response.json();
     },
   });
-  const { data: voucherToEdit } = useQuery<JournalVoucherToEdit | undefined>({
+  const { data: voucherToEdit } = useEditSourceQuery<JournalVoucherToEdit | undefined>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {

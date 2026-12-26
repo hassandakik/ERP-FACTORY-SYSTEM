@@ -1,5 +1,7 @@
 # Repository instructions for AI coding agents
 
+Before changing any file, read [CONTRIBUTING.md](../CONTRIBUTING.md). Before every push, run `npm run preflight` and fix what fails.
+
 This is a production ERP repository. Changes can affect accounting, inventory, vouchers, authentication, company isolation, migrations, exports, and operational workflows.
 
 For bug-fix work, prefer evidence-driven, minimal repairs. Reproduce the failure when possible, identify root cause, add a focused regression test, and keep unrelated cleanup out of the patch.
@@ -22,4 +24,4 @@ Use the shared version of each common helper listed in [docs/engineering/shared-
 
 ## Mandatory product versioning
 
-Follow the release versioning rules in [AGENTS.md](../AGENTS.md). Every PR to main must prepend exactly one valid semantic version and release note entry to `client/src/lib/releaseHistory.json`, based on the current main version. Never hard-code the sidebar version. The PR version test must pass before review.
+Follow the release versioning rules in [AGENTS.md](../AGENTS.md). Every PR to main must add exactly one new file in `release-notes/`, created with `npm run release:note`. The build works out the version number, so never choose one, edit `client/src/lib/releaseHistory.json` or hard-code the sidebar version. The release note test must pass before review.

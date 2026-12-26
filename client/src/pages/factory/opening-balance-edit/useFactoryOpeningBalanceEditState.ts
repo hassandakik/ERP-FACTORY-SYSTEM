@@ -1,4 +1,5 @@
 // Extracted from ./FactoryOpeningBalanceEdit.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "wouter";
@@ -111,10 +112,7 @@ export function useFactoryOpeningBalanceEditState() {
       });
       toast({ title: "Saved", description: "Opening balance updated successfully." });
     },
-    onError: (err: Error) => {
-      if (err?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({

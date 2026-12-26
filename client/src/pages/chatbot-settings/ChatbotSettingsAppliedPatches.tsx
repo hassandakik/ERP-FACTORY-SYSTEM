@@ -8,6 +8,8 @@ import { Check, FileCode, GitCommit, History, Loader2, RotateCcw } from "lucide-
 import { format } from "date-fns";
 import { useChatbotSettingsState } from "./useChatbotSettingsState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { chatbotSettingsCatalog } from "@/i18n/catalog/chatbot-settings";
 
 export function ChatbotSettingsAppliedPatches({
   patchHistory,
@@ -19,17 +21,16 @@ export function ChatbotSettingsAppliedPatches({
   ReturnType<typeof useChatbotSettingsState>,
   "patchHistory" | "patchHistoryError" | "patchHistoryLoading" | "refetchPatchHistory" | "revertMutation"
 >) {
+  const { t } = useModuleTranslation(chatbotSettingsCatalog);
   return (
     <TabsContent value="patches" className="space-y-4">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            Applied Code Patches
+            {t("chatbot-settings.appliedCodePatches")}
           </CardTitle>
-          <CardDescription>
-            Every file change applied by the AI coding agent. Use Revert to restore a file to its previous content.
-          </CardDescription>
+          <CardDescription>{t("chatbot-settings.everyFileChange")}</CardDescription>
         </CardHeader>
         <CardContent>
           {patchHistoryLoading ? (
@@ -41,8 +42,8 @@ export function ChatbotSettingsAppliedPatches({
           ) : patchHistory.length === 0 ? (
             <EmptyState
               icon={FileCode}
-              title="No patches applied yet."
-              description="Applied AI code changes will appear here."
+              title={t("chatbot-settings.noPatchesAppliedYet")}
+              description={t("chatbot-settings.appliedAiCodeChanges")}
               className="py-12"
             />
           ) : (
@@ -50,12 +51,12 @@ export function ChatbotSettingsAppliedPatches({
               <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>File</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Applied</TableHead>
-                    <TableHead>Commit</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-end">Action</TableHead>
+                    <TableHead>{t("chatbot-settings.file")}</TableHead>
+                    <TableHead>{t("chatbot-settings.description")}</TableHead>
+                    <TableHead>{t("chatbot-settings.applied")}</TableHead>
+                    <TableHead>{t("chatbot-settings.commit")}</TableHead>
+                    <TableHead>{t("chatbot-settings.status")}</TableHead>
+                    <TableHead className="text-end">{t("chatbot-settings.action")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -88,12 +89,12 @@ export function ChatbotSettingsAppliedPatches({
                         {entry.revertedAt ? (
                           <Badge variant="secondary" className="text-xs">
                             <RotateCcw className="h-3 w-3 me-1" />
-                            Reverted
+                            {t("chatbot-settings.reverted")}
                           </Badge>
                         ) : (
                           <Badge variant="success" className="text-xs">
                             <Check className="h-3 w-3 me-1" />
-                            Applied
+                            {t("chatbot-settings.applied")}
                           </Badge>
                         )}
                       </TableCell>
@@ -111,7 +112,7 @@ export function ChatbotSettingsAppliedPatches({
                             ) : (
                               <RotateCcw className="h-3 w-3 me-1" />
                             )}
-                            Revert
+                            {t("chatbot-settings.revert")}
                           </Button>
                         )}
                       </TableCell>

@@ -1,10 +1,11 @@
 // Extracted from ./DeductionsView.tsx
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { assertRecordChange } from "../utils";
 import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useDateFormat } from "@/contexts/DateFormatContext";
+import { useFormatters } from "@/lib/format/useFormatters";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
@@ -21,19 +22,10 @@ async function fetchFactoryWorkers(): Promise<FactoryWorker[]> {
 }
 
 export function useDeductionsViewState() {
-  const { formatDisplayDate } = useDateFormat();
+  const { formatDateOrDash: formatDate } = useFormatters();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-
-  const formatDate = (d: string | null | undefined) => {
-    if (!d) return "\u2014";
-    try {
-      return formatDisplayDate(new Date(d));
-    } catch {
-      return d;
-    }
-  };
 
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeductionRecord | null>(null);
@@ -77,10 +69,7 @@ export function useDeductionsViewState() {
       setAddOpen(false);
       setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -101,10 +90,7 @@ export function useDeductionsViewState() {
       toast({ title: "Deduction deleted" });
       setDeleteTarget(null);
     },
-    onError: (err: Error) => {
-      if ((err as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
 
   const filtered = useMemo(() => {

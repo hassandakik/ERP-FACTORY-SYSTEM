@@ -7,6 +7,7 @@
  * loading lifecycle and makes pending/in-progress/verified invoices visible
  * before the separate truck-scanning session starts.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseStrictId } from "../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
@@ -16,6 +17,7 @@ import { db } from "../../../db";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 type CustomerLoadingProductRow = {
   id: number;
@@ -53,8 +55,8 @@ async function findScopedCustomer(companyId: number, customerId: number) {
 export function registerCustomerLoadingRoutes(app: Express) {
   app.get("/api/factory/customer-loading/products", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const customerId = parseStrictId(req.query.customerId);
       if (!customerId) return res.status(400).json({ message: "Valid customerId is required" });
@@ -185,8 +187,8 @@ export function registerCustomerLoadingRoutes(app: Express) {
 
   app.get("/api/factory/customer-loading/history", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const customerId = parseStrictId(req.query.customerId);
       const productId = parseStrictId(req.query.productId);

@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../lib/sha256";
+import { positiveIdCheck } from "../lib/requiredValue";
 
 export interface ImmutableRevisionItemInput {
   stockItemId: number;
@@ -38,11 +39,7 @@ export type LifecycleError = Error & {
   availableQuantity?: number;
 };
 
-function positiveInteger(value: unknown, label: string): number {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) throw new Error(`${label} must be a positive integer`);
-  return parsed;
-}
+const positiveInteger = positiveIdCheck((message) => new Error(message));
 
 function finiteNonNegative(value: unknown, label: string): number {
   const parsed = Number(value);
@@ -86,17 +83,15 @@ export function normalizeImmutableRevisionItems(
 }
 
 export function immutableRevisionPayloadHash(items: NormalizedImmutableRevisionItem[], note: string | null): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        note,
-        items: items.map((item) => ({
-          stockItemId: item.stockItemId,
-          sourceLocationId: item.sourceLocationId,
-          originalQuantity: item.originalQuantity.toFixed(3),
-          newQuantity: item.newQuantity.toFixed(3),
-        })),
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      note,
+      items: items.map((item) => ({
+        stockItemId: item.stockItemId,
+        sourceLocationId: item.sourceLocationId,
+        originalQuantity: item.originalQuantity.toFixed(3),
+        newQuantity: item.newQuantity.toFixed(3),
+      })),
+    })
+  );
 }

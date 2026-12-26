@@ -1,5 +1,5 @@
 // Extracted from ./FactoryEmployeeBonusesTab.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -177,7 +177,7 @@ export function useFactoryEmployeeBonusesTabState() {
       setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const deleteMutation = useMutation({
@@ -194,7 +194,7 @@ export function useFactoryEmployeeBonusesTabState() {
       setDeleteConfirm(null);
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: "Delete failed" }),
   });
   return {
     AdminDialog,

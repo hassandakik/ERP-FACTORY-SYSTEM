@@ -15,6 +15,7 @@ import {
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // instruction stays optional: the handler answers its own 400 without it.
 const createTaskInput = {
@@ -29,6 +30,66 @@ const runTaskInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+function registerAiAgentTaskReadRoutes(app: Express) {
+  // ── GET /api/ai-agent/tasks — list tasks ─────────────────────────────────
+  app.get(
+    "/api/ai-agent/tasks",
+    requireAuth,
+    requireNonPOS,
+    requireRole("Admin", "Owner", "Manager"),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+
+        const tasks = await db
+          .select()
+          .from(aiAgentTasks)
+          .where(eq(aiAgentTasks.companyId, companyId))
+          .orderBy(desc(aiAgentTasks.createdAt))
+          .limit(50);
+
+        const access = await resolveChatAccess(req);
+        res.json(tasks.map((task) => ({ ...task, planJson: planForViewer(task.planJson, access) })));
+      } catch {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  );
+
+  // ── GET /api/ai-agent/tasks/:id — task detail + approvals ────────────────
+  app.get(
+    "/api/ai-agent/tasks/:id",
+    requireAuth,
+    requireNonPOS,
+    requireRole("Admin", "Owner", "Manager"),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return sendNoCompanySelected(res);
+
+        const taskId = parseInt(req.params.id);
+        if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });
+
+        const task = await assertTaskOwner(taskId, companyId);
+
+        const approvals = await db
+          .select()
+          .from(aiAgentApprovals)
+          .where(eq(aiAgentApprovals.taskId, taskId))
+          .orderBy(desc(aiAgentApprovals.createdAt));
+
+        const access = await resolveChatAccess(req);
+        res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals });
+      } catch (err: unknown) {
+        res
+          .status((err as { status?: number }).status ?? 500)
+          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+      }
+    }
+  );
+}
+
 export function registerAiAgentTaskRoutes(app: Express) {
   // ── POST /api/ai-agent/tasks — create task + generate plan ────────────────
   app.post(
@@ -41,7 +102,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const instruction = String(req.body.instruction || "").trim();
         if (!instruction) return res.status(400).json({ message: "instruction is required" });
@@ -70,63 +131,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
     }
   );
 
-  // ── GET /api/ai-agent/tasks — list tasks ─────────────────────────────────
-  app.get(
-    "/api/ai-agent/tasks",
-    requireAuth,
-    requireNonPOS,
-    requireRole("Admin", "Owner", "Manager"),
-    async (req, res) => {
-      try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const tasks = await db
-          .select()
-          .from(aiAgentTasks)
-          .where(eq(aiAgentTasks.companyId, companyId))
-          .orderBy(desc(aiAgentTasks.createdAt))
-          .limit(50);
-
-        const access = await resolveChatAccess(req);
-        res.json(tasks.map((task) => ({ ...task, planJson: planForViewer(task.planJson, access) })));
-      } catch {
-        res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  );
-
-  // ── GET /api/ai-agent/tasks/:id — task detail + approvals ────────────────
-  app.get(
-    "/api/ai-agent/tasks/:id",
-    requireAuth,
-    requireNonPOS,
-    requireRole("Admin", "Owner", "Manager"),
-    async (req, res) => {
-      try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const taskId = parseInt(req.params.id);
-        if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });
-
-        const task = await assertTaskOwner(taskId, companyId);
-
-        const approvals = await db
-          .select()
-          .from(aiAgentApprovals)
-          .where(eq(aiAgentApprovals.taskId, taskId))
-          .orderBy(desc(aiAgentApprovals.createdAt));
-
-        const access = await resolveChatAccess(req);
-        res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals });
-      } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
-      }
-    }
-  );
+  registerAiAgentTaskReadRoutes(app);
 
   // ── POST /api/ai-agent/tasks/:id/run — execute pending steps ─────────────
   // Runs all consecutive read-only steps, then stops at the first approval step.
@@ -140,7 +145,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
 
         const taskId = parseInt(req.params.id);
         if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });

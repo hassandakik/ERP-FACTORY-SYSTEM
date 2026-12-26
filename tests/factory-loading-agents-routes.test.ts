@@ -38,7 +38,18 @@ function routes() {
         return res as Response;
       },
     };
-    await handler({ session, body, params: {}, query: {}, headers: {}, get: () => undefined }, res);
+    await handler(
+      {
+        originalUrl: "/api/factory/loading-agents",
+        session,
+        body,
+        params: {},
+        query: {},
+        headers: {},
+        get: () => undefined,
+      },
+      res
+    );
     return { status: res.statusCode, body: res.body };
   };
 }

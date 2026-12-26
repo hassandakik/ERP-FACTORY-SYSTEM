@@ -1,5 +1,5 @@
 // Extracted from ./useSmartTransferGeneratorDialogState.ts
-import type { ClientErrorLike } from "@/lib/clientError";
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -36,6 +36,19 @@ export function numberValue(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** The suggested lines, worked out for one destination. */
+function usePreviewState() {
+  const [preview, setPreview] = useState<SmartPreviewResponse | null>(null);
+  const [lines, setLines] = useState<SmartPreviewLine[]>([]);
+  const [expandedLineIds, setExpandedLineIds] = useState<Set<string>>(new Set());
+  const clearPreview = () => {
+    setPreview(null);
+    setLines([]);
+    setExpandedLineIds(new Set());
+  };
+  return { preview, setPreview, lines, setLines, expandedLineIds, setExpandedLineIds, clearPreview };
+}
+
 export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorDialogProps["open"]) {
   const { toast } = useToast();
   const [destinationLocationId, setDestinationLocationId] = useState<number | null>(null);
@@ -45,9 +58,8 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
   const [targetCoverageDays, setTargetCoverageDays] = useState("21");
   const [stockGroupIds, setStockGroupIds] = useState<number[]>([]);
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
-  const [preview, setPreview] = useState<SmartPreviewResponse | null>(null);
-  const [lines, setLines] = useState<SmartPreviewLine[]>([]);
-  const [expandedLineIds, setExpandedLineIds] = useState<Set<string>>(new Set());
+  const previewState = usePreviewState();
+  const { setPreview, setLines, setExpandedLineIds } = previewState;
   const [manualItemId, setManualItemId] = useState<number | null>(null);
   const [manualSourceId, setManualSourceId] = useState<number | null>(null);
   const [manualQuantity, setManualQuantity] = useState("1");
@@ -186,10 +198,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
         description: `${result.achievedQuantity} of ${result.targetQuantity} bales suggested across ${result.lines.length} lines.`,
       });
     },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Could not generate preview", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not generate preview" }),
   });
   return {
     toast,
@@ -207,11 +216,7 @@ export function useSmartTransferGeneratorFormState(open: SmartTransferGeneratorD
     setStockGroupIds,
     categoryIds,
     setCategoryIds,
-    preview,
-    lines,
-    setLines,
-    expandedLineIds,
-    setExpandedLineIds,
+    ...previewState,
     manualItemId,
     setManualItemId,
     manualSourceId,

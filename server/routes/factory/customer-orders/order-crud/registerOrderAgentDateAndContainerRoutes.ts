@@ -16,6 +16,8 @@ import { registerOrderProformaNoteAndDeleteRoutes } from "./registerOrderProform
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 
 // The handler keeps its 1-200 character check and its booking-info role rule.
 const createLoadingAgentInput = {
@@ -52,8 +54,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
   // Company-scoped, reusable shipping agent names. Same visibility as booking info.
   app.get("/api/factory/loading-agents", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       if (!canViewBookingInfo(req.session)) return res.status(403).json({ message: "Not authorized" });
       const result = await db.execute(sql`
         SELECT name FROM factory_loading_agents WHERE company_id = ${companyId}
@@ -72,8 +74,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
     validateRequest(createLoadingAgentInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         if (!canViewBookingInfo(req.session)) return res.status(403).json({ message: "Not authorized" });
         const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
         if (!name || name.length > 200) return res.status(400).json({ message: "Agent name must be 1-200 characters" });
@@ -97,8 +99,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
     validateRequest(orderDateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = parseId(req.params.id);
 
@@ -152,9 +154,9 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
     validateRequest(assignContainerInput),
     async (req: Request, res: Response) => {
       try {
-        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => resolveActiveCompanyId(req);
         const companyId = resolveCompanyId();
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const orderId = parseId(req.params.id);
         if (orderId === null) return res.status(400).json({ message: "Invalid id" });
         const resolveContainerNumbershippingCompanyco = () => req.body || {};

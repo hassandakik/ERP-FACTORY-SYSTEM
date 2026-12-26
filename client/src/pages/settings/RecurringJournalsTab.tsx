@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Plus } from "lucide-react";
@@ -64,10 +65,7 @@ export function RecurringJournalsTab() {
         description: `Next automatic posting: ${data.recurring?.nextRunDate || "month-end"}.`,
       });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Create failed", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Create failed" }),
   });
 
   if (!companyId) {

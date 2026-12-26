@@ -5,13 +5,14 @@ import { latestQuote } from "../../../services/fx/exchangeRateService";
 import { getClientDate } from "../../../lib/dateUtils";
 import { toMoney } from "../../../lib/money";
 import { PRIVILEGED_ROLE_LIST } from "../../../lib/privilegedRoles";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const ROLES = PRIVILEGED_ROLE_LIST;
 
 export function company(req: Request) {
-  return Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
+  return Number(resolveActiveCompanyId(req) || 0);
 }
 
 export function positive(value: unknown): string {

@@ -18,6 +18,7 @@ import {
   type LinkedContainerReceipt,
   type LinkedContainerTrade,
 } from "../../services/containers/containerDetailReads";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 type CompanyPo = Awaited<ReturnType<typeof storage.getPurchaseOrdersByContainerForCompany>>[number];
 
@@ -137,7 +138,7 @@ export const getContainerDetail: RequestHandler = async (req, res, next) => {
     const containerId = parseId(req.params.id);
     if (containerId === null) return res.status(400).json({ message: "Invalid id" });
     const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    if (!companyId) return sendNoCompanySelected(res);
 
     // The production ERP may not have the optional intercompany tables.
     // Build owner-only SQL in that case, without referencing a missing table.

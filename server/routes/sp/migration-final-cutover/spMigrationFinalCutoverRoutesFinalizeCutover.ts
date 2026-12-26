@@ -95,6 +95,31 @@ export async function prepareCutover(req: Request, res: Response): Promise<Respo
   });
 }
 
+/** Puts users and stock back; a part that cannot be restored is reported, never thrown. */
+async function restoreSourceAfterFailure(
+  cutoverId: number,
+  pair: NonNullable<Awaited<ReturnType<typeof validateMigrationPair>>>
+) {
+  const recovery: Record<string, unknown> = {};
+  try {
+    recovery.users = await restoreUsersToSourceExact(
+      cutoverId,
+      pair.sourceId,
+      pair.targetId,
+      pair.sourceCompany.name,
+      true
+    );
+  } catch (restoreError) {
+    recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+  }
+  try {
+    recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
+  } catch (restoreError) {
+    recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+  }
+  return recovery;
+}
+
 export async function finalizeCutover(req: Request, res: Response): Promise<Response | void> {
   const pair = await validateMigrationPair(req, res, false);
   if (!pair) return;
@@ -212,27 +237,7 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
   } catch (caught) {
     const getMessage = () => (caught instanceof Error ? caught.message : String(caught));
     const message = getMessage();
-    const buildRecovery = async () => {
-      const recovery: Record<string, unknown> = {};
-      try {
-        recovery.users = await restoreUsersToSourceExact(
-          cutoverId,
-          pair.sourceId,
-          pair.targetId,
-          pair.sourceCompany.name,
-          true
-        );
-      } catch (restoreError) {
-        recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-      }
-      try {
-        recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
-      } catch (restoreError) {
-        recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-      }
-      return recovery;
-    };
-    const recovery = await buildRecovery();
+    const recovery = await restoreSourceAfterFailure(cutoverId, pair);
     await db
       .execute(
         sql`

@@ -11,6 +11,8 @@ import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
 import { purchaseOrderLinks } from "./purchaseOrderLinks";
 import { PurchaseAccountingEntries, purchaseAccountingEntries } from "./PurchaseAccountingEntries";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog } from "@/i18n/catalog/daybook";
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -35,6 +37,7 @@ export function PurchaseVoucherEntries({
   showAccountingEntries?: boolean;
   entryBalances?: Record<number, string>;
 }) {
+  const { t, tNode } = useModuleTranslation(daybookCatalog);
   const purchaseItems = viewVoucherEntries
     .filter((e) => e.isPurchaseItem)
     .sort((a, b) => compareItemNamesAZ(a.stockItemName || a.accountName, b.stockItemName || b.accountName));
@@ -59,22 +62,28 @@ export function PurchaseVoucherEntries({
     : [];
   const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
   const showCharges = getShowCharges(isPOSUser, purchaseOrderData, charges, totalQty);
-  const renderPoDestination = (order: NonNullable<typeof purchaseOrderData>) => <div>
-    <p className="font-semibold text-sm">{order.supplierName || "Unknown Supplier"}</p>
-    {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
-      <p className="text-xs text-muted-foreground">
-        Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
-      </p>
-    )}
-    {order.containerNumber && (
-      <p className="text-xs text-muted-foreground">Container: {order.containerNumber}</p>
-    )}
-    {order.destinationCompanyName && (
-      <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
-        Destination: {order.destinationCompanyName}
-      </p>
-    )}
-  </div>;
+  const renderPoDestination = (order: NonNullable<typeof purchaseOrderData>) => (
+    <div>
+      <p className="font-semibold text-sm">{order.supplierName || t("daybook.unknownSupplier")}</p>
+      {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
+        <p className="text-xs text-muted-foreground">
+          {tNode("daybook.balanceText", {
+            poSupplierBalance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>,
+          })}
+        </p>
+      )}
+      {order.containerNumber && (
+        <p className="text-xs text-muted-foreground">
+          {tNode("daybook.container", { containerNumber: order.containerNumber })}
+        </p>
+      )}
+      {order.destinationCompanyName && (
+        <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
+          {tNode("daybook.destination", { destinationCompanyName: order.destinationCompanyName })}
+        </p>
+      )}
+    </div>
+  );
   return (
     <div>
       {/* Supplier card */}
@@ -91,7 +100,7 @@ export function PurchaseVoucherEntries({
                 }}
                 data-testid="button-open-po"
               >
-                Open
+                {t("daybook.open")}
               </Button>
               <Button
                 variant="outline"
@@ -101,7 +110,7 @@ export function PurchaseVoucherEntries({
                 }}
                 data-testid="button-compare-po"
               >
-                Compare
+                {t("daybook.compare")}
               </Button>
               {!isPOSUser && (
                 <Button
@@ -113,7 +122,7 @@ export function PurchaseVoucherEntries({
                   }}
                   data-testid="button-edit-po"
                 >
-                  Edit PO
+                  {t("daybook.editPo")}
                 </Button>
               )}
             </div>
@@ -123,14 +132,7 @@ export function PurchaseVoucherEntries({
       {showPosting && <PurchaseAccountingEntries entries={viewVoucherEntries} entryBalances={entryBalances} />}
       {/* Items table */}
       <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead>Item Name</TableHead>
-            <TableHead className="text-end">Qty</TableHead>
-            {!isPOSUser && <TableHead className="text-end">Rate</TableHead>}
-            {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
-          </TableRow>
-        </TableHeader>
+        <ItemNameTableHeader isPOSUser={isPOSUser} />
         <TableBody>
           {purchaseItems.map((entry) => (
             <TableRow key={entry.id}>
@@ -155,7 +157,7 @@ export function PurchaseVoucherEntries({
         <div className="border-t px-4 py-3 space-y-1">
           {totalQty > 0 && (
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Total Qty</span>
+              <span className="text-muted-foreground">{t("daybook.totalQty")}</span>
               <span className="font-mono">{totalQty.toLocaleString()}</span>
             </div>
           )}
@@ -168,6 +170,20 @@ export function PurchaseVoucherEntries({
         </div>
       )}
     </div>
+  );
+}
+
+function ItemNameTableHeader({ isPOSUser }: { isPOSUser: boolean }) {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>{t("daybook.itemName")}</TableHead>
+        <TableHead className="text-end">{t("daybook.qty")}</TableHead>
+        {!isPOSUser && <TableHead className="text-end">{t("daybook.rate")}</TableHead>}
+        {!isPOSUser && <TableHead className="text-end">{t("daybook.total")}</TableHead>}
+      </TableRow>
+    </TableHeader>
   );
 }
 

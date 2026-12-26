@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { agentsText } from "@/i18n/catalog/agents";
 
 const DEFAULT_WIDTH = 320;
 const MIN_WIDTH = 240;
@@ -86,9 +87,9 @@ function renderSeparator({
     <div
       role="separator"
       {...separatorRange}
-      aria-label="Resize Global Ledger account list"
+      aria-label={agentsText("agents.resizeGlobalLedger")}
       tabIndex={0}
-      title="Drag to resize; double-click to reset"
+      title={agentsText("agents.dragResizeDouble")}
       data-testid="global-ledger-resize-handle"
       className="group hidden w-4 shrink-0 cursor-col-resize touch-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex"
       onPointerDown={(event) => {

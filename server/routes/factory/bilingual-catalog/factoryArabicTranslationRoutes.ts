@@ -1,3 +1,4 @@
+import { sendWorkbookBytes } from "../../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
@@ -16,7 +17,6 @@ import {
   loadCatalog,
   previewForResponse,
   buildPreview,
-  sendWorkbook,
   sendRouteError,
 } from "./factoryArabicTranslationRoutesHelpers";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -51,7 +51,7 @@ export function registerFactoryArabicTranslationRoutes(app: Express) {
           throw new TranslationRouteError(403, "Factory company access required");
         }
         const workbook = await createArabicTranslationTemplate(await loadCatalog(companyId));
-        return sendWorkbook(res, workbook, "factory-arabic-names-template.xlsx");
+        return sendWorkbookBytes(res, workbook, "factory-arabic-names-template.xlsx");
       } catch (error) {
         logger.error("Failed to export Factory Arabic translation template", {
           error,
@@ -105,7 +105,7 @@ export function registerFactoryArabicTranslationRoutes(app: Express) {
           buffer,
           mode: getImportMode((req.body as Record<string, unknown> | undefined)?.mode),
         });
-        return sendWorkbook(
+        return sendWorkbookBytes(
           res,
           await createArabicTranslationErrorWorkbook(preview),
           "factory-arabic-import-errors.xlsx"

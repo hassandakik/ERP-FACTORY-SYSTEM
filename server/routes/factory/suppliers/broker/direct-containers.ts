@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -12,6 +13,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryContainers } from "@shared/schema";
 import { eq, and, desc, isNull } from "drizzle-orm";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerSupplierDirectContainerRoutes(app: Express) {
   // ── Direct containers for a broker ────────────────────────────────────────
@@ -19,8 +21,8 @@ export function registerSupplierDirectContainerRoutes(app: Express) {
   // Used by the Broker Overview Panel to show unassigned / direct containers.
   app.get("/api/factory/suppliers/:id/direct-containers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
       const brokerId = parseId(req.params.id);
       if (brokerId === null) return res.status(400).json({ message: "Invalid id" });
 

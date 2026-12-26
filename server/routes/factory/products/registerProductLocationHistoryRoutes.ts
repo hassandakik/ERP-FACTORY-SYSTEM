@@ -1,4 +1,5 @@
 // Extracted from ./productHistoryRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -8,6 +9,7 @@ import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, desc, sql, inArray, isNull, not } from "drizzle-orm";
 import { withCurrentBaleOrderState } from "../../../services/factory/baleCurrentOrderState";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerProductLocationHistoryRoutes(app: Express) {
   app.get(
@@ -15,8 +17,8 @@ export function registerProductLocationHistoryRoutes(app: Express) {
     requireAuth,
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const productId = parseId(req.params.productId);
 
@@ -77,8 +79,8 @@ export function registerProductLocationHistoryRoutes(app: Express) {
     requireAuth,
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const productId = parseId(req.params.productId);
 

@@ -1,4 +1,5 @@
 // Mutations of the retail stock count screen (see useRetailStockCountState).
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -82,12 +83,7 @@ export function useRetailStockCountSessionMutations({
       });
       window.setTimeout(() => scanRef.current?.focus(), 50);
     },
-    onError: (error) =>
-      toast({
-        title: t("retail.useRetailStockCountState.couldNotStartTheCount"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.couldNotStartTheCount") }),
   });
 
   const transitionMutation = useMutation({
@@ -107,12 +103,7 @@ export function useRetailStockCountSessionMutations({
         }),
       });
     },
-    onError: (error) =>
-      toast({
-        title: t("retail.useRetailStockCountState.actionFailed"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.actionFailed") }),
   });
 
   const finalizeMutation = useMutation({
@@ -138,12 +129,7 @@ export function useRetailStockCountSessionMutations({
         }),
       });
     },
-    onError: (error) =>
-      toast({
-        title: t("retail.useRetailStockCountState.finalizeFailed"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.finalizeFailed") }),
   });
 
   return { createMutation, transitionMutation, finalizeMutation };
@@ -178,12 +164,7 @@ export function useRetailStockCountLineMutations({
           : "Quantity incremented by 1.",
       });
     },
-    onError: (error) =>
-      toast({
-        title: t("retail.useRetailStockCountState.scanRejected"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.scanRejected") }),
   });
 
   const lineMutation = useMutation({
@@ -206,12 +187,7 @@ export function useRetailStockCountLineMutations({
     onSuccess: async () => {
       await refreshSession();
     },
-    onError: (error) =>
-      toast({
-        title: t("retail.useRetailStockCountState.couldNotUpdateTheLine"),
-        description: error.message,
-        variant: "destructive",
-      }),
+    onError: saveErrorToast(toast, { title: t("retail.useRetailStockCountState.couldNotUpdateTheLine") }),
   });
 
   return { scanMutation, lineMutation };

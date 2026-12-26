@@ -17,6 +17,7 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { registerWorkerAdvanceBulkRoutes, numeric, text } from "./registerWorkerAdvanceBulkRoutes";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const updateAdvanceInput = {
   params: idParams,
@@ -44,7 +45,7 @@ export function registerWorkerAdvanceAdminRoutes(app: Express) {
           return res.status(403).json({ message: "Only Admin or Owner can edit advances" });
         }
         const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const id = validatedInput(req, updateAdvanceInput).params.id;
 
         const updates: Partial<typeof factoryWorkerAdvances.$inferInsert> = {};
@@ -76,7 +77,7 @@ export function registerWorkerAdvanceAdminRoutes(app: Express) {
   app.get("/api/factory/advances/reconcile/preview", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const changes = await loadFactoryAdvanceReconciliation(db, companyId);
       changes.sort((left, right) => left.workerId - right.workerId);

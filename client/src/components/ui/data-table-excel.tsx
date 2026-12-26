@@ -15,6 +15,8 @@ import {
   type ExcelFilterConfig,
   type ScopedHeaderState,
 } from "./data-table-excel-model";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog, PanelsMessage } from "@/i18n/catalog/panels";
 
 export type {
   ExcelColumn,
@@ -63,14 +65,17 @@ function FilteredPresentation<Row>({
   countLabel: string;
   pending: boolean;
 }) {
+  const { t } = useModuleTranslation(panelsCatalog);
   const phone = useErpPhoneLayout() && (table.mobileLayout ?? "cards") === "cards";
-  const { filtering: _filtering, ...props } = table;
+  const { filtering: _filtering, filteredFooters, ...props } = table;
+  const footers = filteredFooters?.(rows);
   const columns = schema.visible.map((column) => {
     const filterable = schema.fields.includes(column.id);
     const sort = controls.sort?.field === column.id ? controls.sort.direction : undefined;
     // One authoritative sort source; avoid wrapping a filter popover in a sort button.
     return {
       ...column,
+      ...(footers && column.id in footers ? { footer: footers[column.id] } : {}),
       sortable: false,
       ...(filterable && column.excelFilter
         ? {
@@ -90,13 +95,13 @@ function FilteredPresentation<Row>({
       {schema.fields.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b px-2 py-1.5">
           <span className="text-xs text-muted-foreground" role="status">
-            {pending ? "Updating filtered records…" : countLabel}
+            {pending ? t("panels.updatingFiltered") : countLabel}
           </span>
           <Button type="button" size="sm" variant="ghost" disabled={!controls.active} onClick={() => controls.clear()}>
-            Clear all column filters
+            {t("panels.clearAllColumn")}
           </Button>
           {phone && (
-            <div className="flex w-full flex-wrap gap-1" aria-label="Column filters">
+            <div className="flex w-full flex-wrap gap-1" aria-label={t("panels.columnFilters")}>
               {schema.fields.map((field) => (
                 <div key={field}>{controls.render(field, "mobile")}</div>
               ))}
@@ -138,10 +143,10 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
     return (
       <div className="space-y-2">
         <p role="alert" className="text-sm text-muted-foreground">
-          Column configuration changed. Clear outdated filters to reload the authorized records.
+          <PanelsMessage k="panels.columnConfiguration" />
         </p>
         <Button type="button" variant="outline" size="sm" onClick={clear}>
-          Clear all column filters
+          <PanelsMessage k="panels.clearAllColumn" />
         </Button>
         <DataTable
           {...props}

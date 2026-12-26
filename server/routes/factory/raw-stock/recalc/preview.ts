@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import {
   logApplyFailure,
   hasStaleFingerprint,
@@ -23,8 +24,8 @@ import { mixBatchesPreviewInput, recalcApplyInput } from "../rawStockWriteRouteS
 import {
   getRawStockRecalcPreview,
   applyRawStockRecalc,
+  fingerprintContainers,
   loadRecalcFingerprintInputs,
-  computeRecalcFingerprint,
   getAffectedMixBatchesPreview,
 } from "../../../../services/factory/raw-stock-recalc";
 import { logAudit } from "../../../helpers/auditHelpers";
@@ -37,6 +38,7 @@ import {
 import { pool } from "../../../../db";
 
 import { ADMIN_ROLES, RecalcTokenPayload, captureRecalcSnapshot } from "./_helpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcPreviewRoutes(app: Express) {
   // factory_recalc_undo_log and factory_replay_consumed_tokens are defined by
@@ -50,8 +52,8 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const rows = await getRawStockRecalcPreview(companyId);
         res.json(rows);
       } catch (err: unknown) {
@@ -72,8 +74,8 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     validateRequest(mixBatchesPreviewInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { containerIds, includeCompletedBatches } = req.body;
         if (!Array.isArray(containerIds) || containerIds.length === 0) {
           return res.json([]);
@@ -105,7 +107,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = getFactoryCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const { containerIds, confirm, confirmationToken, includeCompletedBatches, includeHistoricalContainers } =
           req.body;
         const wantsCompletedBatches = includeCompletedBatches === true;
@@ -129,11 +131,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           // old cost) so the token is bound to the exact calculation the admin saw,
           // not merely the numeric outcome.
           const buildFingerprintIndex = async () => {
-            const fingerprintByContainer: Record<number, string> = {};
-            for (const id of parsedIds) {
-              const inputs = await loadRecalcFingerprintInputs(companyId, id);
-              if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
-            }
+            const fingerprintByContainer = await fingerprintContainers(companyId, parsedIds);
             const tokenPayload: RecalcTokenPayload = {
               companyId,
               containerIds: parsedIds,

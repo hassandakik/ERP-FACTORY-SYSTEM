@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
 // Extracted from ./balesReimportRoutes.ts to keep that module under the source-size cap.
 import { lineAmount, MoneyDecimal } from "../../../lib/money";
@@ -21,6 +22,7 @@ import { readBaleReimportWorkbook } from "./readBaleReimportWorkbook";
 import { prepareBaleReimportBatchTx } from "./prepareBaleReimportBatchTx";
 import { createReimportedBalesTx } from "./createReimportedBalesTx";
 import { factoryStockGroupCode } from "./factoryStockGroupCode";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerBaleReimportRoute(app: Express) {
   // Wave 18 C (owner decision): a spreadsheet creates stock value with no
@@ -38,8 +40,8 @@ export function registerBaleReimportRoute(app: Express) {
       if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const baleReimportWorkbook = await readBaleReimportWorkbook(res, req.file.buffer);
         if (baleReimportWorkbook.done) return baleReimportWorkbook.value;

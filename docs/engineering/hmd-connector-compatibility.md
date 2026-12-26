@@ -28,3 +28,31 @@ changed, so no connector operation changes. The connector records the 18 routes 
 removes exactly those routes, requires the previously reviewed manifest bytes, and accepts only the exact reviewed
 bytes of the two page-registration sources that changed. A connector tool for these reports would need its own
 contract, permission mapping and tests first.
+
+### Initial historical carrier freight (2026-12-24)
+
+The existing interactive linked PO editor admits a distinct, transaction-bound
+source Owner/Developer operation for the first positive unpaid carrier freight
+on a verified committed, unreceived historical Properties-to-Lubumbashi trade.
+The operation requires a zero prior freight amount, one eligible source liability,
+unchanged goods and other charges, matching current open dates and the
+canonical historical version-3 voucher/revision reconciliation. No generic
+historical editing right or connector workflow is enabled. Non-tool exclusion:
+this is the Owner/Developer ERP screen only; the connector's existing operations,
+route declarations and permissions are unchanged and no connector tool can call
+this historical edit. The public ERP route and existing input contract are
+unchanged; no connector pin or manifest hash changes are necessary.
+
+### Additional historical carrier freight (2026-12-24)
+
+The existing linked PO editor can request `additionalCarrierFreight: true` for
+a positive increment to an existing verified Properties carrier liability.
+The transaction-bound grant is limited to source Owner/Developer access,
+the committed historical conversion on its original database, an enrolled
+unreceived company pair, unchanged goods/other charges/payer, and current open
+business dates in both companies. Both v2 migrated-creditor and v3 effective
+creditor chains are checked before and after posting. The old locked-Lubumbashi
+and initial-freight operations are unchanged. The optional input is additive;
+no route registration or permission declaration changes. Non-tool exclusion:
+this interactive historical correction remains outside connector operations;
+no workflow, authorization, pinned route inventory or tool is enabled.

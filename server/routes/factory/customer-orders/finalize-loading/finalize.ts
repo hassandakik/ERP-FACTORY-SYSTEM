@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -31,6 +32,7 @@ import {
 import { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 import { completeOrderFinalizationTx } from "./completeOrderFinalizationTx";
 import { orderAnswer } from "../bookingInfo";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The pending-invoice page sends { txDate }; the invoice create page sends no body.
 const finalizeOrderInput = {
@@ -46,8 +48,8 @@ export function registerOrderFinalizeRoutes(app: Express) {
     validateRequest(finalizeOrderInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const orderId = validatedInput(req, finalizeOrderInput).params.id;
 
@@ -125,8 +127,8 @@ export function registerOrderFinalizeRoutes(app: Express) {
 
   app.get("/api/factory/customer-orders/:id/finalize-preview", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const orderId = parseId(req.params.id);
 

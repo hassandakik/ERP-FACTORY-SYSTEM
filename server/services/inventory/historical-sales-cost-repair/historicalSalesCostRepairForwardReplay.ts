@@ -15,6 +15,35 @@ import { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCos
 import { inferForwardReplayOpeningStates } from "./inferForwardReplayOpeningStates";
 import { acceptForwardReplayCandidate } from "./acceptForwardReplayCandidate";
 
+function warnAboutIgnoredFallback({
+  legacyTransferFallbackItemIds,
+  targetKeysByItem,
+  fallbackProvenItemIds,
+  checks,
+  companyId,
+}: {
+  legacyTransferFallbackItemIds: Set<number>;
+  targetKeysByItem: Map<number, string[]>;
+  fallbackProvenItemIds: Set<number>;
+  checks: RepairCheck[];
+  companyId: number;
+}) {
+  for (const stockItemId of legacyTransferFallbackItemIds) {
+    const itemKeys = targetKeysByItem.get(stockItemId) ?? [];
+    if (itemKeys.length === 0 || fallbackProvenItemIds.has(stockItemId)) continue;
+    checks.push({
+      companyId,
+      locationId: null,
+      stockItemId,
+      code: "LEGACY_TRANSFER_FLAG_FALLBACK_IGNORED",
+      status: "warning",
+      actual: String(itemKeys.length),
+      detail:
+        "False inventory_applied legacy transfer rows did not reproduce the immutable checkpoint, so V17 ignores them and retains the trusted V15 movement history for this item.",
+    });
+  }
+}
+
 /** Proves legacy sales by replaying each stock item forward from its pinned opening balance to the checkpoint. */
 export function proveOpeningForwardReplay({
   companyId,
@@ -165,18 +194,11 @@ export function proveOpeningForwardReplay({
   };
   for (const [stockItemId, itemTargetKeys] of targetKeysByItem) replayTargetItem(stockItemId, itemTargetKeys);
 
-  for (const stockItemId of legacyTransferFallbackItemIds) {
-    const itemKeys = targetKeysByItem.get(stockItemId) ?? [];
-    if (itemKeys.length === 0 || fallbackProvenItemIds.has(stockItemId)) continue;
-    checks.push({
-      companyId,
-      locationId: null,
-      stockItemId,
-      code: "LEGACY_TRANSFER_FLAG_FALLBACK_IGNORED",
-      status: "warning",
-      actual: String(itemKeys.length),
-      detail:
-        "False inventory_applied legacy transfer rows did not reproduce the immutable checkpoint, so V17 ignores them and retains the trusted V15 movement history for this item.",
-    });
-  }
+  warnAboutIgnoredFallback({
+    legacyTransferFallbackItemIds,
+    targetKeysByItem,
+    fallbackProvenItemIds,
+    checks,
+    companyId,
+  });
 }

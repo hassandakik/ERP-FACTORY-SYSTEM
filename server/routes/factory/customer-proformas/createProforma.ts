@@ -4,6 +4,7 @@
  *
  * Registered by ./proformas.ts at its original position.
  */
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { customerProformas, insertCustomerProformaSchema } from "@shared/schema";
@@ -16,6 +17,7 @@ import { syncProformaReservations } from "../stock-allocation-v2/_stockReservati
 import { normalizeProformaDestination } from "./destination";
 import { customerBelongsToCompany } from "./_helpers";
 import { createProformaInput } from "./customerProformaRouteSchemas";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaCreateRoute(app: Express) {
   app.post(
@@ -24,8 +26,8 @@ export function registerFactoryCustomerProformaCreateRoute(app: Express) {
     validateRequest(createProformaInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const parsed = insertCustomerProformaSchema.parse({ ...req.body, companyId });
         if (req.body.destination !== undefined) {

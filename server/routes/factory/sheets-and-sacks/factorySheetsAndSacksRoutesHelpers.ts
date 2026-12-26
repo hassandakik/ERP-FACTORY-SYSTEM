@@ -2,9 +2,10 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../../../db";
 import { lineAmount, toMoney, type MoneyInput } from "../../../lib/money";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
-export function getFactoryCompanyId(req: import("express").Request): number | undefined {
-  return req.session.factoryCompanyId || req.session.currentCompanyId;
+export function getFactoryCompanyId(req: import("express").Request): number | null {
+  return resolveActiveCompanyId(req);
 }
 
 export async function hasWriteAccess(req: import("express").Request, companyId: number): Promise<boolean> {

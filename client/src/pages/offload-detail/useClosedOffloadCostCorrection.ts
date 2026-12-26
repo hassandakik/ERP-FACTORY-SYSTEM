@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { z } from "zod";
@@ -6,6 +7,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
 const schema = z.object({
   voucher: z.string().min(1, "Select the original charge voucher."),
@@ -41,6 +44,7 @@ function buildCorrectionBody(data: CorrectionData, stock: CorrectionStock, value
 
 /** Snapshot, form and posting mutation for correcting a locked offload's landed cost. */
 export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
+  const { t } = useModuleTranslation(offloadDetailCatalog);
   const [snapshot, setSnapshot] = useState<CorrectionData>();
   const data = snapshot ?? offload.managementCostCorrection;
   const [open, setOpen] = useState(false);
@@ -57,11 +61,13 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
       setOpen(false);
       void queryClient.invalidateQueries();
       toast({
-        title: r.changed ? "Landed cost correction posted" : "No cost change",
-        description: r.changed ? `Stock: USD ${r.stockDelta}; sold cost: USD ${r.soldDelta}` : "No voucher created.",
+        title: r.changed ? t("offload-detail.landedCostCorrection") : t("offload-detail.noCostChange"),
+        description: r.changed
+          ? t("offload-detail.stockUsdSoldCost", { stockDelta: String(r.stockDelta), soldDelta: String(r.soldDelta) })
+          : t("offload-detail.noVoucherCreated"),
       });
     },
-    onError: (e: Error) => toast({ title: "Cost correction failed", description: e.message, variant: "destructive" }),
+    onError: saveErrorToast(toast, { title: t("offload-detail.costCorrectionFailed") }),
   });
   const startReview = () => {
     setSnapshot(offload.managementCostCorrection);

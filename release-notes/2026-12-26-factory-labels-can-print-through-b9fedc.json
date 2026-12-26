@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-26T01:02:13.900Z",
+  "changes": [
+    "Factory labels can print through the optional HMD Print Agent on a Windows PC: pair the browser once in Print Settings, choose a paper and a sticker printer, and labels print with no dialogs or QZ certificates. QZ Tray and browser printing work as before."
+  ]
+}

@@ -20,6 +20,7 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendAccountStatementFast } from "./whatsappFastSendRoutesHelpers";
 import { defined } from "@shared/defined";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // Ledger sends supply the selected date bounds (null means unbounded).
 // Legacy voucher callers still send a month, defaulting to the current month.
@@ -92,7 +93,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
   try {
     const companyId = req.session.currentCompanyId;
     if (!companyId) {
-      res.status(400).json({ message: "No company selected" });
+      sendNoCompanySelected(res);
       return;
     }
     const voucherId = Number(req.body?.voucherId);

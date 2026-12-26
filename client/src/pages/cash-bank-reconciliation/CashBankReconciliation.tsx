@@ -11,8 +11,11 @@ import { CashBankReconciliationStatementsCard } from "./CashBankReconciliationSt
 import { bookEntryStatus } from "./CashBankBookEntryStatusCell";
 import { DataTable } from "@/components/ui/data-table";
 import { CashBankReconciliationBalanceGrid } from "./CashBankReconciliationBalanceGrid";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
 
 export default function CashBankReconciliation() {
+  const { t, tNode } = useModuleTranslation(cashBankReconciliationCatalog);
   const {
     account,
     accounts,
@@ -94,31 +97,26 @@ export default function CashBankReconciliation() {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>4. Statement vs. book balances — {detail.data.statement.currency}</CardTitle>
+              <CardTitle>
+                {tNode("cash-bank-reconciliation.n4StatementVsBook", { currency: detail.data.statement.currency })}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <CashBankReconciliationBalanceGrid balances={detail.data.balances} />
               <p className="text-sm">
                 {detail.data.balances.reconcilable
-                  ? "All listed statement movements are matched to posted vouchers and balances agree."
-                  : "Outstanding or unmatched movements remain. This view makes no automatic accounting adjustment."}
+                  ? t("cash-bank-reconciliation.allListedStatement")
+                  : t("cash-bank-reconciliation.outstandingUnmatched")}
               </p>
               {(!detail.data.balances.openingVerified ||
                 detail.data.balances.unverifiedEntries > 0 ||
-                detail.data.balances.otherCurrencyEntries > 0) && (
-                <p role="alert" className="text-sm text-destructive">
-                  Ledger closing balance is withheld: opening currency verified ={" "}
-                  {String(detail.data.balances.openingVerified)}; {detail.data.balances.unverifiedEntries}{" "}
-                  unverified-currency entries and {detail.data.balances.otherCurrencyEntries} entries in other
-                  currencies. Reconciliation cannot be certified from mixed or missing currency evidence.
-                </p>
-              )}
+                detail.data.balances.otherCurrencyEntries > 0) && <LedgerClosingBalanceNote data={detail.data} />}
             </CardContent>
           </Card>
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>5. Statement movements</CardTitle>
+                <CardTitle>{t("cash-bank-reconciliation.n5StatementMovements")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 <DataTable
@@ -171,7 +169,7 @@ export default function CashBankReconciliation() {
                             disabled={unmatchMutation.isPending}
                             onClick={() => confirmUnmatch(line)}
                           >
-                            Unmatch
+                            {t("cash-bank-reconciliation.unmatch")}
                           </Button>
                         ) : (
                           <Button
@@ -184,7 +182,7 @@ export default function CashBankReconciliation() {
                               setReviewNote(line.reviewNote ?? "");
                             }}
                           >
-                            Select
+                            {t("cash-bank-reconciliation.select")}
                           </Button>
                         ),
                     },
@@ -202,13 +200,16 @@ export default function CashBankReconciliation() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>6. Posted voucher movements</CardTitle>
+                <CardTitle>{t("cash-bank-reconciliation.n6PostedVoucher")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {selected && (
                   <p className="text-sm">
-                    Selected statement line #{selected.id} · {selected.amount} {detail.data.statement.currency}. Exact
-                    unmatched voucher candidates appear first.
+                    {tNode("cash-bank-reconciliation.selectedStatement", {
+                      id: selected.id,
+                      amount: selected.amount,
+                      currency: detail.data.statement.currency,
+                    })}
                   </p>
                 )}
                 <DataTable
@@ -228,7 +229,7 @@ export default function CashBankReconciliation() {
                             {item.voucherNumber}
                           </a>
                           <div className="text-muted-foreground">
-                            {item.date} · entry #{item.entryId}
+                            {tNode("cash-bank-reconciliation.entry", { date: item.date, entryId: item.entryId })}
                           </div>
                         </>
                       ),
@@ -260,30 +261,46 @@ export default function CashBankReconciliation() {
                           }
                           onClick={() => setSelectedEntry(item.entryId)}
                         >
-                          Select
+                          {t("cash-bank-reconciliation.select")}
                         </Button>
                       ),
                     },
                   ]}
                 />
-                <Label htmlFor="match-note">Matching note (optional)</Label>
+                <Label htmlFor="match-note">{t("cash-bank-reconciliation.matchingNoteOptional")}</Label>
                 <Input id="match-note" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <Button
                   className="w-full"
                   disabled={!matchesValid || matchMutation.isPending}
                   onClick={() => matchMutation.mutate()}
                 >
-                  {matchMutation.isPending ? "Matching…" : "Match selected statement and voucher"}
+                  {matchMutation.isPending
+                    ? t("cash-bank-reconciliation.matching")
+                    : t("cash-bank-reconciliation.matchSelected")}
                 </Button>
-                <p className="text-xs text-muted-foreground">
-                  Bank fees and transfers absent from the books remain unmatched until properly posted through the
-                  existing voucher workflow. No duplicate or automatic balancing vouchers will be created.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("cash-bank-reconciliation.bankFeesTransfers")}</p>
               </CardContent>
             </Card>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+function LedgerClosingBalanceNote({
+  data,
+}: {
+  data: NonNullable<ReturnType<typeof useCashBankReconciliationState>["detail"]["data"]>;
+}) {
+  const { tNode } = useModuleTranslation(cashBankReconciliationCatalog);
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {tNode("cash-bank-reconciliation.ledgerClosingBalance", {
+        openingVerified: String(data.balances.openingVerified),
+        unverifiedEntries: data.balances.unverifiedEntries,
+        otherCurrencyEntries: data.balances.otherCurrencyEntries,
+      })}
+    </p>
   );
 }

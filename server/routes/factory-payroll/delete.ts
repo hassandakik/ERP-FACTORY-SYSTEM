@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { Database } from "../../db";
 import type { DbTransaction } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -22,6 +23,7 @@ import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments } from
 import { writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../lib/money";
 import { getSessionUserId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.delete(
@@ -30,10 +32,8 @@ export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: Re
     validateRequest(factoryPayrollActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.query.companyId
-          ? parseOptionalId(req.query.companyId)
-          : req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

@@ -42,7 +42,7 @@ export function useFactoryBaleRelabelingState() {
   const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
   const [printFormats, setPrintFormats] = useState<Set<"A4" | "A5" | "STICKER">>(new Set(["A4"]));
   const [designColor, setDesignColor] = useState<A4DesignColor>("purple");
-  const { colors } = useLabelDesignColors();
+  const { colors } = useLabelDesignColors(true);
   const { data: myAccess } = useQuery<FactoryMyAccess>({
     queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),

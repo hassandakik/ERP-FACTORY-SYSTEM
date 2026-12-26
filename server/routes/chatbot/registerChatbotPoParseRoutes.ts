@@ -24,6 +24,7 @@ import {
   readPoColumnHeader,
   readSpreadsheetRows,
 } from "./chatbotPoSpreadsheetInput";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export { amountOrZero } from "./chatbotPoParseHelpers";
 
@@ -112,7 +113,7 @@ export function registerChatbotPoParseRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const denied = await requireAIActionPermission(req, "draft");

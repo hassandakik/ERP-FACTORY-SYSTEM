@@ -25,6 +25,7 @@ import {
   planReadinessResolution,
   type ReadinessAction,
 } from "../../services/inventory/inventory-readiness-resolution/inventoryReadinessResolution";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PLAN_HASH = /^[0-9a-f]{64}$/;
@@ -63,7 +64,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const effectiveFrom = typeof req.query.effectiveFrom === "string" ? req.query.effectiveFrom : undefined;
         if (effectiveFrom !== undefined && !ISO_DATE.test(effectiveFrom)) {
           return res.status(400).json({ message: "Invalid date" });
@@ -83,7 +84,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         res.json(await planReadinessResolution(companyId));
       } catch (error: unknown) {
         logger.error("Error previewing the inventory readiness resolution:", { error });
@@ -99,7 +100,7 @@ export function registerPerpetualReadinessRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const planHash = req.body?.planHash;
         if (typeof planHash !== "string" || !PLAN_HASH.test(planHash)) {

@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { hasMixDeletionDependencies } from "../../../services/factory/hasMixDeletionDependencies";
 // Extracted from ./finalize-delete.ts
 import type { Express, Request, Response } from "express";
@@ -20,6 +21,13 @@ import {
   CustomDeleteWindowRefusal,
 } from "../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(CustomDeleteWindowRefusal, { status: 403 }),
+  knownError(MixLifecycleRefusal, { status: (error) => error.statusCode }),
+]);
 
 export function registerMixBatchDeleteRoute(app: Express) {
   app.delete(
@@ -28,8 +36,8 @@ export function registerMixBatchDeleteRoute(app: Express) {
     validateRequest(deleteMixBatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -213,12 +221,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
         if (!result) return res.status(404).json({ message: "Mix batch not found" });
         res.json({ id: result.id, message: "Mix batch moved to Deleted Items" });
       } catch (error: unknown) {
-        if (error instanceof CustomDeleteWindowRefusal) {
-          return res.status(403).json({ code: error.code, message: error.message });
-        }
-        if (error instanceof MixLifecycleRefusal) {
-          return res.status(error.statusCode).json({ code: error.code, message: error.message });
-        }
+        if (replyToKnownError(res, error)) return;
         logger.error("Error deleting mix batch:", { error: error });
         sendHttpError(res, error);
       }

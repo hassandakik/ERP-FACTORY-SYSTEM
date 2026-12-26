@@ -11,6 +11,7 @@ import { diff, times } from "./reportsTimes";
 import { readVerificationDestinationCodes } from "../../services/container-loaded-items/readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const EXPORT_STATUS = {
   LOADED_NOT_IN_PROFORMA: "NOT REQUESTED",
@@ -22,7 +23,7 @@ const EXPORT_STATUS = {
 
 export async function loadVerificationExportData(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
   const supplierId = parseId(req.params.supplierId);
   if (supplierId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   const containerId = parseId(req.params.containerId);

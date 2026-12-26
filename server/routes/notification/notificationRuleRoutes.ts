@@ -3,16 +3,15 @@ import type { Express } from "express";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { notificationRules, userCompanyRoles, users } from "@shared/schema";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { NOTIFICATION_EVENT_TYPES } from "../../lib/notificationService";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { apiError } from "@shared/i18n/serverMessages";
 
-const ALLOWED_ROLES = ["Developer", "Admin"];
+const requireRuleAdmin = requireRole("Admin");
 
-// The handler keeps its role check and its eventType / recipientUserIds checks.
+// The handler keeps its eventType / recipientUserIds checks.
 const notificationRulesInput = {
   query: emptyQuery,
   body: z.strictObject({
@@ -26,12 +25,9 @@ function registerListNotificationRules(app: Express) {
   app.get(
     "/api/notification-rules",
     requireAuth,
+    requireRuleAdmin,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const role = req.session?.currentRole;
-        if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
-        }
         const companyId = req.session?.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const rules = await db
@@ -52,13 +48,10 @@ function registerReplaceNotificationRules(app: Express) {
   app.put(
     "/api/notification-rules",
     requireAuth,
+    requireRuleAdmin,
     validateRequest(notificationRulesInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const role = req.session?.currentRole;
-        if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
-        }
         const { eventType, recipientUserIds } = req.body;
         if (!eventType || !Array.isArray(recipientUserIds)) {
           return res.status(400).json({ message: "eventType and recipientUserIds[] are required" });
@@ -128,12 +121,9 @@ function registerNotificationRecipientPicker(app: Express) {
   app.get(
     "/api/notification-users",
     requireAuth,
+    requireRuleAdmin,
     async (req: import("express").Request, res: import("express").Response) => {
       try {
-        const role = req.session?.currentRole;
-        if (!ALLOWED_ROLES.includes(role ?? "")) {
-          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
-        }
         const companyId = req.session?.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "Select a company first" });
         const allUsers = await db

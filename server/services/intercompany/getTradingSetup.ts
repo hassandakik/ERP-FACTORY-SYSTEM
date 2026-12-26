@@ -1,6 +1,5 @@
 // Extracted from ./containerTradingImport.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   companies,
@@ -24,6 +23,7 @@ import {
 import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { resolveIntercompanyImportLines, type IntercompanyImportTxContext } from "./resolveIntercompanyImportLines";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../lib/sha256";
 export {
   IMPORT_LOCK,
   validatedAccounts,
@@ -202,9 +202,7 @@ export async function postIntercompanyImportTxStep1(tx: DbTransaction, ctx: Inte
       accounts: defined(mappedAccounts.get(policy.id), `mapped accounts for relationship ${policy.id}`),
     };
   });
-  const fingerprint = createHash("sha256")
-    .update(JSON.stringify({ file: preview.sha256, input }))
-    .digest("hex");
+  const fingerprint = sha256Hex(JSON.stringify({ file: preview.sha256, input }));
   const [batch] = await tx
     .insert(intercompanyImportBatches)
     .values({

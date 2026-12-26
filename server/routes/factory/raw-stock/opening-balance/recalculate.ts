@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -13,6 +14,7 @@ import { recalculateBaleCostsInput, recalculateUsedInput } from "../rawStockWrit
 import { checkFactoryAdmin } from "../../helpers/_helpers";
 import { FACTORY_BALE_RECOST_MOVED_MESSAGE, planBaleRecost } from "../../../../services/factory/bale-recost/baleRecost";
 import { recalculateOpeningBalanceUsedKg } from "./recalculateOpeningBalanceUsedKg";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalculateUsedRoutes(app: Express) {
   // Recalculate usedKg for all factory_raw_stock records based on ACTIVE (non-deleted) mix batch sources.
@@ -41,8 +43,8 @@ export function registerRawStockRecalculateUsedRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         if (!checkFactoryAdmin(req, res)) return;
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm === true) {
           return res
             .status(410)

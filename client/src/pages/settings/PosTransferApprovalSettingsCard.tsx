@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ShieldCheck, MessageCircle, Save, Activity } from "lucide-react";
@@ -179,10 +180,7 @@ export function PosTransferApprovalSettingsCard() {
         description: "Only the selected POS user can approve and automatically send transfer revisions.",
       });
     },
-    onError: (error: Error) => {
-      if ((error as Error & { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({ title: "Could not save", description: error.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Could not save" }),
   });
   // This control is for administrators; other roles receive a 403 from the API.
   if (settings.isError) return null;

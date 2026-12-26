@@ -28,6 +28,7 @@ import {
   assertLegacyContainerPurchasingAllowed,
   PropertiesPurchasingRequired,
 } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Manual container cost fields (not in the base schema); an unparseable amount reads as NaN. */
 function manualContainerCost(body: { itemName?: string | null; ratePerKg?: unknown; totalKg?: unknown }) {
@@ -42,7 +43,7 @@ export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const containers = await storage.getAllContainers(req.session.currentCompanyId);
       res.json(containers);
@@ -55,7 +56,7 @@ export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers/active", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const containers = await storage.getActiveContainers(req.session.currentCompanyId);
       res.json(containers);
@@ -68,7 +69,7 @@ export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers/sold", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
+        return sendNoCompanySelected(res);
       }
       const soldContainers = await storage.getSoldContainers(req.session.currentCompanyId);
       res.json(soldContainers);
@@ -97,7 +98,7 @@ export function registerContainerListCreateRoutes(app: Express) {
           companyId: _cid,
         });
         if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
+          return sendNoCompanySelected(res);
         }
         if (req.body.companyId !== undefined && Number(req.body.companyId) !== req.session.currentCompanyId) {
           return res.status(403).json({

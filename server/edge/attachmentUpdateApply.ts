@@ -24,6 +24,7 @@ import {
   type Phase9AttachmentPlacement,
   type Phase9AttachmentUpdateEvidence,
 } from "./attachmentEnvelope.mjs";
+import { authorizeAttachmentActor } from "./attachmentApply";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -43,29 +44,6 @@ interface Result {
   outcome: "cloud-applied" | "already-present";
   cloudRef: number;
   businessDate: string;
-}
-
-const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester"]);
-
-/** The live route needs an authenticated writing member; re-checked against CURRENT cloud access. */
-async function authorize(client: Queryable, event: Phase9AttachmentUpdateEvent): Promise<void> {
-  const access = await client.query(
-    `SELECT u.active, r.role, r.pos_view_only
-       FROM users u
-       JOIN user_company_roles r ON r.user_id = u.id AND r.company_id = $2
-      WHERE u.id = $1`,
-    [event.actorUserId, event.companyId]
-  );
-  const row = access.rows[0];
-  if (!row || row.active !== true) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ACCESS_REVOKED", { actorUserId: event.actorUserId });
-  }
-  if (row.pos_view_only === true || NOT_PERMITTED_ROLES.has(String(row.role))) {
-    throw new Phase9EventConflict("PHASE9_ACTOR_ROLE_NOT_PERMITTED", {
-      actorUserId: event.actorUserId,
-      role: String(row.role),
-    });
-  }
 }
 
 async function cloudFileId(client: Queryable, siteId: string, event: Phase9AttachmentUpdateEvent): Promise<number> {
@@ -132,4 +110,4 @@ async function verify(client: Queryable, event: Phase9AttachmentUpdateEvent, res
   return !!now && same(now, event.payload.after);
 }
 
-export const phase9AttachmentUpdateApplyHandler = Object.freeze({ authorize, apply, verify });
+export const phase9AttachmentUpdateApplyHandler = Object.freeze({ authorize: authorizeAttachmentActor, apply, verify });

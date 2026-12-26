@@ -1,5 +1,6 @@
 // Extracted from ./buildStockItemMonthVoucherRows.ts
 import { db } from "../../db";
+import { postedVouchersOf } from "./postedStock";
 import { storage } from "../../storage";
 import {
   salesItems,
@@ -9,8 +10,9 @@ import {
   stockTransferVouchers,
   vouchers,
 } from "@shared/schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
+import { isStockAdjustmentIn } from "../../services/inventory/stockAdjustmentDirection";
 import type { loadStockItemMonthOpening } from "./loadStockItemMonthOpening";
 
 export async function collectStockItemMonthMovementRows({
@@ -42,9 +44,7 @@ export async function collectStockItemMonthMovementRows({
     .where(
       and(
         eq(stockTransferItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
       )
@@ -52,25 +52,17 @@ export async function collectStockItemMonthMovementRows({
     .orderBy(vouchers.voucherDate);
 
   // Get location names for transfers
-  const locationIds = new Set<number>();
-  for (const item of transferItems) {
-    if (item.sourceLocationId) locationIds.add(item.sourceLocationId);
-    if (item.destinationLocationId) locationIds.add(item.destinationLocationId);
-  }
-
-  const locationMap: Record<number, string> = {};
-  for (const locId of Array.from(locationIds)) {
-    const loc = await storage.getLocationById(locId);
-    if (loc) locationMap[locId] = loc.name;
-  }
+  const locationNames = await storage.getLocationNamesByIds(
+    transferItems.flatMap((item) => [item.sourceLocationId, item.destinationLocationId])
+  );
 
   for (const item of transferItems) {
     const qty = toMoney(item.quantity).toNumber();
     const rate = toMoney(item.rate).toNumber();
     const val = toMoney(item.totalAmount).toNumber();
-    const resolveSourceName = () => item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const resolveSourceName = () => (item.sourceLocationId && locationNames.get(item.sourceLocationId)) || "Unknown";
     const sourceName = resolveSourceName();
-    const destName = locationMap[item.destinationLocationId] || "Unknown";
+    const destName = locationNames.get(item.destinationLocationId) || "Unknown";
     // Add as Outward from source
     transactions.push({
       date: item.voucherDate,
@@ -119,23 +111,22 @@ export async function collectStockItemMonthMovementRows({
     .where(
       and(
         eq(stockAdjustmentItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
       )
     )
     .orderBy(vouchers.voucherDate);
 
+  const adjustmentLocationNames = await storage.getLocationNamesByIds(adjustmentItems.map((item) => item.locationId));
   for (const item of adjustmentItems) {
     const rawQty = toMoney(item.quantity);
     const rawValue = toMoney(item.totalAmount).toNumber();
     const qty = rawQty.abs().toNumber();
     const rate = toMoney(item.rate).toNumber();
     const value = Math.abs(rawValue); // Use absolute value for outward
-    const locName = locationMap[item.locationId] || (await storage.getLocationById(item.locationId))?.name || "Unknown";
-    const isProduction = rawQty.gt(0);
+    const locName = adjustmentLocationNames.get(item.locationId) || "Unknown";
+    const isProduction = isStockAdjustmentIn(item.adjustmentType, rawQty);
     const buildTransactionsEntry = () => ({
       date: item.voucherDate,
       particulars: locName,
@@ -171,9 +162,7 @@ export async function collectStockItemMonthMovementRows({
     .where(
       and(
         eq(salesItems.stockItemId, stockItemId),
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        eq(vouchers.optional, false),
+        postedVouchersOf(companyId),
         sql`EXTRACT(YEAR FROM ${vouchers.voucherDate}) = ${year}`,
         sql`EXTRACT(MONTH FROM ${vouchers.voucherDate}) = ${month}`
       )

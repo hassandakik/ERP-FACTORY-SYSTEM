@@ -1,4 +1,5 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
@@ -15,6 +16,7 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./registerBaleLedgerRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 // client/src/pages/factory/wastedispatch/useWasteDispatchModel.ts, useWasteDispatchState.ts
 // (also replayed from the legacy offline queue).
@@ -30,6 +32,23 @@ const submitWasteDispatchInput = {
   }),
 } satisfies RequestSchemas;
 
+async function nextWasteDispatchNumber(companyId: number) {
+  const [lastDispatch] = await db
+    .select({ dispatchNumber: factoryBaleWasteDispatches.dispatchNumber })
+    .from(factoryBaleWasteDispatches)
+    .where(eq(factoryBaleWasteDispatches.companyId, companyId))
+    .orderBy(desc(factoryBaleWasteDispatches.id))
+    .limit(1);
+
+  let nextNum = 1;
+  if (lastDispatch?.dispatchNumber) {
+    const parts = lastDispatch.dispatchNumber.split("-");
+    const last = parseInt(parts[parts.length - 1] || "0", 10);
+    if (!isNaN(last)) nextNum = last + 1;
+  }
+  return `WD-${String(nextNum).padStart(4, "0")}`;
+}
+
 export function registerWasteDispatchSubmitRoute(app: Express) {
   app.post(
     "/api/factory/waste-dispatch/submit",
@@ -37,8 +56,8 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
     validateRequest(submitWasteDispatchInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const { baleIds, dispatchDate, notes } = req.body;
         if (!baleIds || !Array.isArray(baleIds) || baleIds.length === 0) {
@@ -53,20 +72,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
         // null and every waste dispatch was recorded with no creator.
         const userId = req.session.userId ?? null;
 
-        const [lastDispatch] = await db
-          .select({ dispatchNumber: factoryBaleWasteDispatches.dispatchNumber })
-          .from(factoryBaleWasteDispatches)
-          .where(eq(factoryBaleWasteDispatches.companyId, companyId))
-          .orderBy(desc(factoryBaleWasteDispatches.id))
-          .limit(1);
-
-        let nextNum = 1;
-        if (lastDispatch?.dispatchNumber) {
-          const parts = lastDispatch.dispatchNumber.split("-");
-          const last = parseInt(parts[parts.length - 1] || "0", 10);
-          if (!isNaN(last)) nextNum = last + 1;
-        }
-        const dispatchNumber = `WD-${String(nextNum).padStart(4, "0")}`;
+        const dispatchNumber = await nextWasteDispatchNumber(companyId);
 
         const result = await db.transaction(async (tx) => {
           const balesToDispose = await tx

@@ -47,7 +47,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
           !exactDay(endDate)
         )
           return res.status(400).json({ message: "An exact full calendar year is required" });
-        const year = Number(startDate.slice(0, 4));
+        const year = Number.parseInt(startDate, 10);
         if (startDate !== `${year}-01-01` || endDate !== `${year}-12-31`)
           return res.status(400).json({ message: "An exact full calendar year is required" });
         const context = await getActiveCompanyPermissionContext(req);

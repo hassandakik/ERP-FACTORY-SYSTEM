@@ -35,6 +35,12 @@ import {
 import { registerGitAgentDutySummaryRoutes } from "./registerGitAgentDutySummaryRoutes";
 import { registerGitContainerRoutes } from "./registerGitContainerRoutes";
 import { registerGitSummaryRoutes } from "./registerGitSummaryRoutes";
+import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+
+const replyToKnownError = knownErrorReply([
+  knownError(GitContinuousSnapshotError),
+  knownError(ContinuousCursorError, { status: 400 }),
+]);
 
 function continuousChunkSize(req: Request): number {
   const parsed = Number.parseInt(String(req.query.limit ?? req.query.pageSize ?? "50"), 10);
@@ -52,6 +58,24 @@ function continuousQueryIdentity(req: Request): Array<[string, string | string[]
       return [key, normalized] as [string, string | string[]];
     })
     .sort(([left], [right]) => left.localeCompare(right));
+}
+
+/** A linked container keeps its source company's id while it shows in the destination scope, so both names are resolved. */
+async function loadContainersWithOwners(
+  scope: Parameters<typeof withGitContainerReadScope>[0],
+  companyIds: number[],
+  includeOffloaded: boolean
+) {
+  const [raw, scopeNameMap] = await withGitContainerReadScope(scope, () =>
+    Promise.all([fetchActiveContainers(companyIds, { includeOffloaded }), loadCompanyNames(companyIds)])
+  );
+  const ownerIds = [...new Set(raw.map((row) => row.companyId))].filter(
+    (id) => Number.isInteger(id) && !(id in scopeNameMap)
+  );
+  const ownerNameMap =
+    ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
+  const nameMap = { ...scopeNameMap, ...ownerNameMap };
+  return { raw, nameMap };
 }
 
 export function registerGitReportRoutes(app: Express) {
@@ -129,17 +153,7 @@ export function registerGitReportRoutes(app: Express) {
 
       const includeOffloaded = req.query.includeOffloaded === "true";
 
-      const [raw, scopeNameMap] = await withGitContainerReadScope(scope, () =>
-        Promise.all([fetchActiveContainers(companyIds, { includeOffloaded }), loadCompanyNames(companyIds)])
-      );
-      // Linked physical containers retain the source owner ID while appearing in
-      // the destination scope; resolve both names for accurate tracking labels.
-      const ownerIds = [...new Set(raw.map((row) => row.companyId))].filter(
-        (id) => Number.isInteger(id) && !(id in scopeNameMap)
-      );
-      const ownerNameMap =
-        ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
-      const nameMap = { ...scopeNameMap, ...ownerNameMap };
+      const { raw, nameMap } = await loadContainersWithOwners(scope, companyIds, includeOffloaded);
 
       let enriched = enrichContainers(raw, nameMap);
 
@@ -230,14 +244,7 @@ export function registerGitReportRoutes(app: Express) {
       };
       applyListingOptions();
     } catch (err) {
-      if (err instanceof GitContinuousSnapshotError) {
-        res.status(err.status).json({ message: err.message, code: err.code });
-        return;
-      }
-      if (err instanceof ContinuousCursorError) {
-        res.status(400).json({ message: err.message, code: err.code });
-        return;
-      }
+      if (replyToKnownError(res, err)) return;
       logger.error("[gitRoutes] listing error:", { error: err });
       res.status(500).json({ message: "Internal server error" });
     }

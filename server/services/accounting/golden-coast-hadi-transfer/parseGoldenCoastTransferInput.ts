@@ -1,8 +1,10 @@
 // Extracted from ./goldenCoastHadiTransfer.ts to keep that module under the source-size cap.
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import type { CentralPostingRequest } from "../centralPostingEngine";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../golden-coast/goldenCoastCutoverFifo";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 
 /**
  * Golden Coast Phase 7 deliberately owns only cash collection/remittance via
@@ -99,13 +101,7 @@ export interface GoldenCoastPhase7PostingBatch {
   postings: GoldenCoastPhase7Posting[];
 }
 
-export function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new GoldenCoastPhase7TransferError(`${field} must be a positive integer`);
-  }
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new GoldenCoastPhase7TransferError(message));
 
 function decimal(value: unknown, field: string): Decimal {
   if (typeof value !== "string" && typeof value !== "number") {
@@ -118,10 +114,6 @@ function decimal(value: unknown, field: string): Decimal {
   } catch {
     throw new GoldenCoastPhase7TransferError(`${field} must be a finite number`);
   }
-}
-
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
 }
 
 export function positiveMoney(value: unknown, field: string): Decimal {
@@ -143,14 +135,7 @@ export function balanceMoney(value: unknown, field: string): Decimal {
   return parsed;
 }
 
-export function requiredText(value: unknown, field: string, maxLength: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase7TransferError(`${field} is required`);
-  if (text.length > maxLength) {
-    throw new GoldenCoastPhase7TransferError(`${field} must be at most ${maxLength} characters`);
-  }
-  return text;
-}
+export const requiredText = limitedTextCheck((message) => new GoldenCoastPhase7TransferError(message));
 
 function optionalText(value: unknown, field: string, maxLength: number): string | null {
   if (value == null || value === "") return null;
@@ -244,7 +229,7 @@ export function parseGoldenCoastPhase7TransferInput(input: {
     parentCompanyId,
     operation,
     transferDate: transferDate(raw.transferDate),
-    amountUsd: money(positiveMoney(raw.amountUsd, "amountUsd")),
+    amountUsd: moneyString(positiveMoney(raw.amountUsd, "amountUsd")),
     clientRequestId: clientRequestId(raw.clientRequestId),
     reference: optionalText(raw.reference, "reference", 200),
     hadiCashAccount: cashAccount(raw.hadiCashAccount, "hadiCashAccount"),

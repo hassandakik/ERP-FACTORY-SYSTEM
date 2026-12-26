@@ -5,6 +5,8 @@ import { arrayBufferToBase64 } from "@/lib/excelSync";
 import { defaultBlankSheets } from "./SpreadsheetEditorFortuneToXlsx";
 import { createSpreadsheetKeyHandler } from "./spreadsheetKeyboardShortcuts";
 import { useSpreadsheetEditorData } from "./useSpreadsheetEditorData";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { spreadsheetEditorCatalog } from "@/i18n/catalog/spreadsheet-editor";
 
 type EditorData = Awaited<ReturnType<typeof useSpreadsheetEditorData>>;
 
@@ -81,6 +83,7 @@ export function useSpreadsheetEditorNavigation({
   | "toast"
   | "workbookRef"
 >) {
+  const { t } = useModuleTranslation(spreadsheetEditorCatalog);
   useSpreadsheetKeyboardShortcuts({ openSheetId, containerRef, hasInteractedRef, seqRef, seqTimerRef, workbookRef });
 
   const handleOpen = (id: number, name: string) => {
@@ -107,8 +110,8 @@ export function useSpreadsheetEditorNavigation({
       createMutation.mutate(await uploadedWorkbook(file));
     } catch {
       toast({
-        title: "Could not read file",
-        description: "Make sure it is a valid .xlsx file.",
+        title: t("spreadsheet-editor.couldNotReadFile"),
+        description: t("spreadsheet-editor.makeSureValidXlsx"),
         variant: "destructive",
       });
     }

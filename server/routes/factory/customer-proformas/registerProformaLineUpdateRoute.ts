@@ -1,4 +1,5 @@
 // Extracted from ./lines.ts
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -25,6 +26,7 @@ import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
 import { updateLineInOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 /** Whether the proforma belongs to the company; lines carry no company of their own. */
 export async function proformaInCompany(proformaId: number, companyId: number): Promise<boolean> {
@@ -43,8 +45,8 @@ export function registerProformaLineUpdateRoute(app: Express) {
     validateRequest(updateProformaLineInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const { id } = validatedInput(req, updateProformaLineInput).params;
 
         // Fetch the line first to get its proformaId

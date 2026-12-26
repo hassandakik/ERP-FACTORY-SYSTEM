@@ -45,7 +45,7 @@ async function walk(companyType: "factory" | "erp", methods: readonly Method[]) 
       const database = stopDatabase(w);
       try {
         for (const { method, path, url } of routes) {
-          database.newRequest();
+          await database.newRequest();
           const res = await call(w, method, url, method === "get" ? null : {});
           if (database.refused() === 0) continue;
           const name = `${method} ${path}`;

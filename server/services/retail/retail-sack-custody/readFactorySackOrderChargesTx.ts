@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DbTransaction } from "../../../db";
@@ -8,6 +7,7 @@ import type { PostedTripPoSource } from "../../../routes/factory/customer-orders
 import type { TripPoScope } from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
 import { allocateFactorySackOrderCharge, allocateFactorySackTrip } from "./allocateFactorySackTrip.mjs";
 import { defined } from "@shared/defined";
+import { sha256Hex } from "../../../lib/sha256";
 
 const id = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const money = z.string().regex(/^\d{1,14}(?:\.\d{1,2}0*)?$/);
@@ -193,17 +193,15 @@ function allocateSignedOrderCharges(
         .map((b) => defined(c.shares.get(b.baleId), `charge share for bale ${b.baleId}`))
     ).toFixed(2),
   }));
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify([
-        scope.companyId,
-        scope.orderId,
-        signed.fingerprint,
-        positive.map((c) => [id.parse(c.id), id.parse(c.voucherId), id.parse(c.ledgerId), dec(c.amount).toFixed(2)]),
-        bales.map((b) => [b.trip, b.baleId, b.lineTotal]),
-      ])
-    )
-    .digest("hex");
+  const fingerprint = sha256Hex(
+    JSON.stringify([
+      scope.companyId,
+      scope.orderId,
+      signed.fingerprint,
+      positive.map((c) => [id.parse(c.id), id.parse(c.voucherId), id.parse(c.ledgerId), dec(c.amount).toFixed(2)]),
+      bales.map((b) => [b.trip, b.baleId, b.lineTotal]),
+    ])
+  );
   const currentTrip = new Set(bales.filter((b) => b.trip === scope.dispatchId).map((b) => b.baleId));
   const lines = original.map((line) => {
     const share = shares.get(line.baleId);

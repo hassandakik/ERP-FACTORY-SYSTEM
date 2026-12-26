@@ -1,7 +1,10 @@
+import { contentDisposition } from "./lib/contentDisposition";
 import { toArrayBuffer } from "./lib/bufferCompatibility";
 import ExcelJS from "exceljs";
 import type { ServerResponse } from "http";
 import { withHeavyExportSlot } from "./services/heavyExportCoordinator";
+import { HttpError } from "./lib/httpError";
+import { logger } from "./lib/logger";
 import { writeWorkbookBuffer } from "./lib/exportWorker/workbookWorker";
 
 export interface ExcelWorkbook {
@@ -12,7 +15,16 @@ export interface ExcelWorkbook {
 
 export async function readExcel(buffer: Buffer): Promise<ExcelWorkbook> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(toArrayBuffer(buffer));
+  try {
+    await workbook.xlsx.load(toArrayBuffer(buffer));
+  } catch (error) {
+    // ExcelJS fails with internal errors ("reading 'sheets'") on files it cannot parse.
+    logger.warn("Uploaded workbook could not be read", { module: "excel", action: "read", error });
+    throw new HttpError(
+      400,
+      "The .xlsx file could not be read. Open it in Excel, save it as .xlsx and upload it again."
+    );
+  }
 
   const SheetNames: string[] = [];
   const Sheets: Record<string, ExcelJS.Worksheet> = {};
@@ -112,9 +124,8 @@ export async function writeWorkbookToResponse(
 ): Promise<void> {
   // NOTE: ExcelJS 3.x wb.xlsx.write(res) is broken — it throws "ea.results is not a Promise"
   // and produces 0-byte files. Buffer the workbook and send with res.end() instead.
-  const safeFilename = filename.replace(/[\r\n"]/g, "_");
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", `attachment; filename="${safeFilename}"`);
+  res.setHeader("Content-Disposition", contentDisposition(filename));
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Pragma", "no-cache");
 
@@ -125,4 +136,28 @@ export async function writeWorkbookToResponse(
     if (!res.destroyed && !res.writableEnded) res.destroy(error as Error);
     throw error;
   }
+}
+
+/** The part of a response a finished file needs. */
+interface FileResponse {
+  setHeader(name: string, value: number | string): unknown;
+  end(bytes: Buffer): unknown;
+}
+
+/** Sends a finished .xlsx file. */
+export function sendWorkbookBytes(res: FileResponse, bytes: Buffer, fileName: string): void {
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", contentDisposition(fileName));
+  res.setHeader("Content-Length", bytes.byteLength);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.end(bytes);
+}
+
+/**
+ * Writes a report on the worker thread and sends it. No header is set until the
+ * file is ready, so the route can still answer a write error with JSON. Exports
+ * of whole companies use `writeWorkbookToResponse`, which waits for the export slot.
+ */
+export async function sendWorkbook(res: FileResponse, workbook: ExcelJS.Workbook, fileName: string): Promise<void> {
+  sendWorkbookBytes(res, await writeWorkbookBuffer(workbook), fileName);
 }

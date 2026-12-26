@@ -7,8 +7,11 @@ import { EmptyState } from "../components/EmptyState";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
 import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { baleproductsCatalog, baleproductsText, BaleproductsMessage } from "@/i18n/catalog/baleproducts";
 
 export function BaleProductsView1(props: { model: Model; showColors: boolean }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
   const {
     activeProducts,
     activeHeaders,
@@ -124,7 +127,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         {activeHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2" role="status">
             {activeProducts.length === 0 && (
-              <span className="text-sm text-muted-foreground">No products match the column filters.</span>
+              <span className="text-sm text-muted-foreground">{t("baleproducts.noProductsMatch")}</span>
             )}
             <Button
               type="button"
@@ -133,19 +136,14 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
               onClick={() => activeHeaders.clear()}
               data-testid="clear-active-bale-product-column-filters"
             >
-              Clear all column filters
+              {t("baleproducts.clearAllColumn")}
             </Button>
           </div>
         )}
         {renderBaleProductsGroupedTable()}
         {showHidden && hiddenTotalCount > 0 && (
           <div className="border-t">
-            <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/10">
-              <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Hidden Products ({hiddenProducts.length})
-              </span>
-            </div>
+            <HiddenProductsSection hiddenProducts={hiddenProducts} />
             <div
               className="flex flex-wrap gap-1 border-b p-2 md:hidden"
               data-testid="bale-products-hidden-mobile-filters"
@@ -192,7 +190,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
                           data-testid={`button-unhide-product-${product.id}`}
                         >
                           <Eye className="h-4 w-4 me-1" />
-                          Unhide
+                          {t("baleproducts.unhide")}
                         </Button>
                       )}
                     </TableCell>
@@ -204,6 +202,22 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         )}
       </div>
     </section>
+  );
+}
+
+function HiddenProductsSection({
+  hiddenProducts,
+}: {
+  hiddenProducts: ReturnType<typeof useBaleProductsView1State>["hiddenProducts"];
+}) {
+  const { tNode } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/10">
+      <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        {tNode("baleproducts.hiddenProducts", { count: hiddenProducts.length })}
+      </span>
+    </div>
   );
 }
 
@@ -220,7 +234,7 @@ function renderSelectAll(
           <Checkbox
             checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
             onCheckedChange={() => toggleSelectAll(hiddenProducts)}
-            aria-label="Select all"
+            aria-label={baleproductsText("baleproducts.selectAll")}
             data-testid="checkbox-select-all-hidden"
           />
         </TableHead>
@@ -237,7 +251,9 @@ function renderSelectAll(
           <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
         </TableHead>
         <TableHead className="w-[100px]">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">
+            <BaleproductsMessage k="baleproducts.actions" />
+          </span>
         </TableHead>
       </TableRow>
     </TableHeader>

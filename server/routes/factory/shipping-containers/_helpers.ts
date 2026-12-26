@@ -48,17 +48,6 @@ export function scrUpload(
   });
 }
 
-export function safeDownloadName(name: string | null | undefined): string {
-  if (!name) return "download";
-  const safe = name
-    .replace(/[^\x20-\x7E]/g, "") // strip non-ASCII (prevents ERR_INVALID_CHAR in headers)
-    .replace(/[\r\n]+/g, "")
-    .replace(/"/g, "")
-    .replace(/;/g, "")
-    .trim();
-  return safe || "download";
-}
-
 /** Internal HTTP fetch — reuses session cookie so requireAuth passes.
  *  Uses process.env.PORT (reliable in production) rather than req.socket.localPort
  *  which is unreliable behind reverse proxies.

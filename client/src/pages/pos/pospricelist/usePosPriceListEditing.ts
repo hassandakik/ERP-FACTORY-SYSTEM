@@ -3,12 +3,14 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { MasterItem, POSPriceListProps } from "./types";
+import type { MasterItem, POSPriceListProps, PriceEdit } from "./types";
 import { usePosPriceListDataModel } from "./usePosPriceListDataModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+const usePosTranslation = () => useModuleTranslation(posCatalog);
+
 export type ImportPreviewRow = {
   barcode: string;
   name: string;
@@ -29,37 +31,74 @@ function savePrice(
   pd.updatePriceMutation.mutate({ stockItemId: item.stockItemId, locationId: item.locationId, sellingPrice });
 }
 
+/** A price cell of an uploaded sheet: null when blank or zero (nothing to change), undefined when unreadable. */
+function readPriceCell(raw: unknown): string | null | undefined {
+  const text = String(raw ?? "").trim();
+  if (text === "") return null;
+  const plain = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text) ? text.replace(/,/g, "") : text;
+  if (!/^(\d+(\.\d*)?|\.\d+)(e-?\d+)?$/i.test(plain)) return undefined;
+  const price = Number(plain);
+  return price > 0 ? price.toFixed(2) : null;
+}
+
+type UnreadablePrice = { row: string; column: string; value: string };
+
+/** Why an uploaded sheet changes nothing: a price it cannot read, or no price at all. */
+function emptyImportMessage(t: ReturnType<typeof usePosTranslation>["t"], unreadable: UnreadablePrice | null) {
+  return unreadable
+    ? {
+        title: t("pos.usePosPriceListEditing.invalidPrice"),
+        description: t("pos.usePosPriceListEditing.unreadablePrice", unreadable),
+      }
+    : {
+        title: t("pos.usePosPriceListEditing.noPricesToUpdate"),
+        description: t("pos.usePosPriceListEditing.allPriceCellsInTheFile"),
+      };
+}
+
+/** Moving through the cells saves only what was typed, so a base price is not stored as a location price. */
+const wasTyped = (edit: PriceEdit | null) => !!edit && edit.value.trim() !== edit.opened;
+
+/** The readable price changes of one row, or the first cell that is not a price. */
+function readPriceRow(row: Record<string, unknown>, columns: { name: string; locationId: number }[]) {
+  const changes: ImportPreviewRow["changes"] = [];
+  for (const { name, locationId } of columns) {
+    const price = readPriceCell(row[name]);
+    if (price === undefined) return { changes, unreadable: { column: name, value: String(row[name]) } };
+    if (price) changes.push({ locationId, locationName: name, price });
+  }
+  return { changes, unreadable: null };
+}
+
+/** The sheet's price columns, each with the location it is named after. */
+const priceColumns = (names: string[], nameToId: Map<string, number>) =>
+  names.flatMap((name) => {
+    const locationId = nameToId.get(name.toLowerCase().trim());
+    return locationId === undefined ? [] : [{ name, locationId }];
+  });
+
 /** Turn uploaded sheet rows into the per-item location price changes the dialog previews. */
 function buildPriceImportPreview(
   rawRows: Record<string, unknown>[],
   locationCols: string[],
   nameToId: Map<string, number>
-): ImportPreviewRow[] {
+): { preview: ImportPreviewRow[]; unreadable: UnreadablePrice | null } {
+  const columns = priceColumns(locationCols, nameToId);
   const preview: ImportPreviewRow[] = [];
-  for (const row of rawRows) {
+  for (const [index, row] of rawRows.entries()) {
     const barcode = String(row["Code"] || "").trim();
     const name = String(row["Item Name"] || "").trim();
     if (!barcode) continue;
-    const changes: { locationId: number; locationName: string; price: string }[] = [];
-    for (const col of locationCols) {
-      const raw = row[col];
-      const parsed = parseFloat(String(raw));
-      const locationId = nameToId.get(col.toLowerCase().trim());
-      if (locationId !== undefined && !isNaN(parsed) && parsed > 0) {
-        changes.push({
-          locationId,
-          locationName: col,
-          price: parsed.toFixed(2),
-        });
-      }
-    }
+    const { changes, unreadable } = readPriceRow(row, columns);
+    // Row 1 of the sheet holds the headings.
+    if (unreadable) return { preview: [], unreadable: { row: String(index + 2), ...unreadable } };
     if (changes.length > 0) preview.push({ barcode, name, changes });
   }
-  return preview;
+  return { preview, unreadable: null };
 }
 
 export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "posUser">) {
-  const { t } = useModuleTranslation(posCatalog);
+  const { t } = usePosTranslation();
 
   const pd = usePosPriceListDataModel({ posUser });
 
@@ -81,6 +120,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     return true;
   };
 
+  const commitTypedEdit = () => wasTyped(pd.editingItem) && commitEdit();
   const cancelEdit = () => pd.setEditingItem(null);
 
   const handleKeyDown = (e: ReactKeyboardEvent) => {
@@ -102,7 +142,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     if (vertical) {
       e.preventDefault();
       pd.skipBlurSaveRef.current = true;
-      commitEdit();
+      commitTypedEdit();
       pd.navigateEdit(vertical);
       return;
     }
@@ -110,7 +150,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     if (horizontal) {
       e.preventDefault();
       pd.skipBlurSaveRef.current = true;
-      commitEdit();
+      commitTypedEdit();
       pd.navigateHorizontal(horizontal);
     }
   };
@@ -123,7 +163,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
     const current = pd.editingItemRef.current;
     if (!current) return;
     const val = current.value.trim();
-    if (!val || isNaN(parseFloat(val))) {
+    if (!wasTyped(current) || isNaN(parseFloat(val))) {
       cancelEdit();
       return;
     }
@@ -201,13 +241,9 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
         return;
       }
 
-      const preview = buildPriceImportPreview(rawRows, locationCols, nameToId);
+      const { preview, unreadable } = buildPriceImportPreview(rawRows, locationCols, nameToId);
       if (preview.length === 0) {
-        pd.toast({
-          title: t("pos.usePosPriceListEditing.noPricesToUpdate"),
-          description: t("pos.usePosPriceListEditing.allPriceCellsInTheFile"),
-          variant: "destructive",
-        });
+        pd.toast({ ...emptyImportMessage(t, unreadable), variant: "destructive" });
         return;
       }
       setImportPreview(preview);

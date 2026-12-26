@@ -82,6 +82,7 @@ function call(input: { companyId?: number | null; id: string | number; body?: un
   const params: Request["params"] = { id: String(input.id) };
   const headers: Request["headers"] = input.clientDate ? { "x-client-date": input.clientDate } : {};
   const req = {
+    originalUrl: `/api/factory/containers/${input.id}`,
     session: { factoryCompanyId: input.companyId ?? undefined },
     params,
     body: input.body,

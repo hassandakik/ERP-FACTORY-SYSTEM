@@ -1,3 +1,4 @@
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { ErrorState } from "@/components/ui/page-state";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -59,9 +60,7 @@ export function PriceGroupsTab() {
       setDirty(false);
       toast({ title: "Price groups saved" });
     },
-    onError: (err: Error) => {
-      toast({ title: "Save failed", description: err.message, variant: "destructive" });
-    },
+    onError: saveErrorToast(toast, { title: "Save failed" }),
   });
 
   const addGroup = () => {

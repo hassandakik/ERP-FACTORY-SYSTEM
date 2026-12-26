@@ -1,6 +1,5 @@
 import { periodicCorrection } from "./periodicCorrection";
 import { receiptRoles } from "./linkedReceiptAccess";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -24,6 +23,7 @@ import type {
   LinkedReceiptReversalServices,
   ReadyLinkedReceiptReversalPlan,
 } from "hmd-system-connector/inventory";
+import { sha256Hex } from "../../lib/sha256";
 
 type ConnectorActor = { employeeId: string };
 type Access = { trade: Trade; identity: EditIdentity };
@@ -45,9 +45,7 @@ function stable(child: unknown): unknown {
 }
 
 function revision(value: unknown): string {
-  return `hmd-linked-receipt-reversal-${createHash("sha256")
-    .update(JSON.stringify(stable(value)))
-    .digest("hex")}`;
+  return `hmd-linked-receipt-reversal-${sha256Hex(JSON.stringify(stable(value)))}`;
 }
 
 async function accessTx(

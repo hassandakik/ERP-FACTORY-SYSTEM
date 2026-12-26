@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Keyboard } from "lucide-react";
 import { ShortcutsDialogView, type ShortcutDef, type ShortcutGroup } from "./ShortcutsDialogView";
 import { useKeyboardShortcutHandler } from "./useKeyboardShortcutHandler";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { panelsCatalog } from "@/i18n/catalog/panels";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
@@ -73,13 +75,14 @@ export function openKeyboardShortcutsDialog() {
 }
 
 export function KeyboardShortcutsButton() {
+  const { t } = useModuleTranslation(panelsCatalog);
   return (
     <Button
       variant="ghost"
       size="icon"
       onClick={openKeyboardShortcutsDialog}
       data-testid="button-keyboard-shortcuts"
-      title="Keyboard shortcuts (?)"
+      title={t("panels.keyboardShortcuts")}
     >
       <Keyboard className="h-4 w-4" />
     </Button>

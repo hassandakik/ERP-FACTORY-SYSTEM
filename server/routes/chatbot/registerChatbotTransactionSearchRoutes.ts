@@ -5,13 +5,14 @@ import { requireAuth } from "../../auth";
 import { stockItems, vouchers, voucherEntries, suppliers, customers, ledgerAccounts } from "@shared/schema";
 import { eq, and, or, desc, isNull, ilike } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerChatbotTransactionSearchRoutes(app: Express) {
   // ── Last Transaction Lookup ──────────────────────────────────────────
   app.get("/api/chatbot/last-transaction", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       const type = (req.query.type as string) || "";
       const typeFilter = ["Payment", "Receipt", "Journal"].includes(type) ? type : null;
 
@@ -60,7 +61,7 @@ export function registerChatbotTransactionSearchRoutes(app: Express) {
   app.get("/api/chatbot/search", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const denied = await requireAIActionPermission(req, "read");
       if (denied) return res.status(denied.code).json({ message: denied.message });

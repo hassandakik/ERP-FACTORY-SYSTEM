@@ -1,3 +1,4 @@
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { saveCategoryRateInput } from "./saveCategoryRateInput";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -14,10 +15,7 @@ import {
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
-import {
-  getActiveCompanyPermissionContext,
-  ActiveCompanyPermissionContextError,
-} from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import {
   completeHistoryRequested,
   serveCompleteHistory,
@@ -25,8 +23,9 @@ import {
   sendHistoryCapacityError,
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
+import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
-const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
+const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 const allowed = (req: Request) => ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
 
 type StoredCategoryRate = ProductionBonusCategoryRateVersion & {
@@ -160,8 +159,7 @@ function registerProductionBonusRates(app: Express) {
         });
       } catch (error) {
         if (sendHistoryCapacityError(res, error)) return;
-        if (error instanceof ActiveCompanyPermissionContextError)
-          return res.status(error.status).json({ message: error.message, code: error.code });
+        if (replyToPermissionContextError(res, error)) return;
         logger.error("Cannot load Production Targets category rates", { error });
         return res.status(500).json({ message: "Cannot load category bonus rate settings" });
       }

@@ -29,6 +29,7 @@ import {
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { toMoney } from "../../../lib/money";
 import { getSessionUserId } from "../../../lib/requestContext";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -50,7 +51,7 @@ export function registerAdminRepairMiscRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const voucherId = parseInt(req.params.id);
         if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid voucher ID" });

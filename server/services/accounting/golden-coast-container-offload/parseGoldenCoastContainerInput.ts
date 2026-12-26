@@ -1,5 +1,5 @@
 // Extracted from ./goldenCoastContainerOffload.ts to keep that module under the source-size cap.
-import { createHash } from "node:crypto";
+import { moneyString } from "../../../lib/money";
 import Decimal from "decimal.js";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../golden-coast/goldenCoastCutoverFifo";
@@ -10,6 +10,8 @@ import type {
   GoldenCoastPhase8ContainerInput,
   GoldenCoastPhase8FundingPlan,
 } from "./parseGoldenCoastContainerInputTypes";
+import { sha256Hex } from "../../../lib/sha256";
+import { limitedTextCheck, positiveIdCheck } from "../../../lib/requiredValue";
 export type {
   GoldenCoastPhase8ErrorCode,
   GoldenCoastPhase8PostingAccount,
@@ -60,23 +62,14 @@ export function record(value: unknown, label: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-export function positiveId(value: unknown, label: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new GoldenCoastPhase8Error(`${label} must be a positive integer`);
-  return id;
-}
+export const positiveId = positiveIdCheck((message) => new GoldenCoastPhase8Error(message));
 
 function optionalPositiveId(value: unknown, label: string): number | null {
   if (value == null || value === "") return null;
   return positiveId(value, label);
 }
 
-function requiredText(value: unknown, label: string, max: number): string {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text) throw new GoldenCoastPhase8Error(`${label} is required`);
-  if (text.length > max) throw new GoldenCoastPhase8Error(`${label} must be at most ${max} characters`);
-  return text;
-}
+const requiredText = limitedTextCheck((message) => new GoldenCoastPhase8Error(message));
 
 export function optionalText(value: unknown, label: string, max: number): string | null {
   if (value == null || value === "") return null;
@@ -98,10 +91,6 @@ export function decimal(value: unknown, label: string): Decimal {
   } catch {
     throw new GoldenCoastPhase8Error(`${label} must be numeric`);
   }
-}
-
-export function money(value: Decimal): string {
-  return value.toDecimalPlaces(MONEY_SCALE, Decimal.ROUND_HALF_UP).toFixed(MONEY_SCALE);
 }
 
 export function isoDate(value: unknown, label: string): string {
@@ -138,7 +127,7 @@ export function postingAccount(value: unknown, label: string): GoldenCoastPhase8
 }
 
 export function digest(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 export function accountTarget(account: GoldenCoastPhase8PostingAccount): Record<string, number> {
@@ -195,7 +184,7 @@ export function parseGoldenCoastPhase8ContainerInput(input: {
     containerNumber: optionalText(raw.containerNumber, "containerNumber", 100),
     invoiceNumber: requiredText(raw.invoiceNumber, "invoiceNumber", 100),
     invoiceDate: isoDate(raw.invoiceDate, "invoiceDate"),
-    reserveUsd: money(reserve),
+    reserveUsd: moneyString(reserve),
     fundingAccount: postingAccount(raw.fundingAccount, "fundingAccount"),
     lines,
     notes: optionalText(raw.notes, "notes", 1000),
@@ -214,9 +203,9 @@ export function planGoldenCoastPhase8Funding(container: GoldenCoastPhase8Contain
   const total = goods.plus(reserve);
   if (!goods.gt(0)) throw new GoldenCoastPhase8Error("Container goods cost must be greater than zero");
   return {
-    goodsCostUsd: money(goods),
-    reserveUsd: money(reserve),
-    totalFundingUsd: money(total),
+    goodsCostUsd: moneyString(goods),
+    reserveUsd: moneyString(reserve),
+    totalFundingUsd: moneyString(total),
     totalQty: qty.toDecimalPlaces(QUANTITY_SCALE).toFixed(QUANTITY_SCALE),
     digest: digest({
       companyId: container.companyId,

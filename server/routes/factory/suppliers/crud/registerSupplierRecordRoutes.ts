@@ -1,4 +1,5 @@
 // Extracted from ./suppliers.ts
+import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../../lib/parseId";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -23,6 +24,7 @@ import { factorySuppliers, insertFactorySupplierSchema } from "@shared/schema";
 import { eq, and, asc, count } from "drizzle-orm";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { factorySupplierActor, sendFactorySupplierWriteError } from "./suppliersHelpers";
+import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 // The create and update paths still re-parse with the insert schema
 // (factorySupplierWrites.ts); these add unknown-field rejection. companyId
@@ -57,8 +59,8 @@ const supplierOpeningInput = {
 export function registerSupplierRecordRoutes(app: Express) {
   app.get("/api/factory/suppliers", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const companyId = resolveActiveCompanyId(req);
+      if (!companyId) return sendNoCompanySelected(res);
 
       const scope = eq(factorySuppliers.companyId, companyId);
       return await sendBoundedList(req, res, {
@@ -84,8 +86,8 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(createSupplierInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const supplier = await db.transaction((tx) =>
           createFactorySupplierTx(tx, companyId, req.body, factorySupplierActor(req))
@@ -104,8 +106,8 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(updateSupplierInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -133,8 +135,8 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 
@@ -160,8 +162,8 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierActionInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [updated] = await db
@@ -185,8 +187,8 @@ export function registerSupplierRecordRoutes(app: Express) {
     validateRequest(supplierOpeningInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
 
         const id = parseId(req.params.id);
 

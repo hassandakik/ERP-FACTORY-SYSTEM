@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -16,6 +17,22 @@ import { readExcel, sheetToJson } from "../../excelHelper";
 import { aiImportJobs, aiImportRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { assertJobOwnership, validateRows } from "./_helpers";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendBoundedList } from "../../lib/sqlListPage";
+
+function importRowList(scope: SQL | undefined) {
+  return {
+    rows: (limit: number, offset: number) =>
+      db
+        .select()
+        .from(aiImportRows)
+        .where(scope)
+        .orderBy(aiImportRows.rowNumber, aiImportRows.id)
+        .limit(limit)
+        .offset(offset),
+    count: () => db.$count(aiImportRows, scope),
+  };
+}
 
 export function registerAiImportJobRoutes(app: Express) {
   // POST /api/ai-import/upload
@@ -30,7 +47,7 @@ export function registerAiImportJobRoutes(app: Express) {
         const companyId = req.session.currentCompanyId;
         const userId = req.session.userId;
 
-        if (!companyId || !userId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId || !userId) return sendNoCompanySelected(res);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const importType = String(req.body.importType ?? "").trim();
@@ -95,7 +112,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.get("/api/ai-import/jobs/:id", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });
@@ -111,7 +128,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.get("/api/ai-import/jobs/:id/rows", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });
@@ -119,17 +136,10 @@ export function registerAiImportJobRoutes(app: Express) {
       await assertJobOwnership(jobId, companyId);
 
       const statusFilter = req.query.status as string | undefined;
-      const rows = await db
-        .select()
-        .from(aiImportRows)
-        .where(
-          statusFilter
-            ? and(eq(aiImportRows.jobId, jobId), eq(aiImportRows.status, statusFilter))
-            : eq(aiImportRows.jobId, jobId)
-        )
-        .orderBy(aiImportRows.rowNumber);
-
-      res.json(rows);
+      const scope = statusFilter
+        ? and(eq(aiImportRows.jobId, jobId), eq(aiImportRows.status, statusFilter))
+        : eq(aiImportRows.jobId, jobId);
+      await sendBoundedList(req, res, importRowList(scope));
     } catch (error: unknown) {
       res.status((error as { status: number }).status ?? 500).json({ message: getErrorMessage(error) });
     }
@@ -140,7 +150,7 @@ export function registerAiImportJobRoutes(app: Express) {
   app.post("/api/ai-import/jobs/:id/validate", requireAuth, validateRequest(jobActionInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
 
       const jobId = parseInt(req.params.id);
       if (isNaN(jobId)) return res.status(400).json({ message: "Invalid job id" });

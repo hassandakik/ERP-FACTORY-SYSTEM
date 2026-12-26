@@ -11,6 +11,7 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { registerTransporterStatementWhatsappRoutes } from "./registerTransporterStatementWhatsappRoutes";
 import { registerTransporterStatementReadRoutes } from "./registerTransporterStatementReadRoutes";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const reallocateInput = {
   params: z.strictObject({ accountId: stringParam }),
@@ -36,7 +37,7 @@ function registerTransporterReallocationRoutes(app: Express) {
     async (req, res) => {
       try {
         const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         const accountId = parseId(req.params.accountId);
         if (accountId === null) return res.status(400).json({ message: "Invalid account ID" });
 

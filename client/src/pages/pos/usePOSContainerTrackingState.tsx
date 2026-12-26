@@ -1,4 +1,5 @@
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
+import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -90,13 +91,7 @@ export function PortDepartureDateCell({
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/containers-otw"] });
       toast({ title: t("pos.usePOSContainerTrackingState.departureDateSaved") });
     },
-    onError: (error: Error) => {
-      toast({
-        title: t("pos.usePOSContainerTrackingState.couldNotSaveDepartureDate"),
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onError: saveErrorToast(toast, { title: t("pos.usePOSContainerTrackingState.couldNotSaveDepartureDate") }),
   });
 
   const dirty = draft !== (container.portDepartureDate ?? "");

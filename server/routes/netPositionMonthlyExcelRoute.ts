@@ -1,3 +1,4 @@
+import { contentDisposition } from "../lib/contentDisposition";
 import { sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 /**
@@ -35,7 +36,7 @@ export function registerNetPositionMonthlyExcelRoute(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="NetPosition_Monthly_${safeCompany}_${safeStart}_${safeEnd}.xlsx"`
+        contentDisposition(`NetPosition_Monthly_${safeCompany}_${safeStart}_${safeEnd}.xlsx`)
       );
       await generateNetPositionExcel(companyId, companyName, startDate, endDate, res);
       res.end();

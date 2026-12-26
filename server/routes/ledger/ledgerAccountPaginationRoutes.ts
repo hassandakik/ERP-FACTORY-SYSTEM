@@ -7,6 +7,7 @@ import { ledgerAccounts } from "@shared/schema";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
@@ -30,7 +31,7 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
         typeof req.query.companyId === "string" ? Number.parseInt(req.query.companyId, 10) : undefined;
       const companyId = requestedCompanyId || sessionCompanyId;
 
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (requestedCompanyId && sessionCompanyId && requestedCompanyId !== sessionCompanyId) {
         return res.status(403).json({ message: "Access denied for selected company" });
       }

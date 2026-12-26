@@ -1,3 +1,4 @@
+import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
 import { normalizeBuffer, writeDetails } from "./invoiceExcelLayout";
 import type { InvoiceRenderGroup } from "./factoryInvoiceRenderGroups";
 import type { Worksheet } from "exceljs";
@@ -250,8 +251,7 @@ export async function buildCanonicalInvoiceExcel(
     expectedSheetNames: [sheet.name],
     sheets: [{ name: sheet.name, purpose: "report" }],
   });
-  const raw = await workbook.xlsx.writeBuffer();
-  const buffer = normalizeBuffer(raw);
+  const buffer = normalizeBuffer(await writeWorkbookBuffer(workbook));
   return { buffer, fileName: buildCanonicalInvoiceFilename(document, "xlsx") };
 }
 

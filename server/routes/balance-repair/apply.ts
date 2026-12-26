@@ -21,6 +21,7 @@ import { recordRepairRun, RepairRunNotRecordableError, type StoredTransferRow } 
 import { repairLedgerDrift } from "./repairLedgerDrift";
 import { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
 import { repairOrphanedTransferSides } from "./repairOrphanedTransferSides";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const applyInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -34,7 +35,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const companyId: number | undefined = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
 
         const snapshot: ApplySnapshot = {
           ledgerSnapshots: [],

@@ -427,7 +427,10 @@ jobs:
     # serially; shards are fully isolated from one another, so the serial
     # guarantee still holds while wall-clock drops ~8x. Raise the shard count
     # (here and BACKEND_TEST_SHARDS in backend-coverage-merge) as the suite grows.
-    name: Backend / Database Tests (${{ matrix.shard }}/4)
+    # Entry 5 runs only the two whole-API sweeps (BACKEND_SWEEP_FILES) on a fresh
+    # database: about a minute there, against about six minutes each late in a
+    # shard whose database earlier files have filled. Shards 1-4 exclude them.
+    name: Backend / Database Tests (${{ matrix.shard == 5 && 'access sweeps' || format('{0}/4', matrix.shard) }})
     needs: changes
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
@@ -442,7 +445,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     services:
       postgres:
         image: postgres:18
@@ -565,9 +568,17 @@ jobs:
           # enforced on the merged map in backend-coverage-merge.
           BACKEND_COVERAGE_SHARD: "1"
           SHARD: ${{ matrix.shard }}
+          BACKEND_SWEEP_FILES: tests/privileged-route-refusal-sweep.test.ts tests/foreign-record-read-sweep.test.ts
         run: |
           set -o pipefail
-          npm run test:backend:coverage -- "--shard=${SHARD}/4" 2>&1 | tee backend-coverage-errors-ci.txt
+          read -r -a sweeps <<< "$BACKEND_SWEEP_FILES"
+          if [[ "$SHARD" == "5" ]]; then
+            args=("${sweeps[@]}")
+          else
+            args=("--shard=${SHARD}/4")
+            for file in "${sweeps[@]}"; do args+=("--exclude=${file}"); done
+          fi
+          npm run test:backend:coverage -- "${args[@]}" 2>&1 | tee backend-coverage-errors-ci.txt
       - name: Upload backend coverage failure log
         if: always() && steps.backend_coverage.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -638,7 +649,8 @@ jobs:
           path: coverage/shard-artifacts
       - name: Merge shard coverage and enforce backend floors
         env:
-          BACKEND_TEST_SHARDS: "4"
+          # Four suite shards plus the access-sweeps entry (backend-tests matrix entry 5).
+          BACKEND_TEST_SHARDS: "5"
         run: |
           set -euo pipefail
           # run-backend-verification.mjs reads coverage/backend-shards/shard-<0-based>/.
@@ -1356,9 +1368,9 @@ jobs:
 
       - name: Enforce ERP version and immutable release history
         if: github.event_name == 'pull_request'
-        env:
-          RELEASE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node --test tests/ci-release-version.node.test.mjs
+        # The checkout is GitHub's merge of main and the PR. Its first parent is the main it was
+        # merged with; the event's base SHA can be older and would count other PRs' notes too.
+        run: RELEASE_BASE_SHA="$(git rev-parse HEAD^1)" node --test tests/ci-release-version.node.test.mjs
 
       - name: Enforce limits and grandfathered one-way ratchet
         shell: bash

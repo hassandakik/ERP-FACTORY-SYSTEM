@@ -24,6 +24,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -46,7 +47,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
     try {
       const companyId = companyIdFor(req);
       const planId = positiveInt(req.params.planId);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (!companyId) return sendNoCompanySelected(res);
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
       const client: PlannerQueryable = pool;
@@ -82,7 +83,7 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
         const resolveNotes = () => (typeof req.body?.notes === "string" ? req.body.notes.trim().slice(0, 500) : null);
         const notes = resolveNotes();
         const lines = Array.isArray(req.body?.lines) ? req.body.lines : [];
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!companyId) return sendNoCompanySelected(res);
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
         if (!customerId) return res.status(400).json({ message: "Choose a customer" });
         if (lines.length === 0) return res.status(400).json({ message: "Send at least one product line" });

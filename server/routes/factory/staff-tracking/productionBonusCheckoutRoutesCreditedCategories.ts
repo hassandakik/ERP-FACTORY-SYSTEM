@@ -1,12 +1,12 @@
 // Extracted from ./productionBonusCheckoutRoutes.ts to keep that module under the source-size cap.
 import type { Request } from "express";
-import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../../db";
 import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import { resultRows } from "../../../lib/queryResult";
 import { workerCategoryCredits } from "@shared/productionBonusCheckoutMath";
+import { sha256Hex } from "../../../lib/sha256";
 
 export const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 
@@ -45,7 +45,7 @@ export const fail: (status: number, message: string) => never = (status: number,
 
 export const usd = (value: Decimal.Value) => new Decimal(value).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 
-export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+export const hash = (value: unknown) => sha256Hex(JSON.stringify(value));
 
 export const allowed = (req: Request) =>
   ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));

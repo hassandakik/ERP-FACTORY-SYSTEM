@@ -16,6 +16,7 @@ import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../../
 import { companies, customerBalances, ledgerAccounts } from "@shared/schema";
 import { importLineAmounts } from "./registerCreditSalesImportPreviewRoutes";
 import { getSessionCompanyId } from "../../lib/requestContext";
+import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 /** Request validation, rate lock and ledger-account resolution before the durable operation. */
 /** Each line's amounts, or null when any line's quantity or rate is invalid. */
@@ -31,7 +32,7 @@ function parseImportLineAmounts(items: Array<{ quantity: unknown; rate: unknown 
 
 export async function prepareCreditSalesImportCommit(req: Request, res: Response) {
   if (!req.session.currentCompanyId) {
-    return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+    return { done: true as const, value: sendNoCompanySelected(res) };
   }
 
   const { locationId, saleDate, items, customerId, currency, exchangeRate } = req.body;

@@ -1,10 +1,11 @@
 import type { DbTransaction, DatabaseOrTransaction } from "../../db";
-import { createHash } from "crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { accountingPostingRequests, auditLog, voucherEntries, vouchers } from "@shared/schema";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { PostingValidationError, type PostingSourceIdentity } from "./centralPostingEngine";
 import { currentAuditActor } from "../audit/auditActorContext";
+import { sha256Hex } from "../../lib/sha256";
+import { requiredTextCheck } from "../../lib/requiredValue";
 
 type VoucherInsert = typeof vouchers.$inferInsert;
 type VoucherRow = typeof vouchers.$inferSelect;
@@ -13,13 +14,7 @@ interface DatabaseLike {
   transaction: <T>(callback: (tx: DbTransaction) => Promise<T>) => Promise<T>;
 }
 
-function requiredText(value: unknown, field: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized) {
-    throw new PostingValidationError("POSTING_SOURCE_REQUIRED", `${field} is required`);
-  }
-  return normalized;
-}
+const requiredText = requiredTextCheck((message) => new PostingValidationError("POSTING_SOURCE_REQUIRED", message));
 
 export function assertPostingSourceIdentity(source: PostingSourceIdentity): PostingSourceIdentity {
   return {
@@ -57,16 +52,14 @@ function stableVoucherFingerprint(
   // voucherNumber is intentionally excluded. A number may contain a legacy
   // Date.now/random display suffix; retry identity must come from the source.
   const { voucherNumber: _displayNumber, ...stableVoucher } = voucher;
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        voucher: stableVoucher,
-        sourceType: source.sourceType,
-        sourceId: source.sourceId,
-        fingerprintPayload: fingerprintPayload ?? null,
-      })
-    )
-    .digest("hex");
+  return sha256Hex(
+    JSON.stringify({
+      voucher: stableVoucher,
+      sourceType: source.sourceType,
+      sourceId: source.sourceId,
+      fingerprintPayload: fingerprintPayload ?? null,
+    })
+  );
 }
 
 function assertStoredIdentityMatches(input: {

@@ -25,8 +25,8 @@ function keyShape(key: string, items: ReadonlyMap<number, string>): string {
   return key
     .replace(/^pos-sale:\d+:rev0:issue:(\d+):/, (_all, id: string) => `pos-sale:#:rev0:issue:${item(id)}:`)
     .replace(
-      /^stock-transfer:\d+:rev(\d+):(\w+):(\d+)$/,
-      (_all, rev: string, phase: string, id: string) => `stock-transfer:#:rev${rev}:${phase}:${item(id)}`
+      /^stock-transfer:\d+:rev(\d+):(\w+):(\d+):\d+:\d+$/,
+      (_all, rev: string, phase: string, id: string) => `stock-transfer:#:rev${rev}:${phase}:${item(id)}:#:#`
     )
     .replace(/^stock-transfer:\d+:(\d+):\d+:\d+/, (_all, id: string) => `stock-transfer:#:${item(id)}:#:#`)
     .replace(/^offload-optional:\d+:\d+:[^:]+:\d+$/, "offload-optional:#")
