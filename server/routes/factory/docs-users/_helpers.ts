@@ -8,6 +8,7 @@ import { containerFreight, containers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import path from "path";
 import fs from "fs";
+import { isUploadedImageFolder, sendUploadedImage } from "../../../services/uploadedImageStore";
 
 // ── Ownership helpers ──────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ export async function getFreightContainerId(freightId: number, companyId: number
 }
 
 // Safe file-serving: normalise the path and reject traversal attempts.
-export function safeSendFile(res: import("express").Response, folder: string, filename: string) {
+function safeSendFile(res: import("express").Response, folder: string, filename: string) {
   const safeFolder = path.basename(folder);
   const safeFile = path.basename(filename);
   if (!safeFolder || !safeFile || safeFolder !== folder || safeFile !== filename) {
@@ -39,4 +40,15 @@ export function safeSendFile(res: import("express").Response, folder: string, fi
   const filePath = path.join(process.cwd(), "uploads", safeFolder, safeFile);
   if (!fs.existsSync(filePath)) return res.status(404).json({ message: "File not found" });
   res.sendFile(filePath);
+}
+
+/** Sends an uploaded picture from the database, or any other upload from the disk. */
+export async function sendUploadedFile(
+  res: import("express").Response,
+  companyId: number,
+  folder: string,
+  filename: string
+) {
+  if (isUploadedImageFolder(folder)) return sendUploadedImage(res, companyId, folder, filename);
+  return safeSendFile(res, folder, filename);
 }
