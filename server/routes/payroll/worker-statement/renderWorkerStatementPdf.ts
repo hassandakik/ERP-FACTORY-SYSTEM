@@ -1,5 +1,11 @@
 // Extracted from ./statement.ts
-import { containsArabic, drawCompanyLogo, registerArabicFont, shapeArabic, streamPdf } from "../../../lib/pdfDocument";
+import {
+  containsArabic,
+  createArabicLayout,
+  drawCompanyLogo,
+  registerArabicFont,
+  streamPdf,
+} from "../../../lib/pdfDocument";
 import type { Response } from "express";
 import { buildSafeFilename } from "../../../lib/contentDisposition";
 import type { buildWorkerStatementEntries } from "../../../services/payroll/workerStatementEntries";
@@ -45,28 +51,21 @@ export async function renderWorkerStatementPdf(
   const hasArabicFont = registerArabicFont(doc);
   streamPdf(res, doc, buildSafeFilename(["statement", workerName], "pdf"));
 
+  const arabicLayout = createArabicLayout(doc);
+
   // Render text with automatic Arabic font switching per cell
   const wRenderText = (text: string, x: number, yPos: number, w: number, align: "left" | "right") => {
-    const hasAr = hasArabicFont && containsArabic(text);
-    doc
-      .font(hasAr ? "Arabic" : "Helvetica")
-      .fontSize(7.5)
-      .text(hasAr ? shapeArabic(text) : text, x, yPos, { width: w, align: hasAr ? "right" : align });
+    doc.fontSize(7.5);
+    if (hasArabicFont && containsArabic(text)) arabicLayout(text, w, "right", { x, y: yPos });
+    else doc.font("Helvetica").text(text, x, yPos, { width: w, align });
   };
 
   // Header
   drawCompanyLogo(doc, { y: 20 });
   const wNameHasAr = hasArabicFont && containsArabic(workerName);
-  const resolveDocFontSize10 = () =>
-    doc
-      .fontSize(10)
-      .font(wNameHasAr ? "Arabic" : "Helvetica")
-      .fillColor("#555555")
-      .text(wNameHasAr ? `كشف حساب: ${shapeArabic(workerName)}` : `Account Statement: ${workerName}`, 40, 102, {
-        width: 515,
-        align: wNameHasAr ? "right" : "center",
-      });
-  resolveDocFontSize10();
+  doc.fontSize(10).fillColor("#555555");
+  if (wNameHasAr) arabicLayout(`كشف حساب: ${workerName}`, 515, "right", { x: 40, y: 102 });
+  else doc.font("Helvetica").text(`Account Statement: ${workerName}`, 40, 102, { width: 515, align: "center" });
   const headerBottom = 110;
   doc
     .moveTo(40, headerBottom + 4)

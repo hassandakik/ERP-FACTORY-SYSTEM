@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T09:30:36.538Z",
+  "changes": [
+    "Arabic names and notes print correctly in worker statements, customer statements and the payroll payment summary."
+  ]
+}

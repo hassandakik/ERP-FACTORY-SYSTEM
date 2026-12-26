@@ -206,7 +206,7 @@ export const SHARED_HELPER_RULES = [
     homes: ["server/lib/pdfDocument.ts", "server/lib/companyLogo.ts"],
     // Collecting the file by hand, the logo's path, or a local Arabic shaper.
     pattern: /\b(?:doc|pdf|document)\.on\(\s*["']data["']|\bhmd-logo\.png\b|\.convertArabic\b/g,
-    use: "pdfBytes, streamPdf, drawCompanyLogo, registerArabicFont and shapeArabic from server/lib/pdfDocument.ts",
+    use: "pdfBytes, streamPdf, drawCompanyLogo, registerArabicFont and createArabicLayout from server/lib/pdfDocument.ts",
   },
   {
     id: "print-document",
