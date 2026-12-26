@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { storedFiles } from "@shared/schema";
 import { db } from "../../db";
+import { sha256Hex } from "../../lib/sha256";
 import { retailMediaThumbnail } from "./retailMediaResponse";
 
 /**
@@ -54,7 +54,7 @@ async function build(photo: RetailPhotoRow, edge: number | undefined): Promise<R
     .where(and(eq(storedFiles.id, photo.id), eq(storedFiles.companyId, photo.companyId)))
     .limit(1);
   if (!file) return null;
-  const fingerprint = createHash("sha256").update(file.data).digest("hex");
+  const fingerprint = sha256Hex(file.data);
   return { ...(await retailMediaThumbnail(Buffer.from(file.data, "base64"), photo.type, edge)), fingerprint };
 }
 

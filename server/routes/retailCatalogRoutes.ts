@@ -42,31 +42,18 @@ async function serveCatalogMedia(req: Request, res: Response) {
     const fileId = positiveInteger(req.params.id);
     if (!fileId) return res.status(404).json({ message: "Image not found" });
 
-    const [file] = await db
-      .select({
-        id: storedFiles.id,
-        fileName: storedFiles.fileName,
-        displayName: storedFiles.displayName,
-        fileType: storedFiles.fileType,
-        version: storedFileVersion,
-      })
-      .from(storedFiles)
-      .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
-      .limit(1);
-
-    if (!file || !file.fileType?.startsWith("image/")) {
-      return res.status(404).json({ message: "Image not found" });
-    }
+    const file = await findCompanyPhoto(companyId, fileId);
+    if (!file) return res.status(404).json({ message: "Image not found" });
 
     const thumbnail = req.query.size === "thumb";
-    const photo = { companyId, id: fileId, type: file.fileType, version: file.version };
-    const media = thumbnail ? await readRetailThumbnail(photo) : await readFullPhoto(photo);
+    const photo = { companyId, id: fileId, type: file.type, version: file.version };
+    const media = await readPhoto(photo, thumbnail);
     if (!media) return res.status(404).json({ message: "Image not found" });
     const etag = retailMediaEtag({
       userId: getSessionUserId(req),
       companyId,
       fileId,
-      fileType: file.fileType,
+      fileType: file.type,
       fileData: media.fingerprint,
       thumbnail,
     });
@@ -87,7 +74,7 @@ async function serveCatalogMedia(req: Request, res: Response) {
 
     if (media.cacheable) markCacheable();
     res.setHeader("Content-Type", media.type);
-    res.setHeader("Content-Disposition", contentDisposition(file.displayName || file.fileName, "inline"));
+    res.setHeader("Content-Disposition", contentDisposition(file.name, "inline"));
     res.setHeader("Content-Length", String(media.bytes.length));
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.end(media.bytes);
@@ -97,7 +84,24 @@ async function serveCatalogMedia(req: Request, res: Response) {
   }
 }
 
-async function readFullPhoto(photo: RetailPhotoRow) {
+/** An image in the company's file store; anything else, or another company's file, is not found. */
+async function findCompanyPhoto(companyId: number, fileId: number) {
+  const [file] = await db
+    .select({
+      fileName: storedFiles.fileName,
+      displayName: storedFiles.displayName,
+      fileType: storedFiles.fileType,
+      version: storedFileVersion,
+    })
+    .from(storedFiles)
+    .where(and(eq(storedFiles.id, fileId), eq(storedFiles.companyId, companyId)))
+    .limit(1);
+  if (!file?.fileType?.startsWith("image/")) return null;
+  return { name: file.displayName || file.fileName, type: file.fileType, version: file.version };
+}
+
+async function readPhoto(photo: RetailPhotoRow, thumbnail: boolean) {
+  if (thumbnail) return readRetailThumbnail(photo);
   const [file] = await db
     .select({ data: storedFiles.fileData })
     .from(storedFiles)
