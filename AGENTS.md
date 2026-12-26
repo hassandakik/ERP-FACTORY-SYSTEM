@@ -12,14 +12,13 @@ Read and follow [.github/copilot-instructions.md](.github/copilot-instructions.m
 
 These instructions apply to every human or AI contributor, including ChatGPT, Codex, Claude and GitHub Copilot.
 
-- Before starting, sync with current `main` and read `client/src/lib/releaseHistory.json`. Its first entry is the authoritative displayed ERP version. Do not hard-code a version elsewhere or change native package versions solely to update the ERP version.
-- Every PR targeting `main` must prepend exactly one release entry (not one per commit), with a unique higher semantic version, date (YYYY-MM-DD), and concise user-facing change notes. Keep all previously released entries unchanged and in order.
-- Bug fixes, maintenance, and small adjustments: increment PATCH (3.0.0 → 3.0.1). Backward-compatible new features: increment MINOR and reset PATCH (3.0.1 → 3.1.0). Breaking changes or owner-approved major releases: increment MAJOR and reset MINOR and PATCH (3.1.0 → 4.0.0).
-- If another PR is merged first, update your branch from current main, preserve its release entry, and choose the next unused version for your PR. Do not reuse or decrease a version. Use the highest required bump for the combined changes in the PR.
-- Run `RELEASE_BASE_SHA=$(git rev-parse origin/main) node --test tests/ci-release-version.node.test.mjs` before requesting review. The required PR checks include the same version guard. Report the proposed version and test results in the PR.
-- The sidebar automatically displays the version from the checked-out build. The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
-
-The automatic release recovery job (`recover` in `.github/workflows/repo-maintenance.yml`) runs every 10 minutes, and on manual dispatch with `only: release-recovery`, to recover missing entries after skipped CI. It does not replace the normal PR versioning policy. Recovery uses commit subjects and defaults to patch bumps unless the subject starts with conventional feat syntax. The sidebar shows only the release version; the release information dialog shows the build commit.
+- Every PR targeting `main` must add exactly one new file in `release-notes/` (one per PR, not per commit). Create it with `npm run release:note -- <patch|minor|major> "What changed, in user-facing words."`. See [release-notes/README.md](release-notes/README.md).
+- Do not choose a version number and do not edit `client/src/lib/releaseHistory.json`. The build numbers the notes in the order they were merged, so PRs do not conflict over the version. Do not hard-code a version elsewhere or change native package versions solely to update the ERP version.
+- Bug fixes, maintenance and small adjustments are `patch`. Backward-compatible new features are `minor`. Breaking changes or owner-approved major releases are `major`. Use the highest bump that applies to the PR.
+- Never edit or delete a note that is already on `main`. The only exception is a PR that contains nothing but `npm run release:fold`.
+- Another PR merging first does not change your note. Update your branch from `main` only for a real conflict or when your change depends on it.
+- `npm run preflight` runs the same guard as the PR checks: `RELEASE_BASE_SHA=$(git merge-base origin/main HEAD) node --test tests/ci-release-version.node.test.mjs`. Leave version numbers out of PR titles and branch names.
+- The sidebar displays the version worked out for the checked-out build (`npm run release:version`). The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
 
 ## Mandatory shared helpers
 

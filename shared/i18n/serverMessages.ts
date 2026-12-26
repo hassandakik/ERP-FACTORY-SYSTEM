@@ -28,6 +28,26 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  INVENTORY_BALANCE_CHANGED: {
+    en: "A stock balance changed while the repair was running. No balance was corrected. Run it again.",
+    ar: "تغيّر رصيد مخزون أثناء تنفيذ الإصلاح. لم يُصحَّح أي رصيد. شغّل الإصلاح مرة أخرى.",
+    fr: "Un solde de stock a changé pendant la réparation. Aucun solde n’a été corrigé. Relancez-la.",
+  },
+  INVENTORY_RATE_TOO_LARGE: {
+    en: "The average rate of this stock balance is too large to record. The balance was not changed.",
+    ar: "متوسط سعر رصيد المخزون هذا أكبر من أن يُسجَّل. لم يتغير الرصيد.",
+    fr: "Le coût moyen de ce solde de stock est trop élevé pour être enregistré. Le solde n’a pas été modifié.",
+  },
+  STOCK_REPAIR_ROW_FAILED: {
+    en: "This stock balance could not be repaired. The balance was not changed.",
+    ar: "تعذّر إصلاح رصيد المخزون هذا. لم يتغير الرصيد.",
+    fr: "Ce solde de stock n’a pas pu être réparé. Le solde n’a pas été modifié.",
+  },
+  STOCK_REPAIR_INCOMPLETE: {
+    en: "Stock balances that could not be repaired: {count}. They were not changed.",
+    ar: "أرصدة المخزون التي تعذّر إصلاحها: {count}. لم تتغير.",
+    fr: "Soldes de stock qui n’ont pas pu être réparés : {count}. Ils n’ont pas été modifiés.",
+  },
   VOUCHER_LINE_CHANGED: {
     en: "The voucher line changed. Refresh the voucher and try again.",
     ar: "تغير سطر السند. حدّث السند وحاول مرة أخرى.",

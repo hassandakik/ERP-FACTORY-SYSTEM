@@ -36,8 +36,8 @@ test("the main ruleset draft requires every policy context and keeps release rec
     assert.ok(types.includes(type), `draft is missing ${type}`);
   }
   assert.deepEqual(draft.conditions.ref_name.include, ["~DEFAULT_BRANCH"]);
-  // GitHub Actions (app 15368) is the only bypass: the scheduled release recovery job pushes its bot commit.
-  assert.deepEqual(draft.bypass_actors, [{ actor_id: 15368, actor_type: "Integration", bypass_mode: "always" }]);
+  // Nothing pushes to main: the build numbers release notes.
+  assert.deepEqual(draft.bypass_actors, []);
 });
 
 test("required contexts may be distributed across strict active rules", () => {

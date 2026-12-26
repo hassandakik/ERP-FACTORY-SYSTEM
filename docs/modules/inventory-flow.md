@@ -31,6 +31,23 @@ Each `inventory` row represents the current balance of one stock item at one loc
 
 ---
 
+## Direct writers that remain
+
+`tests/direct-ledger-stock-writers.remaining.json` lists every statement outside the inventory service that writes
+the `inventory` table; the list may only shrink. A balance overwrite that moves no units goes through
+`setInventoryValuationTx`, given an `overrideSourceType` unless its own document is the evidence; a POS sale is
+taken back through `restorePosSaleInventoryForReversal`. The writers left, and why:
+
+| Writer | Writes | Why it stays |
+|---|---|---|
+| `server/storage/containers-store/receiveOffloadedStockAndDuties.ts` | 2 | Older offload, not called by any route. Its receipt keeps 6 decimals of the average and values stock still short after the receipt at the new rate; the shared receipt keeps 7 and leaves the shortage at its provisional cost, so converting it changes figures. |
+| `server/routes/admin/deleted-items/permanentDeleteCasesHelpers.ts` | 1 | Deletes the empty rows of an item with no stock history; nothing moves. |
+| `server/services/scheduler/maintenancePurgeOldSoftDeletes.ts` | 1 | The same deletion, made by the 30-day purge. |
+| `server/routes/sp-migration/registerSpMigrationStockOpeningRoutes.ts` | 1 | One-off migration opening, inserted at a 2-decimal rate only when no row exists and tracked by row id for rollback; a shared receipt would store another rate. |
+| `server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts` | 4 | Cut-over copy and its exact undo: they work from their own per-row snapshot (`sp_migration_cutover_stock_deltas`), and the undo deletes the rows the copy created. |
+
+---
+
 ## Stock Movements
 
 | Source | Mechanism |

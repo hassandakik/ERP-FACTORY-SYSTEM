@@ -1,14 +1,10 @@
 {
   "inventory": {
     "server/routes/admin/deleted-items/permanentDeleteCasesHelpers.ts": 1,
-    "server/routes/admin/repair/inventory-values.ts": 1,
-    "server/routes/admin/repair/rebuild-inventory.ts": 2,
     "server/routes/sp-migration/registerSpMigrationStockOpeningRoutes.ts": 1,
     "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": 4,
-    "server/routes/vouchers/transfer/fix-sales-inventory.ts": 1,
-    "server/services/pos/edit/reverseOriginalSaleInventory.ts": 1,
     "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts": 1,
-    "server/storage/containers-store/receiveOffloadedStockAndDuties.ts": 3
+    "server/storage/containers-store/receiveOffloadedStockAndDuties.ts": 2
   },
   "voucher_entries": {
     "server/routes/admin/accountMigrationSafeRoutes.ts": 1,
@@ -33,7 +29,6 @@
     "server/routes/employees/registerSalaryAdvanceWriteRoutes.ts": 1,
     "server/routes/factory/containers/updateTransaction.ts": 3,
     "server/routes/factory/customer-orders/finalize-loading/completeOrderFinalizationTx.ts": 1,
-    "server/routes/factory/customer-orders/shared/orderChargeLedger.ts": 1,
     "server/routes/factory/insurance-historical-repair/insuranceHistoricalRepairRoutes.ts": 1,
     "server/routes/import/po-import.ts": 1,
     "server/routes/import/poImportPoStep.ts": 1,
@@ -41,7 +36,6 @@
     "server/routes/payroll/advanceManagementRoutes.ts": 1,
     "server/routes/sp-migration/spMigrationSalesRoutes.ts": 3,
     "server/routes/sp-migration/spMigrationSetupRoutes.ts": 2,
-    "server/routes/sp/container/registerSpContainerUpdateRoutes.ts": 2,
     "server/routes/sp/spMigrationCutoverRoutes.ts": 1,
     "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": 2,
     "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainers.ts": 4,
@@ -50,7 +44,6 @@
     "server/routes/voucher-entries/by-account.ts": 2,
     "server/routes/voucher-entries/write.ts": 1,
     "server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts": 1,
-    "server/routes/vouchers/intercompanyCounterpartRescale.ts": 2,
     "server/services/vouchers/sales-update/replaceVoucherEntries.ts": 2,
     "server/routes/vouchers/transfer/with-entries-parts.ts": 2,
     "server/routes/vouchers/voucherJournalRoutes.ts": 1,
@@ -62,23 +55,17 @@
     "server/services/accounting/perpetualInventory/linkedJournal.ts": 1,
     "server/services/accounting/perpetualInventory/openingJournal.ts": 1,
     "server/services/accounting/perpetualInventory/stockAdjustments.ts": 2,
-    "server/services/accounting/purchaseVoucherEdit.ts": 2,
     "server/services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySide.ts": 1,
     "server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair.ts": 1,
     "server/services/factory/factory-voucher-posting/factoryVoucherPosting.ts": 1,
-    "server/services/factory/post-offload-charge/applyEdit.ts": 2,
     "server/services/factory/post-offload-reconciliation/postOffloadReconciliationReconcileActiveVoucher.ts": 1,
-    "server/services/retail/retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection.ts": 2,
-    "server/services/retail/reviseRetailPurchaseForRemovedItem.ts": 2,
     "server/storage/accounting/fiscal-periods.ts": 1,
     "server/storage/stock-ops/createStockAdjustmentTx.ts": 1,
     "server/storage/stock-ops/postStockAdjustmentLedgerUpdate.ts": 1,
     "server/storage/stock-ops/replaceStockAdjustmentItems.ts": 1,
     "server/services/admin/accountMigrationReturnEntries.ts": 2,
     "server/services/containers/standalonePoVoucherEntries.ts": 4,
-    "server/services/containers/parentFreightFallbackVoucher.ts": 2,
-    "server/services/vouchers/voucherEntryAmountEdit.ts": 1,
-    "server/services/vouchers/voucherEntryNarration.ts": 1
+    "server/services/containers/parentFreightFallbackVoucher.ts": 2
   },
   "factory_bales": {
     "server/routes/admin/deleted-items/permanentlyDeleteItemByType.ts": 1,

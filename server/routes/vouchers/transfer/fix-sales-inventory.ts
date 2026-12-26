@@ -14,8 +14,10 @@ import {
   assertNoInventoryCutoverTx,
   sendInventoryCutoverRefusal,
 } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
-import { inventory, stockItems, vouchers, salesItems, locations } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { resetOrphanedNegativeStock } from "../../../services/inventory/admin-stock-repair/resetOrphanedNegativeStock";
+import { stockRepairFailures } from "../../../services/inventory/admin-stock-repair/stockRepairFailure";
+import { vouchers } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
@@ -44,65 +46,14 @@ export function registerSalesInventoryFixRoutes(app: Express) {
         .from(vouchers)
         .where(and(eq(vouchers.companyId, companyId), eq(vouchers.voucherType, "Sales")));
 
-      // Find inventory records with negative quantities that shouldn't have them
-      const negativeInventory = await db
-        .select({
-          id: inventory.id,
-          locationId: inventory.locationId,
-          stockItemId: inventory.stockItemId,
-          quantity: inventory.quantity,
-          averageRate: inventory.averageRate,
-          totalValue: inventory.totalValue,
-          locationName: locations.name,
-          stockItemName: stockItems.name,
-        })
-        .from(inventory)
-        .leftJoin(locations, eq(inventory.locationId, locations.id))
-        .leftJoin(stockItems, eq(inventory.stockItemId, stockItems.id))
-        .where(and(eq(inventory.companyId, companyId), sql`CAST(${inventory.quantity} AS DECIMAL) < 0`));
-
-      // For each negative inventory, set it to 0 (cleanup orphaned deductions)
-      const cleaned = [];
-      for (const inv of negativeInventory) {
-        // Check if there's actually a sale at this location that would cause this
-        const salesAtLocation = await db
-          .select()
-          .from(salesItems)
-          .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-          .where(
-            and(
-              eq(vouchers.locationId, inv.locationId),
-              eq(salesItems.stockItemId, inv.stockItemId),
-              eq(vouchers.companyId, companyId)
-            )
-          );
-
-        if (salesAtLocation.length === 0) {
-          // No sales at this location for this item - this is orphaned negative inventory
-          // Reset to 0
-          await db
-            .update(inventory)
-            .set({
-              quantity: "0",
-              totalValue: "0",
-            })
-            .where(eq(inventory.id, inv.id));
-
-          cleaned.push({
-            id: inv.id,
-            locationName: inv.locationName,
-            stockItemName: inv.stockItemName,
-            oldQuantity: inv.quantity,
-            action: "Reset to 0 (orphaned negative inventory)",
-          });
-        }
-      }
+      const { cleaned, failed, negativeInventoryFound } = await resetOrphanedNegativeStock(companyId);
 
       res.json({
         message: `Fixed ${cleaned.length} orphaned negative inventory records`,
         cleaned,
         salesVoucherCount: salesVouchers.length,
-        negativeInventoryFound: negativeInventory.length,
+        negativeInventoryFound,
+        ...stockRepairFailures(failed),
       });
     } catch (error: unknown) {
       if (sendInventoryCutoverRefusal(res, error)) return;

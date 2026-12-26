@@ -356,10 +356,24 @@ async function navigationHandler(event) {
   }
 }
 
+// Chrome sometimes cuts off a stored file while it is still being streamed to
+// the page. One lost start-up script leaves the page blank (12 of 1,574 opens
+// measured), so the whole file is read before the page gets it.
+async function readStoredAsset(cached) {
+  try {
+    const { status, statusText, headers } = cached;
+    return new Response(await cached.arrayBuffer(), { status, statusText, headers });
+  } catch {
+    // An unreadable copy is downloaded again.
+    return null;
+  }
+}
+
 async function cacheFirstHashedAsset(request, event) {
   const cache = await caches.open(CACHE_VERSION);
   const cached = await cache.match(request) || await (await caches.open(OFFLINE_SHELL_CACHE)).match(request);
-  if (cached) return cached;
+  const stored = cached && (await readStoredAsset(cached));
+  if (stored) return stored;
 
   try {
     const response = await fetch(request.clone());
