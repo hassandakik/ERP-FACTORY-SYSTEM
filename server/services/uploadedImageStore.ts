@@ -3,7 +3,7 @@
  * customer logos. The bytes live in the database, because the server's disk is
  * emptied by every deploy and is not shared between two running servers.
  *
- * Pictures saved before migration 0119 may still be on a disk that is kept (a
+ * Pictures saved before migration 0120 may still be on a disk that is kept (a
  * factory LAN server), so reading and deleting also look there.
  */
 import fs from "node:fs";

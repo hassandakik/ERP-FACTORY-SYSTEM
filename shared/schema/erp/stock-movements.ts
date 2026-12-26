@@ -18,24 +18,28 @@ import { stockItems } from "../inventory";
 import { vouchers } from "./vouchers";
 import { isNonNegativeNumeric, isNonZeroNumeric, isPositiveNumeric } from "../../numericString";
 
-export const stockTransferVouchers = pgTable("stock_transfer_vouchers", {
-  id: serial("id").primaryKey(),
-  voucherId: integer("voucher_id")
-    .notNull()
-    .references(() => vouchers.id, { onDelete: "restrict" }),
-  sourceLocationId: integer("source_location_id").references(() => locations.id, { onDelete: "restrict" }),
-  destinationLocationId: integer("destination_location_id")
-    .notNull()
-    .references(() => locations.id, { onDelete: "restrict" }),
-  notes: text("notes"),
-  inventoryApplied: boolean("inventory_applied").default(false),
-  // Durable provenance: only orders created through the Stock Transfer Order workflow are eligible for WhatsApp batch approvals.
-  workflowOrigin: text("workflow_origin").notNull().default("stock_transfer"),
-  chargeVoucherId: integer("charge_voucher_id").references(() => vouchers.id, { onDelete: "restrict" }),
-  chargePosting: jsonb("charge_posting"),
-  chargeLifecycle: jsonb("charge_lifecycle"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const stockTransferVouchers = pgTable(
+  "stock_transfer_vouchers",
+  {
+    id: serial("id").primaryKey(),
+    voucherId: integer("voucher_id")
+      .notNull()
+      .references(() => vouchers.id, { onDelete: "restrict" }),
+    sourceLocationId: integer("source_location_id").references(() => locations.id, { onDelete: "restrict" }),
+    destinationLocationId: integer("destination_location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "restrict" }),
+    notes: text("notes"),
+    inventoryApplied: boolean("inventory_applied").default(false),
+    // Durable provenance: only orders created through the Stock Transfer Order workflow are eligible for WhatsApp batch approvals.
+    workflowOrigin: text("workflow_origin").notNull().default("stock_transfer"),
+    chargeVoucherId: integer("charge_voucher_id").references(() => vouchers.id, { onDelete: "restrict" }),
+    chargePosting: jsonb("charge_posting"),
+    chargeLifecycle: jsonb("charge_lifecycle"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("stock_transfer_vouchers_voucher_idx").on(t.voucherId)]
+);
 
 export const insertStockTransferVoucherSchema = createInsertSchema(stockTransferVouchers)
   .omit({
@@ -94,18 +98,22 @@ export const insertStockTransferItemSchema = createInsertSchema(stockTransferIte
 export type InsertStockTransferItem = z.infer<typeof insertStockTransferItemSchema>;
 export type StockTransferItem = typeof stockTransferItems.$inferSelect;
 
-export const stockAdjustmentVouchers = pgTable("stock_adjustment_vouchers", {
-  id: serial("id").primaryKey(),
-  voucherId: integer("voucher_id")
-    .notNull()
-    .references(() => vouchers.id, { onDelete: "cascade" }),
-  locationId: integer("location_id")
-    .notNull()
-    .references(() => locations.id, { onDelete: "restrict" }),
-  adjustmentType: text("adjustment_type").notNull(),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const stockAdjustmentVouchers = pgTable(
+  "stock_adjustment_vouchers",
+  {
+    id: serial("id").primaryKey(),
+    voucherId: integer("voucher_id")
+      .notNull()
+      .references(() => vouchers.id, { onDelete: "cascade" }),
+    locationId: integer("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "restrict" }),
+    adjustmentType: text("adjustment_type").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("stock_adjustment_vouchers_voucher_idx").on(t.voucherId)]
+);
 
 export const insertStockAdjustmentVoucherSchema = createInsertSchema(stockAdjustmentVouchers)
   .omit({
@@ -121,21 +129,25 @@ export const insertStockAdjustmentVoucherSchema = createInsertSchema(stockAdjust
 export type InsertStockAdjustmentVoucher = z.infer<typeof insertStockAdjustmentVoucherSchema>;
 export type StockAdjustmentVoucher = typeof stockAdjustmentVouchers.$inferSelect;
 
-export const stockAdjustmentItems = pgTable("stock_adjustment_items", {
-  id: serial("id").primaryKey(),
-  adjustmentId: integer("adjustment_id")
-    .notNull()
-    .references(() => stockAdjustmentVouchers.id, { onDelete: "cascade" }),
-  stockItemId: integer("stock_item_id")
-    .notNull()
-    .references(() => stockItems.id, { onDelete: "restrict" }),
-  quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
-  totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
-  // Wave 11: the exact sub-ledger value the line moved; null on legacy lines.
-  valueMoved: decimal("value_moved", { precision: 20, scale: 2 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const stockAdjustmentItems = pgTable(
+  "stock_adjustment_items",
+  {
+    id: serial("id").primaryKey(),
+    adjustmentId: integer("adjustment_id")
+      .notNull()
+      .references(() => stockAdjustmentVouchers.id, { onDelete: "cascade" }),
+    stockItemId: integer("stock_item_id")
+      .notNull()
+      .references(() => stockItems.id, { onDelete: "restrict" }),
+    quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
+    rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
+    totalAmount: decimal("total_amount", { precision: 15, scale: 2 }).notNull(),
+    // Wave 11: the exact sub-ledger value the line moved; null on legacy lines.
+    valueMoved: decimal("value_moved", { precision: 20, scale: 2 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("stock_adjustment_items_adjustment_idx").on(t.adjustmentId)]
+);
 
 export const insertStockAdjustmentItemSchema = createInsertSchema(stockAdjustmentItems)
   .omit({

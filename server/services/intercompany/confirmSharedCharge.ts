@@ -3,9 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import {
   containerCharges,
   intercompanyAuditEvents,
-  intercompanySharedChargeAllocations,
   intercompanySharedChargeInvoices,
-  intercompanySharedChargePoAllocations,
   intercompanyTrades,
 } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -21,6 +19,8 @@ import {
   validateRequestKey,
   withTradeScope,
 } from "./tradeSync";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import { insertSharedAllocationTx } from "./insertSharedAllocationTx";
 import { assertSharedFreightCreditorTx } from "./sharedFreightCreditor";
 import { fullPoCost } from "./payment-core/tradeRevisionMath";
 import {
@@ -108,6 +108,8 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
           .returning();
         const result = [];
         for (const [index, snap] of data.entries()) {
+          // Posting the previous container left the transaction on one side of its trade.
+          await assertTransactionCompanyScope(tx, identity.initiatingCompanyId);
           const amount = amounts[index];
           const pos = poSplit(snap, amount);
           const before = fullPoCost(snap.destination.po);
@@ -136,20 +138,13 @@ export async function confirmSharedCharge(input: ConfirmSharedChargeInput, ident
               amount: amount.toFixed(2),
             })
             .returning();
-          await tx.insert(intercompanySharedChargeAllocations).values({
+          await insertSharedAllocationTx(tx, {
             invoiceId: invoice.id,
             tradeId: snap.trade.id,
-            amount: amount.toFixed(2),
-            containerChargeId: charge.id,
+            chargeId: charge.id,
+            amount,
+            pos,
           });
-          await tx.insert(intercompanySharedChargePoAllocations).values(
-            pos.map((p) => ({
-              invoiceId: invoice.id,
-              tradeId: snap.trade.id,
-              sourcePoId: p.poId,
-              amount: p.amount.toFixed(2),
-            }))
-          );
           const applied = await applyCostDeltasTx(tx, snap, {
             revisionId: revision.id,
             postingDate: input.postingDate,

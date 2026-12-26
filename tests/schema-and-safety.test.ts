@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  insertFactoryMixBatchSchema,
-  insertFactoryMixBatchSourceSchema,
-  insertFactoryRawStockSchema,
-} from "../shared/schema/factory/raw-stock-mix";
+import { insertFactoryMixBatchSchema, insertFactoryRawStockSchema } from "../shared/schema/factory/raw-stock-mix";
+import { insertFactoryMixBatchSourceSchema } from "../shared/schema/factory/mix-batch-sources";
 import {
   insertStockAdjustmentItemSchema,
   insertStockTransferItemSchema,

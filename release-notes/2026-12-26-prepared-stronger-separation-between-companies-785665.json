@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T11:03:21.389Z",
+  "changes": [
+    "Prepared stronger separation between companies in the database for 51 more tables. It takes effect once the restricted database login is turned on."
+  ]
+}

@@ -3,7 +3,7 @@ import { companies } from "./common";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
-/** Pictures people upload, by the folder and file name in their address (migration 0119). */
+/** Pictures people upload, by the folder and file name in their address (migration 0120). */
 export const uploadedImages = pgTable(
   "uploaded_images",
   {

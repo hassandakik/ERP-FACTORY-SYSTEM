@@ -111,20 +111,24 @@ export type InsertBaleRecodeSession = z.infer<typeof insertBaleRecodeSessionSche
 export type BaleRecodeSession = typeof baleRecodeSessions.$inferSelect;
 
 // ─── Bale Recode Items ────────────────────────────────────────────────────────
-export const baleRecodeItems = pgTable("bale_recode_items", {
-  id: serial("id").primaryKey(),
-  sessionId: integer("session_id")
-    .notNull()
-    .references(() => baleRecodeSessions.id, { onDelete: "cascade" }),
-  oldReferenceCode: text("old_reference_code").notNull(),
-  newReferenceCode: text("new_reference_code"),
-  productName: text("product_name"),
-  productNameAr: text("product_name_ar"),
-  articleCode: text("article_code"),
-  weightKg: text("weight_kg"),
-  status: text("status").notNull().default("SUCCESS"),
-  errorMessage: text("error_message"),
-});
+export const baleRecodeItems = pgTable(
+  "bale_recode_items",
+  {
+    id: serial("id").primaryKey(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => baleRecodeSessions.id, { onDelete: "cascade" }),
+    oldReferenceCode: text("old_reference_code").notNull(),
+    newReferenceCode: text("new_reference_code"),
+    productName: text("product_name"),
+    productNameAr: text("product_name_ar"),
+    articleCode: text("article_code"),
+    weightKg: text("weight_kg"),
+    status: text("status").notNull().default("SUCCESS"),
+    errorMessage: text("error_message"),
+  },
+  (t) => [index("bale_recode_items_session_idx").on(t.sessionId)]
+);
 
 export const insertBaleRecodeItemSchema = createInsertSchema(baleRecodeItems)
   .omit({

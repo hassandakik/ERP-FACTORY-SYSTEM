@@ -38,6 +38,20 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   and no company is set. PostgreSQL runs every scope lookup when it rechecks a row that another session
   has just changed, so maintenance work failed there. Without the maintenance scope a missing company
   still raises, and no policy allows a row by comparing it with NULL.
+- **0119** covers 51 tables without a `company_id`, again ENABLE'd only. Each scope lookup runs once per query.
+  - 41 child tables: a row is visible, and may be written, when its owning parent row is visible. The parent is
+    read under its own policy, so a child also follows companies the parent is shared with. The migration refuses a
+    parent without row security. A child whose parent row is gone (seven of these tables have no foreign key to it)
+    is visible to the owner and to maintenance only.
+  - Intercompany tables that name two companies: either company reads and writes the row. Writes cannot ask for both
+    companies, as 0053 does: posting a voucher pins the transaction to that voucher's company
+    (`assertTransactionCompanyScope`), and the services write the trade, payment, batch or invoice row after that. The
+    policy stops a third company; it does not stop one side of a pair from naming a wrong partner on its own row.
+  - `intercompany_import_batches` and `intercompany_shared_charge_invoices` name the selling company, and the buying
+    companies share them through their own trades. `intercompany_import_batch_containers` is the same the other way
+    round. `intercompany_permission_grants` belongs to the company that granted.
+  - Eleven of the join columns had no index; the migration adds them. As `erp_app`, a report over many lines pays one
+    primary-key lookup per line (about 0.5 s instead of 0.1 s for 200,000 of 800,000 sales lines on a test machine).
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
@@ -114,7 +128,7 @@ role preparation (`deploy/lan/prepare-restricted-role.sql`, `erp_edge_runtime`).
 If a later migration is ever run by a different owner role, the default privileges
 from 0069 do not apply to its objects: re-run the grants in step 2.
 
-## Not covered by 0068 (deferred, with the reason)
+## Not covered (deferred, with the reason)
 
 - **Nullable `company_id`** (NULL marks a shared/global row that this policy would
   hide; each needs a `company_id IS NULL OR ...` read rule and a write rule decided
@@ -141,35 +155,27 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   factory_edge_pos_outbox, factory_edge_pressing_outbox, factory_edge_receiving_outbox,
   factory_edge_staged_events, factory_edge_staged_vouchers, factory_edge_stock_outbox,
   factory_edge_voucher_outbox.
-- **Child tables without `company_id`** that reach a tenant parent by foreign key;
-  each needs an `EXISTS` policy on its owning parent (and an index check on the
-  join), chosen per table because several have more than one tenant parent:
-  bale_recode_items, container_charges, container_offload_items, container_offloads,
-  credit_note_items, customer_order_bale_removals, customer_order_bales,
-  customer_order_charges, customer_order_lines, customer_proforma_lines,
-  draft_pos_sale_items, draft_pos_sales, employee_group_members, erp_payroll_run_items,
-  factory_edge_event_conflict_decisions, factory_edge_stock_item_map,
-  factory_mix_batch_sources, factory_target_bonus_category_allocations,
-  factory_v3_load_bales, import_logs, inter_company_transfers, mix_batch_sources,
-  notification_push_deliveries, po_line_items, salary_advance_deductions, sales_items,
-  scheduled_whatsapp_attachments, sp_migration_container_charges,
-  stock_adjustment_items, stock_adjustment_vouchers, stock_group_location_archive_items,
-  stock_item_location_prices, stock_transfer_items, stock_transfer_revision_items,
-  stock_transfer_vouchers, supplier_container_loaded_items, supplier_containers,
-  supplier_proforma_lines, waste_dispatch_items, whatsapp_message_schedule_deliveries,
-  whatsapp_message_schedule_recipients.
-- **Intercompany tables** keyed by source/destination company columns rather than
-  `company_id`; they need the two-company policy shape of 0053 per table:
-  intercompany_audit_events, intercompany_container_payments,
-  intercompany_destination_receipt_items, intercompany_destination_receipts,
-  intercompany_import_batch_containers, intercompany_import_batches,
-  intercompany_permission_grants, intercompany_relationship_policies,
-  intercompany_repair_requests, intercompany_shared_charge_invoices,
-  intercompany_shared_charge_po_allocations, intercompany_trade_cancellations,
-  intercompany_trade_revisions, intercompany_trade_source_pos, intercompany_trades,
-  intercompany_account_links, intercompany_pos_configs, intercompany_payment_requests,
-  properties_purchasing_enrollments, properties_supplier_aliases, sp_migration_cutovers,
-  sp_migration_rehearsal_runs.
+- **LAN edge child tables**: factory_edge_event_conflict_decisions, factory_edge_stock_item_map (with the LAN tables
+  above).
+- **Child tables below a table that is itself not covered**: notification_push_deliveries (notifications) and
+  scheduled_whatsapp_attachments (scheduled_whatsapp_occurrences). A policy cannot follow a parent without one.
+- **import_logs**: `container_id` may be empty, and a file's fingerprint is unique across all companies, so the
+  duplicate check has to see every company's imports.
+- **Intercompany tables** checked for 0119 and still not safe:
+  - intercompany_audit_events: services and database guards look up evidence by key from either side, some events name
+    only the source company, and a guard that cannot see its evidence stops protecting;
+  - properties_purchasing_enrollments: the Properties guards check every enrollment, whichever company is active;
+  - intercompany_account_links and intercompany_payment_requests: the link list and the request inbox show all of a
+    user's companies while only the active one is in scope;
+  - intercompany_pos_configs: a rebuild counts the other source companies of a shared voucher before it deletes it;
+  - sp_migration_cutovers and sp_migration_rehearsal_runs: read before a request has a scope, to decide whether it may
+    write at all;
+  - sp_migration_container_charges: Developer migration tools work on two companies chosen in the request.
+- **Not reviewed yet**: tables outside the lists above that also reach a company only through another table, for
+  example bale_transfer_items, ai_import_rows, container_tracking_checks, container_tracking_events,
+  customer_order_bales_history, factory_daybook_entry_edits, factory_production_plan_entries,
+  intercompany_link_recipients, intercompany_payment_allocations, intercompany_reconciliation_findings,
+  intercompany_shared_charge_allocations and intercompany_trade_line_links.
 - **No tenant link** (global tables, sessions, users, settings, migration
   bookkeeping, edge cursors and counters): left as they are.
 
@@ -184,6 +190,11 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   maintenance scope (0115), and one scope lookup per query.
 - `tests/company-scope-runtime-role-routes.database.test.ts`: the pages of the 0112
   tables, over HTTP, while the database session runs as `erp_app`.
+- `tests/tenant-rls-child-and-intercompany.database.test.ts`: every table of 0119 as `erp_app`. A company cannot
+  read, insert, change or move another company's row, both sides of a trade share its rows, and a third company does
+  not.
+- `tests/child-tables-runtime-role-routes.database.test.ts`: pages of the 0119 tables, over HTTP, as `erp_app`, and a
+  shared freight invoice confirmed by the seller and read by one of its buying companies.
 - `tests/runtime-role-posture.test.ts`: the startup posture check.
 - `tests/db/migration-runner.node.test.mjs`: fresh install equals the manifest,
   `verify` passes, and `deploy` migrates through `MIGRATION_DATABASE_URL`.
