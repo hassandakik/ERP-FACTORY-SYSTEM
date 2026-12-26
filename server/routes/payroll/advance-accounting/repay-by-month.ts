@@ -45,152 +45,154 @@ export function registerAdvanceRepayByMonthRoutes(app: Express) {
     "/api/factory/advances/repay-by-month",
     requireAuth,
     validateRequest(repayByMonthInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
-        if (!companyId) return sendNoCompanySelected(res);
+    (req: Request, res: Response) => repayAdvancesByMonth(req, res)
+  );
+}
 
-        const { month, repaymentDate, cashAccountId: rawCashAccountId } = req.body;
-        if (!month || !/^\d{4}-\d{2}$/.test(month)) {
-          return res.status(400).json({ message: "month must be YYYY-MM" });
-        }
-        const cashAccountId = rawCashAccountId ? parseInt(rawCashAccountId) : null;
-        if (!cashAccountId) return res.status(400).json({ message: "cashAccountId is required" });
+async function repayAdvancesByMonth(req: Request, res: Response) {
+  try {
+    const companyId = req.body.companyId || getFactoryCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
 
-        const repayDate = repaymentDate || getClientDate(req);
+    const { month, repaymentDate, cashAccountId: rawCashAccountId } = req.body;
+    if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+      return res.status(400).json({ message: "month must be YYYY-MM" });
+    }
+    const cashAccountId = rawCashAccountId ? parseInt(rawCashAccountId) : null;
+    if (!cashAccountId) return res.status(400).json({ message: "cashAccountId is required" });
 
-        const [acct] = await db
-          .select({ id: ledgerAccounts.id })
+    const repayDate = repaymentDate || getClientDate(req);
+
+    const [acct] = await db
+      .select({ id: ledgerAccounts.id })
+      .from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.id, cashAccountId), eq(ledgerAccounts.companyId, companyId)));
+    if (!acct) return res.status(400).json({ message: "Cash account not found" });
+
+    const result = await db.transaction(async (tx) => {
+      // Find all outstanding advances (both Loan and Salary Deduction) for this month
+      const outstanding = await tx
+        .select()
+        .from(factoryWorkerAdvances)
+        .where(
+          and(
+            eq(factoryWorkerAdvances.companyId, companyId),
+            eq(factoryWorkerAdvances.fullyPaid, false),
+            sql`to_char(${factoryWorkerAdvances.advanceDate}, 'YYYY-MM') = ${month}`
+          )
+        )
+        .orderBy(factoryWorkerAdvances.advanceDate, factoryWorkerAdvances.id)
+        .for("update");
+
+      if (outstanding.length === 0) {
+        return null;
+      }
+
+      // Load worker names
+      const workerIds = [...new Set(outstanding.map((a) => a.workerId))];
+      const workerRows = await tx
+        .select({ id: factoryWorkers.id, fullName: factoryWorkers.fullName })
+        .from(factoryWorkers)
+        .where(inArray(factoryWorkers.id, workerIds));
+      const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
+
+      // Resolve/create the Factory Worker Advances ledger account once
+      let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
+        tx,
+        companyId,
+        "Factory Worker Advances"
+      );
+      if (!advancesAccount) {
+        const maxCodeResult = await tx
+          .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
           .from(ledgerAccounts)
-          .where(and(eq(ledgerAccounts.id, cashAccountId), eq(ledgerAccounts.companyId, companyId)));
-        if (!acct) return res.status(400).json({ message: "Cash account not found" });
-
-        const result = await db.transaction(async (tx) => {
-          // Find all outstanding advances (both Loan and Salary Deduction) for this month
-          const outstanding = await tx
-            .select()
-            .from(factoryWorkerAdvances)
-            .where(
-              and(
-                eq(factoryWorkerAdvances.companyId, companyId),
-                eq(factoryWorkerAdvances.fullyPaid, false),
-                sql`to_char(${factoryWorkerAdvances.advanceDate}, 'YYYY-MM') = ${month}`
-              )
-            )
-            .orderBy(factoryWorkerAdvances.advanceDate, factoryWorkerAdvances.id)
-            .for("update");
-
-          if (outstanding.length === 0) {
-            return null;
-          }
-
-          // Load worker names
-          const workerIds = [...new Set(outstanding.map((a) => a.workerId))];
-          const workerRows = await tx
-            .select({ id: factoryWorkers.id, fullName: factoryWorkers.fullName })
-            .from(factoryWorkers)
-            .where(inArray(factoryWorkers.id, workerIds));
-          const workerMap: Record<number, string> = Object.fromEntries(workerRows.map((w) => [w.id, w.fullName]));
-
-          // Resolve/create the Factory Worker Advances ledger account once
-          let advancesAccount: { id: number } | undefined = await findLedgerAccountByRoleName(
-            tx,
+          .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
+        const nextCode = String((maxCodeResult[0]?.maxCode ?? 0) + 1);
+        [advancesAccount] = await tx
+          .insert(ledgerAccounts)
+          .values({
             companyId,
-            "Factory Worker Advances"
-          );
-          if (!advancesAccount) {
-            const maxCodeResult = await tx
-              .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
-              .from(ledgerAccounts)
-              .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
-            const nextCode = String((maxCodeResult[0]?.maxCode ?? 0) + 1);
-            [advancesAccount] = await tx
-              .insert(ledgerAccounts)
-              .values({
-                companyId,
-                code: nextCode,
-                name: "Factory Worker Advances",
-                accountType: "Asset",
-                active: true,
-                isHidden: false,
-              })
-              .returning();
-          }
+            code: nextCode,
+            name: "Factory Worker Advances",
+            accountType: "Asset",
+            active: true,
+            isHidden: false,
+          })
+          .returning();
+      }
 
-          let repaidCount = 0;
-          let repaidTotal: Decimal = new MoneyDecimal(0);
+      let repaidCount = 0;
+      let repaidTotal: Decimal = new MoneyDecimal(0);
 
-          for (const advance of outstanding) {
-            const bal = toMoney(advance.remainingBalance).toDecimalPlaces(2);
-            if (bal.lte(0)) continue;
+      for (const advance of outstanding) {
+        const bal = toMoney(advance.remainingBalance).toDecimalPlaces(2);
+        if (bal.lte(0)) continue;
 
-            const workerName = workerMap[advance.workerId] || `Worker #${advance.workerId}`;
-            const narration = `Advance repayment from ${workerName}: $${bal.toFixed(2)} (advance #${advance.id})`;
+        const workerName = workerMap[advance.workerId] || `Worker #${advance.workerId}`;
+        const narration = `Advance repayment from ${workerName}: $${bal.toFixed(2)} (advance #${advance.id})`;
 
-            const [repayment] = await tx
-              .insert(factoryAdvanceRepayments)
-              .values({
-                companyId,
-                advanceId: advance.id,
-                workerId: advance.workerId,
-                repaymentDate: repayDate,
-                amount: bal.toFixed(2),
-                cashAccountId,
-                notes: req.body.notes || null,
-              })
-              .returning();
+        const [repayment] = await tx
+          .insert(factoryAdvanceRepayments)
+          .values({
+            companyId,
+            advanceId: advance.id,
+            workerId: advance.workerId,
+            repaymentDate: repayDate,
+            amount: bal.toFixed(2),
+            cashAccountId,
+            notes: req.body.notes || null,
+          })
+          .returning();
 
-            await tx
-              .update(factoryWorkerAdvances)
-              .set({
-                remainingBalance: "0.00",
-                fullyPaid: true,
-              })
-              .where(eq(factoryWorkerAdvances.id, advance.id));
+        await tx
+          .update(factoryWorkerAdvances)
+          .set({
+            remainingBalance: "0.00",
+            fullyPaid: true,
+          })
+          .where(eq(factoryWorkerAdvances.id, advance.id));
 
-            // Voucher: DR Cash, CR Factory Worker Advances
-            const voucherNumber = `RECEIPT-REPAY-${repayment.id}-1`;
-            await postErpVoucherTx(tx, {
-              companyId,
-              voucherNumber,
-              voucherType: "Receipt",
-              voucherDate: repayDate,
-              description: narration,
-              currency: "USD",
-              sourceModule: "FACTORY",
-              lines: [
-                { ledgerAccountId: cashAccountId, debit: bal.toFixed(2), narration: narration },
-                { ledgerAccountId: advancesAccount.id, credit: bal.toFixed(2), narration: narration },
-              ],
-              source: { type: "advance-repayment", id: repayment.id },
-            });
-
-            await writeDaybookEntry(tx, {
-              companyId,
-              txDate: repayDate,
-              txType: "ADVANCE_REPAYMENT",
-              referenceId: repayment.id,
-              referenceTable: "factory_advance_repayments",
-              description: narration,
-              amountCurrency: bal.toNumber(),
-              currencyCode: "USD",
-              amountUsd: bal.toNumber(),
-              createdBy: req.session.userId ?? undefined,
-            });
-
-            repaidCount++;
-            repaidTotal = repaidTotal.plus(bal);
-          }
-
-          return { repaid: repaidCount, total: repaidTotal.toNumber() };
+        // Voucher: DR Cash, CR Factory Worker Advances
+        const voucherNumber = `RECEIPT-REPAY-${repayment.id}-1`;
+        await postErpVoucherTx(tx, {
+          companyId,
+          voucherNumber,
+          voucherType: "Receipt",
+          voucherDate: repayDate,
+          description: narration,
+          currency: "USD",
+          sourceModule: "FACTORY",
+          lines: [
+            { ledgerAccountId: cashAccountId, debit: bal.toFixed(2), narration: narration },
+            { ledgerAccountId: advancesAccount.id, credit: bal.toFixed(2), narration: narration },
+          ],
+          source: { type: "advance-repayment", id: repayment.id },
         });
 
-        if (!result) return res.status(400).json({ message: "No outstanding advances found for that month" });
-        res.json(result);
-      } catch (error: unknown) {
-        logger.error("Error in repay-by-month:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        await writeDaybookEntry(tx, {
+          companyId,
+          txDate: repayDate,
+          txType: "ADVANCE_REPAYMENT",
+          referenceId: repayment.id,
+          referenceTable: "factory_advance_repayments",
+          description: narration,
+          amountCurrency: bal.toNumber(),
+          currencyCode: "USD",
+          amountUsd: bal.toNumber(),
+          createdBy: req.session.userId ?? undefined,
+        });
+
+        repaidCount++;
+        repaidTotal = repaidTotal.plus(bal);
       }
-    }
-  );
+
+      return { repaid: repaidCount, total: repaidTotal.toNumber() };
+    });
+
+    if (!result) return res.status(400).json({ message: "No outstanding advances found for that month" });
+    res.json(result);
+  } catch (error: unknown) {
+    logger.error("Error in repay-by-month:", { error: error });
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
 }

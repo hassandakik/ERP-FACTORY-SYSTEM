@@ -61,45 +61,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
     "/api/factory/v5/container-plans/optimize",
     requireAuth,
     validateRequest(optimizePreviewInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = companyIdFor(req);
-        if (!companyId) return sendNoCompanySelected(res);
-
-        const capacityBales = Number(req.body?.capacityBales);
-        if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {
-          return res
-            .status(400)
-            .json({ message: `Capacity must be a whole number from 1 to ${MAX_CONTAINER_CAPACITY}` });
-        }
-        const includeGarbageWipers = req.body?.includeGarbageWipers === true;
-        const includeCommittedDemand = req.body?.includeCommittedDemand !== false;
-
-        const client: PlannerQueryable = pool;
-        const sourceRows = await loadContainerPlannerSource(client, companyId);
-        const demand = includeCommittedDemand
-          ? await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities))
-          : [];
-        const freeStock = toOptimizerStock(sourceRows, includeGarbageWipers);
-        const stock = includeCommittedDemand ? withCommittedStock(freeStock, demand) : freeStock;
-
-        const suggestion = buildContainerOptimizationPlan({
-          stock,
-          demand,
-          capacityBales: normalizeContainerCapacity(capacityBales),
-        });
-
-        return res.json({
-          generatedAt: new Date().toISOString(),
-          includeGarbageWipers,
-          includeCommittedDemand,
-          suggestion,
-        });
-      } catch (error: unknown) {
-        logger.error("[V5] container plan optimizer preview error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
+    (req: Request, res: Response) => optimizeContainerPlan(req, res)
   );
 
   // Rewrite a draft plan's containers with the recommended layout.
@@ -107,49 +69,91 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
     "/api/factory/v5/container-plans/:planId/optimize/apply",
     requireAuth,
     validateRequest(optimizeApplyInput),
-    async (req: Request, res: Response) => {
-      const client = await pool.connect();
-      try {
-        const companyId = companyIdFor(req);
-        const planId = positiveInt(validatedInput(req, optimizeApplyInput).params.planId);
-        if (!companyId) return sendNoCompanySelected(res);
-        if (!planId) return res.status(400).json({ message: "Invalid plan id" });
+    (req: Request, res: Response) => applyContainerPlanOptimization(req, res)
+  );
+}
 
-        await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]);
+async function optimizeContainerPlan(req: Request, res: Response) {
+  try {
+    const companyId = companyIdFor(req);
+    if (!companyId) return sendNoCompanySelected(res);
 
-        const planResult = await client.query<{
-          id: number;
-          name: string;
-          status: string;
-          capacity_bales: number;
-          include_garbage_wipers: boolean;
-        }>(
-          `SELECT id, name, status, capacity_bales, include_garbage_wipers
+    const capacityBales = Number(req.body?.capacityBales);
+    if (!Number.isSafeInteger(capacityBales) || capacityBales < 1 || capacityBales > MAX_CONTAINER_CAPACITY) {
+      return res.status(400).json({ message: `Capacity must be a whole number from 1 to ${MAX_CONTAINER_CAPACITY}` });
+    }
+    const includeGarbageWipers = req.body?.includeGarbageWipers === true;
+    const includeCommittedDemand = req.body?.includeCommittedDemand !== false;
+
+    const client: PlannerQueryable = pool;
+    const sourceRows = await loadContainerPlannerSource(client, companyId);
+    const demand = includeCommittedDemand
+      ? await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities))
+      : [];
+    const freeStock = toOptimizerStock(sourceRows, includeGarbageWipers);
+    const stock = includeCommittedDemand ? withCommittedStock(freeStock, demand) : freeStock;
+
+    const suggestion = buildContainerOptimizationPlan({
+      stock,
+      demand,
+      capacityBales: normalizeContainerCapacity(capacityBales),
+    });
+
+    return res.json({
+      generatedAt: new Date().toISOString(),
+      includeGarbageWipers,
+      includeCommittedDemand,
+      suggestion,
+    });
+  } catch (error: unknown) {
+    logger.error("[V5] container plan optimizer preview error", { error });
+    return res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+async function applyContainerPlanOptimization(req: Request, res: Response) {
+  const client = await pool.connect();
+  try {
+    const companyId = companyIdFor(req);
+    const planId = positiveInt(validatedInput(req, optimizeApplyInput).params.planId);
+    if (!companyId) return sendNoCompanySelected(res);
+    if (!planId) return res.status(400).json({ message: "Invalid plan id" });
+
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock($1, $2)", [731204, companyId]);
+
+    const planResult = await client.query<{
+      id: number;
+      name: string;
+      status: string;
+      capacity_bales: number;
+      include_garbage_wipers: boolean;
+    }>(
+      `SELECT id, name, status, capacity_bales, include_garbage_wipers
            FROM factory_container_plans
            WHERE id = $1 AND company_id = $2
            FOR UPDATE`,
-          [planId, companyId]
-        );
-        const plan = planResult.rows[0];
-        if (!plan) {
-          await client.query("ROLLBACK");
-          return res.status(404).json({ message: "Container plan not found" });
-        }
-        if (plan.status !== "DRAFT") {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ message: "Only draft container plans can be optimized." });
-        }
+      [planId, companyId]
+    );
+    const plan = planResult.rows[0];
+    if (!plan) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ message: "Container plan not found" });
+    }
+    if (plan.status !== "DRAFT") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ message: "Only draft container plans can be optimized." });
+    }
 
-        // Optimizing rebuilds every container, so it is refused while anything
-        // downstream is already committed to the current layout.
-        const blockers = await client.query<{
-          locked: number;
-          committed: number;
-          assigned: number;
-          allocated: number;
-        }>(
-          `SELECT
+    // Optimizing rebuilds every container, so it is refused while anything
+    // downstream is already committed to the current layout.
+    const blockers = await client.query<{
+      locked: number;
+      committed: number;
+      assigned: number;
+      allocated: number;
+    }>(
+      `SELECT
              (SELECT COUNT(*) FROM factory_container_plan_containers
                WHERE plan_id = $1 AND company_id = $2 AND is_locked)::int AS locked,
              (SELECT COUNT(*) FROM factory_container_plan_containers
@@ -158,105 +162,103 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
                WHERE plan_id = $1 AND company_id = $2)::int AS assigned,
              (SELECT COUNT(*) FROM factory_container_plan_allocations
                WHERE plan_id = $1 AND company_id = $2)::int AS allocated`,
-          [planId, companyId]
-        );
-        const blocker = blockers.rows[0];
-        if (blocker.locked > 0 || blocker.committed > 0 || blocker.assigned > 0 || blocker.allocated > 0) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({
-            code: "CONTAINER_PLAN_NOT_OPTIMIZABLE",
-            message:
-              "Optimizing rebuilds every container. Unlock containers and release their bale assignments and customer allocations first.",
-            blockers: blocker,
-          });
-        }
+      [planId, companyId]
+    );
+    const blocker = blockers.rows[0];
+    if (blocker.locked > 0 || blocker.committed > 0 || blocker.assigned > 0 || blocker.allocated > 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        code: "CONTAINER_PLAN_NOT_OPTIMIZABLE",
+        message:
+          "Optimizing rebuilds every container. Unlock containers and release their bale assignments and customer allocations first.",
+        blockers: blocker,
+      });
+    }
 
-        const capacity = Number(plan.capacity_bales);
-        const includeGarbageWipers = Boolean(plan.include_garbage_wipers);
-        const sourceRows = await loadContainerPlannerSource(client, companyId);
-        const demand = await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities));
-        const stock = withCommittedStock(toOptimizerStock(sourceRows, includeGarbageWipers), demand);
-        const suggestion: ContainerOptimizationPlan = buildContainerOptimizationPlan({
-          stock,
-          demand,
-          capacityBales: capacity,
-        });
+    const capacity = Number(plan.capacity_bales);
+    const includeGarbageWipers = Boolean(plan.include_garbage_wipers);
+    const sourceRows = await loadContainerPlannerSource(client, companyId);
+    const demand = await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities));
+    const stock = withCommittedStock(toOptimizerStock(sourceRows, includeGarbageWipers), demand);
+    const suggestion: ContainerOptimizationPlan = buildContainerOptimizationPlan({
+      stock,
+      demand,
+      capacityBales: capacity,
+    });
 
-        if (suggestion.containerCount === 0) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ message: "There is no stock to lay out right now." });
-        }
+    if (suggestion.containerCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ message: "There is no stock to lay out right now." });
+    }
 
-        await client.query(`DELETE FROM factory_container_plan_containers WHERE plan_id = $1 AND company_id = $2`, [
-          planId,
-          companyId,
-        ]);
-        for (const container of suggestion.containers) {
-          const resolveLabel = () =>
-            container.customerName
-              ? `${container.label} · ${container.customerName}`
-              : container.kind === "SINGLE_PRODUCT"
-                ? `${container.label} · ${container.lines[0]?.productName ?? "Single product"}`
-                : `${container.label} · Mixed`;
-          const label = resolveLabel();
+    await client.query(`DELETE FROM factory_container_plan_containers WHERE plan_id = $1 AND company_id = $2`, [
+      planId,
+      companyId,
+    ]);
+    for (const container of suggestion.containers) {
+      const resolveLabel = () =>
+        container.customerName
+          ? `${container.label} · ${container.customerName}`
+          : container.kind === "SINGLE_PRODUCT"
+            ? `${container.label} · ${container.lines[0]?.productName ?? "Single product"}`
+            : `${container.label} · Mixed`;
+      const label = resolveLabel();
 
-          const inserted = await client.query<{ id: number }>(
-            `INSERT INTO factory_container_plan_containers
+      const inserted = await client.query<{ id: number }>(
+        `INSERT INTO factory_container_plan_containers
                (company_id, plan_id, position, name, capacity_bales, is_locked, created_at, updated_at)
              VALUES ($1, $2, $3, $4, $5, false, NOW(), NOW())
              RETURNING id`,
-            [companyId, planId, container.index, label.slice(0, 200), capacity]
-          );
-          const containerId = Number(inserted.rows[0].id);
+        [companyId, planId, container.index, label.slice(0, 200), capacity]
+      );
+      const containerId = Number(inserted.rows[0].id);
 
-          for (const line of container.lines) {
-            await client.query(
-              `INSERT INTO factory_container_plan_lines
+      for (const line of container.lines) {
+        await client.query(
+          `INSERT INTO factory_container_plan_lines
                  (company_id, plan_id, plan_container_id, article_code, product_name, planned_qty, created_at, updated_at)
                VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())`,
-              [companyId, planId, containerId, line.articleCode, line.productName, line.qty]
-            );
-          }
-        }
-
-        await client.query(
-          `UPDATE factory_container_plans
-           SET revision = revision + 1, updated_at = NOW()
-           WHERE id = $1 AND company_id = $2`,
-          [planId, companyId]
+          [companyId, planId, containerId, line.articleCode, line.productName, line.qty]
         );
-        await client.query(
-          `INSERT INTO audit_log
-             (user_id, username, company_id, action, table_name, record_id, record_identifier, changes, created_at)
-           VALUES ($1, $2, $3, 'update', 'factory_container_plans', $4, $5, $6::jsonb, NOW())`,
-          [
-            req.session.userId || "system",
-            req.session.username || "unknown",
-            companyId,
-            planId,
-            plan.name,
-            JSON.stringify({
-              optimize: {
-                containerCount: suggestion.containerCount,
-                customerContainers: suggestion.customerContainers,
-                singleProductContainers: suggestion.singleProductContainers,
-                mixedContainers: suggestion.mixedContainers,
-                averageFillPercent: Math.round(suggestion.averageFillPercent),
-                unservedDemand: suggestion.unservedDemand.length,
-              },
-            }),
-          ]
-        );
-
-        await client.query("COMMIT");
-        return res.json({ success: true, planId, suggestion });
-      } catch (error: unknown) {
-        await client.query("ROLLBACK").catch(() => undefined);
-        logger.error("[V5] container plan optimizer apply error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
-      } finally {
-        client.release();
       }
     }
-  );
+
+    await client.query(
+      `UPDATE factory_container_plans
+           SET revision = revision + 1, updated_at = NOW()
+           WHERE id = $1 AND company_id = $2`,
+      [planId, companyId]
+    );
+    await client.query(
+      `INSERT INTO audit_log
+             (user_id, username, company_id, action, table_name, record_id, record_identifier, changes, created_at)
+           VALUES ($1, $2, $3, 'update', 'factory_container_plans', $4, $5, $6::jsonb, NOW())`,
+      [
+        req.session.userId || "system",
+        req.session.username || "unknown",
+        companyId,
+        planId,
+        plan.name,
+        JSON.stringify({
+          optimize: {
+            containerCount: suggestion.containerCount,
+            customerContainers: suggestion.customerContainers,
+            singleProductContainers: suggestion.singleProductContainers,
+            mixedContainers: suggestion.mixedContainers,
+            averageFillPercent: Math.round(suggestion.averageFillPercent),
+            unservedDemand: suggestion.unservedDemand.length,
+          },
+        }),
+      ]
+    );
+
+    await client.query("COMMIT");
+    return res.json({ success: true, planId, suggestion });
+  } catch (error: unknown) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    logger.error("[V5] container plan optimizer apply error", { error });
+    return res.status(500).json({ message: getErrorMessage(error) });
+  } finally {
+    client.release();
+  }
 }
