@@ -14,9 +14,9 @@ import type { VendorCallDeps } from "../../chat/aiProviders";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { carryOut, isAgentAction, prepareAction, requestApproval } from "./agentActions";
+import { carryOut, prepareAction, requestApproval } from "./agentActions";
 import { askNextStep, type NextStep } from "./agentNextStep";
-import { runAgentRead } from "./agentReads";
+import { isAgentRead, runAgentRead } from "./agentReads";
 import { AGENT_REPLY, USER_REPLY, type PlanStep, type TaskPlan } from "./agentTypes";
 
 /** A request stops starting new steps after this long. */
@@ -118,7 +118,7 @@ async function doStep(
   plan: TaskPlan,
   step: PlanStep
 ): Promise<Pick<RunOutcome, "status" | "errorMessage"> | null> {
-  if (!isAgentAction(step.tool)) {
+  if (isAgentRead(step.tool)) {
     const read = await runAgentRead(step.tool, step.params, context);
     finishStep(step, read.ok ? { status: "completed", result: read.data } : { status: "failed", error: read.error });
     return null;

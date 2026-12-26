@@ -118,13 +118,15 @@ const NOT_FOR_WORKER = new Set([
   "prepareStockAdjustmentDraft",
 ]);
 
+const CHAT_READS = TOOL_REGISTRY.filter((tool) => !NOT_FOR_WORKER.has(tool.name));
+
 const isList = (tool: string): tool is keyof typeof LISTS => Object.hasOwn(LISTS, tool);
+
+export const isAgentRead = (tool: string) => isList(tool) || CHAT_READS.some((read) => read.name === tool);
 
 export const AGENT_READ_DESCRIPTIONS = [
   ...Object.entries(LISTS).map(([name, list]) => `${name} ${list.forModel}`),
-  ...TOOL_REGISTRY.filter((tool) => !NOT_FOR_WORKER.has(tool.name)).map(
-    (tool) => `${tool.name} ${JSON.stringify(tool.paramSchema ?? {})} ${tool.description}`
-  ),
+  ...CHAT_READS.map((tool) => `${tool.name} ${JSON.stringify(tool.paramSchema ?? {})} ${tool.description}`),
 ];
 
 /** Runs one look-up with the user's own data and cost visibility. */
@@ -133,7 +135,6 @@ export async function runAgentRead(
   params: Record<string, unknown>,
   who: { companyId: number; userId: string; access: ChatAccess }
 ): Promise<ToolResult> {
-  if (NOT_FOR_WORKER.has(tool)) return { ok: false, error: `Unknown tool: ${tool}` };
   if (!isList(tool)) return runTool(who.companyId, who.userId, tool, params, who.access);
   if (!who.access.erpData) return { ok: false, error: NO_AGENT_DATA_ACCESS };
   return { ok: true, data: await LISTS[tool].load(who.companyId, params) };

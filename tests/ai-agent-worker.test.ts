@@ -189,7 +189,7 @@ describe("everyday changes", () => {
         { reply: "I could not." },
       ]);
       expect(job.plan.steps[0].result).toMatchObject({ suppliers: [] });
-      expect(job.plan.steps[1].status).toBe("failed");
+      expect(job.plan.steps[1].error).toBe("Unknown tool: searchSuppliers");
       expect(job.plan.steps[2].status).toBe("failed");
       const [row] = await w.q(`SELECT legal_name FROM suppliers WHERE id = $1`, [foreign]);
       expect(row.legal_name).toBe("ACME Trading");
