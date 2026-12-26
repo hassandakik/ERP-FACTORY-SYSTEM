@@ -31,6 +31,7 @@ import { validateJournalVoucherEdit } from "../../services/vouchers/validateJour
 import { sendRequestRefusal } from "../../lib/requestRefusal";
 import { sendIntercompanyTransferLegRefusal } from "../../services/accounting/intercompanyTransferLegGuard";
 import { getSessionCompanyId } from "../../lib/requestContext";
+import { deleteLinesOfVoucherTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
@@ -161,7 +162,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
             .returning();
 
           // Delete existing voucher entries
-          await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
+          await deleteLinesOfVoucherTx(tx, voucherId);
 
           const voucherEntriesToCreate = buildJournalEditEntries(
             entries,

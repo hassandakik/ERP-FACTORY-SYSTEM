@@ -11,6 +11,7 @@ import { registerErpSupplierReturnCommitRoute } from "./erpSupplierReturnCommitR
 import { sendSupplierReturnHistory } from "../../services/supplier-returns/supplierReturnHistoryQuery";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 // The handler converts these with String() / Number() and answers its own 400s.
 const textOrNumber = z.union([z.string(), z.number()]).nullable().optional();
@@ -119,7 +120,7 @@ export function registerErpSupplierReturnRoutes(app: Express) {
       const { activeCompanyId } = await assertActiveCompanyAccess(req);
       await sendSupplierReturnHistory(res, { companyId: activeCompanyId, query: req.query, ready: returnTablesReady });
     } catch (error) {
-      res.status(500).json({ message: (error as Error).message });
+      sendHttpError(res, error);
     }
   });
   app.get("/api/erp/supplier-returns/history/:batchId", ...guards, async (req, res) => {

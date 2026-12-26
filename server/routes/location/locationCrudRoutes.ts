@@ -102,7 +102,7 @@ export function registerLocationCrudRoutes(app: Express) {
           return res.status(400).json({ message });
         }
         logger.error("[location-whatsapp-settings] Error", { error });
-        res.status(500).json({ message });
+        sendHttpError(res, error);
       }
     }
   );
@@ -132,7 +132,7 @@ export function registerLocationCrudRoutes(app: Express) {
           return res.status(400).json({ message });
         }
         logger.error("[location-whatsapp-test] Error", { error });
-        res.status(500).json({ message });
+        sendHttpError(res, error);
       }
     }
   );

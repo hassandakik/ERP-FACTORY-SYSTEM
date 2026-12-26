@@ -4,7 +4,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./locationInventoryRoutes.ts to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
@@ -196,7 +196,7 @@ export function registerLocationInventoryExcelExportRoute(app: Express) {
         await sendWorkbook(res, workbook, `inventory_location_${locationId}_${dateStr}.xlsx`);
       } catch (error: unknown) {
         logger.error("Error exporting inventory Excel:", { error: error });
-        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+        if (!res.headersSent) sendHttpError(res, error);
       }
     }
   );

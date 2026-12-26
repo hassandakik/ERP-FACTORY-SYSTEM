@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { MAX_CONTAINER_CAPACITY, normalizeContainerCapacity } from "@shared/containerPlanner";
 import { buildContainerOptimizationPlan, type ContainerOptimizationPlan } from "@shared/containerOptimizer";
@@ -97,7 +97,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
         });
       } catch (error: unknown) {
         logger.error("[V5] container plan optimizer preview error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       }
     }
   );
@@ -253,7 +253,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container plan optimizer apply error", { error });
-        return res.status(500).json({ message: getErrorMessage(error) });
+        return sendHttpError(res, error);
       } finally {
         client.release();
       }

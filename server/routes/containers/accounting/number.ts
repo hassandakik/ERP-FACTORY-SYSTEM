@@ -23,6 +23,7 @@ import { writeAuditEvent } from "../../../services/audit";
 import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { updateVoucherEntriesTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 // The handler converts containerNumber with String() and trims it.
 const containerNumberInput = {
@@ -144,15 +145,11 @@ export function registerContainerNumberRoutes(app: Express) {
               );
           }
           if (lines.length) {
-            await tx
-              .update(voucherEntries)
-              .set({ narration: sql`REPLACE(${voucherEntries.narration}, ${oldNumber}, ${newNumber})` })
-              .where(
-                inArray(
-                  voucherEntries.id,
-                  lines.map((line) => line.id)
-                )
-              );
+            await updateVoucherEntriesTx(
+              tx,
+              lines.map((line) => line.id),
+              { narration: sql`REPLACE(${voucherEntries.narration}, ${oldNumber}, ${newNumber})` }
+            );
           }
 
           if (changed) {

@@ -17,6 +17,10 @@ import {
   getSuspenseReview,
 } from "./spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../../lib/queryResult";
+import {
+  copiedLineValues,
+  insertCopiedLineTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 const erpTypeFallback: Record<string, string> = {
   "Direct Income": "sp_sales",
@@ -183,14 +187,13 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
               ? (accountMap.get(pn(sourceEntry.ledger_account_id)) ?? { targetId: pn(suspense.id), method: "suspense" })
               : { targetId: pn(suspense.id), method: "suspense" };
             const insertRehearsalEntries = () =>
-              tx.execute(sql`
-            INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
-            VALUES (${targetVoucherId}, ${mapping.targetId}, ${sourceEntry.debit_amount ?? "0"}, ${sourceEntry.credit_amount ?? "0"},
-                    ${sourceEntry.narration ?? null})
-            RETURNING id
-          `);
+              insertCopiedLineTx(tx, {
+                voucherId: targetVoucherId,
+                ledgerAccountId: mapping.targetId,
+                ...copiedLineValues(sourceEntry),
+              });
             const inserted = await insertRehearsalEntries();
-            const targetEntryId = pn(resultRows(inserted)[0].id);
+            const targetEntryId = pn(inserted);
             afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
             afterCommit.push(() =>
               linkSourceRow(runId, "voucher_entries", pn(sourceEntry.id), "voucher_entries", targetEntryId)

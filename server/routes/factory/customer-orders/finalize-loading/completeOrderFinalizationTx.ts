@@ -6,14 +6,11 @@ import {
   customerOrderBales,
   customerOrderCharges,
   customers,
-  voucherEntries,
   vouchers,
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import {
-  syncFactoryInvoiceTx,
-  customerLedgerAccountTx,
-} from "../../../../services/accounting/perpetualInventory/factoryInvoice";
+import { customerLedgerAccountTx } from "../../../../services/accounting/perpetualInventory/customerLedgerAccount";
+import { syncFactoryInvoiceTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { toMoney } from "../../../../lib/money";
 import { editPostedFactoryVoucherTx } from "../../../../services/factory/factoryVoucherCorrection";
 import {
@@ -24,6 +21,7 @@ import {
 import type { DbTransaction } from "../../../../db";
 import type { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
 import { defined } from "@shared/defined";
+import { updateLinesOfVoucherTx } from "../../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function completeOrderFinalizationTx(
   {
@@ -90,10 +88,7 @@ export async function completeOrderFinalizationTx(
               .update(vouchers)
               .set({ voucherNumber: invoiceVoucherNumber, voucherDate: today, description: chargeDesc })
               .where(eq(vouchers.id, preVoucher.id));
-            await tx
-              .update(voucherEntries)
-              .set({ narration: chargeDesc })
-              .where(eq(voucherEntries.voucherId, preVoucher.id));
+            await updateLinesOfVoucherTx(tx, preVoucher.id, { narration: chargeDesc });
           }
         );
         // Phase 6: ensure the charge.voucherId FK points at the renamed voucher

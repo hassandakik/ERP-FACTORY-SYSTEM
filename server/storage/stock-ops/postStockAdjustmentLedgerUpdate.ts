@@ -6,10 +6,15 @@ import * as schema from "@shared/schema";
 import { type StockAdjustmentItem } from "@shared/schema";
 import { stockAdjustmentHeaderTotal, stockAdjustmentNetLine } from "./stockAdjustmentTotals";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
-import { inventoryLedgerNetTx, postReversalResidualTx, sumDecimals } from "../../services/inventory/value-exact-reversal/valueExactReversal";
+import {
+  inventoryLedgerNetTx,
+  postReversalResidualTx,
+  sumDecimals,
+} from "../../services/inventory/value-exact-reversal/valueExactReversal";
 import { type UpdatedStockAdjustment } from "./updateStockTransfer";
 import type { replaceStockAdjustmentItems } from "./replaceStockAdjustmentItems";
 import type { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
+import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function postStockAdjustmentLedgerUpdate(
   {
@@ -48,7 +53,7 @@ export async function postStockAdjustmentLedgerUpdate(
     // Production and consumption post to the same STOCK_ADJUSTMENT account: one net line (wave 12).
     const netLine = stockAdjustmentNetLine(totalProductionValue, totalConsumptionValue, adjustmentType);
     if (netLine && productionAccountId) {
-      await tx.insert(schema.voucherEntries).values({
+      await insertVoucherEntriesTx(tx, {
         voucherId: existingAdjustment.voucherId,
         ledgerAccountId: productionAccountId,
         ...netLine,

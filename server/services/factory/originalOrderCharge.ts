@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import { customerLedgerAccountTx } from "../accounting/perpetualInventory/factoryInvoice";
+import { customerLedgerAccountTx } from "../accounting/perpetualInventory/customerLedgerAccount";
 
 import { postFactoryVoucherTx } from "../factory/factory-voucher-posting/factoryVoucherPosting";
 import { customerOrderCharges } from "@shared/schema";

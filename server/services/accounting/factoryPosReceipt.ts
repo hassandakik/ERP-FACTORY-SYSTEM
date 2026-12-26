@@ -50,7 +50,7 @@ import { MoneyDecimal } from "../../lib/money";
 import { findFactoryFxRateOnOrBefore, normalizeFactoryCurrency } from "../factory/factoryFxRateOnDate";
 import { postFactoryVoucherTx } from "../factory/factory-voucher-posting/factoryVoucherPosting";
 import { retireVouchersTx } from "./voucher-retirement/voucherRetirement";
-import { customerLedgerAccountTx } from "./perpetualInventory/factoryInvoice";
+import { customerLedgerAccountTx } from "./perpetualInventory/customerLedgerAccount";
 import { ledgerAccountByCodeTx } from "./perpetualInventory/linkedJournal";
 
 export const FACTORY_POS_RECEIPT_SOURCE = "factory-pos-receipt";

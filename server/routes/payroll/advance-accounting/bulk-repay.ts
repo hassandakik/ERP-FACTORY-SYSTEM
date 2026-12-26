@@ -7,7 +7,7 @@
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findLedgerAccountByRoleName } from "../../../services/accounting/ledgerRoleIdentity";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -209,7 +209,7 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
         res.json(result);
       } catch (error: unknown) {
         logger.error("Error bulk repaying advances:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

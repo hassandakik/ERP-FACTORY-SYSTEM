@@ -50,6 +50,7 @@ import {
   removeLinkedJournalTx,
   systemAccountIdsTx,
 } from "./linkedJournal";
+import { customerLedgerAccountTx } from "./customerLedgerAccount";
 import { postFactoryInvoiceJournalTx } from "./factoryInvoicePosting";
 import { FactoryInvoiceRateRefusalError } from "./factoryInvoiceRateRefusal";
 import type { UnpostedFactoryInvoice } from "./factoryInvoiceTypes";
@@ -82,30 +83,6 @@ interface InvoiceRow {
   invoice_date: string | null;
   deleted_at: string | null;
   currency: string | null;
-}
-
-/** The customer's ledger account, created and linked as the charge vouchers do when missing. */
-export async function customerLedgerAccountTx(
-  tx: DbTransaction,
-  companyId: number,
-  customerId: number
-): Promise<number> {
-  const [customer] = await rows<{ ledger_account_id: number | null; legal_name: string | null }>(
-    tx,
-    sql`SELECT ledger_account_id, legal_name FROM customers WHERE id = ${customerId} AND company_id = ${companyId}`
-  );
-  if (customer?.ledger_account_id) return customer.ledger_account_id;
-  const accountId = await ledgerAccountByCodeTx(
-    tx,
-    companyId,
-    `CUST-${customerId}`,
-    customer?.legal_name || `Customer ${customerId}`,
-    "Asset"
-  );
-  await tx.execute(
-    sql`UPDATE customers SET ledger_account_id = ${accountId} WHERE id = ${customerId} AND company_id = ${companyId}`
-  );
-  return accountId;
 }
 
 /**
@@ -173,10 +150,8 @@ export async function syncFactoryInvoiceTx(
        WHERE c.order_id = ${orderId}
     `
   );
-  const resolveMoneyOrderGrandTotal = () => toMoney(order.grand_total ?? 0)
-    .minus(toMoney(vouchered?.amount ?? 0));
-  const receivable = resolveMoneyOrderGrandTotal()
-    .toDecimalPlaces(2);
+  const resolveMoneyOrderGrandTotal = () => toMoney(order.grand_total ?? 0).minus(toMoney(vouchered?.amount ?? 0));
+  const receivable = resolveMoneyOrderGrandTotal().toDecimalPlaces(2);
   const [cost] = postInventoryCost
     ? await rows<{ cost: string }>(
         tx,
