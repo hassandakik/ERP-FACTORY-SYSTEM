@@ -84,8 +84,7 @@ export function registerFactoryAttendanceDailyRoutes(app: Express, requireAuth: 
         const batchError = attendanceBatchError(records);
         if (batchError) return res.status(400).json({ message: batchError });
 
-        // Validate all dates. Earlier attendance requires fresh, company-scoped
-        // Admin approval, including when the requester is an Owner.
+        // Check every submitted date against the authenticated company role.
         const approvedBy = await requireAttendanceEditApproval(
           req,
           res,

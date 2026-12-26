@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T07:54:52.210Z",
+  "changes": [
+    "Factory owners can save attendance from the start of the current month through today without an admin password."
+  ]
+}

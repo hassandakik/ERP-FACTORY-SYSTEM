@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users, userCompanyRoles } from "@shared/schema";
 import { verifyPasswordBcryptOnly } from "../helpers/passwordHelpers";
-import { factoryLocalDate } from "@shared/factoryLocalDate";
+import { factoryLocalDate, isCurrentFactoryMonthToDate } from "@shared/factoryLocalDate";
 
 /** Server-enforced Beirut calendar date, including DST changes. */
 export function factoryAttendanceToday(): string {
@@ -30,6 +30,7 @@ export const attendanceApprovalRateLimiter = rateLimit({
   skip: (req) => {
     const body = req.body ?? {};
     if (req.path === "/api/factory/staff-tracking/bulk" && body.page !== "attendance") return true;
+    if (!body.adminPassword) return true;
     const dates: unknown[] =
       req.path === "/api/factory/staff-tracking/bulk"
         ? [body.periodStart, body.periodEnd]
@@ -58,7 +59,7 @@ export type AttendanceApprover = {
 
 /**
  * Returns undefined after sending a rejection, null for same-day records,
- * and the authenticated company Admin/Developer (or a separately verified
+ * and the authenticated company Admin/Developer, eligible Owner (or a separately verified
  * company Admin) for older dates. Other roles require Admin approval.
  */
 export async function requireAttendanceEditApproval(
@@ -81,7 +82,7 @@ export async function requireAttendanceEditApproval(
   if (!olderDates.length) return null;
   // Trust the server-authenticated identity, NOT a role supplied in the request.
   // Company-scoped Admins and Developers may edit earlier attendance directly.
-  // Owners may edit historical Sunday records only, without step-up approval.
+  // Owners can correct this month's attendance without step-up approval.
   const resolveSessionUserIdId = () => req.session.userId || req.user?.id || "";
   const requesterId = String(resolveSessionUserIdId());
   if (requesterId) {
@@ -97,7 +98,7 @@ export async function requireAttendanceEditApproval(
     const matchesRequesterActiveHasRole = () => requester?.active &&
       (hasRolePermission(requester.role, "system.admin") ||
         (hasRolePermission(requester.role, "company.owner") &&
-          olderDates.every((date) => new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)));
+          olderDates.every((date) => isCurrentFactoryMonthToDate(date, today))));
     if (matchesRequesterActiveHasRole()) {
       return { id: requester.id, username: requester.username, authorizationMethod: "authenticated_role" };
     }
