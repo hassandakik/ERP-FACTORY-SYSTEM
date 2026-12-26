@@ -32,7 +32,6 @@ describe("analytical targets", () => {
     ...changes,
   });
   const saved = vi.fn();
-  /** No page offers the panel at the moment; the targets themselves still count in the reports. */
   const open = (options: RenderPageOptions = {}) => {
     const targets = [
       target(1),
@@ -67,6 +66,23 @@ describe("analytical targets", () => {
     });
   };
   const panel = () => screen.findByTestId("targets-panel");
+
+  it("is on the Expected vs Actual page, and a new target refreshes that report", async () => {
+    const page = openFeature("expected-actual", {
+      report: reportOf("expected-actual", {}),
+      api: (api) => {
+        api.get(TARGETS, { targets: [target(1)], options: {} });
+        api.post(TARGETS, respond(201, target(2)));
+      },
+    });
+    const form = await panel();
+    expect(await within(form).findByRole("cell", { name: "Whole factory" })).toBeInTheDocument();
+    const before = asked(page, "expected-actual/report").length;
+    type(/^Target weight/, "300", form);
+    await press(page, "Add target", form);
+    expect(await lastWrite(page, "POST", "expected-actual/targets")).toMatchObject({ targetKg: 300 });
+    await waitFor(() => expect(asked(page, "expected-actual/report").length).toBeGreaterThan(before));
+  });
 
   it("names what each target is for", async () => {
     open();
