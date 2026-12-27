@@ -8,6 +8,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { Response as AgentResponse } from "superagent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -66,7 +67,7 @@ function writtenZip(content: string): string {
   return filePath;
 }
 
-const bytes = (res: NodeJS.ReadableStream, done: (error: Error | null, body: Buffer) => void) => {
+const bytes = (res: AgentResponse, done: (error: Error | null, body: Buffer) => void) => {
   const parts: Buffer[] = [];
   res.on("data", (part: Buffer) => parts.push(part));
   res.on("end", () => done(null, Buffer.concat(parts)));
