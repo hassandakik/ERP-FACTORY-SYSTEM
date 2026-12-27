@@ -48,7 +48,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 |---|---|---|
 | Save actions in the browser | 789 `useMutation` calls in 415 files | The failure message is done (`saveErrorToast`). Next: the success message and list refresh |
 | List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Named refresh groups, such as "stock changed" |
-| Search, filter and page state | 112 files hold their own search state | Extend `usePaginatedFilterState` (11 files use it) |
+| Search, filter and page state | 112 files hold their own search state | Typing delay: done, 15 of 16 private timers use `useDebounce` and the `typing-delay` rule stops new ones; waste dispatch keeps its own because it changes page in the same step. Next: page splitting (`useClientTablePagination`), then more screens on `usePaginatedFilterState` |
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
 | PDF documents | 22 files start their own PDF | Making, sending, logo and Arabic font are done. Next: one table with page breaks. The tables differ in columns, row heights and colours, so this changes how some reports look |
 | Server Excel files | 47 files build their own workbook | Writing, sending, colours, logo and widths are done. Plain tables already have a builder, `sendUniversalExcelWorkbook`: use it for new reports. Moving an existing report to it changes how the file looks, so the owner decides report by report |

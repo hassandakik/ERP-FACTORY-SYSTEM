@@ -67,7 +67,6 @@ export function AuditLog({
     selectedLog,
     setSelectedLog,
     erpPhone,
-    handleSearchChange,
     data,
     isLoading,
     error,
@@ -167,7 +166,7 @@ export function AuditLog({
           {
             erpPhone,
             filterSearch,
-            handleSearchChange,
+            setFilterSearch,
             filterAction,
             setFilterAction,
             filterModule,

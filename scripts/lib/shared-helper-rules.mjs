@@ -167,6 +167,13 @@ export const SHARED_HELPER_RULES = [
     use: "loadFileDates(req.session.userId) from server/lib/fileDates.ts",
   },
   {
+    id: "typing-delay",
+    roots: ["client/src"],
+    homes: ["client/src/hooks/use-debounce.ts"],
+    pattern: /\bsetTimeout\(\s*\(\)\s*=>\s*(?:\{\s*)?set(?:\w*Debounced\w*|\w*Search\w*|\w*Query)\(/g,
+    use: "useDebounce(value, ms), or useDebouncedState(value, ms) to also clear at once, from client/src/hooks/use-debounce.ts",
+  },
+  {
     id: "stat-card",
     roots: ["client/src"],
     homes: ["client/src/components/StatCard.tsx"],

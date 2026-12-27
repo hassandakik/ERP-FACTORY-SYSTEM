@@ -1,8 +1,9 @@
 // Extracted from ./AuditLogAuditLog.tsx
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
+import { useDebouncedState } from "@/hooks/use-debounce";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { apiRequest } from "@/lib/queryClient";
 import type { SettingsAuditLogRow } from "./settingsTypes";
@@ -15,30 +16,15 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
   const [filterAction, setFilterAction] = useState(defaultActions);
   const [filterModule, setFilterModule] = useState("");
   const [filterSearch, setFilterSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useDebouncedState(filterSearch, 350);
   const [filterDateFrom, setFilterDateFrom] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState<SettingsAuditLogRow | null>(null);
 
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // ERP phones read activity as day-grouped cards; the six-column table needs a desktop width.
   const appMode = useAppMode();
   const erpPhone = useErpPhoneLayout() && appMode === "erp";
-
-  const handleSearchChange = useCallback((value: string) => {
-    setFilterSearch(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setDebouncedSearch(value);
-    }, 350);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -109,7 +95,6 @@ export function useAuditLogFilters(defaultActions: Exclude<AuditLogProps["defaul
     selectedLog,
     setSelectedLog,
     erpPhone,
-    handleSearchChange,
     data,
     isLoading,
     error,

@@ -2,16 +2,9 @@
 import { useEffect } from "react";
 import type { RetailInventoryFilters, RetailInventorySelection } from "./useRetailInventoryFilterState";
 
-type SetDebouncedSearch = (value: string) => void;
-
-/** Debounce the search box and reset to the first page whenever any catalog filter changes. */
-export function useRetailCatalogFilterKey(f: RetailInventoryFilters, setDebouncedSearch: SetDebouncedSearch) {
-  const { search, setPage } = f;
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [search, setDebouncedSearch]);
-
+/** Reset to the first page whenever any catalog filter changes. */
+export function useRetailCatalogFilterKey(f: RetailInventoryFilters) {
+  const { setPage } = f;
   // One stable key for "any catalog filter changed"; JSON keeps null and "" distinct.
   const filterKey = JSON.stringify([
     f.debouncedSearch,

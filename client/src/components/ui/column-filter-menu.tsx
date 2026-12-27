@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useDebouncedState } from "@/hooks/use-debounce";
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -115,13 +116,9 @@ export function ColumnFilterMenu({
   const { t } = useModuleTranslation(panelsCatalog);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useDebouncedState(search, 250);
   const [draft, setDraft] = useState<HeaderSelection>({ mode: "exclude", values: [] });
   const [message, setMessage] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
   const options = useInfiniteQuery({
     queryKey: [...queryKey, debouncedSearch],
     queryFn: ({ pageParam, signal }) => loadOptions(debouncedSearch, pageParam, signal),
