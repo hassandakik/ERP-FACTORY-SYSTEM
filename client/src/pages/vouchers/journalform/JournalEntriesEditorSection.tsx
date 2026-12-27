@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { cn } from "@/lib/utils";
 import { focusInput, journalAccountInput, type JournalLinesProps } from "./journalEntryInputs";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
 import { JournalEntriesTableHead } from "./JournalEntriesTableHead";
@@ -16,7 +15,6 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
   const {
     activeJournalRow,
     appendJournal,
-    money,
     filteredJournalAccounts,
     formatAmount,
     handleJournalAccountSelect,
@@ -42,7 +40,7 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
         <tbody>
           {journalFields.map((field, index) => {
             const entry = journalEntries[index];
-            const newBalance = model.getNewBalance(entry);
+            const newBalance = model.journalBalances.getNewBalance(entry);
             return (
               <tr key={field.id} className="border-t hover:bg-muted/20 transition-colors">
                 <JournalEntryRowInputs

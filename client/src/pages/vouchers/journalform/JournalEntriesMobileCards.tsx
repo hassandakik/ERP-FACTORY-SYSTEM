@@ -6,7 +6,6 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { JournalTypeSelect } from "./JournalTypeSelect";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { cn } from "@/lib/utils";
 import { journalAccountInput, type JournalLinesProps } from "./journalEntryInputs";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
@@ -38,7 +37,7 @@ export function JournalEntriesMobileCards({ model, scheduleAccountBlur }: Journa
     <div className="sm:hidden space-y-2">
       {journalFields.map((field, index) => {
         const entry = journalEntries[index];
-        const newBalance = model.getNewBalance(entry);
+        const newBalance = model.journalBalances.getNewBalance(entry);
         return (
           <div
             key={field.id}

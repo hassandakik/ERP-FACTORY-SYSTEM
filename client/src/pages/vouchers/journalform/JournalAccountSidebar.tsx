@@ -25,7 +25,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
     handleJournalAccountSelect,
     journalSidebarRef,
     journalEntries,
-    getAccountBalance,
+    journalBalances,
     formatAmount,
   } = model;
 
@@ -83,7 +83,7 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
               const isHighlighted = index === journalAccountHighlightedIndex && activeJournalRow !== null;
               const selectedEntry = journalEntries[activeJournalRow ?? 0];
               const isSelected = selectedEntry?.accountId === account.id && selectedEntry?.accountType === account.type;
-              const balance = getAccountBalance(account.type, account.id);
+              const balance = journalBalances.getAccountBalance(account.type, account.id);
               return (
                 <button
                   key={`${account.type}-${account.id}`}

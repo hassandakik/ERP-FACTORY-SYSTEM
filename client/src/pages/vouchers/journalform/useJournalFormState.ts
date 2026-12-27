@@ -210,7 +210,7 @@ export function useJournalFormState(props: JournalFormProps) {
     setLocation,
     setTransactionRate,
     setWaPendingPrompt,
-    ...useJournalBalances({ sidebarAccounts, journalEntries, money, voucherToEdit }),
+    journalBalances: useJournalBalances({ sidebarAccounts, journalEntries, money, voucherToEdit }),
     suppliers,
     suppliersFetched,
     toast,
