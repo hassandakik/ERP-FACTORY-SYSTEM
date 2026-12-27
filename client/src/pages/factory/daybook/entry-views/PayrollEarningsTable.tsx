@@ -1,6 +1,6 @@
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { ViewUsd } from "@/components/ViewUsd";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { apiNumber as n, type PayrollSummary } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";

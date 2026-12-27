@@ -125,7 +125,7 @@ describe("callAIWithFallback", () => {
     const result = await callAIWithFallback("gemini", "sys", history, "q");
     expect(result).toEqual({ response: "gemini says", usedProvider: "gemini" });
     const args = sdk.gemini.mock.calls[0][0];
-    expect(args.model).toBe("gemini-2.0-flash");
+    expect(args.model).toBe("gemini-3.6-flash");
     expect(args.contents.map((c: { role: string }) => c.role)).toEqual(["user", "model", "user", "model", "user"]);
   });
 
@@ -153,11 +153,11 @@ describe("callAIWithFallback", () => {
       choices: [{ message: { content: `from ${args.model}` } }],
     }));
     await expect(callAIWithFallback("chatgpt", "s", history, "q")).resolves.toEqual({
-      response: "from gpt-4o-mini",
+      response: "from gpt-6-luna",
       usedProvider: "chatgpt",
     });
     await expect(callAIWithFallback("grok", "s", history, "q")).resolves.toEqual({
-      response: "from grok-2-latest",
+      response: "from grok-4.7",
       usedProvider: "grok",
     });
     expect(sdk.openaiConfigs).toContainEqual({ apiKey: "x", baseURL: "https://api.x.ai/v1" });

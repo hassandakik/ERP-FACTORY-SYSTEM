@@ -1,4 +1,4 @@
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 // Extracted from ./CreateProformaV5Drawer.tsx to keep that module under the source-size cap.
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";

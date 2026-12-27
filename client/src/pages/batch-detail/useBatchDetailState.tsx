@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { Scale } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";

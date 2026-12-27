@@ -1355,7 +1355,6 @@
       ],
       "moneyHelperAllowlist": [
         "client/src/lib/moneyDisplay.ts",
-        "client/src/lib/formatNumber.ts",
         "client/src/contexts/CurrencyContext.tsx"
       ],
       "tableComponentAllowlist": [
@@ -2322,7 +2321,6 @@
           "server/routes/ai-import/corrections.ts": 1,
           "server/routes/ai-import/jobs.ts": 1,
           "server/routes/ai-import/post.ts": 1,
-          "server/services/application-ai-lazy/aiAgentRoutesGenerateTaskPlan.ts": 1,
           "server/services/application-ai-lazy/checkUploadedItemCodes.ts": 1,
           "server/routes/application-ai-lazy/registerAiAgentRoutes.ts": 1,
           "server/routes/application-ai-lazy/registerAiAgentTaskRoutes.ts": 1,
@@ -3539,7 +3537,6 @@
           "tests/admin-file-routes-coverage.test.ts": 1,
           "tests/admin-sessions-users-access.test.ts": 1,
           "tests/ai-action-permission.test.ts": 2,
-          "tests/ai-agent-execute-step-identity.test.ts": 2,
           "tests/ai-import-helpers.test.ts": 2,
           "tests/ai-snapshots-cache-db.test.ts": 1,
           "tests/all-companies-net-position-excel.test.ts": 3,
@@ -4513,7 +4510,6 @@
           "server/routes/ai-import/corrections.ts": 1,
           "server/routes/ai-import/jobs.ts": 1,
           "server/routes/ai-import/post.ts": 1,
-          "server/services/application-ai-lazy/aiAgentRoutesGenerateTaskPlan.ts": 1,
           "server/routes/application-ai-lazy/registerAiAgentRoutes.ts": 1,
           "server/routes/application-ai-lazy/registerAiAgentTaskRoutes.ts": 1,
           "server/routes/approval/approvalRoutes.ts": 1,

@@ -40,7 +40,6 @@ interface StockTransferRevisionHistoryProps {
   transferRevisionsExpanded: boolean;
   setTransferRevisionsExpanded: (val: boolean | ((v: boolean) => boolean)) => void;
   setApproveRevisionTarget: (rev: TransferRevision) => void;
-  formatNumber: (num: number, decimals?: number) => string;
 }
 
 /**
@@ -55,7 +54,6 @@ export function StockTransferRevisionHistory({
   transferRevisionsExpanded,
   setTransferRevisionsExpanded,
   setApproveRevisionTarget,
-  formatNumber,
 }: StockTransferRevisionHistoryProps) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   if (!voucherIdToEdit || !stableTransferId) return null;
@@ -122,7 +120,6 @@ export function StockTransferRevisionHistory({
                     }
                     scope={JSON.stringify([stableTransferId, rev.id])}
                     readOnly={revisionStatus(rev) !== "pending"}
-                    formatNumber={formatNumber}
                   />
                 )}
               </div>

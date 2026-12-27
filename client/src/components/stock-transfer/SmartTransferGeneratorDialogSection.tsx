@@ -1,6 +1,6 @@
 // Extracted from ./SmartTransferGeneratorDialog.tsx to keep that module under the source-size cap.
 import { AlertCircle, Plus, Sparkles } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -93,16 +93,16 @@ export function SmartTransferGeneratorDialogSection({
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="rounded-md border p-3">
                 <p className="text-xs text-muted-foreground">{t("stock-transfer.requested")}</p>
-                <p className="text-xl font-semibold">{formatNumber(target, 0)}</p>
+                <p className="text-xl font-semibold">{formatQuantity(target, 0)}</p>
               </div>
               <div className="rounded-md border p-3">
                 <p className="text-xs text-muted-foreground">{t("stock-transfer.previewTotal")}</p>
-                <p className="text-xl font-semibold">{formatNumber(editedTotal, 0)}</p>
+                <p className="text-xl font-semibold">{formatQuantity(editedTotal, 0)}</p>
               </div>
               <div className="rounded-md border p-3">
                 <p className="text-xs text-muted-foreground">{t("stock-transfer.shortfall")}</p>
                 <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-warning-soft-foreground")}>
-                  {formatNumber(editedShortfall, 0)}
+                  {formatQuantity(editedShortfall, 0)}
                 </p>
               </div>
               <div className="rounded-md border p-3">

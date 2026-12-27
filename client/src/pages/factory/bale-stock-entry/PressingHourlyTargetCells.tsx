@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { type PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
 import { hourLabel, resultStatus, verdictStyle } from "./usePressingHourlyTargetsState";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 import type { Dispatch, SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

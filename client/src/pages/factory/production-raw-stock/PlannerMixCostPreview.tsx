@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { buildPlannerMixDraft } from "./plannerMixBatchSources";
 import type { FixedProductionPlanRow } from "./fixedProductionPlannerCalculations";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
@@ -26,9 +26,13 @@ export function PlannerMixCostPreview({ id, rows, tons, rawStock, suppliers, tr 
       {draft.ok ? (
         <>
           <div aria-live="polite" className="flex flex-wrap gap-x-5 gap-y-1 font-medium tabular-nums">
-            <p>{tr("plannerBatchTotal", { tons: draft.tons, kg: formatNumber(draft.totalKg, 3) })}</p>
-            <p>{tr("plannerBatchBlended", { rate: formatNumber(draft.costPerKgUsd, 6) })}</p>
-            <p>{tr("plannerBatchEstimated", { cost: formatNumber(draft.totalCostUsd, 2, 2) })}</p>
+            <p>{tr("plannerBatchTotal", { tons: draft.tons, kg: formatQuantity(draft.totalKg, 3) })}</p>
+            <p>{tr("plannerBatchBlended", { rate: formatNumber(draft.costPerKgUsd, { maximumFractionDigits: 6 }) })}</p>
+            <p>
+              {tr("plannerBatchEstimated", {
+                cost: formatNumber(draft.totalCostUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              })}
+            </p>
           </div>
           <ul className="text-muted-foreground">
             {draft.sources.map((source) => (
@@ -36,7 +40,7 @@ export function PlannerMixCostPreview({ id, rows, tons, rawStock, suppliers, tr 
                 {tNode("factory-raw.kg12", {
                   category: source.category,
                   supplierName: source.supplierName,
-                  weightKg: formatNumber(Number(source.weightKg), 3),
+                  weightKg: formatQuantity(Number(source.weightKg), 3),
                 })}
               </li>
             ))}
@@ -46,7 +50,7 @@ export function PlannerMixCostPreview({ id, rows, tons, rawStock, suppliers, tr 
         <p role="alert">
           {draft.reason === "allocation"
             ? tr("plannerBatchAllocation")
-            : tr("plannerBatchShortage", { category: draft.category, kg: formatNumber(draft.missingKg, 3) })}
+            : tr("plannerBatchShortage", { category: draft.category, kg: formatQuantity(draft.missingKg, 3) })}
         </p>
       )}
     </section>

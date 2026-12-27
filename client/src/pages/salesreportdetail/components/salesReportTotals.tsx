@@ -1,6 +1,6 @@
 // Extracted from ./SalesReportBySaleView.tsx
 import { TableCell, TableFooter, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
 import { SalesReportMessage } from "@/i18n/catalog/sales-report";

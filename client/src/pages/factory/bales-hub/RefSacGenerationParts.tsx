@@ -5,7 +5,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatKg } from "@/lib/formatNumber";
+import { formatKg } from "@/lib/format";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
