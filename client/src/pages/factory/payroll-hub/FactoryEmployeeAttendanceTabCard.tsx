@@ -1,3 +1,4 @@
+import { formatWeekdayDate } from "@/lib/format";
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,6 @@ import { CalendarDays, User } from "lucide-react";
 import {
   STATUS_COLORS,
   STATUS_OPTIONS,
-  formatDate,
   useFactoryEmployeeAttendanceTabState,
   type AttendanceStatus,
 } from "./useFactoryEmployeeAttendanceTabState";
@@ -193,7 +193,7 @@ function EmployeesSection({ selectedDate }: { selectedDate: string }) {
             <CalendarDays className="h-5 w-5" />
           </span>
         ),
-        selectedDate: formatDate(selectedDate),
+        selectedDate: formatWeekdayDate(selectedDate),
       })}
     </CardTitle>
   );

@@ -1,10 +1,11 @@
+import { formatDate } from "@/lib/format";
 // Extracted from ./JournalVoucherList.tsx
 import { Fragment } from "react";
 import { Eye, EyeOff, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { companyColor, fmtDate, formatAmount } from "../utils";
+import { companyColor, formatAmount } from "../utils";
 import { VoucherTypeBadge } from "./VoucherTypeBadge";
 import type { JournalVoucher } from "../types";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
@@ -181,7 +182,7 @@ export function MobileCards({ model }: { model: TransactionJournalModel }) {
                       <div className="text-xs text-muted-foreground truncate">
                         {v.description || v.narration || "—"}
                       </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{fmtDate(v.voucherDate)}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{formatDate(v.voucherDate)}</div>
                     </div>
                     <div className="text-end shrink-0">
                       {!hideAmounts && (

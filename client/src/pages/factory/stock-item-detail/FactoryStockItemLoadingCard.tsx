@@ -1,10 +1,11 @@
+import { formatNumber } from "@/lib/format";
 // Extracted from ./FactoryStockItemDetail.tsx
 import { factoryLoadedColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 
 import { Ship } from "lucide-react";
-import { fmt, type BaleProductDetail } from "./FactoryStockItemCurrentStockCard";
+import { type BaleProductDetail } from "./FactoryStockItemCurrentStockCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
@@ -62,8 +63,8 @@ export function FactoryStockItemLoadingCard({ data }: { data: BaleProductDetail 
                   header: t("factory-stock.total2"),
                   numeric: true,
                   className: "font-mono text-sm",
-                  cell: ({ row }) => fmt(parseFloat(row.total)),
-                  footer: fmt(data.loaded.reduce((s, r) => s + parseFloat(r.total), 0)),
+                  cell: ({ row }) => formatNumber(parseFloat(row.total)),
+                  footer: formatNumber(data.loaded.reduce((s, r) => s + parseFloat(r.total), 0)),
                   footerClassName: "font-mono",
                 },
               ]}

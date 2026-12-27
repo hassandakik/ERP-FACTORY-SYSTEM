@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { factoryPressedColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
@@ -14,7 +15,6 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import { PageHeader } from "@/components/PageHeader";
 import {
   FactoryStockItemCurrentStockCard,
-  fmt,
   type PressedEntry,
   type SaleEntry,
   type LoadedEntry,
@@ -24,6 +24,15 @@ import { FactoryStockItemSalesCard } from "./FactoryStockItemSalesCard";
 import { FactoryStockItemLoadingCard } from "./FactoryStockItemLoadingCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+
+/** Files show weights and amounts to two decimals, as numbers a spreadsheet can add up. */
+const toCents = (value: number) => Number(value.toFixed(2));
+
+const amountColumn = <T,>(header: string, amount: (row: T) => number) => ({
+  header,
+  value: (row: T) => toCents(amount(row)),
+  type: "number" as const,
+});
 
 /** The Pressed, Sales and Loaded tables as worksheets, with their total rows. */
 function detailExportSheets(
@@ -40,12 +49,12 @@ function detailExportSheets(
         value: (row) => formatDisplayDate(new Date(row.date + "T00:00:00")),
       },
       { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
-      { header: factoryStockText("factory-stock.weightKg"), value: (row) => fmt(row.totalWeight), type: "number" },
+      amountColumn(factoryStockText("factory-stock.weightKg"), (row) => row.totalWeight),
     ],
     footer: [
       factoryStockText("factory-stock.total2"),
       data.pressed.reduce((sum, row) => sum + row.qty, 0),
-      fmt(data.pressed.reduce((sum, row) => sum + row.totalWeight, 0)),
+      toCents(data.pressed.reduce((sum, row) => sum + row.totalWeight, 0)),
     ],
   };
   const sales: RowsExportSheet<SaleEntry> = {
@@ -59,12 +68,8 @@ function detailExportSheets(
       { header: factoryStockText("factory-stock.customer"), value: (row) => row.customerName },
       { header: factoryStockText("factory-stock.invoice"), value: (row) => row.invoiceNumber },
       { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
-      {
-        header: factoryStockText("factory-stock.priceBale2"),
-        value: (row) => fmt(parseFloat(row.pricePerBale)),
-        type: "number",
-      },
-      { header: factoryStockText("factory-stock.total2"), value: (row) => fmt(parseFloat(row.total)), type: "number" },
+      amountColumn(factoryStockText("factory-stock.priceBale2"), (row) => parseFloat(row.pricePerBale)),
+      amountColumn(factoryStockText("factory-stock.total2"), (row) => parseFloat(row.total)),
     ],
     footer: [
       factoryStockText("factory-stock.total2"),
@@ -72,7 +77,7 @@ function detailExportSheets(
       null,
       data.sales.reduce((sum, row) => sum + row.qty, 0),
       null,
-      fmt(data.sales.reduce((sum, row) => sum + parseFloat(row.total), 0)),
+      toCents(data.sales.reduce((sum, row) => sum + parseFloat(row.total), 0)),
     ],
   };
   const loaded: RowsExportSheet<LoadedEntry> = {
@@ -83,14 +88,14 @@ function detailExportSheets(
       { header: factoryStockText("factory-stock.customer"), value: (row) => row.customerName },
       { header: factoryStockText("factory-stock.container"), value: (row) => row.containerNumber || "—" },
       { header: factoryStockText("factory-stock.qty"), value: (row) => row.qty, type: "number" },
-      { header: factoryStockText("factory-stock.total2"), value: (row) => fmt(parseFloat(row.total)), type: "number" },
+      amountColumn(factoryStockText("factory-stock.total2"), (row) => parseFloat(row.total)),
     ],
     footer: [
       factoryStockText("factory-stock.total2"),
       null,
       null,
       data.loaded.reduce((sum, row) => sum + row.qty, 0),
-      fmt(data.loaded.reduce((sum, row) => sum + parseFloat(row.total), 0)),
+      toCents(data.loaded.reduce((sum, row) => sum + parseFloat(row.total), 0)),
     ],
   };
   return [pressed, sales, loaded];
@@ -157,14 +162,14 @@ export default function FactoryStockItemDetail() {
               columns={[
                 { header: t("factory-stock.location"), value: (loc) => loc.locationName },
                 { header: t("factory-stock.bales2"), value: (loc) => loc.qty, type: "number" },
-                { header: t("factory-stock.weightKg"), value: (loc) => fmt(loc.totalWeight), type: "number" },
+                { header: t("factory-stock.weightKg"), value: (loc) => toCents(loc.totalWeight), type: "number" },
               ]}
               footer={
                 data?.currentStock
                   ? [
                       factoryStockText("factory-stock.total2"),
                       data.currentStock.totalQty,
-                      fmt(data.currentStock.totalWeight),
+                      toCents(data.currentStock.totalWeight),
                     ]
                   : undefined
               }
@@ -244,8 +249,8 @@ function FactoryStockItemPressedCard({
                   header: t("factory-stock.weightKg"),
                   numeric: true,
                   className: "font-mono text-sm",
-                  cell: ({ row }) => fmt(row.totalWeight),
-                  footer: fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0)),
+                  cell: ({ row }) => formatNumber(row.totalWeight),
+                  footer: formatNumber(data.pressed.reduce((s, r) => s + r.totalWeight, 0)),
                   footerClassName: "font-mono",
                 },
               ]}

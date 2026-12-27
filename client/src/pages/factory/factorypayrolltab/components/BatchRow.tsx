@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -17,7 +18,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBonusDecisionPanel";
 import type { BatchRowProps, PayrollRecord } from "../types";
-import { STATUS_CONFIG, fmtDate } from "../utils";
+import { STATUS_CONFIG } from "../utils";
 import { ViewUsd } from "@/components/ViewUsd";
 import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
@@ -67,7 +68,6 @@ export function BatchRow({
   setUndoTargetId,
   setDeleteTargetId,
   setDeleteBatchGroup,
-  formatDisplayDate,
   condensed,
   isDeveloper,
 }: BatchRowProps) {
@@ -151,7 +151,7 @@ export function BatchRow({
               className={`flex flex-wrap items-center gap-2 font-semibold tracking-tight ${condensed ? "text-xs" : "text-sm"}`}
             >
               <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {fmtDate(group.periodStart, formatDisplayDate)} – {fmtDate(group.periodEnd, formatDisplayDate)}
+              {formatDate(group.periodStart)} – {formatDate(group.periodEnd)}
             </p>
             <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
               <Users className="h-3.5 w-3.5" />
@@ -224,7 +224,7 @@ export function BatchRow({
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
+                        {formatDate(payroll.paidAt, { placeholder: "—" })}
                       </TableCell>
                       <BatchRowActions
                         hasProductionBonusActivity={hasProductionBonusActivity}

@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { formatDate } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -63,9 +64,6 @@ export default function OffloadItemSearch() {
 
   const fmtQty = (v: string | number) =>
     formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-  const fmtMoney = (v: string | number) =>
-    "$\u200b" + formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   const renderErrorState = () =>
     searchTerm &&
@@ -133,7 +131,7 @@ export default function OffloadItemSearch() {
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
             <span className="text-muted-foreground">{t("stock-hub.totalValue")}</span>
             <span className="font-semibold" data-testid="stat-value">
-              {fmtMoney(totalValue)}
+              {formatUsd(totalValue, 0, 2)}
             </span>
           </div>
         </div>
@@ -189,8 +187,10 @@ export default function OffloadItemSearch() {
                       {row.offloadDate ? formatDate(row.offloadDate) : "—"}
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{fmtQty(row.quantity)}</td>
-                    <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">{fmtMoney(row.rate)}</td>
-                    <td className="px-4 py-3 text-end tabular-nums font-medium">{fmtMoney(row.lineTotal)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">
+                      {formatUsd(row.rate, 0, 2)}
+                    </td>
+                    <td className="px-4 py-3 text-end tabular-nums font-medium">{formatUsd(row.lineTotal, 0, 2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -201,7 +201,7 @@ export default function OffloadItemSearch() {
                   </td>
                   <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtQty(totalQty)}</td>
                   <td />
-                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtMoney(totalValue)}</td>
+                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{formatUsd(totalValue, 0, 2)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>
@@ -228,15 +228,15 @@ export default function OffloadItemSearch() {
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t text-sm">
                   <span className="text-muted-foreground">
-                    {tNode("stock-hub.bl", { fmtMoney: fmtMoney(row.rate) })}
+                    {tNode("stock-hub.bl", { fmtMoney: formatUsd(row.rate, 0, 2) })}
                   </span>
-                  <span className="font-semibold">{fmtMoney(row.lineTotal)}</span>
+                  <span className="font-semibold">{formatUsd(row.lineTotal, 0, 2)}</span>
                 </div>
               </div>
             ))}
             <div className="border rounded-xl px-4 py-3 bg-muted/40 flex justify-between text-sm font-semibold">
               <span>{tNode("stock-hub.totalContainers", { count: Number(uniqueContainers), uniqueContainers })}</span>
-              <span>{fmtMoney(totalValue)}</span>
+              <span>{formatUsd(totalValue, 0, 2)}</span>
             </div>
           </div>
         </>

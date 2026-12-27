@@ -17,7 +17,6 @@ import {
   daysInCalendarMonth,
   fmtL,
   fmtML,
-  fmtMoney,
   fmtNL,
   fmtRate,
   fmtSalary,
@@ -104,15 +103,7 @@ describe("grade classification", () => {
 });
 
 describe("money and weight formatting", () => {
-  it("drops the decimals on a round amount and keeps them otherwise", () => {
-    expect(fmtMoney(1200)).toBe("$1,200");
-    expect(fmtMoney(1200.5)).toBe("$1,200.50");
-    expect(fmtMoney(0)).toBe("$0");
-  });
-
   it("shows nothing rather than NaN for a missing amount", () => {
-    expect(fmtMoney(null)).toBe("$0");
-    expect(fmtMoney(undefined)).toBe("$0");
     expect(fmtRate(null)).toBe("$0.000");
     expect(formatKg(null)).toBe("0 kg");
   });

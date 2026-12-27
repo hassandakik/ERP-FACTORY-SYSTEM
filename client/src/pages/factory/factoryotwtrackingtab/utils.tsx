@@ -5,7 +5,6 @@
  */
 
 import type { ContainerWithSupplier } from "./types";
-import { formatTrackingDay } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
 
 export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
@@ -40,10 +39,6 @@ export function num(v: string | null | undefined): number {
 export function fmtAmt(symbol: string, amount: number): string {
   if (amount === 0) return "—";
   return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function fmtDate(d: string | null | undefined): string {
-  return formatTrackingDay(d);
 }
 
 export function containerCost(c: ContainerWithSupplier): { symbol: string; amount: number } {

@@ -7,7 +7,6 @@ import { allBaleGrades } from "@shared/baleArticleCodes";
 
 import type { MergedRow, ProductRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { formatNumber } from "@/lib/format/numbers";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
 export function todayStr() {
@@ -59,22 +58,6 @@ export function deriveGrade(articleCode: string): string {
     if (code.startsWith(prefix)) return grade;
   }
   return "—";
-}
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-export function fmtKg(n: number) {
-  // Show 1 decimal only when needed (strips ".0" for whole numbers)
-  return formatNumber(n, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-}
-
-export function fmtNum(n: number) {
-  return n.toLocaleString("en-US");
-}
-
-export function fmtMoney(n: number) {
-  const sign = n < 0 ? "-" : "+";
-  return `${sign}$${formatNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function pctChange(a: number, b: number): number | null {

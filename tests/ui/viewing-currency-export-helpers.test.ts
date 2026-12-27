@@ -17,7 +17,6 @@ import {
   costPerKgUsd,
   escapeSupplierCsvCell,
   fmtDateRange,
-  fmtMoney,
   lastMonthRange,
   lastYearRange,
   thisMonthRange,
@@ -200,8 +199,6 @@ describe("Production comparison helpers", () => {
     expect(formatQuantity(12, 1)).toBe("12");
     expect(formatQuantity(12.25, 1)).toMatch(/^12\.[23]$/);
     expect(formatNumber(1234)).toBe("1,234");
-    expect(fmtMoney(-5)).toBe("-$5.00");
-    expect(fmtMoney(5)).toBe("+$5.00");
     expect(formatUsd(1234.5)).toBe("$1,234.50");
   });
 

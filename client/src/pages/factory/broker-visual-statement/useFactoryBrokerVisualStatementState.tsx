@@ -16,18 +16,14 @@ export type { BrokerContainer, BrokerPayment } from "./useFactoryBrokerVisualSta
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-export function fmt(n: number, decimals = 2) {
-  if (!n || n === 0) return "";
-  return formatNumber(Math.abs(n), { maximumFractionDigits: decimals });
-}
-
 export function fmtSigned(n: number) {
-  return n < 0 ? `−${fmt(n)}` : fmt(n);
+  const amount = formatNumber(Math.abs(n), { zero: "" });
+  return n < 0 ? `−${amount}` : amount;
 }
 
 /** An amount with its currency symbol, keeping the minus sign of money that came back. */
 export function signedTotal(cc: string, n: number) {
-  return `${n < 0 ? "−" : ""}${ccySymbol(cc)}${fmt(n)}`;
+  return `${n < 0 ? "−" : ""}${ccySymbol(cc)}${formatNumber(Math.abs(n), { zero: "" })}`;
 }
 
 export function ccySymbol(cc: string) {
@@ -295,7 +291,7 @@ function TotalCreditOwedToTable({
           text: (cc: string) => {
             const t = containerTotals[cc];
             const total = t ? t.goods + t.freight + t.commission : 0;
-            return total > 0 ? `${ccySymbol(cc)}${fmt(total)}` : "—";
+            return total > 0 ? `${ccySymbol(cc)}${formatNumber(total)}` : "—";
           },
         },
         {

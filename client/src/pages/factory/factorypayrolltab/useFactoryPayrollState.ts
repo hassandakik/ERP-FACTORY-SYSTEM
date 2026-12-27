@@ -7,7 +7,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useQuery } from "@tanstack/react-query";
-import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
@@ -29,7 +28,6 @@ const RUN_FORM_DEFAULTS = {
 export function useFactoryPayrollState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
-  const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -138,7 +136,6 @@ export function useFactoryPayrollState() {
     refetchOnWindowFocus: false,
   });
   return {
-    formatDisplayDate,
     toast,
     recordChanges,
     runOpen,

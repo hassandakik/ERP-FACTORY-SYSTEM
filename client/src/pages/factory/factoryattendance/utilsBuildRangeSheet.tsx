@@ -1,4 +1,4 @@
-import { formatDate as formatUserDate, formatWeekdayDate } from "@/lib/format";
+import { formatDate as formatUserDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -39,10 +39,6 @@ export function setModeInUrl(mode: ViewMode) {
     url.searchParams.set("mode", mode);
   }
   window.history.replaceState(null, "", url.toString());
-}
-
-export function formatDate(dateStr: string) {
-  return formatWeekdayDate(dateStr);
 }
 
 export function getWeekDays(dateStr: string): WeekDay[] {
