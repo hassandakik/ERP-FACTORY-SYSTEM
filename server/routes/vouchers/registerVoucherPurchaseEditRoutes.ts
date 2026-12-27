@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { updatePurchaseVoucherTx } from "../../services/accounting/purchaseVoucherEdit";
-import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "./purchasePcCapture";
+import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "../../services/vouchers/purchasePcCapture";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";

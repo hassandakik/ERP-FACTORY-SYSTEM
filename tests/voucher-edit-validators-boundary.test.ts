@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RequestRefusal, sendRequestRefusal } from "../server/lib/requestRefusal";
-import { validateVoucherWithEntriesUpdate } from "../server/routes/vouchers/transfer/validateVoucherWithEntriesUpdate";
-import { validateJournalVoucherEdit } from "../server/routes/vouchers/validateJournalVoucherEdit";
+import { validateVoucherWithEntriesUpdate } from "../server/services/vouchers/transfer/validateVoucherWithEntriesUpdate";
+import { validateJournalVoucherEdit } from "../server/services/vouchers/validateJournalVoucherEdit";
 
 // Audit 4.2: the voucher edit pre-checks take explicit input (no req/res) and refuse
 // by throwing RequestRefusal; the route sends the same status and body as before.

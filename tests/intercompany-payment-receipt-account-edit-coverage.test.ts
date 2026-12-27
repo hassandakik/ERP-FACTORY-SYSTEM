@@ -1,5 +1,5 @@
 /**
- * server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts against
+ * server/services/vouchers/buildLegacyPaymentReceiptEditTarget.ts against
  * PostgreSQL in one rolled-back transaction per test: the legacy edit target
  * builder and the intercompany Payment/Receipt account-only correction.
  *
@@ -18,7 +18,7 @@ import {
   buildLegacyPaymentReceiptEditTarget,
   isActivePaymentReceiptType,
   updateIntercompanyPaymentReceiptAccounts,
-} from "../server/routes/vouchers/buildLegacyPaymentReceiptEditTarget";
+} from "../server/services/vouchers/buildLegacyPaymentReceiptEditTarget";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 let seq = 0;

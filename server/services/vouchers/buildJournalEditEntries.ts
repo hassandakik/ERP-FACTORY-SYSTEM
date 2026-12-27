@@ -1,9 +1,6 @@
 // Extracted from ./voucherJournalRoutes.ts
-import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
-import {
-  isVoucherAccountType,
-  voucherEntryAccountLink,
-} from "../../services/accounting/voucher/voucherEntryAccountLink";
+import { normalizeVoucherEntryAmounts } from "../accounting/currencyAmounts";
+import { isVoucherAccountType, voucherEntryAccountLink } from "../accounting/voucher/voucherEntryAccountLink";
 
 export function buildJournalEditEntries(
   entries: readonly {

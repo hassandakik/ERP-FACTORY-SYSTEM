@@ -24,7 +24,7 @@ import {
   postingDependencies,
   updateIntercompanyPaymentReceiptAccounts,
   type CentralPaymentReceiptBody,
-} from "./buildLegacyPaymentReceiptEditTarget";
+} from "../../services/vouchers/buildLegacyPaymentReceiptEditTarget";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
 import {
@@ -33,7 +33,7 @@ import {
   assertPaymentReceiptEditableTx,
 } from "../../services/vouchers/buildPaymentReceiptEditRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { buildLegacyPaymentReceiptEditTarget } from "./buildLegacyPaymentReceiptEditTarget";
+export { buildLegacyPaymentReceiptEditTarget } from "../../services/vouchers/buildLegacyPaymentReceiptEditTarget";
 
 /** Only active Payment/Receipt -> active Payment/Receipt edits are served here; the rest stay on the legacy route. */
 function isCentralPaymentReceiptEdit(

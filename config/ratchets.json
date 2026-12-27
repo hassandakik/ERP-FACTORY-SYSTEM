@@ -3462,7 +3462,6 @@
           "server/routes/unified/unifiedAccountingRolloutRoutes.ts": 1,
           "server/routes/unified/unifiedRentalAccountingRoutes.ts": 1,
           "server/routes/validateQuickAddVariants.ts": 1,
-          "server/routes/voucher-entries/bulkDeletePayrollReversal.ts": 1,
           "server/routes/voucher-entries/by-account.ts": 1,
           "server/routes/voucher-entries/delete.ts": 1,
           "server/routes/voucher-entries/deleteSoftDeleteInterCompanyCounterpartTx.ts": 1,
@@ -3473,7 +3472,6 @@
           "server/routes/voucher/daybookPaginationRoutesRequest.ts": 1,
           "server/routes/voucher/retailTransferDaybookRoutes.ts": 1,
           "server/routes/vouchers/adminPostUpdateStockTransferRevisionRoute.ts": 1,
-          "server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts": 1,
           "server/routes/vouchers/centralGenericVoucherCreateRoute.ts": 1,
           "server/routes/vouchers/centralJournalCreateRouteHelpers.ts": 1,
           "server/routes/vouchers/centralJournalLifecycleRoute.ts": 1,
@@ -3487,21 +3485,13 @@
           "server/routes/vouchers/fxAgentPaymentSourceGuard.ts": 1,
           "server/routes/vouchers/goldenCoastPosSettlementDeleteRoute.ts": 1,
           "server/routes/vouchers/immutableStockTransferRevisionRoutesHelpers.ts": 1,
-          "server/routes/vouchers/intercompanyCounterpartRescale.ts": 1,
-          "server/routes/vouchers/journalPcCapture.ts": 1,
-          "server/routes/vouchers/loadGoldenCoastSettlementForDelete.ts": 1,
           "server/routes/vouchers/normalIntercompanyVoucherRoutes.ts": 1,
           "server/routes/vouchers/normalIntercompanyVoucherRoutesHelpers.ts": 1,
-          "server/routes/vouchers/purchasePcCapture.ts": 1,
           "server/routes/vouchers/registerVoucherJournalCreateRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherListRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherPaymentCreateRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherPurchaseEditRoutes.ts": 1,
-          "server/routes/vouchers/reversalPcCapture.ts": 1,
           "server/routes/vouchers/sales-update/optional.ts": 1,
-          "server/routes/vouchers/sales-update/optionalInventoryEvidence.ts": 1,
-          "server/routes/vouchers/sales-update/optionalStockToggle.ts": 1,
-          "server/routes/vouchers/sales-update/prepareVoucherStockToggle.ts": 1,
           "server/routes/vouchers/sales-update/update.ts": 1,
           "server/routes/vouchers/stockTransferLifecycleRoutes.ts": 1,
           "server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts": 1,
@@ -3509,15 +3499,10 @@
           "server/routes/vouchers/syncJournalToOrderChargeTx.ts": 1,
           "server/routes/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
           "server/routes/vouchers/transfer/fix-sales-inventory.ts": 1,
-          "server/routes/vouchers/transfer/guardVoucherWithEntriesCorrection.ts": 1,
-          "server/routes/vouchers/transfer/salesLocationInventoryEvidence.ts": 1,
-          "server/routes/vouchers/transfer/validateVoucherWithEntriesUpdate.ts": 1,
           "server/routes/vouchers/transfer/with-entries-parts.ts": 1,
           "server/routes/vouchers/unifiedSupplierLedger.ts": 1,
           "server/routes/vouchers/updateActiveJournal.ts": 1,
           "server/routes/vouchers/updateActiveJournalTx.ts": 1,
-          "server/routes/vouchers/validateJournalVoucherEdit.ts": 1,
-          "server/routes/vouchers/voucherDetailBatching.ts": 1,
           "server/routes/vouchers/voucherExactReversalRoute.ts": 1,
           "server/routes/vouchers/voucherJournalRoutes.ts": 1,
           "server/routes/vouchers/voucherPaginationRoutes.ts": 1,
@@ -5115,14 +5100,12 @@
           "server/routes/unified/unifiedAccountingDashboardRoutes.ts": 1,
           "server/routes/unified/unifiedAccountingRolloutRoutes.ts": 1,
           "server/routes/unified/unifiedRentalAccountingRoutes.ts": 1,
-          "server/routes/voucher-entries/bulkDeletePayrollReversal.ts": 1,
           "server/routes/voucher-entries/by-account.ts": 1,
           "server/routes/voucher-entries/delete.ts": 1,
           "server/routes/voucher-entries/deleteSoftDeleteInterCompanyCounterpartTx.ts": 1,
           "server/routes/voucher-entries/write.ts": 1,
           "server/routes/voucher/retailTransferDaybookRoutes.ts": 1,
           "server/routes/vouchers/adminPostUpdateStockTransferRevisionRoute.ts": 1,
-          "server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts": 1,
           "server/routes/vouchers/centralGenericVoucherCreateRoute.ts": 1,
           "server/routes/vouchers/centralJournalCreateRouteHelpers.ts": 1,
           "server/routes/vouchers/centralJournalLifecycleRoute.ts": 1,
@@ -5132,20 +5115,14 @@
           "server/routes/vouchers/deleteGoldenCoastPosSettlement.ts": 1,
           "server/routes/vouchers/exactStockTransferEditRoute.ts": 1,
           "server/routes/vouchers/fxAgentPaymentSourceGuard.ts": 1,
-          "server/routes/vouchers/intercompanyCounterpartRescale.ts": 1,
           "server/routes/vouchers/registerVoucherJournalCreateRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherPaymentCreateRoutes.ts": 1,
           "server/routes/vouchers/registerVoucherPurchaseEditRoutes.ts": 1,
           "server/routes/vouchers/sales-update/optional.ts": 1,
-          "server/routes/vouchers/sales-update/optionalInventoryEvidence.ts": 1,
-          "server/routes/vouchers/sales-update/optionalStockToggle.ts": 1,
-          "server/routes/vouchers/sales-update/prepareVoucherStockToggle.ts": 1,
           "server/routes/vouchers/sales-update/update.ts": 1,
           "server/routes/vouchers/syncJournalToOrderCharge.ts": 1,
           "server/routes/vouchers/syncJournalToOrderChargeTx.ts": 1,
           "server/routes/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
-          "server/routes/vouchers/transfer/guardVoucherWithEntriesCorrection.ts": 1,
-          "server/routes/vouchers/transfer/validateVoucherWithEntriesUpdate.ts": 1,
           "server/routes/vouchers/transfer/with-entries-parts.ts": 1,
           "server/routes/vouchers/updateActiveJournal.ts": 1,
           "server/routes/vouchers/updateActiveJournalTx.ts": 1,
@@ -14525,10 +14502,6 @@
             "count": 3,
             "max": 238
           },
-          "server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts": {
-            "count": 2,
-            "max": 166
-          },
           "server/routes/vouchers/centralGenericVoucherCreateRoute.ts": {
             "count": 1,
             "max": 122
@@ -14569,10 +14542,6 @@
             "count": 1,
             "max": 252
           },
-          "server/routes/vouchers/intercompanyCounterpartRescale.ts": {
-            "count": 1,
-            "max": 148
-          },
           "server/routes/vouchers/normalIntercompanyVoucherRoutes.ts": {
             "count": 1,
             "max": 156
@@ -14596,14 +14565,6 @@
           "server/routes/vouchers/sales-update/optional.ts": {
             "count": 2,
             "max": 184
-          },
-          "server/routes/vouchers/sales-update/optionalStockToggle.ts": {
-            "count": 1,
-            "max": 151
-          },
-          "server/routes/vouchers/sales-update/prepareVoucherStockToggle.ts": {
-            "count": 1,
-            "max": 190
           },
           "server/routes/vouchers/sales-update/update.ts": {
             "count": 2,
@@ -15860,6 +15821,22 @@
           "server/services/stockAdjustmentDeletion.ts": {
             "count": 2,
             "max": 159
+          },
+          "server/services/vouchers/buildLegacyPaymentReceiptEditTarget.ts": {
+            "count": 2,
+            "max": 166
+          },
+          "server/services/vouchers/intercompanyCounterpartRescale.ts": {
+            "count": 1,
+            "max": 148
+          },
+          "server/services/vouchers/sales-update/optionalStockToggle.ts": {
+            "count": 1,
+            "max": 151
+          },
+          "server/services/vouchers/sales-update/prepareVoucherStockToggle.ts": {
+            "count": 1,
+            "max": 190
           },
           "server/startup/postStartupJobs.ts": {
             "count": 1,
@@ -18459,10 +18436,6 @@
             "count": 1,
             "max": 22
           },
-          "server/routes/vouchers/buildLegacyPaymentReceiptEditTarget.ts": {
-            "count": 1,
-            "max": 63
-          },
           "server/routes/vouchers/centralJournalCreateRoute.ts": {
             "count": 1,
             "max": 29
@@ -18486,14 +18459,6 @@
           "server/routes/vouchers/registerVoucherListRoutes.ts": {
             "count": 1,
             "max": 26
-          },
-          "server/routes/vouchers/sales-update/optionalStockToggle.ts": {
-            "count": 1,
-            "max": 24
-          },
-          "server/routes/vouchers/sales-update/prepareVoucherStockToggle.ts": {
-            "count": 1,
-            "max": 25
           },
           "server/routes/vouchers/sales-update/update.ts": {
             "count": 2,
@@ -19550,6 +19515,18 @@
           "server/services/stockTransferOrderWhatsAppReplyParser.ts": {
             "count": 1,
             "max": 29
+          },
+          "server/services/vouchers/buildLegacyPaymentReceiptEditTarget.ts": {
+            "count": 1,
+            "max": 63
+          },
+          "server/services/vouchers/sales-update/optionalStockToggle.ts": {
+            "count": 1,
+            "max": 24
+          },
+          "server/services/vouchers/sales-update/prepareVoucherStockToggle.ts": {
+            "count": 1,
+            "max": 25
           },
           "server/services/whatsappGreenApiInstance.ts": {
             "count": 1,
