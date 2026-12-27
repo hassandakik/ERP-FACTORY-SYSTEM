@@ -228,7 +228,7 @@ function registerOfflineOpeningStockRoute(app: Express) {
         };
         const handleReportErrorResult = handleReportError();
         if (handleReportErrorResult) return handleReportErrorResult.value;
-        return res.status(500).json({ message: "Failed to prepare opening stock" });
+        return sendHttpError(res, error, { message: "Failed to prepare opening stock" });
       }
     }
   );

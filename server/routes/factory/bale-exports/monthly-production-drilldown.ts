@@ -16,6 +16,7 @@ import {
 } from "../../../services/factory/monthlyProductionBaleHeaders";
 import { type Period, productionSource } from "./productionSource";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 type Row = Record<string, unknown>;
 const number = (value: unknown) => Number(value ?? 0);
@@ -112,7 +113,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       });
     } catch (error: unknown) {
       logger.error("Monthly production workers failed", { error });
-      return res.status(500).json({ message: "Unable to load worker production" });
+      return sendHttpError(res, error, { message: "Unable to load worker production" });
     }
   });
 
@@ -215,7 +216,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       }
     } catch (error: unknown) {
       logger.error("Monthly production bale details failed", { error });
-      return res.status(500).json({ message: "Unable to load bale details" });
+      return sendHttpError(res, error, { message: "Unable to load bale details" });
     }
   });
 }

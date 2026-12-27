@@ -17,6 +17,7 @@ import {
 } from "../../services/security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 // Access checks shared by the Global Ledger routes: canonical membership of the
 // active company, and request-local source-company scoping for each target.
@@ -155,5 +156,5 @@ export function deny(res: Response) {
 
 export function fail(res: Response, error: unknown) {
   if (error instanceof ActiveCompanyPermissionContextError) return deny(res);
-  return res.status(500).json({ message: "Unable to load Global Ledger. Please try again." });
+  return sendHttpError(res, error, { message: "Unable to load Global Ledger. Please try again." });
 }

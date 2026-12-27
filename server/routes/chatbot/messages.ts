@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
+import { getErrorMessage, getErrorStack, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -122,7 +122,7 @@ export function registerChatbotMessageRoutes(app: Express) {
       } catch (error: unknown) {
         logger.error("[Chatbot] ERROR:", { error: getErrorMessage(error) });
         logger.error("[Chatbot] Stack:", { stack: getErrorStack(error) });
-        res.status(500).json({ message: "Chat error: " + getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -142,7 +142,7 @@ export function registerChatbotMessageRoutes(app: Express) {
     } catch (error: unknown) {
       logger.error("[Chatbot] History ERROR:", { error: getErrorMessage(error) });
       logger.error("[Chatbot] History Stack:", { stack: getErrorStack(error) });
-      res.status(500).json({ message: "History error: " + getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -199,8 +199,8 @@ export function registerChatbotMessageRoutes(app: Express) {
       }));
 
       res.json(enrichedHistory);
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -232,8 +232,8 @@ export function registerChatbotMessageRoutes(app: Express) {
           lastMessageTime: r.lastMessageTime,
         }))
       );
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -296,8 +296,8 @@ export function registerChatbotMessageRoutes(app: Express) {
           .delete(chatMessages)
           .where(and(eq(chatMessages.sessionId, sessionId), eq(chatMessages.companyId, companyId)));
         res.json({ success: true });
-      } catch (_error: unknown) {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

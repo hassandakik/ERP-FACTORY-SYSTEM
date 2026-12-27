@@ -5,8 +5,12 @@ import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
-import { TripPoExportError, type TripPoExportResult } from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import {
+  TripPoExportError,
+  type TripPoExportResult,
+} from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import { findTripPoExportTx, loadPostedTripPoSourceTx, type TripPoScope } from "../loadingDispatchPoExportData";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 export function fail(code: string, message: string, status = 400): never {
   throw new TripPoExportError(code, message, status);
@@ -23,10 +27,7 @@ export function sendFailure(res: Response, error: unknown) {
     });
   }
   logger.error("Factory dispatch ERP PO export failed", { error });
-  return res.status(500).json({
-    code: "TRIP_PO_EXPORT_FAILED",
-    message: "Unable to prepare the ERP PO workbook",
-  });
+  return sendHttpError(res, error, { code: "TRIP_PO_EXPORT_FAILED", message: "Unable to prepare the ERP PO workbook" });
 }
 
 export async function reqScope(req: Request): Promise<TripPoScope> {

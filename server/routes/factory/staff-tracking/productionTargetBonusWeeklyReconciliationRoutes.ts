@@ -12,6 +12,7 @@ import {
   type WeeklyBonusLedgerRow,
 } from "../../../services/factory/weeklyBonusReconciliation";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 type ReconciliationRequest =
@@ -172,7 +173,7 @@ export function registerProductionTargetBonusWeeklyReconciliationRoutes(app: Exp
         return res.json(body);
       } catch (error) {
         logger.error("Weekly bonus accounting reconciliation failed", { error });
-        return res.status(500).json({ message: "Weekly bonus reconciliation could not be completed" });
+        return sendHttpError(res, error, { message: "Weekly bonus reconciliation could not be completed" });
       }
     }
   );

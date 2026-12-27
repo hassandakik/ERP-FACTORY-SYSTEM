@@ -9,6 +9,7 @@ import { canEditPressingTargets } from "./pressingHourlyTargetRules";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { PRIVILEGED_ROLES } from "../../../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 // Individual worker history stays scoped. View Only can read company-wide reports but never correct scans.
 const MANAGER_ROLES = new Set<string>(PRIVILEGED_ROLES);
@@ -48,7 +49,7 @@ export function handleError(res: Response, error: unknown) {
     return res.status(409).json({ code: "PRESSING_VIEW_CONFLICT", message: "A conflicting saved view already exists" });
   }
   logger.error("Pressing reporting error", { error });
-  return res.status(500).json({ code: "PRESSING_REPORT_FAILED", message: "Unable to load pressing history" });
+  return sendHttpError(res, error, { code: "PRESSING_REPORT_FAILED", message: "Unable to load pressing history" });
 }
 
 export async function context(req: Request): Promise<QueryCtx> {

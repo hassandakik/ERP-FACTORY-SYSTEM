@@ -7,7 +7,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import {
@@ -77,7 +77,7 @@ function respondError(res: Response, error: unknown) {
       .json({ code: "OPEN_ITEM_INVALID_REQUEST", message: error.issues.map((e) => e.message).join("; ") });
   if (error instanceof OpenItemError)
     return res.status(error.status).json({ code: error.code, message: error.message });
-  return res.status(500).json({ code: "OPEN_ITEM_ERROR", message: getErrorMessage(error) });
+  return sendHttpError(res, error, { code: "OPEN_ITEM_ERROR" });
 }
 export function registerAccountingOpenItemRoutes(app: Express): void {
   app.get(

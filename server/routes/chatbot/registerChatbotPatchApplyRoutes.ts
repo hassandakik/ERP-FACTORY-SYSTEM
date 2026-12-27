@@ -1,7 +1,7 @@
 // Extracted from ./patches.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
@@ -121,7 +121,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
         res.json({ success: true, filePath });
       } catch (error: unknown) {
         logger.error("[Chatbot] apply-patch error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -151,8 +151,8 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
         .orderBy(desc(codePatchHistory.appliedAt))
         .limit(100);
       res.json(rows);
-    } catch {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -206,7 +206,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
         res.json({ success: true, filePath: row.filePath });
       } catch (error: unknown) {
         logger.error("[Chatbot] revert-patch error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
