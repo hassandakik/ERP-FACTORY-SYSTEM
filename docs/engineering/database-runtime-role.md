@@ -60,6 +60,7 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
 - **0122** lets a company read the rows of another company that its own records name: the container it bought through an
   active linked trade (it may also save tracking on it), the supplier on its order, proforma or container, the shop in
   its bonus rates, and the unit, months and payments of a lease shared with it. The policies only add to those of 0068.
+  They cannot limit which columns a buyer saves on a linked container; the tracking pages do.
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
