@@ -263,14 +263,7 @@ function PhotoZoomToolbar({
         >
           <ZoomIn className="h-4 w-4" />
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-10"
-          onClick={() => setView(FIT_PHOTO)}
-          disabled={!ready || !zoomed}
-        >
+        <Button type="button" variant="outline" onClick={() => setView(FIT_PHOTO)} disabled={!ready || !zoomed}>
           {t("retail.retailPhotoZoom.fitPhoto")}
         </Button>
       </div>

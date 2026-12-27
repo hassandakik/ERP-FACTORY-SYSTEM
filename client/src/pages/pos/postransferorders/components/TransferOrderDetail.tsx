@@ -3,6 +3,7 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ function TransferOrderDetail({
     queryKey: ["/api/pos-transfer-detail", voucherId],
     queryFn: async () => {
       const res = await fetch(`/api/pos-transfer-detail?voucherId=${voucherId}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
   });

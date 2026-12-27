@@ -25,7 +25,7 @@ export function renderStockActions({
             onClick={() => setRestockItem(item)}
             title={factoryStockText("factory-stock.addStock2")}
             aria-label={factoryStockText("factory-stock.addStock3", { name: String(item.name) })}
-            className="h-8 w-8 rounded-lg hover:bg-success-soft"
+            className="h-8 w-8 hover:bg-success-soft"
           >
             <PlusCircle className="h-4 w-4 text-success-soft-foreground" />
           </Button>
@@ -35,7 +35,7 @@ export function renderStockActions({
             onClick={() => setDeductItem(item)}
             title={factoryStockText("factory-stock.deduct")}
             aria-label={factoryStockText("factory-stock.deduct2", { name: String(item.name) })}
-            className="h-8 w-8 rounded-lg hover:bg-warning-soft"
+            className="h-8 w-8 hover:bg-warning-soft"
           >
             <MinusCircle className="h-4 w-4 text-warning-soft-foreground" />
           </Button>
@@ -45,7 +45,7 @@ export function renderStockActions({
             onClick={() => setEditItem(item)}
             title={factoryStockText("factory-stock.edit2")}
             aria-label={factoryStockText("factory-stock.edit3", { name: String(item.name) })}
-            className="h-8 w-8 rounded-lg hover:bg-primary/10"
+            className="h-8 w-8"
           >
             <Pencil className="h-4 w-4 text-primary" />
           </Button>
@@ -55,7 +55,7 @@ export function renderStockActions({
             onClick={() => setDeleteItem(item)}
             title={factoryStockText("factory-stock.delete")}
             aria-label={factoryStockText("factory-stock.delete2", { name: String(item.name) })}
-            className="h-8 w-8 rounded-lg hover:bg-destructive-soft"
+            className="h-8 w-8 hover:bg-destructive-soft"
           >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>

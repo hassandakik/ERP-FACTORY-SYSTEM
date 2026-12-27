@@ -25,7 +25,6 @@ import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { ErpPage } from "@/erp-core";
 import { formatFixed } from "@/lib/format/numbers";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
@@ -33,18 +32,10 @@ import { cn } from "@/lib/utils";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { closingGroupColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
-import { type StockGroupSummary, ClosingStockGroupRows } from "./ClosingStockGroupRows";
+import { ClosingStockGroupRows } from "./ClosingStockGroupRows";
+import { type ClosingStockData, ClosingStockExportMenu } from "./ClosingStockExportMenu";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockSummaryCatalog, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
-
-interface ClosingStockData {
-  stockGroups: StockGroupSummary[];
-  grandTotal: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-}
 
 export default function ClosingStockSummary() {
   const { t } = useModuleTranslation(stockSummaryCatalog);
@@ -103,35 +94,7 @@ export default function ClosingStockSummary() {
             onChange={setPeriodFilter}
             data-testid="period-filter-closing-stock"
           />
-          <RowsExportMenu
-            title={t("stock.closing.closingStockSummary")}
-            rows={data?.stockGroups ?? []}
-            columns={[
-              { header: t("stock-summary.particulars"), value: (group) => group.name },
-              {
-                header: t("stock-summary.quantityBl"),
-                value: (group) => group.closing.quantity || null,
-                type: "number",
-              },
-              {
-                header: t("stock-summary.rate"),
-                value: (group) => (group.closing.rate > 0 ? group.closing.rate : null),
-                type: "number",
-              },
-              {
-                header: t("stock-summary.value"),
-                value: (group) => (group.closing.value > 0 ? group.closing.value : null),
-                type: "number",
-              },
-            ]}
-            footer={
-              data?.grandTotal
-                ? ["Grand Total", data.grandTotal.quantity, data.grandTotal.rate, data.grandTotal.value]
-                : undefined
-            }
-            resource="erp.inventory"
-            period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
-          />
+          <ClosingStockExportMenu data={data} period={{ from: periodFilter.fromDate, to: periodFilter.toDate }} />
           {canChangeExistingRecords && data?.grandTotal && data.grandTotal.value > 0 ? (
             <Button onClick={() => setShowCarryForwardDialog(true)} data-testid="button-carryforward-stock">
               <RefreshCw className="me-2 h-4 w-4" />

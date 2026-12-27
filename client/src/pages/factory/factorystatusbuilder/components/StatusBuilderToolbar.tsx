@@ -80,7 +80,6 @@ export function StatusBuilderToolbar({
         variant="outline"
         onClick={() => void downloadTemplate()}
         data-testid="sb-button-download-template"
-        className="rounded-lg border-border/70 bg-background/70 font-medium shadow-sm hover:bg-accent"
       >
         <FileDown className="h-3.5 w-3.5 me-1.5" />
         {t("factory-setup.template")}
@@ -92,7 +91,6 @@ export function StatusBuilderToolbar({
           onClick={() => fileInputRef.current?.click()}
           disabled={importPending}
           data-testid="sb-button-import-excel"
-          className="rounded-lg border-border/70 bg-background/70 font-medium shadow-sm hover:bg-accent"
         >
           <Upload className="h-3.5 w-3.5 me-1.5" />
           {t("factory-setup.importExcel")}
@@ -105,13 +103,7 @@ export function StatusBuilderToolbar({
         </span>
       )}
       {canEdit && (
-        <Button
-          size="sm"
-          onClick={onSave}
-          disabled={savePending || exportDisabled}
-          data-testid="sb-button-save"
-          className="rounded-lg bg-blue-600 font-semibold text-white shadow-sm shadow-blue-600/15 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-        >
+        <Button size="sm" onClick={onSave} disabled={savePending || exportDisabled} data-testid="sb-button-save">
           <Save className="h-3.5 w-3.5 me-1.5" />
           {savePending ? t("factory-setup.saving") : t("factory-setup.save")}
         </Button>
@@ -129,7 +121,7 @@ function ButtonExportExcelSection({ onExport, exportDisabled }: { onExport: () =
       onClick={onExport}
       disabled={exportDisabled}
       data-testid="sb-button-export-excel"
-      className="rounded-lg border-border/70 bg-background/70 font-medium shadow-sm hover:bg-accent"
+      className="hover:bg-accent"
     />
   );
 }

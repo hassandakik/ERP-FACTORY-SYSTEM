@@ -54,7 +54,7 @@ describe("Bales history selections", () => {
     await page.user.click(within(group).getByRole("checkbox", { name: "Select" }));
     await page.user.click(await screen.findByTestId("button-remove-bales"));
     const dialog = await screen.findByRole("dialog", { name: "Supervisor Authorization Required" });
-    expect(dialog).toHaveTextContent("Removing 1 IN STOCK bale(s) requires supervisor credentials.");
+    expect(dialog).toHaveTextContent("Removing 1 in-stock bale(s) requires supervisor credentials.");
     const confirm = within(dialog).getByTestId("button-confirm-remove");
     expect(confirm).toBeDisabled();
     await page.user.type(within(dialog).getByPlaceholderText("Enter supervisor username..."), "sup");

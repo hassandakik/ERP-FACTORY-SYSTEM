@@ -143,7 +143,7 @@ export default function ProformaAddLine() {
               />
             </span>
           </button>
-          <Button variant="outline" size="sm" onClick={goBack} data-testid="button-done">
+          <Button variant="outline" onClick={goBack} data-testid="button-done">
             {t("factory-sales.done")}
           </Button>
         </div>

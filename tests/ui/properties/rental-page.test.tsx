@@ -12,7 +12,7 @@ describe("the unit directory", () => {
     const replies = [respond(500), [unit(1, "A1")]];
     const { page } = openRentals({ api: (api) => api.get(`${PROPERTIES}/units`, () => replies.shift()) });
     expect(await screen.findByText("Could not load rental units")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Tenant 1")).toBeInTheDocument();
   });
 

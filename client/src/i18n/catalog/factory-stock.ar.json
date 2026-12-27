@@ -776,7 +776,7 @@
   "factory-stock.reserved": "محجوز",
   "factory-stock.reservedForDispatch": "محجوز للإرسالية",
   "factory-stock.restockFailed": "فشلت إضافة المخزون",
-  "factory-stock.retry": "إعادة المحاولة",
+  "factory-stock.retry": "حاول مرة أخرى",
   "factory-stock.retryHistory": "إعادة محاولة السجل",
   "factory-stock.retryLostList": "إعادة محاولة قائمة المفقودات",
   "factory-stock.retrySameBatch": "إعادة محاولة الدفعة نفسها",

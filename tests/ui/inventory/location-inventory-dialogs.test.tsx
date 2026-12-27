@@ -20,7 +20,7 @@ describe("Location Inventory – location dialogs", () => {
   it("creates a location with the trimmed name", async () => {
     const page = openLocationInventory({ api: (api) => api.post("/api/locations", { id: 9, name: "Depot" }) });
     await page.user.click(await screen.findByTestId("button-create-location"));
-    const dialog = await screen.findByRole("dialog", { name: "Create Location" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Location" });
     expect(within(dialog).getByTestId("button-confirm-create-location")).toBeDisabled();
 
     await page.user.type(within(dialog).getByTestId("input-create-location-name"), "  Depot  ");
@@ -136,7 +136,15 @@ describe("Location Inventory – location dialogs", () => {
     const page = openLocationInventory({
       api: (api) =>
         api.get("/api/inventory/negative", [
-          { id: 1, locationId: 5, locationName: "Warehouse A", stockItemId: 21, code: "C21", name: "Coat", quantity: "-2" },
+          {
+            id: 1,
+            locationId: 5,
+            locationName: "Warehouse A",
+            stockItemId: 21,
+            code: "C21",
+            name: "Coat",
+            quantity: "-2",
+          },
           { id: 2, locationId: 6, locationName: "Shop B", stockItemId: 31, code: "C31", name: "Hat", quantity: "-1.5" },
           { id: 3, locationId: 6, locationName: "Shop B", stockItemId: 41, code: "C41", name: "Cap", quantity: "-7" },
         ]),

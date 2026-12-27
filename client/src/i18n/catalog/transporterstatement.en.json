@@ -18,7 +18,7 @@
   "transporterstatement.exported": "Exported",
   "transporterstatement.exportFailed": "Export failed",
   "transporterstatement.exportImage": "Export Image",
-  "transporterstatement.failed": "Failed",
+  "transporterstatement.failed": "Save failed",
   "transporterstatement.failedToLoadStatement": "Failed to load statement",
   "transporterstatement.failedToSaveDue": "Failed to save due date",
   "transporterstatement.fifoAllocationHasBeen": "FIFO allocation has been re-run.",

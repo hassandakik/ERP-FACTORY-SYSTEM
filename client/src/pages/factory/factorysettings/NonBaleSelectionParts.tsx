@@ -131,12 +131,12 @@ export function SelectionItemsList({
           <span className="flex-1 text-sm">
             {item.name} <span className="text-muted-foreground">({item.articleCode || item.code})</span>
             {isDouble && item.labelDesignColor && (
-              <span className="ml-2 text-xs text-muted-foreground">
+              <span className="ms-2 text-xs text-muted-foreground">
                 {labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ?? item.labelDesignColor}
               </span>
             )}
             {isDouble && stickerCopiesForProduct(rules, item) === 2 && (
-              <span className="ml-2 text-xs text-muted-foreground">{t("factory-setup.doubleStickerTwoCopies")}</span>
+              <span className="ms-2 text-xs text-muted-foreground">{t("factory-setup.doubleStickerTwoCopies")}</span>
             )}
           </span>
           <span className="text-sm">{item.weightKg ?? "—"} KG</span>

@@ -166,7 +166,7 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2"
+            className="gap-1.5 px-2"
             onClick={() => {
               m.setExpandedItemCode(expanded ? null : group.itemKey);
               m.setExpandedSalePriceKey(null);
@@ -225,7 +225,7 @@ export function MarketItemRows({ row, m }: { row: MarketRow; m: ItemMarketAnalys
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 max-w-[280px] gap-1.5 px-2"
+            className="max-w-[280px] gap-1.5 px-2"
             onClick={() => m.setExpandedSalePriceKey(salePriceExpanded ? null : rowKey)}
           >
             {salePriceExpanded ? (

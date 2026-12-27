@@ -164,7 +164,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 shrink-0"
+            className="shrink-0"
             onClick={() => toggleGroupSelection(visibleIds)}
             data-testid={`group-select-all-${groupKey}`}
           >

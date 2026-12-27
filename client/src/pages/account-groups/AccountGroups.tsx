@@ -48,7 +48,6 @@ function LegacyAccountGroups() {
     groupSearch,
     handleAssignAccounts,
     handleCreateGroup,
-    isErp,
     isLoading,
     newGroupName,
     newGroupType,
@@ -76,22 +75,6 @@ function LegacyAccountGroups() {
 
   return (
     <div className="min-h-dvh bg-background max-md:min-h-full">
-      <div className={isErp ? "border-b border-transparent px-6 pt-4 max-md:px-3" : "border-b px-6 py-4 max-md:px-3"}>
-        {isErp ? (
-          <PageHeader
-            title={mt("accounts.accountGroups")}
-            subtitle={mt("accounts.groupLedgerAccountsTogether")}
-            icon={<Layers className="h-5 w-5 text-primary" />}
-          />
-        ) : (
-          <div className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-primary shrink-0" />
-            <PageHeader title={mt("accounts.accountGroups")} />
-            <p className="text-sm text-muted-foreground ms-2 hidden sm:block">{mt("accounts.groupLedgerAccounts")}</p>
-          </div>
-        )}
-      </div>
-
       {/* Below md the group list is a bounded pane above the detail pane. */}
       <LegacyAccountGroupsSection
         childCount={childCount}
@@ -258,21 +241,27 @@ export default function AccountGroups() {
   const [mode, setMode] = useState<"display" | "ledger">("display");
   return (
     <div>
-      <div className="flex flex-wrap gap-2 px-4 pt-4">
-        <Button
-          variant={mode === "display" ? "default" : "outline"}
-          onClick={() => setMode("display")}
-          data-testid="button-mode-display-groups"
+      <div className="px-4 pt-4 md:px-6">
+        <PageHeader
+          title={mt("accounts.accountGroups")}
+          subtitle={mt("accounts.groupLedgerAccountsTogether")}
+          icon={<Layers className="h-5 w-5" />}
         >
-          {mt("accounts.displayGroupsNo")}
-        </Button>
-        <Button
-          variant={mode === "ledger" ? "default" : "outline"}
-          onClick={() => setMode("ledger")}
-          data-testid="button-mode-ledger-groups"
-        >
-          {mt("accounts.legacyLedger")}
-        </Button>
+          <Button
+            variant={mode === "display" ? "default" : "outline"}
+            onClick={() => setMode("display")}
+            data-testid="button-mode-display-groups"
+          >
+            {mt("accounts.displayGroupsNo")}
+          </Button>
+          <Button
+            variant={mode === "ledger" ? "default" : "outline"}
+            onClick={() => setMode("ledger")}
+            data-testid="button-mode-ledger-groups"
+          >
+            {mt("accounts.legacyLedger")}
+          </Button>
+        </PageHeader>
       </div>
       {mode === "display" ? (
         <DisplayAccountGroups />

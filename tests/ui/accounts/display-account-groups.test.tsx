@@ -55,9 +55,9 @@ describe("Account Groups", () => {
   it("creates a group, files an account under it and saves the whole layout", async () => {
     const page = open();
     await screen.findByTestId("display-layout-group:kaz");
-    await page.user.type(screen.getByLabelText("New display group"), "  MANSA  ");
+    await page.user.type(screen.getByLabelText("Add display group"), "  MANSA  ");
     await page.user.click(screen.getByTestId("button-create-group"));
-    expect(screen.getByLabelText("New display group")).toHaveValue("");
+    expect(screen.getByLabelText("Add display group")).toHaveValue("");
     expect(await screen.findByText("MANSA")).toBeInTheDocument();
     await page.user.click(screen.getByRole("combobox", { name: "Group for Airtel Money" }));
     await page.user.click(await screen.findByRole("option", { name: "MANSA" }));
@@ -78,7 +78,7 @@ describe("Account Groups", () => {
   it("does not create a group with a blank name", async () => {
     const page = open();
     await screen.findByTestId("display-layout-group:kaz");
-    await page.user.type(screen.getByLabelText("New display group"), "   ");
+    await page.user.type(screen.getByLabelText("Add display group"), "   ");
     expect(screen.getByTestId("button-create-group")).toBeDisabled();
     expect(rows()).toHaveLength(4);
     expect(page.writes()).toEqual([]);
@@ -145,7 +145,7 @@ describe("Account Groups", () => {
   it("is read-only for a view-only user", async () => {
     open(undefined, "View Only");
     await screen.findByTestId("display-layout-group:kaz");
-    expect(screen.queryByLabelText("New display group")).toBeNull();
+    expect(screen.queryByLabelText("Add display group")).toBeNull();
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Save for all users/ })).toBeNull();
   });

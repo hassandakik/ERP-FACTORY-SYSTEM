@@ -9,8 +9,7 @@ import {
   type CentralPostingRequest,
   type PostingActor,
 } from "../../services/accounting";
-import { withAuthorizedPostingCompany } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
-import { requireCompanyAccess } from "./transferRequestContext";
+import { withTransferCompanies } from "./transferRequestContext";
 import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
@@ -161,6 +160,102 @@ function reverseSimpleTransfer(userId: string, transferId: number, actor?: Posti
   });
 }
 
+async function postSimpleTransfer(
+  userId: string,
+  parsed: ReturnType<typeof parseSimpleTransferInput>,
+  actor?: PostingActor
+) {
+  const [fromCompany, toCompany] = await Promise.all([
+    transferRepository.getCompany(parsed.fromCompanyId),
+    transferRepository.getCompany(parsed.toCompanyId),
+  ]);
+  if (!fromCompany || !toCompany) throw new TransferRouteError(404, "Company not found");
+
+  const fx = await resolveZambiaIntercompanyAmount({
+    fromCompany,
+    toCompany,
+    amount: parsed.amount,
+    transferDate: parsed.transferDate,
+    currency: parsed.currency,
+    exchangeRate: parsed.exchangeRate,
+  });
+  const fromIsZmw = fx.currency === "ZMW" && fx.zambiaCompanyId === parsed.fromCompanyId;
+  const toIsZmw = fx.currency === "ZMW" && fx.zambiaCompanyId === parsed.toCompanyId;
+  // Validate native-ZMW request identity before creating clearing accounts.
+  const zmwOutNumber =
+    fx.currency === "ZMW" ? zambiaTransferVoucherNumber("TR-OUT", parsed.clientRequestId ?? "") : null;
+  const zmwInNumber = fx.currency === "ZMW" ? zambiaTransferVoucherNumber("TR-IN", parsed.clientRequestId ?? "") : null;
+
+  const description = parsed.description || `Transfer to ${toCompany.name}`;
+  const [fromClearing, toClearing] = await Promise.all([
+    getOrCreateClearingAccount(parsed.fromCompanyId),
+    getOrCreateClearingAccount(parsed.toCompanyId),
+  ]);
+  const voucherTimestamp = Date.now();
+
+  return transferRepository.transaction(async (tx) => {
+    const fromNarration = `Transfer out to ${toCompany.name}`;
+    const fromBuilt = buildCompanyTransferPostingRequest({
+      companyId: parsed.fromCompanyId,
+      voucherNumber: zmwOutNumber ?? usdTransferVoucherNumber("TR-OUT", parsed.clientRequestId, voucherTimestamp),
+      voucherType: "Payment",
+      voucherDate: parsed.transferDate,
+      description: `${description} → ${toCompany.name}`,
+      debitNarration: fromNarration,
+      creditNarration: fromNarration,
+      amount: fromIsZmw ? fx.nativeAmount : fx.baseAmount,
+      ...(fromIsZmw ? { transactionCurrency: "ZMW" as const, historicalExchangeRate: fx.historicalRate } : {}),
+      debitLedgerAccountId: fromClearing.id,
+      creditLedgerAccountId: parsed.fromLedgerAccountId,
+      clientRequestId: parsed.clientRequestId,
+      sourceType: "simple-company-transfer",
+      sourceSide: "from",
+      actor: actor ?? { userId, reason: "Simple company transfer source posting" },
+    });
+    const fromPosted = await postBalancedVoucherTx(tx, fromBuilt.request, postingDependencies);
+
+    const toNarration = `Transfer in from ${fromCompany.name}`;
+    const toBuilt = buildCompanyTransferPostingRequest({
+      companyId: parsed.toCompanyId,
+      voucherNumber: zmwInNumber ?? usdTransferVoucherNumber("TR-IN", parsed.clientRequestId, voucherTimestamp),
+      voucherType: "Receipt",
+      voucherDate: parsed.transferDate,
+      description: `Transfer from ${fromCompany.name}`,
+      debitNarration: toNarration,
+      creditNarration: toNarration,
+      amount: toIsZmw ? fx.nativeAmount : fx.baseAmount,
+      ...(toIsZmw ? { transactionCurrency: "ZMW" as const, historicalExchangeRate: fx.historicalRate } : {}),
+      debitLedgerAccountId: parsed.toLedgerAccountId,
+      creditLedgerAccountId: toClearing.id,
+      clientRequestId: fromBuilt.clientRequestId,
+      sourceType: "simple-company-transfer",
+      sourceSide: "to",
+      actor: actor ?? { userId, reason: "Simple company transfer destination posting" },
+    });
+    const toPosted = await postBalancedVoucherTx(tx, toBuilt.request, postingDependencies);
+
+    const existingTransfer = await transferRepository.findTransferByVoucherIdsTx(
+      tx,
+      Number((fromPosted.voucher as { id: unknown }).id),
+      Number((toPosted.voucher as { id: unknown }).id)
+    );
+    if (existingTransfer) return existingTransfer;
+
+    return transferRepository.createTransferTx(tx, {
+      transferType: "Cash",
+      fromCompanyId: parsed.fromCompanyId,
+      toCompanyId: parsed.toCompanyId,
+      transferDate: parsed.transferDate,
+      amount: fromBuilt.amount,
+      fromLedgerAccountId: parsed.fromLedgerAccountId,
+      toLedgerAccountId: parsed.toLedgerAccountId,
+      fromVoucherId: Number((fromPosted.voucher as { id: unknown }).id),
+      toVoucherId: Number((toPosted.voucher as { id: unknown }).id),
+      description,
+    });
+  });
+}
+
 export const simpleCompanyTransferService = {
   list(companyId: number) {
     return transferRepository.listSimpleTransfers(companyId);
@@ -183,98 +278,9 @@ export const simpleCompanyTransferService = {
 
   async create(userId: string, input: unknown, actor?: PostingActor) {
     const parsed = parseSimpleTransferInput(input);
-    await requireCompanyAccess(userId, [parsed.fromCompanyId, parsed.toCompanyId]);
-
-    const [fromCompany, toCompany] = await Promise.all([
-      transferRepository.getCompany(parsed.fromCompanyId),
-      transferRepository.getCompany(parsed.toCompanyId),
-    ]);
-    if (!fromCompany || !toCompany) throw new TransferRouteError(404, "Company not found");
-
-    const fx = await resolveZambiaIntercompanyAmount({
-      fromCompany,
-      toCompany,
-      amount: parsed.amount,
-      transferDate: parsed.transferDate,
-      currency: parsed.currency,
-      exchangeRate: parsed.exchangeRate,
-    });
-    const fromIsZmw = fx.currency === "ZMW" && fx.zambiaCompanyId === parsed.fromCompanyId;
-    const toIsZmw = fx.currency === "ZMW" && fx.zambiaCompanyId === parsed.toCompanyId;
-    // Validate native-ZMW request identity before creating clearing accounts.
-    const zmwOutNumber =
-      fx.currency === "ZMW" ? zambiaTransferVoucherNumber("TR-OUT", parsed.clientRequestId ?? "") : null;
-    const zmwInNumber =
-      fx.currency === "ZMW" ? zambiaTransferVoucherNumber("TR-IN", parsed.clientRequestId ?? "") : null;
-
-    const description = parsed.description || `Transfer to ${toCompany.name}`;
-    const [fromClearing, toClearing] = await Promise.all([
-      getOrCreateClearingAccount(parsed.fromCompanyId),
-      getOrCreateClearingAccount(parsed.toCompanyId),
-    ]);
-    const voucherTimestamp = Date.now();
-
-    return transferRepository.transaction(async (tx) => {
-      const fromNarration = `Transfer out to ${toCompany.name}`;
-      const fromBuilt = buildCompanyTransferPostingRequest({
-        companyId: parsed.fromCompanyId,
-        voucherNumber: zmwOutNumber ?? usdTransferVoucherNumber("TR-OUT", parsed.clientRequestId, voucherTimestamp),
-        voucherType: "Payment",
-        voucherDate: parsed.transferDate,
-        description: `${description} → ${toCompany.name}`,
-        debitNarration: fromNarration,
-        creditNarration: fromNarration,
-        amount: fromIsZmw ? fx.nativeAmount : fx.baseAmount,
-        ...(fromIsZmw ? { transactionCurrency: "ZMW" as const, historicalExchangeRate: fx.historicalRate } : {}),
-        debitLedgerAccountId: fromClearing.id,
-        creditLedgerAccountId: parsed.fromLedgerAccountId,
-        clientRequestId: parsed.clientRequestId,
-        sourceType: "simple-company-transfer",
-        sourceSide: "from",
-        actor: actor ?? { userId, reason: "Simple company transfer source posting" },
-      });
-      const fromPosted = await postBalancedVoucherTx(tx, fromBuilt.request, postingDependencies);
-
-      const toNarration = `Transfer in from ${fromCompany.name}`;
-      const toBuilt = buildCompanyTransferPostingRequest({
-        companyId: parsed.toCompanyId,
-        voucherNumber: zmwInNumber ?? usdTransferVoucherNumber("TR-IN", parsed.clientRequestId, voucherTimestamp),
-        voucherType: "Receipt",
-        voucherDate: parsed.transferDate,
-        description: `Transfer from ${fromCompany.name}`,
-        debitNarration: toNarration,
-        creditNarration: toNarration,
-        amount: toIsZmw ? fx.nativeAmount : fx.baseAmount,
-        ...(toIsZmw ? { transactionCurrency: "ZMW" as const, historicalExchangeRate: fx.historicalRate } : {}),
-        debitLedgerAccountId: parsed.toLedgerAccountId,
-        creditLedgerAccountId: toClearing.id,
-        clientRequestId: fromBuilt.clientRequestId,
-        sourceType: "simple-company-transfer",
-        sourceSide: "to",
-        actor: actor ?? { userId, reason: "Simple company transfer destination posting" },
-      });
-      const toPosted = await postBalancedVoucherTx(tx, toBuilt.request, postingDependencies);
-
-      const existingTransfer = await transferRepository.findTransferByVoucherIdsTx(
-        tx,
-        Number((fromPosted.voucher as { id: unknown }).id),
-        Number((toPosted.voucher as { id: unknown }).id)
-      );
-      if (existingTransfer) return existingTransfer;
-
-      return transferRepository.createTransferTx(tx, {
-        transferType: "Cash",
-        fromCompanyId: parsed.fromCompanyId,
-        toCompanyId: parsed.toCompanyId,
-        transferDate: parsed.transferDate,
-        amount: fromBuilt.amount,
-        fromLedgerAccountId: parsed.fromLedgerAccountId,
-        toLedgerAccountId: parsed.toLedgerAccountId,
-        fromVoucherId: Number((fromPosted.voucher as { id: unknown }).id),
-        toVoucherId: Number((toPosted.voucher as { id: unknown }).id),
-        description,
-      });
-    });
+    return withTransferCompanies(userId, [parsed.fromCompanyId, parsed.toCompanyId], () =>
+      postSimpleTransfer(userId, parsed, actor)
+    );
   },
 
   async delete(userId: string, transferId: number, actor?: PostingActor) {
@@ -285,13 +291,10 @@ export const simpleCompanyTransferService = {
       }
       throw new TransferRouteError(404, "Transfer not found");
     }
-    await requireCompanyAccess(userId, [transfer.fromCompanyId, transfer.toCompanyId]);
-
     // The DELETE request names neither company in its body, so the request
-    // boundary only authorized the active company. Both companies were just
-    // membership-checked above; authorize them for the reversal postings.
-    return withAuthorizedPostingCompany(transfer.fromCompanyId, () =>
-      withAuthorizedPostingCompany(transfer.toCompanyId, () => reverseSimpleTransfer(userId, transferId, actor))
+    // boundary only authorized the active company.
+    return withTransferCompanies(userId, [transfer.fromCompanyId, transfer.toCompanyId], () =>
+      reverseSimpleTransfer(userId, transferId, actor)
     );
   },
 };

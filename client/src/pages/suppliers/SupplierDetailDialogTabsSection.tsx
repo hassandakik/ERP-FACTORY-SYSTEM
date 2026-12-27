@@ -204,7 +204,7 @@ export function SupplierDetailDialogTabsSection({
           <Button
             variant={hidePayments ? "default" : "outline"}
             size="sm"
-            className="text-xs gap-1.5 ms-auto"
+            className="gap-1.5 ms-auto"
             onClick={onToggleHidePayments}
             data-testid="button-hide-payments"
           >

@@ -1,3 +1,4 @@
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { useAddLabelColor } from "./useAddLabelColor";
 // Extracted from ./useLabelBannersSettingsState.tsx
 import { useOptionalCompany } from "@/contexts/CompanyContext";
@@ -24,7 +25,7 @@ export interface ColorRow {
 
 async function fetchColors(): Promise<ColorRow[]> {
   const response = await fetch("/api/factory/label-design-colors", { credentials: "include" });
-  if (!response.ok) throw new Error(await response.text());
+  await throwIfResNotOk(response);
   return response.json();
 }
 

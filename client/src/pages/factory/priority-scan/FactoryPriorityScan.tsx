@@ -175,7 +175,6 @@ export default function FactoryPriorityScan() {
               type="button"
               size="sm"
               variant={historyView === "condensed" ? "secondary" : "ghost"}
-              className="rounded-lg"
               onClick={() => setHistoryView("condensed")}
               data-testid="button-priority-history-condensed"
             >
@@ -185,7 +184,6 @@ export default function FactoryPriorityScan() {
               type="button"
               size="sm"
               variant={historyView === "detailed" ? "secondary" : "ghost"}
-              className="rounded-lg"
               onClick={() => setHistoryView("detailed")}
               data-testid="button-priority-history-detailed"
             >

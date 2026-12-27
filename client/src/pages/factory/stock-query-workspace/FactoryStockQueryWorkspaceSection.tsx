@@ -177,7 +177,7 @@ function renderFactoryStockQueryInventoryInHand(
       period={{ from: from || null, to: to || null }}
       resource="factory.bales"
       variant="secondary"
-      className="ms-auto h-8"
+      className="ms-auto"
     />
   );
 }

@@ -71,7 +71,7 @@ export function SystemToolCard({ card }: { card: ToolCard }) {
 
       <Button
         variant="outline"
-        className="mt-5 h-10 w-full justify-between border-border/70 bg-background/50 transition-colors group-hover:border-primary/30 group-hover:bg-primary/3"
+        className="mt-5 w-full justify-between"
         onClick={card.onAction}
         data-testid={`button-action-${card.testId}`}
       >

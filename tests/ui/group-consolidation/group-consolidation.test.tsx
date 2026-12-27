@@ -200,10 +200,10 @@ describe("the scope", () => {
     });
     expect(await screen.findByText("No group access")).toBeInTheDocument();
     page.api.get(`${ROOT}/companies`, { companies: [company(1, "North")], scope: "s" });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Accounting report could not be loaded")).toBeInTheDocument();
     page.api.get(`${ROOT}/report`, { ...report, eliminations: [], pairs: [] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No matching intercompany balances")).toBeInTheDocument();
     await openTab(page, "Elimination workpaper");
     expect(await screen.findByText(/^No source-verified two-company/)).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("the views", () => {
     await openTab(page, "Transfer integrity");
     expect(await screen.findByText("Transfers timed out")).toBeInTheDocument();
     page.api.get(`${ROOT}/transfers`, transfers);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/^Checked 2/)).toHaveTextContent(
       "Matched 1 · Flagged 1 · Latest 250 per company (truncated)"
     );

@@ -203,7 +203,7 @@ describe("Dispatch batch ride scanner", () => {
     await waitFor(() =>
       expect(page.writes()).toEqual([{ method: "DELETE", path: "/api/factory/dispatch-bale-scans/2", body: {} }])
     );
-    expect(await screen.findByText("Bale returned to IN_STOCK.")).toBeInTheDocument();
+    expect(await screen.findByText("Bale returned to stock.")).toBeInTheDocument();
   });
 
   it("keeps the bale when the removal is refused", async () => {

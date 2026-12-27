@@ -18,7 +18,7 @@
   "transporterstatement.exported": "Exporté",
   "transporterstatement.exportFailed": "Échec de l’exportation",
   "transporterstatement.exportImage": "Exporter l’image",
-  "transporterstatement.failed": "Échec",
+  "transporterstatement.failed": "Échec de l’enregistrement",
   "transporterstatement.failedToLoadStatement": "Échec du chargement du relevé",
   "transporterstatement.failedToSaveDue": "Échec de l’enregistrement de l’échéance",
   "transporterstatement.fifoAllocationHasBeen": "L’affectation FIFO a été relancée.",

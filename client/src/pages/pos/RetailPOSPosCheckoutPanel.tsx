@@ -79,7 +79,7 @@ export function RetailPOSPosCheckoutPanel({
         <RetailPaymentAccountPicker
           id="retail-pos-account"
           testId="retail-pos-account"
-          className="block h-9 w-full rounded-md border bg-background px-3 text-sm"
+          className="w-full"
           accounts={paymentAccounts}
           allowCredit
           customerName={customer?.legalName}

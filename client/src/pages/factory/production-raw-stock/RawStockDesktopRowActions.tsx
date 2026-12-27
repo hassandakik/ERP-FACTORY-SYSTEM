@@ -28,7 +28,7 @@ export function RawStockDesktopRowActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 text-primary hover:bg-primary/10"
+            className="h-8 w-8 text-primary"
             onClick={() => onAdjust(row)}
             title={t("factory-raw.adjustStockCostQty")}
             data-testid={`button-adjust-${row.supplierId}`}

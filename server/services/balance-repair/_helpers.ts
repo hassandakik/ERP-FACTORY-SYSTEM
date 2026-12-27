@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the former single-file balanceRepairRoutes.ts.
  */
+import { sql } from "drizzle-orm";
 import { findLedgerAccountByRoleName } from "../accounting/ledgerRoleIdentity";
 import type { DatabaseOrTransaction } from "../../db";
 import { ledgerAccounts } from "../../../shared/schema";
@@ -137,3 +138,12 @@ export interface ApplySnapshot {
     newPostedAmount: number;
   }[];
 }
+
+/**
+ * Only transfers whose vouchers can both be read. The foreign keys guarantee
+ * the rows exist, so one that reads as absent belongs to a company outside the
+ * user's scope: its transfer cannot be judged, and must never pass for broken.
+ * Expects the aliases ict, fv and tv.
+ */
+export const bothTransferVouchersReadable = sql`(ict.from_voucher_id IS NULL OR fv.id IS NOT NULL)
+  AND (ict.to_voucher_id IS NULL OR tv.id IS NOT NULL)`;

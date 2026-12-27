@@ -238,7 +238,7 @@ function CollapseAllButton({
         }
       }}
       data-testid="button-expand-collapse-all"
-      className="rounded-lg text-muted-foreground hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-300"
+      className="text-muted-foreground"
     >
       {allExpanded ? t("factory-sales.collapseAll") : t("factory-sales.expandAll")}
     </Button>

@@ -30,7 +30,7 @@ export function GITContainersPopoverSection({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="default" className="h-10 rounded-xl sm:h-11" data-testid="button-otw-columns">
+        <Button variant="outline" data-testid="button-otw-columns">
           <SlidersHorizontal className="h-4 w-4 me-1" />
           {t("git-containers.columns")}
           {otwHiddenCount > 0 && (

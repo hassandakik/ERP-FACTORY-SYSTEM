@@ -137,13 +137,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
 function AddExpenseButton({ model }: Pick<Parameters<typeof ExpenseDeductions>[0], "model">) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={model.addExpenseRow}
-      className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
-      data-testid="button-add-deduction"
-    >
+    <Button variant="outline" size="sm" onClick={model.addExpenseRow} data-testid="button-add-deduction">
       <Plus className="h-3.5 w-3.5 me-1" />
       {t("factory-sales.addDeduction")}
     </Button>
@@ -208,7 +202,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
           className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center"
           data-testid="pos-empty-state"
         >
-          <span className="rounded-2xl bg-warning-soft p-4 text-warning-soft-foreground">
+          <span className="rounded-2xl bg-primary/5 p-4 text-primary">
             <ShoppingCart className="h-9 w-9" aria-hidden="true" />
           </span>
           <p className="text-base font-semibold">{t("factory-sales.addProductsToThe")}</p>
@@ -227,7 +221,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       <div className="table-responsive">
         <div className="min-w-[400px]">
           {/* Header */}
-          <div className="sticky top-0 z-30 flex border-b border-warning-soft-border bg-warning-soft">
+          <div className="sticky top-0 z-30 flex border-b border-border bg-muted">
             <div className="w-10 flex items-center justify-center border-e border-muted h-10 text-xs text-muted-foreground">
               #
             </div>
@@ -247,7 +241,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
 
       {/* Total Section */}
-      <div className="space-y-3 border-t border-warning-soft-border bg-orange-500/5 p-4">
+      <div className="space-y-3 border-t border-border bg-primary/5 p-4">
         {/* Summary row */}
         <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ms-auto">
           <div className="flex items-center justify-between sm:justify-start gap-2 text-sm flex-wrap">
@@ -269,7 +263,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
           <div className="flex items-center justify-between sm:justify-start gap-2">
             <span className="text-lg font-medium">{t("factory-sales.total2")}</span>
             <span
-              className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl"
+              className="rounded-md bg-primary px-4 py-2 font-mono text-xl font-bold tabular-nums text-primary-foreground sm:text-2xl"
               data-testid="text-grand-total"
             >
               {ccPrefix}

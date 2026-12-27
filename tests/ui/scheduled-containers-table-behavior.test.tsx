@@ -139,7 +139,7 @@ describe("Scheduled containers table", () => {
     mount();
     expect(await screen.findByText("Could not load scheduled containers.")).toBeInTheDocument();
     state.failLoad = false;
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(await screen.findByTestId("row-scheduled-1")).toBeInTheDocument();
   });
 });
