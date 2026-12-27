@@ -1,6 +1,6 @@
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 // Extracted from ./FactoryBrokerVisualStatement.tsx to keep that module under the source-size cap.
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ export type { BrokerContainer, BrokerPayment } from "./useFactoryBrokerVisualSta
 
 export function fmt(n: number, decimals = 2) {
   if (!n || n === 0) return "";
-  return formatNumber(Math.abs(n), decimals);
+  return formatNumber(Math.abs(n), { maximumFractionDigits: decimals });
 }
 
 export function fmtSigned(n: number) {

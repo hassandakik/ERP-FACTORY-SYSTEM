@@ -81,15 +81,20 @@ export function formatUsdOrZero(amount: number | string | null | undefined, frac
 }
 
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW
-// always uses two decimal places (ngwee): K250.00.
-export function formatNativeMoney(amount: number | string | null | undefined, currency: string): string {
+// always uses two decimal places (ngwee): K250.00. `usdDecimals` lets a USD rate
+// keep more than two decimals.
+export function formatNativeMoney(
+  amount: number | string | null | undefined,
+  currency: string,
+  usdDecimals = 2
+): string {
   if (amount === null || amount === undefined || amount === "") return "";
   const number = typeof amount === "number" ? amount : Number(amount);
   if (!Number.isFinite(number)) return "";
   const code = normalizeAccountingCurrencyAlias(currency);
   if (code === "USD") {
     const whole = Math.abs(number) % 1 === 0;
-    return "$ " + formatNumber(number, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return "$ " + formatNumber(number, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: usdDecimals });
   }
   if (code === "CFA") return "CFA " + formatNumber(Math.round(number), { maximumFractionDigits: 0 });
   return formatMoneyDisplay(code === "ZMW" ? amount : number, { currency: code });

@@ -3,7 +3,7 @@ import { labelSet } from "@/i18n/labelSet";
 import { useQuery } from "@tanstack/react-query";
 
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

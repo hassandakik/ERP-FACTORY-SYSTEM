@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 
 import { type ProfitDirectionFilter } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";

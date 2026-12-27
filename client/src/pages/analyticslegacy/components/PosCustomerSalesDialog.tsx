@@ -4,7 +4,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ChevronRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";

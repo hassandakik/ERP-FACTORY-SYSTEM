@@ -1,6 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";

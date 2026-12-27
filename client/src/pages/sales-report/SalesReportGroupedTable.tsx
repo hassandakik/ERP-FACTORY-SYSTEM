@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TrendingUp, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { ErrorState } from "@/components/ui/page-state";
 import type { useSalesReportLegacyModel } from "./SalesReportLegacyModel";
 import { useMemo } from "react";
@@ -32,9 +32,9 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
         {t("sales-report.total")}
       </TableCell>
       <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
-        {formatNumber(sr.totals.itemCount, 0)}
+        {formatQuantity(sr.totals.itemCount, 0)}
       </TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm">{formatNumber(sr.totals.totalQty, 0)}</TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm">{formatQuantity(sr.totals.totalQty, 0)}</TableCell>
       <TableCell className="py-3 text-end font-mono text-sm">{sr.formatAmount(sr.totals.totalSales)}</TableCell>
       <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
         {sr.formatAmount(sr.totals.totalCost)}
@@ -149,10 +149,10 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                         </div>
                       </TableCell>
                       <TableCell className="py-3 text-end font-mono text-sm hidden sm:table-cell">
-                        {formatNumber(group.itemCount, 0)}
+                        {formatQuantity(group.itemCount, 0)}
                       </TableCell>
                       <TableCell className="py-3 text-end font-mono text-sm">
-                        {formatNumber(group.totalQty, 0)}
+                        {formatQuantity(group.totalQty, 0)}
                       </TableCell>
                       <TableCell className="py-3 text-end font-mono text-sm">
                         {sr.formatAmount(group.totalSales)}

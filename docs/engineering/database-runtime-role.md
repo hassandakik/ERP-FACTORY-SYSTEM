@@ -53,6 +53,7 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   - Eleven of the join columns had no index; the migration adds them. As `erp_app`, a report over many lines pays one
     primary-key lookup per line (about 0.5 s instead of 0.1 s for 200,000 of 800,000 sales lines on a test machine).
 - **0120** creates `uploaded_images` (worker and bale photos, product images, customer logos) with the same ENABLE'd policy as 0068.
+- **0121** creates `import_undo_snapshots` (undo of the container tracking imports) with the same policy.
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for

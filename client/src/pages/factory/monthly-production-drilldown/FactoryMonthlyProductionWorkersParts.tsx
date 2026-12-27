@@ -1,7 +1,7 @@
 // Extracted from ./FactoryMonthlyProductionWorkers.tsx
 import { interfaceLocale } from "@/lib/format/formatSettings";
 import { useMemo, useState } from "react";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
 import { ArrowLeft } from "lucide-react";

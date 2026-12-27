@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Plus, Info, Lock, ChevronsUpDown, Check } from "lucide-react";
 import { factoryCatalog } from "@/i18n/catalog/factory";
@@ -240,7 +240,7 @@ export function OffloadDialog({
                     value: (
                       <strong>
                         {selectedContainer?.fixedCostPerKgUsd
-                          ? formatNumber(parseFloat(selectedContainer.fixedCostPerKgUsd), 6)
+                          ? formatNumber(parseFloat(selectedContainer.fixedCostPerKgUsd), { maximumFractionDigits: 6 })
                           : "—"}{" "}
                         USD/kg
                       </strong>
@@ -249,7 +249,7 @@ export function OffloadDialog({
                 </span>
                 <span>
                   {mtNode("factory-raw.valueOfThisReceipt", {
-                    value: <strong>{receiptValue != null ? `${formatNumber(receiptValue, 2)} USD` : "—"}</strong>,
+                    value: <strong>{receiptValue != null ? `${formatNumber(receiptValue)} USD` : "—"}</strong>,
                   })}
                 </span>
               </div>

@@ -1,5 +1,5 @@
 // Extracted from ./StockInSalesReportDetailModel.ts
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { Metrics, StockInRow, StockOutRow } from "./StockInSalesReportDetailTypes";
 
 export interface StockAdjustmentRow {
@@ -183,7 +183,7 @@ export function groupSalesRows(rows: StockOutRow[]): GroupedSalesRow[] {
 }
 
 export function breakdownTitle(label: string, rows: Array<{ name: string; quantity: number }>): string {
-  return `${label}\n${rows.map((row) => `${row.name}: ${formatNumber(row.quantity, 0)}`).join("\n")}`;
+  return `${label}\n${rows.map((row) => `${row.name}: ${formatQuantity(row.quantity, 0)}`).join("\n")}`;
 }
 
 export function profitClassName(value: number): string {
@@ -191,3 +191,7 @@ export function profitClassName(value: number): string {
   if (value < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }
+
+/** Names with their whole quantity, for one export cell: `Shop A (12), Shop B (3)`. */
+export const namesWithQuantity = (entries: { name: string; quantity: number }[]) =>
+  entries.map((entry) => `${entry.name} (${formatQuantity(entry.quantity, 0)})`).join(", ");

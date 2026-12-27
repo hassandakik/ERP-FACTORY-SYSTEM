@@ -279,12 +279,12 @@ function StockResultCount({
         {hasSearch
           ? t("stock-query.itemsMatch", {
               count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, 0),
+              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
               debouncedSearch,
             })
           : t("stock-query.items", {
               count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, 0),
+              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
             })}
       </p>
     )

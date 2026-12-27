@@ -8,7 +8,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 
 import StockInSalesReportComparison from "./StockInSalesReportComparison";
 import StockInSalesReportDetail from "./StockInSalesReportDetail";
@@ -179,19 +179,19 @@ function PeriodSummaryPills({ m }: { m: ReturnType<typeof useStockInSalesReportS
         <>
           <SummaryPill
             label={t("stock-in-sales-report.openingStock")}
-            value={formatNumber(m.summary.openingStockQty, 0)}
+            value={formatQuantity(m.summary.openingStockQty, 0)}
             icon={PackagePlus}
             testId="text-opening-stock-qty"
           />
           <SummaryPill
             label={t("stock-in-sales-report.stockIn")}
-            value={formatNumber(m.summary.stockInQty, 0)}
+            value={formatQuantity(m.summary.stockInQty, 0)}
             icon={PackagePlus}
             testId="text-stock-in-qty"
           />
           <SummaryPill
             label={t("stock-in-sales-report.stockInHand")}
-            value={formatNumber(m.summary.closingStockQty, 0)}
+            value={formatQuantity(m.summary.closingStockQty, 0)}
             icon={PackageMinus}
             testId="text-stock-in-hand-qty"
           />
