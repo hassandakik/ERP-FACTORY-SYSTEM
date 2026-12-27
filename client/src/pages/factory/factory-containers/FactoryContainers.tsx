@@ -23,23 +23,11 @@ function ViewModeButton({
 }) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   return viewMode === "summary" ? (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={showList}
-      data-testid="button-view-list"
-      className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
-    >
+    <Button variant="outline" onClick={showList} data-testid="button-view-list" className="gap-2">
       <AlertCircle className="h-4 w-4" /> {t("factory-containers.allContainers")}
     </Button>
   ) : (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={showSummary}
-      data-testid="button-view-summary"
-      className="gap-2 rounded-lg border-border/80 bg-background/70 shadow-sm hover:border-blue-500/40 hover:bg-blue-500/5"
-    >
+    <Button variant="outline" onClick={showSummary} data-testid="button-view-summary" className="gap-2">
       <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {t("factory-containers.factoryContainers")}
     </Button>
   );
@@ -232,7 +220,7 @@ function AddContainerButton({ navigate }: { navigate: ReturnType<typeof useFacto
     <Button
       onClick={() => navigate("/factory/containers/new")}
       data-testid="button-add-factory-container"
-      className="gap-2 rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-700/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+      className="gap-2"
     >
       <Plus className="h-4 w-4" /> {t("factory-containers.addContainer")}
     </Button>

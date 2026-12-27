@@ -39,7 +39,7 @@ export function MergeStockItemsLauncher() {
         <CardContent className="mt-auto pt-1">
           <Button
             variant="outline"
-            className="h-10 w-full"
+            className="w-full"
             onClick={() => {
               setTab("single");
               setOpen(true);

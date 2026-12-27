@@ -36,7 +36,7 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-primary/5 p-4">
               <p className="text-sm text-muted-foreground">{t("factory-staff.groupWorkersIntoCategories")}</p>
               {canCreate("POST", "/api/factory/worker-categories") && (
-                <Button onClick={openNewCategory} className="rounded-lg shadow-sm" data-testid="button-add-category">
+                <Button onClick={openNewCategory} data-testid="button-add-category">
                   <Plus className="h-4 w-4 me-2" />
                   {t("factory-staff.newCategory")}
                 </Button>

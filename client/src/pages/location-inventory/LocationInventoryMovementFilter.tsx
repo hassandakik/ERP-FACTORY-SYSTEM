@@ -75,8 +75,7 @@ export function LocationInventoryMovementFilter({
       {(fromDate || asOfDate) && (
         <Button
           variant="ghost"
-          size="sm"
-          className="col-span-2 h-9 gap-1 rounded-xl px-3 text-xs text-violet-700 hover:bg-violet-500/10 dark:text-violet-300 sm:col-span-1"
+          className="col-span-2 gap-1 sm:col-span-1"
           onClick={() => {
             setFromDate("");
             setAsOfDate("");

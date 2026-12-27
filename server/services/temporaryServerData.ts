@@ -1,7 +1,7 @@
 /**
  * Data one request leaves for a later one: a file behind a temporary link, or
  * the rows of a list read page by page. It is in temporary_server_data
- * (migration 0123) so any running server can answer the later request.
+ * (migration 0124) so any running server can answer the later request.
  *
  * Access is not checked here. Callers authorize every request themselves and
  * use ids nobody can guess; only a hash of the id is stored.

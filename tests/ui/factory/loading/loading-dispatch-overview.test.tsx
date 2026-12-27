@@ -140,7 +140,7 @@ describe("Loading Dispatch overview", () => {
     });
     expect(await screen.findByText("Dispatch list unavailable")).toBeInTheDocument();
     page.api.get(LIST_URL, dispatchList());
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Trip #001")).toBeInTheDocument();
     expect(page.api.callsTo("GET", LIST_URL).length).toBeGreaterThanOrEqual(2);
   });

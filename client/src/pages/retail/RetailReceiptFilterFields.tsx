@@ -43,7 +43,7 @@ function ReceiptDatePicker({
             type="button"
             variant="outline"
             aria-label={label}
-            className="h-9 w-full min-w-0 justify-between gap-2 font-normal"
+            className="w-full min-w-0 justify-between gap-2 font-normal"
           >
             <span className="truncate">{selected ? formatDisplayDate(value) : dateFormat.toLowerCase()}</span>
             <CalendarIcon className="h-4 w-4 shrink-0 opacity-70" />

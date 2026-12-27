@@ -146,7 +146,7 @@ export function FactoryContactsSectionContent({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 rounded-lg text-indigo-600 hover:bg-indigo-100 hover:text-indigo-800 dark:text-blue-300 dark:hover:bg-blue-400/15"
+                      className="h-8 w-8"
                       aria-label={t("factory-staff.edit2", { name: String(c.name) })}
                       data-testid={`button-edit-contact-${c.id}`}
                       onClick={() => openEdit(c)}
@@ -156,7 +156,7 @@ export function FactoryContactsSectionContent({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 rounded-lg text-destructive-soft-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground"
+                      className="h-8 w-8 text-destructive-soft-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground"
                       aria-label={t("factory-staff.delete2", { name: String(c.name) })}
                       data-testid={`button-delete-contact-${c.id}`}
                       onClick={() => setDeleteTarget(c)}

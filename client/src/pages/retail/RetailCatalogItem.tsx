@@ -130,7 +130,7 @@ function CatalogItemActions({
   const { t } = useModuleTranslation(retailCatalog);
   return (
     <div className="flex flex-wrap items-center gap-1 border-t pt-2">
-      <Button variant="ghost" className="h-10 min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={onOpen}>
+      <Button variant="ghost" className="min-w-0 flex-1 justify-start gap-1 px-1 text-primary" onClick={onOpen}>
         <Tag className="h-4 w-4 shrink-0" /> {t("retail.retailInventoryCatalog.details")}{" "}
         <ChevronRight className="ms-auto h-4 w-4 shrink-0 rtl:-scale-x-100" />
       </Button>
@@ -210,7 +210,7 @@ export function CatalogItem({ product, state, view }: { product: RetailProduct; 
         )}
         <Button
           variant="outline"
-          className="h-10 w-full gap-2"
+          className="w-full gap-2"
           disabled={!ids.length || state.catalogPending}
           onClick={() => state.reprintProductLabels(product)}
         >

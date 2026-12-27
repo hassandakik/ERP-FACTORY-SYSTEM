@@ -90,7 +90,7 @@ export function PressingMachineScanControls({
           </div>
           <Button
             data-testid="button-pressing-scan"
-            className="h-11 rounded-lg bg-blue-600 px-5 font-semibold text-white shadow-sm hover:bg-blue-500 "
+            className="h-11 px-5"
             disabled={!barcode.trim() || !assignment || submitting}
             onClick={() => void scanOne(barcode)}
           >
@@ -101,11 +101,7 @@ export function PressingMachineScanControls({
       )}
       <Button
         data-testid="button-pressing-camera"
-        className={
-          fullControls
-            ? "h-11 rounded-lg border-blue-500/50 bg-blue-500/10 px-5 font-semibold text-blue-600 hover:bg-blue-500/20 dark:text-blue-200"
-            : "h-12 w-full sm:w-auto"
-        }
+        className={fullControls ? "h-11 px-5" : "h-12 w-full sm:w-auto"}
         variant={showCamera ? "destructive" : "outline"}
         onClick={() => setShowCamera((v) => !v)}
         disabled={!assignment}
@@ -155,10 +151,6 @@ function renderFullControls(
             type="button"
             size="sm"
             variant={scanMode === "barcode" ? "default" : "ghost"}
-            className={
-              "h-9 rounded-lg px-4 text-xs font-semibold " +
-              (scanMode === "barcode" ? "bg-blue-600 text-white hover:bg-blue-500" : "")
-            }
             onClick={() => {
               setScanMode("barcode");
               inputRef.current?.focus();
@@ -170,10 +162,6 @@ function renderFullControls(
             type="button"
             size="sm"
             variant={scanMode === "manual" ? "default" : "ghost"}
-            className={
-              "h-9 rounded-lg px-4 text-xs font-semibold " +
-              (scanMode === "manual" ? "bg-blue-600 text-white hover:bg-blue-500" : "")
-            }
             onClick={() => {
               setScanMode("manual");
               inputRef.current?.focus();

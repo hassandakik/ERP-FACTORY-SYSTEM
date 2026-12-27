@@ -58,7 +58,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+          className="h-8 w-8 text-muted-foreground"
           onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/offloads/${voucher.offloadId}`))}
           data-testid={`button-view-offload${suffix}-${voucher.offloadId}`}
           title={t("transaction-journal.viewOffload")}
@@ -68,7 +68,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+          className="h-8 w-8 text-muted-foreground"
           onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/containers/${voucher.containerId}`))}
           data-testid={`button-open-offload-container${suffix}-${voucher.offloadId}`}
           title={t("transaction-journal.openContainer")}
@@ -83,7 +83,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 text-muted-foreground"
         onClick={() => model.openDetail(voucher)}
         data-testid={`button-preview-voucher${suffix}-${voucher.id}`}
         title={t("transaction-journal.viewDetail")}
@@ -94,7 +94,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 text-muted-foreground"
         onClick={() => model.toggleHideRow(voucher.id)}
         data-testid={`button-hide-voucher${suffix}-${voucher.id}`}
         title={isHidden ? t("transaction-journal.unhideRow") : t("transaction-journal.hideRow")}
@@ -104,7 +104,7 @@ export function RowActions({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
+        className="h-8 w-8 text-muted-foreground"
         onClick={() => model.openVoucherInDaybook(voucher)}
         data-testid={`button-edit-voucher${suffix}-${voucher.id}`}
         title={t("transaction-journal.openInDaybook")}

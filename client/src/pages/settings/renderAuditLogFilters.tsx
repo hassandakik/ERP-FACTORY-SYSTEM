@@ -270,7 +270,7 @@ export function renderAuditLogFilters(
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 text-muted-foreground"
+            className="text-muted-foreground"
             onClick={handleReset}
             disabled={activityLoading}
           >

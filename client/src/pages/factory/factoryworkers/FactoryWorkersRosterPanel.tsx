@@ -246,7 +246,7 @@ function WorkerRosterActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-10" data-testid="button-actions-menu">
+        <Button variant="outline" data-testid="button-actions-menu">
           {t("factory-staff.actions")} <ChevronDown className="ms-2 h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

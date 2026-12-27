@@ -56,10 +56,10 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 
 | Assumption | Status |
 |---|---|
-| Export jobs (all-company ZIP, Group Net Position workbook) | **fixed**: progress and the finished file are in `export_jobs` (migration 0122, `server/services/exportJobs.ts`). The job still runs on the instance that started it; if that instance stops, its heartbeat goes stale and the job reads as failed after 2 minutes. |
+| Export jobs (all-company ZIP, Group Net Position workbook) | **fixed**: progress and the finished file are in `export_jobs` (migration 0123, `server/services/exportJobs.ts`). The job still runs on the instance that started it; if that instance stops, its heartbeat goes stale and the job reads as failed after 2 minutes. |
 | Undo of the container tracking imports | **fixed**: stored in `import_undo_snapshots` (migration 0121) by the import's own transaction (`server/services/importUndoSnapshots.ts`). |
 | POS temporary PDFs (`tempPdfStore`) | **safe as is**: nothing stores a file there any more; the store and its route can be removed. |
-| Pages of a long list read from one snapshot (`lib/completeHistorySnapshot.ts`, `routes/git/gitContinuousSnapshots.ts`) | **fixed**: a list longer than one page is also stored in `temporary_server_data` (migration 0123). Memory answers first; another server loads the copy. |
+| Pages of a long list read from one snapshot (`lib/completeHistorySnapshot.ts`, `routes/git/gitContinuousSnapshots.ts`) | **fixed**: a list longer than one page is also stored in `temporary_server_data` (migration 0124). Memory answers first; another server loads the copy. |
 | The file behind a temporary WhatsApp link (`services/fastAttachments.ts`) | **fixed**: stored in `temporary_server_data`, so the provider can fetch it from any server and after a deploy. |
 | Container-tracking progress (`validation-progress.ts`, `progress-quota.ts`) | **safe as is**: automatic tracking is switched off (its routes answer 410), so nothing writes it. Move it before switching tracking on again. |
 | Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining (accepted limit)**: bound to the socket's instance, so with two instances a controller can only reach a person connected to the same one. Two sessions were started in the 30 days before 2026-12-27, and a rewrite would touch every authorization check of remote control. Before relying on it with two instances, use sticky routing for its sockets or relay its commands over NOTIFY. |

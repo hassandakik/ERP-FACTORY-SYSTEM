@@ -67,7 +67,7 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
 
   return (
     <>
-      <Button variant="outline" className="h-11 gap-2" onClick={voidAsync(showLink)}>
+      <Button variant="outline" className="gap-2" onClick={voidAsync(showLink)}>
         <Share2 className="h-4 w-4" /> {t("retail.share.shareCatalog")}
       </Button>
       <FormDialog

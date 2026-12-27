@@ -46,6 +46,7 @@ export function RawStockTableHeader({
         {showZeroBalance ? t("factory-raw.showingAllSourcesIncluding") : t("factory-raw.sourcesWithNoFree")}
       </p>
       <RowsExportMenu
+        size="default"
         title={t("factory-raw.rawStock3")}
         rows={categories.flatMap((cat) => groupedStock[cat])}
         columns={[
@@ -57,15 +58,14 @@ export function RawStockTableHeader({
           { header: t("factory-raw.valueUsd"), value: (row) => parseFloat(row.valueRemainingUsd), type: "number" },
         ]}
         resource="factory.raw_stock"
-        className="ms-auto h-9"
+        className="ms-auto"
       />
       {zeroBalanceCount > 0 && (
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={() => setShowZeroBalance((visible) => !visible)}
-          className="h-9 gap-2 rounded-xl border-slate-300/80 bg-card px-3 text-xs font-semibold shadow-sm transition-colors hover:border-blue-400/60 hover:bg-blue-50/70 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="gap-2"
           aria-pressed={showZeroBalance}
           data-testid="button-toggle-zero-balance"
         >

@@ -37,7 +37,7 @@
   "cost-centers.loadingTotals": "Chargement des totaux…",
   "cost-centers.manual": "Manuel",
   "cost-centers.name": "Nom",
-  "cost-centers.newCostCenter": "Nouveau centre de coûts",
+  "cost-centers.newCostCenter": "Ajouter un centre de coûts",
   "cost-centers.next": "Suivant",
   "cost-centers.noAllocatedTransactionsIn": "Aucune opération affectée sur cette période.",
   "cost-centers.noMatchingCenters": "Aucun centre correspondant. Créez-en un pour commencer à suivre les coûts.",

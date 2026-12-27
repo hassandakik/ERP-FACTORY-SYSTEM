@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T03:42:25.609Z",
+  "changes": [
+    "Transfers between your companies can be posted again: choosing an account in another of your companies is no longer refused. Shared containers, leases, partner agents and group reports keep working when the site's database login can only reach the selected company, and Repair Balances no longer treats a healthy transfer as broken when its other side belongs to another company."
+  ]
+}

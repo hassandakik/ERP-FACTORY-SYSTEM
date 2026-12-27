@@ -30,7 +30,7 @@ export function FactoryInsuranceToolbar({
       {recordChanges.allowed && canClearInsurance && (
         <Button
           variant="destructive"
-          className="rounded-xl border border-destructive-soft-border bg-destructive text-white shadow-sm shadow-red-700/15 hover:bg-destructive/90"
+          className="border-destructive-soft-border bg-destructive hover:bg-destructive/90"
           onClick={() => setShowClearDialog(true)}
           data-testid="button-clear-all-insurance"
         >
@@ -42,7 +42,7 @@ export function FactoryInsuranceToolbar({
         <>
           <Button
             variant="outline"
-            className="rounded-xl border-slate-300/80 bg-white/75 text-foreground shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:hover:bg-blue-950/80"
+            className="text-foreground"
             onClick={() => setShowImportDialog(true)}
             data-testid="button-import-insurance"
           >
@@ -51,30 +51,21 @@ export function FactoryInsuranceToolbar({
           </Button>
           <Button
             variant="outline"
-            className="rounded-xl border-slate-300/80 bg-white/75 text-foreground shadow-sm hover:bg-blue-50 dark:border-slate-600/80 dark:bg-slate-900/70 dark:hover:bg-blue-950/80"
+            className="text-foreground"
             onClick={() => setShowExtraCharges(true)}
             data-testid="button-extra-charges"
           >
             <Receipt className="h-4 w-4 me-1" />
             {t("factory-payroll.addExtraCharges")}
           </Button>
-          <Button
-            className="rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/20 hover:bg-blue-800 "
-            onClick={() => setShowGenDialog(true)}
-            data-testid="button-generate-entries"
-          >
+          <Button onClick={() => setShowGenDialog(true)} data-testid="button-generate-entries">
             <DollarSign className="h-4 w-4 me-1" />
             {t("factory-payroll.generateEntries")}
           </Button>
         </>
       )}
       {recordChanges.canCreate("POST", "/api/insurance/members") && (
-        <Button
-          variant="outline"
-          className="rounded-xl border-blue-300 bg-blue-50 text-blue-900 shadow-sm hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-100 dark:hover:bg-blue-500/25"
-          onClick={() => setShowAddDialog(true)}
-          data-testid="button-add-member"
-        >
+        <Button variant="outline" onClick={() => setShowAddDialog(true)} data-testid="button-add-member">
           <Plus className="h-4 w-4 me-1" />
           {t("factory-payroll.addMember")}
         </Button>

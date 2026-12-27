@@ -3,7 +3,7 @@
  * take too long for one request. The route starts a job and answers at once;
  * the browser polls the job and downloads its file when it is done.
  *
- * Progress and the finished file are in export_jobs (migration 0122), so any
+ * Progress and the finished file are in export_jobs (migration 0123), so any
  * running server can answer the poll and the download. A job whose server
  * stopped (a deploy, a crash) reads as failed once its heartbeat is stale.
  */

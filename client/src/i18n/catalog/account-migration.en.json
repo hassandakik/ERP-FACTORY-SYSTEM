@@ -56,7 +56,7 @@
   "account-migration.properties": "Properties",
   "account-migration.remove": "Remove {name}",
   "account-migration.renamed": "Renamed",
-  "account-migration.retry": "Retry",
+  "account-migration.retry": "Try again",
   "account-migration.retryLoading": "Retry loading migrations",
   "account-migration.returnAccountAfter": "Return an account after posting transactions in the temporary company. This list remains available after you leave the page.",
   "account-migration.returnAccountS": "Return {count} account(s) to",

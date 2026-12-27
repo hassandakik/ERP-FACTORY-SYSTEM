@@ -181,12 +181,7 @@ function CombinedStockViewScoped({
                 </div>
                 {allStockCategoryFilter.length > 0 && (
                   <div className="border-t mt-2 pt-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full text-xs"
-                      onClick={() => setAllStockCategoryFilter([])}
-                    >
+                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setAllStockCategoryFilter([])}>
                       {t("location-inventory.clear")}
                     </Button>
                   </div>

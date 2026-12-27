@@ -68,7 +68,6 @@ export function FilterPanel({ filterDocs, setFilterDocs, filterStatus, setFilter
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 text-xs"
           onClick={() => {
             setFilterDocs("all");
             setFilterStatus("all");

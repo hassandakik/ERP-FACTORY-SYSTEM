@@ -203,7 +203,7 @@ function InventoryHeader({
     >
       <Button
         variant="outline"
-        className="h-11 gap-2"
+        className="gap-2"
         onClick={() => {
           if (active) {
             void queryClient.invalidateQueries({ queryKey: ["retail-sack-location-inventory", state.companyKey] });
@@ -219,7 +219,7 @@ function InventoryHeader({
       {canViewSacks && (
         <Button
           variant={active ? "default" : "outline"}
-          className="h-11 gap-2"
+          className="gap-2"
           onClick={toggleSackView}
           aria-pressed={Boolean(active)}
         >
@@ -231,7 +231,7 @@ function InventoryHeader({
       {!recordChanges.isCreateOnly && (
         <Button
           variant="outline"
-          className="h-11 gap-2"
+          className="gap-2"
           onClick={() => setSupplierImportOpen(true)}
           disabled={!recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
@@ -240,7 +240,7 @@ function InventoryHeader({
         </Button>
       )}
       <Button
-        className="h-11 gap-2"
+        className="gap-2"
         onClick={() => {
           setEditingProduct(null);
           setEditorOpen(true);

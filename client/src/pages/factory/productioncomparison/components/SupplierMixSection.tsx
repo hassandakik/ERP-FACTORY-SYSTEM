@@ -126,8 +126,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
               <ExportButton
                 kind="csv"
                 variant="outline"
-                size="sm"
-                className="h-9 rounded-lg border-blue-500/30 bg-blue-600 text-white hover:bg-blue-700 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-500"
+                size="default"
                 onClick={m.exportSupplierCsv}
                 disabled={m.supplierSummary.length === 0}
                 data-testid="button-export-supplier-comparison"

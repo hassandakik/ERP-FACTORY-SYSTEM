@@ -1,3 +1,4 @@
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { buildPresets } from "./buildPresets";
 import { useState, useMemo, useEffect } from "react";
 import { useSearch } from "wouter";
@@ -100,7 +101,7 @@ export function useDailyProductionReport(loadProductionData = true) {
       if (to) params.set("to", to);
       const qs = params.toString() ? `?${params.toString()}` : "";
       const res = await fetch(`/api/factory/production-value-report${qs}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     enabled:
@@ -243,7 +244,7 @@ function createQueryFn({
     const params = new URLSearchParams({ date: payrollDateParam, includeBreakdown: "true" });
     if (payrollStartParam) params.set("startDate", payrollStartParam);
     const res = await fetch(`/api/factory/monthly-salary-summary?${params}`, { credentials: "include" });
-    if (!res.ok) throw new Error(await res.text());
+    await throwIfResNotOk(res);
     return res.json();
   };
 }

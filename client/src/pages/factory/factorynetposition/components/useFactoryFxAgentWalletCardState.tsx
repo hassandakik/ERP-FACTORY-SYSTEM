@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -54,7 +55,7 @@ async function fetchWallets(asOf: string): Promise<WalletResponse> {
   const response = await fetch("/api/factory/fx-agent-wallets?asOf=" + encodeURIComponent(asOf), {
     credentials: "include",
   });
-  if (!response.ok) throw new Error(await response.text());
+  await throwIfResNotOk(response);
   return response.json();
 }
 
@@ -65,7 +66,7 @@ async function fetchWalletConversions(active: Wallet | undefined): Promise<Rever
       credentials: "include",
     }
   );
-  if (!res.ok) throw new Error(await res.text());
+  await throwIfResNotOk(res);
   return res.json();
 }
 

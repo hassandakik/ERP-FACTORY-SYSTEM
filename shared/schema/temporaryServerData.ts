@@ -2,7 +2,7 @@ import { customType, index, pgTable, text, timestamp } from "drizzle-orm/pg-core
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
-/** Short-lived data one request leaves for a later one, whichever server answers it (migration 0123). */
+/** Short-lived data one request leaves for a later one, whichever server answers it (migration 0124). */
 export const temporaryServerData = pgTable(
   "temporary_server_data",
   {

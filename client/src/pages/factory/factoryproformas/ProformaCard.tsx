@@ -121,7 +121,7 @@ export function ProformaCard(props: ProformaCardProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 rounded-lg hover:bg-warning-soft"
+        className="h-8 w-8 hover:bg-warning-soft"
         onClick={() => toggleActiveMutation.mutate({ id: proforma.id, isActive: !proforma.isActive })}
         disabled={toggleActiveMutation.isPending || !recordChanges.allowed}
         data-testid={`button-toggle-active-proforma-${proforma.id}`}
@@ -140,7 +140,7 @@ export function ProformaCard(props: ProformaCardProps) {
           <DropdownMenuTrigger asChild>
             <Button
               {...ghostIcon(t("factory-sales.actions"))}
-              className="h-8 w-8 rounded-lg hover:bg-violet-500/10"
+              className="h-8 w-8"
               data-testid={`button-proforma-menu-${proforma.id}`}
             >
               <MoreHorizontal className="h-4 w-4 text-muted-foreground" />

@@ -42,13 +42,7 @@ export function FactorySuppliersDirectoryActions({
   const { t, tNode } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <div className="flex shrink-0 items-center gap-1 self-start lg:self-auto">
-      <Button
-        variant="outline"
-        size="sm"
-        className="rounded-lg border-blue-200 bg-blue-50 font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-600/60 dark:bg-blue-600/20 dark:text-blue-100 dark:hover:bg-blue-600/30"
-        onClick={openSupplier}
-        data-testid={`btn-view-supplier-${supplier.id}`}
-      >
+      <Button variant="outline" size="sm" onClick={openSupplier} data-testid={`btn-view-supplier-${supplier.id}`}>
         <Eye className="me-1.5 h-4 w-4" aria-hidden="true" />
         {t("factory-suppliers.view")}
       </Button>
@@ -59,7 +53,6 @@ export function FactorySuppliersDirectoryActions({
               aria-label={t("factory-suppliers.actions")}
               variant="ghost"
               size="icon"
-              className="rounded-lg"
               data-testid={`btn-menu-supplier-${supplier.id}`}
             >
               <MoreVertical className="h-4 w-4" />
@@ -199,7 +192,7 @@ function OpenButton({ supplier, openSupplier }: { supplier: SupplierWithBalance;
     <Button
       variant="ghost"
       size="icon"
-      className="h-8 w-8 rounded-lg"
+      className="h-8 w-8"
       aria-label={t("factory-suppliers.open", { name: String(supplier.name) })}
       onClick={openSupplier}
     >

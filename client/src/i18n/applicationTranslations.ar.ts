@@ -454,7 +454,7 @@ export const applicationArabicTranslations = {
   "monthlyProduction.noMatching": "لا توجد أصناف مطابقة",
   "monthlyProduction.loading": "جارٍ تحميل الإنتاج الشهري…",
   "monthlyProduction.loadError": "تعذر تحميل الإنتاج الشهري.",
-  "monthlyProduction.retry": "إعادة المحاولة",
+  "monthlyProduction.retry": "حاول مرة أخرى",
   "monthlyProduction.orderSaved": "تم حفظ ترتيب الأصناف",
   "monthlyProduction.sharedSaved": "يرى جميع المستخدمين في هذه الشركة الترتيب نفسه الآن.",
   "monthlyProduction.orderError": "تعذر حفظ الترتيب",

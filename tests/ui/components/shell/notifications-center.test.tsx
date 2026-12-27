@@ -152,7 +152,7 @@ describe("Notifications", () => {
     await openTab(page);
     expect(await screen.findByText("Unable to load notifications")).toBeInTheDocument();
     broken = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Notice 3")).toBeInTheDocument();
   });
 });

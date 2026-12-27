@@ -26,6 +26,7 @@ export function PendingLoadingsExport({ rows, formatStarted }: PendingLoadingsEx
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <RowsExportMenu
+      size="default"
       title={t("factory-loading.pendingLoadings")}
       rows={rows}
       columns={[
@@ -51,7 +52,6 @@ export function PendingLoadingsExport({ rows, formatStarted }: PendingLoadingsEx
         { header: t("factory-loading.note"), value: (load) => load.containerNotes },
       ]}
       resource="factory.customer_orders"
-      className="h-10 rounded-xl"
       data-testid="button-export-pending-loadings"
     />
   );

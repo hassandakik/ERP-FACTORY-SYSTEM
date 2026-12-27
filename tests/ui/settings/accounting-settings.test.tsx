@@ -311,7 +311,7 @@ describe("Recurring journals", () => {
     const page = open((api) =>
       api.get(URL, () => (failing ? respond(500, { message: "down" }) : { recurringJournals: [rent] }))
     );
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     failing = false;
     await page.user.click(retry);
     expect(await screen.findByTestId("recurring-journal-4")).toBeInTheDocument();

@@ -45,7 +45,7 @@ export function GuaranteeSummary({
           <Button
             size="sm"
             variant="outline"
-            className="ms-auto text-xs"
+            className="ms-auto"
             disabled={resetGuarantee.isPending}
             onClick={voidAsync(async () => {
               if (await confirmDestructive(t("property-rental.reset"))) resetGuarantee.mutate();

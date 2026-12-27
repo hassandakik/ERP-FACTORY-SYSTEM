@@ -122,7 +122,6 @@ export function SalesReportFilterControls({
       {/* Company toggle */}
       <Button
         variant={isMultiCompanyMode ? "default" : "outline"}
-        size="sm"
         onClick={() => {
           const next = !isMultiCompanyMode;
           setIsMultiCompanyMode(next);
@@ -191,7 +190,6 @@ export function SalesReportFilterControls({
       {/* Merge view toggle */}
       <Button
         variant={mergeView ? "default" : "outline"}
-        size="sm"
         onClick={() => setMergeView((v) => !v)}
         className="gap-1.5"
         data-testid="button-merge-view"
@@ -205,7 +203,6 @@ export function SalesReportFilterControls({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
             className="gap-1.5"
             data-testid="button-location-filter"
             disabled={isMultiCompanyMode}
@@ -234,7 +231,7 @@ export function SalesReportFilterControls({
       {/* Groups multi-select */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-group-filter">
+          <Button variant="outline" className="gap-1.5" data-testid="button-group-filter">
             {selectedStockGroups.length === 0
               ? t("sales-report.allGroups")
               : t("sales-report.groups", { count: selectedStockGroups.length, count2: selectedStockGroups.length })}
@@ -263,7 +260,7 @@ function CompanyFilterTrigger({ selectedCompanies }: { selectedCompanies: string
   const { t } = useModuleTranslation(salesReportCatalog);
   return (
     <PopoverTrigger asChild>
-      <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-company-filter">
+      <Button variant="outline" className="gap-1.5" data-testid="button-company-filter">
         <Building2 className="w-4 h-4" />
         {selectedCompanies.length === 0
           ? t("sales-report.allCompanies")

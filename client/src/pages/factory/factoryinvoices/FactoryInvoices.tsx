@@ -162,8 +162,6 @@ export default function FactoryInvoices() {
             </div>
             <Button
               variant="ghost"
-              size="sm"
-              className="h-9 rounded-lg text-xs"
               onClick={() => {
                 setFromDate("");
                 setToDate("");

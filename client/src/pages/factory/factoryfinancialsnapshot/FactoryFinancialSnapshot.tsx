@@ -229,12 +229,8 @@ function FinancialSnapshotSection({ m }: { m: ReturnType<typeof useFactoryFinanc
   const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
   return (
     <div className="sticky top-0 z-50 bg-background border-b">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-muted-foreground" />
-          <PageHeader title={t("factory-books.financialSnapshot")} />
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="px-4 pt-3 [&>header]:mb-0 [&>header]:border-b-0">
+        <PageHeader title={t("factory-books.financialSnapshot")} icon={<BarChart3 className="h-5 w-5" />}>
           {m.lastUpdated && (
             <span className="text-xs text-muted-foreground hidden sm:block">
               {tNode("factory-books.updated", { lastUpdated: m.lastUpdated })}
@@ -250,7 +246,7 @@ function FinancialSnapshotSection({ m }: { m: ReturnType<typeof useFactoryFinanc
             <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${m.isFetching ? "animate-spin" : ""}`} />
             {t("factory-books.refresh")}
           </Button>
-        </div>
+        </PageHeader>
       </div>
     </div>
   );

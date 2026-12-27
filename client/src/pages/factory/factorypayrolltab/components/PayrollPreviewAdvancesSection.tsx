@@ -24,7 +24,7 @@ export function PayrollPreviewAdvancesSection({
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto py-0.5 px-1 gap-1 text-xs"
+          className="h-auto py-0.5 px-1 gap-1"
           onClick={() =>
             payroll.setExpandedAdvanceWorkers((prev) => {
               const next = new Set(prev);

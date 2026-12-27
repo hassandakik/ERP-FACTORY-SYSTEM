@@ -213,7 +213,7 @@ export function ProformaLinesTable({
                     <div className="flex items-center gap-0.5 justify-end">
                       <Button
                         {...ghostIcon(t("factory-sales.edit"))}
-                        className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
+                        className="h-7 w-7"
                         onClick={() => onEditLine(line)}
                         data-testid={`button-edit-line-${line.id}`}
                       >
