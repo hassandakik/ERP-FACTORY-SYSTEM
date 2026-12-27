@@ -40,6 +40,12 @@ const SECONDARY_COMPANY_FIELDS = [
 // alias such as "5890e-1" (Number 589, parseInt 5890) must not pass as 589.
 const positiveId = canonicalId;
 
+export type ScopeCallbacks = {
+  proceed: (context: ActiveCompanyPermissionContext) => void | Promise<void>;
+  fail: (error: unknown) => void;
+  onCompanyUnavailable?: () => void;
+};
+
 export function requestPathOf(req: Request): string {
   return req.originalUrl.split("?", 1)[0] || req.path;
 }
@@ -210,6 +216,11 @@ export async function authorizePathCompanyId(
       });
       return false;
     }
+    await assertCompaniesAccess(context.userId, [companyId]);
+    return true;
+  }
+  // The route reads one of the user's own companies; membership decides which.
+  if (access.crossCompany.has("authorized-companies")) {
     await assertCompaniesAccess(context.userId, [companyId]);
     return true;
   }

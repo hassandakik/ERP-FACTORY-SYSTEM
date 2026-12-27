@@ -69,7 +69,7 @@
   "container-detail-page.remove": "إزالة",
   "container-detail-page.removeLineNumber": "إزالة السطر {number}",
   "container-detail-page.required": "مطلوب",
-  "container-detail-page.retry": "إعادة المحاولة",
+  "container-detail-page.retry": "حاول مرة أخرى",
   "container-detail-page.saveChanges": "حفظ التغييرات",
   "container-detail-page.savePo": "حفظ أمر الشراء",
   "container-detail-page.saving": "جارٍ الحفظ…",

@@ -53,7 +53,6 @@ export function ReverseAdvanceDialog({
           </Button>
           <Button
             variant="default"
-            className="bg-amber-600 text-white"
             onClick={() => reverseTarget && reverseMutation.mutate(reverseTarget.id)}
             disabled={reverseMutation.isPending}
             data-testid="button-confirm-reverse"

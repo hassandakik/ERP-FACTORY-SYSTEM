@@ -1,6 +1,6 @@
 // Extracted from ./sidebarPrimitives.tsx to keep that module under the source-size cap.
 import { ReactNode, useEffect, useRef } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import {
   BarChart3,
   Building2,
@@ -72,6 +72,14 @@ export function sidebarPathMatches(location: string, href: string): boolean {
   return canonicalSidebarPath(location) === canonicalSidebarPath(href);
 }
 
+/** Path match that also tells apart links to different tabs of one page (`/factory/others?tab=...`). */
+export function sidebarLinkIsActive(location: string, search: string, href: string): boolean {
+  if (!sidebarPathMatches(location, href)) return false;
+  const current = new URLSearchParams(search);
+  const wanted = new URLSearchParams(href.split("#")[0].split("?")[1] ?? "");
+  return Array.from(wanted).every(([key, value]) => current.get(key) === value);
+}
+
 interface ActiveRailProps {
   color: string;
 }
@@ -97,7 +105,7 @@ interface SidebarNavLinkProps {
 export function SidebarNavLink({ item, color, testId, trailing, draggable }: SidebarNavLinkProps) {
   const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
-  const isActive = sidebarPathMatches(location, item.url);
+  const isActive = sidebarLinkIsActive(location, useSearch(), item.url);
   const Icon = item.icon;
   const linkRef = useRef<HTMLAnchorElement>(null);
   // A long section list (the phone drawer especially) opens with the current page in view.
@@ -151,9 +159,10 @@ export function SidebarFlatLink({
   trailing,
   active,
 }: SidebarFlatLinkProps) {
+  const search = useSearch();
   const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
-  const isActive = active ?? sidebarPathMatches(location, href);
+  const isActive = active ?? sidebarLinkIsActive(location, search, href);
   return (
     <Link
       href={href}

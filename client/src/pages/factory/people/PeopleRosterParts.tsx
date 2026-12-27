@@ -62,11 +62,11 @@ export function PeopleRosterToolbar({
         value={search}
         onValueChange={onSearchChange}
         wrapperClassName="flex-1 min-w-[200px]"
-        className="h-10"
+        className="h-9"
         data-testid={searchTestId}
       />
       <Select value={status} onValueChange={onStatusChange}>
-        <SelectTrigger className="h-10 w-32" data-testid={statusTestId} aria-label={t("factory-staff.status")}>
+        <SelectTrigger className="h-9 w-32" data-testid={statusTestId} aria-label={t("factory-staff.status")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -76,9 +76,9 @@ export function PeopleRosterToolbar({
         </SelectContent>
       </Select>
       {children}
-      <ReportExportMenu options={exportOptions} busy={exportBusy} className="h-10" data-testid="button-people-export" />
+      <ReportExportMenu options={exportOptions} busy={exportBusy} data-testid="button-people-export" />
       {onAdd && (
-        <Button onClick={onAdd} className="h-10" data-testid={addTestId}>
+        <Button onClick={onAdd} data-testid={addTestId}>
           <Plus className="me-2 h-4 w-4" />
           {addLabel}
         </Button>

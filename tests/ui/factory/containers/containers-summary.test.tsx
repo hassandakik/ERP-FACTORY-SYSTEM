@@ -72,7 +72,7 @@ describe("Factory containers on-the-way summary", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Could not load factory containers");
     expect(alert).toHaveTextContent("database offline");
-    await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: "Atlas Textiles, 2 containers" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

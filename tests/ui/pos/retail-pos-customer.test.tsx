@@ -57,7 +57,7 @@ describe("Retail POS customer", () => {
     await page.user.click(await screen.findByTestId("retail-pos-customer-open"));
     expect(await screen.findByText(/Customer search failed/)).toBeInTheDocument();
     page.api.get("/api/pos/retail/customers", [AMINA]);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: /Amina Diallo/ })).toBeInTheDocument();
   });
 

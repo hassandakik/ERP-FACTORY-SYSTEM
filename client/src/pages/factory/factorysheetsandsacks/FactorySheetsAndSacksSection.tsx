@@ -79,12 +79,7 @@ export function FactorySheetsAndSacksSection({
       <div className="flex flex-wrap items-center gap-1.5">
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 rounded-xl"
-              aria-label={mt("factory-stock.chooseVisibleStockColumns")}
-            >
+            <Button variant="outline" className="gap-1.5" aria-label={mt("factory-stock.chooseVisibleStockColumns")}>
               <Columns3 className="h-4 w-4" /> {mt("factory-stock.columns")}
             </Button>
           </PopoverTrigger>
@@ -118,8 +113,8 @@ export function FactorySheetsAndSacksSection({
         <ExportButton
           kind="csv"
           variant="outline"
-          size="sm"
-          className="h-9 gap-1.5 rounded-xl"
+          size="default"
+          className="gap-1.5"
           onClick={exportStock}
           disabled={!filtered.length}
           title={selectedVisibleCount ? mt("factory-stock.exportSelectedRows") : mt("factory-stock.exportFilteredRows")}
@@ -128,7 +123,7 @@ export function FactorySheetsAndSacksSection({
         <Button
           variant="outline"
           size="icon"
-          className="h-9 w-9 rounded-xl"
+          className="h-9 w-9"
           title={mt("factory-stock.refreshStock")}
           aria-label={mt("factory-stock.refreshStock")}
           onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] }))}
@@ -145,8 +140,8 @@ function ExportButtonSection() {
     <ExportButton
       kind="print"
       variant="outline"
-      size="sm"
-      className="h-9 gap-1.5 rounded-xl print:hidden"
+      size="default"
+      className="gap-1.5 print:hidden"
       onClick={() => window.print()}
     />
   );

@@ -103,7 +103,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
       setShowExtraCharges(false);
       setForm(emptyExtraChargeForm());
     },
-    errorTitle: t("factory-staff.failed"),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   return {

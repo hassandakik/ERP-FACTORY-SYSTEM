@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { Button } from "@/components/ui/button";
 import { Building2, Boxes, Truck, Anchor, FileCheck2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { gitContainersUrl } from "./helpers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { gitDetailTotals } from "./gitFlatHeaders";
@@ -30,10 +29,7 @@ function MyCompanyButton({
     <Button
       size="sm"
       variant={companyMode === "session" ? "default" : "outline"}
-      className={cn(
-        "gap-1.5 rounded-lg text-xs font-semibold",
-        companyMode === "session" && " bg-blue-600 text-white hover:bg-blue-700 "
-      )}
+      className="gap-1.5"
       onClick={() => setCompanyMode("session")}
       data-testid="button-detail-my-company"
     >
@@ -150,10 +146,7 @@ export function useTabDetailState() {
         <Button
           size="sm"
           variant={companyMode === "all" ? "default" : "outline"}
-          className={cn(
-            "gap-1.5 rounded-lg text-xs font-semibold",
-            companyMode === "all" && " bg-blue-600 text-white hover:bg-blue-700 "
-          )}
+          className="gap-1.5"
           onClick={() => setCompanyMode("all")}
           data-testid="button-detail-all-companies"
         >

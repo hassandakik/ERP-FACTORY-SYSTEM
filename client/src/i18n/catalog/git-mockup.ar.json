@@ -141,7 +141,7 @@
   "git-mockup.reset": "إعادة تعيين",
   "git-mockup.resetToAuto": "العودة إلى التلقائي",
   "git-mockup.resetToAutoFifo": "العودة إلى التلقائي (الأقدم أولاً)",
-  "git-mockup.retry": "إعادة المحاولة",
+  "git-mockup.retry": "حاول مرة أخرى",
   "git-mockup.rows": "أسطر",
   "git-mockup.rowsBeforeColumnFilters": "أسطر قبل مرشحات الأعمدة",
   "git-mockup.rowStatus": "حالة الصف",

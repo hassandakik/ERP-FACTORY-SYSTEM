@@ -87,7 +87,7 @@ export function DispatchHistoryItem({
   return (
     <div ref={itemRef}>
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 px-4 transition-colors hover:bg-orange-50/60 dark:hover:bg-slate-800/65 ${isDetailed ? "py-3" : "py-2.5 cursor-pointer"}`}
+        className={`flex flex-wrap items-center justify-between gap-2 px-4 transition-colors hover:bg-primary/5 ${isDetailed ? "py-3" : "py-2.5 cursor-pointer"}`}
         {...activationProps(
           () => {
             if (!isDetailed) toggleHistoryItem(dispatch.id);

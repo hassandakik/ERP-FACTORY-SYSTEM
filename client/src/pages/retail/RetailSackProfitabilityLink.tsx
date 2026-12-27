@@ -45,7 +45,7 @@ export function RetailSackProfitabilityLink({
   const params = new URLSearchParams();
   if (sackId) params.set("sackId", String(sackId));
   return (
-    <Button variant="outline" size={sackId ? "sm" : "default"} className={sackId ? undefined : "h-11 gap-2"} asChild>
+    <Button variant="outline" size={sackId ? "sm" : "default"} className={sackId ? undefined : "gap-2"} asChild>
       <Link href={profitHref(basePath, companyId, params)}>
         <ChartNoAxesCombined className="h-4 w-4" />
         {sackId ? t("retail.viewSackProfitability") : t("retail.sackProfitability2")}

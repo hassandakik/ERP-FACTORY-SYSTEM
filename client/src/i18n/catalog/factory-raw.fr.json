@@ -199,7 +199,7 @@
   "factory-raw.createBales2_one": "Créer {totalQty} balle",
   "factory-raw.createBales2_other": "Créer {totalQty} balles",
   "factory-raw.createCategoriesToGroup": "Créez des catégories pour regrouper vos fournisseurs, puis affectez chaque fournisseur.",
-  "factory-raw.createCategory": "Créer une catégorie",
+  "factory-raw.createCategory": "Ajouter une catégorie",
   "factory-raw.createNewWipersGarbage": "Créer de nouvelles balles de chiffons / déchets à une date choisie et imprimer les étiquettes",
   "factory-raw.creating": "Création...",
   "factory-raw.criticalFindings": "Anomalies critiques",

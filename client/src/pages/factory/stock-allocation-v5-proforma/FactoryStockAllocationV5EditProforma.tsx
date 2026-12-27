@@ -94,13 +94,7 @@ export default function FactoryStockAllocationV5EditProforma() {
   return (
     <div className="flex min-w-0 flex-col">
       <div className="border-b bg-card/40 px-3 py-3 sm:px-5">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-1.5 rounded-lg"
-          onClick={back}
-          data-testid="button-v5-edit-back"
-        >
+        <Button variant="outline" className="gap-1.5" onClick={back} data-testid="button-v5-edit-back">
           <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />{" "}
           {fromInvoicing ? t("factory-sales.invoicingProformas") : t("factory-sales.stockAllocation")}
         </Button>

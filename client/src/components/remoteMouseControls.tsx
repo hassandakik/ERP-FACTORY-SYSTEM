@@ -16,7 +16,7 @@ export function renderControlToggle(
     <Button
       size="sm"
       variant="outline"
-      className="h-8 shrink-0 px-2"
+      className="shrink-0 px-2"
       onClick={() => void stopMouse()}
       disabled={busy}
       data-testid="button-disable-remote-mouse"
@@ -27,7 +27,7 @@ export function renderControlToggle(
   ) : (
     <Button
       size="sm"
-      className="h-8 shrink-0 px-2"
+      className="shrink-0 px-2"
       onClick={() => void authorizeMouse()}
       disabled={busy}
       data-testid="button-enable-remote-mouse"
@@ -67,7 +67,7 @@ export function renderCommandForm(
           className="h-9 border-border bg-background text-foreground"
           data-testid="input-remote-mouse-password"
         />
-        <Button type="submit" size="sm" className="h-9" disabled={!password || busy}>
+        <Button type="submit" disabled={!password || busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
         </Button>
       </div>

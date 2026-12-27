@@ -1,6 +1,7 @@
 // Extracted from ./usePurchaseOrderEditState.ts
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { type ParentFreightAccount, fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
@@ -107,10 +108,9 @@ export function usePurchaseOrderEditData() {
     enabled: isFactory,
   });
 
-  const { data: parentFreightAccounts } = useQuery<
-    Array<{ id: number; name: string; code: string; accountType: string }>
-  >({
+  const { data: parentFreightAccounts } = useQuery<ParentFreightAccount[]>({
     queryKey: companyQueryKey("/api/purchase-orders/parent-freight-accounts", selectedCompany?.id),
+    queryFn: fetchParentFreightAccounts,
     retry: false,
     enabled: Boolean(selectedCompany?.id) && !isFactory,
   });

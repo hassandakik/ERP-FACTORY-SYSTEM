@@ -54,10 +54,7 @@ function EtaFilterTrigger({
       <Button
         variant="outline"
         size="sm"
-        className={cn(
-          "h-8 text-xs w-full justify-between font-normal px-2",
-          value !== "ALL" && "border-primary/60 bg-primary/5"
-        )}
+        className={cn("w-full justify-between font-normal px-2", value !== "ALL" && "border-primary")}
         aria-label={t("git-containers.eta", { label: String(label) })}
         data-testid={testId ?? "select-filter-eta"}
       >

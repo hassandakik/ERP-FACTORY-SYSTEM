@@ -110,7 +110,7 @@
   "unified-accounting-dashboard.remainingLedgerResidual": "Remaining ledger residual",
   "unified-accounting-dashboard.reservedOpenOrderBales": "{bales} reserved/open-order bales and {bales2} sold-not-invoiced bales are included at their recorded costs, not recognized as customer COGS before finalization.",
   "unified-accounting-dashboard.residualAfterSeparatelyDisplay": "Residual after separately displaying unclassified accounts",
-  "unified-accounting-dashboard.retry": "Retry",
+  "unified-accounting-dashboard.retry": "Try again",
   "unified-accounting-dashboard.salesRevenue": "Sales revenue",
   "unified-accounting-dashboard.selectedCompany": "Selected company",
   "unified-accounting-dashboard.sellingValuationIsAvailable": "Selling valuation is available in the existing Factory Net Position report, with its persisted Cost/Selling selection. It is not inserted into book value, financial net assets or historical COGS here. The original management screen may use a separately selected or pinned Factory company; never compare its totals to this dashboard without independently verifying company ownership.",

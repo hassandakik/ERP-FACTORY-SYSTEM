@@ -125,7 +125,6 @@ export function ShippingToolbar({
       </Select>
       <Button
         variant={showFilters ? "secondary" : "outline"}
-        className="h-9 rounded-lg text-xs"
         onClick={onToggleFilters}
         data-testid="button-toggle-filters"
       >
@@ -135,7 +134,7 @@ export function ShippingToolbar({
       </Button>
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="h-9 rounded-lg text-xs" data-testid="button-toggle-columns">
+          <Button variant="outline" data-testid="button-toggle-columns">
             <SlidersHorizontal className="h-4 w-4 me-1" />
             {t("factory-loading.columns")}
             {hiddenCount > 0 && (

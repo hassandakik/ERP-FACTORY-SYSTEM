@@ -1,3 +1,4 @@
+import { HubSectionHeadings } from "@/components/pageHeaderLevel";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3, Trash2, Beaker, Ship } from "lucide-react";
@@ -122,6 +123,14 @@ function ProductionIntelSection({
           </TabsTrigger>
         )}
       </TabsList>
+      <ProductionIntelContent sections={sections} />
+    </Tabs>
+  );
+}
+
+function ProductionIntelContent({ sections }: { sections: Section[] }) {
+  return (
+    <HubSectionHeadings>
       {sections.includes("production-summary") && (
         <TabsContent value="production-summary" className="flex-1 overflow-auto mt-0 p-4">
           <ProductionSummary />
@@ -142,6 +151,6 @@ function ProductionIntelSection({
           <FactoryContainerTracking />
         </TabsContent>
       )}
-    </Tabs>
+    </HubSectionHeadings>
   );
 }

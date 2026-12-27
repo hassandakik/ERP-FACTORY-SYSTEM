@@ -137,7 +137,6 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
           onClick={() => setRangePrintDialog("excel")}
           disabled={!rangeStart || !rangeEnd || rangeInvalid}
           busy={isExportingRange}
-          className="rounded-xl"
         />
         <ExportButton
           kind="print"
@@ -145,7 +144,6 @@ function AttendanceRangeExport({ state }: { state: AttendanceControlsState }) {
           data-testid="button-range-print"
           onClick={() => setRangePrintDialog("print")}
           disabled={!rangeStart || !rangeEnd || rangeInvalid || isExportingRange}
-          className="rounded-xl"
         />
       </div>
       {rangeInvalid && <p className="text-xs font-medium text-destructive">{t("factory-staff.fromDateCannotBe")}</p>}
@@ -159,7 +157,6 @@ function AttendanceSaveButton({ state }: { state: AttendanceControlsState }) {
   return (
     <Button
       size="default"
-      className="rounded-xl shadow-xs"
       data-testid="button-save-attendance"
       onClick={handleSave}
       disabled={!workers.length || saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
@@ -185,7 +182,6 @@ function AttendanceWhatsappButton({ state }: { state: AttendanceControlsState })
       onClick={() => sendWhatsappImageMutation.mutate()}
       disabled={!attendanceWaGroupId || !workers.length || isLoading || sendWhatsappImageMutation.isPending}
       data-testid="button-send-attendance-whatsapp-image"
-      className="rounded-xl"
     >
       {sendWhatsappImageMutation.isPending ? (
         <Loader2 className="me-1.5 h-4 w-4 animate-spin" />

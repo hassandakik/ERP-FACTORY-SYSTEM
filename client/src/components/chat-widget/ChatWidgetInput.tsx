@@ -45,7 +45,7 @@ export function ChatWidgetInput({
         <Button
           size="icon"
           variant="ghost"
-          className="h-9 w-9 rounded-xl shrink-0 text-muted-foreground"
+          className="h-9 w-9 shrink-0 text-muted-foreground"
           onClick={() => fileInputRef.current?.click()}
           disabled={poDraftUploading || isPending}
           title={t("chat.importPoFile")}
@@ -66,7 +66,7 @@ export function ChatWidgetInput({
         <Button
           aria-label={t("chat.send")}
           size="icon"
-          className="h-9 w-9 rounded-xl shrink-0 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:bg-black dark:hover:bg-white"
+          className="h-9 w-9 shrink-0"
           onClick={() => handleSend()}
           disabled={!message.trim() || isPending}
           data-testid="button-send-message"

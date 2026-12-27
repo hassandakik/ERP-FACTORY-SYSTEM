@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { CheckCircle2, Download, PackageMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
@@ -5,7 +6,12 @@ import { FactorySupplierReturnsSection } from "./FactorySupplierReturnsSection";
 import { FactorySupplierReturnsEntryForm } from "./FactorySupplierReturnsEntryForm";
 import { FactorySupplierReturnsContent } from "./FactorySupplierReturnsContent";
 
-export default function FactorySupplierReturns() {
+interface ReturnsPageProps {
+  /** Rendered as a tab of the Factory "Others" hub, whose PageHeader already titles the page. */
+  embedded?: boolean;
+}
+
+export default function FactorySupplierReturns({ embedded = false }: ReturnsPageProps) {
   const state = useFactorySupplierReturnsState();
   const {
     addAllocation,
@@ -35,13 +41,7 @@ export default function FactorySupplierReturns() {
   } = state;
   return (
     <div className="space-y-5 max-w-full" data-testid="factory-supplier-returns">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <ReturnsTitle copy={copy} />
-        <Button variant="outline" onClick={() => void downloadTemplate()}>
-          <Download className="h-4 w-4 me-2" />
-          {copy.template}
-        </Button>
-      </div>
+      <ReturnsHeader copy={copy} embedded={embedded} onTemplate={() => void downloadTemplate()} />
       <FactorySupplierReturnsEntryForm state={state} />
       {preview.length > 0 && (
         <div className="rounded-lg border overflow-hidden">
@@ -124,6 +124,35 @@ function ReturnsTitle({ copy }: { copy: ReturnType<typeof useFactorySupplierRetu
         {copy.header}
       </h2>
       <p className="text-sm text-muted-foreground mt-1">{copy.intro}</p>
+    </div>
+  );
+}
+
+function ReturnsHeader({
+  copy,
+  embedded,
+  onTemplate,
+}: {
+  copy: ReturnType<typeof useFactorySupplierReturnsState>["copy"];
+  embedded: boolean;
+  onTemplate: () => void;
+}) {
+  const templateButton = (
+    <Button variant="outline" onClick={onTemplate}>
+      <Download className="h-4 w-4 me-2" />
+      {copy.template}
+    </Button>
+  );
+  if (!embedded)
+    return (
+      <PageHeader title={copy.header} subtitle={copy.intro} icon={<PackageMinus className="h-5 w-5" />}>
+        {templateButton}
+      </PageHeader>
+    );
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <ReturnsTitle copy={copy} />
+      {templateButton}
     </div>
   );
 }

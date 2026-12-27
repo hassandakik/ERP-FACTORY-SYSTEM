@@ -20,7 +20,7 @@ describe("Factory customers changes", () => {
     await page.user.type(within(dialog).getByLabelText("Opening Balance"), "1500.75");
     await choose(page, within(dialog).getByRole("combobox", { name: "Side" }), "Credit");
     await choose(page, within(dialog).getByRole("combobox", { name: "Payment Terms" }), "Net 45 days");
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Customer" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Customer" }));
     expect(await screen.findByText("Customer created")).toBeInTheDocument();
     expect(page.writes()).toEqual([
       {
@@ -42,7 +42,7 @@ describe("Factory customers changes", () => {
     const page = openCustomers();
     await page.user.click(await screen.findByTestId("button-add-customer"));
     const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
-    const create = within(dialog).getByRole("button", { name: "Create Customer" });
+    const create = within(dialog).getByRole("button", { name: "Add Customer" });
     expect(create).toBeDisabled();
     await page.user.type(within(dialog).getByLabelText("Name"), "   ");
     expect(create).toBeDisabled();
@@ -60,7 +60,7 @@ describe("Factory customers changes", () => {
     await page.user.click(await screen.findByTestId("button-add-customer"));
     const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
     await page.user.type(within(dialog).getByLabelText("Name"), "Atlas Traders");
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Customer" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Customer" }));
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Add Customer" })).toBeInTheDocument();
   });

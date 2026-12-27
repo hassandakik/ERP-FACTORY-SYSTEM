@@ -54,8 +54,7 @@ export function LocationInventoryOverview({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={showNegativeStock ? "destructive" : "outline"}
-              size="sm"
-              className="h-9 gap-2 rounded-xl border-violet-200 bg-white/85 shadow-sm dark:border-violet-300/25 dark:bg-violet-400/5"
+              className="gap-2"
               onClick={() => setShowNegativeStock(!showNegativeStock)}
               data-testid="button-negative-stock"
             >
@@ -63,20 +62,14 @@ export function LocationInventoryOverview({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-9 gap-2 rounded-xl border-violet-200 bg-white/85 shadow-sm dark:border-violet-300/25 dark:bg-violet-400/5"
+              className="gap-2"
               onClick={() => selection.setShowAllStock(true)}
               data-testid="button-view-all-stock"
             >
               <Globe className="h-4 w-4" /> {t("location-inventory.viewAllStock")}
             </Button>
             {canCreate("POST", API.locations.list.path) && (
-              <Button
-                size="sm"
-                className="h-9 gap-2 rounded-xl bg-blue-600 font-semibold text-white shadow-[0_5px_18px_-8px_rgba(147,51,234,.85)] hover:bg-blue-700 "
-                onClick={openCreateLocation}
-                data-testid="button-create-location"
-              >
+              <Button className="gap-2" onClick={openCreateLocation} data-testid="button-create-location">
                 <Plus className="h-4 w-4" /> {t("location-inventory.addLocation")}
               </Button>
             )}

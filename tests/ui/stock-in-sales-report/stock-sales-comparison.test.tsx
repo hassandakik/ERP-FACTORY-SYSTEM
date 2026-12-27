@@ -118,7 +118,7 @@ it("shows why the comparison failed, and tries again", async () => {
   const page = openReport(ready, { api: (api) => api.get(COMPARE, respond(400, { message: "Too many groups" })) });
   expect(await screen.findByText("Unable to load the comparison", {}, { timeout: 8000 })).toBeInTheDocument();
   page.api.get(COMPARE, comparison([]));
-  await page.user.click(screen.getByRole("button", { name: "Retry" }));
+  await page.user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No matching stock items found.")).toBeInTheDocument();
   expect(within(document.body).queryByText("Unable to load the comparison")).toBeNull();
 });

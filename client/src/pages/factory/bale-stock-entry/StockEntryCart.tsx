@@ -112,7 +112,7 @@ export function StockEntryCart({
                           type="button"
                           variant="outline"
                           size="icon"
-                          className="h-11 w-11 rounded-lg"
+                          className="h-11 w-11"
                           onClick={() => onUpdateQty(item.productId, -1)}
                           aria-label={t("factory-production.decreaseQuantityFor", { name: String(item.product?.name) })}
                           data-testid={`button-qty-minus-${item.productId}-mobile`}
@@ -132,7 +132,7 @@ export function StockEntryCart({
                           type="button"
                           variant="outline"
                           size="icon"
-                          className="h-11 w-11 rounded-lg"
+                          className="h-11 w-11"
                           onClick={() => onUpdateQty(item.productId, 1)}
                           aria-label={t("factory-production.increaseQuantityFor", { name: String(item.product?.name) })}
                           data-testid={`button-qty-plus-${item.productId}-mobile`}
