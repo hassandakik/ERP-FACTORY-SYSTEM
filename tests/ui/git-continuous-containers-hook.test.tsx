@@ -21,6 +21,7 @@ const filters = {
   etaFilter: "ALL" as const,
   notesFilter: "ALL",
   sortOrder: "DEFAULT",
+  cardFilter: null,
   search: "",
   enabled: true,
 };

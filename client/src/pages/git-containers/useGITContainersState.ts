@@ -107,7 +107,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const filteredContainers = allContainers;
 
   const localSummary = useContainerSummaryStats({ filteredContainers });
-  const { drawerOpen, setDrawerOpen, drawerContainer, openDrawer } = useContainerDrawer(data, loadContainerDetail);
+  const drawer = useContainerDrawer(data, loadContainerDetail);
   return {
     ...trackingDisplayTotals(data?.summary, localSummary, formatDisplayUsd),
     ...trackingFilterOptions(data?.facets, allContainers),
@@ -128,8 +128,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
     delayedFilter,
     docsFilter,
-    drawerContainer,
-    drawerOpen,
+    drawer,
     embedded,
     error,
     etaFilter,
@@ -151,7 +150,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
     notesFilter,
 
-    openDrawer,
     otwHiddenCount,
     printRef,
     refetch,
@@ -164,7 +162,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     setContainerFilters,
     setDelayedFilter,
     setDocsFilter,
-    setDrawerOpen,
     setEtaFilter,
     setFreightFilter,
     setImportResult,

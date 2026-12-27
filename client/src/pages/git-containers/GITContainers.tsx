@@ -39,8 +39,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     data,
     delayedFilter,
     docsFilter,
-    drawerContainer,
-    drawerOpen,
+    drawer,
     embedded,
     error,
     etaFilter,
@@ -56,13 +55,11 @@ export default function GITContainers(props: { embedded?: boolean }) {
     isViewOnly,
     locationFilters,
     notesFilter,
-    openDrawer,
     printRef,
     refetch,
     restrictedToCurrentCompany,
     setAllCompanies,
     setCompanyFilter,
-    setDrawerOpen,
     setImportResult,
     setShowFilters,
     setWaSending,
@@ -212,7 +209,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             sessionCompanyId={sessionCompanyId}
             readOnly={isReadOnly()}
             propertiesMode={isProperties}
-            onOpenDrawer={voidAsync(openDrawer)}
+            onOpenDrawer={voidAsync(drawer.openDrawer)}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
           />
@@ -220,9 +217,9 @@ export default function GITContainers(props: { embedded?: boolean }) {
       </div>
 
       <ContainerDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        container={drawerContainer}
+        open={drawer.drawerOpen}
+        onClose={() => drawer.setDrawerOpen(false)}
+        container={drawer.drawerContainer}
         sessionCompanyId={sessionCompanyId}
         readOnly={isReadOnly()}
       />
