@@ -6,7 +6,7 @@ import { PackagePlus } from "lucide-react";
 
 import { DataTable } from "@/components/ui/data-table";
 
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { breakdownTitle } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -33,7 +33,7 @@ const CONTAINER_TO_ITEM_COLUMNS: DataTableColumn<GroupedStockInRow>[] = [
     }),
     cell: (row) => (
       <>
-        {formatNumber(row.containers.length, 0)}{" "}
+        {formatQuantity(row.containers.length, 0)}{" "}
         {row.containers.length === 1 ? (
           <StockInSalesReportMessage k="stock-in-sales-report.container2" />
         ) : (
@@ -55,7 +55,7 @@ const CONTAINER_TO_ITEM_COLUMNS: DataTableColumn<GroupedStockInRow>[] = [
           : undefined,
     }),
     cell: (row) =>
-      row.locations.length === 1 ? row.locations[0].name : `${formatNumber(row.locations.length, 0)} locations`,
+      row.locations.length === 1 ? row.locations[0].name : `${formatQuantity(row.locations.length, 0)} locations`,
   },
   {
     id: "item",
@@ -84,7 +84,7 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
         <PackagePlus className="h-5 w-5" />
         <h2 className="text-lg font-semibold">{t("stock-in-sales-report.containerStockIn")}</h2>
         <span className="text-xs text-muted-foreground">
-          {tNode("stock-in-sales-report.itemsMergedAcrossAll", { count: formatNumber(m.groupedStockIn.length, 0) })}
+          {tNode("stock-in-sales-report.itemsMergedAcrossAll", { count: formatQuantity(m.groupedStockIn.length, 0) })}
         </span>
       </div>
       {rules.controls}
@@ -121,8 +121,8 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
                 header: t("stock-in-sales-report.qty"),
                 numeric: true,
                 className: "font-mono",
-                cell: (row) => formatNumber(row.quantity, 0),
-                footer: formatNumber(m.stockInTotals.quantity, 0),
+                cell: (row) => formatQuantity(row.quantity, 0),
+                footer: formatQuantity(m.stockInTotals.quantity, 0),
                 footerClassName: "font-mono",
               },
               {

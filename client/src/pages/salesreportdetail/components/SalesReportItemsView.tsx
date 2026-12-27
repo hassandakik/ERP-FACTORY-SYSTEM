@@ -10,7 +10,7 @@
 
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { profitColor } from "../utils";
 import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
 import { SalesReportItemsViewTableBody } from "./SalesReportItemsViewTableBody";

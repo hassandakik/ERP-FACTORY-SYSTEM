@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { activationProps } from "@/lib/keyboardActivation";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 
 import type { Account, NetProfitAccount } from "./types";
 import {

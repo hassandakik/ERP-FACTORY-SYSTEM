@@ -8,7 +8,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { PosImportItem, PosImportPreview } from "./types";
 import type { PosImportModel } from "./usePosImportModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -82,7 +82,7 @@ function RowStatus({ validation }: { validation: PosImportItem | undefined }) {
       </span>
       {hasRemainingStock && (
         <span className="text-sm text-muted-foreground" data-testid="pos-import-remaining-stock">
-          — {formatNumber(remaining, 6)}
+          — {formatNumber(remaining, { maximumFractionDigits: 6 })}
           {validation.stockItemUom ? ` ${validation.stockItemUom}` : ""} {t("pos.posImportResults.remaining")}
         </span>
       )}

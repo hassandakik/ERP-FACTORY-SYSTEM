@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -81,7 +81,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Badge variant="secondary">{tNode("stock-transfer-order.items", { count: orderItems.length })}</Badge>
               <Badge variant="default" className="font-mono">
-                {tNode("stock-transfer-order.bales", { totalBales: formatNumber(totalBales, 0) })}
+                {tNode("stock-transfer-order.bales", { totalBales: formatQuantity(totalBales, 0) })}
               </Badge>
               <ImportFromExcelButton setImportPreview={setImportPreview} setImportDialogOpen={setImportDialogOpen} />
             </div>
@@ -111,7 +111,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                         <p className="text-xs text-muted-foreground">
                           {tNode("stock-transfer-order.from", {
                             sourceLocationName: item.sourceLocationName,
-                            quantity: formatNumber(item.quantity, 0),
+                            quantity: formatQuantity(item.quantity, 0),
                             uom: item.uom,
                           })}
                         </p>
@@ -133,7 +133,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
               <div className="pt-2 border-t space-y-3">
                 <div className="flex justify-between text-sm font-medium">
                   <span>{t("stock-transfer-order.totalBales")}</span>
-                  <span className="font-mono text-lg">{formatNumber(totalBales, 0)}</span>
+                  <span className="font-mono text-lg">{formatQuantity(totalBales, 0)}</span>
                 </div>
 
                 {!editVoucherId && autosaveStatus !== "idle" && <AutosaveStatusText status={autosaveStatus} />}

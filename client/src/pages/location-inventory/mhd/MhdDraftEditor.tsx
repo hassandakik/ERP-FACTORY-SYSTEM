@@ -1,4 +1,4 @@
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";

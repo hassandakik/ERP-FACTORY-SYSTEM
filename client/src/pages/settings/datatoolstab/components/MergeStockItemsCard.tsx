@@ -20,7 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Loader2, AlertTriangle, Eye, ArrowLeftRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 
 import type { MergePreviewResult } from "../types";
 import { API } from "@/lib/api/endpoints";
@@ -57,7 +57,7 @@ const MERGE_STOCK_ITEMS_CARD_COLUMNS: DataTableColumn<MergeStockItemsRow>[] = [
       return settingsDataToolsText("settings-data-tools.keepQty");
     },
     numeric: true,
-    cell: (row) => formatNumber(row.keptQty, 3),
+    cell: (row) => formatQuantity(row.keptQty, 3),
   },
   {
     id: "dupQty",
@@ -65,7 +65,7 @@ const MERGE_STOCK_ITEMS_CARD_COLUMNS: DataTableColumn<MergeStockItemsRow>[] = [
       return settingsDataToolsText("settings-data-tools.dupQty");
     },
     numeric: true,
-    cell: (row) => formatNumber(row.dupQty, 3),
+    cell: (row) => formatQuantity(row.dupQty, 3),
   },
   {
     id: "combinedQty",
@@ -74,7 +74,7 @@ const MERGE_STOCK_ITEMS_CARD_COLUMNS: DataTableColumn<MergeStockItemsRow>[] = [
     },
     numeric: true,
     className: "font-medium",
-    cell: (row) => formatNumber(row.combinedQty, 3),
+    cell: (row) => formatQuantity(row.combinedQty, 3),
   },
   {
     id: "combinedRate",
@@ -82,7 +82,7 @@ const MERGE_STOCK_ITEMS_CARD_COLUMNS: DataTableColumn<MergeStockItemsRow>[] = [
       return settingsDataToolsText("settings-data-tools.combinedRate");
     },
     numeric: true,
-    cell: (row) => formatNumber(row.combinedRate, 2),
+    cell: (row) => formatNumber(row.combinedRate),
   },
   {
     id: "combinedValue",
@@ -90,7 +90,7 @@ const MERGE_STOCK_ITEMS_CARD_COLUMNS: DataTableColumn<MergeStockItemsRow>[] = [
       return settingsDataToolsText("settings-data-tools.combinedValue");
     },
     numeric: true,
-    cell: (row) => formatNumber(row.combinedValue, 2),
+    cell: (row) => formatNumber(row.combinedValue),
   },
 ];
 
@@ -179,14 +179,14 @@ function MergePreview({
         <span>
           {tNode("settings-data-tools.totalValueBefore", {
             totalValueBefore: (
-              <strong className="text-foreground tabular-nums">{formatNumber(preview.totalValueBefore, 2)}</strong>
+              <strong className="text-foreground tabular-nums">{formatNumber(preview.totalValueBefore)}</strong>
             ),
           })}
         </span>
         <span>
           {tNode("settings-data-tools.totalValueAfter", {
             totalValueAfter: (
-              <strong className="text-foreground tabular-nums">{formatNumber(preview.totalValueAfter, 2)}</strong>
+              <strong className="text-foreground tabular-nums">{formatNumber(preview.totalValueAfter)}</strong>
             ),
           })}
         </span>

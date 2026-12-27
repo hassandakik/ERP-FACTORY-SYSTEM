@@ -1,6 +1,6 @@
 // Extracted from ./SilentProductionDialog.tsx
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -35,7 +35,7 @@ function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
           <p className="text-xs text-warning-soft-foreground">{t("settings-data-tools.willReach0")}</p>
         )}
       </td>
-      <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+      <td className="p-2 text-end font-mono text-muted-foreground">{formatQuantity(row.currentQty, 0)}</td>
       <td
         className={`p-2 text-end font-mono font-semibold ${
           row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
@@ -44,11 +44,11 @@ function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
         <span className="inline-flex items-center gap-0.5 justify-end">
           {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
           {row.change > 0 ? "+" : ""}
-          {formatNumber(row.change, 0)}
+          {formatQuantity(row.change, 0)}
         </span>
       </td>
       <td className="p-2 text-end font-mono font-semibold">
-        {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
+        {row.status !== "not_found" ? formatQuantity(row.newQty, 0) : "—"}
       </td>
     </tr>
   );

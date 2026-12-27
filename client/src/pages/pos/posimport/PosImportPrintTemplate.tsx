@@ -6,7 +6,7 @@
  * Kwacha receipt amounts when the voucher was posted in ZMW.
  */
 import type { RefObject } from "react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { SafeStyle } from "@/components/SafeStyle";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";

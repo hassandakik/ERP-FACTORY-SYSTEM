@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 
 import type { PostOffloadDialogProps } from "./postoffloaddialog/types";
 import { RateCell } from "./postoffloaddialog/components/RateCell";

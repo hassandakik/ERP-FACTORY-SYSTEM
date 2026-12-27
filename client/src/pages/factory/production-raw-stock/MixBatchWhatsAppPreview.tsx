@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { mixBatchTargetTranslation } from "@/i18n/mixBatchCategoryTargetTranslations";
 import {
