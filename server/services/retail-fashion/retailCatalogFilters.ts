@@ -7,12 +7,12 @@ import {
 
 export interface CatalogQuery extends RetailReceiptFilters {
   search: string;
-  brandId?: number;
+  brandId?: number | null;
   noBrand: boolean;
   color: string;
   size: string;
   category: string;
-  locationId?: number;
+  locationId?: number | null;
   /** Server-derived scope only; never populated from request query values. */
   allowedLocationIds?: number[] | null;
   archived: "exclude" | "include" | "only";

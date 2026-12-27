@@ -19,12 +19,12 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
   return {
     ...parseRetailReceiptFilters(req.query),
     search: normalize(req.query.search),
-    brandId: parseId(req.query.brandId) ?? undefined,
+    brandId: parseId(req.query.brandId),
     noBrand: req.query.brandId === "none",
     color: normalize(req.query.color),
     size: normalize(req.query.size),
     category: normalize(req.query.category),
-    locationId: parseId(req.query.locationId) ?? undefined,
+    locationId: parseId(req.query.locationId),
     archived: req.query.archived === "include" || req.query.archived === "only" ? req.query.archived : "exclude",
     stockStatus,
     photoStatus:

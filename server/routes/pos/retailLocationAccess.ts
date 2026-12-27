@@ -27,7 +27,12 @@ export async function retailLocationRefusal(
 
 /** Apply a company role's explicit assignment before accessing location-specific stock or sales.
  * Older POS accounts can have multiple user_locations rows instead of a single assignment. */
-export async function requireRetailLocationScope(req: Request, res: Response, companyId: number, locationId?: number) {
+export async function requireRetailLocationScope(
+  req: Request,
+  res: Response,
+  companyId: number,
+  locationId?: number | null
+) {
   const context = await getActiveCompanyPermissionContext(req);
   if (context.companyId !== companyId) {
     res.status(403).json({ message: "The active Retail company has changed." });
@@ -37,7 +42,7 @@ export async function requireRetailLocationScope(req: Request, res: Response, co
   if (context.assignedLocationId !== null) locations = new Set([context.assignedLocationId]);
   else if (hasRolePermission(context.role, "pos.terminal"))
     locations = await assignedRetailLocations(context.userId, companyId);
-  if (locations && (locations.size === 0 || (locationId !== undefined && !locations.has(locationId)))) {
+  if (locations && (locations.size === 0 || (locationId != null && !locations.has(locationId)))) {
     res.status(403).json({ message: "You are not assigned to this Retail location" });
     return null;
   }
