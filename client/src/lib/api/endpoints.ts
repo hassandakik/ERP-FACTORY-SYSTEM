@@ -76,7 +76,6 @@ export const API = {
     all: list("/api/accounts/all"),
     /** Ledger account balances (query-key prefix). */
     ledger: resource("/api/accounts/ledger"),
-    voucherSidebar: list("/api/accounts/voucher-sidebar"),
   },
   bankAccounts: {
     list: list("/api/bank-accounts"),
