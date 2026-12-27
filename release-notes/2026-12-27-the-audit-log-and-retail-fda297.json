@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T17:17:27.234Z",
+  "changes": [
+    "The audit log and retail sales history keep your filters and page when you go back to them."
+  ]
+}

@@ -11,7 +11,6 @@ import { tableShortName } from "./AuditLogUtils";
 import { ACTION_FILTER_OPTIONS, type AuditLogProps } from "./AuditLogGroupLogsByDay";
 import type { useAuditLogFilters } from "./useAuditLogFilters";
 import type { useAuditLogData } from "./useAuditLogData";
-import type { useAuditLogStatus } from "./useAuditLogStatus";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsEditLogCatalog, settingsEditLogText, SettingsEditLogMessage } from "@/i18n/catalog/settings-edit-log";
@@ -32,8 +31,9 @@ type AuditLogFiltersModel = Pick<
   | "refetch"
   | "isFetching"
 > &
-  Pick<ReturnType<typeof useAuditLogData>, "activityLoading" | "knownModules" | "isDirty"> &
-  Pick<ReturnType<typeof useAuditLogStatus>, "handleReset">;
+  Pick<ReturnType<typeof useAuditLogData>, "activityLoading" | "knownModules" | "isDirty"> & {
+    handleReset: () => void;
+  };
 
 /** Shows one module only. */
 function AuditLogModuleSelect({

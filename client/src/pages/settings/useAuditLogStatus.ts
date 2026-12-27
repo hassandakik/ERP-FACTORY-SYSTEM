@@ -1,40 +1,7 @@
 // Extracted from ./AuditLogAuditLog.tsx
-import { type AuditLogProps } from "./AuditLogGroupLogsByDay";
 import type { useAuditLogFilters } from "./useAuditLogFilters";
 
-export function useAuditLogStatus(
-  {
-    setFilterAction,
-    setFilterModule,
-    setFilterSearch,
-    setDebouncedSearch,
-    setFilterDateFrom,
-    setFilterDateTo,
-    setPage,
-    error,
-  }: Pick<
-    ReturnType<typeof useAuditLogFilters>,
-    | "setFilterAction"
-    | "setFilterModule"
-    | "setFilterSearch"
-    | "setDebouncedSearch"
-    | "setFilterDateFrom"
-    | "setFilterDateTo"
-    | "setPage"
-    | "error"
-  >,
-  defaultActions: Exclude<AuditLogProps["defaultActions"], undefined>
-) {
-  const handleReset = () => {
-    setFilterAction(defaultActions);
-    setFilterModule("");
-    setFilterSearch("");
-    setDebouncedSearch("");
-    setFilterDateFrom("");
-    setFilterDateTo("");
-    setPage(1);
-  };
-
+export function useAuditLogStatus({ error }: Pick<ReturnType<typeof useAuditLogFilters>, "error">) {
   const errorStatus = error && "status" in error ? error.status : undefined;
   const errorCode = error && "code" in error ? error.code : undefined;
   const isPermissionError =
@@ -46,5 +13,5 @@ export function useAuditLogStatus(
       .toLowerCase()
       .includes("permission");
   const isCompanyError = errorStatus === 409 || errorCode === "AUDIT_COMPANY_REQUIRED";
-  return { handleReset, isPermissionError, isCompanyError };
+  return { isPermissionError, isCompanyError };
 }
