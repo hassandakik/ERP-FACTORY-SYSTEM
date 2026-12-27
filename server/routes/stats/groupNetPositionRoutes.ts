@@ -8,7 +8,7 @@ import { _getCached, _setCached } from "../../services/shared/ttlCache";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { calculateGroupNetPosition, GroupHistoricalCurrencyError } from "../../helpers/groupNetPosition";
 import { generateGroupNetPositionExcel } from "../../helpers/generateGroupNetPositionExcel";
-import { describeExportJob, ExportJobLimitError, startExportJob } from "../../lib/exportWorker/exportJobs";
+import { ExportJobLimitError, startWorkbookJob } from "../../services/exportJobs";
 import { getSessionUserId } from "../../lib/requestContext";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -102,14 +102,13 @@ export function registerGroupNetPositionRoutes(app: Express) {
       // ?async=1: answer 202 with a job to poll instead of holding the request
       // open while every member company is calculated.
       if (String(req.query.async || "") === "1") {
-        const job = startExportJob({
-          userId: getSessionUserId(req),
-          label: "group-net-position",
+        const job = await startWorkbookJob({
+          startedBy: getSessionUserId(req),
           fileName,
           contentType: XLSX_CONTENT_TYPE,
           produce,
         });
-        return res.status(202).json(describeExportJob(job));
+        return res.status(202).json(job);
       }
       const workbook = await produce();
       return sendWorkbookBytes(res, workbook, fileName);

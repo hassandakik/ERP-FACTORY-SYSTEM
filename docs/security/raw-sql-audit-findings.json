@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10843,
+    "scannedFiles": 10845,
     "perRoot": {
-      "server": 5405,
-      "shared": 376,
+      "server": 5404,
+      "shared": 377,
       "scripts": 428,
-      "migrations": 219,
-      "tests": 4412
+      "migrations": 220,
+      "tests": 4413
     },
     "totalSites": 1698,
     "byCategory": {
@@ -6428,7 +6428,7 @@
       "findingId": "RSQL-0275",
       "id": "43af13159999b13c10ff",
       "path": "server/routes/export/registerExportRecipientAndJobRoutes.ts",
-      "line": 159,
+      "line": 156,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerExportRecipientRoutes",
