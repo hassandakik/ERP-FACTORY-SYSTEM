@@ -27,7 +27,8 @@ export function ReleaseInformation() {
   const history = useReleaseHistory(!!build.syncing);
   const verified = history.data?.[0];
   const syncing = !!build.syncing && verified?.syncing !== false;
-  const currentVersion = build.syncing ? verified?.version ?? build.version : build.version;
+  const currentVersion = build.syncing ? (verified?.version ?? build.version) : build.version;
+  const shownVersion = syncing ? `${currentVersion} · ${t("release.syncingShort")}` : currentVersion;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -35,9 +36,9 @@ export function ReleaseInformation() {
           type="button"
           className="rounded-sm text-[11px] text-muted-foreground font-mono tracking-wide hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="button-release-information"
-          aria-label={t("release.versionLabel", { version: currentVersion })}
+          aria-label={t("release.versionLabel", { version: shownVersion })}
         >
-          v{currentVersion}{syncing ? ` · ${t("release.syncingShort")}` : ""}
+          v{shownVersion}
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
@@ -56,7 +57,11 @@ export function ReleaseInformation() {
               <dd className="font-mono">{build.builtAt || t("release.unavailable")}</dd>
             </div>
           </dl>
-          {syncing && <p role="status" className="text-sm text-muted-foreground">{t("release.syncingDescription")}</p>}
+          {syncing && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("release.syncingDescription")}
+            </p>
+          )}
           <Suspense fallback={<p role="status">{t("release.loading")}</p>}>
             <ReleaseHistoryList />
           </Suspense>

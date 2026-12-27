@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T14:16:44.992Z",
+  "changes": [
+    "Screen readers now read the whole version button in the sidebar while the release history is syncing."
+  ]
+}
