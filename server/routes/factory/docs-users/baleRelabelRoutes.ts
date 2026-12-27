@@ -8,8 +8,7 @@ import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { baleRecodeSessions, baleRecodeItems } from "@shared/schema";
-import { eq, desc, inArray } from "drizzle-orm";
+
 import { validateRequest } from "../../../lib/validateRequest";
 import { registerBaleRelabelValidateRoute } from "./registerBaleRelabelValidateRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -20,6 +19,7 @@ import {
   applyRelabelTx,
   BaleRelabelRefusal,
 } from "../../../services/factory/docs-users/applyBaleRelabel";
+import { loadRelabelSessions } from "../../../services/factory/docs-users/loadRelabelSessions";
 
 export function registerFactoryBaleRelabelRoutes(app: Express) {
   // ─────────────────────────────────────────────────────
@@ -88,30 +88,7 @@ export function registerFactoryBaleRelabelRoutes(app: Express) {
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const sessions = await db
-        .select()
-        .from(baleRecodeSessions)
-        .where(eq(baleRecodeSessions.companyId, companyId))
-        .orderBy(desc(baleRecodeSessions.createdAt))
-        .limit(10);
-
-      // attach items counts
-      const sessionIds = sessions.map((s) => s.id);
-      const itemsBySession: Record<number, (typeof baleRecodeItems.$inferSelect)[]> = {};
-      if (sessionIds.length > 0) {
-        const items = await db.select().from(baleRecodeItems).where(inArray(baleRecodeItems.sessionId, sessionIds));
-        for (const item of items) {
-          if (!itemsBySession[item.sessionId]) itemsBySession[item.sessionId] = [];
-          itemsBySession[item.sessionId].push(item);
-        }
-      }
-
-      const enriched = sessions.map((s) => ({
-        ...s,
-        items: itemsBySession[s.id] || [],
-      }));
-
-      res.json(enriched);
+      res.json(await loadRelabelSessions(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

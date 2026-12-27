@@ -3,17 +3,11 @@ import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import {
-  companies,
-  intercompanyAccountLinks,
-  intercompanyLinkRecipients,
-  ledgerAccounts,
-  userCompanyRoles,
-  users,
-} from "@shared/schema";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { intercompanyAccountLinks, intercompanyLinkRecipients, userCompanyRoles, users } from "@shared/schema";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { loadIntercompanyLinks } from "../../services/intercompany-notification/loadIntercompanyLinks";
 
 // Ids are stored as given; the configuration-scope middleware already
 // requires them to be positive integers (numbers or numeric strings).
@@ -37,39 +31,7 @@ export function registerIntercompanyLinkListCreateRoutes(app: Express) {
   // ── GET /api/intercompany-links ─────────────────────────────────────────────
   app.get("/api/intercompany-links", requireAuth, requireRole("Admin", "Developer"), async (req, res) => {
     try {
-      const links = await db
-        .select({
-          id: intercompanyAccountLinks.id,
-          label: intercompanyAccountLinks.label,
-          sourceCompanyId: intercompanyAccountLinks.sourceCompanyId,
-          destCompanyId: intercompanyAccountLinks.destCompanyId,
-          sourceLedgerAccountId: intercompanyAccountLinks.sourceLedgerAccountId,
-          destLedgerAccountId: intercompanyAccountLinks.destLedgerAccountId,
-          active: intercompanyAccountLinks.active,
-          createdAt: intercompanyAccountLinks.createdAt,
-          sourceCompanyName: companies.name,
-          sourceLedgerName: ledgerAccounts.name,
-        })
-        .from(intercompanyAccountLinks)
-        .leftJoin(companies, eq(companies.id, intercompanyAccountLinks.sourceCompanyId))
-        .leftJoin(ledgerAccounts, eq(ledgerAccounts.id, intercompanyAccountLinks.sourceLedgerAccountId))
-        .orderBy(desc(intercompanyAccountLinks.createdAt));
-
-      // Enrich with dest company and dest ledger names
-      const allCompanies = await db.select({ id: companies.id, name: companies.name }).from(companies);
-      const allAccounts = await db
-        .select({ id: ledgerAccounts.id, name: ledgerAccounts.name, companyId: ledgerAccounts.companyId })
-        .from(ledgerAccounts);
-      const companyMap = new Map(allCompanies.map((c) => [c.id, c.name]));
-      const accountMap = new Map(allAccounts.map((a) => [a.id, a.name]));
-
-      const enriched = links.map((l) => ({
-        ...l,
-        destCompanyName: companyMap.get(l.destCompanyId) ?? "Unknown",
-        destLedgerName: accountMap.get(l.destLedgerAccountId) ?? "Unknown",
-      }));
-
-      res.json(enriched);
+      res.json(await loadIntercompanyLinks());
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

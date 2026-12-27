@@ -11,11 +11,12 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factorySuppliers, factoryContainers, ledgerAccounts } from "@shared/schema";
-import { eq, and, asc, desc, sql, isNull } from "drizzle-orm";
-import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
+import { factorySuppliers, factoryContainers } from "@shared/schema";
+import { eq, and, desc, sql, isNull } from "drizzle-orm";
+
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../lib/sqlListPage";
+import { loadContainerAccountOptions } from "../../../services/factory/containers/loadContainerAccountOptions";
 
 const containerListColumns = {
   id: factoryContainers.id,
@@ -163,40 +164,7 @@ export function registerFactoryContainerListRoutes(app: Express) {
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const rows = await db
-        .select({
-          id: ledgerAccounts.id,
-          code: ledgerAccounts.code,
-          name: ledgerAccounts.name,
-          accountType: ledgerAccounts.accountType,
-        })
-        .from(ledgerAccounts)
-        .where(
-          and(
-            eq(ledgerAccounts.companyId, companyId),
-            eq(ledgerAccounts.active, true),
-            isNull(ledgerAccounts.deletedAt)
-          )
-        )
-        .orderBy(asc(ledgerAccounts.code), asc(ledgerAccounts.name));
-
-      // Keep every historical account name in the response, but derive
-      // posting eligibility with the same WHERE predicate used by voucher
-      // and paginated posting pickers. Avoid evaluating the correlated
-      // leaf predicate as a projected expression.
-      const eligibleRows = await db
-        .select({ id: ledgerAccounts.id })
-        .from(ledgerAccounts)
-        .where(
-          and(
-            eq(ledgerAccounts.companyId, companyId),
-            eq(ledgerAccounts.active, true),
-            isNull(ledgerAccounts.deletedAt),
-            ledgerPostingLeafCondition(companyId)
-          )
-        );
-      const eligibleIds = new Set(eligibleRows.map((account) => account.id));
-      res.json(rows.map((account) => ({ ...account, isPostingLeaf: eligibleIds.has(account.id) })));
+      res.json(await loadContainerAccountOptions(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching Factory container account options:", { error });
       sendHttpError(res, error);

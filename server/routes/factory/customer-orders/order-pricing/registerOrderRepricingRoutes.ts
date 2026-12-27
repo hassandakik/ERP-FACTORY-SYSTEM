@@ -1,6 +1,6 @@
 // Extracted from ./registerOrderPricingRoutes.ts
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
-import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
@@ -24,10 +24,11 @@ import {
   type PriceUpdate,
 } from "./repriceOrderTx";
 import { apiError } from "@shared/i18n/serverMessages";
-import { defined } from "@shared/defined";
+
 import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-import { repairOrderPerKgPrices } from "../../../../services/factory/customer-orders/order-pricing/repairOrderPerKgPrices";
+
+import { repairPerKgPrices } from "../../../../services/factory/customer-orders/order-pricing/repairPerKgPrices";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -180,69 +181,7 @@ export function registerOrderRepricingRoutes(app: Express) {
         if (!companyId) return sendNoCompanySelected(res);
 
         // Find all LOADING / PENDING_VERIFICATION orders that have a proforma
-        const ordersToScan = await db
-          .select({ id: customerOrders.id, proformaIdUsed: customerOrders.proformaIdUsed })
-          .from(customerOrders)
-          .where(
-            and(
-              eq(customerOrders.companyId, companyId),
-              sql`${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')`,
-              sql`${customerOrders.proformaIdUsed} IS NOT NULL`
-            )
-          );
-
-        let ordersScanned = 0;
-        let balesRepaired = 0;
-        const changedOrderIds: number[] = [];
-        const errors: string[] = [];
-
-        for (const order of ordersToScan) {
-          ordersScanned++;
-          try {
-            // Fetch all proforma lines for this order's proforma that use per_kg
-            const proformaPerKgLines = await db
-              .select({
-                articleCode: customerProformaLines.articleCode,
-                pricingMode: customerProformaLines.pricingMode,
-                pricePerKg: customerProformaLines.pricePerKg,
-              })
-              .from(customerProformaLines)
-              .where(
-                and(
-                  eq(customerProformaLines.proformaId, defined(order.proformaIdUsed, "order proforma id")),
-                  sql`${customerProformaLines.pricingMode} = 'per_kg'`,
-                  sql`${customerProformaLines.pricePerKg} IS NOT NULL AND ${customerProformaLines.pricePerKg}::numeric > 0`
-                )
-              );
-
-            if (proformaPerKgLines.length === 0) continue;
-
-            const perKgMap = new Map<string, ReturnType<typeof toMoney>>();
-
-            indexWeightPrices();
-
-            // These orders are not finalized (LOADING / PENDING_VERIFICATION): no
-            // invoice journal or customer balance moves; the order row is locked.
-            const repaired = await repairOrderPerKgPrices({ companyId, order, perKgMap });
-
-            if (repaired > 0) {
-              balesRepaired += repaired;
-              changedOrderIds.push(order.id);
-            }
-
-            function indexWeightPrices() {
-              for (const pl of proformaPerKgLines) {
-                if (pl.articleCode && pl.pricePerKg) {
-                  perKgMap.set(pl.articleCode.toLowerCase(), toMoney(String(pl.pricePerKg)));
-                }
-              }
-            }
-          } catch (err: unknown) {
-            errors.push(`Order ${order.id}: ${getErrorMessage(err)}`);
-          }
-        }
-
-        res.json({ ordersScanned, balesRepaired, changedOrderIds, errors });
+        res.json(await repairPerKgPrices(companyId));
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

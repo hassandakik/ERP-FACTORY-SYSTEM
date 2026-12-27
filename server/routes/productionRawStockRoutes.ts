@@ -18,6 +18,7 @@ import { registerMixBatchRoutes } from "./registerMixBatchRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { sendNoCompanySelected } from "../lib/noCompanySelected";
+import { loadContainersForRawStock } from "../services/loadContainersForRawStock";
 
 /** parseInt / parseMoneyInput read numbers and numeric strings. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -149,20 +150,7 @@ export function registerProductionRawStockRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
 
-      const offloadedIds = await db
-        .select({ containerId: productionRawStock.containerId })
-        .from(productionRawStock)
-        .where(eq(productionRawStock.companyId, companyId));
-
-      const offloadedIdList = offloadedIds.map((r) => r.containerId);
-
-      const allContainers = await db
-        .select()
-        .from(containers)
-        .where(and(eq(containers.companyId, companyId), eq(containers.status, "AVAILABLE")));
-
-      const available = allContainers.filter((c) => !offloadedIdList.includes(c.id));
-      res.json(available);
+      res.json(await loadContainersForRawStock(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching available containers:", { error: error });
       sendHttpError(res, error);

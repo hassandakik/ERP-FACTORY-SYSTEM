@@ -6,12 +6,13 @@ import { logger } from "../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
-import { eq, and, desc, sql } from "drizzle-orm";
-import { factoryWorkers, factoryWorkerAdvances, vouchers } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
+import { factoryWorkerAdvances } from "@shared/schema";
 import { sumMoney } from "../../lib/money";
 
 import { getFactoryCompanyId } from "./advanceRouteHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { loadUnvoucheredAdvances } from "../../services/payroll/loadUnvoucheredAdvances";
 
 export function registerUnvoucheredAdvancesRoute(app: Express): void {
   app.get("/api/factory/advances/unvouchered", requireAuth, async (req: Request, res: Response) => {
@@ -19,37 +20,7 @@ export function registerUnvoucheredAdvancesRoute(app: Express): void {
       const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const allAdvances = await db
-        .select({
-          id: factoryWorkerAdvances.id,
-          workerId: factoryWorkerAdvances.workerId,
-          advanceDate: factoryWorkerAdvances.advanceDate,
-          amount: factoryWorkerAdvances.amount,
-          remainingBalance: factoryWorkerAdvances.remainingBalance,
-          cashAccountId: factoryWorkerAdvances.cashAccountId,
-          notes: factoryWorkerAdvances.notes,
-          repaymentType: factoryWorkerAdvances.repaymentType,
-          workerName: factoryWorkers.fullName,
-        })
-        .from(factoryWorkerAdvances)
-        .innerJoin(factoryWorkers, eq(factoryWorkerAdvances.workerId, factoryWorkers.id))
-        .where(eq(factoryWorkerAdvances.companyId, companyId))
-        .orderBy(desc(factoryWorkerAdvances.advanceDate));
-
-      const existingVoucherAdvanceIds = await db
-        .select({ voucherNumber: vouchers.voucherNumber })
-        .from(vouchers)
-        .where(and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE 'PAYMENT-ADV-%'`));
-
-      const voucheredIds = new Set<number>();
-      for (const v of existingVoucherAdvanceIds) {
-        const match = v.voucherNumber.match(/^PAYMENT-ADV-(\d+)-/);
-        if (match) voucheredIds.add(parseInt(match[1]));
-      }
-
-      const unvouchered = allAdvances.filter((a) => !voucheredIds.has(a.id) || a.cashAccountId === null);
-
-      res.json(unvouchered);
+      res.json(await loadUnvoucheredAdvances(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching unvouchered advances:", { error: error });
       sendHttpError(res, error);

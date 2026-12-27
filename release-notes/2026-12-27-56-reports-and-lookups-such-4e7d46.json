@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T17:52:57.642Z",
+  "changes": [
+    "56 reports and lookups, such as production summary, dispatch summary and stock analytics, now live in their own named files instead of the web request files. Nothing changes on screen."
+  ]
+}

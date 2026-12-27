@@ -1,4 +1,3 @@
-import { effectiveCustomFactoryPages } from "../../../services/security/customFactoryPageAccess";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -6,16 +5,12 @@ import { logger } from "../../../lib/logger";
 import { db, pool } from "../../../db";
 import { requireAuth, requirePasswordConfirmation } from "../../../auth";
 import { privilegedMutationRateLimit } from "../../../middleware/privilegedEndpointSecurity";
-import { companies, factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
+import { companies, factoryUserPageAccess, factoryUserProfiles, userCompanyRoles } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import * as schema from "./factoryUsersWriteSchemas";
 import { revokeUserCompanySessions } from "../../../services/security/credentialVersionService";
-import {
-  normalizeFactoryHiddenFields,
-  normalizePersistedFactoryPageKeysFailClosed,
-  resolveFactoryEffectiveHiddenFields,
-} from "@shared/factoryPermissionCatalog";
+
 import {
   canManageFactoryUsers,
   loadCompanyMembership,
@@ -23,7 +18,9 @@ import {
 } from "../../../services/factory/docs-users/usersAccessRoutesLoadCompanyMembership";
 import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import { groupPageKeysByUser } from "../../../services/factory/docs-users/factoryUsersAccessData";
+
+import { loadOwnFactoryAccess } from "../../../services/factory/docs-users/loadOwnFactoryAccess";
+import { loadFactoryUsers } from "../../../services/factory/docs-users/loadFactoryUsers";
 
 export function registerFactoryUsersAccessRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -43,49 +40,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         return res.status(403).json({ message: "Only Admin or Owner can manage users" });
       }
 
-      const companyUsers = await db
-        .select({
-          id: users.id,
-          username: users.username,
-          active: users.active,
-          createdAt: users.createdAt,
-          companyRole: userCompanyRoles.role,
-        })
-        .from(users)
-        .innerJoin(
-          userCompanyRoles,
-          and(eq(userCompanyRoles.userId, users.id), eq(userCompanyRoles.companyId, companyId))
-        );
-
-      const isDeveloper = requesterIsDeveloper(currentRole, requestRole);
-      const visibleUsers = companyUsers.filter(
-        (user) => isDeveloper || !hasRolePermission(user.companyRole, "system.developer")
-      );
-
-      const profiles = await db.select().from(factoryUserProfiles).where(eq(factoryUserProfiles.companyId, companyId));
-      const access = await db
-        .select()
-        .from(factoryUserPageAccess)
-        .where(eq(factoryUserPageAccess.companyId, companyId));
-
-      const profileMap = new Map(profiles.map((profile) => [profile.userId, profile]));
-      const accessMap = groupPageKeysByUser(access);
-
-      const result = visibleUsers.map(({ companyRole, ...user }) => {
-        const profile = profileMap.get(user.id);
-        return {
-          ...user,
-          role: companyRole,
-          displayName: profile?.displayName || null,
-          hasErpAccess: profile?.hasErpAccess ?? true,
-          hasFactoryAccess: profile?.hasFactoryAccess ?? true,
-          hiddenCostFields: normalizeFactoryHiddenFields(profile?.hiddenCostFields),
-          hideAllCosts: profile?.hideAllCosts ?? false,
-          pageAccess: normalizePersistedFactoryPageKeysFailClosed(accessMap.get(user.id) || []),
-        };
-      });
-
-      res.json(result);
+      res.json(await loadFactoryUsers({ companyId, currentRole, requestRole }));
     } catch (error: unknown) {
       logger.error("Error fetching factory users:", { error });
       sendHttpError(res, error);
@@ -202,51 +157,8 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         });
       }
 
-      const [profile] = await db
-        .select({
-          hasErpAccess: factoryUserProfiles.hasErpAccess,
-          hasFactoryAccess: factoryUserProfiles.hasFactoryAccess,
-          hiddenCostFields: factoryUserProfiles.hiddenCostFields,
-          hideAllCosts: factoryUserProfiles.hideAllCosts,
-        })
-        .from(factoryUserProfiles)
-        .where(and(eq(factoryUserProfiles.companyId, companyId), eq(factoryUserProfiles.userId, userId)));
-
-      const hasErpAccess = profile ? profile.hasErpAccess : true;
-      const hasFactoryAccess = profile ? profile.hasFactoryAccess : true;
-      const hideAllCosts = profile?.hideAllCosts ?? false;
-      const ALL_COST_KEYS = [
-        "inventory_avg_rate",
-        "inventory_total_value",
-        "inventory_sell_price",
-        "inventory_sell_value",
-        "bale_history_cost_per_kg",
-        "bale_history_total_cost",
-        "bales_list_cost_per_kg",
-        "hide_proforma_price",
-      ];
-      const profileHiddenFields = resolveFactoryEffectiveHiddenFields(
-        normalizeFactoryHiddenFields(profile?.hiddenCostFields)
-      );
-      const hiddenCostFields = hideAllCosts
-        ? Array.from(new Set([...profileHiddenFields, ...ALL_COST_KEYS]))
-        : profileHiddenFields;
-
-      const access = await db
-        .select({ pageKey: factoryUserPageAccess.pageKey })
-        .from(factoryUserPageAccess)
-        .where(and(eq(factoryUserPageAccess.companyId, companyId), eq(factoryUserPageAccess.userId, userId)));
-      // Factory page restrictions live only in factory_user_page_access; ERP
-      // page restrictions use erp_user_page_access. Known legacy Factory keys
-      // are canonicalized here; unknown Factory keys stay fail-closed.
-      const factoryPageKeys = normalizePersistedFactoryPageKeysFailClosed(access.map((entry) => entry.pageKey));
-
-      const { cacheControl, ...effective } = await effectiveCustomFactoryPages(
-        companyId,
-        userId,
-        role,
-        factoryPageKeys
-      );
+      const { cacheControl, effective, hasErpAccess, hasFactoryAccess, hiddenCostFields, hideAllCosts } =
+        await loadOwnFactoryAccess({ companyId, userId, role });
       res.set("Cache-Control", cacheControl);
       res.json({
         ...effective,

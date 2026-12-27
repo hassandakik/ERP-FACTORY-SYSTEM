@@ -21,6 +21,7 @@ import {
   type BulkGroundScanScope,
 } from "../../../services/factory/ground-scan/factoryGroundScanQueries";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { clearGroundScanItems } from "../../../services/factory/ground-scan/clearGroundScanItems";
 
 export function registerFactoryGroundScanRoutes(app: Express) {
   app.get(
@@ -135,18 +136,7 @@ export function registerFactoryGroundScanRoutes(app: Express) {
         const location = await resolveScanLocation(companyId, req.query.locationId);
         if ("status" in location) return res.status(location.status).json({ message: location.message });
         const { locVal } = location;
-        if (locVal !== null) {
-          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id=$2`, [
-            companyId,
-            locVal,
-          ]);
-        } else {
-          // All locations is its own scan list, not a union of named locations.
-          await pool.query(`DELETE FROM factory_ground_scan_items WHERE company_id=$1 AND location_id IS NULL`, [
-            companyId,
-          ]);
-        }
-        return res.json({ success: true });
+        return res.json(await clearGroundScanItems({ locVal, companyId }));
       } catch (e: unknown) {
         return sendHttpError(res, e);
       }
