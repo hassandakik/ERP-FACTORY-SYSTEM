@@ -5,7 +5,7 @@ import { resolveFormatSettings } from "@/lib/format/formatSettings";
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 
-import { formatMoneyDisplay, formatMoneyNumber } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { getCurrencyDisplayMetadata } from "@shared/currencyCatalog";
 import { propertyRentalText } from "@/i18n/catalog/property-rental";
 
@@ -37,8 +37,6 @@ export function billingDayLabel(dateStr: string | null | undefined): string | nu
     return null;
   }
 }
-
-export const fmtMoney = (v: string | number | null | undefined) => formatMoneyNumber(v);
 
 function clampPaymentAllocationPeriod(
   year: number,

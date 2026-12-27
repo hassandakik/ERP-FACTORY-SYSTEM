@@ -1,3 +1,4 @@
+import { formatDateTime, parseDateValue } from "@/lib/format";
 import { pageLanguage } from "@/i18n/pageLanguage";
 import { translateApplicationText } from "@/i18n/applicationTranslations";
 /**
@@ -74,8 +75,7 @@ function normalizeHistoryTimestamp(iso: string): string {
 
 export function formatHistoryDateTime(iso: string | null): string {
   if (!iso) return "—";
-  const date = new Date(normalizeHistoryTimestamp(iso));
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  return formatDateTime(parseDateValue(normalizeHistoryTimestamp(iso)), { placeholder: "—" });
 }
 
 export function formatHistoryTime(iso: string | null): string {

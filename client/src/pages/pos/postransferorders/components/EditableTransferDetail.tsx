@@ -1,10 +1,11 @@
+import { formatDate } from "@/lib/format";
 import { ArrowLeft, Loader2, Save, ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { PosUser, TransferDetail } from "../types";
-import { formatDate } from "../utils";
+
 import { ItemSearchPanel } from "./ItemSearchPanel";
 import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 import { EditableTransferDetailSection } from "./EditableTransferDetailSection";

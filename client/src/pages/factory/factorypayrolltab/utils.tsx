@@ -26,11 +26,6 @@ export const STATUS_CONFIG: Record<string, { label: string; className: string }>
   },
 };
 
-export function fmtDate(d: string | null | undefined, fmt: (d: string | Date) => string) {
-  if (!d) return "—";
-  return fmt(d);
-}
-
 export function projectionDates(projectionPeriod: "daily" | "weekly" | "biweekly" | "monthly") {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");

@@ -1,4 +1,5 @@
 // Extracted from ./TabTruckLocation.tsx
+import { formatWeekdayDate } from "@/lib/format";
 import type { TabTruckLocationModel } from "./TabTruckLocationModel";
 import { TruckLocationPrintTable } from "./TabTruckLocationPrintTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -31,12 +32,7 @@ function PrintReportHeader({ count }: { count: number }) {
         {t("git-mockup.truckLocationStatusLive")}
       </div>
       <div style={{ fontSize: "22px", color: "#475569", marginTop: "12px", fontWeight: 500 }}>
-        {new Date().toLocaleDateString("en-GB", {
-          weekday: "long",
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        })}
+        {formatWeekdayDate(new Date(), "long")}
         {" · "}
         {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}
       </div>

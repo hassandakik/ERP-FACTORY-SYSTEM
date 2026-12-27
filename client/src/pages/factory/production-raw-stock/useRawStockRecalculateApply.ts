@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
@@ -119,11 +120,9 @@ export function useRawStockRecalculateApply({
 
   const handleUndo = (row: UndoLogRow) => {
     wrapAdminAction(
-      () => {
-        undoMutation.mutate(row.id);
-      },
+      () => undoMutation.mutate(row.id),
       t("factory-raw.undoRecalculationAppliedRestor", {
-        value: String(new Date(row.appliedAt).toLocaleString()),
+        value: formatDateTime(row.appliedAt),
         containerCount: String(row.containerCount),
       })
     );

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ function PermissionChangeHeading({ record }: { record: AuditRecord }) {
       <p className="text-xs text-muted-foreground">
         {tNode("settings-users.actor", {
           actorId: record.actorId,
-          value: new Date(record.createdAt).toLocaleString(),
+          value: formatDateTime(record.createdAt),
         })}
       </p>
     </div>

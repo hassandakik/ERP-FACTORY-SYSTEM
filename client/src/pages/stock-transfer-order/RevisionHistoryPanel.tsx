@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,7 +147,7 @@ function RevisionHeading({ revision }: { revision: StockTransferRevision }) {
         </Badge>
       )}
       <span className="text-xs text-muted-foreground">
-        {revision.revisionDate ? new Date(revision.revisionDate).toLocaleDateString() : ""}
+        {revision.revisionDate ? formatDate(revision.revisionDate) : ""}
       </span>
       {revision.note && <span className="text-xs italic text-muted-foreground">"{revision.note}"</span>}
     </div>

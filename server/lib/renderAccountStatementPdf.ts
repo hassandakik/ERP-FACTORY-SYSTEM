@@ -1,4 +1,5 @@
 // Extracted from ./accountStatementPdfGenerator.ts
+import type { FileDates } from "./fileDates";
 import { COMPANY_LOGO_PATH } from "./companyLogo";
 import { containsArabic, createArabicLayout, pdfBytes, registerArabicFont } from "./pdfDocument";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
@@ -11,6 +12,7 @@ export function statementPdfParticulars(text: string): string {
 }
 
 export async function renderAccountStatementPdf({
+  fileDates,
   startDate,
   endDate,
   t,
@@ -22,13 +24,12 @@ export async function renderAccountStatementPdf({
   Awaited<ReturnType<typeof buildAccountStatementRows>>,
   "startDate" | "endDate" | "t" | "isRTL" | "accountName"
 > &
-  Pick<Awaited<ReturnType<typeof loadAccountStatementCompanyInfo>>, "logoUrl" | "companyName">) {
-  const fmtDate = (s: unknown) => {
-    if (!s) return "";
-    const str = typeof s === "string" ? s : s instanceof Date ? s.toISOString() : String(s);
-    const d = new Date(str.split("T")[0] + "T00:00:00");
-    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-  };
+  Pick<Awaited<ReturnType<typeof loadAccountStatementCompanyInfo>>, "logoUrl" | "companyName"> & {
+    fileDates: FileDates;
+  }) {
+  /** Ledger rows bring the day as text or, from some sources, as a Date. */
+  const fmtDate = (value: string | Date | null | undefined) =>
+    fileDates.day((value instanceof Date ? value.toISOString() : value)?.slice(0, 10));
   const periodStr =
     startDate && endDate
       ? `${fmtDate(startDate)} — ${fmtDate(endDate)}`
@@ -37,7 +38,7 @@ export async function renderAccountStatementPdf({
         : endDate
           ? `${t.upTo} ${fmtDate(endDate)}`
           : t.allTime;
-  const generatedStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const generatedStr = fileDates.day(new Date());
 
   // ── 6. Build PDF ──
   const PDFDocument = (await import("pdfkit")).default;

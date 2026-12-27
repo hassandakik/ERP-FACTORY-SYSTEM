@@ -5,7 +5,6 @@
  */
 
 import type { ColVisibility } from "./types";
-import { formatNumber } from "@/lib/format/numbers";
 import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
 
 export // ─── Column definitions ───────────────────────────────────────────────────────
@@ -166,14 +165,6 @@ const STATUS_OPTIONS = [
     dot: "bg-orange-500",
   },
 ];
-
-// ─── Interfaces ───────────────────────────────────────────────────────────────
-
-export // ─── Helpers ─────────────────────────────────────────────────────────────────
-function fmt(n: number | null | undefined, decimals = 2): string {
-  if (n == null) return "-";
-  return formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
 
 export function isSupplierProfitQueryEnabled(
   supplierId: string,

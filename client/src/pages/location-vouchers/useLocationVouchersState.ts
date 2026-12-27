@@ -4,7 +4,6 @@ import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
-import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +18,6 @@ const useView = scopedHistoryViewState("location-vouchers");
 
 export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}) {
   const mobileCards = useMobileCardTable();
-  const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
   const { registerCursorNav, clearCursorNav } = useCursorNav();
   const params = useParams();
@@ -72,19 +70,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   });
 
   const { isLoading, data, isError, refetch } = showAllMonths ? rangeQuery : monthQuery;
-  const formatNumber = (num: number | null | undefined, decimals = 2) => {
-    if (num == null || isNaN(num) || num === 0) return "";
-    return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  };
-
-  const formatDate = (dateStr: string) => {
-    try {
-      return formatDisplayDate(new Date(dateStr));
-    } catch {
-      return dateStr;
-    }
-  };
-
   const isStockTransfer = (vchType: string) => {
     const t = (vchType || "").toLowerCase();
     return t === "stock transfer" || t === "stocktransfer" || t === "st";
@@ -253,8 +238,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     headerFilters,
     headerRows,
     formatAmount,
-    formatDate,
-    formatNumber,
     getTransactionEditUrl,
     getVchTypeBadge,
     handleParticularsClick,

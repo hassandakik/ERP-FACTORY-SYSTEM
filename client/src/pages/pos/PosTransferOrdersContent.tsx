@@ -1,9 +1,10 @@
+import { formatDate } from "@/lib/format";
 // Extracted from ./PosTransferOrders.tsx
 import { CheckCircle2, ArrowRight, Clock, Eye, Pencil, Store, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { formatDate } from "./postransferorders/utils";
+
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";

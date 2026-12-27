@@ -97,8 +97,8 @@ describe("purchase orders", () => {
     const rows = within(await within(dialog).findByRole("table"))
       .getAllByRole("row")
       .slice(1);
-    expect(rows[0]).toHaveTextContent(/10 Mar 2026.*Second Co.*100/);
-    expect(rows[1]).toHaveTextContent(/MSKU1.*10 Feb 2026.*Unassigned.*125/);
+    expect(rows[0]).toHaveTextContent(/10\/03\/2026.*Second Co.*100/);
+    expect(rows[1]).toHaveTextContent(/MSKU1.*10\/02\/2026.*Unassigned.*125/);
     expect(within(dialog).getByText(/2 POs · Grand Total/).parentElement).toHaveTextContent("225");
     await page.user.click(rows[0]);
     expect(page.path()).toBe("/purchase-orders/32/edit");

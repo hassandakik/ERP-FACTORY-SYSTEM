@@ -1,4 +1,5 @@
 // Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
+import { formatDateTime } from "@/lib/format";
 import type { Attachment, Comment, TicketEvent } from "./TicketConversationApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
@@ -63,7 +64,7 @@ export function TicketCaseHistory({
           <li key={event.id} className="rounded-md border-s-2 ps-3">
             <span className="font-medium">{event.eventType.replaceAll("_", " ")}</span>
             <span className="ms-2 text-xs text-muted-foreground">
-              {userNames.get(event.actorId) ?? t("tickets.employee")} · {new Date(event.createdAt).toLocaleString()}
+              {userNames.get(event.actorId) ?? t("tickets.employee")} · {formatDateTime(event.createdAt)}
             </span>
             {event.reason && <p className="mt-1 whitespace-pre-wrap break-words text-xs">{event.reason}</p>}
           </li>
@@ -87,7 +88,7 @@ export function TicketCommentList({
       {comments?.map((c) => (
         <div key={c.id} className="rounded-lg bg-muted/50 p-3">
           <p className="text-xs text-muted-foreground">
-            {userNames.get(c.authorId) ?? t("tickets.employee")} · {new Date(c.createdAt).toLocaleString()}
+            {userNames.get(c.authorId) ?? t("tickets.employee")} · {formatDateTime(c.createdAt)}
           </p>
           <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
         </div>

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { labelSet } from "@/i18n/labelSet";
 import { useMemo, useState } from "react";
@@ -205,9 +206,7 @@ export function ProductionBonusHistoryPanel() {
           <ProductionBonusHistoryWorkers workers={error ? selected.workers : statements.filteredRows} />
           <p className="text-xs text-muted-foreground">
             {tNode("factory-production.totalsAreForBonuses", {
-              value: data?.generatedAt
-                ? new Date(data.generatedAt).toLocaleString()
-                : t("factory-production.theLatestRefresh"),
+              value: data?.generatedAt ? formatDateTime(data.generatedAt) : t("factory-production.theLatestRefresh"),
             })}
           </p>
         </>

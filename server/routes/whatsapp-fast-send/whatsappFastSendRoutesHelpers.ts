@@ -54,7 +54,7 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
     }
     const period = statementPeriod(req, res);
     if (!period) return;
-    const { startDate, endDate, periodLabel } = period;
+    const { periodLabel } = period;
     const safeName = account.name.replace(/[^\w\s.()-]/g, "_");
     const fileName = `${safeName} Statement ${periodLabel}.pdf`;
     const caption = `${account.name} — Statement ${periodLabel}`;
@@ -63,9 +63,9 @@ export async function sendAccountStatementFast(req: Request, res: Response): Pro
       accountType,
       accountId,
       companyId,
-      startDate,
-      endDate,
+      ...period,
       lang: "en",
+      userId: req.session.userId,
     });
 
     const result = await sendBufferFast(req, rule.whatsappChatId, pdfBuffer, fileName, caption, "application/pdf", {

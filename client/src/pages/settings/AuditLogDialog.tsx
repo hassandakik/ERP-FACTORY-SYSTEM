@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { renderEntries, renderItemChanges, eventTitle, readEntrySnapshots } from "./auditEventDetails";
 import type { AuditItem } from "./AuditLogDialogRevisionItemsTable";
 import type { AuditChangePair } from "./normalizeAuditChanges";
@@ -9,7 +10,6 @@ import {
   BUSINESS_FIELD_LABELS,
   fieldLabel,
   fmtBusinessValue,
-  fmtDate,
   getRecordLabel,
   isItemDiffKey,
   normalizeAuditChanges,
@@ -211,7 +211,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
           <span className="text-muted-foreground">{t("settings-edit-log.user")}</span>
           <span className="font-medium wrap-break-word">{String(log.username ?? "Unknown")}</span>
           <span className="text-muted-foreground">{t("settings-edit-log.dateTime")}</span>
-          <span>{fmtDate(String(log.createdAt ?? ""))}</span>
+          <span>{formatDateTime(String(log.createdAt ?? ""), { placeholder: "—" })}</span>
           <span className="text-muted-foreground">{t("settings-edit-log.company")}</span>
           <span className="font-medium wrap-break-word">
             {String(log.companyName ?? "") ||

@@ -1,3 +1,4 @@
+import { formatDayMonthTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { History as HistoryIcon } from "lucide-react";
@@ -47,14 +48,7 @@ export function StatusHistoryPanel({ historyLoading, historyLog }: StatusHistory
                   {entry.newValue ? `"${entry.newValue}"` : t("factory-setup.empty")}
                 </div>
               </div>
-              <span className="text-xs text-muted-foreground shrink-0">
-                {new Date(entry.createdAt).toLocaleString([], {
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
+              <span className="text-xs text-muted-foreground shrink-0">{formatDayMonthTime(entry.createdAt)}</span>
             </div>
           ))}
         </div>

@@ -1,10 +1,7 @@
-import { contentDisposition } from "../lib/contentDisposition";
 import fs from "fs";
 import { logger } from "../lib/logger";
 import os from "os";
 import path from "path";
-import { pipeline } from "stream/promises";
-import type { Response } from "express";
 import { type ExportCompany, streamFullExportZip, type StreamExportZipResult } from "./buildFullExportZip";
 
 const EXPORT_FILE_PREFIX = "erp-export-";
@@ -106,27 +103,11 @@ export async function releaseTemporaryExportArchive(filePath: string | undefined
   }
 }
 
-export async function streamTemporaryExportArchive(
-  res: Response,
-  filePath: string,
-  downloadName: string
-): Promise<void> {
-  let stat: fs.Stats;
+/** The archive's bytes; the file is removed whether or not it could be read. */
+export async function takeTemporaryExportArchive(filePath: string): Promise<Buffer> {
   try {
-    stat = await fs.promises.stat(filePath);
-  } catch (error: unknown) {
-    if ((error as { code?: string }).code === "ENOENT")
-      throw new Error("Export archive has expired or was already downloaded", { cause: error });
-    throw error;
+    return await fs.promises.readFile(filePath);
+  } finally {
+    await releaseTemporaryExportArchive(filePath);
   }
-
-  if (!stat.isFile() || stat.size <= 0) throw new Error("Export archive is unavailable");
-
-  res.setHeader("Content-Type", "application/zip");
-  res.setHeader("Content-Disposition", contentDisposition(downloadName));
-  res.setHeader("Content-Length", String(stat.size));
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Accel-Buffering", "no");
-
-  await pipeline(fs.createReadStream(filePath), res);
 }

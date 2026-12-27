@@ -8,7 +8,7 @@
  * server then posts is the kind of difference a tenant notices on a receipt.
  */
 import { describe, expect, it } from "vitest";
-import { billingDayLabel, buildPaymentAllocations, currencySymbol, fmtMoney, fmtMoneyCurrency, ordinal } from "./utils";
+import { billingDayLabel, buildPaymentAllocations, currencySymbol, fmtMoneyCurrency, ordinal } from "./utils";
 
 function ledgerRow(year: number, month: number, expected: string, paid: string) {
   return { year, month, expectedAmount: expected, paidAmount: paid };
@@ -31,9 +31,6 @@ describe("currency display", () => {
   it("shows a dash for an amount that was never entered", () => {
     expect(fmtMoneyCurrency(null)).toBe("—");
     expect(fmtMoneyCurrency("")).toBe("—");
-    expect(fmtMoney(undefined)).toBe("—");
-    // Zero is an amount; it must not read as missing.
-    expect(fmtMoney(0)).toBe("0");
   });
 });
 

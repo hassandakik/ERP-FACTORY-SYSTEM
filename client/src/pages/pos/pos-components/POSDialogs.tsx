@@ -1,5 +1,6 @@
 // Standalone pieces of the ERP POS sale screen, each with its own typed props:
 // the saved-drafts dialog and the hidden stock-level print template.
+import { formatDateTime } from "@/lib/format";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -114,9 +115,9 @@ function DraftListItem({
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                {new Date(
+                {formatDateTime(
                   String(draft.updated_at || draft.updatedAt || draft.created_at || draft.createdAt || "")
-                ).toLocaleString()}
+                )}
               </p>
             </>
           );
@@ -151,7 +152,7 @@ export function PosStockPrintTemplate({ printRef, activeLocation, rows: stockInv
             {tNode("pos.pOSDialogs.location", { name: activeLocation?.name, code: activeLocation?.code })}
           </p>
           <p className="text-sm">
-            {t("pos.pOSDialogs.printed")} {new Date().toLocaleString()}
+            {t("pos.pOSDialogs.printed")} {formatDateTime(new Date())}
           </p>
         </div>
         <table className="w-full border-collapse">
