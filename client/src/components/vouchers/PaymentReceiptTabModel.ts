@@ -34,6 +34,19 @@ function shareOfBalance(balance: number, total: number): number {
   return total > 0 ? Math.min(100, (total / Math.max(Math.abs(balance), total)) * 100) : 0;
 }
 
+/**
+ * When the Pay From / Receive Into field is active, the sidebar and autocomplete offer
+ * Cash / Bank / Loans ledger accounts + bank accounts only.
+ */
+function usePayFromChoices(choices: PaymentReceiptTabValues["allAccounts"], sidebar: Account[]) {
+  const payFromKeys = useMemo(() => new Set(choices.map((a) => `${a.type}:${a.id}`)), [choices]);
+  const payFromSidebar = useMemo(
+    () => sidebar.filter((a) => payFromKeys.has(`${a.type}:${a.id}`)),
+    [sidebar, payFromKeys]
+  );
+  return { payFromKeys, payFromSidebar };
+}
+
 export function usePaymentReceiptTabModel({
   form,
   entries,
@@ -190,22 +203,12 @@ export function usePaymentReceiptTabModel({
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
   const meterPct = shareOfBalance(accountBalance, usdTotal);
 
-  // When the Pay From / Receive Into field is active, restrict the sidebar and autocomplete to
-  // Cash / Bank / Loans ledger accounts + bank accounts only.
-  const payFromKeys = useMemo(() => {
-    const src = payFromAccounts ?? allAccounts;
-    return new Set(src.map((a) => `${a.type}:${a.id}`));
-  }, [payFromAccounts, allAccounts]);
-
-  const filteredSidebarForPayFrom = useMemo(
-    () => filteredSidebarAccounts.filter((a) => payFromKeys.has(`${a.type}:${a.id}`)),
-    [filteredSidebarAccounts, payFromKeys]
-  );
+  const { payFromKeys, payFromSidebar } = usePayFromChoices(payFromAccounts ?? allAccounts, filteredSidebarAccounts);
 
   // Shared AccountSidebar props
   const sidebarProps = {
     accounts: sidebarAccounts,
-    filteredAccounts: payFromActive ? filteredSidebarForPayFrom : filteredSidebarAccounts,
+    filteredAccounts: payFromActive ? payFromSidebar : filteredSidebarAccounts,
     onSelectAccount: handleAccountSelect,
     searchValue: sidebarSearchValue,
     onSearchChange: setSidebarSearchValue,

@@ -29,6 +29,7 @@ export default function AccountSidebar({
   onAutoCreateAccount,
   isAutoCreating = false,
   activeTargetLabel,
+  ...voucher
 }: AccountSidebarProps) {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
   const {
@@ -43,17 +44,12 @@ export default function AccountSidebar({
     formatBalance,
     getBalanceColorClass,
   } = useAccountSidebarState({
+    ...voucher,
     filteredAccounts,
     onSelectAccount,
     searchValue,
     highlightedIndex,
     onHighlightedIndexChange,
-    entries,
-    mode,
-    paymentAccountId,
-    paymentAccountType,
-    voucherTotal,
-    postedEffect,
     isFactoryCompany,
     onAutoCreateAccount,
   });

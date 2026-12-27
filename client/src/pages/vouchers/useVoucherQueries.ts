@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Supplier, Customer, FixedAsset, Employee } from "./voucherTypes";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import type { Account } from "@/components/AccountSidebar";
+import { useVoucherSidebarAccounts } from "./useVoucherSidebarAccounts";
 import { useVoucherAccountQueries, type UseVoucherQueriesProps } from "./useVoucherAccountQueries";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -89,15 +89,7 @@ export function useVoucherQueries({
     data: sidebarAccounts = [],
     isError: sidebarAccountsError,
     refetch: refetchSidebarAccounts,
-  } = useQuery<Account[]>({
-    queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
-    enabled: loadVoucherAccountData && !!selectedCompany?.id,
-    // Live supplier balances: refetch on every focus without a staleTime of 0,
-    // which the realtime audit (scripts/audit-realtime.mjs) keeps out of this surface.
-    refetchOnWindowFocus: "always",
-    // Opening a new or saved voucher reads the balances again.
-    refetchOnMount: "always",
-  });
+  } = useVoucherSidebarAccounts(selectedCompany?.id, loadVoucherAccountData);
 
   const { data: voucherToEdit, isLoading: loadingVoucher } = useEditSourceQuery({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],

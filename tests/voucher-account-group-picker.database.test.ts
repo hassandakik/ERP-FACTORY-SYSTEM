@@ -112,6 +112,7 @@ async function call(path: string, companyId: number, query: Record<string, strin
       res.body = body;
       return res;
     },
+    setHeader: () => res,
   };
   await defined(handlers.get(path), "handlers.get(path)")({ session: { currentCompanyId: companyId }, query }, res);
   if (res.statusCode !== 200) throw new Error(`${path} -> ${res.statusCode} ${JSON.stringify(res.body)}`);

@@ -3,9 +3,8 @@ import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
-import type { JournalFormData, JournalVoucherEntry, JournalVoucherToEdit } from "./types";
-import { balanceAfterLines, typedAmount, typedEntries } from "../voucherMoney";
-import { postedVoucherEffect } from "../postedVoucherEffect";
+import type { JournalVoucherEntry, JournalVoucherToEdit } from "./types";
+import { typedAmount, typedEntries } from "../voucherMoney";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
@@ -20,16 +19,13 @@ export function useJournalAccountSidebar({
   factorySuppliersList,
   fixedAssets,
   hydratedVoucherIdRef,
-  journalEntries,
   journalForm,
   ledgerAccounts,
   ledgerAccountsFetched,
-  money,
   setActiveJournalRowState,
   setJournalEffectiveDate,
   setLiveAccountSearch,
   setTransactionRate,
-  sidebarAccounts,
   suppliers,
   suppliersFetched,
   voucherToEdit,
@@ -45,16 +41,13 @@ export function useJournalAccountSidebar({
   | "factorySuppliersList"
   | "fixedAssets"
   | "hydratedVoucherIdRef"
-  | "journalEntries"
   | "journalForm"
   | "ledgerAccounts"
   | "ledgerAccountsFetched"
-  | "money"
   | "setActiveJournalRowState"
   | "setJournalEffectiveDate"
   | "setLiveAccountSearch"
   | "setTransactionRate"
-  | "sidebarAccounts"
   | "suppliers"
   | "suppliersFetched"
   | "voucherToEdit"
@@ -141,22 +134,6 @@ export function useJournalAccountSidebar({
     setShowAccountSidebar(false);
     setActiveJournalRowState(null);
     focusVisibleJournalInput([`input-journal-amount-${rowIndex}`, `input-journal-amount-mobile-${rowIndex}`], true);
-  };
-
-  // Undefined until the balances load, or for an account the server lists none for: never a false zero.
-  const getAccountBalance = (accountType: string, accountId: number): number | undefined =>
-    sidebarAccounts.find((account) => account.type === accountType && account.id === accountId)?.balance;
-
-  const posted = useMemo(() => postedVoucherEffect(voucherToEdit), [voucherToEdit]);
-  /** The balance of a line's account once the journal is saved, or undefined when it cannot be worked out. */
-  const getNewBalance = (entry: JournalFormData["entries"][number] | undefined): number | undefined => {
-    if (!entry || entry.accountId <= 0) return undefined;
-    const { accountType, accountId } = entry;
-    const balance = getAccountBalance(accountType, accountId);
-    if (balance === undefined) return undefined;
-    const lines = journalEntries.filter((line) => line.accountType === accountType && line.accountId === accountId);
-    const after = balanceAfterLines(balance - posted(accountType, accountId), lines, money);
-    return Number.isFinite(after) ? after : undefined;
   };
 
   const handleJournalTypeChange = (index: number, newType: "DR" | "CR") => {
@@ -262,8 +239,6 @@ export function useJournalAccountSidebar({
     createAccountContext,
     filteredJournalAccounts,
     focusVisibleJournalInput,
-    getAccountBalance,
-    getNewBalance,
     handleJournalAccountSelect,
     handleJournalTypeChange,
     journalAccountHighlightedIndex,

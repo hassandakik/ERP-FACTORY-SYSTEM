@@ -1,6 +1,7 @@
 // Extracted from ./AccountSidebar.tsx
 import { useEffect, useRef, KeyboardEvent } from "react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { projectedAccountBalance } from "./projectedAccountBalance";
 import { nothingPosted, type PostedEffect } from "@/pages/vouchers/postedVoucherEffect";
 
 export interface Account {
@@ -117,41 +118,8 @@ export function useAccountSidebarState({
       }
     }
   };
-  // Calculate projected balances based on voucher entries
-  const getProjectedBalance = (account: Account): number => {
-    const currentBalance = Number(account.balance ?? 0) - postedEffect(account.type, account.id);
-    let adjustment = 0;
-    const isPaymentAccount = account.id === paymentAccountId && account.type === paymentAccountType;
-
-    // Check if this is the payment/receipt account
-    if (isPaymentAccount && voucherTotal > 0) {
-      // For payment vouchers, the payment account balance decreases
-      // For receipt vouchers, the receipt account balance increases
-      adjustment = mode === "payment" ? -voucherTotal : voucherTotal;
-    }
-
-    // For non-payment accounts, check if they appear in the entries
-    if (!isPaymentAccount) {
-      const entryAmount = entries
-        .filter(
-          (entry) =>
-            entry.accountId === account.id &&
-            entry.accountType === account.type &&
-            entry.amount &&
-            !isNaN(Number(entry.amount))
-        )
-        .reduce((sum, entry) => sum + Number(entry.amount), 0);
-
-      // Payment: debit entry increases the balance (moves liability toward zero, increases asset/expense).
-      // Receipt: credit entry decreases the balance.
-      // The sign convention on the stored balance handles the visual interpretation.
-      if (entryAmount > 0) {
-        adjustment += mode === "payment" ? entryAmount : -entryAmount;
-      }
-    }
-
-    return Math.round((currentBalance + adjustment) * 100) / 100;
-  };
+  const projection = { entries, mode, paymentAccountId, paymentAccountType, voucherTotal, postedEffect };
+  const getProjectedBalance = (account: Account): number => projectedAccountBalance(account, projection);
 
   // Keep keyboard highlighting visible without asking the browser to scroll every
   // ancestor. Element.scrollIntoView() can move the whole vouchers page when the
