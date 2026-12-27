@@ -4,7 +4,7 @@ import type {
   TransferImportValidationResult,
 } from "@/pages/vouchers/stock-transfer-form/transferFormTypes";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
 

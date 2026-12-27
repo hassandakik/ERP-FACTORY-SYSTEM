@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

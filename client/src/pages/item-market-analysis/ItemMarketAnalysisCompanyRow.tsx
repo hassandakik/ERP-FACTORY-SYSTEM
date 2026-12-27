@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import type { MarketRow } from "@/pages/item-market-analysis/itemMarketAnalysisParts";

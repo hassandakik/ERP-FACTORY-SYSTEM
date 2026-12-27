@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

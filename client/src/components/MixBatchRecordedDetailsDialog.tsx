@@ -1,5 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatMoney, formatQuantity } from "@/lib/format";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,9 @@ interface MixBatchRecordedDetailsDialogProps {
  * Read-only historical viewer: the saved source rows and recorded batch cost,
  * never today's supplier rates.
  */
+/** A recorded cost keeps up to four decimals. */
+const recordedCost = (value: number) => formatMoney(value, { currency: "USD", maximumFractionDigits: 4 });
+
 export function MixBatchRecordedDetailsDialog({
   batch,
   open,
@@ -54,19 +57,19 @@ export function MixBatchRecordedDetailsDialog({
       <div>
         <p className="text-sm text-muted-foreground">{t("mixbatches.totalWeight")}</p>
         <p className="text-lg font-semibold font-mono">
-          {tNode("mixbatches.kgNote", { totalWeightKg: formatNumber(parseFloat(batch?.totalWeightKg || "0"), 3) })}
+          {tNode("mixbatches.kgNote", { totalWeightKg: formatQuantity(parseFloat(batch?.totalWeightKg || "0"), 3) })}
         </p>
       </div>
       {!hideCosts && (
         <>
           <div>
             <p className="text-sm text-muted-foreground">{t("mixbatches.recordedTotalCostLabel")}</p>
-            <p className="text-lg font-semibold font-mono">${formatNumber(parseFloat(batch?.totalCost || "0"), 4)}</p>
+            <p className="text-lg font-semibold font-mono">{recordedCost(parseFloat(batch?.totalCost || "0"))}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">{t("mixbatches.recordedBlendedCostKg")}</p>
             <p className="text-lg font-semibold font-mono" data-testid="text-recorded-blended-cost">
-              ${formatNumber(recordedBatchCost.costPerKg, 4)}
+              {recordedCost(recordedBatchCost.costPerKg)}
             </p>
           </div>
         </>
@@ -169,21 +172,21 @@ function RecordedSourcesTable({
           header: t("mixbatches.weightKg"),
           numeric: true,
           className: "font-mono text-sm",
-          cell: (source) => formatNumber(parseFloat(source.weightKg) || 0, 3),
+          cell: (source) => formatQuantity(parseFloat(source.weightKg) || 0, 3),
         },
         !hideCosts && {
           id: "costPerKg",
           header: t("mixbatches.costPerKg"),
           numeric: true,
           className: "font-mono text-sm",
-          cell: (source) => `$${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}`,
+          cell: (source) => recordedCost(parseFloat(source.costPerKg ?? "0") || 0),
         },
         !hideCosts && {
           id: "totalCost",
           header: t("mixbatches.totalCost"),
           numeric: true,
           className: "font-mono text-sm",
-          cell: (source) => `$${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}`,
+          cell: (source) => recordedCost(parseFloat(source.totalCost ?? "0") || 0),
         },
       ]}
     />

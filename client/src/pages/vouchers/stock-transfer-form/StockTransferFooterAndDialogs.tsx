@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, FileDown, GitBranch } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
 import { StockTransferRevisionHistory } from "../StockTransferRevisionHistory";
 import { ApproveRevisionDialog } from "./dialogs/ApproveRevisionDialog";
 import { TransferExcelImport } from "./dialogs/TransferExcelImport";
@@ -147,7 +146,6 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
         transferRevisionsExpanded={transferRevisionsExpanded}
         setTransferRevisionsExpanded={setTransferRevisionsExpanded}
         setApproveRevisionTarget={setApproveRevisionTarget}
-        formatNumber={formatNumber}
       />
 
       <SaveAsRevisionDialog

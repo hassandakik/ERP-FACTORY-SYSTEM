@@ -13,7 +13,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getContainerStatusLabel } from "./otwHelpers";
 import type { ContainerWithSupplier } from "./otwHelpers";

@@ -1,7 +1,7 @@
 import type { LedgerLine } from "./LedgerLine";
 // Extracted from ./Customers.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { Building2, Printer, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";

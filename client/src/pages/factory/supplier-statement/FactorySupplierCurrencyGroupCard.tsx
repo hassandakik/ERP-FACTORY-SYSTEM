@@ -8,7 +8,7 @@ import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { DataTable } from "@/components/ui/data-table";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import {
   getRowTotalOwed,
   rowCommissionDisplay,

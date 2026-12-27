@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { useReactToPrint } from "react-to-print";
 import { balanceSideLabel } from "./agentStatementMath";
 import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";

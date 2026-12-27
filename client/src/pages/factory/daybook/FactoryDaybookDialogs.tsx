@@ -16,7 +16,7 @@ import { FactoryDocumentCompareButton } from "../document-price-comparison/Facto
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { formatDaybookDescription } from "./daybookUtils";
 import { DaybookEntryReferenceDialog } from "./DaybookEntryReferenceDialog";
 import { ViewEntryModal } from "./ViewEntryModal";
@@ -64,7 +64,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                     {tNode("factory-books.currentAmount", { currencyCode: costEditEntry.currencyCode })}
                   </Label>
                   <div className="text-sm text-muted-foreground font-mono mt-0.5">
-                    {formatNumber(parseFloat(costEditEntry.amountCurrency || "0"), 2)} {costEditEntry.currencyCode}
+                    {formatNumber(parseFloat(costEditEntry.amountCurrency || "0"))} {costEditEntry.currencyCode}
                   </div>
                 </div>
                 <div>

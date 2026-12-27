@@ -1,6 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./EditMixBatchDialog.tsx to keep that module under the source-size cap.
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -197,11 +197,11 @@ export function EditMixBatchDialogMixSourceEditReview({
           <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div>
               <p className="text-xs text-muted-foreground">{t("mixbatches.savedKg")}</p>
-              <p className="font-mono">{formatNumber(Number(sourceReview.recordedWeightKg), 3)}</p>
+              <p className="font-mono">{formatQuantity(Number(sourceReview.recordedWeightKg), 3)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("mixbatches.proposedKg")}</p>
-              <p className="font-mono">{formatNumber(Number(sourceReview.proposedWeightKg), 3)}</p>
+              <p className="font-mono">{formatQuantity(Number(sourceReview.proposedWeightKg), 3)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t("mixbatches.savedUsd")}</p>
@@ -248,7 +248,7 @@ export function EditMixBatchDialogMixBatchRecordedValuation({
         <div>
           <p className="text-xs text-muted-foreground">{t("mixbatches.recordedWeight")}</p>
           <p className="font-mono font-semibold">
-            {tNode("mixbatches.kg4", { totalWeightKg: formatNumber(recordedBatchCost.totalWeightKg, 3) })}
+            {tNode("mixbatches.kg4", { totalWeightKg: formatQuantity(recordedBatchCost.totalWeightKg, 3) })}
           </p>
         </div>
         <div>

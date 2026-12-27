@@ -1,5 +1,5 @@
 import type { ArticleRow } from "@/pages/factory/createproformav5drawer/types";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 // Extracted from ./CreateProformaV5DrawerSection.tsx
 import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle } from "lucide-react";

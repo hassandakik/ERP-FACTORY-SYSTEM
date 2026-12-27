@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
@@ -45,7 +45,7 @@ function MatrixGroupRow({ group, model }: { group: MatrixGroup; model: Model }) 
         const quantity = group.locationData[location.id]?.quantity || 0;
         return (
           <td key={location.id} className="p-4 align-middle text-center font-mono text-sm">
-            {quantity > 0 ? formatNumber(quantity, 0) : "-"}
+            {quantity > 0 ? formatQuantity(quantity, 0) : "-"}
           </td>
         );
       })}
@@ -82,7 +82,7 @@ function MatrixItemRow({ item, model }: { item: MatrixItem; model: Model }) {
               }}
               data-testid={`cell-item-${item.id}-loc-${location.id}`}
             >
-              {hasStock ? formatNumber(quantity, 0) : "-"}
+              {hasStock ? formatQuantity(quantity, 0) : "-"}
             </Button>
           </td>
         );

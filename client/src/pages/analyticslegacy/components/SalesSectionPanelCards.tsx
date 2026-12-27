@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { ChevronRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";

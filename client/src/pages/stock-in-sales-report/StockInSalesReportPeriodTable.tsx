@@ -4,7 +4,7 @@ import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { useStockInSalesReportSummaryModel } from "./StockInSalesReportSummaryModel";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -78,11 +78,11 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                         onClick={() => m.openDetail(row)}
                       >
                         <TableCell className="py-3 font-medium">{m.formatPeriodLabel(row)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(row.openingStockQty, 0)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(row.stockInQty, 0)}</TableCell>
-                        <TableCell className="text-end font-mono">{formatNumber(row.stockOutQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatQuantity(row.openingStockQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatQuantity(row.stockInQty, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{formatQuantity(row.stockOutQty, 0)}</TableCell>
                         <TableCell className="text-end font-mono font-semibold">
-                          {formatNumber(row.closingStockQty, 0)}
+                          {formatQuantity(row.closingStockQty, 0)}
                         </TableCell>
                         <TableCell className="text-end font-mono">{m.formatAmount(row.closingStockValue)}</TableCell>
                         <TableCell className="text-end font-mono">{m.formatAmount(row.totalSales)}</TableCell>
@@ -99,10 +99,10 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                     <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">
                       {t("stock-in-sales-report.total")}
                     </TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(m.summary.openingStockQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(m.summary.stockInQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(m.summary.stockOutQty, 0)}</TableCell>
-                    <TableCell className="text-end font-mono">{formatNumber(m.summary.closingStockQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.openingStockQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockInQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.stockOutQty, 0)}</TableCell>
+                    <TableCell className="text-end font-mono">{formatQuantity(m.summary.closingStockQty, 0)}</TableCell>
                     <TableCell className="text-end font-mono">{m.formatAmount(m.summary.closingStockValue)}</TableCell>
                     <TableCell className="text-end font-mono">{m.formatAmount(m.summary.totalSales)}</TableCell>
                     <TableCell className="text-end font-mono">{m.formatSignedAmount(m.summary.costProfit)}</TableCell>

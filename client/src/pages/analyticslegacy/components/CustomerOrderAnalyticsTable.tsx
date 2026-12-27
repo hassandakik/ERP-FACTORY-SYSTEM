@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ChevronRight } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import type { FactoryCustomerOrderAnalytics } from "@/pages/analyticslegacy/types";
 import type { Dispatch } from "react";
