@@ -33,31 +33,30 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         role="group"
         aria-label={t("factory-production.productionDonutChart")}
       >
-        {segments.map((segment) => {
-          const label = `${GROUP_LABELS[segment.name] ?? segment.name}: ${formatCount(segment.value)} kg (${segment.share.toFixed(1)}%)`;
-          return (
-            <circle
-              key={segment.name}
-              className="production-donut-slice"
-              data-testid="production-pie-slice"
-              cx="60"
-              cy="60"
-              r="49"
-              fill="none"
-              stroke={segment.color}
-              strokeWidth="16"
-              pathLength={100}
-              strokeDasharray={`${segment.length.toFixed(3)} ${(100 - segment.length).toFixed(3)}`}
-              strokeDashoffset={(-segment.start).toFixed(3)}
-              transform="rotate(-90 60 60)"
-              role="img"
-              aria-label={label}
-              tabIndex={0}
-            >
-              <title>{label}</title>
-            </circle>
-          );
-        })}
+        <g fill="none" strokeWidth="16" transform="rotate(-90 60 60)">
+          {segments.map((segment) => {
+            const label = `${GROUP_LABELS[segment.name] ?? segment.name}: ${formatCount(segment.value)} kg (${segment.share.toFixed(1)}%)`;
+            return (
+              <circle
+                key={segment.name}
+                className="production-donut-slice"
+                data-testid="production-pie-slice"
+                cx="60"
+                cy="60"
+                r="49"
+                stroke={segment.color}
+                pathLength={100}
+                strokeDasharray={`${segment.length.toFixed(3)} ${(100 - segment.length).toFixed(3)}`}
+                strokeDashoffset={(-segment.start).toFixed(3)}
+                role="img"
+                aria-label={label}
+                tabIndex={0}
+              >
+                <title>{label}</title>
+              </circle>
+            );
+          })}
+        </g>
       </svg>
       <div className="production-donut-total">
         <span>{tNode("factory-production.kg2", { total: formatCount(total) })}</span>
