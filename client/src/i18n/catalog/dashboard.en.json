@@ -191,5 +191,9 @@
   "dashboard.whatWe": "What We Have",
   "dashboard.whatWeOwe": "What We Owe",
   "dashboard.whatWeSpent": "What We Spent",
-  "dashboard.yesterday": "Yesterday"
+  "dashboard.yesterday": "Yesterday",
+  "dashboard.fxAccounts": "Accounts",
+  "dashboard.fxTransactionHistory": "Transaction history",
+  "dashboard.fxExchangeRates": "Exchange rates",
+  "dashboard.whatWeHaveMinusOwe": "What we have minus what we owe"
 }

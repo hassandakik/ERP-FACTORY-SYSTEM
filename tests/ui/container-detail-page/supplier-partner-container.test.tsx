@@ -113,8 +113,8 @@ describe("the figures", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Container INV-61");
     expect(screen.getByTestId("badge-sp-status-61")).toHaveTextContent("OFFLOADED");
     expect(screen.getByRole("row", { name: /^duty fee/ })).toHaveTextContent("duty feeAtlas$40.002026-03-05");
-    expect(screen.getByRole("row", { name: /^transport/ })).toHaveTextContent("transport—$15.00—");
-    expect(screen.getByRole("row", { name: /^paid now/ })).toHaveTextContent("Crane$12.00");
+    expect(screen.getByRole("row", { name: /^Transport/ })).toHaveTextContent("Transport—$15.00—");
+    expect(screen.getByRole("row", { name: /^Paid now/ })).toHaveTextContent("Crane$12.00");
     expect(screen.getByRole("row", { name: /\$8\.00$/ })).toHaveTextContent("——$8.00");
     expect(screen.queryByText("Extra Charges")).toBeNull();
     // An offloaded container can no longer be changed or offloaded again.

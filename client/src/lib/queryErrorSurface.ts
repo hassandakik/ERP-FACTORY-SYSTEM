@@ -60,7 +60,7 @@ function errorStatus(error: unknown): number | undefined {
 
 function errorMessage(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === "string" && message.trim() ? message.trim() : "Request failed";
+  return typeof message === "string" && message.trim() ? message.trim() : shellText("shell.requestFailed");
 }
 
 export interface QueryErrorNotice {

@@ -171,7 +171,7 @@ export function useStockTransferOrderRevisionAndImport({
               rawCode: code,
               rawName: name,
               stockItemId: null,
-              stockItemName: name || code || "Unknown",
+              stockItemName: name || code || stockTransferOrderText("stock-transfer-order.unknown"),
               currentQty: 0,
               change,
               newQty: Math.max(0, change),

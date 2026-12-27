@@ -1,12 +1,11 @@
 // Extracted from ./HistoricalAccounting.tsx
+import { codeLabel } from "@/components/CodeLabel";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { Workpaper } from "@/pages/historical/useHistoricalAccountingStateTypes";
 import type { useHistoricalAccountingState } from "./useHistoricalAccountingState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { historicalCatalog, historicalText } from "@/i18n/catalog/historical";
-
-export const prettify = (s: string) => s.replaceAll("_", " ").replace(/\b\w/g, (k) => k.toUpperCase());
 
 export function HistoricalAccountingHeader({
   selected,
@@ -65,7 +64,7 @@ export function HistoricalAccountingHeader({
           period={{ from, to: asOf }}
           rows={selected.reconciliationEvidence.items}
           columns={[
-            { header: t("historical.source"), value: (r) => prettify(r.source) },
+            { header: t("historical.source"), value: (r) => codeLabel(r.source) },
             { header: t("historical.count"), value: (r) => r.total, type: "number" },
             { header: t("historical.recordedAfterward"), value: (r) => r.recordedAfterAsOf, type: "number" },
             { header: t("historical.currentlyVoided"), value: (r) => r.voidedCurrently, type: "number" },

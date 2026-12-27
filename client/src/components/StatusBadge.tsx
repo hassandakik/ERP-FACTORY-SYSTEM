@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { CodeLabel } from "@/components/CodeLabel";
 import { cn } from "@/lib/utils";
 import { STATUS_MAP, type StatusKind } from "./statusKinds";
 
@@ -18,9 +19,9 @@ export interface StatusBadgeProps {
  */
 export function StatusBadge({ status, label, showIcon = true, className, "data-testid": testId }: StatusBadgeProps) {
   const key = String(status).toLowerCase().replace(/[\s-]/g, "_") as StatusKind;
-  const meta = STATUS_MAP[key] ?? { label: String(status), variant: "muted" as const };
+  const meta = STATUS_MAP[key] ?? { icon: undefined, variant: "muted" as const };
   const Icon = meta.icon;
-  const text = label ?? meta.label;
+  const text = label ?? <CodeLabel code={String(status)} />;
   return (
     <Badge variant={meta.variant} className={cn("gap-1", className)} data-testid={testId ?? `badge-status-${key}`}>
       {showIcon && Icon && (

@@ -139,5 +139,3 @@ export async function read<T>(url: string): Promise<T> {
   if (!res.ok) throw new Error(data.message ?? groupConsolidationText("group-consolidation.accountingReportCouldNot"));
   return data as T;
 }
-
-export const label = (s: string) => s.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());

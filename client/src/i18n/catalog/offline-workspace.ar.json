@@ -257,5 +257,9 @@
   "offline.auto.scope": "بعد إعداد خزنة الشركة المشفرة وفتحها، تُحدَّث بيانات الأعمال المراجعة للقراءة بينما يكون التطبيق مفتوحًا ومتصلاً. لا يؤدي ذلك إلى إرسال معاملات دون اتصال أو تبديل الشركات.",
   "offline.auto.title": "التجهيز التلقائي للبيانات دون اتصال",
   "offline.records.matches": "{count} سجلات مطابقة · عرض حتى 200",
-  "offline.records.savedAt": "تم الحفظ في {cachedAt}"
+  "offline.records.savedAt": "تم الحفظ في {cachedAt}",
+  "offline-workspace.directory.containers": "الحاويات",
+  "offline-workspace.directory.accounts": "الحسابات",
+  "offline-workspace.directory.parties": "الأطراف",
+  "offline-workspace.directory.posCustomers": "عملاء نقطة البيع"
 }

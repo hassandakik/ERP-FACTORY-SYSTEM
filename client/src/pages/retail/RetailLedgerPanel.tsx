@@ -76,7 +76,7 @@ export function RetailLedgerPanel({
           {(reasonsQuery.data?.reasons ?? []).map((reason) => (
             <div key={reason.reasonCode}>
               <Label className="text-xs">
-                {reason.label ?? reason.reasonCode} ({reason.direction.replace("_", " ")})
+                {reason.label ?? reason.reasonCode} ({t(`retail.direction.${reason.direction}`)})
               </Label>
               <UnifiedAccountPicker
                 options={[

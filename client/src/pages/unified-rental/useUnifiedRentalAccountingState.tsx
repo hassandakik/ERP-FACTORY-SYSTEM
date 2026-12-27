@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { LabelledInput, LabelledNumericInput } from "@/components/ui/labelled-input";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
@@ -33,8 +34,6 @@ async function get<T>(u: string): Promise<T> {
   if (!res.ok) throw new Error(data.message ?? unifiedRentalText("unified-rental.rentalAccountingUnavailable"));
   return data as T;
 }
-
-export const name = (v: string) => v.replaceAll("_", " ").replace(/\b\w/g, (x) => x.toUpperCase());
 
 /** Why the link was not cancelled. */
 const cannotCancelMessage = (e: Error) => ({
@@ -214,7 +213,7 @@ export function UnifiedRentalAccountingSection({
           <SelectContent>
             {CATEGORIES.map((c) => (
               <SelectItem value={c} key={c}>
-                {name(c)}
+                {codeLabel(c)}
               </SelectItem>
             ))}
           </SelectContent>

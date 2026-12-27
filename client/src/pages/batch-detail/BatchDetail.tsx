@@ -183,7 +183,6 @@ export default function BatchDetail(props: BatchDetailProps) {
                       cell: (row) => (
                         <StatusBadge
                           status={row.bale.status}
-                          label={row.bale.status.replace(/_/g, " ")}
                           showIcon={false}
                           data-testid={`badge-status-${row.bale.id}`}
                         />

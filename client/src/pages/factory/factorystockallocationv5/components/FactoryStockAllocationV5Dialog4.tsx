@@ -146,7 +146,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                 {t("factory-sales.linking")}
               </>
             ) : (
-              `Link ${linkSelected.size > 0 ? linkSelected.size + " " : ""}Container${linkSelected.size !== 1 ? "s" : ""}`
+              t("factory-sales.linkContainersCount", { count: linkSelected.size })
             )}
           </Button>
         </DialogFooter>

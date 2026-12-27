@@ -1,9 +1,10 @@
+import { renderCode } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Package } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { DrilldownBack, format, kg, monthText, validMonths } from "./FactoryMonthlyProductionWorkers";
+import { dateLabel, DrilldownBack, format, kg, monthText, validMonths } from "./FactoryMonthlyProductionWorkersParts";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
 import { MonthlyProductionBaleFilters } from "./MonthlyProductionBaleFilters";
@@ -12,7 +13,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
 export { FactoryMonthlyProductionWorkers } from "./FactoryMonthlyProductionWorkers";
-const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : "—");
 
 export function FactoryMonthlyProductionBales() {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
@@ -174,7 +174,7 @@ function renderProducedBales({ dt, view, data, state }: LoadedBales & Pick<Produ
                   <strong className="block break-all font-mono text-sm">{bale.referenceNumber}</strong>
                   <span className="block break-all text-xs text-muted-foreground">{bale.baleCode}</span>
                 </div>
-                <span className="rounded-lg bg-muted px-2 py-1 text-xs">{bale.status.replaceAll("_", " ")}</span>
+                <span className="rounded-lg bg-muted px-2 py-1 text-xs">{renderCode(bale.status)}</span>
               </div>
               <h3 className="mt-2 break-words text-sm font-medium">{bale.productName || data.product.name}</h3>
               <p className="break-all text-xs text-muted-foreground">{bale.articleCode || data.product.articleCode}</p>
@@ -254,7 +254,7 @@ function renderBaleTable({ view, data, state }: LoadedBales) {
                 <td className="p-3 text-end">{format(bale.quantity)}</td>
                 <td className="p-3">{[bale.category, bale.grade].filter(Boolean).join(" · ") || "—"}</td>
                 <td className="p-3">{bale.locationName || "—"}</td>
-                <td className="p-3">{bale.status.replaceAll("_", " ")}</td>
+                <td className="p-3">{renderCode(bale.status)}</td>
               </tr>
             ))}
           </tbody>

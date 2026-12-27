@@ -22,7 +22,7 @@ import {
 } from "@/components/financial/VoucherCostCenters";
 import type { DaybookEntry } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { factoryBooksCatalog, factoryBooksText } from "@/i18n/catalog/factory-books";
 
 const STANDALONE_EXPENSE_TYPES = new Set(["EXPENSE", "OPERATING_EXPENSE", "FACTORY_EXPENSE"]);
 const API_BASE = "/api/factory/cost-centers";
@@ -118,7 +118,7 @@ function CostCenterAllocationSection() {
 function buildExpenseSource(entry: DaybookEntry, data: SourceCostCenterAllocation | undefined) {
   const source: VoucherExpenseEntry = {
     entryId: entry.id,
-    accountName: entry.description || "Factory operating expense",
+    accountName: entry.description || factoryBooksText("factory-books.factoryOperatingExpense"),
     accountCode: "FACTORY_DAYBOOK",
     accountType: "Expense",
     costTreatment: "EXPENSE",

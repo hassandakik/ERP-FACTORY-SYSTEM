@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
 import type ExcelJS from "exceljs";
 import { fetchProduction } from "../factoryProductionTargetsModel";
@@ -56,7 +57,7 @@ function createWorkbook(
     [16, 16, 12, 12, 15, 17, 15, 15, 17, 18]
   );
   for (const day of data.summary) {
-    const dayName = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(
+    const dayName = new Intl.DateTimeFormat(interfaceLocale(), { timeZone: "UTC", weekday: "long" }).format(
       new Date(day.date + "T12:00:00Z")
     );
     appendBody(

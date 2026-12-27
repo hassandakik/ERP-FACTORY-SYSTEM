@@ -19,7 +19,7 @@ const activeUserColumns: DataTableColumn<ActiveUser>[] = [
       return panelsText("panels.name");
     },
     width: "50%",
-    value: (user) => user.name || "Name not set",
+    value: (user) => user.name || panelsText("panels.nameNotSet"),
     className: "break-words font-medium",
   },
   {

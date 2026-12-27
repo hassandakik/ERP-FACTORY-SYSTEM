@@ -44,5 +44,6 @@
   "barcode-manager.theseBarcodesScanned": "These barcodes have been scanned and added to inventory",
   "barcode-manager.tryAgain": "Try again",
   "barcode-manager.unableToLoadBarcodes": "Unable to load barcodes",
-  "barcode-manager.usedBarcodes": "Used Barcodes ({count})"
+  "barcode-manager.usedBarcodes": "Used Barcodes ({count})",
+  "barcode-manager.barcodeLabels": "Barcode Labels"
 }

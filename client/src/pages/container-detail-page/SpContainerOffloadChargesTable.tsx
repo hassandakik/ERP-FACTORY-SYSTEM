@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { DataTable } from "@/components/ui/data-table";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
@@ -17,7 +18,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
         id: "type",
         label: t("container-detail-page.type"),
         kind: "text",
-        value: (charge) => charge.chargeType?.replace(/_/g, " ") ?? null,
+        value: (charge) => (charge.chargeType ? codeLabel(charge.chargeType) : null),
       },
       {
         id: "description",
@@ -43,7 +44,7 @@ export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail
               id: "type",
               header: menus.render("type", "desktop"),
               className: "text-sm capitalize",
-              cell: (charge) => charge.chargeType?.replace(/_/g, " ") ?? "—",
+              cell: (charge) => codeLabel(charge.chargeType),
             },
             {
               id: "description",

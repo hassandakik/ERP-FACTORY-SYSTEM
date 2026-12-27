@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Package } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 
 export interface PressedEntry {
   date: string;
@@ -65,7 +65,7 @@ const LOCATION_COLUMN: DataTableColumn<StockLocation> = {
   header: <FactoryStockMessage k="factory-stock.location" />,
   className: "text-sm",
   cell: (loc) => loc.locationName,
-  footer: factoryStockText("factory-stock.total2"),
+  footer: <FactoryStockMessage k="factory-stock.total2" />,
 };
 
 export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDetail }) {

@@ -19,6 +19,7 @@ import { _getKpiCached, _setKpiCached } from "./_helpers";
 import { registerBaleDailySummaryAndHistoryRoutes } from "./registerBaleDailySummaryAndHistoryRoutes";
 import { registerBaleBarcodeLookupRoute } from "./registerBaleBarcodeLookupRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { loadProductionSummary } from "../../../services/factory/bales/loadProductionSummary";
 
 export function registerBalesReportRoutes(app: Express) {
   registerBaleDailySummaryAndHistoryRoutes(app);
@@ -36,57 +37,7 @@ function registerProductionSummaryRoute(app: Express) {
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const allBales = await db
-        .select({
-          status: factoryBales.status,
-          weightKg: factoryBales.weightKg,
-        })
-        .from(factoryBales)
-        .where(eq(factoryBales.companyId, companyId));
-
-      const totalBales = allBales.length;
-      let pendingCount = 0;
-      let finalizedCount = 0;
-      const pendingWeights: string[] = [];
-      const finalizedWeights: string[] = [];
-
-      for (const bale of allBales) {
-        if (bale.status === "PENDING_PRESSING") {
-          pendingCount++;
-          pendingWeights.push(bale.weightKg);
-        } else if (bale.status === "IN_STOCK") {
-          finalizedCount++;
-          finalizedWeights.push(bale.weightKg);
-        }
-      }
-      const pendingWeight = sumMoney(pendingWeights);
-      const finalizedWeight = sumMoney(finalizedWeights);
-
-      const mixBatches = await db
-        .select({
-          totalWeightKg: factoryMixBatches.totalWeightKg,
-          usedKg: factoryMixBatches.usedKg,
-        })
-        .from(factoryMixBatches)
-        .where(eq(factoryMixBatches.companyId, companyId));
-
-      const totalMixWeight = sumMoney(mixBatches.map((mb) => mb.totalWeightKg));
-      const totalMixUsed = sumMoney(mixBatches.map((mb) => mb.usedKg));
-
-      res.json({
-        totalBales,
-        pendingCount,
-        finalizedCount,
-        pendingWeight: pendingWeight.toFixed(3),
-        finalizedWeight: finalizedWeight.toFixed(3),
-        totalWeight: pendingWeight.plus(finalizedWeight).toFixed(3),
-        mixBatchUtilization: {
-          totalWeightKg: totalMixWeight.toFixed(3),
-          usedKg: totalMixUsed.toFixed(3),
-          remainingKg: totalMixWeight.minus(totalMixUsed).toFixed(3),
-          utilizationPercent: totalMixWeight.gt(0) ? totalMixUsed.div(totalMixWeight).times(100).toFixed(1) : "0.0",
-        },
-      });
+      res.json(await loadProductionSummary(companyId));
     } catch (error: unknown) {
       logger.error("Error fetching production summary:", { error: error });
       sendHttpError(res, error);

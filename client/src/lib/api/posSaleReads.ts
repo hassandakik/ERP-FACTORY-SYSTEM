@@ -1,3 +1,4 @@
+import { posText } from "@/i18n/catalog/pos";
 /**
  * Read calls used by the ERP POS sale screen (client/src/pages/pos/POS.tsx).
  * They keep the exact request and error handling the screen used inline (plain
@@ -28,7 +29,7 @@ export async function fetchGoldenCoastPosReadiness(): Promise<GoldenCoastPosRead
     return { isGoldenCoast: false };
   }
   if (!res.ok) {
-    throw new Error(body?.message || "Failed to check Golden Coast POS readiness");
+    throw new Error(body?.message || posText("pos.goldenCoastReadinessCheckFailed"));
   }
   return { ...body, isGoldenCoast: true };
 }
@@ -38,7 +39,7 @@ export async function fetchSpStockMovements<T>(): Promise<T[]> {
   const res = await fetch("/api/sp/stock", { credentials: "include" });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.message || "Failed to load Supplier Partner stock");
+    throw new Error(body?.message || posText("pos.supplierPartnerStockFailed"));
   }
   return res.json();
 }

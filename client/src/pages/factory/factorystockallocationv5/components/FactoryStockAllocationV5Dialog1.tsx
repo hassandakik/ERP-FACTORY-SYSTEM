@@ -86,7 +86,7 @@ export function FactoryStockAllocationV5Dialog1({ model }: { model: Model }) {
                 {t("factory-sales.adding2")}
               </>
             ) : (
-              `Add ${ctCount} Container${ctCount !== 1 ? "s" : ""}`
+              t("factory-sales.addContainersCount", { count: ctCount })
             )}
           </Button>
         </DialogFooter>

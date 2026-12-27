@@ -50,7 +50,7 @@ export function InventoryTableColumns({
                 <span className="hidden print:inline">{t("factory-stock.product")}</span>
               </>
             ) : (
-              "Product"
+              t("factory-stock.product")
             )}
           </th>
           {renderCategoryColumn(col, renderHeader)}
@@ -103,7 +103,7 @@ function renderCategoryColumn(
             </span>
           </>
         ) : (
-          "Category"
+          <FactoryStockMessage k="factory-stock.category" />
         )}
       </th>
     )
@@ -145,7 +145,7 @@ function renderWeightTotal(
             </span>
           </>
         ) : (
-          "Total KG"
+          <FactoryStockMessage k="factory-stock.totalKg" />
         )}
       </th>
     )

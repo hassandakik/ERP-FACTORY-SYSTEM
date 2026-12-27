@@ -29,7 +29,7 @@ export function buildVoucherSidebarGroups(): VoucherSidebarGroup[] {
       ],
     },
     {
-      label: "Adjustments",
+      label: vouchersText("vouchers.adjustmentsGroup"),
       color: "#f59e0b",
       items: [
         { key: "transfer", label: vouchersText("vouchers.stockTransfer"), icon: ArrowLeftRight },

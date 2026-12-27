@@ -63,7 +63,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
         })
       );
 
-      const locationName = pd.isAllMode ? posText("pos.allLocations") : (pd.selectedLocation?.name ?? "Unknown");
+      const locationName = exportLocationName(pd.isAllMode, pd.selectedLocation?.name);
       const locationLabel = pd.isAllMode ? "all locations" : (pd.selectedLocation?.name ?? "unknown");
       const filterPart = pd.showUnpriced ? " unpriced" : pd.groupFilter !== "all" ? ` ${pd.groupFilter}` : "";
       const searchPart = pd.search.trim() ? ` search ${pd.search.trim()}` : "";
@@ -224,3 +224,7 @@ export function usePosPriceListModel({ posUser }: POSPriceListProps) {
 }
 
 export type PosPriceListModel = ReturnType<typeof usePosPriceListModel>;
+
+function exportLocationName(allLocations: boolean, name: string | undefined) {
+  return allLocations ? posText("pos.allLocations") : (name ?? posText("pos.unknown"));
+}

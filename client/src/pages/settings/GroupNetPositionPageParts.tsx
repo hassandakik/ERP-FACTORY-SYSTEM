@@ -1,4 +1,5 @@
 // Extracted from ./GroupNetPositionPage.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Building2, ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -146,7 +147,9 @@ function CompanyCardHeading({ company }: { company: GroupCompanyPosition }) {
             {company.companyCode}
           </Badge>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5">{company.companyType.replace(/_/g, " ")}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          <CodeLabel code={company.companyType} />
+        </p>
       </div>
     </div>
   );

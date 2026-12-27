@@ -121,5 +121,6 @@
   "suppliers.subtitle": "Gérez les comptes fournisseurs et suivez les expéditions de conteneurs",
   "suppliers.weOwe": "Nous devons",
   "suppliers.zeroBalancesHidden_one": "{count} fournisseur à solde nul est masqué",
-  "suppliers.zeroBalancesHidden_other": "{count} fournisseurs à solde nul sont masqués"
+  "suppliers.zeroBalancesHidden_other": "{count} fournisseurs à solde nul sont masqués",
+  "suppliers.unknown": "Inconnu"
 }

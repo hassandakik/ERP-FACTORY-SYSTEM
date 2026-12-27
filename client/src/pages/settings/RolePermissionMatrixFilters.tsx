@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 // Extracted from ./RolePermissionMatrix.tsx
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -5,12 +6,29 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { settingsUsersCatalog } from "@/i18n/catalog/settings-users";
+import { settingsUsersCatalog, settingsUsersText, type SettingsUsersMessageKey } from "@/i18n/catalog/settings-users";
 
 export type Catalog = { companyId: number; editableRoles: string[]; mode: string; enforced: boolean };
 
+const ACTION_TEXT: Partial<Record<string, SettingsUsersMessageKey>> = {
+  view: "settings-users.action.view",
+  create: "settings-users.action.create",
+  edit: "settings-users.action.edit",
+  delete: "settings-users.action.delete",
+  approve: "settings-users.action.approve",
+  finalize: "settings-users.action.finalize",
+  void: "settings-users.action.void",
+  import: "settings-users.action.import",
+  export: "settings-users.action.export",
+  manage_settings: "settings-users.action.manageSettings",
+  manage_users: "settings-users.action.manageUsers",
+  repair: "settings-users.action.repair",
+  reverse: "settings-users.action.reverse",
+};
+
 export function describeAction(action: string): string {
-  return action.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const key = ACTION_TEXT[action];
+  return key ? settingsUsersText(key) : codeLabel(action);
 }
 
 const groups = ["erp", "factory", "retail", "properties", "system"] as const;

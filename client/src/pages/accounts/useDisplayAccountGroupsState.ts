@@ -30,6 +30,18 @@ function withPositions(nodes: AccountDisplayNode[], pos: Map<string, number>): A
   });
 }
 
+async function loadDisplayLayout(layoutUrl: string): Promise<AccountDisplayLayout> {
+  const r = await fetch(layoutUrl, { credentials: "include" });
+  if (!r.ok)
+    throw new Error((await r.json().catch(() => ({}))).message || accountsText("accounts.accountGroupsLoadFailed"));
+  const body = (await r.json()) as Partial<AccountDisplayLayout> | null;
+  // A successful response without a nodes list is not a layout. Treating
+  // it as an empty editable layout would let Save replace the company-wide
+  // order with the synthesized rows, so it surfaces as a load error instead.
+  if (!body || !Array.isArray(body.nodes)) throw new Error(accountsText("accounts.accountGroupsLayoutCould"));
+  return body as AccountDisplayLayout;
+}
+
 export function useDisplayAccountGroupsState() {
   const { selectedCompany } = useCompany();
   const layoutUrl = useAppMode() === "factory" ? "/api/factory/account-display-layout" : "/api/accounts/display-layout";
@@ -53,16 +65,7 @@ export function useDisplayAccountGroupsState() {
     refetch: refetchLayout,
   } = useQuery<AccountDisplayLayout>({
     queryKey: layoutKey,
-    queryFn: async () => {
-      const r = await fetch(layoutUrl, { credentials: "include" });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Cannot load account groups");
-      const body = (await r.json()) as Partial<AccountDisplayLayout> | null;
-      // A successful response without a nodes list is not a layout. Treating
-      // it as an empty editable layout would let Save replace the company-wide
-      // order with the synthesized rows, so it surfaces as a load error instead.
-      if (!body || !Array.isArray(body.nodes)) throw new Error(accountsText("accounts.accountGroupsLayoutCould"));
-      return body as AccountDisplayLayout;
-    },
+    queryFn: () => loadDisplayLayout(layoutUrl),
     enabled: !!selectedCompany,
     staleTime: 30000,
     refetchOnWindowFocus: false,

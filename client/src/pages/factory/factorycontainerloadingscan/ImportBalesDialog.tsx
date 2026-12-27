@@ -131,10 +131,10 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
             data-testid="button-confirm-import"
           >
             {bulkImportMutation.isPending
-              ? "Importing…"
+              ? t("factory-loading.importing")
               : isRefMode
-                ? `Add ${importRefNumbers.length} Bale${importRefNumbers.length !== 1 ? "s" : ""}`
-                : `Add ${importPreview.reduce((s, r) => s + r.qty, 0)} Bales`}
+                ? t("factory-loading.addBales", { count: importRefNumbers.length })
+                : t("factory-loading.addBales", { count: importPreview.reduce((s, r) => s + r.qty, 0) })}
           </Button>
         </DialogFooter>
       </DialogContent>

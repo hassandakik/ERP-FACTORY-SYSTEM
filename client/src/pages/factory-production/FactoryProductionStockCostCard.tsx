@@ -1,4 +1,5 @@
 // Extracted from ./FactoryProductionAccounting.tsx
+import { CodeLabel } from "@/components/CodeLabel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { factoryBooksText } from "@/i18n/catalog/factory-books";
@@ -175,7 +176,9 @@ function MobileCardsTableTable({ report }: { report: Audit }) {
       <tbody>
         {Object.entries(report.valuation.ledger).map(([code, item]) => (
           <tr key={code} className="border-b">
-            <td className="p-2">{code.replaceAll("_", " ")}</td>
+            <td className="p-2">
+              <CodeLabel code={code} />
+            </td>
             <td className="p-2 text-end tabular-nums">{item.amount}</td>
             <td className="p-2 text-end tabular-nums">
               {item.difference ?? factoryBooksText("factory-books.notComparable")}

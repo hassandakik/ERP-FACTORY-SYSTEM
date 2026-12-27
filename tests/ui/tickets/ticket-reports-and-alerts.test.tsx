@@ -25,8 +25,8 @@ describe("the ticket report", () => {
     await screen.findByText("5.3 hours");
     fireEvent.change(screen.getByLabelText("Created from (UTC)"), { target: { value: "2026-03-01" } });
     fireEvent.change(screen.getByLabelText("Created through (UTC)"), { target: { value: "2026-03-31" } });
-    await choose(page, screen.getByRole("combobox", { name: "Status" }), "open");
-    await choose(page, screen.getByRole("combobox", { name: "Priority" }), "high");
+    await choose(page, screen.getByRole("combobox", { name: "Status" }), "Open");
+    await choose(page, screen.getByRole("combobox", { name: "Priority" }), "High");
     await choose(page, screen.getByRole("combobox", { name: "Source" }), "Factory");
     await choose(page, screen.getByRole("combobox", { name: "Assigned employee" }), "amina");
     await page.user.type(screen.getByRole("textbox", { name: "Issue category" }), " Other ");

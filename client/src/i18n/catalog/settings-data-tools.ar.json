@@ -260,5 +260,6 @@
   "settings-data-tools.yesRestore": "نعم، استعده",
   "settings-data-tools.noItemsToTransfer": "لا توجد أصناف للنقل",
   "settings-data-tools.applyTransferItems_one": "تطبيق النقل (صنف واحد)",
-  "settings-data-tools.applyTransferItems_other": "تطبيق النقل ({count} صنف)"
+  "settings-data-tools.applyTransferItems_other": "تطبيق النقل ({count} صنف)",
+  "settings-data-tools.unknown": "غير معروف"
 }

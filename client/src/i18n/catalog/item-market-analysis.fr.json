@@ -107,5 +107,10 @@
   "item-market-analysis.type": "Type",
   "item-market-analysis.visibleItemCodes": "Codes articles visibles",
   "item-market-analysis.watch": "À surveiller",
-  "item-market-analysis.workbookExportedUtc": "Classeur exporté (UTC)"
+  "item-market-analysis.workbookExportedUtc": "Classeur exporté (UTC)",
+  "item-market-analysis.companyCount_one": "{count} société",
+  "item-market-analysis.companyCount_other": "{count} sociétés",
+  "item-market-analysis.workbookTitle": "ANALYSE DU MARCHÉ DES ARTICLES",
+  "item-market-analysis.filteredTotals": "TOTAUX FILTRÉS",
+  "item-market-analysis.workbookSourceNote": "Source : résultats historiques du rapport selon les sociétés et emplacements autorisés. Les achats sont en devise d’origine ; les devises différentes ne sont pas additionnées. Le chiffre d’affaires, le coût des ventes et le bénéfice historique sont convertis des valeurs USD du rapport vers la devise d’affichage ; les achats restent en devise d’origine."
 }

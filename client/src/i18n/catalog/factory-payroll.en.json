@@ -551,5 +551,12 @@
   "factory-payroll.workersSalaryPayable": "Workers Salary Payable",
   "factory-payroll.workers_one": "{count} worker",
   "factory-payroll.workers_other": "{count} workers",
-  "factory-payroll.year": "Year"
+  "factory-payroll.year": "Year",
+  "factory-payroll.recordAdvances_one": "Record {count} Advance",
+  "factory-payroll.recordAdvances_other": "Record {count} Advances",
+  "factory-payroll.nothingToChange": "Nothing to Change",
+  "factory-payroll.confirmUpdateRecords_one": "Confirm — Update {count} Record",
+  "factory-payroll.confirmUpdateRecords_other": "Confirm — Update {count} Records",
+  "factory-payroll.confirmPostEntries_one": "Confirm — Post {total} ({count} entry)",
+  "factory-payroll.confirmPostEntries_other": "Confirm — Post {total} ({count} entries)"
 }

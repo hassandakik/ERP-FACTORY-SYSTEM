@@ -59,7 +59,7 @@ export function FactoryStockAllocationV5Dialog7({ model }: { model: Model }) {
                 {t("factory-sales.cancelling")}
               </>
             ) : (
-              "Yes, Cancel It"
+              t("factory-sales.yesCancelIt")
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

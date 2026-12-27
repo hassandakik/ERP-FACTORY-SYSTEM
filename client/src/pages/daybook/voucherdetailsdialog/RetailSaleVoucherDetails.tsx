@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -72,7 +73,9 @@ export function RetailSaleVoucherDetails({
             <span className="font-semibold">Sale #{sale.id}</span>
             <span>{sale.customerName || "Walk-in"}</span>
             {locationName && <span>{locationName}</span>}
-            <span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{sale.status.replace(/_/g, " ")}</span>
+            <span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">
+              <CodeLabel code={sale.status} />
+            </span>
           </div>
           <SaleBreakdown
             sale={sale}

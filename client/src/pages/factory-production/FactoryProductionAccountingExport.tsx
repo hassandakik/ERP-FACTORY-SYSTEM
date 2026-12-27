@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import { severityLabel } from "./FactoryProductionSourceReviewCard";
 import { type Invoice, type Container, type Audit } from "./FactoryProductionStockCostCard";
@@ -103,7 +104,7 @@ export function FactoryProductionAccountingExport({
       sheetName={factoryBooksText("factory-books.controlAccounts")}
       rows={Object.entries(report.valuation.ledger)}
       columns={[
-        { header: factoryBooksText("factory-books.controlAccount"), value: ([code]) => code.replaceAll("_", " ") },
+        { header: factoryBooksText("factory-books.controlAccount"), value: ([code]) => codeLabel(code) },
         { header: factoryBooksText("factory-books.postedGlUsd"), value: ([, item]) => item.amount, type: "number" },
         {
           header: factoryBooksText("factory-books.glCostDifference"),

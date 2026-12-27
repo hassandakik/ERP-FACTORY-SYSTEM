@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { labelSet } from "@/i18n/labelSet";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
@@ -40,7 +41,7 @@ export const dispatchArticleColumns = defineLoadedTableColumns<DispatchArticleRo
     missing: (a) => n(a.missingQty),
     extra: (a) => n(a.extraQty),
     kg: (a) => n(a.scannedWeightKg),
-    result: (a) => text(a.status),
+    result: (a) => codeLabel(a.status),
   }
 );
 
@@ -90,7 +91,7 @@ export const discrepancySections = [
 ] as const;
 
 export function discrepancyReason(row: DispatchBaleRow) {
-  return row.reason?.replace(/_/g, " ") || null;
+  return row.reason ? codeLabel(row.reason) : null;
 }
 
 export const dispatchDiscrepancyColumns = defineLoadedTableColumns<DispatchBaleRow, (typeof discrepancyFields)[number]>(

@@ -7,32 +7,19 @@ import type { Express } from "express";
 import { HttpError } from "../../lib/httpError";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../lib/uploadedWorkbook";
 import { db } from "../../db";
-import { sql } from "drizzle-orm";
+
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { requireSpCompany } from "../sp/spHelpers";
-import { resultRows } from "../../lib/queryResult";
+
 import { logger } from "../../lib/logger";
 import { gitUpload } from "./_helpers";
-import {
-  deleteImportUndoTx,
-  lockImportUndoTx,
-  lockTrackingImportsTx,
-  saveImportUndoTx,
-} from "../../services/importUndoSnapshots";
-import { SP_IMPORT_COLUMNS, applySpTrackingRow, revertSpTrackingRow } from "../../services/spTrackingImportRows";
-import { updateContainerTrackingSchema, type ImportUndoChange } from "@shared/schema";
+import { deleteImportUndoTx, lockImportUndoTx, lockTrackingImportsTx } from "../../services/importUndoSnapshots";
+import { revertSpTrackingRow } from "../../services/spTrackingImportRows";
+
 import { sendHttpError } from "../../lib/httpHandlers";
-import {
-  spImportExcelInput,
-  containerIdsByNumber,
-  aliases,
-  normalizeHeader,
-  str,
-  isTemplateNumber,
-  trackingPatch,
-  spImportUndoInput,
-} from "../../services/git/spTrackingImportRows";
+import { spImportExcelInput, spImportUndoInput } from "../../services/git/spTrackingImportRows";
+import { importTrackedContainers } from "../../services/git/importTrackedContainers";
 
 export function registerSpGitTrackingImportRoutes(app: Express): void {
   app.post(
@@ -52,61 +39,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         const sheet = workbook.sheets.get(resolveWorkbookSheetNamesFind());
         if (!sheet) return res.status(400).json({ message: "No worksheet found" });
         const source = sheetRowsAsObjects(sheet, { defval: "" });
-        const result = await db.execute(sql`SELECT id, container_number FROM sp_containers
-          WHERE company_id = ${companyId} AND status = 'open'`);
-        const mapped = containerIdsByNumber(resultRows<{ id: number; container_number: string | null }>(result));
-        let updated = 0,
-          skipped = 0,
-          notFound = 0;
-        const errors: string[] = [];
-        const undoChanges: ImportUndoChange[] = [];
-        const importId = await db.transaction(async (importTx) => {
-          await lockTrackingImportsTx(importTx, "sp-tracking");
-          for (let index = 0; index < source.length; index++) {
-            const normalized: Record<string, unknown> = {};
-            const processObjectentriessourceindex = () => {
-              for (const [header, value] of Object.entries(source[index])) {
-                const field = aliases[normalizeHeader(header)];
-                if (field) normalized[field] = value;
-              }
-            };
-            processObjectentriessourceindex();
-            const number = str(normalized.containerNumber).toUpperCase();
-            if (isTemplateNumber(number)) {
-              skipped++;
-              continue;
-            }
-            const id = mapped.get(number);
-            if (!id) {
-              notFound++;
-              errors.push(`Row ${index + 2}: container ${number} not found in active Supplier Partner records`);
-              continue;
-            }
-            try {
-              const patch = trackingPatch(normalized);
-              if (Object.keys(patch).length === 0) {
-                skipped++;
-                continue;
-              }
-              const validated = updateContainerTrackingSchema.safeParse(patch);
-              const validateValidatedSuccess = () => {
-                if (!validated.success) throw new Error("Invalid tracking data");
-              };
-              validateValidatedSuccess();
-              const fields = Object.keys(patch) as Array<keyof typeof SP_IMPORT_COLUMNS>;
-              const before = await applySpTrackingRow(importTx, companyId, id, patch, fields);
-              undoChanges.push({ id, containerNumber: number, prevData: before });
-              updated++;
-            } catch (error) {
-              skipped++;
-              const resolveInstanceofMessageInvalidTracking = () =>
-                error instanceof Error ? error.message : "Invalid tracking data";
-              errors.push(`Row ${index + 2} (${number}): ${resolveInstanceofMessageInvalidTracking()}`);
-            }
-          }
-          return saveImportUndoTx(importTx, companyId, "sp-tracking", undoChanges);
-        });
-        return res.json({ updated, skipped, notFound, errors, importId });
+        return res.json(await importTrackedContainers({ companyId, source }));
       } catch (error) {
         if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
         logger.error("SP tracking Excel import failed", { companyId, error });

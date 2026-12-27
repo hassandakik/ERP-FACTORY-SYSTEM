@@ -1,8 +1,9 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { accrualLabel } from "./UnifiedRentalPeriodsCard";
 // Extracted from ./UnifiedRentalAccounting.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
-import { name, type Expense, type Guarantee, type Payment } from "./useUnifiedRentalAccountingState";
+import type { Expense, Guarantee, Payment } from "./useUnifiedRentalAccountingState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Detail } from "@/pages/unified-rental/useUnifiedRentalAccountingStateTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -85,7 +86,7 @@ export function UnifiedRentalAccountingHeader({
               name: t("unified-rental.propertyExpenses"),
               rows: detail.data.expenses,
               columns: [
-                { header: t("unified-rental.category"), value: (e) => name(e.category) },
+                { header: t("unified-rental.category"), value: (e) => codeLabel(e.category) },
                 { header: t("unified-rental.voucher2"), value: (e) => e.voucherNumber || "#" + e.voucherId },
                 { header: "USD", value: (e) => e.amountUsd, type: "number" },
                 {

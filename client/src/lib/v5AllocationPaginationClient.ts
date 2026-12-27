@@ -124,7 +124,7 @@ if (typeof window !== "undefined" && !window.__erpV5AllocationPaginationInstalle
     const total = meta.total ?? meta.loadedCount;
     root.textContent = loadingMore
       ? shellText("shell.loadingMoreOfProducts", { loadedCount: meta.loadedCount, total })
-      : `${meta.loadedCount} of ${total} products loaded · scroll to load more`;
+      : shellText("shell.productsLoadedScroll", { loadedCount: meta.loadedCount, total });
   }
 
   function requestNextPage(): void {

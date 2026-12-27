@@ -189,7 +189,7 @@ export default function Dashboard() {
           change={
             isError
               ? t("dashboard.financialSummaryIncomplete")
-              : profitData?.netPositionLabel || "What we have minus what we owe"
+              : profitData?.netPositionLabel || t("dashboard.whatWeHaveMinusOwe")
           }
           changeType={renderDashboardState()}
           icon={TrendingUp}

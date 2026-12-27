@@ -61,7 +61,7 @@ export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: 
       onSuccess();
     } catch (err) {
       setPassword("");
-      setErrorMsg(getErrorDetails(err).optionalMessage || "Invalid credentials. Please try again.");
+      setErrorMsg(getErrorDetails(err).optionalMessage || t("panels.invalidCredentialsTryAgain"));
       throw err;
     }
   };

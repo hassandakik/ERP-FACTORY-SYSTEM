@@ -158,7 +158,7 @@ export function AdvancesTabDialogSection({
                       onChange={field.onChange}
                       placeholder={t("payroll.selectAccount")}
                       testId="select-advance-cash"
-                      ariaLabel="Cash account"
+                      ariaLabel={t("payroll.cashAccountLabel")}
                     />
                     <FormMessage />
                   </FormItem>

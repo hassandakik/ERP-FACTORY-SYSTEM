@@ -13,7 +13,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, posText } from "@/i18n/catalog/pos";
 
 export interface LineAdjustment {
   priceOverride: number | null;
@@ -148,10 +148,10 @@ function LineAdjustModeButtons({ mode, setMode }: { mode: Mode; setMode: React.D
     <div className="grid grid-cols-2 gap-2">
       {(
         [
-          ["none", "No discount"],
-          ["percent", "Discount %"],
-          ["fixed", "Discount per unit"],
-          ["override", "Price override"],
+          ["none", posText("pos.lineAdjust.noDiscount")],
+          ["percent", posText("pos.lineAdjust.discountPercent")],
+          ["fixed", posText("pos.lineAdjust.discountPerUnit")],
+          ["override", posText("pos.lineAdjust.priceOverride")],
         ] as Array<[Mode, string]>
       ).map(([key, label]) => (
         <Button

@@ -92,8 +92,9 @@ describe("pages of the child tables as the restricted runtime role", () => {
           sellingPrice: "17.5",
         });
         const prices = await ok(w, "get", "/api/stock-item-location-prices/all");
-        expect(JSON.stringify(prices)).toContain("17.5");
-        expect(JSON.stringify(prices)).not.toContain("99");
+        // Only this company's price; not a search for "99", which a timestamp can also contain.
+        expect(prices).toHaveLength(1);
+        expect(prices).toMatchObject([{ stockItemId: own.itemId, locationId: own.locationId, sellingPrice: "17.50" }]);
         expect((await w.agent.delete(`/api/stock-item-location-prices/${foreignPrice}`)).status).toBe(404);
 
         const items = `/api/containers/${own.containerId}/loaded-items`;

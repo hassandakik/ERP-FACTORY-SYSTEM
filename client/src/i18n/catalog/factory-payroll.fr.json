@@ -551,5 +551,12 @@
   "factory-payroll.workersSalaryPayable": "Salaires des ouvriers à payer",
   "factory-payroll.workers_one": "{count} ouvrier",
   "factory-payroll.workers_other": "{count} ouvriers",
-  "factory-payroll.year": "Année"
+  "factory-payroll.year": "Année",
+  "factory-payroll.recordAdvances_one": "Enregistrer {count} avance",
+  "factory-payroll.recordAdvances_other": "Enregistrer {count} avances",
+  "factory-payroll.nothingToChange": "Rien à modifier",
+  "factory-payroll.confirmUpdateRecords_one": "Confirmer — Mettre à jour {count} enregistrement",
+  "factory-payroll.confirmUpdateRecords_other": "Confirmer — Mettre à jour {count} enregistrements",
+  "factory-payroll.confirmPostEntries_one": "Confirmer — Comptabiliser {total} ({count} écriture)",
+  "factory-payroll.confirmPostEntries_other": "Confirmer — Comptabiliser {total} ({count} écritures)"
 }

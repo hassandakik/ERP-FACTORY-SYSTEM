@@ -1,3 +1,4 @@
+import { DispatchEventRow } from "./DispatchEventRow";
 import { formatOrDash } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Dispatch, SetStateAction } from "react";
@@ -184,15 +185,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <h4 className="text-xs font-semibold">{t("factory-loading.recentDispatchActivity")}</h4>
                 <div className="max-h-[250px] space-y-1.5 overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                   {history.data?.events?.slice(0, 40).map((event) => (
-                    <div
-                      key={String(event.id)}
-                      className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted p-2 text-xs dark:bg-[hsl(var(--factory-hue)_63%_11%)]"
-                    >
-                      <span className="font-medium">{event.eventType.replace(/_/g, " ")}</span>
-                      <span className="text-muted-foreground">
-                        {event.actorUsername} · {formatDisplayDateTime(event.createdAt)}
-                      </span>
-                    </div>
+                    <DispatchEventRow key={String(event.id)} event={event} />
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground">{t("factory-loading.showingRecentActivityClosure")}</p>

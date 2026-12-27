@@ -204,7 +204,7 @@ function writeMarketOverview(
   overview.columns = [{ width: 27 }, { width: 54 }, { width: 22 }, { width: 22 }];
   overview.mergeCells("A1:D2");
   const title = overview.getCell("A1");
-  title.value = "ITEM MARKET ANALYSIS";
+  title.value = itemMarketAnalysisText("item-market-analysis.workbookTitle");
   title.font = { name: "Aptos Display", size: 18, bold: true, color: { argb: "FFFFFFFF" } };
   title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + navy } };
   title.alignment = { vertical: "middle", indent: 1 };
@@ -222,7 +222,7 @@ function writeMarketOverview(
     }
   });
   const metricStart = 17;
-  overview.getCell(metricStart, 1).value = "FILTERED TOTALS";
+  overview.getCell(metricStart, 1).value = itemMarketAnalysisText("item-market-analysis.filteredTotals");
   overview.getCell(metricStart, 1).font = { bold: true, color: { argb: "FF" + navy }, size: 13 };
   const metrics: Array<[string, number]> = [
     [itemMarketAnalysisText("item-market-analysis.items"), options.summary.itemCount],
@@ -239,8 +239,7 @@ function writeMarketOverview(
     cell.numFmt = i === 5 ? percentFormat : i >= 3 ? numberFormat : quantityFormat;
     cell.font = { bold: true };
   });
-  overview.getCell(26, 1).value =
-    "Source: historic report results under authorized company and location access. Purchase figures are native currency; mixed currencies are not summed. Revenue, cost of sales, and historical profit use viewing-currency equivalents of the USD report values; original purchases remain native.";
+  overview.getCell(26, 1).value = itemMarketAnalysisText("item-market-analysis.workbookSourceNote");
   overview.mergeCells("A26:D27");
   overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
   overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };

@@ -1165,5 +1165,14 @@
   "factory-sales.youCanRestoreThem": "You can restore them from the deleted customers list.",
   "factory-sales.yourChoicesAreSaved": "Your choices are saved on this device.",
   "factory-sales.yourRoleCanCreate": "Your role can create bale batches and customer order drafts, but not proformas.",
-  "factory-sales.zeroBalance": "Zero balance"
+  "factory-sales.zeroBalance": "Zero balance",
+  "factory-sales.recoverBales_one": "Recover {count} Bale",
+  "factory-sales.recoverBales_other": "Recover {count} Bales",
+  "factory-sales.addContainersCount_one": "Add {count} Container",
+  "factory-sales.addContainersCount_other": "Add {count} Containers",
+  "factory-sales.linkContainersCount_one": "Link {count} Container",
+  "factory-sales.linkContainersCount_other": "Link {count} Containers",
+  "factory-sales.closeProformaAction": "Close Proforma",
+  "factory-sales.yesCancelIt": "Yes, Cancel It",
+  "factory-sales.importedProforma": "Imported Proforma"
 }

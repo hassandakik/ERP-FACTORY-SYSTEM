@@ -1088,5 +1088,18 @@
   "pos.whatsappSendFailed2": "فشل الإرسال عبر واتساب",
   "pos.whatsappSendFailedHttp": "فشل الإرسال عبر واتساب (HTTP {status})",
   "pos.youCanOnlyResend": "يمكنك إعادة إرسال مبيعاتك فقط",
-  "pos.youDoNotHave": "ليست لديك صلاحية تعديل هذا البيع."
+  "pos.youDoNotHave": "ليست لديك صلاحية تعديل هذا البيع.",
+  "pos.lineAdjust.noDiscount": "بدون خصم",
+  "pos.lineAdjust.discountPercent": "خصم %",
+  "pos.lineAdjust.discountPerUnit": "خصم لكل وحدة",
+  "pos.lineAdjust.priceOverride": "تعديل السعر",
+  "pos.goldenCoastReadinessCheckFailed": "تعذّر التحقق من جاهزية نقطة بيع Golden Coast",
+  "pos.supplierPartnerStockFailed": "تعذّر تحميل مخزون شريك المورّد",
+  "pos.unknownItem": "صنف غير معروف",
+  "pos.goldenCoastReadinessUnverified": "تعذّر التحقق من الجاهزية المحاسبية لنقطة بيع Golden Coast.",
+  "pos.resolveGoldenCoastSetup": "عالج مشكلة إعداد محاسبة Golden Coast قبل ترحيل المبيعات.",
+  "pos.posTransferOrders.orderCount_one": "طلب واحد",
+  "pos.posTransferOrders.orderCount_two": "طلبان",
+  "pos.posTransferOrders.orderCount_few": "{count} طلبات",
+  "pos.posTransferOrders.orderCount_other": "{count} طلبًا"
 }

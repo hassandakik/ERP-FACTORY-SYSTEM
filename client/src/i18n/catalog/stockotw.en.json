@@ -107,5 +107,7 @@
   "stockotw.uniqueItems_other": "{count} unique items",
   "stockotw.units": "{totalQty} units",
   "stockotw.units2": "{round} units",
-  "stockotw.viewAll": "View All"
+  "stockotw.viewAll": "View All",
+  "stockotw.uncategorized": "Uncategorized",
+  "stockotw.exportedOn": "Exported: {date}"
 }

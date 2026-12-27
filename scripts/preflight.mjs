@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = /^(client\/src|server|shared|tests|scripts)\/.*\.(ts|tsx|mts|mjs)$/;
 const TYPESCRIPT = /\.(ts|tsx|mts)$|^tsconfig.*\.json$|^package(-lock)?\.json$/;
+const TRANSLATION_CHECK = /^scripts\/(?:lib\/|audit-)?i18n-/;
 
 // Arguments for this Node binary. `node --run` starts a package.json script without npm or a shell of our own.
 const packageScript = (script, ...args) => ["--run", script, ...(args.length ? ["--", ...args] : [])];
@@ -44,6 +45,12 @@ export function selectChecks(changedFiles, base) {
       args: packageScript("verify:route-access-coverage"),
       env: { DATABASE_URL: "" },
     });
+  }
+  if (changedFiles.some((file) => file.startsWith("client/src/") || TRANSLATION_CHECK.test(file))) {
+    checks.push(
+      { name: "Translation coverage", args: packageScript("audit:i18n-coverage") },
+      { name: "Translation wording", args: packageScript("audit:i18n-terminology") }
+    );
   }
   if (source.length > 0) {
     checks.push({

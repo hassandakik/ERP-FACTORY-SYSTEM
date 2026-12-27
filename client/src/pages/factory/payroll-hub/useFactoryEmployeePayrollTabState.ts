@@ -62,6 +62,18 @@ function groupEmployeesByDepartment(employees: Employee[]) {
   return map;
 }
 
+/** The salaries for a period, read when the user asks for them. */
+function usePayrollPreviewQuery(companyId: number | undefined, startDate: string, endDate: string) {
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
+  return useQuery<{ preview: PayrollPreview[] }>({
+    queryKey: companyQueryKey("/api/factory/employee-payroll-preview", companyId, startDate, endDate),
+    queryFn: createQueryFn({ startDate, endDate, t }),
+    enabled: false,
+    // The screen says why it failed; the general notice would replace that message.
+    meta: { silent: true },
+  });
+}
+
 export function useFactoryEmployeePayrollTabState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { selectedCompany } = useCompany();
@@ -79,11 +91,11 @@ export function useFactoryEmployeePayrollTabState() {
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const { employeesData, employees, listComplete, isLoading, isError, refetch } =
     usePayrollEmployeeDirectory(selectedCompany);
-  const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
-    queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
-    queryFn: createQueryFn({ startDate, endDate, t }),
-    enabled: false,
-  });
+  const { isLoading: previewLoading, refetch: refetchPreview } = usePayrollPreviewQuery(
+    selectedCompany?.id,
+    startDate,
+    endDate
+  );
 
   useEffect(() => {
     setPreviewRows({});

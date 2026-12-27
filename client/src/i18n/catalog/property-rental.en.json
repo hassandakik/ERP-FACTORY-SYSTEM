@@ -392,5 +392,6 @@
   "property-rental.stmtDate": "Date",
   "property-rental.stmtFor": "For",
   "property-rental.stmtAmount": "Amount",
-  "property-rental.stmtUnverified": "Unverified currency"
+  "property-rental.stmtUnverified": "Unverified currency",
+  "property-rental.noCurrencyRecorded": "Unverified"
 }
