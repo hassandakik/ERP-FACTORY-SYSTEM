@@ -254,9 +254,10 @@ describe("Database readiness", () => {
     await waitFor(() => expect(page.api.callsTo("GET", `${BASE}/release-readiness`)).toHaveLength(2));
   });
 
-  it("does not call a present structure tested, and never guesses after a failure", async () => {
+  it("stays out of the way when nothing is missing, and never guesses after a failure", async () => {
     const page = show(readiness(true));
-    expect(await screen.findByText(/Structure alone is not a test result/)).toBeInTheDocument();
+    await waitFor(() => expect(page.api.callsTo("GET", `${BASE}/release-readiness`)).toHaveLength(1));
+    expect(screen.queryByTestId("cost-center-release-readiness")).not.toBeInTheDocument();
     page.unmount();
     show(respond(400, { message: "x" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("do not assume the migrations are applied");

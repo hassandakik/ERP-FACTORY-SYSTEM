@@ -84,6 +84,8 @@ export function PageHeader({
   const headerRef = useRef<HTMLElement>(null);
   const [hasNearbyManualBack, setHasNearbyManualBack] = useState(false);
   const { handleBack, available } = useHeaderBack(location, backTarget, onBack);
+  // Inside a hub the hub owns the main heading, so a tab's own header is drawn as a lighter section title.
+  const isSection = useContext(PageHeadingContext) === "h2";
 
   useEffect(() => {
     const header = headerRef.current;
@@ -180,7 +182,10 @@ export function PageHeader({
   return (
     <header
       ref={headerRef}
-      className="mb-3 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 border-b border-border pb-3 sm:mb-5 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3 sm:pb-4"
+      className={cn(
+        "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 gap-y-2 sm:grid-cols-[minmax(min(12rem,50%),1fr)_minmax(0,max-content)] sm:gap-x-4 sm:gap-y-3",
+        isSection ? "mb-3" : "mb-3 border-b border-border pb-3 sm:mb-5 sm:pb-4"
+      )}
       data-testid="page-header"
       data-erp-mobile-header="true"
     >
@@ -197,7 +202,8 @@ export function PageHeader({
       )}
       <div
         className={cn(
-          "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
+          "min-w-0 self-center sm:col-span-1 sm:col-start-1 sm:self-end",
+          !isSection && "border-s-[3px] border-primary ps-3",
           titleRow,
           placement
         )}
@@ -230,8 +236,8 @@ function PageTitle({ title, subtitle, meta, icon }: Pick<PageHeaderProps, "title
     <>
       <Heading
         className={cn(
-          "flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight",
-          Heading === "h1" ? "sm:text-2xl" : "sm:text-xl"
+          "flex min-w-0 items-center gap-2 tracking-tight",
+          Heading === "h1" ? "text-lg font-bold sm:text-2xl" : "text-base font-semibold sm:text-lg"
         )}
         data-testid="text-page-title"
       >

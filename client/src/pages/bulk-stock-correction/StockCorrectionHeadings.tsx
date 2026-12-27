@@ -1,5 +1,5 @@
 // Extracted from ./BulkStockCorrection.tsx
-import { Input } from "@/components/ui/input";
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
@@ -28,10 +28,9 @@ export function StockCorrectionHeadings() {
 export function CorrectionFilePicker({ busy, loadFile }: { busy: boolean; loadFile: (file: File) => Promise<void> }) {
   const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   return (
-    <Input
+    <FileDropField
       aria-label={t("bulk-stock-correction.importExcelCsv")}
-      className="max-w-xs"
-      type="file"
+      className="basis-full sm:max-w-md sm:basis-auto"
       accept=".xlsx,.csv"
       disabled={busy}
       onChange={(e) => {

@@ -63,7 +63,6 @@
   "shell.daybook": "Journal",
   "shell.daybookVoid": "Annulation au journal",
   "shell.developer": "Développeur",
-  "shell.didYouForgetTo": "Avez-vous oublié d’ajouter la page au routeur ?",
   "shell.displaysMobile": "Affiche la barre de navigation sur mobile.",
   "shell.doNotAccessReview": "Vous n’avez pas accès à la revue des commandes dans cet espace de travail.",
   "shell.downloadFailed": "Échec du téléchargement ({status})",
@@ -368,5 +367,8 @@
   "shell.notification": "Notification",
   "shell.staleUpdateTitle": "Mise à jour de l’application requise",
   "shell.staleUpdateText": "Le navigateur n’a pas pu charger les derniers fichiers de l’application. Vérifiez votre connexion, puis actualisez une fois.",
-  "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus"
+  "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus",
+  "shell.pageMovedOrMistyped": "L’adresse est peut-être mal saisie, ou la page a été déplacée. Utilisez le menu ou revenez à la page d’accueil.",
+  "shell.goToHomePage": "Aller à la page d’accueil",
+  "shell.chooseOrDropFile": "Choisissez un fichier ou déposez-le ici"
 }

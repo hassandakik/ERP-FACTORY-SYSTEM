@@ -135,7 +135,7 @@
 .factory-production-premium [data-responsive-chart-legend] li {
   padding: 4px 5px;
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 2.7rem 3.9rem;
+  grid-template-columns: 8px minmax(0, 1fr) 3.1rem 3.9rem;
   gap: 4px;
   align-items: center;
   min-width: 0;

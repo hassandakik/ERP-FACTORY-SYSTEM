@@ -21,19 +21,23 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 type State = ReturnType<typeof useRetailInventoryState>;
 type CatalogView = "grid" | "table";
 
+const DESKTOP_FILTERS = 4;
+
 function FilterSelect({
   label,
   value,
   options,
   onChange,
+  className,
 }: {
   label: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
+  className?: string;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
+    <label className={cn("flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
       {label}
       <span className="relative min-w-0">
         <select
@@ -149,13 +153,16 @@ export function RetailInventoryFilters({
 }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const apply = (change: () => void) => {
     state.setPage(1);
     change();
   };
   const reset = () => apply(() => resetInventoryFilters(state));
   const filters = buildInventoryFilters(state);
+  // The everyday filters come first; a desktop shows those and keeps the others behind "Filters".
+  const everyday = [filters[0], filters[1], filters[2], filters[5]];
+  const ordered = [...everyday, ...filters.filter((filter) => !everyday.includes(filter))];
   const active = filters.filter((filter) => filter.value !== filter.defaultValue);
   const receiptFilters = state.receiptFilters ?? EMPTY_RECEIPT_FILTERS;
   const hasReceiptFilters = Object.values(receiptFilters).some(Boolean);
@@ -178,9 +185,9 @@ export function RetailInventoryFilters({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="h-11 flex-1 lg:hidden"
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((open) => !open)}
+            className="flex-1"
+            aria-expanded={open}
+            onClick={() => setOpen((current) => !current)}
           >
             <SlidersHorizontal className="me-2 h-4 w-4" /> {t("retail.retailInventoryFilters.filters")}
             {count ? " (" + count + ")" : ""}
@@ -189,13 +196,14 @@ export function RetailInventoryFilters({
         </div>
       </div>
       <div
-        className={cn("space-y-3", mobileOpen ? "block" : "hidden", "lg:block")}
+        className={cn("space-y-3", open ? "block" : "hidden", "lg:block")}
         data-testid="retail-inventory-filter-panel"
       >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {filters.map((filter) => (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {ordered.map((filter, index) => (
             <FilterSelect
               key={filter.label}
+              className={cn(index >= DESKTOP_FILTERS && (open ? "lg:order-1" : "lg:hidden"))}
               label={filter.label}
               value={filter.value}
               options={filter.options}
@@ -208,7 +216,9 @@ export function RetailInventoryFilters({
             options={sortOptions}
             onChange={(value) => apply(() => state.setSort(value as RetailCatalogSort))}
           />
-          <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm">
+          <label
+            className={cn("col-span-2 flex min-h-11 items-center gap-2 text-sm", open ? "lg:order-2" : "lg:hidden")}
+          >
             <Checkbox
               checked={state.showArchived}
               onCheckedChange={(value) => apply(() => state.setShowArchived(value === true))}
@@ -216,10 +226,12 @@ export function RetailInventoryFilters({
             {t("retail.retailInventoryFilters.showArchivedItems")}
           </label>
         </div>
-        <RetailReceiptFilterFields
-          value={receiptFilters}
-          onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
-        />
+        <div className={cn(!open && "lg:hidden")}>
+          <RetailReceiptFilterFields
+            value={receiptFilters}
+            onChange={(value) => apply(() => state.setReceiptFilters?.(value))}
+          />
+        </div>
       </div>
       {hasReceiptFilters && (
         <p className="text-xs text-muted-foreground">

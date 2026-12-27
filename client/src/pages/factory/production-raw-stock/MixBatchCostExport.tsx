@@ -57,7 +57,7 @@ export function MixBatchCostExport({
               value={exportMonth}
               onChange={(event) => setExportMonth(event.target.value)}
               aria-label={t("factory-raw.excelDashboardMonth")}
-              className="h-9 w-full min-w-0 rounded-md border sm:w-48 border-input bg-background px-3 text-sm font-semibold"
+              className="h-9 w-44 min-w-44 rounded-md border border-input bg-background px-3 text-sm font-semibold"
               data-testid="input-mix-batch-export-month"
             />
           </BrowseDateNavigation>

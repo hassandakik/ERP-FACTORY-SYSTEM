@@ -1712,7 +1712,6 @@
           "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx": 2,
           "client/src/pages/retail/ProductImagesField.tsx": 1,
           "client/src/pages/retail/ProductVariantImages.tsx": 1,
-          "client/src/pages/retail/RetailInventoryFilters.tsx": 1,
           "client/src/pages/retail/RetailProductImage.tsx": 2,
           "client/src/pages/settings/RemoteSupportWatchDialog.tsx": 1,
           "client/src/pages/settings/ScreenFeedDialogSection.tsx": 2
@@ -21840,7 +21839,6 @@
         "client/src/pages/factory/bale-stock-entry/stockEntryApprovedDesign.css",
         "client/src/pages/properties/property-rental/propertiesPaymentsPremium.css",
         "client/src/pages/properties/property-rental/propertiesPaymentsRecords.css",
-        "client/src/pages/properties/property-rental/propertiesRentalsPremium.css",
         "client/src/pages/stockitems/StockItemsModern.css",
         "client/src/pages/stockitems/StockItemsTableAndTabs.css",
         "client/src/pages/vouchers/pos-stock-transfer.css",

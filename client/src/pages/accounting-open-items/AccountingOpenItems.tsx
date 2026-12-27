@@ -4,10 +4,12 @@ import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Scale } from "lucide-react";
+import { EmptyState } from "@/components/ui/page-state";
 import { PageHeader } from "@/components/PageHeader";
+import { OpenItemPartyPicker, useOpenItemParties } from "./OpenItemPartyPicker";
 import { OpenItemsExportMenu } from "./AccountingOpenItemsExportMenu";
 import type { Domain, RentalView, Result } from "./accountingOpenItemsTypes";
 import { useAccountingOpenItemsData } from "./useAccountingOpenItemsData";
@@ -116,6 +118,7 @@ export default function AccountingOpenItems() {
     apply,
     unmatch,
   } = accountingOpenItemsData;
+  const parties = useOpenItemParties(domain, rentalModule);
   const view = query.data;
   const party = view && !isRental(view) ? view : null;
   const rent = view && isRental(view) ? view : null;
@@ -142,7 +145,7 @@ export default function AccountingOpenItems() {
           asOfDate={asOfDate}
           party={party}
           partyLabel={optionsLabel[domain]}
-          partyId={partyId}
+          partyId={parties.data?.find((option) => option.id === partyId)?.name ?? partyId}
           rent={rent}
           rentalModule={rentalModule}
         />
@@ -172,17 +175,14 @@ export default function AccountingOpenItems() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="open-item-party">
-              {" "}
-              {domain === "rentals"
-                ? t("accounting-open-items.rentalContractId")
-                : t("accounting-open-items.partyId")}{" "}
+              {domain === "rentals" ? t("accounting-open-items.rentalContract") : t("accounting-open-items.party")}
             </Label>
-            <NumericInput
+            <OpenItemPartyPicker
               id="open-item-party"
-              min={1}
+              domain={domain}
+              parties={parties}
               value={partyId}
-              onChange={(e) => setPartyId(e.target.value)}
-              placeholder={t("accounting-open-items.enterId")}
+              onChange={setPartyId}
             />
           </div>
           <div className="space-y-1">
@@ -208,7 +208,13 @@ export default function AccountingOpenItems() {
           {(query.error as Error).message}
         </ErrorText>
       )}
-      {!ready && <p className="text-sm text-muted-foreground">{t("accounting-open-items.selectAnAreaAnd")}</p>}
+      {!ready && (
+        <EmptyState
+          icon={Scale}
+          title={t("accounting-open-items.openItemReconciliation")}
+          description={t("accounting-open-items.selectAnAreaAnd")}
+        />
+      )}
       {rent && (
         <RentalScheduleCard
           rent={rent}

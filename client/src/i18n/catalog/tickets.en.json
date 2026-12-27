@@ -176,5 +176,8 @@
   "tickets.statusOption.seen": "Seen",
   "tickets.statusOption.working": "Working",
   "tickets.statusOption.finalized": "Finalized",
-  "tickets.statusOption.reopened": "Reopened"
+  "tickets.statusOption.reopened": "Reopened",
+  "tickets.noTicketsYet": "No tickets yet",
+  "tickets.tryAnotherSearch": "Try another search or status.",
+  "tickets.tryAgain": "Try again"
 }

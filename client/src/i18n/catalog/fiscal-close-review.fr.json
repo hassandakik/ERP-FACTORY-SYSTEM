@@ -51,7 +51,7 @@
   "fiscal-close-review.periodAndRetainedEarnings": "Période et résultats non distribués",
   "fiscal-close-review.periodBegins": "Début de période",
   "fiscal-close-review.periodEnds": "Fin de période",
-  "fiscal-close-review.phase15SafetyLock": "Verrou de sécurité phase 15 : ce nouveau circuit de clôture vérifiée reste désactivé jusqu’à certification indépendante par Claude et la finance. L’état de préparation et les approbations seuls ne débloquent pas la comptabilisation.",
+  "fiscal-close-review.phase15SafetyLock": "Verrou de sécurité : la comptabilisation des écritures de clôture vérifiées reste désactivée jusqu’à certification par un réviseur indépendant et la finance. L’état de préparation et les approbations seuls ne la débloquent pas.",
   "fiscal-close-review.pLHistoricalBase": "Écart de base historique du résultat",
   "fiscal-close-review.policyChange": "POLICY CHANGE",
   "fiscal-close-review.postedSourceLines": "Lignes source comptabilisées",

@@ -5,8 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
+import { Calculator, FileText, MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
+import { InvoiceSectionTitle } from "./InvoiceSectionTitle";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -104,7 +105,7 @@ export function FactoryInvoiceCreateSection({
 >) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const renderMobileBarcodeScanner = () => (
-    <div>
+    <div className="rounded-lg border bg-muted/30 p-3 sm:col-span-2">
       <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
         <ScanLine className="inline h-3 w-3 me-1" />
         {t("factory-sales.scanBale")}
@@ -136,7 +137,10 @@ export function FactoryInvoiceCreateSection({
   );
   return (
     <div className="lg:w-[40%] flex flex-col gap-4">
-      <Card className="p-4 space-y-4">
+      <Card className="grid gap-4 p-4 sm:grid-cols-2 [&>*]:min-w-0">
+        <InvoiceSectionTitle icon={FileText} className="sm:col-span-2">
+          {t("factory-sales.invoiceDetails")}
+        </InvoiceSectionTitle>
         <div>
           <label {...labelFor("invoice-create-customer")}>{t("factory-sales.customer")}</label>
           <Select value={selectedCustomerId} onValueChange={handleCustomerChange} disabled={!!orderId}>
@@ -164,7 +168,7 @@ export function FactoryInvoiceCreateSection({
         </div>
 
         {activeProforma && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:col-span-2">
             <Badge
               variant="success"
               className="no-default-hover-elevate no-default-active-elevate"
@@ -179,12 +183,12 @@ export function FactoryInvoiceCreateSection({
         )}
 
         {customerId && !activeProforma && proformaSummaries.length === 0 && (
-          <p className="text-sm text-destructive" data-testid="text-no-proforma">
+          <p className="text-sm text-destructive sm:col-span-2" data-testid="text-no-proforma">
             {t("factory-sales.noActiveProformaFound")}
           </p>
         )}
 
-        <div>
+        <div className="sm:col-span-2">
           <label htmlFor="invoice-create-location" className="text-sm font-medium mb-1 block">
             <MapPin className="inline h-3 w-3 me-1" />
             {t("factory-sales.pickingLocation")}
@@ -225,6 +229,7 @@ export function FactoryInvoiceCreateSection({
       />
 
       <Card className="p-4 space-y-2">
+        <InvoiceSectionTitle icon={Calculator}>{t("factory-sales.invoiceSummary")}</InvoiceSectionTitle>
         <SubtotalSection subtotal={subtotal} />
         <div className="flex items-center justify-between gap-2 text-sm">
           <span>{t("factory-sales.freight")}</span>
@@ -240,7 +245,7 @@ export function FactoryInvoiceCreateSection({
         </div>
         <div className="border-t pt-2 flex items-center justify-between gap-2">
           <span className="font-semibold">{t("factory-sales.grandTotal")}</span>
-          <span className="font-mono font-bold text-lg" data-testid="text-grand-total">
+          <span className="text-xl font-bold tabular-nums text-primary" data-testid="text-grand-total">
             {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </span>
         </div>

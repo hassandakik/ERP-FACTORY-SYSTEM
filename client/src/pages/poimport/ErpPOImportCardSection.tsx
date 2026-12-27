@@ -1,3 +1,4 @@
+import { FileDropField } from "@/components/ui/file-drop-field";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -149,10 +150,10 @@ export function ErpPOImportCardSection({
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="file-upload">{t("poimport.step1SelectParse")}</Label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Input
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <FileDropField
               id="file-upload"
-              type="file"
+              selected={file && tNode("poimport.selected", { name: file.name })}
               accept=".xlsx,.xls"
               onChange={handleFileChange}
               data-testid="input-file-upload"
@@ -168,7 +169,6 @@ export function ErpPOImportCardSection({
               )}
             </Button>
           </div>
-          {file && <p className="text-sm text-muted-foreground">{tNode("poimport.selected", { name: file.name })}</p>}
         </div>
         {preview && (
           <div className="space-y-4">

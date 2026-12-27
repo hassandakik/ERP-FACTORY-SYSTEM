@@ -236,7 +236,12 @@ describe("critical master/detail flows on phones", () => {
       screen.getByTestId("agent-list-panel"),
       "flex h-full w-80 shrink-0 flex-col overflow-hidden max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
     );
-    expectSomeElement("flex h-full max-md:h-auto max-md:min-h-full max-md:flex-col");
+    // The page grows with its content on phones, and the list sits above the ledger below the page header.
+    expectSomeElement("flex h-full max-md:h-auto max-md:min-h-full");
+    expectClasses(
+      screen.getByTestId("agent-list-panel").parentElement?.parentElement as HTMLElement,
+      "flex max-md:flex-col"
+    );
   });
 
   it("stacks Account Groups below md with a bounded group list", async () => {

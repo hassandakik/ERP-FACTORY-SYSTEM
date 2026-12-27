@@ -3,7 +3,6 @@
  * harness: real queries, real editor, real toasts. Complements
  * tests/ui/pos-price-list-page-behavior.test.tsx, which mocks the UI kit.
  */
-import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSPriceList from "@/pages/pos/POSPriceList";
@@ -53,11 +52,7 @@ describe("POS price list page", () => {
     expect(within(row).getByTestId(`text-qty-sold-${BLUE.stockItemId}`)).toHaveTextContent("7");
     expect(screen.getByTestId(`cell-price-${RED.stockItemId}`)).toHaveTextContent("—");
     expect(screen.getByTestId("text-item-count")).toHaveTextContent("Showing 2 of 2 items");
-    const unpricedStat = defined(
-      screen.getAllByText("Unpriced").find((element) => element.tagName === "P"),
-      "...(element) => element.tagName === 'P')"
-    );
-    expect(unpricedStat.nextElementSibling).toHaveTextContent("1");
+    expect(screen.getByTestId("text-stat-value-unpriced")).toHaveTextContent("1");
   });
 
   it("filters and sorts the complete price list while cancelling an invisible price draft", async () => {
@@ -71,7 +66,7 @@ describe("POS price list page", () => {
     expect(screen.queryByTestId(`row-price-${RED.stockItemId}`)).toBeNull();
     expect(screen.queryByTestId(`input-price-${RED.stockItemId}`)).toBeNull();
     expect(screen.getByText(/Showing 1 of 2 toolbar-matched items/)).toBeInTheDocument();
-    expect(screen.getByText("Total Items").nextElementSibling).toHaveTextContent("2");
+    expect(screen.getByTestId("text-stat-value-total-items")).toHaveTextContent("2");
     expect(page.writes()).toEqual([]);
   });
 

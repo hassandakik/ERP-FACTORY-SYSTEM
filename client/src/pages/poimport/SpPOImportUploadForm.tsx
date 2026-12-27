@@ -1,8 +1,8 @@
 // Extracted from ./SpPOImport.tsx
+import { FileDropField } from "@/components/ui/file-drop-field";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { LabelledInput } from "@/components/ui/labelled-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -92,10 +92,10 @@ export function SpPOImportUploadForm({
       </CardHeader>
       <CardContent className="space-y-4">
         <Label htmlFor="sp-po-file">{copy.stepOne}</Label>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Input
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <FileDropField
             id="sp-po-file"
-            type="file"
+            selected={file?.name}
             disabled={parseMutation.isPending || importMutation.isPending}
             accept=".xlsx,.xls"
             data-testid="input-file-upload"

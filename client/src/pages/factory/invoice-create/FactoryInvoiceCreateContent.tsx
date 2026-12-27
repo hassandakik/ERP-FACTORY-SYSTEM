@@ -26,9 +26,10 @@ export function FactoryInvoiceCreateContent({
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="lg:w-[60%] flex flex-col min-h-0">
-      <Card className="flex-1 flex flex-col min-h-0 p-4">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="font-semibold text-lg" data-testid="text-bales-header">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-3">
+          <h2 className="flex items-center gap-2 text-base font-semibold" data-testid="text-bales-header">
+            <ScanLine className="h-4 w-4 text-primary" aria-hidden="true" />
             {t("factory-sales.scannedBales")}
           </h2>
           <Badge variant="secondary" data-testid="badge-bale-count">
@@ -36,7 +37,7 @@ export function FactoryInvoiceCreateContent({
           </Badge>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto p-4">
           {Object.keys(groupedBales).length === 0 ? (
             <NoBalesScannedYetSection />
           ) : (

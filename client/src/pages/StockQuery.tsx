@@ -168,7 +168,11 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
+      <PageHeader
+        title={t("stock-query.stockQuery")}
+        subtitle={presentation.subtitle}
+        icon={<Search className="h-5 w-5" />}
+      />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -178,7 +182,15 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         searchPlaceholder={t("stock-query.searchByCodeOr")}
         searchTestId="input-stock-search"
         searchAutoFocus
-        searchWrapperClassName="sm:max-w-md"
+        actions={
+          <StockResultCount
+            isLoading={isLoading}
+            itemCount={items.length}
+            hasSearch={hasSearch}
+            totalResults={totalResults}
+            debouncedSearch={debouncedSearch}
+          />
+        }
       />
       {!isFactory && (
         <div
@@ -206,13 +218,6 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         </Button>
       )}
 
-      <StockResultCount
-        isLoading={isLoading}
-        itemCount={items.length}
-        hasSearch={hasSearch}
-        totalResults={totalResults}
-        debouncedSearch={debouncedSearch}
-      />
       {/* ── Table ── */}
       {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
     </div>

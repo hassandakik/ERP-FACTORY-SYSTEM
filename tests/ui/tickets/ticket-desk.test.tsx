@@ -22,6 +22,8 @@ describe("the ticket list", () => {
 
   it("says when there are none and when they cannot be loaded", async () => {
     const page = await openTickets((api) => api.get("/api/tickets", { tickets: [], page: 1, hasMore: false }));
+    expect(await screen.findByText("No tickets yet")).toBeInTheDocument();
+    await page.user.type(screen.getByRole("searchbox", { name: "Search tickets" }), "gate");
     expect(await screen.findByText("No matching tickets.")).toBeInTheDocument();
     page.unmount();
     await openTickets((api) => api.get("/api/tickets", respond(403)));
