@@ -3,6 +3,7 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, Lock, XCircle } from "lucide-react";
@@ -98,7 +99,7 @@ function ViewTransferDialog({
     queryKey: ["/api/pos-transfer-detail", voucherId],
     queryFn: async () => {
       const res = await fetch(`/api/pos-transfer-detail?voucherId=${voucherId}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     enabled: !!voucherId && open,

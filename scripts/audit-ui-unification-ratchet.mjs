@@ -5,7 +5,7 @@
  * Guard rails for the UI unification program (docs/ui-unification/plan.md,
  * phase 10). Phases 1–9 moved the client onto shared pieces; this ratchet keeps
  * new code from reintroducing the patterns they replaced. It scans client/src
- * (tests excluded) and counts, per file, seven patterns:
+ * (tests excluded) and counts, per file, these patterns:
  *
  *   native-confirm         window.confirm( / bare confirm( calls.
  *                          Fix: `await confirmAction(...)` from @/lib/confirmAction.
@@ -48,6 +48,10 @@
  *                          Fix: build the dialog with FormDialog
  *                          (@/components/form-dialog/FormDialog), system audit
  *                          2026-12-09 item 2.16.
+ *   button-style-override  A shared <Button> whose className sets its own corners, shadow,
+ *                          palette fill, capitals or standard height (h-8 to h-11), found
+ *                          through the TypeScript AST (scripts/lib/buttonStyleOverrides.mjs).
+ *                          Fix: use the Button variant and size.
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -68,6 +72,7 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
+import { countButtonStyleOverrides } from "./lib/buttonStyleOverrides.mjs";
 import { findUnnamedIconButtons } from "./lib/iconButtonNames.mjs";
 import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
 
@@ -117,6 +122,12 @@ export const CHECKS = {
     fix:
       "Build the dialog with <FormDialog> from @/components/form-dialog/FormDialog: useFormDialogForm(schema, defaults), " +
       "fields from @/components/form-dialog/FormDialogFields, and keep each data-testid on the field (testId=...).",
+  },
+  "button-style-override": {
+    title: "Button with its own corners, shadow, colour or height",
+    fix:
+      "Use the shared Button variant (default, outline, secondary, ghost, destructive) and size (default, sm, lg, icon). " +
+      "Remove rounded-*, shadow-*, bg-<palette>-*, uppercase and h-8 to h-11 from its className; keep layout classes only.",
   },
 };
 
@@ -411,6 +422,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
       "raw-table": tableAllowlist.has(relativePath) ? 0 : countRawTables(source, relativePath),
       "ad-hoc-dialog-form": /\.[jt]sx$/.test(relativePath) ? countAdHocDialogForms(source) : 0,
+      "button-style-override": /\.[jt]sx$/.test(relativePath) ? countButtonStyleOverrides(source, relativePath) : 0,
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];

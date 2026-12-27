@@ -2,7 +2,7 @@ import type { MessageParamValue } from "@shared/i18n/messageFormat";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCompany } from "@/contexts/CompanyContext";
 
@@ -202,11 +202,7 @@ export function MhdViewManager() {
   );
   return (
     <Card data-testid="factory-mhd-manager">
-      <CardHeader>
-        <CardTitle>{t("mhd.managerTitle")}</CardTitle>
-        <CardDescription>{t("mhd.managerDescription")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pt-6">
         {error && <p className="text-sm text-destructive">{String(error)}</p>}
         <div className="flex flex-wrap gap-2">
           <Button

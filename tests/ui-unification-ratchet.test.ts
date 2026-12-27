@@ -18,6 +18,7 @@ const CHECK_IDS = [
   "icon-button-name",
   "raw-table",
   "ad-hoc-dialog-form",
+  "button-style-override",
 ];
 
 // One violation per check, each in its own page file.
@@ -87,6 +88,11 @@ VIOLATIONS["DialogPage.tsx"] = `export function DialogPage({ open }: { open: boo
 }
 `;
 
+VIOLATIONS["ButtonPage.tsx"] = `export function ButtonPage({ active }: { active: boolean }) {
+  return <Button className={active ? "bg-orange-600 text-white" : "w-full"}>Post</Button>;
+}
+`;
+
 // Code that uses the shared pieces must not be counted.
 const CLEAN = `import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -98,6 +104,7 @@ export function CleanPage({ amount, sheet }: { amount: number; sheet?: ExcelJS.W
       <span>{formatUsd(amount)}</span>
       <span>{\`\${amount.toFixed(1)}%\`}</span>
       {sheet ? null : null}
+      <Button size="sm" variant={tab === "h-9" ? "default" : "outline"} className="w-full gap-2 sm:w-auto">Add</Button>
     </Tabs>
   );
 }
@@ -166,6 +173,7 @@ describe("UI unification ratchet", () => {
         ["icon-button-name", "fixture-src/pages/IconPage.tsx"],
         ["raw-table", "fixture-src/pages/TablePage.tsx"],
         ["ad-hoc-dialog-form", "fixture-src/pages/DialogPage.tsx"],
+        ["button-style-override", "fixture-src/pages/ButtonPage.tsx"],
       ].sort()
     );
   });
@@ -180,6 +188,7 @@ describe("UI unification ratchet", () => {
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
       "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
       "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
+      "button-style-override": { "fixture-src/pages/ButtonPage.tsx": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -200,6 +209,7 @@ describe("UI unification ratchet", () => {
       "icon-button-name": { "fixture-src/pages/IconPage.tsx": 1 },
       "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
       "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
+      "button-style-override": { "fixture-src/pages/ButtonPage.tsx": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);
@@ -228,6 +238,32 @@ describe("UI unification ratchet", () => {
     );
     const report = auditUiUnificationRatchet({ root, configPath });
     expect(report.measured["component-state-tabs"]).toEqual({});
+  });
+
+  it("counts buttons that restyle themselves, not ones that only set layout", () => {
+    const { root, configPath } = makeFixture({});
+    fs.writeFileSync(
+      path.join(root, "fixture-src", "pages", "ButtonPage.tsx"),
+      `export function ButtonPage({ tab }: { tab: string }) {
+  return (
+    <>
+      <Button className="rounded-xl">Add</Button>
+      <Button className="hover:shadow-md">Add</Button>
+      <Button className="dark:hover:bg-violet-500/20">Add</Button>
+      <Button size="sm" className={cn("gap-2", tab === "all" && "h-9")}>All</Button>
+      <Button className={\`uppercase \${tab}\`}>Post</Button>
+      <Button size="icon" className="h-9 w-9 rounded-full"><Plus /></Button>
+      <Button className="h-7 w-full text-muted-foreground sm:w-auto">Edit</Button>
+      <Button className={tab === "rounded-xl" ? "ms-auto" : undefined}>Close</Button>
+      <button className="rounded-xl bg-blue-600">Tile</button>
+      <RowsExportMenu className="h-9 rounded-xl" title="Stock" rows={[]} columns={[]} />
+    </>
+  );
+}
+`
+    );
+    const report = auditUiUnificationRatchet({ root, configPath });
+    expect(report.measured["button-style-override"]).toEqual({ "fixture-src/pages/ButtonPage.tsx": 6 });
   });
 
   it("counts only icon-only buttons that have no accessible name", () => {

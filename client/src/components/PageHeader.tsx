@@ -1,20 +1,17 @@
+import { PageHeaderActions } from "@/components/PageHeaderActions";
+import { PageHeadingContext } from "@/components/pageHeaderLevel";
 import { VisitContext } from "@/lib/workspace-visit";
-import { Children, useContext, useEffect, useId, useRef, useState } from "react";
+import { Children, useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ChevronUp, ChevronDown, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, ChevronUp, ChevronDown } from "lucide-react";
 import { useCursorNav } from "@/contexts/CursorNavContext";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { getParentRoute } from "@/lib/parent-routes";
 import { canGoBackToPreviousErpLocation } from "@/lib/erp-navigation-history";
 import { useLocation } from "wouter";
-import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
-import { translateApplicationText } from "@/i18n/applicationTranslations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { shellCatalog } from "@/i18n/catalog/shell";
-
-/** Phones show every action up to this count; above it, only the primary action and a More toggle. */
-const PHONE_VISIBLE_ACTION_LIMIT = 3;
 
 export interface PageHeaderProps {
   title: React.ReactNode;
@@ -172,26 +169,6 @@ export function PageHeader({
     </>
   ) : null;
 
-  // Phones hide explanatory copy in every shell; `meta` carries anything that must stay visible.
-  const subtitleLayout = "max-w-3xl hidden sm:block";
-  const titleContent = (
-    <>
-      <h1
-        className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-2xl"
-        data-testid="text-page-title"
-      >
-        {icon && <span className="inline-flex shrink-0 text-muted-foreground">{icon}</span>}
-        <span className="min-w-0 wrap-break-word">{title}</span>
-      </h1>
-      {subtitle && (
-        <p className={cn("mt-1 text-sm text-muted-foreground", subtitleLayout)} data-testid="text-page-subtitle">
-          {subtitle}
-        </p>
-      )}
-      {meta && <PageMetaSection meta={meta} />}
-    </>
-  );
-
   // Phone header contract, shared by ERP, Factory, Properties and POS. One grid serves every width:
   //  - phones: a lone Back control sits inline before the title (no separate
   //    navigation row) and actions wrap into shared, evenly filled rows below;
@@ -225,7 +202,7 @@ export function PageHeader({
           placement
         )}
       >
-        {titleContent}
+        <PageTitle title={title} subtitle={subtitle} meta={meta} icon={icon} />
       </div>
       {hasActions && (
         <div
@@ -244,6 +221,31 @@ export function PageHeader({
         </div>
       )}
     </header>
+  );
+}
+
+function PageTitle({ title, subtitle, meta, icon }: Pick<PageHeaderProps, "title" | "subtitle" | "meta" | "icon">) {
+  const Heading = useContext(PageHeadingContext);
+  return (
+    <>
+      <Heading
+        className={cn(
+          "flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight",
+          Heading === "h1" ? "sm:text-2xl" : "sm:text-xl"
+        )}
+        data-testid="text-page-title"
+      >
+        {icon && <span className="inline-flex shrink-0 text-muted-foreground">{icon}</span>}
+        <span className="min-w-0 wrap-break-word">{title}</span>
+      </Heading>
+      {/* Phones hide explanatory copy in every shell; `meta` carries anything that must stay visible. */}
+      {subtitle && (
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground hidden sm:block" data-testid="text-page-subtitle">
+          {subtitle}
+        </p>
+      )}
+      {meta && <PageMetaSection meta={meta} />}
+    </>
   );
 }
 
@@ -267,45 +269,4 @@ function headerLayout(hasNav: boolean, hasCursorNav: boolean) {
       ? "col-span-2 row-start-2"
       : "col-span-2 row-start-1";
   return { inlineNav, titleRow, placement };
-}
-
-/**
- * Long action lists on phones. Pages put the primary action last, so a phone keeps that one and
- * a "More" toggle on the first row and shows the others below it on demand. The actions stay in
- * the page (not a menu), so every dialog trigger and dropdown keeps working; from `sm` up the
- * wrapper is `display: contents` and the header looks as before.
- */
-function PageHeaderActions({ actions }: { actions: ReturnType<typeof Children.toArray> }) {
-  const [expanded, setExpanded] = useState(false);
-  const language = useApplicationLanguageCode();
-  const extraId = useId();
-  if (actions.length <= PHONE_VISIBLE_ACTION_LIMIT) return <>{actions}</>;
-  const primary = actions[actions.length - 1];
-  return (
-    <>
-      <div
-        id={extraId}
-        className={cn(
-          "sm:contents",
-          expanded ? "order-last grid w-full basis-full grid-cols-1 gap-2 *:min-w-0" : "hidden"
-        )}
-        data-testid="page-header-more-actions"
-      >
-        {actions.slice(0, -1)}
-      </div>
-      {primary}
-      <Button
-        type="button"
-        variant="outline"
-        className="sm:hidden"
-        aria-expanded={expanded}
-        aria-controls={extraId}
-        onClick={() => setExpanded((open) => !open)}
-        data-testid="button-page-header-more"
-      >
-        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-        {translateApplicationText("mobileNav.more", language)}
-      </Button>
-    </>
-  );
 }

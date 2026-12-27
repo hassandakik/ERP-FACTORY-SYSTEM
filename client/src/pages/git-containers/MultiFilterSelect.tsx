@@ -57,7 +57,7 @@ export function MultiFilterSelect({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 text-xs w-full justify-between font-normal px-2"
+          className="w-full justify-between font-normal px-2"
           aria-label={`${label}: ${triggerLabel}`}
           data-testid={testId}
         >

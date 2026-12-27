@@ -180,7 +180,7 @@ describe("Backup status", () => {
     expect(screen.getByText("Success")).toBeInTheDocument();
     expect(screen.getByText(/1 issue/)).toBeInTheDocument();
     expect(screen.getByText("Email: Sent")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
   it("retries each failed delivery separately and reports a refused retry", async () => {
@@ -199,7 +199,7 @@ describe("Backup status", () => {
     for (const reason of ["Email: Mailbox full", "WhatsApp: Instance asleep", "Note: One company skipped"]) {
       expect(screen.getByText(reason)).toBeInTheDocument();
     }
-    const [email, whatsapp] = screen.getAllByRole("button", { name: "Retry" });
+    const [email, whatsapp] = screen.getAllByRole("button", { name: "Try again" });
     await page.user.click(email);
     expect(await screen.findByText("Retry requested")).toBeInTheDocument();
     await page.user.click(whatsapp);
@@ -216,7 +216,7 @@ describe("Backup status", () => {
       api.post("/api/export/retry-email/9", respond(400, { message: "No sender" }));
       api.post("/api/export/retry-whatsapp/9", {});
     });
-    const [email, whatsapp] = screen.getAllByRole("button", { name: "Retry" });
+    const [email, whatsapp] = screen.getAllByRole("button", { name: "Try again" });
     await page.user.click(email);
     expect(await screen.findByText("Retry failed")).toBeInTheDocument();
     await page.user.click(whatsapp);
@@ -248,6 +248,6 @@ describe("Backup status", () => {
     open(status([run({ status: "running", startedAt: new Date().toISOString(), emailAttempted: true })]));
     expect(screen.getByText("A backup is currently in progress")).toBeInTheDocument();
     expect(screen.queryByTestId("button-dismiss-stuck-runs")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 });

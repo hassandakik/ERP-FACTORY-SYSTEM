@@ -214,7 +214,7 @@ export function RemoteMouseControllerOverlay() {
               className="h-9"
               data-testid="input-remote-mouse-password"
             />
-            <Button type="submit" size="sm" className="h-9" disabled={!password || busy}>
+            <Button type="submit" disabled={!password || busy}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Confirm")}
             </Button>
           </div>

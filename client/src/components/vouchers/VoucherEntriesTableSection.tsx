@@ -158,14 +158,7 @@ export function VoucherEntriesTableSection({
           <tr>
             <td colSpan={7} className="px-2 py-2">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8"
-                  onClick={handleAddRow}
-                  data-testid="button-add-row"
-                >
+                <Button type="button" variant="outline" size="sm" onClick={handleAddRow} data-testid="button-add-row">
                   <Plus className="h-3.5 w-3.5 me-1.5" />
                   {t("vouchers.addRow")}
                 </Button>

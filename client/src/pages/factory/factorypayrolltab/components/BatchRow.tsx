@@ -269,7 +269,7 @@ function DeleteBatchReversesAllButton({
     <Button
       size="icon"
       variant="ghost"
-      className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive"
+      className="h-9 w-9 text-muted-foreground hover:text-destructive"
       onClick={(event) => {
         event.stopPropagation();
         setDeleteBatchGroup(group);

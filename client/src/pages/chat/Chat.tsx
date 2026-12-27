@@ -1,4 +1,5 @@
-import { Plus } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -62,94 +63,87 @@ export default function Chat() {
   return (
     // Below md the conversation list is a bounded pane above the thread, and the thread keeps its
     // own scroll inside the viewport so long histories never push the composer off screen.
-    <div
-      className="h-[calc(100dvh-6rem)] flex gap-3 max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:flex-col max-md:overflow-hidden"
-      data-testid="chat-page"
-    >
-      {/* Left panel: conversations */}
-      <Card className="w-64 shrink-0 flex flex-col max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none">
-        <div className="p-3 border-b flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm">{t("chat.messages")}</h3>
-          <Button
-            aria-label={t("chat.add")}
-            size="icon"
-            variant="ghost"
-            onClick={() => setNewChatOpen(true)}
-            data-testid="button-new-chat"
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="flex-1 overflow-y-auto">
-          {usersLoading ? (
-            <div className="p-3 space-y-2">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : usersError && chatUsers.length === 0 ? (
-            <ErrorState onAction={() => void refetchUsers()} actionLabel={t("chat.tryAgain")} className="m-3" />
-          ) : conversationUsers.length === 0 ? (
-            <EmptyState title={t("chat.noConversationsYet")} description={t("chat.clickStartOne")} className="m-3" />
-          ) : (
-            conversationUsers.map((user) => (
-              <button
-                key={user.id}
-                className={`w-full flex items-center gap-3 p-3 text-start hover-elevate transition-colors ${selectedUserId === user.id ? "bg-accent" : ""}`}
-                onClick={() => setSelectedUserId(user.id)}
-                data-testid={`button-chat-user-${user.id}`}
-              >
-                <div className="relative shrink-0">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="text-xs">{getInitials(user.username)}</AvatarFallback>
-                  </Avatar>
-                  {user.isOnline && (
-                    <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-sm font-medium truncate">{user.username}</span>
-                    {user.unreadCount > 0 && (
-                      <Badge variant="default" className="text-xs min-w-5 justify-center">
-                        {user.unreadCount}
-                      </Badge>
+    <div className="h-[calc(100dvh-6rem)] flex flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
+      <PageHeader title={t("chat.messages")} icon={<MessageSquare className="h-5 w-5" />}>
+        <Button onClick={() => setNewChatOpen(true)} data-testid="button-new-chat">
+          <Plus className="h-4 w-4" />
+          {t("chat.newMessage")}
+        </Button>
+      </PageHeader>
+      <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col" data-testid="chat-page">
+        {/* Left panel: conversations */}
+        <Card className="w-64 shrink-0 flex flex-col max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none">
+          <div className="flex-1 overflow-y-auto">
+            {usersLoading ? (
+              <div className="p-3 space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : usersError && chatUsers.length === 0 ? (
+              <ErrorState onAction={() => void refetchUsers()} actionLabel={t("chat.tryAgain")} className="m-3" />
+            ) : conversationUsers.length === 0 ? (
+              <EmptyState title={t("chat.noConversationsYet")} description={t("chat.clickStartOne")} className="m-3" />
+            ) : (
+              conversationUsers.map((user) => (
+                <button
+                  key={user.id}
+                  className={`w-full flex items-center gap-3 p-3 text-start hover-elevate transition-colors ${selectedUserId === user.id ? "bg-accent" : ""}`}
+                  onClick={() => setSelectedUserId(user.id)}
+                  data-testid={`button-chat-user-${user.id}`}
+                >
+                  <div className="relative shrink-0">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="text-xs">{getInitials(user.username)}</AvatarFallback>
+                    </Avatar>
+                    {user.isOnline && (
+                      <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {user.isOnline ? t("chat.online") : user.lastSeen ? formatLastSeen(user) : t("chat.offline")}
-                  </p>
-                </div>
-              </button>
-            ))
-          )}
-        </div>
-      </Card>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-medium truncate">{user.username}</span>
+                      {user.unreadCount > 0 && (
+                        <Badge variant="default" className="text-xs min-w-5 justify-center">
+                          {user.unreadCount}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {user.isOnline ? t("chat.online") : user.lastSeen ? formatLastSeen(user) : t("chat.offline")}
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </Card>
 
-      {/* Main chat area */}
-      <ChatCardSection
-        fileInputRef={fileInputRef}
-        formatFileSize={formatFileSize}
-        formatLastSeen={formatLastSeen}
-        formatTime={formatTime}
-        getInitials={getInitials}
-        handleFileSelect={handleFileSelect}
-        handleKeyDown={handleKeyDown}
-        handleSend={handleSend}
-        handleTextChange={handleTextChange}
-        inputRef={inputRef}
-        isSending={isSending}
-        isTyping={isTyping}
-        messageText={messageText}
-        messages={messages}
-        messagesEndRef={messagesEndRef}
-        messagesLoad={messagesLoad}
-        pendingFile={pendingFile}
-        removePendingFile={removePendingFile}
-        selectedUser={selectedUser}
-        selectedUserId={selectedUserId}
-        setClearConfirmOpen={setClearConfirmOpen}
-      />
+        {/* Main chat area */}
+        <ChatCardSection
+          fileInputRef={fileInputRef}
+          formatFileSize={formatFileSize}
+          formatLastSeen={formatLastSeen}
+          formatTime={formatTime}
+          getInitials={getInitials}
+          handleFileSelect={handleFileSelect}
+          handleKeyDown={handleKeyDown}
+          handleSend={handleSend}
+          handleTextChange={handleTextChange}
+          inputRef={inputRef}
+          isSending={isSending}
+          isTyping={isTyping}
+          messageText={messageText}
+          messages={messages}
+          messagesEndRef={messagesEndRef}
+          messagesLoad={messagesLoad}
+          pendingFile={pendingFile}
+          removePendingFile={removePendingFile}
+          selectedUser={selectedUser}
+          selectedUserId={selectedUserId}
+          setClearConfirmOpen={setClearConfirmOpen}
+        />
+      </div>
 
       {/* Clear messages confirmation dialog */}
       <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>

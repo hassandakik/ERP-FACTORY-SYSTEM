@@ -141,7 +141,7 @@
   "git-mockup.reset": "Reset",
   "git-mockup.resetToAuto": "Reset to auto",
   "git-mockup.resetToAutoFifo": "Reset to auto (FIFO)",
-  "git-mockup.retry": "Retry",
+  "git-mockup.retry": "Try again",
   "git-mockup.rows": "rows",
   "git-mockup.rowsBeforeColumnFilters": "rows before column filters",
   "git-mockup.rowStatus": "Row status",

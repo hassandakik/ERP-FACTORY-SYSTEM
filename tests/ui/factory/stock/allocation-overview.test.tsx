@@ -130,7 +130,7 @@ describe("Stock allocation overview", () => {
     });
     expect(await screen.findByText("Allocation offline", {}, { timeout: 8000 })).toBeInTheDocument();
     fail = false;
-    await page.user.click(screen.getByRole("button", { name: "Try Again" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText("No data found. Create a proforma with containers to use V5 stock allocation.")
     ).toBeInTheDocument();

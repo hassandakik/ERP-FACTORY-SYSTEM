@@ -236,7 +236,7 @@ describe("Dispatch report", () => {
     });
     expect(await screen.findByText("Report unavailable")).toBeInTheDocument();
     page.api.get(OVERALL, buildReport());
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Factory Dispatch Reconciliation" })).toBeInTheDocument();
   });
 });

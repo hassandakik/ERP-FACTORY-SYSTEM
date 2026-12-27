@@ -128,7 +128,7 @@ describe("Factory customers directory", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Customers could not be loaded");
     reply = respond(200, customerPage(CUSTOMERS));
-    await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("row-customer-1")).toBeInTheDocument();
   });
 });

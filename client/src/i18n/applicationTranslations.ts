@@ -462,7 +462,7 @@ export const applicationEnglishTranslations = {
   "monthlyProduction.noMatching": "No matching products",
   "monthlyProduction.loading": "Loading monthly production…",
   "monthlyProduction.loadError": "Could not load monthly production.",
-  "monthlyProduction.retry": "Retry",
+  "monthlyProduction.retry": "Try again",
   "monthlyProduction.orderSaved": "Item order saved",
   "monthlyProduction.sharedSaved": "Everyone in this company now sees the same order.",
   "monthlyProduction.orderError": "Could not save order",

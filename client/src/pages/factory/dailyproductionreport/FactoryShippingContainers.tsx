@@ -90,7 +90,7 @@ export default function FactoryShippingContainers() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-8 w-8 rounded-lg"
+                className="h-8 w-8"
                 disabled={m.currentPage <= 1}
                 onClick={() => m.setPage((value) => Math.max(1, value - 1))}
                 aria-label={t("factory-production.previousShippingPage")}
@@ -104,7 +104,7 @@ export default function FactoryShippingContainers() {
               <Button
                 size="icon"
                 variant="outline"
-                className="h-8 w-8 rounded-lg"
+                className="h-8 w-8"
                 disabled={m.currentPage >= m.pageCount}
                 onClick={() => m.setPage((value) => Math.min(m.pageCount, value + 1))}
                 aria-label={t("factory-production.nextShippingPage")}

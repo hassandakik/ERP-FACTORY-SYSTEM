@@ -5,7 +5,6 @@ import { calendarMonthRange } from "@/lib/browse-date-navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, EyeOff, Loader2, Pencil } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { DateMode } from "../factoryworkerattendancereport/types";
 import { isoMonthEnd, isoMonthStart, isoToday, isoYesterday } from "../factoryworkerattendancereport/utils";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
@@ -54,16 +53,11 @@ export function FactoryWorkerAttendanceReportSection({
   const renderButton = () => (
     <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
       <Button
-        variant="ghost"
+        variant={filter === "all" ? "default" : "ghost"}
         size="sm"
         onClick={() => setFilter("all")}
         data-testid="filter-all"
-        className={cn(
-          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-          filter === "all"
-            ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
-            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-        )}
+        aria-pressed={filter === "all"}
       >
         {t("factory-staff.all")}
         {data && (
@@ -73,16 +67,11 @@ export function FactoryWorkerAttendanceReportSection({
         )}
       </Button>
       <Button
-        variant="ghost"
+        variant={filter === "present" ? "default" : "ghost"}
         size="sm"
         onClick={() => setFilter("present")}
         data-testid="filter-present"
-        className={cn(
-          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-          filter === "present"
-            ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
-            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-        )}
+        aria-pressed={filter === "present"}
       >
         {t("factory-staff.noAbsences")}
         {data && (
@@ -92,16 +81,11 @@ export function FactoryWorkerAttendanceReportSection({
         )}
       </Button>
       <Button
-        variant="ghost"
+        variant={filter === "absent" ? "default" : "ghost"}
         size="sm"
         onClick={() => setFilter("absent")}
         data-testid="filter-absent"
-        className={cn(
-          "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-          filter === "absent"
-            ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
-            : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-        )}
+        aria-pressed={filter === "absent"}
       >
         {t("factory-staff.hasAbsences")}
         {data && (
@@ -117,16 +101,11 @@ export function FactoryWorkerAttendanceReportSection({
       <span className="text-sm font-semibold text-muted-foreground">{t("factory-staff.show")}</span>
       {renderButton()}
       <Button
-        variant="outline"
-        size="sm"
+        variant={showInactive ? "default" : "outline"}
         onClick={() => setShowInactive((value) => !value)}
         aria-pressed={showInactive}
         data-testid="toggle-show-inactive"
-        className={cn(
-          "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
-          showInactive &&
-            "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-        )}
+        className="gap-1.5"
       >
         {showInactive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         {showInactive ? t("factory-staff.hideInactive") : t("factory-staff.showInactive")}
@@ -148,16 +127,11 @@ export function FactoryWorkerAttendanceReportSection({
 
       {/* Edit mode toggle */}
       <Button
-        variant="outline"
-        size="sm"
+        variant={editMode ? "default" : "outline"}
         onClick={() => setEditMode((v) => !v)}
         data-testid="toggle-edit-mode"
         hidden={!recordChanges.allowed}
-        className={cn(
-          "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
-          editMode &&
-            "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-        )}
+        className="gap-1.5"
       >
         <Pencil className="h-3.5 w-3.5" />
         {editMode ? t("factory-staff.editing") : t("factory-staff.edit")}
@@ -199,7 +173,7 @@ export function FactoryWorkerAttendancePeriodNav({
         {(["today", "yesterday", "thisMonth", "custom"] as DateMode[]).map((m) => (
           <Button
             key={m}
-            variant="ghost"
+            variant={mode === m ? "default" : "ghost"}
             size="sm"
             onClick={() => {
               if (m === "thisMonth") {
@@ -209,12 +183,7 @@ export function FactoryWorkerAttendancePeriodNav({
               setMode(m);
             }}
             data-testid={`mode-${m}`}
-            className={cn(
-              "h-8 rounded-lg px-4 text-xs font-semibold transition-colors",
-              mode === m
-                ? "bg-blue-600 text-white shadow-[0_2px_10px_hsl(var(--factory-hue)_83%_53%_/_0.35)] hover:bg-blue-700 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-500"
-                : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-            )}
+            aria-pressed={mode === m}
           >
             {m === "today"
               ? t("factory-staff.today")
@@ -305,15 +274,10 @@ function FullyAbsentButton({
   const { tNode, t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant={hideFullAbsent ? "default" : "outline"}
       onClick={() => setHideFullAbsent((v) => !v)}
       data-testid="toggle-hide-full-absent"
-      className={cn(
-        "h-9 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]",
-        hideFullAbsent &&
-          "border-blue-400 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-      )}
+      className="gap-1.5"
     >
       {hideFullAbsent ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
       {tNode("factory-staff.fullyAbsent", {

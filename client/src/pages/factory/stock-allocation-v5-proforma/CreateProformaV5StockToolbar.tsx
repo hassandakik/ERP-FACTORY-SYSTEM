@@ -98,7 +98,6 @@ export function CreateProformaV5StockToolbar({
   const { t } = useModuleTranslation(factorySalesCatalog);
   const renderBookmarkCheck = () => (
     <Button
-      size="sm"
       variant={(appliedPrice as string) === "customer" ? "secondary" : "outline"}
       onClick={() => {
         if (!customerPriceListQuery.data?.length) {
@@ -125,10 +124,7 @@ export function CreateProformaV5StockToolbar({
             })
           : t("factory-sales.noAgreedPricesSaved")
       }
-      className={cn(
-        "h-9 rounded-full px-4 text-xs font-semibold",
-        (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
-      )}
+      className={cn((appliedPrice as string) === "customer" && "ring-2 ring-primary/40")}
     >
       {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
       <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
@@ -155,14 +151,12 @@ export function CreateProformaV5StockToolbar({
 
       {negativeCount > 0 && (
         <Button
-          size="sm"
           variant={showNegativeOnly ? "destructive" : "outline"}
           onClick={() => {
             setShowNegativeOnly((v) => !v);
             setHideNonPositive(false);
           }}
           data-testid="button-v5-show-negative-only"
-          className="h-9 rounded-full px-4 text-xs font-semibold"
         >
           {showNegativeOnly
             ? t("factory-sales.negativeOnly", { negativeCount: String(negativeCount) })
@@ -175,7 +169,6 @@ export function CreateProformaV5StockToolbar({
       <div className="w-px h-4 bg-border mx-0.5" />
 
       <Button
-        size="sm"
         variant={appliedPrice === "sell" ? "secondary" : "outline"}
         onClick={() => {
           applyCatalogSellingPrice();
@@ -183,10 +176,7 @@ export function CreateProformaV5StockToolbar({
         }}
         disabled={!productsQuery.data}
         data-testid="button-v5-apply-sell-price"
-        className={cn(
-          "h-9 rounded-full px-4 text-xs font-semibold",
-          appliedPrice === "sell" && "ring-2 ring-violet-500/40"
-        )}
+        className={cn(appliedPrice === "sell" && "ring-2 ring-primary/40")}
       >
         {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         {t("factory-sales.sellPrice")}
@@ -215,12 +205,10 @@ function renderZeroItemsButton(
   return (
     zeroItemCount > 0 && (
       <Button
-        size="sm"
         variant={showZeroItems ? "secondary" : "outline"}
         onClick={() => setShowZeroItems((value) => !value)}
         aria-pressed={showZeroItems}
         data-testid="button-v5-toggle-zero"
-        className="h-9 rounded-full px-4 text-xs font-semibold"
       >
         {showZeroItems ? (
           <FactorySalesMessage k="factory-sales.hide0Stock" params={{ zeroItemCount: String(zeroItemCount) }} />
@@ -240,11 +228,9 @@ function renderWipersButton(
   return (
     garbageWipersCount > 0 && (
       <Button
-        size="sm"
         variant={showGarbageWipers ? "secondary" : "outline"}
         onClick={() => setShowGarbageWipers((v) => !v)}
         data-testid="button-v5-toggle-garbage-wipers"
-        className="h-9 rounded-full px-4 text-xs font-semibold"
       >
         {showGarbageWipers ? (
           <FactorySalesMessage
@@ -276,14 +262,12 @@ function ShowAllBalancesHiddenButton({
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Button
-      size="sm"
       variant={hideNonPositive ? "default" : "outline"}
       onClick={() => {
         setHideNonPositive((v) => !v);
         setShowNegativeOnly(false);
       }}
       data-testid="button-v5-hide-non-positive"
-      className="h-9 rounded-full px-4 text-xs font-semibold"
     >
       {hideNonPositive
         ? t("factory-sales.showAllBalancesHidden", { nonPositiveCount: String(nonPositiveCount) })

@@ -221,9 +221,7 @@ function buildSimpleMode({
     !simpleMode && (
       <Button
         type="button"
-        size="sm"
         variant="outline"
-        className="h-9 rounded-lg"
         disabled={report.isFetching}
         onClick={() => {
           void queryClient.invalidateQueries({ queryKey: key });

@@ -69,7 +69,7 @@ describe("Master bales", () => {
     open();
     const first = defined(
       (await screen.findByText("MB-0001")).closest("tr"),
-      "....findByText('MB-0001')).closest('tr')",
+      "....findByText('MB-0001')).closest('tr')"
     );
     expect(within(first).getByText("500.000")).toBeInTheDocument();
     expect(within(first).getByText("125.500")).toBeInTheDocument();
@@ -81,8 +81,8 @@ describe("Master bales", () => {
     expect(within(second).getByText("—")).toBeInTheDocument();
     expect(
       within(defined(screen.getByText("MB-0003").closest("tr"), "getByText('MB-0003').closest('tr')")).getByText(
-        "Fully allocated",
-      ),
+        "Fully allocated"
+      )
     ).toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe("Master bales", () => {
         search: "MB-2",
         productId: "8",
         locationId: "3",
-      }),
+      })
     );
     await page.user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
@@ -113,7 +113,7 @@ describe("Master bales", () => {
     await page.user.click(screen.getByRole("button", { name: "Add Master Bale" }));
     const form = defined(
       screen.getByRole("heading", { name: "Add Master Bale" }).closest("form"),
-      "... 'Add Master Bale' }).closest('form')",
+      "... 'Add Master Bale' }).closest('form')"
     );
     await choose(page, within(form).getByRole("combobox", { name: "Product" }), "SH — Shirts");
     await choose(page, within(form).getByRole("combobox", { name: "Location" }), "Main Yard");
@@ -133,7 +133,7 @@ describe("Master bales", () => {
           locationId: 3,
           originalWeightKg: "250.125",
         },
-      ]),
+      ])
     );
     expect(await screen.findByText("Created MB-0009")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("heading", { name: "Add Master Bale" })).not.toBeInTheDocument();
@@ -145,7 +145,7 @@ describe("Master bales", () => {
     await page.user.click(screen.getByRole("button", { name: "Add Master Bale" }));
     const form = defined(
       screen.getByRole("heading", { name: "Add Master Bale" }).closest("form"),
-      "... 'Add Master Bale' }).closest('form')",
+      "... 'Add Master Bale' }).closest('form')"
     );
     await choose(page, within(form).getByRole("combobox", { name: "Product" }), "SH — Shirts");
     await choose(page, within(form).getByRole("combobox", { name: "Location" }), "Main Yard");
@@ -162,12 +162,12 @@ describe("Master bales", () => {
     const beforeSave = listQueries(page).length;
     const first = defined(
       (await screen.findByText("MB-0001")).closest("tr"),
-      "....findByText('MB-0001')).closest('tr')",
+      "....findByText('MB-0001')).closest('tr')"
     );
     await page.user.click(within(first).getByRole("button", { name: "Edit details" }));
     const form = defined(
       screen.getByRole("heading", { name: "Edit MB-0001" }).closest("form"),
-      "...me: 'Edit MB-0001' }).closest('form')",
+      "...me: 'Edit MB-0001' }).closest('form')"
     );
     expect(within(form).getByLabelText("Product")).toHaveValue("Shirts");
     expect(within(form).getByLabelText("Weight (kg)")).toHaveAttribute("readonly");
@@ -178,7 +178,7 @@ describe("Master bales", () => {
     await waitFor(() =>
       expect(page.sent("PATCH", `${LIST}/1`)).toEqual([
         { expectedCompanyId: 1, businessDate: "2026-11-02", notes: "re-weighed" },
-      ]),
+      ])
     );
     expect(await screen.findByText("Updated MB-0001")).toBeInTheDocument();
     await waitFor(() => expect(listQueries(page).length).toBeGreaterThan(beforeSave));
@@ -189,7 +189,7 @@ describe("Master bales", () => {
     const page = open({ api: (api) => api.patch(`${LIST}/:id`, respond(409, { message: "Period closed" })) });
     const first = defined(
       (await screen.findByText("MB-0001")).closest("tr"),
-      "....findByText('MB-0001')).closest('tr')",
+      "....findByText('MB-0001')).closest('tr')"
     );
     await page.user.click(within(first).getByRole("button", { name: "Edit details" }));
     await page.user.click(screen.getByRole("button", { name: "Update" }));
@@ -217,7 +217,7 @@ describe("Master bales", () => {
         }),
     });
     expect(await screen.findByText("Could not load master bales")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No master bales found.")).toBeInTheDocument();
   });
 
@@ -226,7 +226,7 @@ describe("Master bales", () => {
     expect(await screen.findByText("Could not load factory products and locations")).toBeInTheDocument();
     expect(screen.getByText(/Options down/)).toBeInTheDocument();
     page.api.get(OPTIONS, options);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
     expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument();
   });
@@ -272,7 +272,7 @@ describe("Master bales", () => {
     await page.user.click(screen.getByRole("button", { name: "Next page" }));
     const later = defined(
       (await screen.findByText("MB-0050")).closest("tr"),
-      "....findByText('MB-0050')).closest('tr')",
+      "....findByText('MB-0050')).closest('tr')"
     );
     await page.user.click(within(later).getByRole("button", { name: "REF SACs" }));
     await waitFor(() => expect(page.api.callsTo("GET", `${LIST}/5/ref-sacs`).length).toBeGreaterThan(0));
@@ -294,7 +294,7 @@ describe("Master bales", () => {
         }),
     });
     expect(await screen.findByText("Could not load factory products and locations")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
       expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument()
     );

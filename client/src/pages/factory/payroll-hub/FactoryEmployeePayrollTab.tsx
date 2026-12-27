@@ -98,7 +98,7 @@ function PayrollSummaryBar({
           onClick={onRun}
           disabled={previewLoading}
           data-testid="button-run-payroll"
-          className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
+          className="transition-shadow"
         >
           {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
           {t("factory-payroll.runPayroll")}

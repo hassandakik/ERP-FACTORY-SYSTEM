@@ -32,13 +32,7 @@ export function AttendanceActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="default"
-          data-testid="button-actions-dropdown"
-          disabled={disabled}
-          className="rounded-xl"
-        >
+        <Button variant="outline" size="default" data-testid="button-actions-dropdown" disabled={disabled}>
           {t("factory-staff.actions")}
           <ChevronDown className="ms-1 h-4 w-4" />
         </Button>

@@ -31,7 +31,7 @@ export function StatusColumnsMenu({
           type="button"
           size="sm"
           variant="outline"
-          className="shrink-0 rounded-lg border-border/70 bg-background/80 text-foreground shadow-sm"
+          className="shrink-0 text-foreground"
           data-testid="sb-button-columns"
           aria-label={t("factory-setup.chooseVisibleColumns")}
         >

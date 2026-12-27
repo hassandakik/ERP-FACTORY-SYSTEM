@@ -100,7 +100,7 @@
   "inventory-repair.repairedRows": "أُصلح {corrected} سطر.",
   "inventory-repair.replayChangeTwoNon": "قد تغيّر إعادة الاحتساب حسابين لأصول خارج دفتر الأستاذ. تبقى التزامات الموردين والسندات والنقد/البنك وجميع دفاتر الأستاذ دون تغيير.",
   "inventory-repair.replayRate": "سعر إعادة التشغيل",
-  "inventory-repair.retry": "إعادة المحاولة",
+  "inventory-repair.retry": "حاول مرة أخرى",
   "inventory-repair.runInventoryAudit": "تشغيل تدقيق المخزون",
   "inventory-repair.scanCoverageError": "خطأ في تغطية المسح",
   "inventory-repair.staleTransferFlags": "علامات نقل قديمة",

@@ -58,7 +58,7 @@ export function FactoryLocationInventoryProductToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="inventory-filter-button gap-1.5 h-8"
+              className="inventory-filter-button gap-1.5"
               data-testid="button-category-filter"
             >
               <ListFilter className="h-3.5 w-3.5" />

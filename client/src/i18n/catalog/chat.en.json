@@ -52,7 +52,7 @@
   "chat.couldNotParseFile": "Could not parse file",
   "chat.couldNotVerifyThe": "Could not verify the approved USD/ZMW rate.",
   "chat.cr": "Cr",
-  "chat.createItem": "Create Item",
+  "chat.createItem": "Add Item",
   "chat.createOptionalTransfer": "Create Optional Transfer",
   "chat.createStockItem": "Create Stock Item?",
   "chat.createVoucher": "Create {type} Voucher?",

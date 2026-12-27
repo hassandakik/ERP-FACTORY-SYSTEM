@@ -41,7 +41,6 @@ export function JournalColumnFilters({ model }: { model: TransactionJournalModel
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 text-xs"
             onClick={() => columnFilters.setQuery("")}
             data-testid="journal-column-filters-clear"
           >

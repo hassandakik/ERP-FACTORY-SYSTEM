@@ -1,4 +1,5 @@
 // Extracted from ./StockMovementDialog.tsx to keep that module under the source-size cap.
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ async function fetchMovementDrill(
   if (stockMovementPeriod.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
   if (stockMovementPeriod.toDate) url += `&endDate=${stockMovementPeriod.toDate}`;
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(await res.text());
+  await throwIfResNotOk(res);
   return res.json();
 }
 
@@ -111,7 +112,7 @@ export function useStockMovementDialogState({
       if (stockMovementPeriod?.fromDate) url += `&startDate=${stockMovementPeriod.fromDate}`;
       if (stockMovementPeriod?.toDate) url += `&endDate=${stockMovementPeriod.toDate}`;
       const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
   });
