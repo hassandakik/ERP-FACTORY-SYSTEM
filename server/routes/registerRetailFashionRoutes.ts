@@ -221,7 +221,7 @@ export function registerRetailFashionRoutes(app: Express): void {
     requireAuth,
     requireRole("Admin", "Owner"),
     validateRequest(supplierItemDeletionInput),
-    handleSupplierItemDeletion
+    (req, res) => handleSupplierItemDeletion(req, res)
   );
 
   app.patch(
