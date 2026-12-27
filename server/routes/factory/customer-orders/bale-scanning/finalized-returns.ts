@@ -27,7 +27,6 @@ import {
   hasLiveFinancialTripTx,
 } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { registerFinalizedReturnReadRoutes, gate, company, id } from "./registerFinalizedReturnReadRoutes";
@@ -35,6 +34,7 @@ import { applyInput, assertPerKgRatesUnchangedTx, ReturnBlocked, fail } from "./
 import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedReturnReadRoutes(app);
@@ -60,7 +60,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
         if (refusal !== null) return res.status(400).json({ message: refusal });
 
         const applied = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${cid})`);
+          await lockCompany(tx, "priorityScan", cid);
           const lockOrder = async () => {
             const order = await lockCustomerOrderTx(tx, cid, oid);
             if (!order || order.deletedAt || order.status !== "FINALIZED" || !order.invoiceNumber)

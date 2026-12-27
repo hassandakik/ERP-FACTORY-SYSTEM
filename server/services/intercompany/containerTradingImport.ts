@@ -1,5 +1,5 @@
 import { matchesTradingSupplierIdentity } from "./trading-provisioning/tradingProvisioningPlan";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   companies,
@@ -21,7 +21,6 @@ import {
   type WorkbookPreview,
 } from "./container-trading-workbook/containerTradingWorkbook";
 import {
-  IMPORT_LOCK,
   assertUsdPair,
   eligibleDestinations,
   postIntercompanyImportTxStep1,
@@ -32,6 +31,7 @@ import {
   type Policy,
 } from "./getTradingSetup";
 import { postIntercompanyImportDocuments } from "./postIntercompanyImportDocuments";
+import { lockCompany } from "../../lib/companyLocks";
 export { eligibleDestinations, getTradingSetup, withinTrustedPair } from "./getTradingSetup";
 
 export {
@@ -69,7 +69,7 @@ export async function setTradingRelationship(
   );
   return withinTrustedPair(sourceCompanyId, [mapping.destinationCompanyId], () =>
     db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
+      await lockCompany(tx, "linkedTrade", sourceCompanyId);
       const accounts = await tx
         .select()
         .from(ledgerAccounts)

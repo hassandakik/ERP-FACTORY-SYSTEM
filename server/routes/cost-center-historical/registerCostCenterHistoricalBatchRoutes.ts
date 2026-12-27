@@ -25,6 +25,7 @@ import {
 } from "../../services/cost-center-historical/costCenterHistoricalInsertApplied";
 import { parseUuid } from "./costCenterHistoricalRoutesHelpers";
 import { loadHistoricalBatch } from "../../services/cost-center-historical/loadHistoricalBatch";
+import { lockCompanyWithClient } from "../../lib/companyLocks";
 
 export function registerCostCenterHistoricalBatchRoutes(app: Express, prefix: string) {
   app.post(prefix + "/historical/preview", requireAuth, validateRequest(historicalPreviewInput), async (req, res) => {
@@ -34,7 +35,7 @@ export function registerCostCenterHistoricalBatchRoutes(app: Express, prefix: st
       if (plan.sourceKind === "FACTORY_DAYBOOK" && prefix !== "/api/factory/cost-centers")
         throw new HistoryError(403, "Factory Daybook history is available only in Factory Mode");
       const preview = await inTransaction(async (client) => {
-        await client.query("SELECT pg_advisory_xact_lock(721031,$1)", [current.companyId]);
+        await lockCompanyWithClient(client, "costCenterAllocations", current.companyId);
         await assertActiveCenters(client, current.companyId, plan.splits);
         const matched = await candidates(client, current.companyId, plan);
         if (matched.length > plan.limit)
@@ -102,7 +103,7 @@ export function registerCostCenterHistoricalBatchRoutes(app: Express, prefix: st
         const batchId = parseUuid(req.params.batchId);
         if (req.body?.confirmation !== "APPLY") throw new HistoryError(400, "Explicit APPLY confirmation is required");
         const result = await inTransaction(async (client) => {
-          await client.query("SELECT pg_advisory_xact_lock(721031,$1)", [current.companyId]);
+          await lockCompanyWithClient(client, "costCenterAllocations", current.companyId);
           const found = await client.query(
             "SELECT * FROM cost_center_historical_batches WHERE company_id=$1 AND id=$2 FOR UPDATE",
             [current.companyId, batchId]

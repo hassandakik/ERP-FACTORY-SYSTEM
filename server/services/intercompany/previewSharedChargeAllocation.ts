@@ -1,7 +1,7 @@
 // Extracted from ./sharedChargeSync.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type Decimal from "decimal.js";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { intercompanyPermissionGrants, intercompanyTrades, userCompanyRoles } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
@@ -15,6 +15,7 @@ import {
   withTradeScope,
 } from "./tradeSync";
 import { allocateByWeights, cents } from "./payment-core/tradeRevisionMath";
+import { lockCompany } from "../../lib/companyLocks";
 
 export type ChargeField = "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
 
@@ -27,8 +28,6 @@ export const CODES: Record<ChargeField, string> = {
   documentCharges: "Document Charges",
   otherCharges: "Other Charges",
 };
-
-const IMPORT_LOCK = 741235;
 
 export type SharedChargeEntry = { tradeId: number; expectedVersion: number; amount: string };
 
@@ -152,7 +151,7 @@ export async function hasSharedChargeGrant(
 }
 
 export async function lockSource(tx: DbTransaction, sourceCompanyId: number) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
+  await lockCompany(tx, "linkedTrade", sourceCompanyId);
 }
 
 export function poSplit(data: Awaited<ReturnType<typeof loadTradeTx>>, amount: Decimal) {

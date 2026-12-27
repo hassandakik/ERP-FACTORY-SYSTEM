@@ -1,13 +1,10 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { resultRows } from "../../../../lib/queryResult";
-import {
-  loadActivePriorityRows,
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  rewriteActivePriorityQueue,
-} from "../priority-scan-queue/priorityScanQueue";
+import { loadActivePriorityRows, rewriteActivePriorityQueue } from "../priority-scan-queue/priorityScanQueue";
 import { isApprovedPriorityScanColor, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 const MAX_PRIORITY = 10_000;
 
@@ -43,7 +40,7 @@ export async function disableStalePriorityScanConfigs(companyId: number): Promis
   // Serialize it with stock-entry routing, manual scan, deletion/recovery,
   // and configuration edits. A read must never race a queue rewrite.
   await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     const disabled = await tx.execute(sql`
       UPDATE customer_order_priority_scan_configs AS config
       SET enabled = FALSE,

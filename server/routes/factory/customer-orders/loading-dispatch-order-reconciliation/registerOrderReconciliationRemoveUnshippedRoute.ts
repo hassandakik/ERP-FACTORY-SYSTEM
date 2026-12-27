@@ -8,10 +8,7 @@ import { db } from "../../../../db";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { reactivateAutoCompletedPriorityLoadingsLockedTx } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderBales, customerOrderBaleRemovals, factoryBales } from "@shared/schema";
 import { isPostedDispatchBaleTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";
@@ -21,6 +18,7 @@ import {
   type OrderReconciliationScope,
 } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import { path, access, scope, refusal, read, handle } from "./registerOrderReconciliationReadRoute";
+import { lockCompany } from "../../../../lib/companyLocks";
 
 // prettier-ignore
 export function reason(body:unknown,min=10):string{
@@ -48,7 +46,7 @@ export function supervisor(role:string):void{
 export async function locks(tx:Parameters<Parameters<typeof db.transaction>[0]>[0],s:OrderReconciliationScope) {
   // Priority lock precedes order lock to match the existing loading correction
   // and prevent a priority auto-allocation from attaching new bales mid-review.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${s.companyId})`);
+  await lockCompany(tx, "priorityScan", s.companyId);
   const [order]=read(await tx.execute(sql`
     SELECT id,proforma_id_used AS "proformaIdUsed" FROM customer_orders
      WHERE company_id=${s.companyId} AND id=${s.orderId}

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
 import { withTradeScope } from "../../intercompany/tradeSync";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export type HandoverDatabaseScope = { activeCompanyId: number; authorizedCompanyIds: string };
 export type HandoverTx = DbTransaction;
@@ -24,7 +25,7 @@ export function runStatementHandoverTransaction<T>(
         set_config('app.current_company_id', ${String(scope.activeCompanyId)}, true),
         set_config('app.authorized_company_ids', ${scope.authorizedCompanyIds}, true)`);
       for (const companyId of [pair.srcCompanyId, pair.destCompanyId].sort((a, b) => a - b)) {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('account-migration'), ${companyId})`);
+        await lockCompany(tx, "accountMigration", companyId);
       }
       return work(tx);
     })

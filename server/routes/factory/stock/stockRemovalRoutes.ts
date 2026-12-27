@@ -13,13 +13,13 @@ import { requireAuth } from "../../../auth";
 // The physical-deletion service also records the WASTE write-off value event
 // (wave 11) for the valued bales it removes, in the same transaction.
 import { deletePhysicalFactoryBalesTx } from "./physicalBaleDeletion";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { verifySupervisorPassword } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBales, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, sql, isNull, asc } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { removeBalesByProductInput, removeBalesInput } from "./stockEntryRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { lockCompany } from "../../../lib/companyLocks";
 
 export function registerFactoryStockRemovalRoutes(app: Express) {
   app.post(
@@ -67,7 +67,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
         }
 
         const removed = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+          await lockCompany(tx, "priorityScan", companyId);
           return deletePhysicalFactoryBalesTx(tx, {
             companyId,
             baleIds,
@@ -121,7 +121,7 @@ export function registerFactoryStockRemovalRoutes(app: Express) {
         }
 
         const removed = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+          await lockCompany(tx, "priorityScan", companyId);
           // Resolve the physical bale IDs while holding the priority lock. Do
           // not pick already-deleted stock, or another company's product.
           const selected = await tx

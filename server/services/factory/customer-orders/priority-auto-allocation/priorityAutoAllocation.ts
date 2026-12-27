@@ -4,12 +4,12 @@ import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema
 import { recalculateOrderTotals } from "../../helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
 } from "../priority-scan-queue/priorityScanQueue";
 import { allocateAutomaticPriorityBaleTx, type AutomaticPriorityAllocation } from "./allocateAutomaticPriorityBaleTx";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../../lib/companyLocks";
 export {
   allocateAutomaticPriorityBaleTx,
   automaticPriorityModeEnabled,
@@ -117,7 +117,7 @@ export async function runAutomaticPriorityReprint(
   userId: string | null
 ): Promise<AutomaticPriorityAllocation | null> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     return allocateAutomaticPriorityBaleTx(tx, { companyId, baleId, username, userId, source: "reprint" });
   });
 }
@@ -148,7 +148,7 @@ export async function runAutomaticPriorityPrintBatch(
     throw new Error("Print batch must contain 1 to 5000 physical bales");
   }
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    await lockCompany(tx, "priorityScan", companyId);
     return prepareAutomaticPriorityPrintBatchTx(tx, companyId, items, username, userId);
   });
 }

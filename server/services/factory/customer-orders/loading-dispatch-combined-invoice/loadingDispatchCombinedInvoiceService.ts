@@ -20,12 +20,12 @@ import { postFactoryVoucherTx } from "../../factory-voucher-posting/factoryVouch
 import { writeDaybookEntry } from "../../helpers/factoryRecordHelpers";
 import { customerOrderLines, customerOrders, factoryBales } from "@shared/schema";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { assertFactoryDispatchReleaseReadyTx } from "../../dispatchReleaseReadiness";
 import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
 import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 import { defined } from "@shared/defined";
+import { lockCompany } from "../../../../lib/companyLocks";
 export type { CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 export { loadCombinedInvoicePlanTx } from "./loadCombinedInvoicePlanTx";
 export type { CombinedInvoicePlan, CombinedInvoiceScope } from "./loadCombinedInvoicePlanTx";
@@ -55,7 +55,7 @@ export async function finalizeCombinedInvoiceTx(
   tx:DbTransaction,s:CombinedInvoiceScope,expectedFingerprint:string
 ):Promise<CombinedInvoiceFinalResult>{
   await assertFactoryDispatchReleaseReadyTx(tx,"FINAL_INVOICE");
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE},${s.companyId})`);
+  await lockCompany(tx, "priorityScan", s.companyId);
   const [before]=await arr(tx,sql`
     SELECT id,proforma_id_used AS "proformaId"
     FROM customer_orders WHERE id=${s.orderId} AND company_id=${s.companyId}

@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { auditLog, ledgerAccounts } from "@shared/schema";
 import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
 import { parseId } from "../../lib/parseId";
+import { lockCompany } from "../../lib/companyLocks";
 
 const EXECUTE_ACTION = "ACCOUNT_MIGRATION_EXECUTE_SAFE";
 
@@ -160,7 +161,7 @@ export async function lockCompanies(
 ): Promise<void> {
   const ids = [companyA, companyB].sort((a, b) => a - b);
   for (const companyId of ids) {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('account-migration'), ${companyId})`);
+    await lockCompany(tx, "accountMigration", companyId);
   }
 }
 

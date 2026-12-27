@@ -7,6 +7,7 @@ import { buildPlan } from "../../../routes/sp/golden-coast-monthly-close/spGolde
 import Decimal from "decimal.js";
 import { GC_MANUAL_PROFIT_SUSPENSE_SUBTYPE } from "../../../routes/sp/shared/spProfitManualCorrections";
 import { resultRows } from "../../../lib/queryResult";
+import { lockCompany } from "../../../lib/companyLocks";
 
 interface PostProfitCorrectionInput {
   companyId: number;
@@ -67,7 +68,7 @@ export function postProfitCorrection({
 }: PostProfitCorrectionInput) {
   return db.transaction(async (tx) => {
     // Same company lock as the actual Phase 11 close prevents corrections racing splits.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(73111, ${companyId})`);
+    await lockCompany(tx, "goldenCoastMonthlyClose", companyId);
     const [closed] = await tx
       .select({ id: spProfitSplits.id })
       .from(spProfitSplits)
