@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { loadFileDates, type FileDates } from "../../../lib/fileDates";
 import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
@@ -93,7 +94,7 @@ export function registerBalesExportRoutes(app: Express) {
       const dateSuffix = from && to ? `_${from}_to_${to}` : `_all`;
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", contentDisposition(`stock_register${dateSuffix}.xlsx`));
-      await streamStockRegisterWorkbook(res, conditions);
+      await streamStockRegisterWorkbook(res, await loadFileDates(req.session.userId), conditions);
     } catch (error: unknown) {
       logger.error("Error exporting stock register:", { error: error });
       if (!res.headersSent) sendHttpError(res, error);
@@ -120,7 +121,7 @@ const STOCK_REGISTER_STATUS_COLORS: Record<string, string> = {
  * on the way so the "Summary" sheet needs no second pass. The cursor keeps
  * created_at as Postgres text so microseconds survive the round trip.
  */
-async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Promise<void> {
+async function streamStockRegisterWorkbook(res: Response, fileDates: FileDates, conditions: SQL[]): Promise<void> {
   const fetchPage = (cursor: { cursorAt: string; id: number } | null) =>
     db
       .select({ ...getTableColumns(factoryBales), cursorAt: sql<string>`${factoryBales.createdAt}::text` })
@@ -168,11 +169,10 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
   let totalWeight = 0;
   for (let page = firstPage; page.length > 0; page = await fetchPage(page[page.length - 1])) {
     for (const bale of page) {
-      const resolveStockEntryDate = () =>
-        bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "";
-      const resolveCreatedAt = () => (bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "");
-      const resolvePressedAt = () => (bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "");
-      const resolveFinalizedAt = () => (bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "");
+      const resolveStockEntryDate = () => fileDates.day(bale.stockEntryDate);
+      const resolveCreatedAt = () => fileDates.dayTime(bale.createdAt);
+      const resolvePressedAt = () => fileDates.dayTime(bale.pressedAt);
+      const resolveFinalizedAt = () => fileDates.dayTime(bale.finalizedAt);
       const row = sheet.addRow({
         referenceNumber: bale.referenceNumber,
         articleCode: bale.articleCode ?? "",

@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../../../lib/fileDates";
 import { solidFill } from "../../../../lib/excelSheet";
 import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
@@ -162,9 +163,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       // Summary sheet
       const sumWs = wb.addWorksheet("Summary");
       sumWs.addRow([`Broker Consolidated Statement — ${data.supplier.name}`]).font = { bold: true, size: 13 };
-      sumWs.addRow([
-        `Generated: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-      ]).font = { italic: true };
+      sumWs.addRow([`Generated: ${(await loadFileDates(req.session.userId)).day(new Date())}`]).font = { italic: true };
       sumWs.addRow([]);
       addCurrencySummaryTable(sumWs, data);
       sumWs.columns = [

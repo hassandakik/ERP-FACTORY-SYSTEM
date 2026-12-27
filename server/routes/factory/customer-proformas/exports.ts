@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../../lib/fileDates";
 import { companyLogoImage, solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
@@ -121,7 +122,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       r2.getCell(1).font = { size: 11 };
       sheet.mergeCells(r2.number, 1, r2.number, COL_COUNT);
 
-      const dateStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+      const dateStr = (await loadFileDates(req.session.userId)).day(new Date());
       const r3 = sheet.addRow([`Date: ${dateStr}`]);
       r3.getCell(1).font = { size: 10, color: { argb: "FF555555" } };
       sheet.mergeCells(r3.number, 1, r3.number, COL_COUNT);

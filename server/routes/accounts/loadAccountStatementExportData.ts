@@ -1,4 +1,5 @@
 // Extracted from ./accountStatementRoutes.ts
+import { loadFileDates } from "../../lib/fileDates";
 import { companyLogoImage } from "../../lib/excelSheet";
 import type { Request, Response } from "express";
 import { normalizeStatementDate } from "../../lib/accountStatementExportSafety";
@@ -74,9 +75,7 @@ export async function loadAccountStatementExportData(req: Request, res: Response
     sheet.mergeCells(`A${rPeriod.number}:F${rPeriod.number}`);
   }
 
-  const rPrinted = sheet.addRow([
-    `Printed: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-  ]);
+  const rPrinted = sheet.addRow([`Printed: ${(await loadFileDates(req.session.userId)).day(new Date())}`]);
   sheet.mergeCells(`A${rPrinted.number}:F${rPrinted.number}`);
   sheet.addRow([]);
   const hdr = sheet.addRow(["Date", "Voucher No.", "Particulars", "Debit (Dr)", "Credit (Cr)", "Balance"]);

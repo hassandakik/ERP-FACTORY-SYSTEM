@@ -30,13 +30,7 @@ export function layoutHistoryTable(search: string, doc: PDFKit.PDFDocument, subY
   return { colX, colW, tableTop };
 }
 
-export function pageLayout(
-  doc: PDFKit.PDFDocument,
-  NAVY: string,
-  search: string,
-  effectiveStart: string,
-  effectiveEnd: string
-) {
+export function pageLayout(doc: PDFKit.PDFDocument, NAVY: string, search: string, period: string, printedOn: string) {
   const pageW = 515; // usable width with 40px margin each side
 
   // ── Logo above header ────────────────────────────────────────────────
@@ -46,13 +40,13 @@ export function pageLayout(
   doc.rect(40, 100, pageW, 44).fill(NAVY);
   doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(13).text("Stock Entry History", 44, 105, { width: 340 });
   doc.font("Helvetica").fontSize(8).text("Factory Bales Report", 44, 120, { width: 300 });
-  const generatedStr = `Generated: ${new Date().toLocaleDateString("en-GB")}`;
+  const generatedStr = `Generated: ${printedOn}`;
   doc.fontSize(8).text(generatedStr, 400, 120, { width: 155, align: "right" });
 
   // ── Sub-header: period & summary ─────────────────────────────────────
   const subY = 154;
   doc.fillColor("#000000").font("Helvetica").fontSize(9);
-  doc.text(search ? "Period: All dates (reference search)" : `Period: ${effectiveStart}  →  ${effectiveEnd}`, 40, subY);
+  doc.text(search ? "Period: All dates (reference search)" : `Period: ${period}`, 40, subY);
   return { pageW, subY };
 }
 

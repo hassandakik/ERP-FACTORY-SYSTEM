@@ -1,4 +1,5 @@
 // Extracted from ./statement.ts
+import type { FileDates } from "../../../lib/fileDates";
 import {
   containsArabic,
   createArabicLayout,
@@ -17,8 +18,9 @@ export async function renderWorkerStatementPdf(
     startDate,
     endDate,
     workerName,
+    fileDates,
   }: Pick<Awaited<ReturnType<typeof buildWorkerStatementEntries>>, "co"> &
-    Pick<WorkerStatementData, "startDate" | "endDate" | "workerName">,
+    Pick<WorkerStatementData, "startDate" | "endDate" | "workerName"> & { fileDates: FileDates },
   res: Response
 ) {
   const baseCurrency = co?.baseCurrency ?? "USD";
@@ -29,12 +31,7 @@ export async function renderWorkerStatementPdf(
     Math.abs(n)
       .toFixed(2)
       .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const fmtDate = (s: string) =>
-    new Date(s.split("T")[0] + "T00:00:00").toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+  const fmtDate = (s: string) => fileDates.day(s.split("T")[0]);
   const periodStr =
     startDate && endDate
       ? `${fmtDate(startDate)} — ${fmtDate(endDate)}`
@@ -43,7 +40,7 @@ export async function renderWorkerStatementPdf(
         : endDate
           ? `Up to ${fmtDate(endDate)}`
           : "All Time";
-  const generatedStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const generatedStr = fileDates.day(new Date());
 
   const PDFDocument = (await import("pdfkit")).default;
 

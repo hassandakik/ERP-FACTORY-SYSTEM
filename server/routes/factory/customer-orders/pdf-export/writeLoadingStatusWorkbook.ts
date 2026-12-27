@@ -1,15 +1,17 @@
 // Extracted from ./loading-status.ts
+import type { FileDates } from "../../../../lib/fileDates";
 import { companyLogoImage, solidFill } from "../../../../lib/excelSheet";
 import ExcelJS from "exceljs";
 import type { loadOrderLoadingStatus } from "./loadOrderLoadingStatus";
 import type { buildLoadingStatusRows } from "./buildLoadingStatusRows";
 
 export async function writeLoadingStatusWorkbook({
+  fileDates,
   order,
   orderId,
   rows,
 }: Pick<Extract<Awaited<ReturnType<typeof loadOrderLoadingStatus>>, { done: false }>, "order" | "orderId"> &
-  Pick<ReturnType<typeof buildLoadingStatusRows>, "rows">) {
+  Pick<ReturnType<typeof buildLoadingStatusRows>, "rows"> & { fileDates: FileDates }) {
   // ── ExcelJS ──
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
@@ -68,9 +70,7 @@ export async function writeLoadingStatusWorkbook({
   sheet.addRow([]);
 
   const invoiceNum = order.invoiceNumber || `INV-${String(orderId).padStart(6, "0")}`;
-  const dateStr = order.orderDate
-    ? new Date(order.orderDate).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })
-    : "-";
+  const dateStr = fileDates.day(order.orderDate) || "-";
 
   const details = [
     ["Invoice No.", invoiceNum],

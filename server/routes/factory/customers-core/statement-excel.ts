@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../../lib/fileDates";
 import { sendWorkbook } from "../../../excelHelper";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 /**
@@ -35,20 +36,20 @@ export function registerFactoryCustomerStatementExcelRoutes(app: Express) {
         rows,
       } = customerStatementExcelRows;
 
-      const customerStatementWorkbook = await buildCustomerStatementWorkbook({
-        rows,
-        bfCombined,
-        bfLedger,
-        customer,
-        openingBalance,
-        openingSide,
-        dateFromXlsx,
-        dateToXlsx,
-        destFilterXlsx,
-        bfRunningXlsx,
-      });
       const { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow } =
-        customerStatementWorkbook;
+        await buildCustomerStatementWorkbook({
+          printedOn: (await loadFileDates(req.session.userId)).day(new Date()),
+          rows,
+          bfCombined,
+          bfLedger,
+          customer,
+          openingBalance,
+          openingSide,
+          dateFromXlsx,
+          dateToXlsx,
+          destFilterXlsx,
+          bfRunningXlsx,
+        });
 
       // The closing split: what the ledger holds, and what is not in it yet.
       for (const [label, value] of [

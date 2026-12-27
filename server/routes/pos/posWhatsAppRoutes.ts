@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../lib/fileDates";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { type Express } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
@@ -6,7 +7,6 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { locations, posShifts, inventory, stockItems, stockGroups, userCompanyRoles } from "@shared/schema";
 import { eq, and, desc, asc, gte } from "drizzle-orm";
-import { format } from "date-fns";
 import { sendWhatsAppTextToChatIdPos } from "../../services/whatsappService";
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
@@ -84,7 +84,7 @@ export function registerPosWhatsAppRoutes(app: Express): void {
 
       const shift = shifts[0] ?? null;
       const now = new Date();
-      const dateStr = format(now, "dd MMM yyyy, h:mm a");
+      const dateStr = (await loadFileDates(req.session.userId)).dayTime(now);
 
       // Build grouped stock lines
       let lastGroup = "";
