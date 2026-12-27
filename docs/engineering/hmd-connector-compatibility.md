@@ -63,3 +63,10 @@ no workflow, authorization, pinned route inventory or tool is enabled.
 members of staff in the chat, and the ERP gives it only to its sender or receiver, so no connector operation uses it.
 The connector records the route in `audit/chat-attachment-exclusion.json` and this repository pins that commit. The
 check removes exactly this row and requires the previously reviewed manifest bytes.
+
+### Removed POS temporary PDF route (2026-12-27)
+
+`GET /api/pos/temp-pdf/:id` handed out PDFs kept in one server's memory. Nothing stored a file there any more, so the
+route and its store are gone. No connector operation used it. The connector records the removal in
+`audit/pos-temp-pdf-removal.json` and this repository pins that commit. The check puts exactly this route back and
+requires the previously reviewed bytes of both route manifests.

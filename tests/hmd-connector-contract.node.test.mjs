@@ -477,7 +477,10 @@ test("attendance exclusions preserve the original manifests and reject changed s
   assert.equal(reconciliation.accessRegistrations, 2691);
   assert.equal(reconciliation.baselineRegistrations, 2658);
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
-  assert.deepEqual(new Set(posTempPdfReview.sources.map((entry) => entry.path + entry.blobSha)));
+  assert.deepEqual(
+    new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
+    new Set(posTempPdfReview.sources.map((entry) => entry.path + entry.blobSha))
+  );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
   assert.throws(() => check(review, (file) => read(file).replace("limitAttendancePush", "otherGuard")));
