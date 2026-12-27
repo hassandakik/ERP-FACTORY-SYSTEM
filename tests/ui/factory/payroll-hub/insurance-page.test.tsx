@@ -120,7 +120,7 @@ describe("members", () => {
       role: "View Only",
       api: (api) => api.get(MEMBERS, () => (up ? [] : respond(500, { message: "Busy" }))),
     });
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     up = true;
     await page.user.click(retry);
     expect(await screen.findByText("No insurance members yet. Add one to get started.")).toBeVisible();

@@ -256,7 +256,7 @@
   "property-rental.reset": "إعادة ضبط",
   "property-rental.resetStatus": "إعادة ضبط الحالة",
   "property-rental.resetting": "جارٍ إعادة الضبط…",
-  "property-rental.retry": "إعادة المحاولة",
+  "property-rental.retry": "حاول مرة أخرى",
   "property-rental.reversalFailed": "فشل العكس",
   "property-rental.reversalJournalPostedMonth": "تم ترحيل قيد العكس. الشهر متاح الآن لإعادة الاستحقاق.",
   "property-rental.runMonthlyUpdate": "تشغيل التحديث الشهري",

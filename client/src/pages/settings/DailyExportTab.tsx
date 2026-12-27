@@ -81,7 +81,7 @@ export function DailyExportTab({
             <p className="mb-2 text-sm font-medium">{t("settings-exports.chooseHowToDeliver")}</p>
             <div className="grid gap-2 sm:grid-cols-3">
               <Button
-                className="h-11 justify-start"
+                className="justify-start"
                 disabled={companies.length === 0}
                 onClick={() => startExport("download")}
                 data-testid="button-export-now"
@@ -91,7 +91,7 @@ export function DailyExportTab({
               </Button>
               <Button
                 variant="outline"
-                className="h-11 justify-start"
+                className="justify-start"
                 onClick={() => startExport("email")}
                 disabled={recipients.length === 0 || !settings?.gmailUser}
                 data-testid="menu-export-email"
@@ -102,7 +102,7 @@ export function DailyExportTab({
               {canSendWa && (
                 <Button
                   variant="outline"
-                  className="h-11 justify-start"
+                  className="justify-start"
                   onClick={sendViaWhatsApp}
                   disabled={!waReady || sendingWa}
                   data-testid="menu-export-whatsapp"

@@ -134,7 +134,7 @@ describe("Weekly schedule", () => {
 it("offers another try when the hours cannot load", async () => {
   let fail = true;
   const page = open(snapshot, (api) => api.get(ENDPOINT, () => (fail ? respond(500, { message: "x" }) : snapshot)));
-  const retry = await screen.findByRole("button", { name: "Retry" }, { timeout: 8000 });
+  const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 8000 });
   fail = false;
   await page.user.click(retry);
   expect(await hourField()).toHaveValue("900");

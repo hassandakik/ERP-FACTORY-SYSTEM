@@ -166,7 +166,7 @@
   "settings-exports.renameFolder": "Rename Folder",
   "settings-exports.renameFolder2": "Rename folder",
   "settings-exports.renameFolder3": "Rename folder {name}",
-  "settings-exports.retry": "Retry",
+  "settings-exports.retry": "Try again",
   "settings-exports.retryFailed": "Retry failed",
   "settings-exports.retryRequested": "Retry requested",
   "settings-exports.running": "Running",

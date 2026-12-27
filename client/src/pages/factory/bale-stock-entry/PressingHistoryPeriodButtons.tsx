@@ -14,7 +14,6 @@ export function PressingHistoryPeriodButtons({
       <Button
         size="sm"
         variant="outline"
-        className="h-8"
         onClick={() => {
           const day = options.data?.serverToday || today();
           update({ from: day, to: day, fromTime: undefined, toTime: undefined });
@@ -26,7 +25,6 @@ export function PressingHistoryPeriodButtons({
       <Button
         size="sm"
         variant="outline"
-        className="h-8"
         onClick={() => {
           const day = options.data?.serverToday || today();
           update({ from: day.slice(0, 7) + "-01", to: day, fromTime: undefined, toTime: undefined });
@@ -37,7 +35,6 @@ export function PressingHistoryPeriodButtons({
       <Button
         size="sm"
         variant="outline"
-        className="h-8"
         onClick={() => update({ from: undefined, to: undefined, fromTime: undefined, toTime: undefined })}
       >
         {t("factory-production.allTime")}

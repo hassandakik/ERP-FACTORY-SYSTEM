@@ -154,7 +154,7 @@ describe("Sheets and sacks stock", () => {
     });
     expect(await screen.findByText("Could not load sheets and sacks")).toBeInTheDocument();
     fail = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await stockRow("Grey Sack")).toContain("$450.00");
   });
 

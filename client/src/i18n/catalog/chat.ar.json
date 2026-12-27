@@ -52,7 +52,7 @@
   "chat.couldNotParseFile": "تعذر تحليل الملف",
   "chat.couldNotVerifyThe": "تعذر التحقق من سعر USD/ZMW المعتمد.",
   "chat.cr": "دائن",
-  "chat.createItem": "إنشاء صنف",
+  "chat.createItem": "إضافة صنف",
   "chat.createOptionalTransfer": "إنشاء تحويل اختياري",
   "chat.createStockItem": "إنشاء صنف مخزون؟",
   "chat.createVoucher": "إنشاء سند {type}؟",

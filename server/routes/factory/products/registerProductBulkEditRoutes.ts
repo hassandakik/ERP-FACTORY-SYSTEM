@@ -8,7 +8,10 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import {
+  editableProductBalesScope,
+  syncLinkedBaleProductName,
+} from "../../../services/factory/products/syncLinkedBaleProductName";
 import { eq, and, or, inArray, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import {

@@ -19,7 +19,7 @@ import {
   type ComparisonExpectedBale,
   type ComparisonScan,
   type ComparisonTrip,
-} from "./loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+} from "../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { sendHttpError } from "../../../lib/httpHandlers";
 
 const loadingAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");

@@ -2,11 +2,11 @@
  * Pure Phase 7 capacity contract; authored for Claude, never executed here.
  */
 import { describe, expect, it } from "vitest";
-import { getLoadingProformaProgress } from "../server/routes/factory/customer-orders/proformaCapacityEnforcement";
+import { getLoadingProformaProgress } from "../server/services/factory/customer-orders/proformaCapacityEnforcement";
 import type {
   ProformaCapacitySnapshot,
   ProformaCapacityArticle,
-} from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+} from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 
 function article(articleCode: string, requestedQty: number, own: number, siblings: number) {
   return {

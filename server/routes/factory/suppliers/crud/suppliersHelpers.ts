@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { errorStatus, getErrorMessage } from "../../../../lib/httpHandlers";
 import { ZodError } from "zod";
 import { accountHistoryErrorResponse, requestRole } from "../../../../services/accounting/account/accountHistoryPolicy";
-import { FactorySupplierWriteError } from "./factorySupplierWrites";
+import { FactorySupplierWriteError } from "../../../../services/factory/suppliers/crud/factorySupplierWrites";
 import type { DbTransaction } from "../../../../db";
 import { sql } from "drizzle-orm";
 import { getSessionUserId } from "../../../../lib/requestContext";

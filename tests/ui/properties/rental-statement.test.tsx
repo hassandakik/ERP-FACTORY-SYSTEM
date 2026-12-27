@@ -193,7 +193,7 @@ describe("former tenants", () => {
     const dialog = await openUnit(page, "A1", "Former Tenants");
     page.api.get(`${PROPERTIES}/units/1/detail`, () => replies.shift());
     await page.user.click(await dialog.findByRole("button", { name: /Old Tenant.*View statement/ }));
-    await page.user.click(await dialog.findByRole("button", { name: "Retry" }));
+    await page.user.click(await dialog.findByRole("button", { name: "Try again" }));
     expect(await dialog.findByText(/Ended contract #5/)).toBeInTheDocument();
     expect(dialog.getByText(/Stored paid amounts differ from payment evidence/)).toBeInTheDocument();
     expect(dialog.getAllByText("$50 CR").length).toBeGreaterThan(0);
@@ -299,7 +299,7 @@ describe("documents", () => {
     const replies = [respond(500), { documents: [], canEdit: false, canDelete: false }];
     const { page, dialog } = await openDocuments({ api: (api) => api.get(DOCS, () => replies.shift()) });
     expect(await dialog.findByText("Could not load documents.")).toBeInTheDocument();
-    await page.user.click(dialog.getByRole("button", { name: "Retry" }));
+    await page.user.click(dialog.getByRole("button", { name: "Try again" }));
     expect(await dialog.findByText("No documents uploaded yet.")).toBeInTheDocument();
     expect(dialog.queryByRole("button", { name: "Upload file" })).toBeNull();
   });

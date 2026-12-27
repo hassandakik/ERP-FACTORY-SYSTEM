@@ -68,7 +68,7 @@ export function WorkersTabToolbar({
                 type="button"
                 size="sm"
                 variant={statusFilter === status ? "secondary" : "ghost"}
-                className="h-8 capitalize"
+                className="capitalize"
                 onClick={() => setStatusFilter(status)}
                 data-testid={`button-worker-filter-${status}`}
               >

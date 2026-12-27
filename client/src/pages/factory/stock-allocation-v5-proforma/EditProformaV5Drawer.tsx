@@ -257,7 +257,6 @@ function EditProformaV5Footer({ m }: { m: ReturnType<typeof useEditProformaV5Dra
           onClick={() => m.saveMutation.mutate()}
           disabled={m.saveMutation.isPending || !m.proformaName.trim()}
           data-testid="button-edit-v5-save"
-          className="bg-violet-600 text-white hover:bg-violet-700"
         >
           {m.saveMutation.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin me-2" />

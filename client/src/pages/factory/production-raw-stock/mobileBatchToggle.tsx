@@ -16,7 +16,7 @@ export function renderButtonToggleShowAllBatchesMobile(
       size="sm"
       onClick={() => setShowAllMixBatches(!showAllMixBatches)}
       data-testid="button-toggle-show-all-batches-mobile"
-      className="w-full text-xs"
+      className="w-full"
     >
       {showAllMixBatches ? (
         <FactoryRawMessage k="factory-raw.showLess" />

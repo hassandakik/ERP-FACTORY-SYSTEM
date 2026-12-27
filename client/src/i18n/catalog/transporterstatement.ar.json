@@ -18,7 +18,7 @@
   "transporterstatement.exported": "تم التصدير",
   "transporterstatement.exportFailed": "فشل التصدير",
   "transporterstatement.exportImage": "تصدير صورة",
-  "transporterstatement.failed": "فشل",
+  "transporterstatement.failed": "فشل الحفظ",
   "transporterstatement.failedToLoadStatement": "فشل تحميل الكشف",
   "transporterstatement.failedToSaveDue": "فشل حفظ تاريخ الاستحقاق",
   "transporterstatement.fifoAllocationHasBeen": "تمت إعادة تشغيل توزيع FIFO.",

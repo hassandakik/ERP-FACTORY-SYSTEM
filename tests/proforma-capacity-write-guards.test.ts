@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ProformaCapacityExecutor } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+import type { ProformaCapacityExecutor } from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import {
   guardExistingOrderProformaLink,
   guardProformaOrderCreation,
-} from "../server/routes/factory/customer-orders/proformaCapacityWriteGuards";
+} from "../server/services/factory/customer-orders/proformaCapacityWriteGuards";
 
 const proforma = {
   id: 71,

@@ -209,7 +209,7 @@ function BrandTrigger({ open, pending, name }: { open: boolean; pending?: boolea
         aria-label={t("retail.retailProductBrandPicker.brand")}
         aria-expanded={open}
         disabled={pending}
-        className="h-10 w-full justify-between font-normal"
+        className="w-full justify-between font-normal"
       >
         {name}
         <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />

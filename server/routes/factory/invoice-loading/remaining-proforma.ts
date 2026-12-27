@@ -12,7 +12,7 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines } from "@shared/schema";
-import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 
 import { buildLoadingSummary, getCompanyId } from "./_helpers";
 import { z } from "zod";

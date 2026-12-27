@@ -256,7 +256,7 @@
   "property-rental.reset": "Reset",
   "property-rental.resetStatus": "Reset Status",
   "property-rental.resetting": "Resetting…",
-  "property-rental.retry": "Retry",
+  "property-rental.retry": "Try again",
   "property-rental.reversalFailed": "Reversal failed",
   "property-rental.reversalJournalPostedMonth": "Reversal journal posted. Month is now eligible to re-accrue.",
   "property-rental.runMonthlyUpdate": "Run Monthly Update",

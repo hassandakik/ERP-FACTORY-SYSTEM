@@ -133,8 +133,7 @@ export function FactoryEmployeeBonusesTabSection(
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
-              variant="outline"
-              className={props.showFilters ? "border-success bg-success-soft" : "bg-background"}
+              variant={props.showFilters ? "default" : "outline"}
               onClick={() => props.setShowFilters((open) => !open)}
               aria-expanded={props.showFilters}
               data-testid="button-bonus-filters"
@@ -144,17 +143,12 @@ export function FactoryEmployeeBonusesTabSection(
             </Button>
             <ExportButton
               kind="csv"
-              className="bg-background"
               onClick={props.exportBonusesCsv}
               disabled={props.isLoading || props.shownBonuses.length === 0}
               data-testid="button-bonus-export"
             />
             {props.recordChanges.canCreate("POST", "/api/factory/employee-bonuses") && (
-              <Button
-                onClick={() => props.setAddOpen(true)}
-                className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                data-testid="button-add-bonus"
-              >
+              <Button onClick={() => props.setAddOpen(true)} data-testid="button-add-bonus">
                 <Plus className="h-4 w-4 me-2" /> {t("factory-payroll.addBonus")}
               </Button>
             )}
@@ -211,7 +205,7 @@ export function FactoryEmployeeBonusesTabSection(
 function renderBonusColumnsButton() {
   return (
     <DropdownMenuTrigger asChild>
-      <Button variant="outline" className="bg-background" data-testid="button-bonus-columns">
+      <Button variant="outline" data-testid="button-bonus-columns">
         <Columns3 className="me-2 h-4 w-4" />
         <FactoryPayrollMessage k="factory-payroll.columns" />
       </Button>

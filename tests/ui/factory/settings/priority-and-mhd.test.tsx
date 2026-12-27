@@ -76,7 +76,9 @@ describe("non-bale priority items", () => {
     expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [1, 2, 3], doubleStickerColorSlugs: [] });
     await page.user.click(button("Deselect All"));
     await page.user.click(button("Save"));
-    await waitFor(() => expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [], doubleStickerColorSlugs: [] }));
+    await waitFor(() =>
+      expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [], doubleStickerColorSlugs: [] })
+    );
     await waitFor(() => expect(button("Non-Bale Priority Items")).toBeEnabled());
     await page.user.clear(screen.getByLabelText("Search name or code"));
     await page.user.click(button("Non-Bale Priority Items"));
@@ -113,17 +115,19 @@ describe("non-bale priority items", () => {
     await page.user.click(screen.getByRole("checkbox", { name: /Loose/ }));
     expect(screen.getByText("3 items qualify for two stickers")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(page.sent("PUT", URL).at(-1)).toEqual({
-      doubleStickerIds: [1, 3],
-      doubleStickerColorSlugs: ["no-bale"],
-    }));
+    await waitFor(() =>
+      expect(page.sent("PUT", URL).at(-1)).toEqual({
+        doubleStickerIds: [1, 3],
+        doubleStickerColorSlugs: ["no-bale"],
+      })
+    );
   });
 
   it("is read-only without permission, and can retry", async () => {
     let answer: object = respond(500, {});
     const page = renderPage(<NonBalePriorityManager />, { ...factory, api: (api) => api.get(URL, () => answer) });
     await page.user.click(screen.getByRole("button", { name: "Manage Non-Bale Priority Items" }));
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     answer = { selectedIds: [], products, canEdit: false };
     await page.user.click(retry);
     expect(await screen.findByRole("checkbox", { name: /Bags/ })).toBeDisabled();

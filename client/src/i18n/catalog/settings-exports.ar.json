@@ -166,7 +166,7 @@
   "settings-exports.renameFolder": "إعادة تسمية المجلد",
   "settings-exports.renameFolder2": "إعادة تسمية المجلد",
   "settings-exports.renameFolder3": "إعادة تسمية المجلد {name}",
-  "settings-exports.retry": "إعادة المحاولة",
+  "settings-exports.retry": "حاول مرة أخرى",
   "settings-exports.retryFailed": "فشلت إعادة المحاولة",
   "settings-exports.retryRequested": "تم طلب إعادة المحاولة",
   "settings-exports.running": "قيد التشغيل",

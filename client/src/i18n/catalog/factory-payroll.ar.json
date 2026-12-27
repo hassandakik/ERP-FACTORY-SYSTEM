@@ -430,7 +430,7 @@
   "factory-payroll.repaymentType": "نوع السداد",
   "factory-payroll.repaymentsRecorded": "تم تسجيل السدادات",
   "factory-payroll.replaysAllPayrollDeductions": "يعيد تطبيق كل خصومات الرواتب والسدادات اليدوية بالترتيب لإعادة احتساب رصيد كل سلفة تُخصم من الراتب من البداية. راجع التغييرات أدناه قبل التأكيد.",
-  "factory-payroll.retry": "إعادة المحاولة",
+  "factory-payroll.retry": "حاول مرة أخرى",
   "factory-payroll.reversalFailed": "فشل العكس",
   "factory-payroll.reverseAdvance": "عكس السلفة",
   "factory-payroll.reverseBonus": "عكس المكافأة",

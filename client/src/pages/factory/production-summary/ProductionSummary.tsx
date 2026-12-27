@@ -147,75 +147,72 @@ export default function ProductionSummary() {
   );
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 flex-wrap">
-        <BarChart3 className="h-6 w-6 text-muted-foreground" />
-        <PageHeader title={t("factory-production.productionSummary")}>
-          <RowsExportMenu
-            title={t("factory-production.productionSummary")}
-            sheetName={t("factory-production.batchUtilization")}
-            rows={activeBatches}
-            columns={[
-              { header: t("factory-production.batch2"), value: (batch) => batch.name || batch.batchCode },
-              {
-                header: t("factory-production.totalKg2"),
-                value: (batch) => parseFloat(batch.totalWeightKg || "0"),
-                type: "number",
+      <PageHeader title={t("factory-production.productionSummary")} icon={<BarChart3 className="h-5 w-5" />}>
+        <RowsExportMenu
+          title={t("factory-production.productionSummary")}
+          sheetName={t("factory-production.batchUtilization")}
+          rows={activeBatches}
+          columns={[
+            { header: t("factory-production.batch2"), value: (batch) => batch.name || batch.batchCode },
+            {
+              header: t("factory-production.totalKg2"),
+              value: (batch) => parseFloat(batch.totalWeightKg || "0"),
+              type: "number",
+            },
+            {
+              header: t("factory-production.usedKg"),
+              value: (batch) => parseFloat(batch.usedKg || "0"),
+              type: "number",
+            },
+            {
+              header: t("factory-production.remainingKg"),
+              value: (batch) => parseFloat(batch.totalWeightKg || "0") - parseFloat(batch.usedKg || "0"),
+              type: "number",
+            },
+            {
+              header: t("factory-production.utilization"),
+              value: (batch) => {
+                const total = parseFloat(batch.totalWeightKg || "0");
+                const used = parseFloat(batch.usedKg || "0");
+                return `${(total > 0 ? Math.min((used / total) * 100, 100) : 0).toFixed(0)}%`;
               },
-              {
-                header: t("factory-production.usedKg"),
-                value: (batch) => parseFloat(batch.usedKg || "0"),
-                type: "number",
-              },
-              {
-                header: t("factory-production.remainingKg"),
-                value: (batch) => parseFloat(batch.totalWeightKg || "0") - parseFloat(batch.usedKg || "0"),
-                type: "number",
-              },
-              {
-                header: t("factory-production.utilization"),
-                value: (batch) => {
-                  const total = parseFloat(batch.totalWeightKg || "0");
-                  const used = parseFloat(batch.usedKg || "0");
-                  return `${(total > 0 ? Math.min((used / total) * 100, 100) : 0).toFixed(0)}%`;
+            },
+          ]}
+          extraSheets={[
+            {
+              name: "Raw Stock Status",
+              rows: allRawStock,
+              columns: [
+                {
+                  header: t("factory-production.container3"),
+                  value: (row: RawStockRow) => row.containerNumber || row.supplierName || "",
                 },
-              },
-            ]}
-            extraSheets={[
-              {
-                name: "Raw Stock Status",
-                rows: allRawStock,
-                columns: [
-                  {
-                    header: t("factory-production.container3"),
-                    value: (row: RawStockRow) => row.containerNumber || row.supplierName || "",
-                  },
-                  {
-                    header: t("factory-production.receivedKg"),
-                    value: (row: RawStockRow) => parseFloat(row.receivedKg || "0"),
-                    type: "number",
-                  },
-                  {
-                    header: t("factory-production.usedKg"),
-                    value: (row: RawStockRow) => parseFloat(row.usedKg || "0"),
-                    type: "number",
-                  },
-                  {
-                    header: t("factory-production.remainingKg"),
-                    value: (row: RawStockRow) => parseFloat(row.remainingKg || "0"),
-                    type: "number",
-                  },
-                  {
-                    header: t("factory-production.costKg2"),
-                    value: (row: RawStockRow) => parseFloat(row.costPerKg || "0"),
-                    type: "number",
-                  },
-                ],
-              },
-            ]}
-            resource="factory.production"
-          />
-        </PageHeader>
-      </div>
+                {
+                  header: t("factory-production.receivedKg"),
+                  value: (row: RawStockRow) => parseFloat(row.receivedKg || "0"),
+                  type: "number",
+                },
+                {
+                  header: t("factory-production.usedKg"),
+                  value: (row: RawStockRow) => parseFloat(row.usedKg || "0"),
+                  type: "number",
+                },
+                {
+                  header: t("factory-production.remainingKg"),
+                  value: (row: RawStockRow) => parseFloat(row.remainingKg || "0"),
+                  type: "number",
+                },
+                {
+                  header: t("factory-production.costKg2"),
+                  value: (row: RawStockRow) => parseFloat(row.costPerKg || "0"),
+                  type: "number",
+                },
+              ],
+            },
+          ]}
+          resource="factory.production"
+        />
+      </PageHeader>
 
       <ProductionSummaryKpiCards
         totalBalesCount={totalBalesCount}

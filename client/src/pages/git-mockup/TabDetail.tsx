@@ -89,10 +89,7 @@ export function TabDetail() {
               <Button
                 size="sm"
                 variant={view === "workbook" ? "default" : "outline"}
-                className={cn(
-                  "gap-1.5 rounded-lg text-xs",
-                  view === "workbook" && " bg-blue-600 text-white hover:bg-blue-700 "
-                )}
+                className="gap-1.5"
                 onClick={() => setView("workbook")}
                 data-testid="button-view-workbook"
               >
@@ -102,10 +99,7 @@ export function TabDetail() {
               <Button
                 size="sm"
                 variant={view === "flat" ? "default" : "outline"}
-                className={cn(
-                  "gap-1.5 rounded-lg text-xs",
-                  view === "flat" && " bg-blue-600 text-white hover:bg-blue-700 "
-                )}
+                className="gap-1.5"
                 onClick={() => setView("flat")}
                 data-testid="button-view-flat"
               >

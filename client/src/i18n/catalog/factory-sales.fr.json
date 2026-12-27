@@ -241,7 +241,7 @@
   "factory-sales.createAProformaTo": "Créez une proforma pour définir les prix de ce client",
   "factory-sales.createContainers_one": "Créer + {n} conteneur",
   "factory-sales.createContainers_other": "Créer + {n} conteneurs",
-  "factory-sales.createCustomer": "Créer un client",
+  "factory-sales.createCustomer": "Ajouter un client",
   "factory-sales.createInvoice": "Créer une facture",
   "factory-sales.createLoading": "Créer un chargement",
   "factory-sales.createNewProforma": "Créer une nouvelle proforma",

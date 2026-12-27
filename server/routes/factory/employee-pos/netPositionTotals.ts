@@ -1,5 +1,5 @@
 // Extracted from ./employeeNetPositionRoutes.ts: FX movements, receivables, payables and the Factory Net Position totals.
-import { computeLiveFactoryRentalPositions } from "./netPositionLiveRent";
+import { computeLiveFactoryRentalPositions } from "../../../services/factory/employee-pos/netPositionLiveRent";
 import { db } from "../../../db";
 import { PERPETUAL_STOCK_ACCOUNT_CODES } from "../../../netPositionHelper";
 import { sql } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { loadFactoryNetPositionEmployees } from "../../../services/factory/netPositionEmployees";
 import type { computeHistoricalFactoryAssetLiabilityOperations } from "../../../services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
-import type { loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
+import type { loadNetPositionLedgerBalances } from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import type { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassification";
 import type { loadFactoryNetPositionPipeline } from "./netPositionPipeline";
 

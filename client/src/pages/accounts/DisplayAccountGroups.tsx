@@ -169,7 +169,7 @@ export default function DisplayAccountGroups() {
         <LoadingState title={t("accounts.loadingLayout")} />
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             {canEditLayout && (
               <>
                 <NewDisplayGroupSection newName={newName} setNewName={setNewName} createGroup={createGroup} />
@@ -177,7 +177,6 @@ export default function DisplayAccountGroups() {
             )}
             <Button
               variant="outline"
-              size="sm"
               data-testid="button-refresh-display-account-layout"
               disabled={dirty || !selectedCompany}
               onClick={() => {

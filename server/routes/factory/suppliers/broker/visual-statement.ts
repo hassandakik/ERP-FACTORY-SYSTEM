@@ -17,7 +17,7 @@ import {
   emptyFactorySupplierLedgerView,
   FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL,
   loadFactorySupplierLedgerViews,
-} from "../balance/factorySupplierLedger";
+} from "../../../../services/factory/suppliers/balance/factorySupplierLedger";
 import type Decimal from "decimal.js";
 import {
   entryNativeAmounts,

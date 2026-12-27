@@ -203,11 +203,11 @@ describe("lists that do not load", () => {
     });
     expect(await screen.findByText("Companies could not be loaded.", undefined, { timeout: 8000 })).toBeInTheDocument();
     page.api.get(`${ROOT}/companies`, { companies: [NORTH, SOUTH] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await chooseCompany(page, "select-source-company", /North/);
     expect(await screen.findByText("Accounts are locked", undefined, { timeout: 8000 })).toBeInTheDocument();
     page.api.get(`${ROOT}/accounts/13`, { accounts: [cash] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("select-accounts")).toBeInTheDocument();
     page.api.get(`${ROOT}/pending`, [
       {

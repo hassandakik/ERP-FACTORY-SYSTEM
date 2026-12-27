@@ -9,7 +9,7 @@ import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { assertHardenedFinancialSchemaTx } from "../../factory/assertHardenedFinancialSchemaTx";
-import { findTripPoExportTx } from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { findTripPoExportTx } from "../../factory/customer-orders/loadingDispatchPoExportData";
 import { readFactorySackSourceTx } from "./readFactorySackSourceTx";
 import { lockSackReceiptNamespaceTx, assertSackReferenceUnclaimedTx } from "./retailSackReceiptReferenceGuard";
 import { retailSackSourceKey, assertSackSourceReplay } from "./retailSackSourceIdentity.mjs";

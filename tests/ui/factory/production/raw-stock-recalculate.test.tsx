@@ -124,7 +124,7 @@ describe("Raw stock cost recalculation", () => {
     expect(await screen.findByText("Failed to load recalculation preview.")).toBeInTheDocument();
     expect(screen.getByText("Preview crashed")).toBeInTheDocument();
     page.api.get("/api/factory/raw-stock/recalc/preview", PREVIEW);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("checkbox-row-11")).toBeInTheDocument();
   });
 

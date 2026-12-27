@@ -160,7 +160,6 @@ export function useFactoryPendingLoadingCardRenderer({
                 <Button
                   size="icon"
                   variant="outline"
-                  className="rounded-lg"
                   onClick={() => saveNoteMutation.mutate({ id: load.id, note: editingNoteText })}
                   disabled={saveNoteMutation.isPending}
                   data-testid={"button-save-note-" + load.id}
@@ -186,7 +185,7 @@ export function useFactoryPendingLoadingCardRenderer({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-7 w-7 shrink-0 rounded-md"
+                  className="h-7 w-7 shrink-0"
                   onClick={() => {
                     setEditingNoteId(load.id);
                     setEditingNoteText(load.containerNotes || "");
@@ -213,7 +212,6 @@ export function useFactoryPendingLoadingCardRenderer({
           <Button
             variant="outline"
             size="icon"
-            className="rounded-xl border-border bg-card"
             onClick={() => void handleExport(load)}
             data-testid={"button-export-" + load.id}
             title={t("factory-loading.exportExcel")}
@@ -226,7 +224,6 @@ export function useFactoryPendingLoadingCardRenderer({
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-xl border-border bg-card font-medium"
                 onClick={() => handleOpenLink(load)}
                 data-testid={"button-link-proforma-" + load.id}
                 title={t("factory-loading.linkProforma2")}
@@ -237,7 +234,7 @@ export function useFactoryPendingLoadingCardRenderer({
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-xl border-destructive-soft-border text-destructive hover:bg-destructive-soft"
+                className="border-destructive-soft-border text-destructive hover:bg-destructive-soft"
                 onClick={() => handleDelete(load)}
                 disabled={cancelMutation.isPending}
                 data-testid={"button-delete-" + load.id}
@@ -247,7 +244,6 @@ export function useFactoryPendingLoadingCardRenderer({
                 <Trash2 className="h-4 w-4" />
               </Button>
               <Button
-                className="rounded-xl bg-primary px-4 font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
                 onClick={() => navigate("/factory/sales/loading/new?orderId=" + load.id)}
                 data-testid={"button-resume-" + load.id}
               >

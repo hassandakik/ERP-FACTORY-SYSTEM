@@ -85,7 +85,7 @@ describe("saved sacks", () => {
         });
       },
     });
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     broken = false;
     await page.user.click(retry);
     await screen.findByRole("button", { name: "FIRST" });

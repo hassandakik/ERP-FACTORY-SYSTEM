@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 
-import { captureRecalcSnapshot } from "../server/routes/factory/raw-stock/recalc/_helpers";
+import { captureRecalcSnapshot } from "../server/services/factory/raw-stock/recalc/_helpers";
 import { rowInserter } from "./helpers/insertRow";
 import { whileChanging } from "./helpers/money99aRoute";
 import { expectReplies, MISSING_ID, ok } from "./helpers/routeReplies";

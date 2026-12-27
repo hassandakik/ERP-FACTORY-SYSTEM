@@ -63,13 +63,13 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             onValueChange={m.setSearch}
             placeholder={t("factory-production.searchContainerOrSupplier")}
             wrapperClassName="min-w-[210px] flex-[2_1_320px]"
-            className="h-10 rounded-xl bg-background/80"
+            className="h-9 rounded-md bg-background/80"
             data-testid="input-otw-search"
           />
           <div className="min-w-[150px] flex-[1_1_155px]">
             <Select value={m.supplierFilter} onValueChange={m.setSupplierFilter}>
               <SelectTrigger
-                className="h-10 rounded-xl"
+                className="h-9 rounded-md"
                 aria-label={t("factory-production.supplier")}
                 data-testid="select-supplier-filter"
               >
@@ -88,7 +88,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           <div className="min-w-[130px] flex-[1_1_135px]">
             <Select value={m.delayedFilter} onValueChange={m.setDelayedFilter}>
               <SelectTrigger
-                className="h-10 rounded-xl"
+                className="h-9 rounded-md"
                 aria-label={t("factory-production.status")}
                 data-testid="select-delayed-filter"
               >
@@ -106,7 +106,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           <div className="min-w-[135px] flex-[1_1_145px]">
             <Select value={m.sortOrder} onValueChange={m.setSortOrder}>
               <SelectTrigger
-                className="h-10 rounded-xl"
+                className="h-9 rounded-md"
                 aria-label={t("factory-production.sort")}
                 data-testid="select-sort-order"
               >
@@ -122,7 +122,6 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           </div>
           <Button
             variant="outline"
-            className="h-10 rounded-xl"
             onClick={() => m.setShowFilters((v) => !v)}
             aria-expanded={m.showFilters}
             data-testid="button-otw-filters"
@@ -135,12 +134,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             )}
             <ChevronDown className={cn("ms-1.5 h-3.5 w-3.5 transition-transform", m.showFilters && "rotate-180")} />
           </Button>
-          <Button
-            variant="ghost"
-            className="h-10 rounded-xl"
-            onClick={m.clearFilters}
-            data-testid="button-clear-filters"
-          >
+          <Button variant="ghost" onClick={m.clearFilters} data-testid="button-clear-filters">
             <RefreshCcw className="me-1.5 h-4 w-4" /> {t("factory-production.reset")}
           </Button>
         </div>
@@ -201,7 +195,6 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
               <div className="flex flex-wrap gap-2 sm:col-span-3">
                 <ExportButton
                   kind="csv"
-                  className="h-9"
                   onClick={m.exportCsv}
                   disabled={m.filtered.length === 0}
                   data-testid="button-export-csv"
@@ -210,7 +203,6 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                   <>
                     <Button
                       variant="outline"
-                      className="h-9"
                       disabled={m.importing}
                       title={t("factory-production.importCsvToBulk")}
                       data-testid="button-import-csv"

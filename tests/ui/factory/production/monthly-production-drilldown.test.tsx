@@ -101,7 +101,7 @@ describe("Monthly production by worker", () => {
     const page = openWorkers({ workers: respond(500, { message: "Worker report offline" }) });
     expect(await screen.findByText("Worker report offline")).toBeInTheDocument();
     page.api.get("/api/factory/monthly-production-matrix/workers", WORKERS);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("worker-production-bales-7")).toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe("Produced bales for one worker", () => {
     const page = openBales({ bales: respond(500, { message: "Bales offline" }) });
     expect(await screen.findByText("Bales offline")).toBeInTheDocument();
     page.api.get("/api/factory/monthly-production-matrix/bales", BALES);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("bales-condensed-table")).toBeInTheDocument();
   });
 

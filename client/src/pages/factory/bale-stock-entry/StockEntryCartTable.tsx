@@ -118,7 +118,7 @@ export function StockEntryCartTable({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-7 w-7 rounded-md"
+                  className="h-7 w-7"
                   onClick={() => onUpdateQty(item.productId, -1)}
                   {...qtyMinusProps(item)}
                 >
@@ -134,7 +134,7 @@ export function StockEntryCartTable({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-7 w-7 rounded-md"
+                  className="h-7 w-7"
                   onClick={() => onUpdateQty(item.productId, 1)}
                   {...qtyPlusProps(item)}
                 >
@@ -207,7 +207,7 @@ export function StockEntryCartTable({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-muted-foreground transition-colors hover:text-destructive"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
                 onClick={() => onRemoveItem(item.productId)}
                 {...removeItemProps(item)}
               >

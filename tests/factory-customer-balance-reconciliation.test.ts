@@ -11,7 +11,7 @@ vi.mock("../server/db", () => ({ db: {} }));
 vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
   getPartyBalances: harness.partyBalances,
 }));
-vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
+vi.mock("../server/services/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
   heldUnfinalizedCustomerCharges: harness.heldCharges,
   customerStatementLedgerBalance: (balance: Money, held: Money) => balance.minus(held),
 }));
@@ -19,7 +19,7 @@ vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges"
 import {
   getCustomerLedgerAndMemo,
   splitBalanceFields,
-} from "../server/routes/factory/customers-core/customerLedgerSplit";
+} from "../server/services/factory/customers-core/customerLedgerSplit";
 import { defined } from "@shared/defined";
 
 describe("factory customer statement / Parties / Net Position reconciliation", () => {

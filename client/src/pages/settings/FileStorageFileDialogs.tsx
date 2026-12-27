@@ -45,7 +45,7 @@ function useFileMutation<Variables>(
     onSaved: () => {
       onDone();
     },
-    errorTitle: t("settings-exports.failed"),
+    errorTitle: t("settings-exports.updateFailed"),
   });
 }
 

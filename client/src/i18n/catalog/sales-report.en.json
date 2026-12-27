@@ -111,7 +111,7 @@
   "sales-report.qtySold3": "{name} Qty Sold",
   "sales-report.quantity": "Quantity",
   "sales-report.relatedSalesReports": "Related sales reports",
-  "sales-report.retry": "Retry",
+  "sales-report.retry": "Try again",
   "sales-report.retryReport": "Retry report",
   "sales-report.rows_one": "· {count2} row",
   "sales-report.rows_other": "· {count2} rows",

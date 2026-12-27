@@ -86,7 +86,7 @@ export function MixBatchListHeader({
           onClick={onSendWhatsApp}
           disabled={isSendingWhatsApp || reportLoading || reportAllocations === null || mixBatchesByDate.length === 0}
           data-testid="button-send-mix-batch-whatsapp"
-          className="h-11 w-full gap-2 rounded-lg border-border/80 bg-card font-medium shadow-sm sm:h-9 sm:w-auto"
+          className="w-full gap-2 sm:w-auto"
         >
           {isSendingWhatsApp ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

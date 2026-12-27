@@ -80,7 +80,7 @@
   "suppliers.ref": "المرجع",
   "suppliers.reference": "المرجع",
   "suppliers.referenceOnly": "للاطلاع فقط",
-  "suppliers.resetFilters": "إعادة ضبط عوامل التصفية",
+  "suppliers.resetFilters": "مسح عوامل التصفية",
   "suppliers.results_one": "نتيجة واحدة",
   "suppliers.results_other": "النتائج: {txCount}",
   "suppliers.searchSuppliers": "ابحث عن الموردين...",

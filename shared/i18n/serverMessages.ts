@@ -14,6 +14,7 @@
  * specific message keeps its own message.
  */
 import type { ApplicationLanguage } from "../applicationLanguageContract";
+import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -28,6 +29,7 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  ...AI_WORKER_MESSAGES,
   GOLDEN_COAST_CORRECTION_ONLY: {
     en: "Monthly profit correction is available for Golden Coast only",
     ar: "تصحيح الربح الشهري متاح لشركة Golden Coast فقط",

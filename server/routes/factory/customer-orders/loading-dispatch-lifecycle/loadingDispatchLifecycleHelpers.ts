@@ -9,7 +9,7 @@ import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
-import { compareFactoryLoadingDispatch } from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import { compareFactoryLoadingDispatch } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { assessFactoryLoadingDispatchClose } from "./loadingDispatchClosePolicy";
 import type { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
 import { sha256Hex } from "../../../../lib/sha256";

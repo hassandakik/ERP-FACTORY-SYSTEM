@@ -99,7 +99,7 @@ describe("Ending a truck trip", () => {
     const dialog = await screen.findByRole("dialog", { name: "End Dispatch" });
     expect(await within(dialog).findByText("Preview unavailable")).toBeInTheDocument();
     page.api.get(`${TRIP_URL}/close-preview`, closePreview());
-    await page.user.click(within(dialog).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Try again" }));
     await page.user.click(within(dialog).getByTestId("button-confirm-end-dispatch"));
     expect(await screen.findByText("Scans changed since preview")).toBeInTheDocument();
   });

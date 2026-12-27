@@ -18,7 +18,7 @@ import {
   preChargeVoucherNumber,
   setChargeVoucherAmountTx,
   syncOrderTotalsTx,
-} from "../shared/orderChargeLedger";
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import {
   registerOrderChargeCreateRoutes,
   lockOrderForChargeEditTx,

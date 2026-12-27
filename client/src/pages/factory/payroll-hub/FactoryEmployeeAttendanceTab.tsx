@@ -15,11 +15,6 @@ import { FactoryEmployeeAttendanceTabCard } from "./FactoryEmployeeAttendanceTab
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
 
-const modeButtonClass = (active: boolean) =>
-  active
-    ? "rounded-lg border-blue-500 bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
-    : "rounded-lg border-transparent text-muted-foreground hover:bg-muted";
-
 export default function FactoryEmployeeAttendanceTab() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const {
@@ -58,7 +53,6 @@ export default function FactoryEmployeeAttendanceTab() {
       <div className="inline-flex flex-wrap gap-2 rounded-xl border border-border bg-white/80 p-1.5 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/70">
         <Button
           variant={mode === "daily" ? "default" : "outline"}
-          className={modeButtonClass(mode === "daily")}
           onClick={() => setMode("daily")}
           data-testid="button-mode-daily"
         >
@@ -67,7 +61,6 @@ export default function FactoryEmployeeAttendanceTab() {
         </Button>
         <Button
           variant={mode === "perEmployee" ? "default" : "outline"}
-          className={modeButtonClass(mode === "perEmployee")}
           onClick={() => setMode("perEmployee")}
           data-testid="button-mode-per-employee"
         >
@@ -107,7 +100,6 @@ export default function FactoryEmployeeAttendanceTab() {
                   />
                   {recordChanges.allowed && (
                     <Button
-                      className="rounded-xl border border-blue-500 bg-blue-500 px-5 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 "
                       onClick={handleSave}
                       disabled={!emps.length || saveMutation.isPending || selectedDate > attendanceToday()}
                       data-testid="button-save-attendance"

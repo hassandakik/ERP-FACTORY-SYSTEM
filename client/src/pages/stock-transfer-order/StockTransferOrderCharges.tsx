@@ -220,7 +220,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
       <Button
         type="button"
         variant="ghost"
-        className="w-full justify-between px-4 py-3 h-auto"
+        className="w-full justify-between py-3 h-auto"
         aria-expanded={expanded}
         aria-controls="stock-transfer-charge-fields"
         onClick={() => setExpanded((value) => !value)}

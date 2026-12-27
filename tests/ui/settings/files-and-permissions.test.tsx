@@ -252,7 +252,7 @@ describe("Excel appearance", () => {
       api: (api) =>
         api.get(APPEARANCE, () => (refuse ? respond(500, {}) : { appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS })),
     });
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     refuse = false;
     await page.user.click(retry);
     expect(await screen.findByLabelText(/brand name/i)).toBeInTheDocument();

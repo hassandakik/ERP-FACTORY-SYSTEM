@@ -1,3 +1,4 @@
+import { fetchParentFreightAccounts } from "@/lib/api/parentFreightAccounts";
 import { parsePurchaseOrderUpload } from "@/lib/api/parsePurchaseOrderUpload";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -96,6 +97,7 @@ export function usePOImportReferenceData(companyId: number | undefined) {
 
   const { data: parentFreightAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
     queryKey: companyQueryKey(API.purchaseOrders.parentFreightAccounts.path, companyId),
+    queryFn: fetchParentFreightAccounts,
     enabled: Boolean(companyId),
     retry: false,
   });

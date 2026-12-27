@@ -1,7 +1,7 @@
 // Extracted from ./accountStatementPdfGenerator.ts: shared helpers.
 import { db } from "../db";
 import { loadCustomerLedgerLines } from "../services/accounting/balances/customerLedgerStatement";
-import { projectCustomerStatementLines } from "../routes/factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import type { StatementSourceEntry } from "./accountStatementPdfGenerator";
 
 /** The account is not a master of this company (wave 18 C): the route answers 404. */

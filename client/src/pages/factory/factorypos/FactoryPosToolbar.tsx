@@ -27,7 +27,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
         <MapPin className="h-4 w-4 text-muted-foreground shrink-0 hidden sm:block" />
         <Select value={model.locationId} onValueChange={model.setLocationId}>
           <SelectTrigger
-            className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-48"
+            className="w-full sm:w-48"
             aria-label={t("factory-sales.location")}
             data-testid="select-location"
           >
@@ -80,7 +80,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
           }
           disabled={model.accountOptionsLoading}
           testId="select-cash-account"
-          className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-48"
+          className="w-full sm:w-48"
         />
       </div>
 
@@ -88,23 +88,21 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
       <div className="flex items-center gap-1 col-span-2 sm:col-span-1">
         <Button
           variant={model.paymentType === "CASH" ? "default" : "outline"}
-          size="sm"
           onClick={() => {
             model.setPaymentType("CASH");
             model.setSelectedCustomerId("");
           }}
           data-testid="button-payment-type-cash"
-          className={`h-10 gap-1 rounded-xl ${model.paymentType === "CASH" ? "bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600" : ""}`}
+          className="gap-1"
         >
           <Banknote className="h-3.5 w-3.5" />
           {t("factory-sales.cash")}
         </Button>
         <Button
           variant={model.paymentType === "CREDIT" ? "default" : "outline"}
-          size="sm"
           onClick={() => model.setPaymentType("CREDIT")}
           data-testid="button-payment-type-credit"
-          className={`h-10 gap-1 rounded-xl ${model.paymentType === "CREDIT" ? "bg-orange-600 text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600" : ""}`}
+          className="gap-1"
         >
           <CreditCard className="h-3.5 w-3.5" />
           {t("factory-sales.credit")}
@@ -130,7 +128,7 @@ export function FactoryPosToolbar({ model }: { model: FactoryPosModel }) {
             }}
           >
             <SelectTrigger
-              className="h-10 w-full rounded-xl border-border/70 bg-background/60 sm:w-48"
+              className="w-full sm:w-48"
               aria-label={t("factory-sales.customer")}
               data-testid="select-credit-customer"
             >

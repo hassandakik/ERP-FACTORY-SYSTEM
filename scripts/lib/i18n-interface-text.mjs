@@ -67,13 +67,13 @@ const isShownInJsx = (path) => {
   return Boolean(container?.isJSXExpressionContainer()) && !container.parentPath.isJSXAttribute() && !isProtectedJsx(path);
 };
 
-/** `row.status.replace(/_/g, " ")` in JSX: a stored code shown as English words. */
+/** `status.replace(/_/g, " ")` or `key.replace(/([A-Z])/g, " $1")`: a stored code or field name shown as English words. */
 function showsRawCode(path, name) {
   const [from, to] = path.node.arguments;
   return (
     /^replace(?:All)?$/.test(name) &&
-    (from?.value ?? from?.pattern) === "_" &&
-    to?.value === " "
+    (((from?.value ?? from?.pattern) === "_" && to?.value === " ") ||
+      (from?.pattern?.includes("[A-Z]") && / \$\d/.test(to?.value ?? "")))
   );
 }
 

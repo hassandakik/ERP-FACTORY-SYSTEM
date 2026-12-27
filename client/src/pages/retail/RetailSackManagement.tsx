@@ -17,7 +17,7 @@ export function RetailSackManagementButton({ companyId }: { companyId: number })
   if (!access.intake) return null;
   return (
     <>
-      <Button variant="outline" className="h-11 gap-2" onClick={() => setOpen(true)}>
+      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}>
         <Boxes className="h-4 w-4" /> {t("retail.retailSackManagement.sackManagement")}
       </Button>
       {open && (

@@ -119,7 +119,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
         <Button
           variant="ghost"
           size="sm"
-          className="text-xs text-muted-foreground px-0 gap-1"
+          className="text-muted-foreground px-0 gap-1"
           onClick={() => setExpanded((v) => !v)}
           data-testid={`btn-expand-conflict-${conflict.id}`}
         >

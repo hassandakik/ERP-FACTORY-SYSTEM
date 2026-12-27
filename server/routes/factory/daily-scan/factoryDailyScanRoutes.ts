@@ -4,7 +4,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
-import { DAILY_SCAN_VISIBLE_PRODUCT_SQL } from "./factoryDailyScanPolicy";
+import { DAILY_SCAN_VISIBLE_PRODUCT_SQL } from "../../../services/factory/daily-scan/factoryDailyScanPolicy";
 import { parseListPagination, setListPaginationHeaders } from "../../../lib/listPagination";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createDailyScanInput, deleteDailyScanInput, readAfterId } from "./factoryDailyScanRoutesHelpers";

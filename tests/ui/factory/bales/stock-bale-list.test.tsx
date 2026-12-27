@@ -117,7 +117,7 @@ describe("In-stock bale list", () => {
 
   it("shows the empty state and goes back to the given page", async () => {
     const page = open({ api: (api) => api.get(LIST, []) });
-    expect(await screen.findByText("No IN_STOCK bales found for HMD-101.")).toBeInTheDocument();
+    expect(await screen.findByText("No in-stock bales found for HMD-101.")).toBeInTheDocument();
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(page.path()).toBe("/factory/inventory"));
   });

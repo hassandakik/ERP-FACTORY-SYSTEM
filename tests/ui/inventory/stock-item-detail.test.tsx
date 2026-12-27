@@ -174,7 +174,7 @@ describe("Stock item detail", () => {
     });
     expect(await screen.findByText("Details offline")).toBeInTheDocument();
     page.api.get("/api/stock-items/:id/details", DETAILS);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("CONT-1")).toBeInTheDocument();
   });
 

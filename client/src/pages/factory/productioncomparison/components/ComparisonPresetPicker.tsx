@@ -1,7 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import type { Preset } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, type FactoryProductionMessageKey } from "@/i18n/catalog/factory-production";
@@ -27,13 +26,6 @@ export function ComparisonPresetPicker({ preset, onChange }: { preset: Preset; o
           <Button
             key={value}
             variant={preset === value ? "default" : "outline"}
-            size="sm"
-            className={cn(
-              "h-10 rounded-xl px-3 text-xs font-semibold transition-all",
-              preset === value
-                ? "border border-blue-500 bg-blue-600 text-white shadow-md shadow-blue-600/20 hover:bg-blue-500"
-                : "border-border/70 bg-background/50 text-foreground/80 hover:border-blue-500/40 hover:bg-blue-500/10"
-            )}
             onClick={() => onChange(value)}
             aria-pressed={preset === value}
             data-testid={"button-comparison-period-" + value}
