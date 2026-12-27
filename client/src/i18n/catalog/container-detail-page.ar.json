@@ -42,7 +42,7 @@
   "container-detail-page.invoiceTotalUsd": "إجمالي الفاتورة (دولار)",
   "container-detail-page.itemName": "اسم الصنف",
   "container-detail-page.items1PoS": "{count} صنف في أمر شراء واحد",
-  "container-detail-page.itemsTotal": "إجمالي العناصر",
+  "container-detail-page.itemsTotal": "إجمالي الأصناف",
   "container-detail-page.miscType": "نوع متفرقات",
   "container-detail-page.net": "الصافي {rate}",
   "container-detail-page.noChargesMatchColumn": "لا توجد رسوم تطابق عوامل تصفية الأعمدة.",

@@ -41,8 +41,8 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   // Shared navigation and modules
   { en: "Dashboard", ar: "لوحة التحكم", fr: "Tableau de bord" },
   { en: "Overview", ar: "نظرة عامة", fr: "Aperçu" },
-  { en: "Inventory", ar: "الجرد", fr: "Inventaire" },
   { en: "Stock", ar: "المخزون", fr: "Stock" },
+  { en: "Inventory", ar: "المخزون", fr: "Inventaire" },
   { en: "Location Inventory", ar: "مخزون المواقع", fr: "Stock par emplacement" },
   { en: "Stock Items", ar: "أصناف المخزون", fr: "Articles en stock" },
   { en: "Stock Groups", ar: "مجموعات المخزون", fr: "Groupes de stock" },
@@ -62,7 +62,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Reports", ar: "التقارير", fr: "Rapports" },
   { en: "Customers", ar: "العملاء", fr: "Clients" },
   { en: "Suppliers", ar: "الموردون", fr: "Fournisseurs" },
-  { en: "Supplier Partner", ar: "شريك المورد", fr: "Partenaire fournisseur" },
+  { en: "Supplier Partner", ar: "شريك التوريد", fr: "Fournisseur partenaire" },
   { en: "Containers", ar: "الحاويات", fr: "Conteneurs" },
   { en: "Container Tracking", ar: "تتبع الحاويات", fr: "Suivi des conteneurs" },
   { en: "Left Port", ar: "غادر الميناء", fr: "Départ du port" },
@@ -533,7 +533,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Repaid", ar: "مسددة", fr: "Remboursée" },
   { en: "Has transport", ar: "لديه بدل نقل", fr: "Avec transport" },
   // Phase 9e: voucher action bar, Settings section save model.
-  { en: "Update Voucher", ar: "تحديث السند", fr: "Mettre à jour le bon" },
+  { en: "Update Voucher", ar: "تحديث السند", fr: "Mettre à jour la pièce" },
   { en: "Ctrl+Enter", ar: "Ctrl+Enter", fr: "Ctrl+Entrée" },
   { en: "⌘ Enter", ar: "⌘ Enter", fr: "⌘ Entrée" },
   { en: "Esc", ar: "Esc", fr: "Échap" },

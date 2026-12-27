@@ -29,7 +29,7 @@ const entries: Entry[] = [
   { en: "All Suppliers", ar: "كل الموردين", fr: "Tous les fournisseurs" },
   { en: "All Grades", ar: "كل الدرجات", fr: "Toutes les qualités" },
   { en: "All Locations", ar: "كل المواقع", fr: "Tous les emplacements" },
-  { en: "All Companies", ar: "كل الشركات", fr: "Toutes les entreprises" },
+  { en: "All Companies", ar: "كل الشركات", fr: "Toutes les sociétés" },
   { en: "All Customers", ar: "كل العملاء", fr: "Tous les clients" },
   { en: "All Statuses", ar: "كل الحالات", fr: "Tous les statuts" },
   { en: "All Types", ar: "كل الأنواع", fr: "Tous les types" },
@@ -37,7 +37,7 @@ const entries: Entry[] = [
   { en: "All Items", ar: "كل الأصناف", fr: "Tous les articles" },
   { en: "All Accounts", ar: "كل الحسابات", fr: "Tous les comptes" },
   { en: "All Employees", ar: "كل الموظفين", fr: "Tous les employés" },
-  { en: "All Workers", ar: "كل العمال", fr: "Tous les travailleurs" },
+  { en: "All Workers", ar: "كل العمال", fr: "Tous les ouvriers" },
   { en: "All Containers", ar: "كل الحاويات", fr: "Tous les conteneurs" },
   { en: "All Orders", ar: "كل الطلبات", fr: "Toutes les commandes" },
   { en: "All Vouchers", ar: "كل السندات", fr: "Toutes les pièces" },
@@ -65,7 +65,11 @@ const entries: Entry[] = [
     ar: "ابحث بالاسم أو الحاوية أو المورد أو الدرجة أو الفئة...",
     fr: "Rechercher par nom, conteneur, fournisseur, qualité ou catégorie...",
   },
-  { en: "Search by name, code or category...", ar: "ابحث بالاسم أو الرمز أو الفئة...", fr: "Rechercher par nom, code ou catégorie..." },
+  {
+    en: "Search by name, code or category...",
+    ar: "ابحث بالاسم أو الرمز أو الفئة...",
+    fr: "Rechercher par nom, code ou catégorie...",
+  },
   { en: "Search by name or code...", ar: "ابحث بالاسم أو الرمز...", fr: "Rechercher par nom ou code..." },
   { en: "Search by name...", ar: "ابحث بالاسم...", fr: "Rechercher par nom..." },
   { en: "Search items...", ar: "ابحث عن الأصناف...", fr: "Rechercher des articles..." },
@@ -150,7 +154,11 @@ const entries: Entry[] = [
     fr: "Touchez un emplacement ci-dessus pour afficher les prix.",
   },
   { en: "No locations.", ar: "لا توجد مواقع.", fr: "Aucun emplacement." },
-  { en: "No items match your filters.", ar: "لا توجد أصناف تطابق عوامل التصفية.", fr: "Aucun article ne correspond à vos filtres." },
+  {
+    en: "No items match your filters.",
+    ar: "لا توجد أصناف تطابق عوامل التصفية.",
+    fr: "Aucun article ne correspond à vos filtres.",
+  },
   { en: "All items are priced.", ar: "جميع الأصناف مسعّرة.", fr: "Tous les articles ont un prix." },
   {
     en: "All groups hidden — click a group chip above to show items.",
@@ -228,8 +236,8 @@ const searchTerms: Record<string, Entry> = {
   units: { en: "units", ar: "الوحدات", fr: "unités" },
   tenant: { en: "tenant", ar: "المستأجر", fr: "locataire" },
   tenants: { en: "tenants", ar: "المستأجرين", fr: "locataires" },
-  worker: { en: "worker", ar: "العامل", fr: "travailleur" },
-  workers: { en: "workers", ar: "العمال", fr: "travailleurs" },
+  worker: { en: "worker", ar: "العامل", fr: "ouvrier" },
+  workers: { en: "workers", ar: "العمال", fr: "ouvriers" },
   employee: { en: "employee", ar: "الموظف", fr: "employé" },
   employees: { en: "employees", ar: "الموظفين", fr: "employés" },
   driver: { en: "driver", ar: "السائق", fr: "chauffeur" },
@@ -332,7 +340,8 @@ function translateDynamicSearch(value: string, language: ApplicationLanguage): s
     return `${prefix}${translatedCriteria}${ellipsis}`;
   }
 
-  const prefix = action === "filter" ? "Filter by " : mode === "by" ? "Search by " : action === "find" ? "Find " : "Search ";
+  const prefix =
+    action === "filter" ? "Filter by " : mode === "by" ? "Search by " : action === "find" ? "Find " : "Search ";
   return `${prefix}${criteria}${ellipsis}`;
 }
 

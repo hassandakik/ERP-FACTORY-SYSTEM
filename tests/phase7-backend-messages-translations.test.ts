@@ -214,7 +214,7 @@ describe("Phase 7 backend-message translations", () => {
     ["This location is not assigned to you", "هذا الموقع غير مخصص لك", "Cet emplacement ne vous est pas attribué"],
     [
       "Invalid cash ledger account",
-      "حساب النقد في دفتر الأستاذ غير صالح",
+      "حساب النقدية في دفتر الأستاذ غير صالح",
       "Compte de trésorerie du grand livre invalide",
     ],
     ["Invalid company selected", "الشركة المحددة غير صالحة", "La société sélectionnée est invalide"],

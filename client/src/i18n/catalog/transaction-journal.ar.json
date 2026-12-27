@@ -71,7 +71,7 @@
   "transaction-journal.showHiddenRows_other": "إظهار {size} صفوف مخفية",
   "transaction-journal.showingHidden": "يتم عرض المخفي",
   "transaction-journal.status": "الحالة",
-  "transaction-journal.stockTransfer": "نقل مخزون",
+  "transaction-journal.stockTransfer": "تحويل مخزون",
   "transaction-journal.theRowVisibilityChange": "قد لا يبقى تغيير إظهار الصفوف بعد إعادة تحميل الصفحة.",
   "transaction-journal.total": "الإجمالي {totalVouchers}",
   "transaction-journal.transactionJournal": "دفتر المعاملات",

@@ -26,7 +26,7 @@
   "combined-import.noItemsUpdated": "Aucun article mis à jour",
   "combined-import.noValidBarcode": "Aucune entrée de code-barres valide trouvée",
   "combined-import.openingBalances": "Soldes d’ouverture importés avec succès",
-  "combined-import.openingStock": "Stock initial",
+  "combined-import.openingStock": "Stock d’ouverture",
   "combined-import.pleaseSelectFile": "Veuillez sélectionner un fichier",
   "combined-import.pleaseSelectLocation": "Veuillez sélectionner un emplacement",
   "combined-import.prices": "Prix",
@@ -35,5 +35,5 @@
   "combined-import.templateDownloaded": "Modèle téléchargé",
   "combined-import.useDedicatedImport": "Utilisez la page d’import dédiée aux nouveaux articles avec validation du groupe de stock et aperçu.",
   "combined-import.useTemplatePrepare": "Utilisez ce modèle pour préparer vos prix de vente",
-  "combined-import.useTemplatePrepareOpening": "Utilisez ce modèle pour préparer votre stock initial"
+  "combined-import.useTemplatePrepareOpening": "Utilisez ce modèle pour préparer votre stock d’ouverture"
 }

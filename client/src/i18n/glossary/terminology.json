@@ -43,7 +43,7 @@
     },
     "All Companies": {
       "ar": "كل الشركات",
-      "fr": "Toutes les entreprises"
+      "fr": "Toutes les sociétés"
     },
     "All Containers": {
       "ar": "كل الحاويات",
@@ -95,7 +95,7 @@
     },
     "All Workers": {
       "ar": "كل العمال",
-      "fr": "Tous les travailleurs"
+      "fr": "Tous les ouvriers"
     },
     "Allocated": {
       "ar": "المخصص",
@@ -462,7 +462,7 @@
       "fr": "Identifiant d’utilisateur surveillé invalide."
     },
     "Inventory": {
-      "ar": "الجرد",
+      "ar": "المخزون",
       "fr": "Inventaire"
     },
     "Inventory sections": {

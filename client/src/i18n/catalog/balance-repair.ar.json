@@ -35,7 +35,7 @@
   "balance-repair.missingDebitCreditEntries": "قيود مدينة / دائنة مفقودة",
   "balance-repair.module": "الوحدة",
   "balance-repair.noDiscrepanciesFoundEverything": "لم يتم العثور على فروق — كل شيء سليم.",
-  "balance-repair.noLedgerEntry": "لا يوجد قيد في دفتر الأستاذ — يظهر الضمان باللون الأخضر لكن لا يوجد سند محاسبي (رُحّل بدون حساب نقدي). يعيد الإصلاح ضبط العلامة لتتمكن من ترحيله بشكل صحيح بحساب نقدي.",
+  "balance-repair.noLedgerEntry": "لا يوجد قيد في دفتر الأستاذ — يظهر الضمان باللون الأخضر لكن لا يوجد سند محاسبي (رُحّل بدون حساب نقدية). يعيد الإصلاح ضبط العلامة لتتمكن من ترحيله بشكل صحيح بحساب نقدية.",
   "balance-repair.noLedgerEntry2": "لا يوجد قيد في دفتر الأستاذ",
   "balance-repair.none": "لا شيء",
   "balance-repair.orphanedInterCompany": "جوانب تحويلات بين الشركات بلا مقابل",

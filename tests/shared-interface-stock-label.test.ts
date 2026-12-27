@@ -6,8 +6,8 @@ describe("shared Inventory and Stock labels", () => {
     expect(translateSharedInterfaceText("Stock", "en")).toBe("Stock");
   });
 
-  it("keeps Inventory and Stock distinct across supported languages", () => {
-    expect(translateSharedInterfaceText("Inventory", "ar")).toBe("الجرد");
+  it("translates Inventory as stock on hand, not as a stock count", () => {
+    expect(translateSharedInterfaceText("Inventory", "ar")).toBe("المخزون");
     expect(translateSharedInterfaceText("Inventory", "fr")).toBe("Inventaire");
 
     expect(translateSharedInterfaceText("Stock", "ar")).toBe("المخزون");

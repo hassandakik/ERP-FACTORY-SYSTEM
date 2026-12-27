@@ -2,9 +2,9 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
@@ -21,24 +21,26 @@ import {
   deleteFactoryByIdInput,
 } from "./factoryProductRouteSchemas";
 
-/** Renames one product and carries the new name to its editable bales; undefined when it is not this company's. */
-async function renameProductTx(tx: DbTransaction, companyId: number, item: { id: number; newName: string }) {
-  const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
-  const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
-  if (!existing) return undefined;
-  const [product] = await tx
-    .update(factoryBaleProducts)
-    .set({ name: item.newName, updatedAt: new Date() })
-    .where(scope)
-    .returning();
-  if (product && product.name !== existing.name) {
-    await tx
-      .update(factoryBales)
-      .set({ productName: product.name, updatedAt: new Date() })
-      .where(editableProductBalesScope(product.id, companyId));
-    await syncLinkedBaleProductName(tx, product, product.name);
-  }
-  return product;
+/** Renames one product with its bales and linked names; undefined when the company has no such product. */
+function renameProductAndBales(companyId: number, item: { id: number; newName: string }) {
+  return db.transaction(async (tx) => {
+    const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
+    const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
+    if (!existing) return undefined;
+    const [product] = await tx
+      .update(factoryBaleProducts)
+      .set({ name: item.newName, updatedAt: new Date() })
+      .where(scope)
+      .returning();
+    if (product && product.name !== existing.name) {
+      await tx
+        .update(factoryBales)
+        .set({ productName: product.name, updatedAt: new Date() })
+        .where(editableProductBalesScope(product.id, companyId));
+      await syncLinkedBaleProductName(tx, product, product.name);
+    }
+    return product;
+  });
 }
 
 export function registerProductBulkEditRoutes(app: Express) {
@@ -64,7 +66,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         res.json(updated);
       } catch (error: unknown) {
         logger.error("Error deleting factory bale product:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -92,7 +94,7 @@ export function registerProductBulkEditRoutes(app: Express) {
 
         res.json({ updated: ids.length });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -137,7 +139,7 @@ export function registerProductBulkEditRoutes(app: Express) {
         res.json({ total: products.length, matches });
       } catch (error: unknown) {
         logger.error("Error previewing bulk rename:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -159,14 +161,14 @@ export function registerProductBulkEditRoutes(app: Express) {
 
         let updated = 0;
         for (const item of items) {
-          const result = await db.transaction((tx) => renameProductTx(tx, companyId, item));
+          const result = await renameProductAndBales(companyId, item);
           if (result) updated++;
         }
 
         res.json({ updated });
       } catch (error: unknown) {
         logger.error("Error applying bulk rename:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

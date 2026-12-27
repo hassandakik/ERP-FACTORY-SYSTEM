@@ -54,7 +54,7 @@
   "import-cycle-diagnostics.notInFormula": "غير مشمول في المعادلة",
   "import-cycle-diagnostics.off": "بفارق",
   "import-cycle-diagnostics.openingBalanceEquity": "حقوق ملكية الرصيد الافتتاحي",
-  "import-cycle-diagnostics.openingStockValue": "قيمة مخزون أول المدة",
+  "import-cycle-diagnostics.openingStockValue": "قيمة المخزون الافتتاحي",
   "import-cycle-diagnostics.otherAssets": "أصول أخرى",
   "import-cycle-diagnostics.otherLiabilities": "التزامات أخرى",
   "import-cycle-diagnostics.payrollExpenses": "مصاريف الرواتب",
