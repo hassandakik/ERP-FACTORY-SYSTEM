@@ -115,13 +115,6 @@
     box-shadow: 0 8px 18px -16px rgba(0, 0, 0, 0.6);
   }
 
-  .bale-stock-entry-modern [data-testid="badge-stock-entry"] {
-    border-color: hsl(var(--factory-hue) 89% 37% / 0.42);
-    color: #fff;
-    background: hsl(var(--factory-hue) 90% 31%);
-    letter-spacing: 0.055em;
-  }
-
   .bale-stock-entry-modern [data-factory-daily-summary] > div:nth-child(2) {
     gap: 12px;
   }

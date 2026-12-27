@@ -222,7 +222,6 @@ export default function BaleStockEntry() {
         </div>
         <FactoryMobileHeaderActions>
           <LabelPrintSettings />
-          <StockEntry2Section />
         </FactoryMobileHeaderActions>
         <div className="bale-stock-entry-hero-art" aria-hidden="true">
           <Factory />
@@ -232,18 +231,5 @@ export default function BaleStockEntry() {
       <DailyStockSummary date={summaryDate} />
       {renderFactoryProductionTargets()}
     </FactoryMobilePage>
-  );
-}
-
-function StockEntry2Section() {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  return (
-    <span
-      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-xs font-bold tracking-widest text-success-soft-foreground"
-      data-testid="badge-stock-entry"
-    >
-      <Factory className="h-3.5 w-3.5" />
-      {t("factory-production.stockEntry2")}
-    </span>
   );
 }

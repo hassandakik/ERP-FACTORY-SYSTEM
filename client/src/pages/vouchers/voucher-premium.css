@@ -3,8 +3,8 @@
  * intentionally does not change forms, account data, table columns or posting.
  */
 .voucher-workspace {
-  --voucher-accent: #d97706;
-  --voucher-tint: rgba(245, 158, 11, 0.1);
+  --voucher-accent: hsl(var(--primary));
+  --voucher-tint: hsl(var(--primary) / 0.1);
   --voucher-panel: #ffffff;
   --voucher-subtle: #f7f9fd;
   --voucher-line: #dde5ef;

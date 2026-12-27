@@ -9,8 +9,8 @@ export interface VoucherSourceCardProps {
   /** "Pay From" on a payment voucher, "Receive Into" on a receipt. */
   label: string;
   accountName: string;
-  /** Tab accent — amber for payments, emerald for receipts. */
-  accentColor: string;
+  /** Tab accent as HSL channels — brand blue for payments, emerald for receipts. */
+  accentHsl: string;
   /** Current balance of the source account. */
   balance: number;
   /** Balance once this voucher is saved. */
@@ -31,7 +31,7 @@ export interface VoucherSourceCardProps {
 export function VoucherSourceCard({
   label,
   accountName,
-  accentColor,
+  accentHsl,
   balance,
   projected,
   total,
@@ -61,12 +61,12 @@ export function VoucherSourceCard({
   return (
     <div
       className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3 min-w-0"
-      style={{ borderLeftColor: accentColor, borderLeftWidth: "3px" }}
+      style={{ borderLeftColor: `hsl(${accentHsl})`, borderLeftWidth: "3px" }}
       data-testid="card-selected-source"
     >
       <div
         className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-semibold"
-        style={{ backgroundColor: `${accentColor}22`, color: accentColor }}
+        style={{ backgroundColor: `hsl(${accentHsl} / 0.13)`, color: `hsl(${accentHsl})` }}
         aria-hidden="true"
       >
         {initials}
@@ -81,7 +81,7 @@ export function VoucherSourceCard({
           <div className="h-1 rounded-full bg-muted mt-2 overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${meterPct}%`, backgroundColor: accentColor }}
+              style={{ width: `${meterPct}%`, backgroundColor: `hsl(${accentHsl})` }}
             />
           </div>
         )}
