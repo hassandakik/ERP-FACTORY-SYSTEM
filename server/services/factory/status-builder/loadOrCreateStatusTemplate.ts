@@ -2,7 +2,7 @@ import { db } from "../../../db";
 import { statusReportTemplates, statusMetrics } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
-export async function loadStatusTemplate(companyId: number) {
+export async function loadOrCreateStatusTemplate(companyId: number) {
   let [template] = await db
     .select()
     .from(statusReportTemplates)

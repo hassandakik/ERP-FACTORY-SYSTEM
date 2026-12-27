@@ -10,7 +10,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { refreshRunInput, saveRunValuesInput } from "./factoryStatusBuilderRoutesSchemas";
 import { registerStatusBuilderMetricRoutes } from "./registerStatusBuilderMetricRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
-import { loadStatusTemplate } from "../../../services/factory/status-builder/loadStatusTemplate";
+import { loadOrCreateStatusTemplate } from "../../../services/factory/status-builder/loadOrCreateStatusTemplate";
 
 // ─── Source data stubs ────────────────────────────────────────────────────────
 // Returns deterministic mock values per (sourceType, date).
@@ -61,7 +61,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
       const companyId = resolveRequestCompanyId(req);
       if (!companyId) return res.status(400).json({ error: "companyId required" });
 
-      res.json(await loadStatusTemplate(companyId));
+      res.json(await loadOrCreateStatusTemplate(companyId));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

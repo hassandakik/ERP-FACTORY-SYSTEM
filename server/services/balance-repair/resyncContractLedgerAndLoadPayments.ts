@@ -2,15 +2,15 @@ import { db } from "../../db";
 import { sql, and, eq } from "drizzle-orm";
 import { propertyMonthlyLedger, propertyPayments } from "../../../shared/schema";
 
-interface LoadContractPaymentsForReallocationInput {
+interface ResyncContractLedgerAndLoadPaymentsInput {
   contractId: number;
   companyId: number;
 }
 
-export async function loadContractPaymentsForReallocation({
+export async function resyncContractLedgerAndLoadPayments({
   contractId,
   companyId,
-}: LoadContractPaymentsForReallocationInput) {
+}: ResyncContractLedgerAndLoadPaymentsInput) {
   await db.execute(sql`
           UPDATE property_monthly_ledger
           SET paid_amount = COALESCE((

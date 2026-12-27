@@ -12,7 +12,7 @@ import { parseNum } from "../../services/balance-repair/_helpers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { reallocateContractPayments } from "../../services/balance-repair/reallocateContractPayments";
-import { loadContractPaymentsForReallocation } from "../../services/balance-repair/loadContractPaymentsForReallocation";
+import { resyncContractLedgerAndLoadPayments } from "../../services/balance-repair/resyncContractLedgerAndLoadPayments";
 
 // The handler's parseInt check stays, so the contract id is kept as a string.
 // client/src/pages/properties/property-rental/components/useLedgerViewState.tsx posts {}.
@@ -123,7 +123,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
         // that point to it (ledger_row_id = id).  Payments with ledger_row_id
         // IS NULL (guarantee-to-cash releases) are naturally excluded by the join
         // condition, so ghost amounts from those are zeroed out here.
-        const payments = await loadContractPaymentsForReallocation({ contractId, companyId });
+        const payments = await resyncContractLedgerAndLoadPayments({ contractId, companyId });
 
         if (payments.length === 0) {
           return res.json({ fixed: 0, message: "Ledger amounts synced (no rent payments to reallocate)." });
