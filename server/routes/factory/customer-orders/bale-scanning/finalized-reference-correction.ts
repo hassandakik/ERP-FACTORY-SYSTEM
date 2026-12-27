@@ -13,8 +13,11 @@ import { toMoney } from "../../../../lib/money";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { syncOrderTotalsTx, recalculateFinalizedOrderChargesTx } from "../shared/orderChargeLedger";
-import { syncLoadingStartedDaybookTotal } from "../loadingDaybookAmount";
+import {
+  syncOrderTotalsTx,
+  recalculateFinalizedOrderChargesTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
+import { syncLoadingStartedDaybookTotal } from "../../../../services/factory/customer-orders/loadingDaybookAmount";
 import { company, id } from "./registerFinalizedReturnReadRoutes";
 
 import {

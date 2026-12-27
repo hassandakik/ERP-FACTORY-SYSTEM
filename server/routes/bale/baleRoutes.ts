@@ -166,7 +166,7 @@ export function registerBaleRoutes(app: Express) {
         const { prepareAutomaticPriorityPrintBatchTx } =
           await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
         const { PRIORITY_SCAN_LOCK_NAMESPACE } =
-          await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
+          await import("../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const actorName = String(req.session.username || req.session.userId || "automatic");
         const actorId = req.session.userId == null ? null : String(req.session.userId);
 

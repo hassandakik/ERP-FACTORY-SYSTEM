@@ -4,7 +4,7 @@ import {
   findProformaCapacityArticle,
   getProformaCapacitySnapshot,
   type ProformaCapacityExecutor,
-} from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+} from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { defined } from "@shared/defined";
 
 const baseProforma = {

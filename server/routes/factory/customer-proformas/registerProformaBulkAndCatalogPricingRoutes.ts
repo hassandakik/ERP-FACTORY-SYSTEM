@@ -4,14 +4,14 @@ import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, insertCustomerProformaSchema } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { normalizeProformaDestination } from "./destination";
-import { customerBelongsToCompany } from "./_helpers";
-import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { customerBelongsToCompany } from "../../../services/factory/customer-proformas/_helpers";
+import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import {

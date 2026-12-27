@@ -8,7 +8,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { storage } from "../../storage";
 import { getPartyBalance } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
-import { projectCustomerStatementLines } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import { projectExportCurrencyRow } from "../../services/accounting/exportCurrency";
 import type { AccountStatementEntryRow } from "../../storage/accounting/vouchers";
 import type { Request, Response } from "express";

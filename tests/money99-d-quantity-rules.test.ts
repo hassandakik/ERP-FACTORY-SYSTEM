@@ -11,14 +11,14 @@ import {
   parsePlan,
   type Loaded,
   type Source,
-} from "../server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
+} from "../server/services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 import { validChargeInput } from "../server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel";
 import { resolvePostOffloadChargeFx } from "../server/routes/factory/raw-stock/registerContainerDutyConfirmRoute";
 import { withCommittedStock } from "../server/routes/factory/stock-allocation-v5/container-plan-optimizer-parts";
 import { defaultPlanName } from "../server/routes/factory/stock-allocation-v5/container-planner-data";
 import { verifyWeight } from "../server/routes/factory/stock/stockEntryValues";
 import { parseLocationIdQuery } from "../server/routes/factory/stock/stockQueryRouteHelpers";
-import { computeSettlementCurrencyGroups } from "../server/routes/factory/suppliers/balance/computeSettlementCurrencyGroups";
+import { computeSettlementCurrencyGroups } from "../server/services/factory/suppliers/balance/computeSettlementCurrencyGroups";
 import { canonicalFactoryTripPayloadFingerprint } from "../server/routes/import/factoryDispatchPoImportReceipt";
 import type { PoImportPreviewItem } from "../server/routes/import/po-import-preview";
 import { buildMovementDrill } from "../server/routes/inventory-movement/buildMovementDrill";

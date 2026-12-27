@@ -21,7 +21,7 @@ import {
   canManageFactoryUsers,
   loadCompanyMembership,
   requesterIsDeveloper,
-} from "./usersAccessRoutesLoadCompanyMembership";
+} from "../../../services/factory/docs-users/usersAccessRoutesLoadCompanyMembership";
 import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 

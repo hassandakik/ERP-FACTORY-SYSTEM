@@ -7,7 +7,7 @@ import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { storage } from "../../../../storage";
-import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
+import type { ScannedArticleTotalsPatch } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
 import { isFactorySessionLocation } from "../../../helpers/companyOwnership";

@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { writeDaybookEntry, recalculateOrderTotals } from "../helpers/_helpers";
-import { syncLoadingStartedDaybookTotal } from "../customer-orders/loadingDaybookAmount";
-import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
+import { syncLoadingStartedDaybookTotal } from "../../../services/factory/customer-orders/loadingDaybookAmount";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -12,12 +12,12 @@ import {
   customerOrderBales,
   customers,
 } from "@shared/schema";
-import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
+import { getProformaCapacitySnapshot } from "../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import {
   allocateRemainingProformaLines,
   evaluateProformaLoadingAvailability,
-} from "../customer-orders/proformaCapacityEnforcement";
+} from "../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { toMoney } from "../../../lib/money";
 
 export class CreateLoadingFromProformaError extends Error {

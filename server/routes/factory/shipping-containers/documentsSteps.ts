@@ -1,6 +1,6 @@
 // Extracted from ./documents.ts
 import type { Request, Response } from "express";
-import { insertShippingContainerDocument } from "./documentsQueries";
+import { insertShippingContainerDocument } from "../../../services/factory/shipping-containers/documentsQueries";
 
 /** The last part of a document upload: record the document and answer with it. */
 export async function respondWithSavedShippingContainerDocument(

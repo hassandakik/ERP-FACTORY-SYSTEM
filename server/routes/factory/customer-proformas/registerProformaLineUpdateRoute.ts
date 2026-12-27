@@ -7,7 +7,7 @@ import {
   syncProformaReservations,
   isFactoryV2Company,
   computeFreeToPromise,
-} from "../stock-allocation-v2/_stockReservationHelper";
+} from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { recalculateOrderTotals } from "../helpers/_helpers";
@@ -22,7 +22,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { updateProformaLineInput } from "./customerProformaRouteSchemas";
-import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { updateLineInOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
 import { apiError } from "@shared/i18n/serverMessages";

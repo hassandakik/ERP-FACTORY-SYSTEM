@@ -16,7 +16,7 @@ import {
   emptyFactorySupplierLedgerView,
   FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL,
   loadFactorySupplierLedgerViews,
-} from "./factorySupplierLedger";
+} from "../../../../services/factory/suppliers/balance/factorySupplierLedger";
 import { loadFxAgentEurSupplierPayable } from "../../../../services/factory/fxAgentEurSupplierPayable";
 import { loadSupplierBalanceInputs } from "./loadSupplierBalanceInputs";
 

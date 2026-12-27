@@ -1,7 +1,7 @@
 // Extracted from ./loadCombinedInvoicePlanTx.ts
 import { MoneyDecimal } from "../../../../lib/money";
 import { type OrderReconciliationScope } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
-import { OrderReconciliationError } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import { OrderReconciliationError } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 
 export const money = (v: unknown) => new MoneyDecimal(String(v ?? "0"));
 

@@ -20,8 +20,12 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
-import { writeRuleVersion } from "./production-positions-parts";
+import {
+  DATE_RE,
+  getPositionState,
+  replaceMemberships,
+} from "../../../../services/factory/employee-pos/pos-financial/production-positions-helpers";
+import { writeRuleVersion } from "../../../../services/factory/employee-pos/pos-financial/production-positions-parts";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 const actor = (req: import("express").Request) =>

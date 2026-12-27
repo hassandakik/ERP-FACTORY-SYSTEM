@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { buildProformaCapacitySnapshot } from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import {
   allocateRemainingProformaLines,
   evaluateProformaArticleCapacity,
   evaluateProformaLoadingAvailability,
   validateProformaCapacityAdditions,
-} from "../server/routes/factory/customer-orders/proformaCapacityEnforcement";
+} from "../server/services/factory/customer-orders/proformaCapacityEnforcement";
 
 const proforma = {
   id: 71,

@@ -105,7 +105,7 @@ vi.mock("../server/lib/httpHandlers", async (importOriginal) => ({
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: h.recalc }));
-vi.mock("../server/routes/factory/customer-orders/shared/orderChargeLedger", () => ({
+vi.mock("../server/services/factory/customer-orders/shared/orderChargeLedger", () => ({
   lockCustomerOrderTx: h.lockOrder,
   syncOrderTotalsTx: h.syncTotals,
 }));
@@ -116,7 +116,7 @@ vi.mock("../server/services/factory/dispatchTripFinancialGuards", () => ({
 vi.mock("../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation", () => ({
   reversePriorityAllocationForDeletedBaleTx: h.priorityUndo,
 }));
-vi.mock("../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue", () => ({
+vi.mock("../server/services/factory/customer-orders/priority-scan-queue/priorityScanQueue", () => ({
   PRIORITY_SCAN_LOCK_NAMESPACE: 7712345,
 }));
 vi.mock("../server/services/invoice-document/factoryInvoiceDocumentService", () => ({

@@ -2,8 +2,8 @@
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { valuedBalesCostTx } from "../../../services/factory/factoryStockValueEvents";
-import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
-import { type PriorityScanTransaction } from "../customer-orders/priority-scan-queue/priorityScanQueue";
+import { acquireProformaCapacityTransactionLock } from "../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { type PriorityScanTransaction } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 
 export interface PhysicalBaleDeletionArgs {
   companyId: number;

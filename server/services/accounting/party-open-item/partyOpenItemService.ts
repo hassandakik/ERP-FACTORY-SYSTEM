@@ -16,7 +16,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { writeAuditEvent } from "../../audit";
-import { loadHeldChargeSnapshot } from "../../../routes/factory/customers-core/heldUnfinalizedCustomerCharges";
+import { loadHeldChargeSnapshot } from "../../factory/customers-core/heldUnfinalizedCustomerCharges";
 import {
   DECIMAL_DP,
   OpenItemError,

@@ -7,9 +7,18 @@ import { defined } from "@shared/defined";
  *
  * Extracted verbatim from the former single-file factoryBaleExportRoutes.ts.
  */
-import { loadWeeklyReportStockFlows, _wrMondayOfWeek, type WrCatKey } from "./loadWeeklyReportStockFlows";
-import { rollWeeklyOpeningBalances, weekDaysFrom } from "./weeklyReportWeeks";
-export { _wrIsoWeekKey, _wrMondayOfWeek, _wrDateOnly, type WrCatKey } from "./loadWeeklyReportStockFlows";
+import {
+  loadWeeklyReportStockFlows,
+  _wrMondayOfWeek,
+  type WrCatKey,
+} from "../../../services/factory/bale-exports/loadWeeklyReportStockFlows";
+import { rollWeeklyOpeningBalances, weekDaysFrom } from "../../../services/factory/bale-exports/weeklyReportWeeks";
+export {
+  _wrIsoWeekKey,
+  _wrMondayOfWeek,
+  _wrDateOnly,
+  type WrCatKey,
+} from "../../../services/factory/bale-exports/loadWeeklyReportStockFlows";
 
 // ── Weekly report: shared Excel builder (used by download + WhatsApp send) ───
 

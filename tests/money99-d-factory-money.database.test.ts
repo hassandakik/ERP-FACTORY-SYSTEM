@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
 import { pruneOverAllocatedPlanAllocations } from "../server/routes/factory/stock-allocation-v5/container-plan-bale-prune";
-import { syncProformaReservations } from "../server/routes/factory/stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../server/services/factory/stock-allocation-v2/_stockReservationHelper";
 import { rowInserter } from "./helpers/insertRow";
 import { whileFailing } from "./helpers/money99aRoute";
 import { ledgerOf } from "./helpers/money99aVoucher";

@@ -5,7 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { factoryBaleProducts, users, userCompanyRoles } from "@shared/schema";
 import { db } from "../../../db";
 import { verifySupervisorPassword } from "../helpers/_helpers";
-import { cleanProductCode } from "./productArticleCodes";
+import { cleanProductCode } from "../../../services/factory/products/productArticleCodes";
 import type { createFactoryProductInput } from "./factoryProductRouteSchemas";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 

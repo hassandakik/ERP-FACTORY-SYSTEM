@@ -5,7 +5,7 @@ import {
   calculateProductionProfit,
   calculateProductionWeightCost,
   calculatePeriodTableBalance,
-} from "./production-value-math";
+} from "../../../services/factory/bale-exports/production-value-math";
 import { toMoney } from "../../../lib/money";
 import { getFactoryBalanceOnTableSnapshot } from "../../../services/factory/productionBalanceOnTable";
 import type { productionValueReportStep } from "./productionValueReportStep";
@@ -151,9 +151,8 @@ export async function summarizeProductionValueReport({
   // Group ALL sources (including batch-to-batch) by (date, supplierName)
   const supDayMap = new Map<string, SupDay>();
   for (const batch of mixBatchRows) {
-    const resolveBatchDate = () => batch.batchDate
-      ? String(batch.batchDate).slice(0, 10)
-      : String(batch.createdAt).slice(0, 10);
+    const resolveBatchDate = () =>
+      batch.batchDate ? String(batch.batchDate).slice(0, 10) : String(batch.createdAt).slice(0, 10);
     const batchDate: string = resolveBatchDate();
     const accumulateSupplierSources = () => {
       const sources = reportSourcesByBatch.get(batch.id) || [];

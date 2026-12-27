@@ -11,11 +11,11 @@ import { db, type DbTransaction } from "../../../../db";
 import { customerOrderBales, customerOrders, customerProformaLines, factoryBales } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { firstRow } from "../../../../lib/queryResult";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { allocateRemainingProformaLines } from "../proformaCapacityEnforcement";
-import { normalizeLoadingArticleCode } from "../bale-scanning/proformaScanPolicy";
-import { activeBaleLinkExists } from "./recoverBalesAtomicActiveBaleLinkExists";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { allocateRemainingProformaLines } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
+import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { activeBaleLinkExists } from "../../../../services/factory/customer-orders/verify-recover/recoverBalesAtomicActiveBaleLinkExists";
 
 async function loadOrderBeforeLock(companyId: number, orderId: number) {
   const [order] = await db

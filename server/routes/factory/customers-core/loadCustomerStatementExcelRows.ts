@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { customerOrders, customers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { buildFactoryCustomerStatement } from "./statementRows";
+import { buildFactoryCustomerStatement } from "../../../services/factory/customers-core/statementRows";
 
 export async function loadCustomerStatementExcelRows(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);

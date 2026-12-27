@@ -30,7 +30,7 @@ import {
   summaryFromContinuousMeta,
 } from "./_helpers";
 import { toMoney } from "../../lib/money";
-import { loadHeldChargeSnapshot } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
+import { loadHeldChargeSnapshot } from "../../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import { enrichCustomerLedgerDestinations } from "../../services/accounting/balances/customerStatementDestination";
 
 function readContinuationCursor(scope: string, token: string | null | undefined): CustomerCursor | null {

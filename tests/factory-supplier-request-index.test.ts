@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   indexSupplierRows,
   indexSupplierTransfers,
-} from "../server/routes/factory/suppliers/balance/indexSupplierRows";
+} from "../server/services/factory/suppliers/balance/indexSupplierRows";
 
 describe("request-local supplier indexes", () => {
   it("matches the prior filter exactly, preserving source order and duplicate rows", () => {

@@ -12,7 +12,7 @@ import {
   BatchRateDecimal,
   calculateCumulativeBatchRate,
   resolveProductionBalanceWeight,
-} from "../../routes/factory/bale-exports/production-value-math";
+} from "./bale-exports/production-value-math";
 
 export async function getFactoryBalanceOnTableSnapshot(
   companyId: number,

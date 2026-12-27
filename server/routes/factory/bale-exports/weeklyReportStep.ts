@@ -11,7 +11,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, isNull, not } from "drizzle-orm";
 import { _wrDateOnly } from "./_helpers";
-import { dayAmounts } from "./weeklyReportWeeks";
+import { dayAmounts } from "../../../services/factory/bale-exports/weeklyReportWeeks";
 import { plusMoney, toMoney } from "../../../lib/money";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

@@ -1,5 +1,5 @@
 /**
- * computeNetPositionInventory (server/routes/factory/employee-pos/netPositionInventory.ts)
+ * computeNetPositionInventory (server/services/factory/employee-pos/netPositionInventory.ts)
  * against a real company inside one rolled-back transaction (withFactoryWorld): container stock
  * valued at the context's locked rate, unattached containers at their own USD
  * cost, a manual-only supplier at its legacy locked rate after ADD (USD and
@@ -10,8 +10,8 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { computeNetPositionInventory } from "../server/routes/factory/employee-pos/netPositionInventory";
-import type { NetPositionInventoryContext } from "../server/routes/factory/employee-pos/loadNetPositionInventoryInputs";
+import { computeNetPositionInventory } from "../server/services/factory/employee-pos/netPositionInventory";
+import type { NetPositionInventoryContext } from "../server/services/factory/employee-pos/loadNetPositionInventoryInputs";
 
 const AS_OF = "2026-03-31";
 

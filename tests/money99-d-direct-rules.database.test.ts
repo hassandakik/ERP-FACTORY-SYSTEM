@@ -4,9 +4,9 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { orderHasRetailSackClaimTx } from "../server/routes/factory/customer-orders/shared/orderChargeLedger";
+import { orderHasRetailSackClaimTx } from "../server/services/factory/customer-orders/shared/orderChargeLedger";
 import { lockOrderForChargeEditTx } from "../server/routes/factory/customer-orders/order-charges/registerOrderChargeCreateRoutes";
-import { syncProformaReservations } from "../server/routes/factory/stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../server/services/factory/stock-allocation-v2/_stockReservationHelper";
 import { prepareBalesForPhysicalDeletionTx } from "../server/routes/factory/stock/prepareBalesForPhysicalDeletionTx";
 import { gitUpload } from "../server/routes/git/_helpersFifoAllocate";
 import { reconcileSalaryAdvanceBalances } from "../server/routes/employees/salaryAdvanceReconcile";

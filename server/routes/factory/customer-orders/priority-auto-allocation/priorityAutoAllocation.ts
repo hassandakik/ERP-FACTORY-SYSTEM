@@ -2,12 +2,12 @@ import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { allocateAutomaticPriorityBaleTx, type AutomaticPriorityAllocation } from "./allocateAutomaticPriorityBaleTx";
 import { defined } from "@shared/defined";
 export {
