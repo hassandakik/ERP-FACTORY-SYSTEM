@@ -1,9 +1,9 @@
 import type { DataTableColumn } from "@/components/ui/data-table";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table";
 
-import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
@@ -71,7 +70,6 @@ const TYPE_TO_ORIGINAL_RAW_AMOUNT_COLUMNS: DataTableColumn<HistoricalOpeningReso
 
 export function HistoricalOpeningResolver() {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
-  const { toast } = useToast();
   const { displayCurrency } = useCurrencyContext();
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -90,7 +88,7 @@ export function HistoricalOpeningResolver() {
   const rows = useMemo(() => query.data || [], [query.data]);
   const rowKeys = useMemo(() => new Set(rows.map((row) => `${row.entity_type}:${row.id}`)), [rows]);
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async ({ row, draft }: { row: UnresolvedOpening; draft: Draft }) => {
       return apiRequest("PUT", `/api/accounts/multi-currency/opening-balance/${row.entity_type}/${row.id}`, {
         nativeAmount: row.raw_amount,
@@ -99,30 +97,27 @@ export function HistoricalOpeningResolver() {
         side: row.side,
       });
     },
-    onSuccess: (_data, variables) => {
-      toast({
-        title: t("accounts.historicalValue"),
-        description: t("accounts.nowPreservesNative", { name: String(variables.row.name) }),
-      });
+    invalidate: [
+      ["/api/accounts/multi-currency/unresolved-openings"],
+      ["/api/accounts/multi-currency/readiness"],
+      ["/api/accounts/multi-currency/cash-bank-revaluation"],
+      [API.ledgerAccounts.list.path],
+      [API.bankAccounts.list.path],
+    ],
+    success: (_data, variables) => ({
+      title: t("accounts.historicalValue"),
+      description: t("accounts.nowPreservesNative", { name: String(variables.row.name) }),
+    }),
+    onSaved: (_data, variables) => {
       const key = `${variables.row.entity_type}:${variables.row.id}`;
       setDrafts((current) => {
         const next = { ...current };
         delete next[key];
         return next;
       });
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/unresolved-openings"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/readiness"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation"] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: t("accounts.couldNotResolve"),
-        description: error?.message || t("accounts.checkCurrency"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("accounts.couldNotResolve"),
+    errorFallback: t("accounts.checkCurrency"),
   });
 
   if (query.isLoading) {

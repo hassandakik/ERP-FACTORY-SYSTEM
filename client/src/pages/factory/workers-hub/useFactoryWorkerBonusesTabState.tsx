@@ -1,9 +1,9 @@
 // Extracted from ./FactoryWorkerBonusesTab.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { Loader2 } from "lucide-react";
@@ -21,12 +21,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Worker {
   id: number;
   fullName: string;
@@ -60,7 +58,6 @@ export const today = () => toIsoLocalDate(new Date());
 export function useFactoryWorkerBonusesTabState() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [workerFilter, setWorkerFilter] = useState("all");
@@ -115,7 +112,7 @@ export function useFactoryWorkerBonusesTabState() {
     [bonuses]
   );
 
-  const payMutation = useMutation({
+  const payMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!payOpen) return;
@@ -131,16 +128,16 @@ export function useFactoryWorkerBonusesTabState() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-staff.bonusMarkedAsPaid") });
+    invalidate: [["/api/factory/worker-bonuses"]],
+    success: t("factory-staff.bonusMarkedAsPaid"),
+    onSaved: () => {
       setPayOpen(null);
       setPayForm({ cashAccountId: "", paidDate: today() });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.updateFailed") }),
+    errorTitle: t("factory-staff.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/worker-bonuses/${id}`, { method: "DELETE", credentials: "include" });
@@ -149,12 +146,12 @@ export function useFactoryWorkerBonusesTabState() {
         throw new Error(e.message);
       }
     },
-    onSuccess: () => {
-      toast({ title: t("factory-staff.bonusDeleted") });
+    invalidate: [["/api/factory/worker-bonuses"]],
+    success: t("factory-staff.bonusDeleted"),
+    onSaved: () => {
       setDeleteConfirm(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.deleteFailed") }),
+    errorTitle: t("factory-staff.deleteFailed"),
   });
   return {
     ...addBonus,
@@ -186,10 +183,9 @@ export function useFactoryWorkerBonusesTabState() {
 /** The "add bonus" dialog: a new bonus is recorded as pending. */
 function useAddWorkerBonus() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const { toast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
   const [addForm, setAddForm] = useState({ workerId: "", bonusDate: today(), amount: "", notes: "" });
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: async () => {
       const res = await fetch("/api/factory/worker-bonuses", {
         method: "POST",
@@ -208,13 +204,13 @@ function useAddWorkerBonus() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-staff.bonusRecordedAsPending") });
+    invalidate: [["/api/factory/worker-bonuses"]],
+    success: t("factory-staff.bonusRecordedAsPending"),
+    onSaved: () => {
       setAddOpen(false);
       setAddForm({ workerId: "", bonusDate: today(), amount: "", notes: "" });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
   return { addOpen, setAddOpen, addForm, setAddForm, addMutation };
 }

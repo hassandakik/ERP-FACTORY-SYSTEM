@@ -63,7 +63,6 @@ export function useBarcodeLookupActions(
       setShowChangeProductDialog,
       setSelectedNewProductId,
       setChangeProductSearch,
-      toast,
       setShowRestoreDeletedDialog,
       setRestoreReason,
       referenceResult,

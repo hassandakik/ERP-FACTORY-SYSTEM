@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { ProductionTargetBonusReport, ProductionTargetBonusStatus } from "@shared/productionTargetBonusReporting";
 import { labelled } from "../shared/factoryA11yProps";
 import { formatNumber } from "@/lib/format/numbers";
@@ -169,104 +170,67 @@ export function ProductionBonusHistorySummary({ currencies }: { currencies: Repo
   );
 }
 
-function HistoryHead({ columns }: { columns: readonly FactoryProductionMessageKey[] }) {
-  return (
-    <TableHeader>
-      <TableRow>
-        {columns.map((column) => (
-          <TableHead key={column}>
-            <FactoryProductionMessage k={column} />
-          </TableHead>
-        ))}
-      </TableRow>
-    </TableHeader>
-  );
+/** One history column headed by a catalogue label. */
+function historyColumn<Row>(
+  heading: FactoryProductionMessageKey,
+  cell: (row: Row) => ReactNode,
+  className?: string
+): DataTableColumn<Row> {
+  return { id: heading, header: <FactoryProductionMessage k={heading} />, cell, className };
 }
 
-const awardColumns = [
-  "factory-production.date",
-  "factory-production.worker",
-  "factory-production.target",
-  "factory-production.credited",
-  "factory-production.extra",
-  "factory-production.rate",
-  "factory-production.bonus",
-  "factory-production.status",
-  "factory-production.paidFrom",
-  "factory-production.voucher3",
-] as const;
-const postedOnly = (row: Report["rows"][number], value: string | number | null | undefined) =>
+type AwardRow = Report["rows"][number];
+const postedOnly = (row: AwardRow, value: string | number | null | undefined) =>
   row.status === "POSTED" ? value : "—";
 
-function HistoryAwardRow({ row }: { row: Report["rows"][number] }) {
-  return (
-    <TableRow>
-      <TableCell className="whitespace-nowrap">{row.productionDate}</TableCell>
-      <TableCell className="min-w-[150px]">{row.workerNameSnapshot}</TableCell>
-      <TableCell className="tabular-nums">{row.targetBales}</TableCell>
-      <TableCell className="tabular-nums">{row.creditedBales}</TableCell>
-      <TableCell className="tabular-nums">{row.excessBales}</TableCell>
-      <TableCell className="tabular-nums">
-        {row.bonusPerExtraBale} {row.currency}
-      </TableCell>
-      <TableCell className="font-medium tabular-nums">{money(row.amount, row.currency)}</TableCell>
-      <TableCell>{row.status}</TableCell>
-      <TableCell>{postedOnly(row, row.paymentAccountNameSnapshot)}</TableCell>
-      <TableCell>{postedOnly(row, row.paymentVoucherNumber || row.paymentVoucherId)}</TableCell>
-    </TableRow>
-  );
-}
+const awardColumns: DataTableColumn<AwardRow>[] = [
+  historyColumn("factory-production.date", (row) => row.productionDate, "whitespace-nowrap"),
+  {
+    ...historyColumn<AwardRow>("factory-production.worker", (row) => row.workerNameSnapshot, "min-w-[150px]"),
+    phone: "title",
+  },
+  historyColumn("factory-production.target", (row) => row.targetBales, "tabular-nums"),
+  historyColumn("factory-production.credited", (row) => row.creditedBales, "tabular-nums"),
+  historyColumn("factory-production.extra", (row) => row.excessBales, "tabular-nums"),
+  historyColumn("factory-production.rate", (row) => `${row.bonusPerExtraBale} ${row.currency}`, "tabular-nums"),
+  historyColumn("factory-production.bonus", (row) => money(row.amount, row.currency), "font-medium tabular-nums"),
+  historyColumn("factory-production.status", (row) => row.status),
+  historyColumn("factory-production.paidFrom", (row) => postedOnly(row, row.paymentAccountNameSnapshot)),
+  historyColumn("factory-production.voucher3", (row) =>
+    postedOnly(row, row.paymentVoucherNumber || row.paymentVoucherId)
+  ),
+];
 
 export function ProductionBonusHistoryAwards({ rows }: { rows: Report["rows"] }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <Table mobileLayout="cards">
-        <HistoryHead columns={awardColumns} />
-        <TableBody>
-          {rows.map((row) => (
-            <HistoryAwardRow key={row.id} row={row} />
-          ))}
-          {rows.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
-                {t("factory-production.noProductionBonusAwards")}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable
+      columns={awardColumns}
+      rows={rows}
+      rowKey={(row) => row.id}
+      emptyMessage={t("factory-production.noProductionBonusAwards")}
+      wrapperClassName="rounded-lg border"
+    />
   );
 }
 
-const workerColumns = [
-  "factory-production.workerStatement",
-  "factory-production.currency",
-  "factory-production.accepted",
-  "factory-production.unpaid",
-  "factory-production.paid",
-  "factory-production.pendingProposal",
-] as const;
+type WorkerRow = Report["workers"][number];
+const workerColumns: DataTableColumn<WorkerRow>[] = [
+  historyColumn("factory-production.workerStatement", (row) => row.workerName),
+  historyColumn("factory-production.currency", (row) => row.currency),
+  historyColumn("factory-production.accepted", (row) => money(row.accepted, row.currency)),
+  historyColumn("factory-production.unpaid", (row) => money(row.approvedUnpaid, row.currency)),
+  historyColumn("factory-production.paid", (row) => money(row.paid, row.currency)),
+  historyColumn("factory-production.pendingProposal", (row) => money(row.pendingProposed, row.currency)),
+];
 
 export function ProductionBonusHistoryWorkers({ workers }: { workers: Report["workers"] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <Table mobileLayout="cards">
-        <HistoryHead columns={workerColumns} />
-        <TableBody>
-          {workers.map((row) => (
-            <TableRow key={row.workerId + ":" + row.currency}>
-              <TableCell>{row.workerName}</TableCell>
-              <TableCell>{row.currency}</TableCell>
-              <TableCell>{money(row.accepted, row.currency)}</TableCell>
-              <TableCell>{money(row.approvedUnpaid, row.currency)}</TableCell>
-              <TableCell>{money(row.paid, row.currency)}</TableCell>
-              <TableCell>{money(row.pendingProposed, row.currency)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable
+      columns={workerColumns}
+      rows={workers}
+      rowKey={(row) => row.workerId + ":" + row.currency}
+      wrapperClassName="rounded-lg border"
+    />
   );
 }

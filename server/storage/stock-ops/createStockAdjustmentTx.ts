@@ -22,6 +22,7 @@ import { adjustInventory } from "../../inventoryHelper";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { DuplicateStockAdjustmentError, canonicalStockMovementAdapter } from "./applyStockTransferInventoryTx";
 import type { StockAdjustmentInputItem, StockAdjustmentType } from "./createStockTransfer";
+import { insertVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function createStockAdjustmentTx(
   tx: DbTransaction,
@@ -89,7 +90,8 @@ export async function createStockAdjustmentTx(
           ({ rate: actualRate, incomingRate } = await adjustmentIssueCost(tx, item.stockItemId, currentInventory));
           actualTotalAmount = multiplyInventoryValues(absoluteQuantity, actualRate);
         }
-        const resolveProductionAbsoluteQuantityNegated = () => isProduction ? absoluteQuantity.toNumber() : absoluteQuantity.negated().toNumber();
+        const resolveProductionAbsoluteQuantityNegated = () =>
+          isProduction ? absoluteQuantity.toNumber() : absoluteQuantity.negated().toNumber();
         const moved = await adjustInventory(
           tx,
           locationId,
@@ -122,28 +124,24 @@ export async function createStockAdjustmentTx(
       // not a movement.
       if (!isOptional && !absoluteQuantity.isZero()) {
         const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
-            companyId: voucher.companyId,
-            stockItemId: item.stockItemId,
-            kind: isProduction ? "receipt" : "issue",
-            quantity: inventoryQuantity(absoluteQuantity),
-            unitCost: inventoryUnitCost(actualRate),
-            fromLocationId: isProduction ? null : locationId,
-            toLocationId: isProduction ? locationId : null,
-            occurredAt: new Date().toISOString(),
-            source: {
-              sourceType: "stock-adjustment",
-              sourceId: String(adjustment.id),
-              idempotencyKey: `stock-adjustment:${adjustment.id}:${item.stockItemId}`,
-            },
-            // The journal records what the adjustment did; it does not add a
-            // negative-stock rule the adjustment does not itself enforce.
-            allowNegativeStock: true,
-          });
-        await postStockMovementTx(
-          tx,
-          buildPostStockMovementTxInput(),
-          canonicalStockMovementAdapter
-        );
+          companyId: voucher.companyId,
+          stockItemId: item.stockItemId,
+          kind: isProduction ? "receipt" : "issue",
+          quantity: inventoryQuantity(absoluteQuantity),
+          unitCost: inventoryUnitCost(actualRate),
+          fromLocationId: isProduction ? null : locationId,
+          toLocationId: isProduction ? locationId : null,
+          occurredAt: new Date().toISOString(),
+          source: {
+            sourceType: "stock-adjustment",
+            sourceId: String(adjustment.id),
+            idempotencyKey: `stock-adjustment:${adjustment.id}:${item.stockItemId}`,
+          },
+          // The journal records what the adjustment did; it does not add a
+          // negative-stock rule the adjustment does not itself enforce.
+          allowNegativeStock: true,
+        });
+        await postStockMovementTx(tx, buildPostStockMovementTxInput(), canonicalStockMovementAdapter);
       }
 
       const [adjustmentItem] = await tx
@@ -165,7 +163,7 @@ export async function createStockAdjustmentTx(
       const netLine = stockAdjustmentNetLine(totalProductionValue, totalConsumptionValue, adjustmentType);
       const netValue = totalProductionValue.minus(totalConsumptionValue).abs();
       if (netLine && shouldInsertAdjustmentVoucherEntry(netValue, adjustmentAccountId)) {
-        await tx.insert(schema.voucherEntries).values({ voucherId, ledgerAccountId: adjustmentAccountId, ...netLine });
+        await insertVoucherEntriesTx(tx, { voucherId, ledgerAccountId: adjustmentAccountId, ...netLine });
       }
     }
 

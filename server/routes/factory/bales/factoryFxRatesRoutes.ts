@@ -140,7 +140,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
       // does not exist for that date, which is a 404, not a server fault.
       const message = getErrorMessage(error);
       if (message.startsWith("No FX rate available")) return res.status(404).json({ message });
-      res.status(500).json({ message });
+      sendHttpError(res, error);
     }
   });
 

@@ -6,7 +6,7 @@
  */
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth } from "../../../auth";
 import { exportWeeklyReportExcel } from "./exportWeeklyReportExcel";
@@ -191,7 +191,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
       return res.status(400).json({ message: "Invalid format." });
     } catch (error: unknown) {
       logger.error("Error generating weekly report:", { error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

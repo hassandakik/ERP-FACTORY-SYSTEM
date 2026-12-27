@@ -22,6 +22,7 @@ import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError 
 import { registerPaymentReallocationRoutes } from "./registerPaymentReallocationRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
+import { deleteCompanyLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 const replyToKnownError = knownErrorReply(
   [
@@ -152,11 +153,7 @@ export function registerBalanceRepairUndoRoutes(app: Express) {
 
           // 2. Remove inserted voucher entries
           for (const entryId of run.entriesAdded) {
-            await tx.execute(sql`
-              DELETE FROM voucher_entries
-               WHERE id = ${entryId}
-                 AND voucher_id IN (SELECT id FROM vouchers WHERE company_id = ${companyId})
-            `);
+            await deleteCompanyLineTx(tx, { companyId, entryId });
           }
 
           // 3. Re-soft-delete vouchers that were un-deleted

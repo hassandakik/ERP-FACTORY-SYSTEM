@@ -5,17 +5,16 @@ import {
 } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Layers } from "lucide-react";
 import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { EmptyState } from "@/components/ui/page-state";
 import {
   GroupCard,
   GroupsTotalsFooter,
-  ItemDesktopRow,
   ItemMobileCard,
-  ItemsDesktopFooter,
   ItemsMobileTotal,
+  itemDesktopColumns,
 } from "./CombinedInventoryRowParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockotwCatalog, stockotwText } from "@/i18n/catalog/stockotw";
@@ -206,38 +205,15 @@ export function ItemsTable({
       {!visible.length && <EmptyState title={t("stockotw.noMatchingStockItems")} />}
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
-        <Table mobileLayout="cards">
-          <TableHeader className="bg-muted">
-            <TableRow>
-              <TableHead>{t("stockotw.itemName")}</TableHead>
-              <TableHead className="text-end">{t("stockotw.otwQty2")}</TableHead>
-              <TableHead className="text-end">{t("stockotw.inHandQty")}</TableHead>
-              <TableHead className="text-end">{t("stockotw.totalQty")}</TableHead>
-              {costFieldsAllowed && (
-                <>
-                  <TableHead className="text-end">{t("stockotw.avgRate")}</TableHead>
-                  <TableHead className="text-end">{t("stockotw.totalValue")}</TableHead>
-                </>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.map((row) => (
-              <ItemDesktopRow
-                key={row.stockItemId ?? row.stockItemName}
-                row={row}
-                costFieldsAllowed={costFieldsAllowed}
-                formatAmount={formatAmount}
-              />
-            ))}
-          </TableBody>
-          <ItemsDesktopFooter
-            count={rows.length}
-            totals={totals}
-            costFieldsAllowed={costFieldsAllowed}
-            formatAmount={formatAmount}
-          />
-        </Table>
+        <DataTable
+          columns={itemDesktopColumns({ count: rows.length, totals, costFieldsAllowed, formatAmount })}
+          rows={visible}
+          rowKey={(row) => row.stockItemId ?? row.stockItemName}
+          rowProps={(row) => ({ "data-testid": `row-combined-${row.stockItemId ?? row.stockItemName}` })}
+          mobileLayout="scroll"
+          emptyMessage=""
+          footerWhenEmpty
+        />
       </div>
 
       {/* Mobile cards */}

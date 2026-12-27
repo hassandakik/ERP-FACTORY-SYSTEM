@@ -3,7 +3,8 @@ export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { stockTransferContract, stockTransferKinds, stockTransferValues } from "@shared/stockTransferHeaders";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesToolsHubCatalog } from "@/i18n/catalog/sales-tools-hub";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface StockTransfersProps {
   hideVoucherNotes?: boolean;
@@ -179,18 +179,18 @@ function useUpdateNotesMutation(
   setEditingTransfer: React.Dispatch<React.SetStateAction<StockTransferRow | null>>
 ) {
   const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
       const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: mt("sales-tools-hub.notesUpdated") });
+    success: mt("sales-tools-hub.notesUpdated"),
+    onSaved: () => {
       void invalidateErpDataFamilies(queryClient, ["/api/stock-transfers/list"]);
       setEditingTransfer(null);
     },
-    onError: saveErrorToast(toast, { title: mt("sales-tools-hub.failedToUpdateNotes") }),
+    errorTitle: mt("sales-tools-hub.failedToUpdateNotes"),
   });
 }
 

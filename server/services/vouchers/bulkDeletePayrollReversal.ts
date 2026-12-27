@@ -1,7 +1,7 @@
 // Extracted from ./bulk-delete.ts
 import type { DbTransaction } from "../../db";
 import { erpPayrollRuns, factoryWorkerDeductions } from "@shared/schema";
-import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDeductionSources";
+import { restoreRunAdvanceDeductionsTx } from "../payroll/advanceDeductionSources";
 import { eq, and } from "drizzle-orm";
 
 /** If this is a SAL- payroll voucher, also reverse the payroll run (in the caller's transaction). */

@@ -1,6 +1,6 @@
 /**
  * The stock side of suspending/activating a voucher
- * (server/routes/vouchers/sales-update/optionalStockToggle.ts), driven through
+ * (server/services/vouchers/sales-update/optionalStockToggle.ts), driven through
  * PATCH /api/vouchers/:id/optional, one rolled-back transaction per test.
  *
  * Pinned: a suspended transfer gives the destination's stock back to the

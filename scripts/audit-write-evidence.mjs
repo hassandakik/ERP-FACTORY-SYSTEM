@@ -53,8 +53,15 @@ const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/services/inventory/inventory-balance-writes/inventoryBalanceWrites.ts",
 ]);
 
+// The named single-row writes of the inventory service. The module itself moves
+// nothing; a file that imports it writes the table, exactly as when the
+// statement was its own.
+const INVENTORY_ROW_WRITES = "server/services/inventory/inventory-balance-writes/inventoryRowWrites.ts";
+const IMPORTS_INVENTORY_ROW_WRITES = /from "[^"]*\/inventoryRowWrites"/;
+
 function mutatesStock(file, source) {
-  if (STOCK_BALANCE_HELPER_MODULES.has(file)) return false;
+  if (STOCK_BALANCE_HELPER_MODULES.has(file) || file === INVENTORY_ROW_WRITES) return false;
+  if (IMPORTS_INVENTORY_ROW_WRITES.test(source)) return true;
   return writesTable(source, "inventory", "inventory") || STOCK_BALANCE_HELPER.test(source);
 }
 

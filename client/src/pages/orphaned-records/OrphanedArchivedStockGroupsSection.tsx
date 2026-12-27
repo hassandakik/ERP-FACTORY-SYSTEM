@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import type { useOrphanedRecordsPageModel } from "./OrphanedRecordsPageModel";
 import type { StockGroupArchive } from "./orphanedRecordsTypes";
 import {
@@ -17,7 +17,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { orphanedRecordsCatalog, orphanedRecordsText, OrphanedRecordsMessage } from "@/i18n/catalog/orphaned-records";
 
 /** Restore or permanently delete one archived stock group. */
-function ArchivedStockGroupActionsCell({
+function ArchivedStockGroupActions({
   orp,
   archive,
 }: {
@@ -26,30 +26,28 @@ function ArchivedStockGroupActionsCell({
 }) {
   const { t } = useModuleTranslation(orphanedRecordsCatalog);
   return (
-    <TableCell>
-      <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => orp.restoreArchiveMutation.mutate(archive.id)}
-          disabled={orp.restoreArchiveMutation.isPending}
-          data-testid={`button-restore-archive-${archive.id}`}
-        >
-          <RotateCcw className="h-4 w-4 me-1" />
-          {t("orphaned-records.restore")}
-        </Button>
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => orp.deleteArchiveMutation.mutate({ archiveId: archive.id, permanent: true })}
-          disabled={orp.deleteArchiveMutation.isPending}
-          data-testid={`button-delete-archive-${archive.id}`}
-        >
-          <Trash2 className="h-4 w-4 me-1" />
-          {t("orphaned-records.delete")}
-        </Button>
-      </div>
-    </TableCell>
+    <div className="flex items-center gap-2">
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => orp.restoreArchiveMutation.mutate(archive.id)}
+        disabled={orp.restoreArchiveMutation.isPending}
+        data-testid={`button-restore-archive-${archive.id}`}
+      >
+        <RotateCcw className="h-4 w-4 me-1" />
+        {t("orphaned-records.restore")}
+      </Button>
+      <Button
+        size="sm"
+        variant="destructive"
+        onClick={() => orp.deleteArchiveMutation.mutate({ archiveId: archive.id, permanent: true })}
+        disabled={orp.deleteArchiveMutation.isPending}
+        data-testid={`button-delete-archive-${archive.id}`}
+      >
+        <Trash2 className="h-4 w-4 me-1" />
+        {t("orphaned-records.delete")}
+      </Button>
+    </div>
   );
 }
 
@@ -92,34 +90,14 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
             </p>
           )}
           <div className="hidden md:block phone-land:hidden">
-            <Table mobileLayout="cards">
-              {renderTableHeader(header, costsAllowed)}
-              <TableBody>
-                {visible.map((archive) => (
-                  <TableRow key={archive.id} data-testid={`row-archive-${archive.id}`}>
-                    <TableCell className="font-medium" data-testid={`text-archive-group-${archive.id}`}>
-                      {archive.stockGroupName}
-                    </TableCell>
-                    <TableCell data-testid={`text-archive-location-${archive.id}`}>{archive.locationName}</TableCell>
-                    <TableCell className="text-end" data-testid={`text-archive-items-${archive.id}`}>
-                      {archive.itemCount}
-                    </TableCell>
-                    <TableCell className="text-end font-mono" data-testid={`text-archive-qty-${archive.id}`}>
-                      {parseFloat(archive.totalQuantity).toFixed(3)}
-                    </TableCell>
-                    {costsAllowed && (
-                      <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
-                        {orp.formatAmount(archive.totalValue)}
-                      </TableCell>
-                    )}
-                    <TableCell data-testid={`text-archive-date-${archive.id}`}>
-                      {orp.formatDisplayDate(archive.archivedAt)}
-                    </TableCell>
-                    <ArchivedStockGroupActionsCell orp={orp} archive={archive} />
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={archiveColumns(orp, header, costsAllowed)}
+              rows={visible}
+              rowKey={(archive) => archive.id}
+              rowProps={(archive) => ({ "data-testid": `row-archive-${archive.id}` })}
+              mobileLayout="scroll"
+              emptyMessage=""
+            />
           </div>
           <div className="md:hidden phone-land:block space-y-3">
             {visible.map((archive) => (
@@ -185,29 +163,67 @@ function renderNoArchivedStockGroups() {
   );
 }
 
-function renderTableHeader(
+type ArchiveCellProps = NonNullable<Extract<DataTableColumnInput<StockGroupArchive>, object>["cellProps"]>;
+
+const archiveTestId =
+  (field: string): ArchiveCellProps =>
+  (archive) => ({ "data-testid": `text-archive-${field}-${archive.id}` });
+
+function archiveColumns(
+  orp: ReturnType<typeof useOrphanedRecordsPageModel>,
   header: (field: string, label: string) => string | React.JSX.Element,
   costsAllowed: boolean
-) {
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{header("group", orphanedRecordsText("orphaned-records.stockGroup"))}</TableHead>
-        <TableHead>{header("location", orphanedRecordsText("orphaned-records.location"))}</TableHead>
-        <TableHead className="text-end">{header("items", orphanedRecordsText("orphaned-records.items"))}</TableHead>
-        <TableHead className="text-end">{header("qty", orphanedRecordsText("orphaned-records.totalQty"))}</TableHead>
-        {costsAllowed && (
-          <TableHead className="text-end">
-            {header("value", orphanedRecordsText("orphaned-records.totalValue"))}
-          </TableHead>
-        )}
-        <TableHead>{header("date", orphanedRecordsText("orphaned-records.archivedDate"))}</TableHead>
-        <TableHead>
-          <OrphanedRecordsMessage k="orphaned-records.actions" />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+): DataTableColumnInput<StockGroupArchive>[] {
+  return [
+    {
+      id: "group",
+      header: header("group", orphanedRecordsText("orphaned-records.stockGroup")),
+      className: "font-medium",
+      cellProps: archiveTestId("group"),
+      cell: (archive) => archive.stockGroupName,
+    },
+    {
+      id: "location",
+      header: header("location", orphanedRecordsText("orphaned-records.location")),
+      cellProps: archiveTestId("location"),
+      cell: (archive) => archive.locationName,
+    },
+    {
+      id: "items",
+      header: header("items", orphanedRecordsText("orphaned-records.items")),
+      align: "end",
+      cellProps: archiveTestId("items"),
+      cell: (archive) => archive.itemCount,
+    },
+    {
+      id: "qty",
+      header: header("qty", orphanedRecordsText("orphaned-records.totalQty")),
+      align: "end",
+      className: "font-mono",
+      cellProps: archiveTestId("qty"),
+      cell: (archive) => parseFloat(archive.totalQuantity).toFixed(3),
+    },
+    costsAllowed && {
+      id: "value",
+      header: header("value", orphanedRecordsText("orphaned-records.totalValue")),
+      align: "end",
+      className: "font-mono",
+      cellProps: archiveTestId("value"),
+      cell: (archive) => orp.formatAmount(archive.totalValue),
+    },
+    {
+      id: "date",
+      header: header("date", orphanedRecordsText("orphaned-records.archivedDate")),
+      cellProps: archiveTestId("date"),
+      cell: (archive) => orp.formatDisplayDate(archive.archivedAt),
+    },
+    {
+      id: "actions",
+      header: orphanedRecordsText("orphaned-records.actions"),
+      phone: "actions",
+      cell: (archive) => <ArchivedStockGroupActions orp={orp} archive={archive} />,
+    },
+  ];
 }
 
 function buildDefinitions(costsAllowed: boolean): StockReportColumn<StockGroupArchive>[] {

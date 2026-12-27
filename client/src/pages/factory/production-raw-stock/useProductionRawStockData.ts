@@ -29,7 +29,6 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface AddToBatchPayload {
   batchId: number;
@@ -182,17 +181,14 @@ export function useProductionRawStockData() {
     },
   });
 
-  const deleteMixBatchMutation = useMutation({
+  const deleteMixBatchMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${id}`);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      toast({ title: t("factory-raw.deleted"), description: t("factory-raw.mixBatchDeleted") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-raw.deleteFailed") }),
+    invalidate: [[API.factory.mixBatches.path], [API.factory.rawStock.path]],
+    success: { title: t("factory-raw.deleted"), description: t("factory-raw.mixBatchDeleted") },
+    errorTitle: t("factory-raw.deleteFailed"),
   });
   return {
     wrapAdminAction,

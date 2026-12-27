@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api/request";
 import { approveJobAction, createJob, TASKS, workOnJob } from "./agentJob";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Ban, CheckCheck, ListTodo, Loader2, ShieldCheck, XCircle } from "lucide-react";
@@ -134,16 +135,17 @@ export function useAICommandCenterState() {
     onSuccess: refreshTasks,
   });
 
-  const approveAction = useMutation({
+  const approveAction = useSaveAction({
     mutationFn: approveJobAction,
-    onSuccess: (outcome, { taskId }) => {
+    // The ERP may still refuse what was approved, so the message depends on the answer.
+    onSaved: (outcome, { taskId }) => {
       setTab("task");
       refreshTasks();
       if (outcome.success) toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionDone")));
       else toast(errorToast(mt("ai-command-center.actionNotDone"), outcome.message ?? undefined));
       if (outcome.taskStatus === "planned") runTask.mutate({ taskId });
     },
-    onError: saveErrorToast(toast, { title: mt("ai-command-center.approvalFailed") }),
+    errorTitle: mt("ai-command-center.approvalFailed"),
   });
 
   const rejectAction = useMutation({

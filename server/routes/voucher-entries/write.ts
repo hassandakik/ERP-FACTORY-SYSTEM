@@ -31,6 +31,7 @@ import { logAudit } from "../helpers/_helpers";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { getSessionUserId } from "../../lib/requestContext";
+import { insertVoucherEntriesReturningTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 /**
  * After a single-line write, the voucher's stored lines must still satisfy the
@@ -136,16 +137,13 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
             voucher.companyId,
             linked.ledgerAccountId == null ? [] : [Number(linked.ledgerAccountId)]
           );
-          const [created] = await tx
-            .insert(voucherEntries)
-            .values({
-              voucherId: voucher.id,
-              ...linked,
-              debitAmount: String(req.body.debitAmount || "0"),
-              creditAmount: String(req.body.creditAmount || "0"),
-              narration: typeof req.body.narration === "string" ? req.body.narration : null,
-            })
-            .returning();
+          const [created] = await insertVoucherEntriesReturningTx(tx, {
+            voucherId: voucher.id,
+            ...linked,
+            debitAmount: String(req.body.debitAmount || "0"),
+            creditAmount: String(req.body.creditAmount || "0"),
+            narration: typeof req.body.narration === "string" ? req.body.narration : null,
+          });
           // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
           await syncStockAdjustmentInventoryTx(tx, voucher.companyId, voucher.id);
           await assertEditedVoucherPostingTx(tx, voucher);

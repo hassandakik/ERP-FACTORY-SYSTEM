@@ -3,6 +3,7 @@ import { resolveDispatchRole, useDispatchRoute } from "./dispatchPageContext";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -116,7 +117,7 @@ export function useFactoryLoadingDispatchState() {
     onError: createOnError({ toast, t }),
   });
 
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async (form: TripForm) => {
       if (!selectedUrl) throw new Error(t("factory-loading.chooseADispatchTo"));
       const response = await apiRequest("PATCH", selectedUrl, {
@@ -125,17 +126,17 @@ export function useFactoryLoadingDispatchState() {
       });
       return response.json() as Promise<DispatchTrip>;
     },
-    onSuccess: () => {
+    invalidate: [companyQueryKey(listUrl, companyId)],
+    success: t("factory-loading.dispatchDetailsSaved"),
+    onSaved: () => {
       setEditOpen(false);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
       if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
-      toast({ title: t("factory-loading.dispatchDetailsSaved") });
     },
-    onError: (error) =>
-      toast({ title: t("factory-loading.couldNotSaveChanges"), description: getError(error), variant: "destructive" }),
+    errorTitle: t("factory-loading.couldNotSaveChanges"),
+    errorFallback: t("factory-loading.anUnexpectedErrorOccurred"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (reason: string) => {
       if (!selectedUrl || !selectedTrip || selectedTrip.status !== "OPEN") {
         throw new Error(t("factory-loading.onlyAnOpenDispatch"));
@@ -143,23 +144,18 @@ export function useFactoryLoadingDispatchState() {
       const response = await apiRequest("POST", selectedUrl + "/cancel", { reason });
       return response.json() as Promise<{ success: boolean; removedScans: number }>;
     },
-    onSuccess: (result) => {
+    invalidate: [companyQueryKey(listUrl, companyId), companyQueryKey(listUrl + "/comparison", companyId)],
+    success: (result) => ({
+      title: t("factory-loading.dispatchDeleted"),
+      description: t("factory-loading.verificationScansReleasedAudit", { removedScans: String(result.removedScans) }),
+    }),
+    onSaved: () => {
       setDeleteOpen(false);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
       if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl + "/comparison", companyId) });
-      toast({
-        title: t("factory-loading.dispatchDeleted"),
-        description: t("factory-loading.verificationScansReleasedAudit", { removedScans: String(result.removedScans) }),
-      });
       navigate(tripPath(orderId));
     },
-    onError: (error) =>
-      toast({
-        title: t("factory-loading.couldNotDeleteDispatch"),
-        description: getError(error),
-        variant: "destructive",
-      }),
+    errorTitle: t("factory-loading.couldNotDeleteDispatch"),
+    errorFallback: t("factory-loading.anUnexpectedErrorOccurred"),
   });
 
   const backToLoading = () => navigate("/factory/sales/loading/new?orderId=" + orderId);

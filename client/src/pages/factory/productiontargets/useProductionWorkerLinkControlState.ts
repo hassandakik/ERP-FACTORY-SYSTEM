@@ -1,10 +1,8 @@
 // Extracted from ./ProductionWorkerLinkControl.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { evenSplitBales, isValidBaleTarget } from "@shared/factoryProductionTargetSplit";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
 import {
   translateFactoryStaffTrackingText,
   type FactoryStaffTrackingTranslationKey,
@@ -27,7 +25,6 @@ export function useProductionWorkerLinkControlState({
   rows,
   effectiveFrom,
 }: Pick<ProductionWorkerLinkControlProps, "row" | "rows" | "effectiveFrom">) {
-  const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
   const [selectingPartners, setSelectingPartners] = useState(false);
@@ -140,7 +137,7 @@ export function useProductionWorkerLinkControlState({
     });
   };
 
-  const linkMutation = useMutation({
+  const linkMutation = useSaveAction({
     mutationFn: async (partnerIds: number[]) => {
       const partners = partnerIds
         .map((partnerId) => rows.find((candidate) => candidate.personId === partnerId))
@@ -160,15 +157,15 @@ export function useProductionWorkerLinkControlState({
       });
       return response.json();
     },
-    onSuccess: () => {
+    success: tr("workerLinkSaved"),
+    onSaved: () => {
       resetSelection();
       refreshLinkedProduction();
-      toast({ title: tr("workerLinkSaved") });
     },
-    onError: saveErrorToast(toast, { title: tr("workerLinkFailed") }),
+    errorTitle: tr("workerLinkFailed"),
   });
 
-  const unlinkMutation = useMutation({
+  const unlinkMutation = useSaveAction({
     mutationFn: async () => {
       if (row.linkGroupId == null) throw new Error(tr("workerLinkFailed"));
 
@@ -194,13 +191,13 @@ export function useProductionWorkerLinkControlState({
       );
       return response.json();
     },
-    onSuccess: () => {
+    success: tr("workerUnlinked"),
+    onSaved: () => {
       resetSelection();
       setUnlinkOpen(false);
       refreshLinkedProduction();
-      toast({ title: tr("workerUnlinked") });
     },
-    onError: saveErrorToast(toast, { title: tr("workerLinkFailed") }),
+    errorTitle: tr("workerLinkFailed"),
   });
 
   const busy = linkMutation.isPending || unlinkMutation.isPending;

@@ -20,6 +20,7 @@ import type { Request } from "express";
 import type { prepareFactoryContainerUpdate } from "./updateInput";
 import type { planFactoryContainerUpdateSync } from "./updateSyncPlan";
 import type { DbTransaction } from "../../../db";
+import { updateVoucherEntryTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 type PlanFactoryContainerUpdateSyncResult = Awaited<ReturnType<typeof planFactoryContainerUpdateSync>>;
 type PrepareFactoryContainerUpdateResult = Awaited<ReturnType<typeof prepareFactoryContainerUpdate>>;
@@ -156,30 +157,21 @@ async function syncFreight(
             for (const fe of fEntries) {
               if (toMoney(fe.debitAmount).greaterThan(0)) {
                 // Dr Freight Expense — update amount and account
-                await tx
-                  .update(voucherEntries)
-                  .set({ ledgerAccountId: newFreightAcctId, ...normFreightDr })
-                  .where(eq(voucherEntries.id, fe.id));
+                await updateVoucherEntryTx(tx, fe.id, { ledgerAccountId: newFreightAcctId, ...normFreightDr });
               } else if (newFreightPaidBy === "own" && newFreightOwnAcctId) {
                 // Cr Own account
-                await tx
-                  .update(voucherEntries)
-                  .set({
-                    ledgerAccountId: newFreightOwnAcctId,
-                    factorySupplierId: null,
-                    ...normFreightCr,
-                  })
-                  .where(eq(voucherEntries.id, fe.id));
+                await updateVoucherEntryTx(tx, fe.id, {
+                  ledgerAccountId: newFreightOwnAcctId,
+                  factorySupplierId: null,
+                  ...normFreightCr,
+                });
               } else if (newFreightPaidBy === "supplier" && updated.freightSupplierId) {
                 // Cr Supplier
-                await tx
-                  .update(voucherEntries)
-                  .set({
-                    factorySupplierId: updated.freightSupplierId,
-                    ledgerAccountId: null,
-                    ...normFreightCr,
-                  })
-                  .where(eq(voucherEntries.id, fe.id));
+                await updateVoucherEntryTx(tx, fe.id, {
+                  factorySupplierId: updated.freightSupplierId,
+                  ledgerAccountId: null,
+                  ...normFreightCr,
+                });
               }
             }
           }

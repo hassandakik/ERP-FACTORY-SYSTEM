@@ -2,13 +2,13 @@
 import { and, eq, or } from "drizzle-orm";
 import { interCompanyTransfers, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../db";
-import { IntercompanyTransferLegEditRefused } from "../../services/accounting/intercompanyTransferLegGuard";
-import type { VoucherEntryInsertFields } from "../../services/accounting/account/accountingTypes";
-import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
-import type { BuildPaymentReceiptPostingInput } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
-import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
-import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
+import { IntercompanyTransferLegEditRefused } from "../accounting/intercompanyTransferLegGuard";
+import type { VoucherEntryInsertFields } from "../accounting/account/accountingTypes";
+import { PostingValidationError } from "../accounting/centralPostingEngine";
+import { createDatabasePostingDependencies } from "../accounting/database-posting-dependencies/databasePostingDependencies";
+import type { BuildPaymentReceiptPostingInput } from "../accounting/payment-receipt/paymentReceiptPosting";
+import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
+import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 
 export type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,
@@ -56,6 +56,7 @@ export function buildLegacyPaymentReceiptEditTarget(
 }
 
 import { verifyLinkedHeader, linkedSides, replacementIds } from "./linkedPaymentEditChecks";
+import { updateVoucherLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 export { isActivePaymentReceiptType } from "./linkedPaymentEditChecks";
 /**
  * A linked intercompany Payment/Receipt may be reclassified to another ledger
@@ -115,7 +116,8 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
     // Recheck both new accounts against the active company's account catalog.
     for (const { newId } of changes) {
       const [account] = await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.id, newId)).limit(1);
-      const hasPostingTargetInvalid = () => !account || account.companyId !== companyId || !account.active || account.deletedAt;
+      const hasPostingTargetInvalid = () =>
+        !account || account.companyId !== companyId || !account.active || account.deletedAt;
       if (hasPostingTargetInvalid()) {
         throw new PostingValidationError(
           "POSTING_TARGET_INVALID",
@@ -130,10 +132,7 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
       versionCheck: { expectedVersion: expectedVoucherVersion(body), route: "PATCH /api/vouchers/:id/payment-receipt" },
     });
     for (const { line, newId } of changes) {
-      await tx
-        .update(voucherEntries)
-        .set({ ledgerAccountId: newId })
-        .where(and(eq(voucherEntries.id, line.id), eq(voucherEntries.voucherId, voucherId)));
+      await updateVoucherLineTx(tx, { id: line.id, voucherId }, { ledgerAccountId: newId });
     }
     // The transfer's nominated cash/source account is authoritative for
     // transfer listings; synchronize it only when the cash side was changed.

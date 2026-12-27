@@ -1,9 +1,9 @@
 // Extracted from ./useContainerSpViewState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
@@ -56,7 +56,6 @@ export function useContainerSpViewControls({
 }: Pick<ContainerSpViewProps, "spContainersList" | "allContainers" | "suppliers" | "searchTerm">) {
   const { toast } = useToast();
   const { formatAmount } = useCurrencyContext();
-  const queryClient = useQueryClient();
   const [selectedContainer, setSelectedContainer] = useState<SpContainerRowView | null>(null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OTW" | "OFFLOADED">("ALL");
   const [supplierFilter, setSupplierFilter] = useState("");
@@ -68,22 +67,22 @@ export function useContainerSpViewControls({
   const recordChanges = useExistingRecordChangeAccess();
   const canCancel = hasRolePermission(role, "system.admin") && recordChanges.allowed;
 
-  const cancelContainer = useMutation({
+  const cancelContainer = useSaveAction({
     mutationFn: async () => sendCancelContainer(selectedContainer),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${selectedContainer?.id}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      toast({
-        title: t("containers.containerCancelled"),
-        description: data.cancellationVoucherId
-          ? t("containers.goodsOtwReversed", { cancellationVoucherId: data.cancellationVoucherId })
-          : t("containers.openContainer"),
-      });
-      setSelectedContainer(null);
-    },
-    onError: saveErrorToast(toast, { title: t("containers.cancellationFailed") }),
+    invalidate: [
+      ["/api/sp/containers"],
+      [`/api/sp/containers/${selectedContainer?.id}`],
+      ["/api/sp/report/payable"],
+      [API.vouchers.root.path],
+    ],
+    success: (data) => ({
+      title: t("containers.containerCancelled"),
+      description: data.cancellationVoucherId
+        ? t("containers.goodsOtwReversed", { cancellationVoucherId: data.cancellationVoucherId })
+        : t("containers.openContainer"),
+    }),
+    onSaved: () => setSelectedContainer(null),
+    errorTitle: t("containers.cancellationFailed"),
   });
 
   // Normalize sp_containers rows to a common display shape

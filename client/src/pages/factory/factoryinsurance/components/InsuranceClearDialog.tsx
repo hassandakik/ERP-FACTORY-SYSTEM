@@ -1,8 +1,7 @@
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { z } from "zod";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -10,7 +9,6 @@ import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const CONFIRMATION = "CLEAR ALL INSURANCE";
 const clearSchema = z.object({ confirmation: z.string() });
@@ -23,30 +21,29 @@ interface InsuranceClearDialogProps {
 
 export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceClearDialogProps) {
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const form = useFormDialogForm(clearSchema, { confirmation: "" });
   const confirmation = form.watch("confirmation");
 
-  const clearMutation = useMutation({
+  const clearMutation = useSaveAction({
     mutationFn: async (typed: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await apiRequest("POST", "/api/insurance/admin/clear-all", { confirmation: typed });
       return response.json();
     },
-    onSuccess: (result) => {
+    success: (result) => ({
+      title: t("factory-staff.insuranceRecordsCleared"),
+      description: t("factory-staff.memberSVoucherS", {
+        membersDeleted: String(result.membersDeleted),
+        vouchersDeleted: String(result.vouchersDeleted),
+        ledgerAccountsArchived: String(result.ledgerAccountsArchived),
+      }),
+    }),
+    onSaved: () => {
       void queryClient.invalidateQueries();
-      toast({
-        title: t("factory-staff.insuranceRecordsCleared"),
-        description: t("factory-staff.memberSVoucherS", {
-          membersDeleted: String(result.membersDeleted),
-          vouchersDeleted: String(result.vouchersDeleted),
-          ledgerAccountsArchived: String(result.ledgerAccountsArchived),
-        }),
-      });
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.clearFailed") }),
+    errorTitle: t("factory-staff.clearFailed"),
   });
 
   return (

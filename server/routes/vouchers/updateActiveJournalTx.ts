@@ -15,7 +15,10 @@ import type { buildManualJournalPostingRequest } from "../../services/accounting
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { replaceVoucherEntriesTx } from "../../services/accounting/replaceVoucherEntriesTx";
-import { syncIntercompanyCounterpartTx, type findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
+import {
+  syncIntercompanyCounterpartTx,
+  type findIntercompanyCounterpart,
+} from "../../services/vouchers/intercompanyCounterpartRescale";
 import { postingDependencies, syncJournalToOrderChargeTx } from "./syncJournalToOrderChargeTx";
 
 export interface ActiveJournalEdit {

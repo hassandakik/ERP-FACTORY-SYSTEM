@@ -12,7 +12,7 @@ import {
 // Extracted from ./registerBaleBarcodeLookupRoute.ts
 
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
@@ -227,7 +227,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting stock entry history PDF:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

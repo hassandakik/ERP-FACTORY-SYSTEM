@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import { zodResolver } from "@/lib/form-resolver";
 import { queryClient } from "@/lib/queryClient";
@@ -11,6 +10,7 @@ import type { PayrollActionEnv } from "./payrollContracts";
 import type { PayrollDirectory } from "./usePayrollData";
 import { type DepositFormData, depositSchema, type WithdrawalFormData, withdrawalSchema } from "./payrollSchemas";
 import type { WithdrawalDialogProps } from "./WithdrawalDialog";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText as t, payrollText } from "@/i18n/catalog/payroll";
 
 export interface EmployeeBalanceController {
@@ -45,7 +45,7 @@ export function useEmployeeBalanceDialogs(
     void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee?.id] });
   };
 
-  const depositMutation = useMutation({
+  const depositMutation = usePayrollSaveAction({
     mutationFn: async (data: DepositFormData) => {
       env.assertCanChangeRecords();
       if (!selectedEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
@@ -56,16 +56,16 @@ export function useEmployeeBalanceDialogs(
         notes: data.notes || "",
       });
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.saved"), description: t("payroll.depositRecorded") });
+    success: { title: t("payroll.saved"), description: t("payroll.depositRecorded") },
+    onSaved: () => {
       invalidateEmployee();
       setDepositDialogOpen(false);
       depositForm.reset();
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
-  const withdrawalMutation = useMutation({
+  const withdrawalMutation = usePayrollSaveAction({
     mutationFn: async (data: WithdrawalFormData) => {
       env.assertCanChangeRecords();
       if (!selectedEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
@@ -80,13 +80,13 @@ export function useEmployeeBalanceDialogs(
         notes: data.notes || "",
       });
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.saved"), description: t("payroll.withdrawalRecorded") });
+    success: { title: t("payroll.saved"), description: t("payroll.withdrawalRecorded") },
+    onSaved: () => {
       invalidateEmployee();
       setWithdrawalDialogOpen(false);
       withdrawalForm.reset();
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
   return {

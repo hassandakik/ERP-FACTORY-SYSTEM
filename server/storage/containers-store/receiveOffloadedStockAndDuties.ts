@@ -15,6 +15,10 @@ import {
 import * as schema from "@shared/schema";
 import { getLocationById } from "../inventory";
 import { lockInventoryRow } from "../inventoryRowLock";
+import {
+  insertOffloadedInventoryRowTx,
+  updateOffloadedInventoryRowTx,
+} from "../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { DecimalMax } from "./offloadHelpers";
 import { repriceCorrectedStock } from "./repriceCorrectedStock";
 import type { planContainerOffloadCosts } from "./planContainerOffloadCosts";
@@ -100,26 +104,21 @@ export async function receiveOffloadedStockAndDuties({
 
         validateAverageRate(weightedAverageRate, stockItemId);
 
-        await tx
-          .update(schema.inventory)
-          .set({
-            quantity: inventoryQuantity(newQuantity),
-            averageRate: inventoryUnitCost(weightedAverageRate),
-            totalValue: inventoryMoney(newTotalValue),
-            lastUpdated: new Date(),
-          })
-          .where(eq(schema.inventory.id, existing.id));
+        await updateOffloadedInventoryRowTx(tx, existing.id, {
+          quantity: inventoryQuantity(newQuantity),
+          averageRate: inventoryUnitCost(weightedAverageRate),
+          totalValue: inventoryMoney(newTotalValue),
+        });
       } else {
         const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
         if (!location) throw new Error(`Location ${locationId} not found when creating inventory record`);
-        await tx.insert(schema.inventory).values({
+        await insertOffloadedInventoryRowTx(tx, {
           companyId: location.companyId,
           locationId,
           stockItemId,
           quantity: inventoryQuantity(data.totalQuantity),
           averageRate: inventoryUnitCost(adjustedRate),
           totalValue: inventoryMoney(offloadValue),
-          lastUpdated: new Date(),
         });
       }
     }

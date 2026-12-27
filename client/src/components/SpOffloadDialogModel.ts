@@ -1,6 +1,7 @@
 // Extracted from ./SpOffloadDialog.tsx: state, queries and handlers for SpOffloadDialog.
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest, getAppDate } from "@/lib/queryClient";
@@ -17,7 +18,6 @@ import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import { API } from "@/lib/api/endpoints";
 import { offloadText } from "@/i18n/catalog/offload";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function chargePaymentAccountKey(charge: ChargeLine): string {
   return charge.creditBankAccountId
@@ -170,7 +170,7 @@ export function useSpOffloadDialogModel({
   // how many hooks ran between renders, which React fails on. Nothing here reads
   // `container` during render — `mutationFn` only runs on mutate(), which is
   // unreachable while the guard is returning null.
-  const offloadMutation = useMutation({
+  const offloadMutation = useSaveAction({
     mutationFn: () => {
       if (!recordChanges.allowed) return Promise.reject(new Error(recordChanges.reason ?? ""));
       if (!container) return Promise.reject(new Error(offloadText("offload.noContainerSelected")));
@@ -185,9 +185,9 @@ export function useSpOffloadDialogModel({
       }
       return postFreshStartOffload(offload, phase8RequestId);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/stock"] });
+    invalidate: [["/api/sp/containers"], ["/api/sp/stock"]],
+    success: { title: offloadText("offload.offloadRecorded"), description: offloadText("offload.goodsOtwReversedAnd") },
+    onSaved: () => {
       if (freshStartOtw)
         void queryClient.invalidateQueries({
           predicate: ({ queryKey }) =>
@@ -195,14 +195,13 @@ export function useSpOffloadDialogModel({
               String(queryKey[0])
             ),
         });
-      toast({ title: offloadText("offload.offloadRecorded"), description: offloadText("offload.goodsOtwReversedAnd") });
       onOpenChange(false);
       setChargeLines([]);
       setSelectedLocationId("");
       setPhase8RequestId(crypto.randomUUID());
       onSuccess?.();
     },
-    onError: saveErrorToast(toast, { title: offloadText("offload.saveFailed") }),
+    errorTitle: offloadText("offload.saveFailed"),
   });
 
   return {

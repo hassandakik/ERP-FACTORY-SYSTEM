@@ -1,6 +1,4 @@
 // Extracted from ./containerFreightWriteRoutesVoucherResync.ts
-import { voucherEntries } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
 import { isCreditOnlyEntry as isCreditOnly, isDebitOnlyEntry as isDebitOnly } from "./containerHelpers";
 import { moneyString } from "../../lib/money";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
@@ -11,6 +9,11 @@ import {
   type ContainerFreightWriteRoutesStepResult,
   type LockedPurchaseOrderUpdateResult,
 } from "./updatePurchaseOrderVoucherTotal";
+import {
+  deleteVoucherEntriesTx,
+  insertVoucherEntriesTx,
+  updateVoucherEntryTx,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function rebuildPurchaseOrderVoucherEntries(
   { existingEntries }: Pick<Awaited<ReturnType<typeof updatePurchaseOrderVoucherTotal>>, "existingEntries">,
@@ -60,37 +63,28 @@ export async function rebuildPurchaseOrderVoucherEntries(
   const freightCrEntryId: number | null = freightCrCandidatesPatch[0] ?? null;
   toDeleteIds.push(...freightCrCandidatesPatch.slice(1));
   if (toDeleteIds.length > 0) {
-    await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+    await deleteVoucherEntriesTx(tx, toDeleteIds);
   }
 
   // Update purchases DR to full gross amount (goods + freight)
   if (purchasesEntryId !== null) {
-    await tx
-      .update(voucherEntries)
-      .set(usdLineAmounts(moneyString(newGrandTotal), 0))
-      .where(eq(voucherEntries.id, purchasesEntryId));
+    await updateVoucherEntryTx(tx, purchasesEntryId, usdLineAmounts(moneyString(newGrandTotal), 0));
   }
 
   // Update main CR to goods-only amount (supplier payable)
   if (mainCrEntryId !== null) {
-    await tx
-      .update(voucherEntries)
-      .set(usdLineAmounts(0, moneyString(supplierTotal)))
-      .where(eq(voucherEntries.id, mainCrEntryId));
+    await updateVoucherEntryTx(tx, mainCrEntryId, usdLineAmounts(0, moneyString(supplierTotal)));
   }
 
   // Update or insert freight CR entry pointing at freightParentAccountId
   if (freightCrEntryId !== null) {
-    await tx
-      .update(voucherEntries)
-      .set({
-        ...usdLineAmounts(0, moneyString(newFreight)),
-        ledgerAccountId: newFreightParentAccountId,
-        narration: _freightNarration,
-      })
-      .where(eq(voucherEntries.id, freightCrEntryId));
+    await updateVoucherEntryTx(tx, freightCrEntryId, {
+      ...usdLineAmounts(0, moneyString(newFreight)),
+      ledgerAccountId: newFreightParentAccountId,
+      narration: _freightNarration,
+    });
   } else {
-    await tx.insert(voucherEntries).values({
+    await insertVoucherEntriesTx(tx, {
       voucherId: poVoucherId,
       ledgerAccountId: newFreightParentAccountId,
       ...usdLineAmounts(0, moneyString(newFreight)),

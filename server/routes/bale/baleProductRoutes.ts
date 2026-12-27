@@ -8,7 +8,7 @@ import { readProductCode, resolveCategory, parseArticle } from "./baleProductImp
  * behaviour is unchanged.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -50,7 +50,7 @@ export function registerBaleProductRoutes(app: Express) {
       res.json(barcodes);
     } catch (error: unknown) {
       logger.error("Error fetching pending barcodes:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -67,7 +67,7 @@ export function registerBaleProductRoutes(app: Express) {
       res.json(barcode);
     } catch (error: unknown) {
       logger.error("Error fetching pending barcode:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 

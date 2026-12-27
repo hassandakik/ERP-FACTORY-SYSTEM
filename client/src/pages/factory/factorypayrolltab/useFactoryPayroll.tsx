@@ -1,12 +1,10 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useFactoryPayrollMutations } from "./useFactoryPayrollMutations";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /**
  * State, queries, mutations and derived values for the Factory payroll tab.
@@ -27,26 +25,25 @@ export default function useFactoryPayroll() {
   const { hs, markPaidMutation, bulkMarkPaidMutation, deleteMutation, undoMutation, batchDeleteMutation } =
     factoryPayrollMutations;
 
-  const repairMutation = useMutation({
+  const repairMutation = useSaveAction({
     mutationFn: async () => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("POST", "/api/factory/repair-orphaned-vouchers", {});
       const data = await res.json();
       return data as { deletedPayrollVouchers: number; deletedAdvanceVouchers: number; total: number; message: string };
     },
-    onSuccess: (data) => {
+    invalidate: [[API.vouchers.root.path], [API.ledgerAccounts.list.path]],
+    success: (data) => ({
+      title: t("factory-payroll.ledgerRepaired"),
+      description: t("factory-payroll.orphanedVouchersRemoved", {
+        count: Number(data.total),
+        total: String(data.total),
+      }),
+    }),
+    onSaved: (data) => {
       hs.setRepairResult(data);
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      hs.toast({
-        title: t("factory-payroll.ledgerRepaired"),
-        description: t("factory-payroll.orphanedVouchersRemoved", {
-          count: Number(data.total),
-          total: String(data.total),
-        }),
-      });
     },
-    onError: saveErrorToast(hs.toast, { title: t("factory-payroll.repairFailed") }),
+    errorTitle: t("factory-payroll.repairFailed"),
   });
 
   const fixAcctMutation = useSaveAction({

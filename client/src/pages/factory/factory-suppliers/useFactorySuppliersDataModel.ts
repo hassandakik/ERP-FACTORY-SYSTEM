@@ -2,6 +2,7 @@ import type { BulkFxForm } from "@/pages/factory/factory-suppliers/useFactorySup
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { getQueryFn } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { DirectContainer } from "./AssignContainersDialog";
@@ -130,15 +131,15 @@ export function useFactorySuppliersDataModel() {
     onError: saveErrorToast(toast, { title: t("factory-suppliers.previewFailed") }),
   });
 
-  const bulkFxMutation = useMutation({
+  const bulkFxMutation = useSaveAction({
     mutationFn: createBulkFxRequest({ bulkFxBrokerId, t, recordChanges, bulkFxForm }),
-    onSuccess: () => {
+    success: t("factory-suppliers.bulkFxSettlementRecorded"),
+    onSaved: () => {
       setBulkFxOpen(false);
       setBulkFxPreview(null);
       refreshSuppliers();
-      toast({ title: t("factory-suppliers.bulkFxSettlementRecorded") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.settlementFailed") }),
+    errorTitle: t("factory-suppliers.settlementFailed"),
   });
   return {
     AdminDialog,

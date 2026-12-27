@@ -1,8 +1,6 @@
 import { utcToday } from "../../../lib/dateUtils";
 import { sql } from "drizzle-orm";
 
-import { voucherEntries } from "@shared/schema";
-
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../../db";
 import { toMoney } from "../../../lib/money";
 import { planReadinessResolutionTx } from "../../inventory/inventory-readiness-resolution/inventoryReadinessResolution";
@@ -19,6 +17,7 @@ import {
   type OpeningInventoryPlan,
 } from "./planOpeningInventoryJournal";
 import { defined } from "@shared/defined";
+import { insertVoucherEntriesTx } from "../voucher-entry-writes/voucherEntryWrites";
 export {
   OpeningJournalRefusal,
   factoryGoodsInTransitAtEve,
@@ -214,7 +213,7 @@ export async function applyOpeningInventoryJournal(
           );
           const voucherId = voucher.id;
           id = voucherId;
-          await tx.insert(voucherEntries).values(openingJournalEntries(plan, accountId, voucherId));
+          await insertVoucherEntriesTx(tx, openingJournalEntries(plan, accountId, voucherId));
         }
         await tx.execute(sql`
       INSERT INTO gl_inventory_cutovers (company_id, effective_from, opening_voucher_id, opening_plan, applied_by)

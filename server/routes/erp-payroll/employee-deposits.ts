@@ -7,7 +7,7 @@ import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
@@ -134,7 +134,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           employee: updatedDepositEmployee || employee,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );
@@ -276,7 +276,7 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
           totalAmount,
         });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

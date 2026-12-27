@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -61,40 +61,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
               {t("pos.priceListImportDialog.reviewTheChangesBelowBeforeConfirming")}
             </p>
             <ScrollArea className="h-72 rounded-md border">
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-28">{t("pos.priceListImportDialog.code")}</TableHead>
-                    <TableHead>{t("pos.priceListImportDialog.itemName")}</TableHead>
-                    <TableHead>{t("pos.priceListImportDialog.location")}</TableHead>
-                    <TableHead className="text-end">{t("pos.priceListImportDialog.newPrice")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {importPreview.slice(0, 200).flatMap((item) =>
-                    item.changes.map((c, i) => (
-                      <TableRow key={`${item.barcode}-${c.locationId}`}>
-                        {i === 0 ? (
-                          <>
-                            <TableCell className="font-mono text-xs" rowSpan={item.changes.length}>
-                              {item.barcode}
-                            </TableCell>
-                            <TableCell className="text-sm" rowSpan={item.changes.length}>
-                              {item.name}
-                            </TableCell>
-                          </>
-                        ) : null}
-                        <TableCell>
-                          <Badge variant="secondary" className="text-xs">
-                            {c.locationName}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-end font-semibold tabular-nums">{c.price}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+              <ImportedPricesTable importPreview={importPreview} />
               {importPreview.length > 200 && (
                 <p className="text-xs text-muted-foreground text-center py-2">
                   {t("pos.priceListImportDialog.showingFirst200Items")}
@@ -123,5 +90,53 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** One line per new location price; the item's code and name span its lines. */
+function ImportedPricesTable({ importPreview }: Pick<PosPriceListModel, "importPreview">) {
+  const { t } = useModuleTranslation(posCatalog);
+  const rows = importPreview
+    .slice(0, 200)
+    .flatMap((item) => item.changes.map((change, i) => ({ item, change, span: i === 0 ? item.changes.length : 0 })));
+  return (
+    <DataTable
+      rows={rows}
+      rowKey={({ item, change }) => `${item.barcode}-${change.locationId}`}
+      columns={[
+        {
+          id: "code",
+          header: t("pos.priceListImportDialog.code"),
+          headerClassName: "w-28",
+          className: "font-mono text-xs",
+          rowSpan: (row) => row.span,
+          cell: ({ item }) => item.barcode,
+        },
+        {
+          id: "name",
+          header: t("pos.priceListImportDialog.itemName"),
+          className: "text-sm",
+          rowSpan: (row) => row.span,
+          phone: "title",
+          cell: ({ item }) => item.name,
+        },
+        {
+          id: "location",
+          header: t("pos.priceListImportDialog.location"),
+          cell: ({ change }) => (
+            <Badge variant="secondary" className="text-xs">
+              {change.locationName}
+            </Badge>
+          ),
+        },
+        {
+          id: "price",
+          header: t("pos.priceListImportDialog.newPrice"),
+          numeric: true,
+          className: "font-semibold",
+          cell: ({ change }) => change.price,
+        },
+      ]}
+    />
   );
 }

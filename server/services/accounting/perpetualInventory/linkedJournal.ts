@@ -15,13 +15,12 @@
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
-import { voucherEntries } from "@shared/schema";
-
 import type { DatabaseOrTransaction, DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { infrastructurePostingIdentity, insertInfrastructureVoucherTx } from "../infrastructureVoucherIdentity";
 import { retireVouchersByNumberTx } from "../voucher-retirement/voucherRetirement";
 import { ensureSystemAccounts } from "../system-accounts/systemAccounts";
+import { insertVoucherEntriesTx } from "../voucher-entry-writes/voucherEntryWrites";
 
 export interface LinkedJournalLine {
   ledgerAccountId: number;
@@ -106,7 +105,8 @@ export async function postLinkedJournalTx(
     },
     infrastructurePostingIdentity(params.identity.sourceType, params.identity.sourceId)
   );
-  await tx.insert(voucherEntries).values(
+  await insertVoucherEntriesTx(
+    tx,
     lines.map((line) => ({
       voucherId: voucher.id,
       ledgerAccountId: line.ledgerAccountId,

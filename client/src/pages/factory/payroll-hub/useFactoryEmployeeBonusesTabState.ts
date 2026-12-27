@@ -1,19 +1,18 @@
 // Extracted from ./FactoryEmployeeBonusesTab.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Employee {
   id: number;
   code: string;
@@ -94,7 +93,6 @@ function invalidateBonusQueries(companyId: number | undefined) {
 export function useFactoryEmployeeBonusesTabState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [empFilter, setEmpFilter] = useState("all");
@@ -160,18 +158,18 @@ export function useFactoryEmployeeBonusesTabState() {
     );
   }
 
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: createAddRequest({ addForm }),
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.bonusCreditedToEmployee") });
+    success: t("factory-payroll.bonusCreditedToEmployee"),
+    onSaved: () => {
       setAddOpen(false);
       setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/employee-bonuses/${id}`, { method: "DELETE", credentials: "include" });
@@ -180,12 +178,12 @@ export function useFactoryEmployeeBonusesTabState() {
         throw new Error(e.message);
       }
     },
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.bonusReversedAndDeleted") });
+    success: t("factory-payroll.bonusReversedAndDeleted"),
+    onSaved: () => {
       setDeleteConfirm(null);
       invalidateBonusQueries(selectedCompany?.id);
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.deleteFailed") }),
+    errorTitle: t("factory-payroll.deleteFailed"),
   });
   return {
     AdminDialog,

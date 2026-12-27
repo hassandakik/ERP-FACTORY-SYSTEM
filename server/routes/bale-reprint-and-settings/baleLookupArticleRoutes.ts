@@ -7,7 +7,7 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, or, sql, inArray } from "drizzle-orm";
 import { db } from "../../db";
@@ -103,7 +103,7 @@ export function registerBaleLookupArticleRoutes(app: Express) {
       res.json(buildProductDisplayProductLabelResponse());
     } catch (error: unknown) {
       logger.error("Error looking up article:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

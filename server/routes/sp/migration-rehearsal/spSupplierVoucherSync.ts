@@ -4,6 +4,7 @@ import { db, pool, type DatabaseOrTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { sha256Hex } from "../../../lib/sha256";
+import { setLineSupplierTx } from "../../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 /** A Goods-OTW voucher whose supplier differs from its container's, as the repair would change it. */
 export interface SpSupplierLinkRepairVoucher {
@@ -176,9 +177,7 @@ export async function applySpSupplierVoucherLinkRepair(
         );
       }
       for (const line of voucher.lines) {
-        await tx.execute(
-          sql`UPDATE voucher_entries SET supplier_id = ${line.to} WHERE id = ${line.entryId} AND voucher_id = ${voucher.voucherId}`
-        );
+        await setLineSupplierTx(tx, { entryId: line.entryId, voucherId: voucher.voucherId, supplierId: line.to });
       }
     }
     if (applied.length > 0) {

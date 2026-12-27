@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import type { PayrollActionEnv } from "./payrollContracts";
 import type { WorkerDeductionDialogProps } from "./PayrollDialogs";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
@@ -18,7 +18,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
   const [reason, setReason] = useState("");
   const [date, setDate] = useState(toIsoLocalDate(new Date()));
 
-  const mutation = useMutation({
+  const mutation = usePayrollSaveAction({
     mutationFn: async () => {
       env.assertCanChangeRecords();
       if (!target) throw new Error(payrollText("payroll.noWorkerSelected"));
@@ -28,13 +28,13 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
         deductionDate: date,
       });
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.deductionAdded"), description: t("payroll.pendingDeduction") });
+    success: { title: t("payroll.deductionAdded"), description: t("payroll.pendingDeduction") },
+    onSaved: () => {
       setTarget(null);
       setAmount("");
       setReason("");
     },
-    onError: env.showError(t("payroll.saveFailed")),
+    errorTitle: t("payroll.saveFailed"),
   });
 
   return {

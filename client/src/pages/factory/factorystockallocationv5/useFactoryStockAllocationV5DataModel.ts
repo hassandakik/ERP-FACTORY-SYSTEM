@@ -2,6 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
@@ -94,26 +95,20 @@ export function useFactoryStockAllocationV5DataModel() {
     staleTime: 15000,
   });
 
-  const linkMut = useMutation({
+  const linkMut = useSaveAction({
     mutationFn: linkRequest,
-    onSuccess: (_data, { orderIds }) => {
-      toast({
-        title: t("factory-sales.linkedContainersToProforma", {
-          count: orderIds.length,
-          count2: String(orderIds.length),
-        }),
-      });
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: (_data, { orderIds }) =>
+      t("factory-sales.linkedContainersToProforma", {
+        count: orderIds.length,
+        count2: String(orderIds.length),
+      }),
+    onSaved: () => {
       setLinkDialog(null);
       setLinkSelected(new Set());
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({
-        title: t("factory-sales.linkingFailed"),
-        description: err.message ?? t("factory-sales.unknownError"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-sales.linkingFailed"),
+    errorFallback: t("factory-sales.unknownError"),
   });
 
   /* ── Restore-Cancelled-Container dialog state ────────────────────────────── */

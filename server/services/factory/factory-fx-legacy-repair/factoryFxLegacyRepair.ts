@@ -40,7 +40,6 @@
  */
 
 import type Decimal from "decimal.js";
-import { sql } from "drizzle-orm";
 
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -76,6 +75,7 @@ export {
   type LegacyRepairPlan,
   type ApplyFactoryFxRepairOptions,
 } from "./factoryFxLegacyRepairHelpers";
+import { restateLineWithoutCurrencyTx } from "../../accounting/voucher-entry-writes/voucherEntryRepairWrites";
 
 function datedRateSource(datedRate: Decimal | null, dated: FactoryFxRateOnDate | null): LegacyRateSource | null {
   if (!datedRate || !dated) return null;
@@ -230,21 +230,8 @@ export async function applyFactoryFxLegacyRepair(
     }
     const repaired = plan.lines.filter((line) => !line.skipReason && line.transactionAmount && line.baseAmount);
     for (const line of repaired) {
-      const debit = line.side === "debit";
-      const updated = await tx.execute(sql`
-        UPDATE voucher_entries
-           SET transaction_currency = ${line.currency},
-               transaction_debit_amount = ${debit ? line.transactionAmount : "0"},
-               transaction_credit_amount = ${debit ? "0" : line.transactionAmount},
-               base_debit_amount = ${debit ? line.baseAmount : "0"},
-               base_credit_amount = ${debit ? "0" : line.baseAmount},
-               historical_exchange_rate = ${line.rate},
-               rate_convention = 'BASE_PER_TRANSACTION',
-               debit_amount = ${debit ? line.baseAmount : "0"},
-               credit_amount = ${debit ? "0" : line.baseAmount}
-         WHERE id = ${line.entryId} AND transaction_currency IS NULL
-      `);
-      if (updated.rowCount !== 1) throw new Error("A legacy line changed during the repair; nothing was applied");
+      const updated = await restateLineWithoutCurrencyTx(tx, line.entryId, line);
+      if (!updated) throw new Error("A legacy line changed during the repair; nothing was applied");
     }
     if (options.actor && repaired.length > 0) {
       await writeAuditEvent(
