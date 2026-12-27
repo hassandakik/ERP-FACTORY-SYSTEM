@@ -20,7 +20,7 @@ import * as schema from "@shared/schema";
 import { pool } from "../server/db";
 import { phase9JournalEditEnvelope, type Phase9JournalVoucherRef } from "../server/edge/journalEnvelope.mjs";
 import { phase9VoucherSnapshotTx } from "../server/edge/paymentSnapshot";
-import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "../server/routes/vouchers/journalPcCapture";
+import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "../server/services/vouchers/journalPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

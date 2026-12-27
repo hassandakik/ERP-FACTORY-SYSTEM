@@ -22,7 +22,7 @@ import {
   type Phase9VoucherReversalEvidence,
 } from "../server/edge/voucherReversalEnvelope.mjs";
 import { phase9AnyVoucherSnapshotTx } from "../server/edge/paymentSnapshot";
-import { capturePcReversalTx, pcReversalSnapshotTx } from "../server/routes/vouchers/reversalPcCapture";
+import { capturePcReversalTx, pcReversalSnapshotTx } from "../server/services/vouchers/reversalPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

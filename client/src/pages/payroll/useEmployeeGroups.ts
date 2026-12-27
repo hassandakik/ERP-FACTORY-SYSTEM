@@ -1,11 +1,19 @@
 import { useState } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import { z } from "zod";
 import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { queryClient } from "@/lib/queryClient";
 import { fetchEmployeeGroupMembers } from "@/lib/api/payrollReads";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { EmployeeGroup } from "./payrollTypes";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
+
+const newGroupSchema = z.object({ name: requiredText(), description: z.string() });
+type NewGroupFormData = z.infer<typeof newGroupSchema>;
 
 type MembershipChange = { groupId: number; employeeId: number };
 
@@ -13,11 +21,8 @@ type MembershipChange = { groupId: number; employeeId: number };
 export interface EmployeeGroupsController {
   createGroupDialogOpen: boolean;
   setCreateGroupDialogOpen: (open: boolean) => void;
-  newGroupName: string;
-  setNewGroupName: (name: string) => void;
-  newGroupDescription: string;
-  setNewGroupDescription: (description: string) => void;
-  createGroupMutation: PayrollMutation;
+  createGroupForm: UseFormReturn<NewGroupFormData>;
+  createGroupMutation: PayrollMutation<NewGroupFormData>;
   groupMembersDialogOpen: boolean;
   setGroupMembersDialogOpen: (open: boolean) => void;
   selectedGroupForMembers: EmployeeGroup | null;
@@ -46,27 +51,22 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
 } {
   const { t } = useModuleTranslation(payrollCatalog);
   const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
-  const [newGroupName, setNewGroupName] = useState("");
-  const [newGroupDescription, setNewGroupDescription] = useState("");
+  const createGroupForm = useFormDialogForm<NewGroupFormData>(newGroupSchema, { name: "", description: "" });
   const [groupMembersDialogOpen, setGroupMembersDialogOpen] = useState(false);
   const [selectedGroupForMembers, setSelectedGroupForMembers] = useState<EmployeeGroup | null>(null);
   const membersKey = ["/api/employee-groups", selectedGroupForMembers?.id, "members"];
 
-  const createGroupMutation = useMutation({
-    mutationFn: async () =>
+  const createGroupMutation = usePayrollSaveAction({
+    mutationFn: async ({ name, description }: NewGroupFormData) =>
       env.apiRequest("POST", "/api/employee-groups", {
-        name: newGroupName,
-        description: newGroupDescription,
+        name,
+        description,
         companyId: env.companyId,
       }),
-    onSuccess: () => {
-      env.toast({ title: t("payroll.groupCreated") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/employee-groups", env.companyId] });
-      setCreateGroupDialogOpen(false);
-      setNewGroupName("");
-      setNewGroupDescription("");
-    },
-    onError: env.showError(t("payroll.saveFailed")),
+    invalidate: [["/api/employee-groups", env.companyId]],
+    success: t("payroll.groupCreated"),
+    onSaved: () => setCreateGroupDialogOpen(false),
+    errorTitle: t("payroll.saveFailed"),
   });
 
   const groupMembers = useGroupMembers(selectedGroupForMembers, membersKey);
@@ -98,10 +98,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
     controller: {
       createGroupDialogOpen,
       setCreateGroupDialogOpen,
-      newGroupName,
-      setNewGroupName,
-      newGroupDescription,
-      setNewGroupDescription,
+      createGroupForm,
       createGroupMutation,
       groupMembersDialogOpen,
       setGroupMembersDialogOpen,

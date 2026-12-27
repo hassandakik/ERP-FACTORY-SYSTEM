@@ -3,11 +3,10 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
  * MemberFormDialog — extracted from FactoryInsurance.tsx during the Phase 4
  * god-file split, built on FormDialog.
  */
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
 
-import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormNumberField, FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { numberText, optionalText, requiredText } from "@/components/form-dialog/formSchemas";
@@ -16,7 +15,6 @@ import { FormGrid } from "@/components/ui/form";
 import type { InsuranceMember } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const memberSchema = z.object({
   name: requiredText(),
@@ -53,19 +51,18 @@ export function MemberFormDialog({
   existing?: InsuranceMember | null;
 }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const canSave = existing ? recordChanges.allowed : recordChanges.canCreate("POST", "/api/insurance/members");
   const form = useFormDialogForm(memberSchema, valuesOf(existing));
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ existing, recordChanges }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
-      toast({ title: existing ? t("factory-staff.memberUpdated") : t("factory-staff.memberAdded") });
+    invalidate: [["/api/insurance/members"]],
+    success: existing ? t("factory-staff.memberUpdated") : t("factory-staff.memberAdded"),
+    onSaved: () => {
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   return (

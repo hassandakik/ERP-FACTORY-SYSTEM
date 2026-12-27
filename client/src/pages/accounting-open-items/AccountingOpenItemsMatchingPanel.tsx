@@ -1,3 +1,4 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import { confirmAction } from "@/components/ConfirmHost";
 // Extracted from ./AccountingOpenItems.tsx
 import { Button } from "@/components/ui/button";
@@ -195,7 +196,7 @@ function UnmatchButton({
   item,
 }: {
   asOfDate: string;
-  unmatch: UseMutationResult<unknown, Error, number, unknown>;
+  unmatch: UseMutationResult<unknown, ClientErrorLike, number, unknown>;
   link: Allocation;
   item: OpenItem;
 }) {

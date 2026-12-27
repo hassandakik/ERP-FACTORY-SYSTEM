@@ -3,6 +3,7 @@ import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
@@ -10,7 +11,6 @@ import { localDateStr } from "../factoryProductionTargetsModel";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const endpoint = "/api/factory/production-target-bonuses/checkout/manual-payments";
 
@@ -131,17 +131,17 @@ export function useProductionBonusManualPaymentPanelState({
     },
     onError: createPostOnError({ toast, t }),
   });
-  const reverse = useMutation({
+  const reverse = useSaveAction({
     mutationFn: createReverseRequest({ recordChanges, reverseRow, paymentDate }),
-    onSuccess: () => {
-      setReverseRow(null);
-      toast({
-        title: t("factory-production.manualBonusReversed"),
-        description: t("factory-production.aReversingReceiptVoucher"),
-      });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
+    invalidate: [[endpoint]],
+    success: {
+      title: t("factory-production.manualBonusReversed"),
+      description: t("factory-production.aReversingReceiptVoucher"),
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.reversalNotPosted") }),
+    onSaved: () => {
+      setReverseRow(null);
+    },
+    errorTitle: t("factory-production.reversalNotPosted"),
   });
   return {
     recordChanges,

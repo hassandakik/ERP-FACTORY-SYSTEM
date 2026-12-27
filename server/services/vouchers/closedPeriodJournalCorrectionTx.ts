@@ -2,7 +2,7 @@
 import { correctClosedManagementLedgerTx } from "../accounting/closedManagementLedgerCorrection";
 import type { Request } from "express";
 import { type DbTransaction } from "../../db";
-import { findIntercompanyCounterpart } from "../../routes/vouchers/intercompanyCounterpartRescale";
+import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 

@@ -7,7 +7,7 @@ import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
 import {
   buildLegacyPaymentReceiptEditTarget,
   type CentralPaymentReceiptBody,
-} from "../../routes/vouchers/buildLegacyPaymentReceiptEditTarget";
+} from "./buildLegacyPaymentReceiptEditTarget";
 import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 
 export function buildPaymentReceiptEditRequest(p: {

@@ -64,86 +64,87 @@ export function registerRawStockPartialOffloadScanRoutes(app: Express) {
     requireAuth,
     requireRole(...ADMIN_ROLES),
     validateRequest(partialOffloadScanApplyInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = resolveActiveCompanyId(req);
-        if (!companyId) return sendNoCompanySelected(res);
-        const { confirm, confirmationToken } = req.body || {};
+    (req: Request, res: Response) => applyPartialOffloadScan(req, res)
+  );
+}
 
-        if (!confirm) {
-          // ── Dry-run: identify containers, build token ──────────────────────
-          const rows = await getRawStockRecalcPreview(companyId);
-          const isTarget = (r: RecalcRow) => r.wasPartialReceipt || r.fullyUsed;
-          const affected = rows.filter((r) => isTarget(r) && r.changed && !r.fxUnresolved);
-          if (affected.length === 0) {
-            return res.json({ dryRun: true, count: 0, confirmationToken: null, affected: [] });
-          }
-          const containerIds = affected.map((r) => r.containerId).sort((a, b) => a - b);
-          const token = signRepairToken({
-            companyId,
-            containerIds,
-            userId: req.session.userId,
-            expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
-            kind: "partial-offload-fix",
-          });
-          return res.json({ dryRun: true, count: affected.length, confirmationToken: token, affected });
-        }
-        // ── Confirm: verify token and apply ────────────────────────────────
-        const hasMissingToken = () => !confirmationToken || typeof confirmationToken !== "string";
-        if (hasMissingToken()) {
-          return res.status(400).json({ code: "MISSING_TOKEN", message: "confirmationToken required" });
-        }
-        type PartialOffloadTokenPayload = { companyId: number; kind: string; containerIds: number[] };
-        let tokenPayload: PartialOffloadTokenPayload;
-        try {
-          tokenPayload = verifyRepairToken<PartialOffloadTokenPayload>(confirmationToken);
-        } catch (err: unknown) {
-          if (err instanceof ExpiredRepairTokenError) {
-            return res.status(400).json({ code: "TOKEN_EXPIRED", message: err.message });
-          }
-          return res
-            .status(400)
-            .json({ code: "INVALID_TOKEN", message: "Invalid or tampered token — re-run the scan first." });
-        }
-        const hasInvalidToken = () =>
-          tokenPayload.companyId !== companyId || tokenPayload.kind !== "partial-offload-fix";
-        if (hasInvalidToken()) {
-          return res.status(400).json({ code: "INVALID_TOKEN", message: "Token does not match this request." });
-        }
-        // Capture snapshot for undo log before applying
-        const snapshot = await captureRecalcSnapshot(companyId, tokenPayload.containerIds);
+async function applyPartialOffloadScan(req: Request, res: Response) {
+  try {
+    const companyId = resolveActiveCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
+    const { confirm, confirmationToken } = req.body || {};
 
-        const results = await applyRawStockRecalc(companyId, tokenPayload.containerIds, {
-          includeHistoricalContainers: true,
-          includeCompletedBatches: true,
-        });
+    if (!confirm) {
+      // ── Dry-run: identify containers, build token ──────────────────────
+      const rows = await getRawStockRecalcPreview(companyId);
+      const isTarget = (r: RecalcRow) => r.wasPartialReceipt || r.fullyUsed;
+      const affected = rows.filter((r) => isTarget(r) && r.changed && !r.fxUnresolved);
+      if (affected.length === 0) {
+        return res.json({ dryRun: true, count: 0, confirmationToken: null, affected: [] });
+      }
+      const containerIds = affected.map((r) => r.containerId).sort((a, b) => a - b);
+      const token = signRepairToken({
+        companyId,
+        containerIds,
+        userId: req.session.userId,
+        expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
+        kind: "partial-offload-fix",
+      });
+      return res.json({ dryRun: true, count: affected.length, confirmationToken: token, affected });
+    }
+    // ── Confirm: verify token and apply ────────────────────────────────
+    const hasMissingToken = () => !confirmationToken || typeof confirmationToken !== "string";
+    if (hasMissingToken()) {
+      return res.status(400).json({ code: "MISSING_TOKEN", message: "confirmationToken required" });
+    }
+    type PartialOffloadTokenPayload = { companyId: number; kind: string; containerIds: number[] };
+    let tokenPayload: PartialOffloadTokenPayload;
+    try {
+      tokenPayload = verifyRepairToken<PartialOffloadTokenPayload>(confirmationToken);
+    } catch (err: unknown) {
+      if (err instanceof ExpiredRepairTokenError) {
+        return res.status(400).json({ code: "TOKEN_EXPIRED", message: err.message });
+      }
+      return res
+        .status(400)
+        .json({ code: "INVALID_TOKEN", message: "Invalid or tampered token — re-run the scan first." });
+    }
+    const hasInvalidToken = () => tokenPayload.companyId !== companyId || tokenPayload.kind !== "partial-offload-fix";
+    if (hasInvalidToken()) {
+      return res.status(400).json({ code: "INVALID_TOKEN", message: "Token does not match this request." });
+    }
+    // Capture snapshot for undo log before applying
+    const snapshot = await captureRecalcSnapshot(companyId, tokenPayload.containerIds);
 
-        const applied = results.filter((r) => r.applied);
-        const skipped = results.filter((r) => !r.applied);
+    const results = await applyRawStockRecalc(companyId, tokenPayload.containerIds, {
+      includeHistoricalContainers: true,
+      includeCompletedBatches: true,
+    });
 
-        // Write undo log entry
-        await pool.query(
-          `INSERT INTO factory_recalc_undo_log
+    const applied = results.filter((r) => r.applied);
+    const skipped = results.filter((r) => !r.applied);
+
+    // Write undo log entry
+    await pool.query(
+      `INSERT INTO factory_recalc_undo_log
              (company_id, user_id, username, description, container_count, container_numbers, snapshot)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            companyId,
-            req.session.userId,
-            req.session.username || null,
-            `Partial-offload legacy cost fix — ${applied.length} container(s) corrected`,
-            applied.length,
-            applied.map((r) => r.containerNumber),
-            JSON.stringify(snapshot),
-          ]
-        );
-        res.json({ dryRun: false, applied: applied.length, skipped: skipped.length, results });
-      } catch (err: unknown) {
-        if (err instanceof RepairTokenConfigurationError) {
-          return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
-        }
-        logger.error("[partial-offload-scan apply] error:", { error: err });
-        sendHttpError(res, err);
-      }
+      [
+        companyId,
+        req.session.userId,
+        req.session.username || null,
+        `Partial-offload legacy cost fix — ${applied.length} container(s) corrected`,
+        applied.length,
+        applied.map((r) => r.containerNumber),
+        JSON.stringify(snapshot),
+      ]
+    );
+    res.json({ dryRun: false, applied: applied.length, skipped: skipped.length, results });
+  } catch (err: unknown) {
+    if (err instanceof RepairTokenConfigurationError) {
+      return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
     }
-  );
+    logger.error("[partial-offload-scan apply] error:", { error: err });
+    sendHttpError(res, err);
+  }
 }

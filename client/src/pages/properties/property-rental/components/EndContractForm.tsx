@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,6 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogFooter } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import type { CashAccount, Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
@@ -17,7 +16,6 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** What is left of the guarantee. */
 function GuaranteeRefundSummary({
@@ -68,7 +66,6 @@ export function EndContractForm({
 }) {
   const { t, tNode } = useModuleTranslation(propertyRentalCatalog);
   const apiBase = useApiBase();
-  const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
 
   const [endDate, setEndDate] = useState(getAppDate);
@@ -100,7 +97,6 @@ export function EndContractForm({
     refundAmount,
     refundAccountId,
     refundNotes,
-    toast,
     unitId,
     onClose,
   });
@@ -247,7 +243,6 @@ function useEnd({
   refundAmount,
   refundAccountId,
   refundNotes,
-  toast,
   unitId,
   onClose,
 }: {
@@ -260,12 +255,11 @@ function useEnd({
   refundAmount: string;
   refundAccountId: string;
   refundNotes: string;
-  toast: ReturnType<typeof useToast>["toast"];
   unitId: number;
   onClose: () => void;
 }) {
   const { t } = useModuleTranslation(propertyRentalCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/end`, {
         endDate,
@@ -275,24 +269,22 @@ function useEnd({
         refundCashAccountId: refundGuarantee && refundAccountId ? parseInt(refundAccountId) : null,
         refundNotes: refundGuarantee ? refundNotes : undefined,
       }),
-    onSuccess: () => {
-      toast({
-        title: t("property-rental.contractEnded"),
-        description: refundGuarantee
-          ? t("property-rental.unitVacatedGuaranteeRefund", {
-              fmtMoneyCurrency: String(fmtMoneyCurrency(refundAmount, contract.currency)),
-            })
-          : t("property-rental.unitIsNowVacant"),
-      });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+    invalidate: [[apiBase + "/units"], [apiBase + "/units", unitId, "detail"], [apiBase + "/payments"]],
+    success: {
+      title: t("property-rental.contractEnded"),
+      description: refundGuarantee
+        ? t("property-rental.unitVacatedGuaranteeRefund", {
+            fmtMoneyCurrency: String(fmtMoneyCurrency(refundAmount, contract.currency)),
+          })
+        : t("property-rental.unitIsNowVacant"),
+    },
+    onSaved: () => {
       if (apiBase === API.properties.rental.path) {
         void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
       }
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("property-rental.updateFailed") }),
+    errorTitle: t("property-rental.updateFailed"),
   });
 }
 

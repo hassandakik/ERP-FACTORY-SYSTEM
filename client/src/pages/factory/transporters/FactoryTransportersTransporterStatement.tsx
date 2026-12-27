@@ -3,11 +3,11 @@ import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { useMemo, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,6 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { transporterStatementColumns } from "./transporterStatementColumns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // ─────────────────────────────────────────────────────────────
 // STATEMENT VIEW (detail page)
@@ -32,7 +31,6 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const { selectedCompany } = useCompany();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { toast } = useToast();
   const [chargeOpen, setChargeOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
@@ -45,17 +43,14 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
     queryFn: async () => (await apiRequest("GET", `${API}/${transporterId}`)).json(),
   });
 
-  const deleteTx = useMutation({
+  const deleteTx = useSaveAction({
     mutationFn: async (txId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("DELETE", `${API}/${transporterId}/transactions/${txId}`);
     },
-    onSuccess: () => {
-      toast({ title: t("factory-loading.entryDeleted") });
-      void queryClient.invalidateQueries({ queryKey: [API] });
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.deleteFailed") }),
+    invalidate: [[API], companyQueryKey(API, selectedCompany?.id, transporterId)],
+    success: t("factory-loading.entryDeleted"),
+    errorTitle: t("factory-loading.deleteFailed"),
   });
 
   const handlePrint = useReactToPrint({ contentRef: printRef });

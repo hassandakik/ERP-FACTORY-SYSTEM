@@ -4,14 +4,13 @@
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
 import { useState, useCallback } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertCircle, CheckCircle2, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 
@@ -19,7 +18,6 @@ import type { OpeningStockRow } from "../types";
 import { ImportModeChooser } from "./ImportModeChooser";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const MONO = { className: "font-mono" };
 
@@ -32,21 +30,20 @@ export function OpeningStockImport() {
     errors: string[];
     recalcStats?: { totalAllocatedKg: number };
   } | null>(null);
-  const { toast } = useToast();
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (items: OpeningStockRow[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/import/opening-raw-stock", { items });
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("factory-containers.importComplete"),
+      description: t("factory-containers.openingStockRecordsImported", { imported: String(data.imported) }),
+    }),
+    onSaved: (data) => {
       setResult(data);
-      toast({
-        title: t("factory-containers.importComplete"),
-        description: t("factory-containers.openingStockRecordsImported", { imported: String(data.imported) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
+    errorTitle: t("factory-containers.importFailed"),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

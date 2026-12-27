@@ -1,5 +1,5 @@
 // Extracted from ./with-entries-parts.ts
-import { normalizeVoucherEntryAmounts } from "../../../services/accounting/currencyAmounts";
+import { normalizeVoucherEntryAmounts } from "../../accounting/currencyAmounts";
 import { toMoney } from "../../../lib/money";
 import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
 import { lockedCurrencyAmounts } from "./lockedCurrencyAmounts";

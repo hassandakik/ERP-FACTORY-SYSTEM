@@ -14,13 +14,13 @@ import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employee
 import { removeFactoryDaybookMirrorTx } from "../../services/accounting/factoryDaybookMirrorRemoval";
 import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
-import type { loadGoldenCoastSettlementForDelete } from "./loadGoldenCoastSettlementForDelete";
+import type { loadGoldenCoastSettlementForDelete } from "../../services/vouchers/loadGoldenCoastSettlementForDelete";
 import {
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,
   parseSettlementSourceId,
   isSameManualCashLifecycle,
   type ParsedSettlementSource,
-} from "./loadGoldenCoastSettlementForDelete";
+} from "../../services/vouchers/loadGoldenCoastSettlementForDelete";
 import { defined } from "@shared/defined";
 
 export function isExactClientPrefix(sourceId: string, clientSaleId: string): boolean {

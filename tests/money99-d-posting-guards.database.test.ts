@@ -8,7 +8,7 @@ import { readVoucherAuditState, writeVoucherAuditTx } from "../server/routes/hel
 import { postAccrualPassTx } from "../server/routes/rental/shared/accrual-posting";
 import { maybeRunAutoTransfer } from "../server/routes/rental/shared/auto-transfer";
 import { queueRevisedTransferWhatsApp } from "../server/routes/vouchers/immutableStockTransferRevisionRoutesHelpers";
-import { guardVoucherWithEntriesCorrection } from "../server/routes/vouchers/transfer/guardVoucherWithEntriesCorrection";
+import { guardVoucherWithEntriesCorrection } from "../server/services/vouchers/transfer/guardVoucherWithEntriesCorrection";
 import { defined } from "../shared/defined";
 import { rowInserter } from "./helpers/insertRow";
 import { whileChanging } from "./helpers/money99aRoute";

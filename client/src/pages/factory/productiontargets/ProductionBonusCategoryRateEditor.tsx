@@ -1,6 +1,6 @@
 // Editor state and dialog for adding a new Production Bonus category-rate version.
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -9,11 +9,9 @@ import { FORM_MESSAGES, requiredChoice } from "@/components/form-dialog/formSche
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { bonusText } from "@/i18n/factoryProductionBonusCheckoutTranslations";
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { isBonusCategoryDate, parseBonusCategoryRate } from "@shared/productionTargetBonusCategoryRates";
 import {
@@ -24,7 +22,6 @@ import {
 } from "./productionBonusCategoryRatesApi";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Language = Parameters<typeof bonusText>[1];
 
@@ -54,7 +51,6 @@ export function useCategoryRateEditor({
   language: Language;
 }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [initialValues, setInitialValues] = useState<CategoryRateValues>(emptyValues);
   const [effectiveFrom, setEffectiveFrom] = useState(() => localDateStr(new Date()));
@@ -70,7 +66,7 @@ export function useCategoryRateEditor({
     setRequestKey(crypto.randomUUID());
     setEditing(true);
   }
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: ({ category, rate, enabled, note }: CategoryRateValues) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api("POST", endpoint, {
@@ -82,17 +78,19 @@ export function useCategoryRateEditor({
         requestKey,
       });
     },
-    onSuccess: () => {
-      setEditing(false);
-      toast({
-        title: t("factory-production.categoryRateSaved"),
-        description: bonusText("categorySavedToast", language),
-      });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCategoryPreview.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.productionTargetBonusCheckout.path] });
+    invalidate: [
+      [endpoint],
+      [API.factory.productionTargetBonusCategoryPreview.path],
+      [API.factory.productionTargetBonusCheckout.path],
+    ],
+    success: {
+      title: t("factory-production.categoryRateSaved"),
+      description: bonusText("categorySavedToast", language),
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.categoryRateNotSaved") }),
+    onSaved: () => {
+      setEditing(false);
+    },
+    errorTitle: t("factory-production.categoryRateNotSaved"),
   });
   return { editing, setEditing, initialValues, effectiveFrom, openEditor, save };
 }

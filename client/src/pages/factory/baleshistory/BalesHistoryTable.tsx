@@ -1,4 +1,5 @@
 // Extracted from ./BalesHistory.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BalesHistoryTableBodySection } from "./BalesHistoryTableBodySection";
@@ -71,7 +72,7 @@ export function BalesHistoryTable({
   startEditName: (baleId: number, currentName: string) => void;
   toggleGroup: (key: string) => void;
   toggleSelect: (id: number) => void;
-  updateStatus: UseMutationResult<Response, Error, { id: number; status: string }, unknown>;
+  updateStatus: UseMutationResult<Response, ClientErrorLike, { id: number; status: string }, unknown>;
   wrapAdminAction: (fn: () => void, label?: string) => void;
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);

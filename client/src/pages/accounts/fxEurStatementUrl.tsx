@@ -2,6 +2,7 @@
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
@@ -127,7 +128,7 @@ export function useFxAgentEurStatementState({
       setConfirmDelete(false);
     },
   });
-  const reverseMutation = useMutation({
+  const reverseMutation = useSaveAction({
     mutationFn: async (params: { conversionId: number; reason: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", "/api/factory/fx-agent-wallets/" + walletId + "/reverse-conversion", {
@@ -136,12 +137,12 @@ export function useFxAgentEurStatementState({
         requestKey: "eur-ledger-reverse-" + params.conversionId + "-" + Date.now(),
       });
     },
-    onSuccess: () => {
-      toast({ title: t("accounts.eurConversion"), description: t("accounts.originalUsdBasis") });
+    success: { title: t("accounts.eurConversion"), description: t("accounts.originalUsdBasis") },
+    onSaved: () => {
       invalidateFx();
       setReverseId(null);
     },
-    onError: saveErrorToast(toast, { title: t("accounts.conversionReversal") }),
+    errorTitle: t("accounts.conversionReversal"),
   });
   return {
     allSelected,

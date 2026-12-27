@@ -2,12 +2,12 @@ import type { CameraScanFeedback } from "@/components/useMobileBarcodeScannerSta
 import type { Dispatch, SetStateAction, RefObject } from "react";
 // Extracted from ./FactoryInvoiceLoadingScan.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useFactoryInvoiceLoadingScanData } from "./useFactoryInvoiceLoadingScanData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /**
  * Leaves a session that was just completed or cancelled. The summary read before
@@ -26,7 +26,6 @@ export function useFactoryInvoiceLoadingScanState() {
   const {
     navigate,
     invoiceId,
-    toast,
     exportSessionExcel,
     language,
     formatDisplayDate,
@@ -85,58 +84,56 @@ export function useFactoryInvoiceLoadingScanState() {
     onError: createScanBaleOnError({ setScanInput, flashFeedback, setCameraScanFeedback, scanRef }),
   });
 
-  const removeBaleFromSessionMutation = useMutation({
+  const removeBaleFromSessionMutation = useSaveAction({
     mutationFn: async ({ sessionId, baleId }: { sessionId: number; baleId: number }) => {
       const res = await apiRequest("DELETE", `/api/factory/invoice-loading-sessions/${sessionId}/bales/${baleId}`);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
-      toast({ title: t("factory-loading.removed"), description: t("factory-loading.baleRemovedAndReturned") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.removeFailed") }),
+    invalidate: [[`/api/factory/invoices/${invoiceId}/loading-summary`]],
+    success: { title: t("factory-loading.removed"), description: t("factory-loading.baleRemovedAndReturned") },
+    errorTitle: t("factory-loading.removeFailed"),
   });
 
-  const completeSessionMutation = useMutation({
+  const completeSessionMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoice-loading-sessions/${activeSessionId}/complete`);
       return res.json();
     },
-    onSuccess: () => {
-      leaveClosedSession(invoiceId, setActiveSessionId);
-      toast({
-        title: t("factory-loading.completed"),
-        description: t("factory-loading.loadingSessionCompletedSuccess"),
-      });
+    success: {
+      title: t("factory-loading.completed"),
+      description: t("factory-loading.loadingSessionCompletedSuccess"),
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.updateFailed") }),
+    onSaved: () => {
+      leaveClosedSession(invoiceId, setActiveSessionId);
+    },
+    errorTitle: t("factory-loading.updateFailed"),
   });
 
-  const cancelSessionMutation = useMutation({
+  const cancelSessionMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoice-loading-sessions/${activeSessionId}/cancel`);
       return res.json();
     },
-    onSuccess: () => {
+    success: { title: t("factory-loading.cancelled"), description: t("factory-loading.loadingSessionCancelled") },
+    onSaved: () => {
       leaveClosedSession(invoiceId, setActiveSessionId);
-      toast({ title: t("factory-loading.cancelled"), description: t("factory-loading.loadingSessionCancelled") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.cancelFailed") }),
+    errorTitle: t("factory-loading.cancelFailed"),
   });
 
-  const createRemainingProformaMutation = useMutation({
+  const createRemainingProformaMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/invoices/${invoiceId}/create-remaining-proforma`);
       return res.json() as Promise<{ proformaId: number; proformaName: string }>;
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("factory-loading.proformaCreated"),
-        description: t("factory-loading.isReadyOpeningNow", { proformaName: String(data.proformaName) }),
-      });
+    success: (data) => ({
+      title: t("factory-loading.proformaCreated"),
+      description: t("factory-loading.isReadyOpeningNow", { proformaName: String(data.proformaName) }),
+    }),
+    onSaved: (data) => {
       navigate(`/factory/sales/proformas/${data.proformaId}`);
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
+    errorTitle: t("factory-loading.saveFailed"),
   });
 
   const handleScan = (e: React.FormEvent) => {

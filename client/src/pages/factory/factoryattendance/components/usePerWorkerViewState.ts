@@ -4,9 +4,9 @@ import { useAttendanceDateRange } from "../useAttendanceDateRange";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import type { AttendanceBulkRecord, AttendanceRecord, WorkerRow } from "../types";
 import {
   attendancePastDates,
@@ -17,11 +17,9 @@ import {
 import { generateDateRange } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function usePerWorkerViewState() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>("");
@@ -93,22 +91,20 @@ export function usePerWorkerViewState() {
   const selectAll = () => markAll(true);
   const deselectAll = () => markAll(false);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: (payload: { records: AttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", "/api/factory/attendance/bulk", { records: payload.records, ...payload.credentials });
     },
-    onSuccess: (_, { records }) => {
+    invalidate: [["/api/factory/attendance/worker", workerIdNum, startDate, endDate]],
+    success: (_, { records }) => ({
+      title: t("factory-staff.attendanceSaved"),
+      description: t("factory-staff.daysSavedForThis", { count: String(records.length) }),
+    }),
+    onSaved: () => {
       closeApproval();
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/attendance/worker", workerIdNum, startDate, endDate],
-      });
-      toast({
-        title: t("factory-staff.attendanceSaved"),
-        description: t("factory-staff.daysSavedForThis", { count: String(records.length) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   const handleSave = () => {

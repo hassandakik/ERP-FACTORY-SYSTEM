@@ -1,11 +1,10 @@
 // Extracted from ./AdvancedRestrictionsPanel.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { PERMISSION_CATALOG, type PermissionEntry } from "@shared/permissionConfig";
 import {
   IS_NORMAL_USER,
@@ -21,7 +20,6 @@ export function useAdvancedRestrictionsPanelState({
   role,
   companyId,
 }: Pick<AdvancedRestrictionsPanelProps, "role" | "companyId">) {
-  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
 
@@ -47,7 +45,7 @@ export function useAdvancedRestrictionsPanelState({
   }, [allPermissions, role]);
 
   // ── Mutation ─────────────────────────────────────────────────────────────
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (updates: { featureKey: string; enabled: boolean }[]) => {
       const res = await apiRequest("PUT", "/api/settings/role-permissions", {
         companyId,
@@ -55,10 +53,8 @@ export function useAdvancedRestrictionsPanelState({
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", companyId] });
-    },
-    onError: saveErrorToast(toast, { title: t("settings.saveFailed") }),
+    invalidate: [["/api/settings/role-permissions", companyId]],
+    errorTitle: t("settings.saveFailed"),
   });
 
   const toggleKey = (key: string, currentChecked: boolean) => {

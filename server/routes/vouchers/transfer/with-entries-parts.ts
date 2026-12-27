@@ -1,4 +1,4 @@
-import { replacementCurrencyFields } from "./replacementCurrencyFields";
+import { replacementCurrencyFields } from "../../../services/vouchers/transfer/replacementCurrencyFields";
 import { syncReplacementPostingTx } from "../../../services/vouchers/transfer/syncReplacementPostingTx";
 // Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
@@ -26,8 +26,8 @@ import {
   type ReplacementEntryTargets,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
-import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
-import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
+import { validateVoucherWithEntriesUpdate } from "../../../services/vouchers/transfer/validateVoucherWithEntriesUpdate";
+import { guardVoucherWithEntriesCorrection } from "../../../services/vouchers/transfer/guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
 import { expectedVoucherVersion } from "../../../services/accounting/voucher/voucherEditVersion";

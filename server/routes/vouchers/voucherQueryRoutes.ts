@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 
-import { loadVoucherRelatedData } from "./voucherDetailBatching";
+import { loadVoucherRelatedData } from "../../services/vouchers/voucherDetailBatching";
 
 import { assertActiveCompanyAccess, sendCompanyAccessError } from "../../security/companyAccessBoundary";
 import { toMoney } from "../../lib/money";
@@ -16,7 +16,10 @@ import {
   isStockTransferVoucherType,
   posTransferVisibleItems,
 } from "../../services/pos/posDaybookTransferAccess";
-import { withPropertiesRentalTenantNames, withPropertiesRentalEntryNames } from "../../services/rental/rentalVoucherTenantRead";
+import {
+  withPropertiesRentalTenantNames,
+  withPropertiesRentalEntryNames,
+} from "../../services/rental/rentalVoucherTenantRead";
 import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
 import { readClosedPosPriceEditor } from "../../services/pos/edit/closedPosPriceCorrectionState";
 import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
@@ -73,7 +76,8 @@ export function registerVoucherQueryRoutes(app: Express) {
       // Never return ledger entries, transfer valuations, or other sources'
       // item rows through the generic voucher detail endpoint.
       const liveContext = await getActiveCompanyPermissionContext(req);
-      const matchesHasRolePermissionLive = () => hasRolePermission(liveContext.role, "pos.terminal") && isStockTransferVoucherType(voucher.voucherType);
+      const matchesHasRolePermissionLive = () =>
+        hasRolePermission(liveContext.role, "pos.terminal") && isStockTransferVoucherType(voucher.voucherType);
       if (matchesHasRolePermissionLive()) {
         const scope = await getPosTransferScope(liveContext, voucher.id);
         if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });

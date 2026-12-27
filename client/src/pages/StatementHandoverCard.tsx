@@ -1,6 +1,7 @@
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
@@ -83,7 +84,7 @@ export function StatementHandoverCard({
     },
     onError: fail(t("accounts.handoverPreviewFailed")),
   });
-  const executeMutation = useMutation({
+  const executeMutation = useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest("POST", "/api/admin/account-migration/statement-handover/execute", {
@@ -91,13 +92,13 @@ export function StatementHandoverCard({
           expectedDigest: defined(preview, "handover preview").digest,
         })
       ).json() as Promise<HandoverReceipt>,
-    onSuccess: (data) => {
+    success: (data) => ({ title: t("accounts.handoverReceiptRecorded"), description: String(data.handoverId) }),
+    onSaved: (data) => {
       setReceipt(data);
       setConfirmOpen(false);
       setPreview(null);
-      toast({ title: t("accounts.handoverReceiptRecorded"), description: String(data.handoverId) });
     },
-    onError: fail(t("accounts.handoverFailed")),
+    errorTitle: t("accounts.handoverFailed"),
   });
   const ready = Boolean(srcCompanyId && destCompanyId && accountId && srcCompanyId !== destCompanyId);
 

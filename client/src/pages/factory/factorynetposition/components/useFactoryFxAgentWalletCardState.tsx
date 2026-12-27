@@ -1,10 +1,10 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useToast } from "@/hooks/use-toast";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,6 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -88,6 +87,15 @@ function useOperationKey() {
   };
 }
 
+/** Everything an FX agent transaction changes. */
+const FX_AGENT_WALLET_QUERIES = [
+  ["/api/factory/fx-agent-wallets"],
+  ["/api/factory/net-position"],
+  [API.ledgerAccounts.list.path],
+  [API.factory.suppliers.path],
+  ["/api/factory/suppliers/with-balances"],
+];
+
 export function useFactoryFxAgentWalletCardState({
   asOf,
   readOnly,
@@ -98,7 +106,6 @@ export function useFactoryFxAgentWalletCardState({
   scopeAccountId?: number;
 }) {
   const { t } = useModuleTranslation(factoryBooksCatalog);
-  const { toast } = useToast();
   const { data: user } = useQuery(authenticatedUserQueryOptions());
   // The company role must also allow changes: View Only and Create Only never post FX agent transactions.
   const recordChanges = useExistingRecordChangeAccess();
@@ -142,22 +149,18 @@ export function useFactoryFxAgentWalletCardState({
     queryFn: () => fetchWalletConversions(active),
   });
   const operationKey = useOperationKey();
-  const write = useMutation({
+  const write = useSaveAction({
     mutationFn: createWriteRequest({ recordChanges, operationKey }),
-    onSuccess: () => {
+    invalidate: FX_AGENT_WALLET_QUERIES,
+    success: t("factory-books.fxAgentTransactionSaved"),
+    onSaved: () => {
       operationKey.done();
       setNotes("");
-      toast({ title: t("factory-books.fxAgentTransactionSaved") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
       setRebaselineReason("");
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       setUsdAmount("");
       setEurAmount("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-books.fxTransactionRefused") }),
+    errorTitle: t("factory-books.fxTransactionRefused"),
   });
   return {
     accountId,

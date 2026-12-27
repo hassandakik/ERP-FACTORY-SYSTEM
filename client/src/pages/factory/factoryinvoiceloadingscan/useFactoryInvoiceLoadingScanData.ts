@@ -1,6 +1,7 @@
 // Extracted from ./useFactoryInvoiceLoadingScanState.ts
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
@@ -13,7 +14,6 @@ import type { LoadingSummaryResponse } from "./types";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 class LoadingSummaryError extends Error {
   constructor(
@@ -140,18 +140,18 @@ export function useFactoryInvoiceLoadingScanData() {
     setTimeout(() => setScanFlash(null), 1800);
   }, []);
 
-  const createSessionMutation = useMutation({
+  const createSessionMutation = useSaveAction({
     mutationFn: createSessionRequest({ invoiceId, truckNo, driverName, notes }),
-    onSuccess: (data) => {
+    invalidate: [[`/api/factory/invoices/${invoiceId}/loading-summary`]],
+    success: (data) => ({
+      title: t("factory-loading.sessionStarted"),
+      description: t("factory-loading.loadingSessionIsNow", { id: String(data.session.id) }),
+    }),
+    onSaved: (data) => {
       setActiveSessionId(data.session.id);
       setShowStartForm(false);
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
-      toast({
-        title: t("factory-loading.sessionStarted"),
-        description: t("factory-loading.loadingSessionIsNow", { id: String(data.session.id) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
+    errorTitle: t("factory-loading.saveFailed"),
   });
   return {
     navigate,
