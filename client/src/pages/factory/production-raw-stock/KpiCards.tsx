@@ -1,6 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ArrowDownCircle, ArrowUpCircle, Package } from "lucide-react";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 

@@ -7,7 +7,7 @@
  * Purely presentational over the model returned by useStockAdjustmentFormModel.
  */
 
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";

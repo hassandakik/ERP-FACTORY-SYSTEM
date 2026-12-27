@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, type DataTableColumn, type DataTableColumnInput } from "@/components/ui/data-table";
-import { formatCount, formatQuantity } from "@/lib/formatNumber";
+import { formatCount, formatQuantity } from "@/lib/format";
 import { ViewUsd } from "@/components/ViewUsd";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import type { RefSacSaleRow, RefSacStockRow } from "@shared/factoryRefSacReportMath";

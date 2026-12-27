@@ -20,14 +20,12 @@ export default function AICommandCenter() {
     approvals,
     approveAction,
     cancelTask,
-    completedSteps,
     createTask,
     fileRef,
     handleKeyDown,
     handleSubmit,
     instruction,
     plan,
-    progress,
     rejectAction,
     runTask,
     setActiveTaskId,
@@ -95,7 +93,7 @@ export default function AICommandCenter() {
                   )}
                   <HiddenFileInput
                     ref={fileRef}
-                    accept=".xlsx,.xls,.csv"
+                    accept=".xlsx,.xls,.csv,.pdf"
                     onChange={(e) => setUploadedFile(e.target.files?.[0] ?? null)}
                     aria-label={t("ai-command-center.attachExcelFile")}
                     data-testid="input-file-upload"
@@ -133,9 +131,7 @@ export default function AICommandCenter() {
             approvals={approvals}
             approveAction={approveAction}
             cancelTask={cancelTask}
-            completedSteps={completedSteps}
             plan={plan}
-            progress={progress}
             rejectAction={rejectAction}
             runTask={runTask}
             setActiveTaskId={setActiveTaskId}
@@ -168,12 +164,11 @@ function ExampleInstructionsCard({
       <CardContent>
         <div className="space-y-1.5">
           {[
-            "Show me all items with stock below reorder level",
-            "Find supplier ACME and check their balance",
-            "Validate item codes: ITM001, ITM002, ITM999",
-            "Get today's sales summary and top items",
-            "Prepare a payment voucher draft for $5,000",
-            "Check pricing health — any items selling below cost?",
+            t("ai-command-center.exampleCategories"),
+            t("ai-command-center.exampleSupplier"),
+            t("ai-command-center.exampleImport"),
+            t("ai-command-center.examplePrice"),
+            t("ai-command-center.exampleSales"),
           ].map((ex) => (
             <button
               key={ex}

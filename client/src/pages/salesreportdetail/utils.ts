@@ -3,7 +3,7 @@
  *
  * Extracted from SalesReportDetail.tsx during the Phase 4 god-file split.
  */
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 
 export const formatNumericValue = (value: string | number): string => {
   const num = typeof value === "string" ? parseFloat(value) : value;
@@ -24,8 +24,7 @@ export const LOCATION_PALETTE = [
   {
     dot: "bg-emerald-500",
     text: "text-success-soft-foreground",
-    badge:
-      "bg-success-soft text-success-soft-foreground border border-success-soft-border",
+    badge: "bg-success-soft text-success-soft-foreground border border-success-soft-border",
   },
   {
     dot: "bg-violet-500",
@@ -36,14 +35,12 @@ export const LOCATION_PALETTE = [
   {
     dot: "bg-amber-500",
     text: "text-warning-soft-foreground",
-    badge:
-      "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
+    badge: "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
   },
   {
     dot: "bg-destructive",
     text: "text-destructive-soft-foreground",
-    badge:
-      "bg-destructive-soft text-destructive-soft-foreground border border-destructive-soft-border",
+    badge: "bg-destructive-soft text-destructive-soft-foreground border border-destructive-soft-border",
   },
   {
     dot: "bg-cyan-500",
@@ -54,8 +51,7 @@ export const LOCATION_PALETTE = [
   {
     dot: "bg-orange-500",
     text: "text-warning-soft-foreground",
-    badge:
-      "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
+    badge: "bg-warning-soft text-warning-soft-foreground border border-warning-soft-border",
   },
   {
     dot: "bg-pink-500",

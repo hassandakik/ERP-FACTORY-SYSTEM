@@ -67,7 +67,6 @@ export {
   formatErpMoneyDisplay,
   formatErpMoneyNumber,
   formatErpNumber,
-  formatErpCurrencyNumber,
   formatErpFixedQuantity,
   erpDebitCreditClass,
 } from "./erpDisplay";
@@ -76,10 +75,5 @@ export {
 export { ErpReportExportMenu } from "./ErpReportExportMenu";
 export type { ErpReportExportMenuProps, ErpReportExportOption } from "./ErpReportExportMenu";
 export { ErpReportPrintFooter } from "./ErpReportPrintFooter";
-export {
-  erpReportFileName,
-  exportErpReportRowsExcel,
-  buildErpReportCsv,
-  exportErpReportCsv,
-} from "./erpReportExports";
+export { erpReportFileName, exportErpReportRowsExcel, buildErpReportCsv, exportErpReportCsv } from "./erpReportExports";
 export type { ErpReportFileExtension } from "./erpReportExports";

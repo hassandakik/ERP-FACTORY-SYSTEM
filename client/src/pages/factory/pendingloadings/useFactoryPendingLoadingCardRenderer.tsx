@@ -6,7 +6,7 @@ import { Clock, Download, Link, Package, Pencil, Play, Save, Trash2, Weight, X }
 import { Textarea } from "@/components/ui/textarea";
 import { PriorityScanLoadingControl } from "./PriorityScanLoadingControl";
 import { type PendingLoad } from "./FactoryPendingLoadingsTypes";
-import { formatKg } from "@/lib/formatNumber";
+import { formatKg } from "@/lib/format";
 import { useFactoryPendingLoadingsData } from "./useFactoryPendingLoadingsData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";

@@ -1,33 +1,46 @@
 // Extracted from ./registerAiAgentRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 import { desc, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import {
-  assertTaskOwner,
-  executeStep,
-  generateTaskPlan,
-  planForViewer,
-  type TaskPlan,
-} from "../../services/application-ai-lazy/aiAgentRoutesGenerateTaskPlan";
+import { agentCaller, approvalForViewer, planForViewer } from "./aiAgentTaskAccess";
+import { getAvailableProviders } from "../../chat/aiProviders";
 import { resolveChatAccess } from "../../chat/chatAccess";
+import { assertTaskOwner } from "../../services/aiAgent/taskOwner";
+import { requireAIActionPermission } from "../../lib/aiActionPermission";
+import { addUserReply, claimTask, readPlan, runClaimedTask, saveRun } from "../../services/aiAgent/agentRunner";
+import { purchaseAttachmentSchema } from "../../services/aiAgent/purchaseAttachment";
+import type { TaskPlan } from "../../services/aiAgent/agentTypes";
 import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import {
+  emptyQuery,
+  stringParam,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+
+const MAX_INSTRUCTION = 10_000;
 
 // instruction stays optional: the handler answers its own 400 without it.
 const createTaskInput = {
   query: emptyQuery,
-  body: z.strictObject({ instruction: z.string().nullable().optional() }),
+  body: z.strictObject({
+    instruction: z.string().max(MAX_INSTRUCTION).nullable().optional(),
+    // The purchase order read from an attached file by POST /api/chatbot/parse-po-file.
+    attachment: purchaseAttachmentSchema.optional(),
+  }),
 } satisfies RequestSchemas;
 
-// The handler parses the id itself.
+// The handler parses the id itself. `message` carries on a finished job.
 const runTaskInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: emptyBody,
+  body: z.strictObject({ message: z.string().trim().min(1).max(MAX_INSTRUCTION).optional() }),
 } satisfies RequestSchemas;
 
 function registerAiAgentTaskReadRoutes(app: Express) {
@@ -80,18 +93,17 @@ function registerAiAgentTaskReadRoutes(app: Express) {
           .orderBy(desc(aiAgentApprovals.createdAt));
 
         const access = await resolveChatAccess(req);
-        res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals });
+        const shown = approvals.map((approval) => approvalForViewer(approval, access));
+        res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals: shown });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
 }
 
 export function registerAiAgentTaskRoutes(app: Express) {
-  // ── POST /api/ai-agent/tasks — create task + generate plan ────────────────
+  // ── POST /api/ai-agent/tasks — give the AI worker a job ──────────────────
   app.post(
     "/api/ai-agent/tasks",
     requireAuth,
@@ -100,41 +112,40 @@ export function registerAiAgentTaskRoutes(app: Express) {
     validateRequest(createTaskInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        const userId = req.session.userId;
-        if (!companyId || !userId) return sendNoCompanySelected(res);
-
-        const instruction = String(req.body.instruction || "").trim();
+        const caller = await agentCaller(req, res);
+        if (!caller) return;
+        const { body } = validatedInput(req, createTaskInput);
+        const instruction = (body.instruction ?? "").trim();
         if (!instruction) return res.status(400).json({ message: "instruction is required" });
+        const denied = await requireAIActionPermission(req, "write");
+        if (denied) return res.status(denied.code).json({ message: denied.message });
+        if (getAvailableProviders().length === 0) {
+          return res.status(409).json(apiError("AI_WORKER_NOT_SET_UP"));
+        }
 
-        // Generate AI plan
-        const plan = await generateTaskPlan(instruction);
-
+        const plan: TaskPlan = { taskType: "general", description: "", steps: [], attachment: body.attachment };
         const [task] = await db
           .insert(aiAgentTasks)
           .values({
-            companyId,
-            userId,
+            companyId: caller.companyId,
+            userId: caller.userId,
             taskType: plan.taskType,
             userInstruction: instruction,
             status: "planned",
             planJson: plan,
           })
           .returning();
-
-        res.status(201).json({ ...task, plan });
+        res.status(201).json({ ...task, planJson: planForViewer(plan, await resolveChatAccess(req)) });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
 
   registerAiAgentTaskReadRoutes(app);
 
-  // ── POST /api/ai-agent/tasks/:id/run — execute pending steps ─────────────
-  // Runs all consecutive read-only steps, then stops at the first approval step.
+  // ── POST /api/ai-agent/tasks/:id/run — work on the job ───────────────────
+  // Answers "planned" when there is more to do: the page then asks again.
   app.post(
     "/api/ai-agent/tasks/:id/run",
     requireAuth,
@@ -143,110 +154,35 @@ export function registerAiAgentTaskRoutes(app: Express) {
     validateRequest(runTaskInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        const userId = req.session.userId;
-        if (!companyId || !userId) return sendNoCompanySelected(res);
-
-        const taskId = parseInt(req.params.id);
+        const caller = await agentCaller(req, res);
+        if (!caller) return;
+        const { params, body } = validatedInput(req, runTaskInput);
+        const taskId = parseInt(params.id);
         if (isNaN(taskId)) return res.status(400).json({ message: "Invalid task id" });
+        const denied = await requireAIActionPermission(req, "write");
+        if (denied) return res.status(denied.code).json({ message: denied.message });
 
-        const task = await assertTaskOwner(taskId, companyId);
-
-        if (["completed", "failed", "cancelled"].includes(task.status)) {
-          return res.status(409).json({ message: `Task is already ${task.status}` });
-        }
-        if (task.status === "waiting_for_approval") {
-          return res.status(409).json({ message: "Task is waiting for an approval" });
-        }
-
-        const plan = readTaskPlan();
-        if (!Array.isArray(plan.steps) || plan.steps.length === 0) {
-          await db
-            .update(aiAgentTasks)
-            .set({ status: "completed", updatedAt: new Date() })
-            .where(eq(aiAgentTasks.id, taskId));
-          return res.json({ status: "completed", plan });
-        }
-
-        // The steps read only what this user may see (role and cost visibility).
-        const access = await resolveChatAccess(req);
-
-        // Mark task as running
-        await db
-          .update(aiAgentTasks)
-          .set({ status: "running", updatedAt: new Date() })
-          .where(eq(aiAgentTasks.id, taskId));
-
-        let waitingForApproval = false;
-        let failedStep = false;
-        let approvalId: number | undefined;
-
-        for (const step of plan.steps) {
-          if (step.status !== "pending") continue;
-
-          const { step: updatedStep, approvalId: aId } = await executeStep(step, companyId, userId, taskId, access);
-          // executeStep() updates `step` in place and returns that same object.
-
-          if (updatedStep.status === "waiting_approval") {
-            waitingForApproval = true;
-            approvalId = aId;
-            break;
-          }
-          if (updatedStep.status === "failed") {
-            failedStep = true;
-            break;
-          }
-        }
-
-        // Check if all steps are done
-        const allDone = plan.steps.every((s) =>
-          ["completed", "failed", "skipped", "waiting_approval"].includes(s.status)
+        await assertTaskOwner(taskId, caller.companyId);
+        const claimed = await claimTask(
+          taskId,
+          body.message ? ["planned", "completed", "failed", "cancelled"] : ["planned"]
         );
-
-        const newStatus = deriveTaskStatus();
-
-        const saveTaskProgress = () =>
-          db
-            .update(aiAgentTasks)
-            .set({
-              status: newStatus,
-              planJson: plan,
-              updatedAt: new Date(),
-              errorMessage: failedStep
-                ? (plan.steps.find((s) => s.status === "failed")?.error ?? "A step failed")
-                : null,
-            })
-            .where(eq(aiAgentTasks.id, taskId));
-        await saveTaskProgress();
-
-        res.json({ status: newStatus, plan, approvalId });
-
-        function readTaskPlan() {
-          return (task.planJson ?? { steps: [] }) as TaskPlan;
+        if (!claimed) return res.status(409).json(apiError("AI_WORKER_BUSY"));
+        // Read again now that no other request can change it.
+        const current = await assertTaskOwner(taskId, caller.companyId);
+        if (body.message) {
+          const plan = readPlan(current);
+          addUserReply(plan, body.message);
+          current.planJson = plan;
+          await saveRun(taskId, { status: "running", plan });
         }
 
-        function deriveTaskStatus() {
-          if (failedStep) {
-            return "failed";
-          } else if (waitingForApproval) {
-            return "waiting_for_approval";
-          } else if (allDone) {
-            return "completed";
-          } else {
-            return "running";
-          }
-        }
+        const access = await resolveChatAccess(req);
+        const outcome = await runClaimedTask({ req, ...caller, access }, current);
+        res.json({ status: outcome.status, plan: planForViewer(outcome.plan, access) });
       } catch (err: unknown) {
-        sendTaskError();
-
-        function sendTaskError() {
-          res.status((err as { status?: number }).status ?? 500).json({ message: getMessage(err) });
-        }
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
-}
-
-function getMessage(err: unknown) {
-  return (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error";
 }

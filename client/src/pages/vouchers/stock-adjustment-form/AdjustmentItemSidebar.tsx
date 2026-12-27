@@ -7,7 +7,7 @@
  * Purely presentational over the model returned by useStockAdjustmentFormModel.
  */
 
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { SearchField } from "@/components/ui/search-field";
 import type { StockAdjustmentFormModel } from "./useStockAdjustmentFormModel";

@@ -2,7 +2,7 @@ import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useCreateMixBatchDialogState.tsx
 import type { Dispatch, SetStateAction } from "react";
 import type { useToast } from "@/hooks/use-toast";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { FactoryMixBatch } from "@shared/schema";
 import {
   getSupplierRate,

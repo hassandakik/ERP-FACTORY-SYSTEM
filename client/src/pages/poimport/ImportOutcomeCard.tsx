@@ -1,5 +1,5 @@
 import { formatUsd } from "@/lib/moneyDisplay";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 // Extracted from ./PropertiesIntercompanyPOImport.tsx
 import type { WorkbookPreview } from "./PropertiesIntercompanyPOImportTypes";
 import { PackageCheck } from "lucide-react";

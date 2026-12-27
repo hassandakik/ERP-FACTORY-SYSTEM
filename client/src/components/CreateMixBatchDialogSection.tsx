@@ -1,5 +1,5 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { Check, ChevronsUpDown, Layers, Package, Plus } from "lucide-react";
 import { type SetStateAction, type Dispatch, useState } from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -154,7 +154,7 @@ function renderSupplierSource({
                   k="mixbatches.kg3"
                   params={{
                     supplierName: selectedSupplier.supplierName,
-                    remainingKg: formatNumber(parseFloat(selectedSupplier.remainingKg), 3),
+                    remainingKg: formatQuantity(parseFloat(selectedSupplier.remainingKg), 3),
                   }}
                 />{" "}
                 <ViewUsd value={getSupplierRate(selectedSupplier)} precision={4} />
@@ -236,7 +236,7 @@ function SupplierStockOption({
           k="mixbatches.kg3"
           params={{
             supplierName: stock.supplierName,
-            remainingKg: formatNumber(parseFloat(stock.remainingKg), 3),
+            remainingKg: formatQuantity(parseFloat(stock.remainingKg), 3),
           }}
         />{" "}
         <ViewUsd value={getSupplierRate(stock)} precision={4} />

@@ -1,11 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
-import {
-  formatCount as legacyFormatCount,
-  formatCurrencyWithLabel,
-  formatNumber as legacyFormatNumber,
-} from "@/lib/formatNumber";
 import { formatNativeMoney, formatUsdOrZero } from "@/lib/moneyDisplay";
 import {
   formatCount,
@@ -78,16 +73,21 @@ describe("number formatters", () => {
 });
 
 describe("shared helpers routed through the module", () => {
-  it("make lib/formatNumber and moneyDisplay follow the interface language", () => {
+  it("make numbers and moneyDisplay follow the interface language", () => {
     setFormatSettings({ language: "fr" });
-    expect(legacyFormatNumber(1234.5)).toBe("1 234,5");
-    expect(formatCurrencyWithLabel(1234.5, "USD")).toBe("$ 1 234,50");
+    expect(formatNumber(1234.5)).toBe("1 234,5");
     expect(formatNativeMoney(1234.5, "USD")).toBe("$ 1 234,50");
   });
 
+  it("lets a US dollar rate keep more than two decimals", () => {
+    expect(formatNativeMoney(0.123456, "USD", 6)).toBe("$ 0.123456");
+    expect(formatNativeMoney(1.5, "USD", 6)).toBe("$ 1.50");
+    expect(formatNativeMoney(1.239, "USD")).toBe("$ 1.24");
+  });
+
   it("shows 0 instead of NaN for a count that is not a number", () => {
-    expect(legacyFormatCount("not a number")).toBe("0");
-    expect(legacyFormatCount("1234.6")).toBe("1,235");
+    expect(formatCount("not a number")).toBe("0");
+    expect(formatCount("1234.6")).toBe("1,235");
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Customer } from "@/pages/factory/factorycustomers/types";
 // Extracted from ./FactoryCustomers.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { DataTable } from "@/components/ui/data-table";
 
 import { ChevronDown, Columns3, FileText, Pencil, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";

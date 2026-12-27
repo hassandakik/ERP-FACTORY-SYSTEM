@@ -13,7 +13,7 @@ import { ErpReportExportMenu, ErpReportPrintFooter } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 import { StockInSalesReportStockInTable } from "./StockInSalesReportStockInTable";
 import { StockInSalesReportSalesTable } from "./StockInSalesReportSalesTable";
@@ -151,14 +151,14 @@ function StockFlowSummary({ m }: { m: ReturnType<typeof useStockInSalesReportDet
         <>
           <QtyValueCard
             label={t("stock-in-sales-report.openingStock")}
-            qty={formatNumber(m.summary.openingStockQty, 0)}
+            qty={formatQuantity(m.summary.openingStockQty, 0)}
             value={m.roundedMoney(m.summary.openingStockValue)}
           />
-          <FigureCard label={t("stock-in-sales-report.stockInQty")} value={formatNumber(m.summary.stockInQty, 0)} />
-          <FigureCard label={t("stock-in-sales-report.stockOut")} value={formatNumber(m.summary.stockOutQty, 0)} />
+          <FigureCard label={t("stock-in-sales-report.stockInQty")} value={formatQuantity(m.summary.stockInQty, 0)} />
+          <FigureCard label={t("stock-in-sales-report.stockOut")} value={formatQuantity(m.summary.stockOutQty, 0)} />
           <QtyValueCard
             label={t("stock-in-sales-report.closingInHand")}
-            qty={formatNumber(m.summary.closingStockQty, 0)}
+            qty={formatQuantity(m.summary.closingStockQty, 0)}
             value={m.roundedMoney(m.summary.closingStockValue)}
           />
           <FigureCard label={t("stock-in-sales-report.grossProfit")} value={m.roundedMoney(m.summary.costProfit)} />
@@ -209,9 +209,9 @@ export default function StockInSalesReportDetail() {
             <h2 className="text-lg font-semibold">{t("stock-in-sales-report.stockAdjustments")}</h2>
             <span className="text-xs text-muted-foreground">
               {tNode("stock-in-sales-report.linesInOut", {
-                count: formatNumber(m.adjustmentRows.length, 0),
-                inQty: formatNumber(m.adjustmentTotals.inQty, 0),
-                outQty: formatNumber(m.adjustmentTotals.outQty, 0),
+                count: formatQuantity(m.adjustmentRows.length, 0),
+                inQty: formatQuantity(m.adjustmentTotals.inQty, 0),
+                outQty: formatQuantity(m.adjustmentTotals.outQty, 0),
               })}
             </span>
           </div>
@@ -426,7 +426,7 @@ function AdjustmentRow({ row, m }: { row: StockAdjustmentRow; m: StockInSalesRep
       {renderTableCell(row)}
       <TableCell>{row.locationName}</TableCell>
       <TableCell className="font-medium">{row.stockItemName}</TableCell>
-      <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+      <TableCell className="text-end font-mono">{formatQuantity(row.quantity, 0)}</TableCell>
       <TableCell className="text-end font-mono">{m.rate(row.unitRate)}</TableCell>
       <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
     </TableRow>

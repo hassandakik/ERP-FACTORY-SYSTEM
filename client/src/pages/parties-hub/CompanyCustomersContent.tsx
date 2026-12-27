@@ -1,6 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./Customers.tsx
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { Building2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";

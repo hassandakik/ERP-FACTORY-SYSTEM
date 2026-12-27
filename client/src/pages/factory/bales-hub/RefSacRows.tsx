@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DataTable } from "@/components/ui/data-table";
 
-import { formatKg, formatQuantity } from "@/lib/formatNumber";
+import { formatKg, formatQuantity } from "@/lib/format";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import {
   refSacPriceBody,

@@ -1,6 +1,6 @@
 // Extracted from ./AccountStatementView.tsx
 import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
