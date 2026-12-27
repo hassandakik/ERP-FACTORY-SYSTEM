@@ -3587,7 +3587,6 @@
           "tests/admin-file-routes-coverage.test.ts": 1,
           "tests/admin-sessions-users-access.test.ts": 1,
           "tests/ai-action-permission.test.ts": 2,
-          "tests/ai-agent-execute-step-identity.test.ts": 2,
           "tests/ai-import-helpers.test.ts": 2,
           "tests/ai-snapshots-cache-db.test.ts": 1,
           "tests/all-companies-net-position-excel.test.ts": 3,
