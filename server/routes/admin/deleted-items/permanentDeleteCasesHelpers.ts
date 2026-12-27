@@ -1,33 +1,20 @@
 // Extracted from ./permanentDeleteCases.ts
 import { db } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
-import {
-  voucherEntries,
-  salaryAdvances,
-  customers,
-  employees,
-  employeeGroupMembers,
-  employeeBaleRates,
-  employeeBalePctRates,
-  erpWorkerDocs,
-  erpPayrollRunItems,
-  stockItems,
-  stockItemCodeAliases,
-  stockItemLocationPrices,
-} from "@shared/schema";
+import { customers, stockItems, stockItemCodeAliases, stockItemLocationPrices } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import {
   PermanentDeleteRefused,
   firstFound,
   CUSTOMER_HAS_HISTORY_MESSAGE,
   CUSTOMER_HAS_OPENING_MESSAGE,
-  EMPLOYEE_HAS_HISTORY_MESSAGE,
 } from "../../../services/admin/deleted-items/permanent-delete-helpers";
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
 import { toMoney } from "../../../lib/money";
 import { deleteInventoryRowsOfItemTx } from "../../../services/inventory/inventory-balance-writes/inventoryRowWrites";
 import { STOCK_ITEM_HAS_HISTORY_MESSAGE, stockItemHasHistory } from "../../../services/inventory/stockItemHistory";
+import { purgeEmployee } from "../../../services/admin/deleted-items/purgeEmployee";
 
 export type PermanentDeleteStepResult = Awaited<ReturnType<typeof permanentDeleteStep>>;
 
@@ -132,39 +119,7 @@ export async function permanentDeleteEmployee({
   const { itemId, companyId } = pd1;
   // Wave 12: refused while any voucher line, advance or payroll item names
   // the employee; otherwise one transaction, audited.
-  await db.transaction(async (tx) => {
-    if (
-      await firstFound(tx, [
-        sql`SELECT 1 FROM ${voucherEntries} WHERE ${voucherEntries.employeeId} = ${itemId}`,
-        sql`SELECT 1 FROM ${salaryAdvances} WHERE ${salaryAdvances.employeeId} = ${itemId}`,
-        sql`SELECT 1 FROM ${erpPayrollRunItems} WHERE ${erpPayrollRunItems.employeeId} = ${itemId}`,
-      ])
-    ) {
-      throw new PermanentDeleteRefused(EMPLOYEE_HAS_HISTORY_MESSAGE);
-    }
-    const [employee] = await tx
-      .select()
-      .from(employees)
-      .where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
-    await tx.delete(employeeGroupMembers).where(eq(employeeGroupMembers.employeeId, itemId));
-    await tx.delete(employeeBaleRates).where(eq(employeeBaleRates.employeeId, itemId));
-    await tx.delete(employeeBalePctRates).where(eq(employeeBalePctRates.employeeId, itemId));
-    await tx.delete(erpWorkerDocs).where(eq(erpWorkerDocs.employeeId, itemId));
-    await tx.delete(employees).where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
-    await writeAuditEvent(
-      {
-        userId: req.session.userId ?? "unknown",
-        username: req.session.username || "unknown",
-        companyId: companyId,
-        action: "delete",
-        tableName: "employees",
-        recordId: itemId,
-        recordIdentifier: employee?.code ?? null,
-        changes: { permanentDelete: { new: true }, employee: { old: employee ?? null } },
-      },
-      tx
-    );
-  });
+  await purgeEmployee({ itemId, companyId, sessionUserId: req.session.userId, sessionUsername: req.session.username });
 }
 
 export async function permanentDeleteStockItem({

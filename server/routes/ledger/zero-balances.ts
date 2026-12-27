@@ -11,20 +11,16 @@
  * previous opening.
  */
 import type { Express } from "express";
-import { and, eq, inArray } from "drizzle-orm";
-import { fiscalPeriodClosures, ledgerAccounts } from "@shared/schema";
+
 import { requireAuth, requireRole } from "../../auth";
-import { db } from "../../db";
+
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
-import { writeAuditEvent } from "../../services/audit/auditService";
+
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import {
-  zeroBalancesInput,
-  ZeroBalancesRefusal,
-  ZERO_BALANCES_AFTER_CLOSE_MESSAGE,
-} from "../../services/ledger/zeroBalancesRules";
+import { zeroBalancesInput, ZeroBalancesRefusal } from "../../services/ledger/zeroBalancesRules";
+import { zeroLedgerBalances } from "../../services/ledger/zeroLedgerBalances";
 
 export function registerLedgerZeroBalanceRoutes(app: Express) {
   // Zero opening balances for selected ledger accounts
@@ -49,68 +45,11 @@ export function registerLedgerZeroBalanceRoutes(app: Express) {
           return res.status(400).json({ message: "No valid accounts found" });
         }
 
-        const count = await db.transaction(async (tx) => {
-          const [closure] = await tx
-            .select({ id: fiscalPeriodClosures.id })
-            .from(fiscalPeriodClosures)
-            .where(and(eq(fiscalPeriodClosures.companyId, companyId), eq(fiscalPeriodClosures.status, "CLOSED")))
-            .limit(1);
-          if (closure) throw new ZeroBalancesRefusal(409, ZERO_BALANCES_AFTER_CLOSE_MESSAGE);
-
-          // Only this company's accounts, locked so the audited old values are the ones replaced.
-          const accounts = await tx
-            .select({
-              id: ledgerAccounts.id,
-              code: ledgerAccounts.code,
-              name: ledgerAccounts.name,
-              openingBalance: ledgerAccounts.openingBalance,
-              openingBalanceSide: ledgerAccounts.openingBalanceSide,
-            })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.companyId, companyId), inArray(ledgerAccounts.id, requestedIds)))
-            .for("update");
-          if (accounts.length === 0) throw new ZeroBalancesRefusal(400, "No valid accounts found");
-
-          await tx
-            .update(ledgerAccounts)
-            .set({ openingBalance: "0" })
-            .where(
-              and(
-                eq(ledgerAccounts.companyId, companyId),
-                inArray(
-                  ledgerAccounts.id,
-                  accounts.map((account) => account.id)
-                )
-              )
-            );
-
-          // Inside the transaction: the zeroing is refused if its audit cannot be written.
-          await writeAuditEvent(
-            {
-              userId: req.session.userId,
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "ledger_accounts",
-              recordId: null,
-              recordIdentifier: "zero-opening-balances",
-              changes: {
-                openingBalances: {
-                  old: accounts.map((account) => ({
-                    id: account.id,
-                    code: account.code,
-                    name: account.name,
-                    openingBalance: account.openingBalance ?? "0",
-                    openingBalanceSide: account.openingBalanceSide ?? null,
-                  })),
-                  new: accounts.map((account) => ({ id: account.id, openingBalance: "0" })),
-                },
-                accountCount: { new: accounts.length },
-              },
-            },
-            tx
-          );
-          return accounts.length;
+        const count = await zeroLedgerBalances({
+          companyId,
+          requestedIds,
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
 
         res.json({ message: `Opening balances zeroed for ${count} account(s)`, count });

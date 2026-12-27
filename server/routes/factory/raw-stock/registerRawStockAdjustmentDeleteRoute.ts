@@ -9,23 +9,15 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteAdjustmentInput } from "./rawStockWriteRouteSchemas";
-import {
-  factoryContainers,
-  factoryDaybookEntries,
-  factoryRawMaterialAdjustments,
-  factoryRawStock,
-  vouchers,
-} from "@shared/schema";
-import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
+import { factoryContainers, factoryRawMaterialAdjustments, factoryRawStock } from "@shared/schema";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 import { registerRawStockAdjustmentCreateRoute } from "./registerRawStockAdjustmentCreateRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { deleteRawStockAdjustment } from "../../../services/factory/raw-stock/deleteRawStockAdjustment";
+import { removeRawStockAdjustment } from "../../../services/factory/raw-stock/removeRawStockAdjustment";
 
 export function registerRawStockAdjustmentDeleteRoute(app: Express) {
   registerRawStockAdjustmentCreateRoute(app);
@@ -78,47 +70,7 @@ export function registerRawStockAdjustmentDeleteRoute(app: Express) {
           await deleteRawStockAdjustment({ companyId, id, adj, stockRows });
         } else {
           // For ADD / REMOVE: soft-delete + clean up linked daybook entries and vouchers
-          await db.transaction(async (tx) => {
-            await tx
-              .update(factoryRawMaterialAdjustments)
-              .set({ deletedAt: new Date() })
-              .where(
-                and(eq(factoryRawMaterialAdjustments.id, id), eq(factoryRawMaterialAdjustments.companyId, companyId))
-              );
-
-            // Delete linked OFFLOAD_RAW_STOCK daybook entry (referenceId = adjustment id)
-            await tx
-              .delete(factoryDaybookEntries)
-              .where(
-                and(
-                  eq(factoryDaybookEntries.companyId, companyId),
-                  eq(factoryDaybookEntries.txType, "OFFLOAD_RAW_STOCK"),
-                  eq(factoryDaybookEntries.referenceId, id)
-                )
-              );
-
-            // Delete linked voucher (pattern: FACTORY-MANUAL-{id}-*)
-            const linkedVouchers = await tx
-              .select({ id: vouchers.id })
-              .from(vouchers)
-              .where(
-                and(
-                  eq(vouchers.companyId, companyId),
-                  eq(vouchers.sourceModule, "FACTORY"),
-                  ilike(vouchers.voucherNumber, `FACTORY-MANUAL-${id}-%`)
-                )
-              );
-            if (linkedVouchers.length > 0) {
-              const vIds = linkedVouchers.map((v) => v.id);
-              // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
-              await retireVouchersTx(tx, {
-                companyId,
-                voucherIds: vIds,
-                reason: "factory-raw-stock-adjustment-delete",
-                actor: sessionRetirementActor(req),
-              });
-            }
-          });
+          await removeRawStockAdjustment({ id, companyId, retirementActor: sessionRetirementActor(req) });
         }
 
         res.json({ success: true });

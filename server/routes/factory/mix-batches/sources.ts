@@ -26,13 +26,9 @@ import {
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { getClientDate } from "../../../lib/dateUtils";
-import {
-  baleCostFromMix,
-  FACTORY_COST_SCALE,
-  mixCostForPressing,
-  sendFactoryCostBasisRefusal,
-} from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { assignBalesToMixBatch } from "../../../services/factory/mix-batches/assignBalesToMixBatch";
 
 export function registerFactoryMixBatchSourceRoutes(app: Express) {
   // Assign existing (unlinked) bales to a mix batch
@@ -81,36 +77,15 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
         }
 
         const now = new Date();
-        await db.transaction(async (tx) => {
-          await tx.update(factoryBales).set({ mixBatchId, updatedAt: now }).where(inArray(factoryBales.id, baleIds));
-
-          // Wave 11: a bale from a mix costs weight × the mix's USD cost per kg, so
-          // the mix weight this relieves is the bale value. Unsold bales take it;
-          // sold bales keep the cost their sale took. A mix with no cost refuses
-          // under perpetual inventory and leaves the bales' cost before it.
-          const mixCost = await mixCostForPressing(tx, companyId, getClientDate(req), batch);
-          if (mixCost.gt(0)) {
-            for (const bale of bales) {
-              if (
-                !["IN_STOCK", "RESERVED_FOR_ORDER", "RESERVED_FOR_DISPATCH", "PENDING_PRESSING"].includes(bale.status)
-              ) {
-                continue;
-              }
-              const cost = baleCostFromMix(bale.weightKg, mixCost);
-              await tx
-                .update(factoryBales)
-                .set({
-                  costPerKg: cost.costPerKg.toFixed(FACTORY_COST_SCALE),
-                  totalCost: cost.totalCost.toFixed(FACTORY_COST_SCALE),
-                })
-                .where(and(eq(factoryBales.id, bale.id), eq(factoryBales.companyId, companyId)));
-            }
-          }
-
-          await tx
-            .update(factoryMixBatches)
-            .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${totalKg.toFixed(3)}`, updatedAt: now })
-            .where(eq(factoryMixBatches.id, mixBatchId));
+        await assignBalesToMixBatch({
+          mixBatchId,
+          now,
+          baleIds,
+          companyId,
+          batch,
+          bales,
+          totalKg,
+          clientDate: getClientDate(req),
         });
 
         res.json({ success: true, balesUpdated: baleIds.length, totalKg: totalKg.toNumber() });

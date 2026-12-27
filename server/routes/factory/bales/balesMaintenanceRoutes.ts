@@ -15,16 +15,12 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { productNameInput, repackInput } from "./balesMaintenanceRoutesSchemas";
-import {
-  factoryBaleProducts,
-  factoryBales,
-  factoryBaleSequences,
-  factoryBaleProductionAttributions,
-} from "@shared/schema";
+import { factoryBales, factoryBaleSequences, factoryBaleProductionAttributions } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { renameBaleProduct } from "../../../services/factory/bales/renameBaleProduct";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -52,32 +48,13 @@ export function registerBalesMaintenanceRoutes(app: Express) {
         if (!bale) return res.status(404).json({ message: "Bale not found" });
 
         // Phase 21 (B): the rename and its audit commit together.
-        await db.transaction(async (tx) => {
-          if (bale.productId) {
-            await tx
-              .update(factoryBaleProducts)
-              .set({ name: name.trim(), updatedAt: new Date() })
-              .where(and(eq(factoryBaleProducts.id, bale.productId), eq(factoryBaleProducts.companyId, companyId)));
-          }
-
-          await tx
-            .update(factoryBales)
-            .set({ productName: name.trim(), updatedAt: new Date() })
-            .where(eq(factoryBales.id, id));
-
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-              companyId,
-              action: "update",
-              tableName: "bales",
-              recordId: id,
-              recordIdentifier: `Bale #${id}`,
-              changes: { productName: { old: bale.productName, new: name.trim() } },
-            },
-            tx
-          );
+        await renameBaleProduct({
+          bale,
+          name,
+          companyId,
+          id,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.json({ success: true });
       } catch (error: unknown) {

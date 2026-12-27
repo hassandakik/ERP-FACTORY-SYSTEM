@@ -1,19 +1,14 @@
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
-import { db } from "../../db";
+
 import { getClientDate } from "../../lib/dateUtils";
 import { logger } from "../../lib/logger";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
-import { assertExactReversalAllowedTx, reverseVoucherExactlyTx } from "../../services/accounting/voucherReversal";
-import { capturePcReversalTx, pcReversalSnapshotTx } from "../../services/vouchers/reversalPcCapture";
-import {
-  exactReversalInput,
-  reversalLoader,
-  postingDependencies,
-  postingStatus,
-} from "../../services/vouchers/voucherExactReversal";
+
+import { exactReversalInput, postingStatus } from "../../services/vouchers/voucherExactReversal";
+import { reverseVoucherExactly } from "../../services/vouchers/reverseVoucherExactly";
 
 export function registerVoucherExactReversalRoute(app: Express): void {
   app.post(
@@ -40,40 +35,14 @@ export function registerVoucherExactReversalRoute(app: Express): void {
           : `REV-${originalVoucherId}`;
 
       try {
-        const result = await db.transaction(async (tx) => {
-          await assertExactReversalAllowedTx(tx, companyId, originalVoucherId);
-          // A PC in entry mode records the reversal for the cloud (Phase D2).
-          const beforeSha256 = await pcReversalSnapshotTx(tx, companyId, originalVoucherId);
-          const reversed = await reverseVoucherExactlyTx(
-            tx,
-            {
-              companyId,
-              originalVoucherId,
-              reversalVoucherNumber,
-              reversalDate,
-              description: typeof body.description === "string" ? body.description : null,
-              actor: {
-                userId: req.session.userId,
-                username: req.session.username || "unknown",
-              },
-            },
-            reversalLoader,
-            postingDependencies
-          );
-          if (!reversed.replayed) {
-            await capturePcReversalTx(tx, {
-              companyId,
-              originalVoucherId,
-              reversalVoucherId: Number((reversed.voucher as { id: number }).id),
-              beforeSha256,
-              mode: "exact",
-              reversalDate: body.reversalDate,
-              reason: null,
-              description: body.description,
-              actor: { userId: String(req.session.userId), username: req.session.username || "unknown" },
-            });
-          }
-          return reversed;
+        const result = await reverseVoucherExactly({
+          companyId,
+          originalVoucherId,
+          reversalVoucherNumber,
+          reversalDate,
+          body,
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
 
         logger.info("Exact voucher reversal posted", {

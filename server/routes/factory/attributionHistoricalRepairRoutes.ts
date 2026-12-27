@@ -1,7 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
-import { factoryBalePhotos, factoryDaybookEntries } from "@shared/schema";
-import { db } from "../../db";
+
 import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
 import { resolveRequestCompanyId } from "../../services/security/requestCompanyScope";
@@ -11,8 +9,8 @@ import {
   repairAttributionInput,
   inspectCompanyAttribution,
   APPLY_CONFIRMATION,
-  type RepairCandidate,
 } from "../../services/factory/attributionRepairInspection";
+import { repairUserAttribution } from "../../services/factory/repairUserAttribution";
 
 export function registerAttributionHistoricalRepairRoutes(app: Express): void {
   app.post(
@@ -43,44 +41,7 @@ export function registerAttributionHistoricalRepairRoutes(app: Express): void {
           });
         }
 
-        const repaired = await db.transaction(async (tx) => {
-          const applied: RepairCandidate[] = [];
-          for (const candidate of inspection.candidates) {
-            if (candidate.table === "factory_daybook_entries") {
-              const rows = await tx
-                .update(factoryDaybookEntries)
-                .set({ createdBy: candidate.userId })
-                .where(
-                  and(
-                    eq(factoryDaybookEntries.id, candidate.rowId),
-                    eq(factoryDaybookEntries.companyId, companyId),
-                    eq(factoryDaybookEntries.createdBy, candidate.storedValue)
-                  )
-                )
-                .returning({ id: factoryDaybookEntries.id });
-              if (rows.length !== 1) {
-                throw new Error(`Daybook attribution row ${candidate.rowId} changed during repair`);
-              }
-            } else {
-              const rows = await tx
-                .update(factoryBalePhotos)
-                .set({ uploadedBy: candidate.userId })
-                .where(
-                  and(
-                    eq(factoryBalePhotos.id, candidate.rowId),
-                    eq(factoryBalePhotos.companyId, companyId),
-                    eq(factoryBalePhotos.uploadedBy, candidate.storedValue)
-                  )
-                )
-                .returning({ id: factoryBalePhotos.id });
-              if (rows.length !== 1) {
-                throw new Error(`Bale photo attribution row ${candidate.rowId} changed during repair`);
-              }
-            }
-            applied.push(candidate);
-          }
-          return applied;
-        });
+        const repaired = await repairUserAttribution({ inspection, companyId });
 
         logger.info(
           JSON.stringify({

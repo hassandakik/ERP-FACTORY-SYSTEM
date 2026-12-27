@@ -43,10 +43,8 @@ import {
   BANK_LINKED_LEDGER_CHANGE_REFUSED_CODE,
   validateLinkedLedger,
   bankRouteErrorBody,
-  BANK_ACCOUNT_DELETE_HAS_OPENING_MESSAGE,
-  BANK_ACCOUNT_DELETE_HAS_OPENING_CODE,
-  BANK_ACCOUNT_DELETE_HAS_LINES_CODE,
 } from "../../services/bank-asset/bankAccountRules";
+import { deleteBankAccount } from "../../services/bank-asset/deleteBankAccount";
 
 export function registerBankAccountRoutes(app: Express) {
   registerBankAccountListCreateRoutes(app);
@@ -190,54 +188,11 @@ export function registerBankAccountRoutes(app: Express) {
         if (isNaN(id)) return res.status(400).json({ message: "Invalid bank account ID" });
         const companyId = req.session.currentCompanyId;
         // Wave 16 (B): checked, retired and audited in one transaction.
-        await db.transaction(async (tx) => {
-          await lockAccountRow(tx, "bank_accounts", id);
-          const [existing] = await tx
-            .select()
-            .from(bankAccounts)
-            .where(and(eq(bankAccounts.id, id), eq(bankAccounts.companyId, companyId)));
-          if (!existing) throw new BankAccountRouteError(404, "Bank account not found");
-          // Wave 18 (B): the opening and the linked ledger's lines count too.
-          if (!toMoney(existing.openingBalance).isZero()) {
-            throw new BankAccountRouteError(
-              409,
-              BANK_ACCOUNT_DELETE_HAS_OPENING_MESSAGE,
-              BANK_ACCOUNT_DELETE_HAS_OPENING_CODE
-            );
-          }
-          const lines = await countAccountLines(tx, [
-            ["bank_account_id", id],
-            ["ledger_account_id", existing.linkedLedgerId],
-          ]);
-          if (lines.any > 0) {
-            throw new BankAccountRouteError(
-              409,
-              `Cannot delete bank account: ${lines.any} voucher entries exist`,
-              BANK_ACCOUNT_DELETE_HAS_LINES_CODE
-            );
-          }
-          await tx
-            .update(bankAccounts)
-            .set({ deletedAt: new Date(), active: false })
-            .where(and(eq(bankAccounts.id, id), eq(bankAccounts.companyId, companyId)));
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "bank_accounts",
-              recordId: existing.id,
-              recordIdentifier: existing.name,
-              changes: {
-                name: { old: existing.name, new: null },
-                code: { old: existing.code, new: null },
-                openingBalance: { old: existing.openingBalance || "0", new: null },
-                openingBalanceSide: { old: existing.openingBalanceSide || null, new: null },
-              },
-            },
-            tx
-          );
+        await deleteBankAccount({
+          id,
+          companyId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.status(204).send();
       } catch (error: unknown) {

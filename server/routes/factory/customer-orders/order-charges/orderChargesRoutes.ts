@@ -7,10 +7,7 @@ import { recalculateOrderTotals } from "../../../../services/factory/helpers/fac
 import { customerOrderCharges, customerOrders } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,
@@ -27,10 +24,8 @@ import { validateRequest, validatedInput } from "../../../../lib/validateRequest
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-import {
-  existingCustomerLedgerAccountId,
-  findUnlinkedChargeVouchersTx,
-} from "../../../../services/factory/customer-orders/order-charges/unlinkedChargeVouchers";
+import { existingCustomerLedgerAccountId } from "../../../../services/factory/customer-orders/order-charges/unlinkedChargeVouchers";
+import { deleteOrderCharge } from "../../../../services/factory/customer-orders/order-charges/deleteOrderCharge";
 
 const editActor = (req: Request) => ({ userId: req.session.userId, username: req.session.username });
 
@@ -161,49 +156,7 @@ export function registerOrderChargesRoutes(app: Express) {
 
         const { id: orderId, chargeId } = validatedInput(req, deleteChargeInput).params;
 
-        await db.transaction(async (tx) => {
-          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
-
-          // Phase 6: read FK linkage BEFORE deleting the charge so we can drop the linked voucher precisely
-          const [chargeRow] = await tx
-            .select({ voucherId: customerOrderCharges.voucherId })
-            .from(customerOrderCharges)
-            .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
-          if (!chargeRow) throw new OrderChargeHttpError(404, "Charge not found");
-          const linkedVoucherId = chargeRow.voucherId ?? null;
-
-          await tx
-            .delete(customerOrderCharges)
-            .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
-
-          if (order.status === "FINALIZED") await recalculateFinalizedOrderChargesTx(tx, order);
-          else await recalculateOrderTotals(tx, orderId);
-
-          // Phase 6: prefer FK-based delete; fall back to voucherNumber pattern for legacy unbacked rows
-          let chargeVoucherIdsToDelete: number[] = [];
-          if (linkedVoucherId) {
-            chargeVoucherIdsToDelete.push(linkedVoucherId);
-          } else {
-            chargeVoucherIdsToDelete = await findUnlinkedChargeVouchersTx(tx, {
-              invoiceNumber: order.invoiceNumber,
-              orderId,
-              chargeId,
-              companyId,
-            });
-          }
-
-          if (chargeVoucherIdsToDelete.length > 0) {
-            // Wave 16 (A): retired with their lines (they used to be stripped), audited.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds: chargeVoucherIdsToDelete,
-              reason: "customer-order-charge-delete",
-              actor: sessionRetirementActor(req),
-            });
-          }
-
-          await syncOrderTotalsTx(tx, companyId, orderId);
-        });
+        await deleteOrderCharge({ companyId, orderId, chargeId, retirementActor: sessionRetirementActor(req) });
 
         const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
         const updatedCharges = await db

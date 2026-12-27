@@ -1,25 +1,18 @@
-import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
-import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 import type { Express, Request, Response } from "express";
 import { eq, sql } from "drizzle-orm";
-import { locations, retailProductVariants } from "@shared/schema";
+import { retailProductVariants } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { retailReceiptInput } from "./retailStockOpsRoutesSchemas";
-import { lineAmount } from "../../lib/money";
-import { RETAIL_GRNI_ACCOUNT, trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import {
-  addMovement,
-  lockInventoryRow,
-  nextAverageCost,
-  setInventoryQuantity,
-} from "../../services/retail/retailStockLedger";
+
 import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSaleService";
-import { toNumber, beginStockReceipt, loadVariantStock } from "../../services/pos/retailStockReceipt";
+import { toNumber, loadVariantStock } from "../../services/pos/retailStockReceipt";
+import { receiveRetailStock } from "../../services/pos/receiveRetailStock";
 
 export function registerRetailStockReceiptRoutes(app: Express) {
   /** Barcode lookup for stock operations: exact variant plus its stock at every location (archived included). */
@@ -42,63 +35,12 @@ export function registerRetailStockReceiptRoutes(app: Express) {
         const variant = await ensureRetailVariant(db, companyId, body.variantId);
         const unitCost = body.unitCost ?? toNumber(variant.cost);
 
-        const result = await db.transaction(async (tx) => {
-          await lockSackPosCompanyTx(tx, companyId);
-          const [operation] = await beginStockReceipt(tx, companyId, body, userId, unitCost);
-          if (!operation) return { replayed: true };
-          const stock = await lockInventoryRow(tx, companyId, body.variantId, body.locationId);
-          // Wave 17 (D): the value received is journalled once the Retail inventory opening is applied.
-          const stockValue = await trackRetailStockValueTx(tx, companyId, [
-            { variantId: body.variantId, locationId: body.locationId },
-          ]);
-          const after = stock.quantity + body.quantity;
-          const averageCost = nextAverageCost(stock.quantity, stock.averageCost, body.quantity, unitCost);
-          const tracked = await writeOrdinarySackStockTx(tx, {
-            companyId,
-            kind: "adjust",
-            target: after,
-            variantId: body.variantId,
-            locationId: body.locationId,
-            actor: { userId, username: req.user?.username },
-            eventKey: "receive-stock:" + operation.id,
-            tracker: stockValue,
-            gainCost: String(unitCost),
-          });
-          if (!tracked) await setInventoryQuantity(tx, companyId, body.variantId, body.locationId, after, averageCost);
-          await addMovement(tx, {
-            companyId,
-            variantId: body.variantId,
-            locationId: body.locationId,
-            movementType: "receive",
-            quantityDelta: body.quantity,
-            before: stock.quantity,
-            after,
-            eventKey: `receive:${operation.id}`,
-            referenceType: "retail_receive",
-            referenceId: operation.id,
-            createdBy: userId,
-            metadata: {
-              ...(tracked ? { sackStock: tracked.allocation } : {}),
-              reason: body.notes || "Stock received",
-              reference: body.reference ?? null,
-              unitCost,
-            },
-          });
-          const receivedValue = lineAmount(body.quantity, unitCost);
-          await stockValue.post({
-            kind: "receipt",
-            sourceId: operation.id,
-            description: `Retail stock receipt #${operation.id}`,
-            actor: { userId, username: req.user?.username ?? null },
-            contra: [
-              {
-                accountCode: RETAIL_GRNI_ACCOUNT,
-                amount: receivedValue.negated(),
-                narration: `Retail stock receipt #${operation.id} · received not invoiced`,
-              },
-            ],
-          });
-          return { replayed: false, operationId: operation.id, quantity: after };
+        const result = await receiveRetailStock({
+          companyId,
+          body,
+          userId,
+          unitCost,
+          requestUsername: req.user?.username,
         });
         res.status(result.replayed ? 200 : 201).json(result);
       } catch (error) {

@@ -13,18 +13,15 @@ import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth, requireRole } from "../../../../auth";
-import { logAudit } from "../../../helpers/_helpers";
-import { toMoney } from "../../../../lib/money";
-import { factorySuppliers, factorySupplierScoreSnapshots } from "@shared/schema";
+
+import { factorySuppliers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import {
-  FACTORY_SUPPLIER_HAS_HISTORY_CODE,
-  FACTORY_SUPPLIER_HAS_HISTORY_MESSAGE,
-  factorySupplierHistoryCountsTx,
-} from "../../../../services/factory/suppliers/crud/suppliersHelpers";
+
+
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { deleteFactorySupplier } from "../../../../services/factory/suppliers/crud/deleteFactorySupplier";
 
 const setBrokerInput = {
   params: stringIdParams,
@@ -104,61 +101,11 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
         const id = parseId(req.params.id);
         if (id === null) return res.status(400).json({ message: "Invalid id" });
 
-        const outcome = await db.transaction(async (tx) => {
-          const [supplier] = await tx
-            .select()
-            .from(factorySuppliers)
-            .where(and(eq(factorySuppliers.id, id), eq(factorySuppliers.companyId, companyId)))
-            .for("update");
-          if (!supplier) return { status: 404 as const, body: { message: "Supplier not found" } };
-
-          const history = await factorySupplierHistoryCountsTx(tx, companyId, id);
-          const opening = toMoney(supplier.openingBalance);
-          const blockers = Object.entries(history).filter(([, count]) => count > 0);
-          if (blockers.length > 0 || !opening.isZero()) {
-            return {
-              status: 409 as const,
-              body: {
-                message: FACTORY_SUPPLIER_HAS_HISTORY_MESSAGE,
-                code: FACTORY_SUPPLIER_HAS_HISTORY_CODE,
-                history: {
-                  ...Object.fromEntries(blockers),
-                  ...(opening.isZero() ? {} : { opening: opening.toFixed() }),
-                },
-              },
-            };
-          }
-
-          const snapshots = await tx
-            .delete(factorySupplierScoreSnapshots)
-            .where(
-              and(
-                eq(factorySupplierScoreSnapshots.companyId, companyId),
-                eq(factorySupplierScoreSnapshots.supplierId, id)
-              )
-            )
-            .returning({ id: factorySupplierScoreSnapshots.id });
-          await tx
-            .delete(factorySuppliers)
-            .where(and(eq(factorySuppliers.id, id), eq(factorySuppliers.companyId, companyId)));
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "factory_suppliers",
-              recordId: supplier.id,
-              recordIdentifier: supplier.name,
-              changes: {
-                supplier: { old: supplier },
-                scoreSnapshotsRemoved: { new: snapshots.length },
-                reason: { new: "permanent delete (no history)" },
-              },
-            },
-            tx
-          );
-          return { status: 200 as const, body: { message: "Supplier permanently deleted" } };
+        const outcome = await deleteFactorySupplier({
+          id,
+          companyId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.status(outcome.status).json(outcome.body);
       } catch (error: unknown) {

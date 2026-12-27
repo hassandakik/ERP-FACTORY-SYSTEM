@@ -20,7 +20,6 @@ import { requestScope, sendFailure } from "./loadingDispatchFinancialChargeRoute
 import {
   fail,
   safeId,
-  text,
   relevantRevision,
   loadCharges,
   loadAccounts,
@@ -36,6 +35,8 @@ import {
   requireFingerprint,
   validateAccounts,
 } from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/dispatchChargeAccounts";
+import { removeDispatchFinancialCharge } from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/removeDispatchFinancialCharge";
+import { addDispatchFinancialCharge } from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/addDispatchFinancialCharge";
 
 /** List/preview never creates financial rows or mutates the order. */
 export function registerFactoryLoadingDispatchFinancialRoutes(app: Express): void {
@@ -60,54 +61,7 @@ export function registerFactoryLoadingDispatchFinancialRoutes(app: Express): voi
         const scope = await requestScope(req);
         const body = bodyObject(req.body);
         const charge = validChargeInput(body.charge);
-        const result = await db.transaction(async (tx) => {
-          await orderAndTripLock(tx, scope);
-          const source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, scope.dispatchId);
-          let financial = await editableFinancial(tx, scope);
-          const charges = await loadCharges(tx, scope, financial);
-          requireFingerprint(body, charges, source.sourceFingerprint);
-          const accounts = await loadAccounts(tx, scope.companyId);
-          validateAccounts(charge, accounts);
-          buildTripChargePreview(source.goodsSubtotal, [
-            ...charges,
-            { ...charge, id: -1, currency: "USD", revision: relevantRevision(financial), lockedAt: null },
-          ]);
-          if (!financial) {
-            const rows = resultRows(
-              await tx.execute(sql`
-            INSERT INTO factory_dispatch_trip_financials (company_id, order_id, dispatch_id, status)
-            VALUES (${scope.companyId}, ${scope.orderId}, ${scope.dispatchId}, 'DRAFT')
-            RETURNING id, status, posting_revision AS "postingRevision", currency
-          `)
-            );
-            const row = rows[0];
-            financial = {
-              id: safeId(row.id),
-              status: text(row.status),
-              postingRevision: Number(row.postingRevision),
-              currency: text(row.currency),
-            };
-          }
-          const inserted = resultRows(
-            await tx.execute(sql`
-          INSERT INTO factory_dispatch_trip_charges (
-            financial_id, company_id, order_id, dispatch_id,
-            revision, name, kind, amount, currency,
-            ledger_account_id, offset_ledger_account_id, erp_charge_type, notes
-          ) VALUES (
-            ${financial.id}, ${scope.companyId}, ${scope.orderId}, ${scope.dispatchId},
-            ${relevantRevision(financial)}, ${charge.name}, ${charge.kind}, ${charge.amount}, 'USD',
-            ${charge.ledgerAccountId}, ${charge.offsetLedgerAccountId}, ${charge.erpChargeType}, ${charge.notes}
-          ) RETURNING id
-        `)
-          );
-          await logChange(tx, scope, financial.id, "TRIP_CHARGE_CREATED", {
-            chargeId: text(inserted[0]?.id),
-            ...charge,
-            sourceFingerprint: source.sourceFingerprint,
-          });
-          return { chargeId: text(inserted[0]?.id) };
-        });
+        const result = await addDispatchFinancialCharge({ scope, body, charge });
         return res.status(201).json(result);
       } catch (error) {
         return sendFailure(res, error);
@@ -179,31 +133,7 @@ export function registerFactoryLoadingDispatchFinancialRoutes(app: Express): voi
         const scope = await requestScope(req);
         const chargeId = safeId(req.params.chargeId);
         const body = bodyObject(req.body);
-        await db.transaction(async (tx) => {
-          await orderAndTripLock(tx, scope);
-          const source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, scope.dispatchId);
-          const financial = await editableFinancial(tx, scope);
-          if (!financial) fail(404, "CHARGE_NOT_FOUND", "This trip has no draft charges");
-          const charges = await loadCharges(tx, scope, financial);
-          requireFingerprint(body, charges, source.sourceFingerprint);
-          const previous = charges.find((c) => c.id === chargeId && !c.lockedAt);
-          if (!previous) fail(404, "CHARGE_NOT_EDITABLE", "Charge is missing or belongs to a locked revision");
-          const removed = resultRows(
-            await tx.execute(sql`
-          DELETE FROM factory_dispatch_trip_charges
-           WHERE financial_id = ${financial.id} AND company_id = ${scope.companyId}
-             AND order_id = ${scope.orderId} AND dispatch_id = ${scope.dispatchId}
-             AND id = ${chargeId} AND revision = ${relevantRevision(financial)}
-             AND locked_at IS NULL RETURNING id
-        `)
-          );
-          if (!removed[0]) fail(409, "CHARGE_CHANGED", "Charge changed; refresh your preview");
-          await logChange(tx, scope, financial.id, "TRIP_CHARGE_REMOVED", {
-            chargeId,
-            previous,
-            sourceFingerprint: source.sourceFingerprint,
-          });
-        });
+        await removeDispatchFinancialCharge({ scope, body, chargeId });
         return res.json({ deleted: true });
       } catch (error) {
         return sendFailure(res, error);

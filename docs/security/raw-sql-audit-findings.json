@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11028,
+    "scannedFiles": 11134,
     "perRoot": {
-      "server": 5587,
+      "server": 5693,
       "shared": 377,
       "scripts": 428,
       "migrations": 219,
@@ -5260,7 +5260,7 @@
       "findingId": "RSQL-0228",
       "id": "1a4e71a23043a3556896",
       "path": "server/routes/factory/customer-orders/bale-scanning/registerOrderEmptyBalesRoute.ts",
-      "line": 162,
+      "line": 67,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerOrderEmptyBalesRoute",

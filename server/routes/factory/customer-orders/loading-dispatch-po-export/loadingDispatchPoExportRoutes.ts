@@ -8,11 +8,11 @@
  * content is safe; a changed rate/supplier/charge after first export is refused.
  */
 import type { Express, Request } from "express";
-import { sql } from "drizzle-orm";
+
 import { db } from "../../../../db";
-import { hasRetailSackClaimTx } from "../../../../services/factory/hasRetailSackClaimTx";
+
 import { requireAuth } from "../../../../auth";
-import { resultRows } from "../../../../lib/queryResult";
+
 import { logger } from "../../../../lib/logger";
 import { writeWorkbook } from "../../../../excelHelper";
 import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
@@ -24,14 +24,7 @@ import {
 import { buildTripPoImportWorkbook } from "./loadingDispatchPoExportWorkbook";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { poExportDownloadInput, poExportPreviewInput } from "../shared/loadingDispatchWriteSchemas";
-import {
-  fail,
-  sendFailure,
-  reqScope,
-  viewExport,
-  assertExportMigration,
-  ensureExistingIsSame,
-} from "./loadingDispatchPoExportRoutesHelpers";
+import { fail, sendFailure, reqScope, viewExport, ensureExistingIsSame } from "./loadingDispatchPoExportRoutesHelpers";
 import { prepareTripPoDownload } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/prepareTripPoDownload";
 import { loadTripPoExportSetup } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/loadTripPoExportSetup";
 import {
@@ -39,8 +32,8 @@ import {
   access,
   choiceFrom,
   sha64,
-  tripExportPreview,
 } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/tripPoExportPreview";
+import { recordTripPoExport } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/recordTripPoExport";
 
 function body(req: Request): Record<string, unknown> {
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -123,70 +116,7 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
         const buffer = await writeWorkbook(workbook);
         if (buffer.length === 0) fail("PO_EMPTY_WORKBOOK", "Unable to create a nonempty ERP PO workbook", 500);
 
-        const persisted = await db.transaction(async (tx) => {
-          await assertExportMigration(tx);
-          // Recheck the signed trip and exact export content under the SAME
-          // order->trip->financial lock before saving the irreversible identity.
-          const source = await loadPostedTripPoSourceTx(tx, scope, true);
-          if (await hasRetailSackClaimTx(tx, scope.companyId, source.financialId)) {
-            fail(
-              "TRIP_RETAIL_SACK_CLAIMED",
-              "This trip contains a Retail sack reservation and cannot also be exported as an ERP PO",
-              409
-            );
-          }
-          if (
-            source.sourceFingerprint !== initial.source.sourceFingerprint ||
-            source.revision !== initial.source.revision ||
-            source.financialId !== initial.source.financialId
-          ) {
-            fail("TRIP_PO_SOURCE_CHANGED", "Trip changed before ERP PO export could be recorded", 409);
-          }
-          const exact = buildTripPoExport(source, choice);
-          if (exact.exportFingerprint !== initial.exportData.exportFingerprint) {
-            fail("PO_PREVIEW_CHANGED", "ERP PO contents changed before export registration", 409);
-          }
-          const previous = await findTripPoExportTx(tx, scope, source.financialId);
-          if (previous && (await ensureExistingIsSame(previous, source, exact))) {
-            return { exportId: previous.id, replayed: true };
-          }
-          const previewJson = tripExportPreview(source, exact);
-          const [inserted] = resultRows(
-            await tx.execute(sql`
-          INSERT INTO factory_dispatch_trip_exports
-            (financial_id,company_id,order_id,dispatch_id,snapshot_revision,
-             source_fingerprint,export_fingerprint,target_erp_company_id,
-             supplier_code,po_number,erp_container_number,preview,exported_by_user_id)
-          VALUES (
-            ${source.financialId},${scope.companyId},${scope.orderId},${scope.dispatchId},
-            ${source.revision},${source.sourceFingerprint},${exact.exportFingerprint},NULL,
-            ${exact.supplierCode},${exact.poNumber},${exact.containerNumber},
-            ${JSON.stringify(previewJson)}::jsonb,${scope.userId}
-          )
-          RETURNING id
-        `)
-          );
-          const exportId = Number(inserted?.id);
-          await tx.execute(sql`
-          INSERT INTO factory_dispatch_financial_events
-            (company_id,order_id,dispatch_id,financial_id,event_type,details,
-             actor_user_id,actor_username)
-          VALUES (
-            ${scope.companyId},${scope.orderId},${scope.dispatchId},${source.financialId},
-            'ERP_PO_FILE_GENERATED',
-            ${JSON.stringify({
-              exportId,
-              exportFingerprint: exact.exportFingerprint,
-              poNumber: exact.poNumber,
-              containerNumber: exact.containerNumber,
-              supplierCode: exact.supplierCode,
-              rows: exact.rows.length,
-              status: "MANUAL_ERP_IMPORT_NOT_CONFIRMED",
-            })}::jsonb,${scope.userId},${scope.username}
-          )
-        `);
-          return { exportId, replayed: false };
-        });
+        const persisted = await recordTripPoExport({ scope, initial, choice });
 
         res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         res.setHeader(

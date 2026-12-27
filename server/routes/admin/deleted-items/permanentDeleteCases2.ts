@@ -6,21 +6,15 @@ import {
   customerOrderBales,
   customerOrderCharges,
   factoryRawMaterialAdjustments,
-  vouchers,
-  voucherEntries,
-  salesItems,
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import {
-  snapshotRow,
-  ORPHANED_POS_POSTED_MESSAGE,
-  PermanentDeleteRefused,
-} from "../../../services/admin/deleted-items/permanent-delete-helpers";
+import { snapshotRow } from "../../../services/admin/deleted-items/permanent-delete-helpers";
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
-import { writeAuditEvent } from "../../../services/audit";
+
 import { purgeFactoryContainer } from "../../../services/admin/deleted-items/purgeFactoryContainer";
 import { purgeCustomerProforma } from "../../../services/admin/deleted-items/purgeCustomerProforma";
+import { purgeOrphanedPosSale } from "../../../services/admin/deleted-items/purgeOrphanedPosSale";
 
 type PermanentDeleteStepResult = Awaited<ReturnType<typeof permanentDeleteStep>>;
 
@@ -86,32 +80,10 @@ export async function permanentDeleteOrphanedPosSale({
   const { itemId, companyId } = pd1;
   // Wave 12: refused when posted (ledger or stock lines); otherwise the
   // empty voucher goes in one transaction, audited.
-  await db.transaction(async (tx) => {
-    const [voucher] = await tx
-      .select()
-      .from(vouchers)
-      .where(and(eq(vouchers.id, itemId), eq(vouchers.companyId, companyId)))
-      .for("update");
-    const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, itemId));
-    const items = await tx.select().from(salesItems).where(eq(salesItems.voucherId, itemId));
-    if (entries.length > 0 || items.length > 0) throw new PermanentDeleteRefused(ORPHANED_POS_POSTED_MESSAGE);
-    await tx.delete(vouchers).where(and(eq(vouchers.id, itemId), eq(vouchers.companyId, companyId)));
-    await writeAuditEvent(
-      {
-        userId: req.session.userId ?? "unknown",
-        username: req.session.username || "unknown",
-        companyId: companyId,
-        action: "delete",
-        tableName: "vouchers",
-        recordId: itemId,
-        recordIdentifier: voucher?.voucherNumber ?? null,
-        changes: {
-          permanentDelete: { new: true },
-          orphanedPosSale: { new: true },
-          voucher: { old: voucher ?? null },
-        },
-      },
-      tx
-    );
+  await purgeOrphanedPosSale({
+    itemId,
+    companyId,
+    sessionUserId: req.session.userId,
+    sessionUsername: req.session.username,
   });
 }
