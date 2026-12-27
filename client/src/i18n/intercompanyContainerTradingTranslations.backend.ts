@@ -80,7 +80,7 @@ export const intercompanyBackendPhrases: readonly { en: string; ar: string; fr: 
   {
     en: "Negative allocation found during mirrored payment reversal",
     ar: "وُجد تخصيص سالب أثناء عكس الدفعة المتقابلة",
-    fr: "Affectation négative détectée lors de la contre-passation du paiement miroir",
+    fr: "Affectation négative détectée lors de la contrepassation du paiement miroir",
   },
   {
     en: "Transaction amount must be an exact nonnegative number with at most 2 decimals",
@@ -149,12 +149,12 @@ export const intercompanyBackendPhrases: readonly { en: string; ar: string; fr: 
   {
     en: "Actual reversal of Properties receipt",
     ar: "عكس فعلي لقبض Properties",
-    fr: "Contre-passation réelle de l’encaissement Properties",
+    fr: "Contrepassation réelle de l’encaissement Properties",
   },
   {
     en: "Actual reversal of destination payment",
     ar: "عكس فعلي لدفعة الشركة الوجهة",
-    fr: "Contre-passation réelle du paiement de la destination",
+    fr: "Contrepassation réelle du paiement de la destination",
   },
   {
     en: "Cancel at-cost intercompany sale, trade",

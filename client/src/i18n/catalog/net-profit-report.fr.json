@@ -25,7 +25,7 @@
   "net-profit-report.netProfitReport": "Rapport de bénéfice net",
   "net-profit-report.netProfitReportUnavailable": "Rapport de bénéfice net indisponible",
   "net-profit-report.noAccountsWithTransactions": "Aucun compte avec opérations dans cette catégorie.",
-  "net-profit-report.openingStock": "Stock initial",
+  "net-profit-report.openingStock": "Stock d’ouverture",
   "net-profit-report.pleaseTryAgain": "Veuillez réessayer.",
   "net-profit-report.profitLoss": "Compte de résultat — {periodLabel}",
   "net-profit-report.purchases": "Achats",

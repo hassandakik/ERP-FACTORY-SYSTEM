@@ -66,7 +66,7 @@
   "deleted-items.permanentlyDeleteItems_other": "حذف {count} عناصر نهائيًا؟",
   "deleted-items.permanentlyRemoveAll_one": "سيؤدي هذا إلى حذف العنصر المحدد نهائيًا. لا يمكن التراجع عن هذا الإجراء وستُفقد جميع البيانات المرتبطة.",
   "deleted-items.permanentlyRemoveAll_other": "سيؤدي هذا إلى حذف جميع العناصر المحددة ({count}) نهائيًا. لا يمكن التراجع عن هذا الإجراء وستُفقد جميع البيانات المرتبطة.",
-  "deleted-items.proformaInvoice": "فاتورة أولية",
+  "deleted-items.proformaInvoice": "بروفرما",
   "deleted-items.proformaInvoices": "البروفرما ({count})",
   "deleted-items.rawMaterialAdjustment": "تسوية مواد خام",
   "deleted-items.rawMaterialAdjustments": "تسويات المواد الخام ({renderRawAdjustments})",

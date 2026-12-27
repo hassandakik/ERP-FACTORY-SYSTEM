@@ -8,7 +8,7 @@
   "stock-query.itemsMatch_one": "{totalResults} صنف مطابق لعبارة \"{debouncedSearch}\"",
   "stock-query.itemsMatch_other": "{totalResults} أصناف مطابقة لعبارة \"{debouncedSearch}\"",
   "stock-query.name": "الاسم",
-  "stock-query.noItemsMatchYour": "لا عنصر",
+  "stock-query.noItemsMatchYour": "لا توجد أصناف تطابق بحثك",
   "stock-query.searchByCodeOr": "ابحث بالرمز أو الاسم...",
   "stock-query.searchForAStock": "ابحث عن صنف مخزون للبدء",
   "stock-query.status": "الحالة",

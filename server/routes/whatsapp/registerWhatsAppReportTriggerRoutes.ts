@@ -1,6 +1,6 @@
 // Extracted from ./whatsappRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
 import { requireExportAccess } from "../../lib/permissionMiddleware";
@@ -30,6 +30,9 @@ const sendNpAllNowInput = {
 
 // Sending through the company WhatsApp account needs the named export permission.
 const whatsappSend = requireExportAccess("exp_whatsapp_send");
+
+const emailOutcomeText = (result: { success: boolean; error?: string }) =>
+  `Email: ${result.success ? "sent" : result.error || "failed"}`;
 
 export function registerWhatsAppReportTriggerRoutes(app: Express) {
   // ── Stock + Net Position Report Settings ────────────────────────────────────
@@ -147,8 +150,7 @@ export function registerWhatsAppReportTriggerRoutes(app: Express) {
           today,
           allCompanies.map((c) => c.name)
         );
-        const resolveMessagesEmailEmailResult = () => messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
-        resolveMessagesEmailEmailResult();
+        messages.push(emailOutcomeText(emailResult));
         logger.info("whatsapp send-np-all-now succeeded", {
           module: "whatsapp",
           action: "sendNpAllNow",
@@ -167,7 +169,7 @@ export function registerWhatsAppReportTriggerRoutes(app: Express) {
           error: err,
         });
         logger.error("[NpAllNow] Error:", { error: getErrorMessage(err) || err });
-        res.status(500).json({ message: getErrorMessage(err) });
+        sendHttpError(res, err);
       }
     }
   );

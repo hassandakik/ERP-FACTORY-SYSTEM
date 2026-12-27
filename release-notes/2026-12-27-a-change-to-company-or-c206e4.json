@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T02:03:54.981Z",
+  "changes": [
+    "A change to company or factory settings now applies at once on every server when the system runs on more than one."
+  ]
+}

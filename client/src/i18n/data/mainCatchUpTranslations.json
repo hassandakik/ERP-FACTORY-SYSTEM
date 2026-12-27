@@ -7117,7 +7117,7 @@
   {
     "en": "Local offload charges cannot credit an enrolled intercompany account",
     "ar": "لا يمكن أن تقيّد رسوم التفريغ المحلية لحساب بين الشركات مسجّل",
-    "fr": "Les frais locaux de déchargement ne peuvent pas créditer un compte interentreprises inscrit"
+    "fr": "Les frais locaux de déchargement ne peuvent pas créditer un compte intersociétés inscrit"
   },
   {
     "en": "Existing local import expense account is unavailable or ambiguous:",
@@ -7366,7 +7366,7 @@
   },
   {
     "en": "Unverified paired payment cash account type",
-    "ar": "نوع حساب نقدي غير موثّق للدفعة المقترنة",
+    "ar": "نوع حساب نقدية غير موثّق للدفعة المقترنة",
     "fr": "Type de compte de trésorerie du paiement apparié non vérifié"
   },
   {
@@ -13122,6 +13122,1506 @@
   {
     "en": "The purchase voucher has lines this edit cannot update safely. Reverse it and post it again.",
     "ar": "يحتوي سند الشراء على أسطر لا يمكن لهذا التعديل تحديثها بأمان. اعكسه ثم رحّله مرة أخرى.",
-    "fr": "La pièce d’achat contient des lignes que cette modification ne peut pas mettre à jour en toute sécurité. Contre-passez-la puis comptabilisez-la à nouveau."
+    "fr": "La pièce d’achat contient des lignes que cette modification ne peut pas mettre à jour en toute sécurité. Contrepassez-la puis comptabilisez-la à nouveau."
+  },
+  {
+    "en": "This POS account is view-only and cannot make changes.",
+    "ar": "حساب نقطة البيع هذا للعرض فقط ولا يمكنه إجراء تغييرات.",
+    "fr": "Ce compte de point de vente est en lecture seule et ne peut rien modifier."
+  },
+  {
+    "en": "All POS location identifiers in the request must match.",
+    "ar": "يجب أن تتطابق كل معرّفات موقع نقطة البيع في الطلب.",
+    "fr": "Tous les identifiants d’emplacement de vente de la demande doivent concorder."
+  },
+  {
+    "en": "You are not allowed to use this POS location.",
+    "ar": "غير مسموح لك باستخدام موقع نقطة البيع هذا.",
+    "fr": "Vous n’êtes pas autorisé à utiliser cet emplacement de vente."
+  },
+  {
+    "en": "Location is required for POS sales.",
+    "ar": "الموقع مطلوب لمبيعات نقطة البيع.",
+    "fr": "L’emplacement est requis pour les ventes au point de vente."
+  },
+  {
+    "en": "POS users cannot change the location of an existing sale.",
+    "ar": "لا يمكن لمستخدمي نقطة البيع تغيير موقع عملية بيع قائمة.",
+    "fr": "Les utilisateurs du point de vente ne peuvent pas changer l’emplacement d’une vente existante."
+  },
+  {
+    "en": "POS role required",
+    "ar": "يلزم دور نقطة البيع",
+    "fr": "Rôle point de vente requis"
+  },
+  {
+    "en": "Enter a valid port departure date, or null to clear it",
+    "ar": "أدخل تاريخ مغادرة صالحًا من الميناء، أو اتركه فارغًا لمسحه",
+    "fr": "Saisissez une date de départ du port valide, ou laissez vide pour l’effacer"
+  },
+  {
+    "en": "Container not found for your location",
+    "ar": "لم يتم العثور على الحاوية لموقعك",
+    "fr": "Conteneur introuvable pour votre emplacement"
+  },
+  {
+    "en": "Container is no longer available",
+    "ar": "لم تعد الحاوية متاحة",
+    "fr": "Le conteneur n’est plus disponible"
+  },
+  {
+    "en": "Invalid page",
+    "ar": "رقم الصفحة غير صالح",
+    "fr": "Page non valide"
+  },
+  {
+    "en": "Online order fulfillment requires company-wide Owner/Admin access",
+    "ar": "يتطلب تنفيذ الطلبات عبر الإنترنت صلاحية مالك أو مسؤول على مستوى الشركة",
+    "fr": "Le traitement des commandes en ligne exige un accès Propriétaire ou Admin sur toute la société"
+  },
+  {
+    "en": "Manager access is required for refund-account overrides, customer credits and damaged/non-restock returns",
+    "ar": "يلزم وصول المدير لتغيير حساب رد المبالغ، وإصدار أرصدة دائنة للعملاء، والمرتجعات التالفة أو التي لا تعود إلى المخزون",
+    "fr": "L’accès responsable est requis pour changer le compte de remboursement, accorder un crédit client ou accepter un retour endommagé ou non remis en stock"
+  },
+  {
+    "en": "The fiscal-period database schema needs an administrator update.",
+    "ar": "تحتاج قاعدة بيانات الفترات المالية إلى تحديث من المسؤول.",
+    "fr": "La base de données des périodes fiscales doit être mise à jour par un administrateur."
+  },
+  {
+    "en": "Fiscal-period closures could not be loaded. Please contact an administrator.",
+    "ar": "تعذّر تحميل إقفالات الفترات المالية. يُرجى التواصل مع المسؤول.",
+    "fr": "Impossible de charger les clôtures de périodes fiscales. Contactez un administrateur."
+  },
+  {
+    "en": "Every selected comparison company must be authorized",
+    "ar": "يجب أن تكون لديك صلاحية على كل شركة مختارة للمقارنة",
+    "fr": "Chaque société choisie pour la comparaison doit vous être autorisée"
+  },
+  {
+    "en": "Active company is unavailable",
+    "ar": "الشركة النشطة غير متاحة",
+    "fr": "La société active est indisponible"
+  },
+  {
+    "en": "Exact startDate and endDate are required",
+    "ar": "يلزم تحديد تاريخ البداية وتاريخ النهاية بدقة",
+    "fr": "Les dates exactes de début et de fin sont requises"
+  },
+  {
+    "en": "Selected report is too large for offline preparation",
+    "ar": "التقرير المحدد كبير جدًا لتجهيزه للعمل دون اتصال",
+    "fr": "Le rapport sélectionné est trop volumineux pour être préparé hors ligne"
+  },
+  {
+    "en": "Unreconciled linked sale posting already exists",
+    "ar": "يوجد بالفعل ترحيل لبيع مرتبط لم تتم مطابقته",
+    "fr": "Une écriture de vente liée non rapprochée existe déjà"
+  },
+  {
+    "en": "Document charges",
+    "ar": "رسوم المستندات",
+    "fr": "Frais de documents"
+  },
+  {
+    "en": "${label} — container invoice",
+    "ar": "{{0}} — فاتورة الحاوية",
+    "fr": "{{0}} — facture du conteneur"
+  },
+  {
+    "en": "Use detailed machine payroll preview",
+    "ar": "استخدم المعاينة التفصيلية لرواتب الماكينات",
+    "fr": "Utilisez l’aperçu détaillé de la paie des machines"
+  },
+  {
+    "en": "Workbook worker exited with code ${code}",
+    "ar": "توقفت عملية إنشاء ملف إكسل بالرمز {{0}}",
+    "fr": "La création du classeur s’est arrêtée avec le code {{0}}"
+  },
+  {
+    "en": "Salary advance for ${newName}",
+    "ar": "سلفة راتب لـ {{0}}",
+    "fr": "Avance sur salaire pour {{0}}"
+  },
+  {
+    "en": "FX payment deleted",
+    "ar": "تم حذف دفعة الصرف",
+    "fr": "Paiement de change supprimé"
+  },
+  {
+    "en": "EUR restored; USD posting and FX gain/loss reversed.",
+    "ar": "تمت استعادة اليورو؛ وعُكس قيد الدولار وربح/خسارة الصرف.",
+    "fr": "EUR rétablis ; écriture USD et gain/perte de change contrepassés."
+  },
+  {
+    "en": "Unified accounting is available to Developers only",
+    "ar": "المحاسبة الموحّدة متاحة للمطورين فقط",
+    "fr": "La comptabilité unifiée est réservée aux développeurs"
+  },
+  {
+    "en": "Freight history requires active Properties Developer access",
+    "ar": "يتطلب سجل الشحن صلاحية مطوّر نشطة في Properties",
+    "fr": "L’historique de fret exige un accès Développeur actif dans Properties"
+  },
+  {
+    "en": "Accounts could not be loaded. Please try again.",
+    "ar": "تعذّر تحميل الحسابات. يُرجى المحاولة مرة أخرى.",
+    "fr": "Impossible de charger les comptes. Réessayez."
+  },
+  {
+    "en": "Company-wide account statement access is restricted.",
+    "ar": "الوصول إلى كشوف الحسابات على مستوى الشركة مقيّد.",
+    "fr": "L’accès aux relevés de compte de toute la société est restreint."
+  },
+  {
+    "en": "Account statement amounts are restricted.",
+    "ar": "مبالغ كشف الحساب مقيّدة.",
+    "fr": "Les montants du relevé de compte sont restreints."
+  },
+  {
+    "en": "Invalid statement date range.",
+    "ar": "فترة الكشف غير صالحة.",
+    "fr": "Période du relevé non valide."
+  },
+  {
+    "en": "Incomplete statement source",
+    "ar": "بيانات مصدر الكشف غير مكتملة",
+    "fr": "Source du relevé incomplète"
+  },
+  {
+    "en": "Developer permission is required for historical freight handover",
+    "ar": "يلزم إذن المطوّر لتسليم أرصدة الشحن التاريخية",
+    "fr": "L’autorisation Développeur est requise pour la passation du fret historique"
+  },
+  {
+    "en": "Could not load accounts for migration.",
+    "ar": "تعذّر تحميل الحسابات المراد نقلها.",
+    "fr": "Impossible de charger les comptes à migrer."
+  },
+  {
+    "en": "Sales returns account is inactive",
+    "ar": "حساب مرتجعات المبيعات غير نشط",
+    "fr": "Le compte des retours sur ventes est inactif"
+  },
+  {
+    "en": "Multiple sales returns ledgers; select the correct account",
+    "ar": "يوجد أكثر من حساب لمرتجعات المبيعات؛ اختر الحساب الصحيح",
+    "fr": "Plusieurs comptes de retours sur ventes ; sélectionnez le bon compte"
+  },
+  {
+    "en": "Invalid layout size",
+    "ar": "حجم الترتيب غير صالح",
+    "fr": "Taille de la disposition non valide"
+  },
+  {
+    "en": "Invalid layout node",
+    "ar": "عنصر الترتيب غير صالح",
+    "fr": "Élément de disposition non valide"
+  },
+  {
+    "en": "Duplicate or invalid layout key",
+    "ar": "مفتاح الترتيب مكرر أو غير صالح",
+    "fr": "Clé de disposition en double ou non valide"
+  },
+  {
+    "en": "Invalid group",
+    "ar": "المجموعة غير صالحة",
+    "fr": "Groupe non valide"
+  },
+  {
+    "en": "Invalid ledger layout entry",
+    "ar": "عنصر ترتيب دفتر الأستاذ غير صالح",
+    "fr": "Élément de disposition du grand livre non valide"
+  },
+  {
+    "en": "Group does not exist in layout",
+    "ar": "المجموعة غير موجودة في الترتيب",
+    "fr": "Le groupe n’existe pas dans la disposition"
+  },
+  {
+    "en": "Account layout is not available. Apply the account_display_layout migration.",
+    "ar": "ترتيب الحسابات غير متاح. طبّق ترحيل قاعدة البيانات account_display_layout.",
+    "fr": "La disposition des comptes n’est pas disponible. Appliquez la migration account_display_layout."
+  },
+  {
+    "en": "Layout contains an account outside this company or an account that was deleted",
+    "ar": "يحتوي الترتيب على حساب من خارج هذه الشركة أو حساب محذوف",
+    "fr": "La disposition contient un compte d’une autre société ou un compte supprimé"
+  },
+  {
+    "en": "Invalid layout node type",
+    "ar": "نوع عنصر الترتيب غير صالح",
+    "fr": "Type d’élément de disposition non valide"
+  },
+  {
+    "en": "Invalid account order",
+    "ar": "ترتيب الحسابات غير صالح",
+    "fr": "Ordre des comptes non valide"
+  },
+  {
+    "en": "Advance belongs to a different company selection",
+    "ar": "تخص السلفة شركة غير الشركة المختارة",
+    "fr": "L’avance appartient à une autre société que celle sélectionnée"
+  },
+  {
+    "en": "Amount must be at least $0.01",
+    "ar": "يجب ألا يقل المبلغ عن 0.01$",
+    "fr": "Le montant doit être d’au moins 0,01 $"
+  },
+  {
+    "en": "Invalid receiving account",
+    "ar": "حساب الاستلام غير صالح",
+    "fr": "Compte de réception non valide"
+  },
+  {
+    "en": "Properties ledger account not found in this company",
+    "ar": "لم يتم العثور على حساب دفتر أستاذ Properties في هذه الشركة",
+    "fr": "Compte du grand livre Properties introuvable dans cette société"
+  },
+  {
+    "en": "Choose a WhatsApp group or enter an international phone number including country code",
+    "ar": "اختر مجموعة واتساب أو أدخل رقم هاتف دوليًا مع رمز الدولة",
+    "fr": "Choisissez un groupe WhatsApp ou saisissez un numéro international avec l’indicatif du pays"
+  },
+  {
+    "en": "Enable automatic delivery: true or false",
+    "ar": "حدّد تفعيل الإرسال التلقائي أو تعطيله",
+    "fr": "Indiquez si l’envoi automatique est activé ou non"
+  },
+  {
+    "en": "Choose a WhatsApp recipient before enabling the schedule",
+    "ar": "اختر مستلم واتساب قبل تفعيل الجدول الزمني",
+    "fr": "Choisissez un destinataire WhatsApp avant d’activer la programmation"
+  },
+  {
+    "en": "Choose daily, weekly or monthly",
+    "ar": "اختر يوميًا أو أسبوعيًا أو شهريًا",
+    "fr": "Choisissez quotidien, hebdomadaire ou mensuel"
+  },
+  {
+    "en": "Invalid 24-hour send time",
+    "ar": "وقت الإرسال بنظام 24 ساعة غير صالح",
+    "fr": "Heure d’envoi au format 24 h non valide"
+  },
+  {
+    "en": "Choose a statement period",
+    "ar": "اختر فترة الكشف",
+    "fr": "Choisissez une période de relevé"
+  },
+  {
+    "en": "Connect the WhatsApp instance to select a group",
+    "ar": "اربط حساب واتساب لاختيار مجموعة",
+    "fr": "Connectez l’instance WhatsApp pour sélectionner un groupe"
+  },
+  {
+    "en": "Selected WhatsApp group is not accessible from the connected instance",
+    "ar": "لا يمكن الوصول إلى مجموعة واتساب المختارة من الحساب المرتبط",
+    "fr": "Le groupe WhatsApp sélectionné n’est pas accessible depuis l’instance connectée"
+  },
+  {
+    "en": "Save a group or contact before sending",
+    "ar": "احفظ مجموعة أو جهة اتصال قبل الإرسال",
+    "fr": "Enregistrez un groupe ou un contact avant l’envoi"
+  },
+  {
+    "en": "Invalid statement date range",
+    "ar": "فترة الكشف غير صالحة",
+    "fr": "Période du relevé non valide"
+  },
+  {
+    "en": "Missing or invalid unique send request",
+    "ar": "طلب الإرسال الفريد مفقود أو غير صالح",
+    "fr": "Demande d’envoi unique manquante ou non valide"
+  },
+  {
+    "en": "This send request was already processed. Check delivery history.",
+    "ar": "تمت معالجة طلب الإرسال هذا من قبل. راجع سجل الإرسال.",
+    "fr": "Cette demande d’envoi a déjà été traitée. Consultez l’historique des envois."
+  },
+  {
+    "en": "Choose a valid schedule day",
+    "ar": "اختر يومًا صالحًا للجدول الزمني",
+    "fr": "Choisissez un jour de programmation valide"
+  },
+  {
+    "en": "Historical guarantee voucher #${originalVoucherId} is an outgoing deposit, not a tenant receipt. Review its accounting before applying or refunding it.",
+    "ar": "سند الضمان التاريخي رقم {{0}} هو تأمين مدفوع للخارج وليس مبلغًا مقبوضًا من المستأجر. راجع قيوده المحاسبية قبل استخدامه أو رده.",
+    "fr": "La pièce de garantie historique n° {{0}} est un dépôt versé, et non un encaissement du locataire. Vérifiez sa comptabilisation avant de l’imputer ou de la rembourser."
+  },
+  {
+    "en": "More than one live rental control account matches ${codePrefix}; select the correct account before posting.",
+    "ar": "يوجد أكثر من حساب رقابة إيجارات نشط يطابق {{0}}؛ اختر الحساب الصحيح قبل الترحيل.",
+    "fr": "Plusieurs comptes collectifs de location actifs correspondent à {{0}} ; sélectionnez le bon compte avant de comptabiliser."
+  },
+  {
+    "en": "RENTAL_CONTROL_ACCOUNT_INVALID: ${name} (account #${account.id}) is inactive or not a ${accountType}",
+    "ar": "RENTAL_CONTROL_ACCOUNT_INVALID: {{0}} (الحساب رقم {{1}}) غير نشط أو ليس من نوع {{2}}",
+    "fr": "RENTAL_CONTROL_ACCOUNT_INVALID : {{0}} (compte n° {{1}}) est inactif ou n’est pas de type {{2}}"
+  },
+  {
+    "en": "Invalid ledger date range",
+    "ar": "فترة دفتر الأستاذ غير صالحة",
+    "fr": "Période du grand livre non valide"
+  },
+  {
+    "en": "Deleted or optional vouchers cannot be transferred",
+    "ar": "لا يمكن نقل السندات المحذوفة أو الاختيارية",
+    "fr": "Les pièces supprimées ou optionnelles ne peuvent pas être transférées"
+  },
+  {
+    "en": "Invalid numeric or date condition",
+    "ar": "شرط رقمي أو شرط تاريخ غير صالح",
+    "fr": "Condition numérique ou de date non valide"
+  },
+  {
+    "en": "Invalid Daybook column filters",
+    "ar": "عوامل تصفية أعمدة دفتر اليومية غير صالحة",
+    "fr": "Filtres de colonnes du journal non valides"
+  },
+  {
+    "en": "Invalid Daybook column value request",
+    "ar": "طلب قيم عمود دفتر اليومية غير صالح",
+    "fr": "Demande de valeurs de colonne du journal non valide"
+  },
+  {
+    "en": "Sorted Daybook export must use numbered pages",
+    "ar": "يجب أن يستخدم تصدير دفتر اليومية المرتّب صفحات مرقّمة",
+    "fr": "L’export trié du journal doit utiliser des pages numérotées"
+  },
+  {
+    "en": "Payment unavailable for Daybook removal. Refresh and review.",
+    "ar": "لا يمكن إزالة هذه الدفعة من دفتر اليومية. حدّث الصفحة وراجعها.",
+    "fr": "Ce paiement ne peut pas être retiré du journal. Actualisez et vérifiez."
+  },
+  {
+    "en": "No removable reversed payment found. Refresh Daybook and check the original offload or transfer.",
+    "ar": "لا توجد دفعة معكوسة يمكن إزالتها. حدّث دفتر اليومية وراجع التفريغ أو التحويل الأصلي.",
+    "fr": "Aucun paiement contrepassé à retirer. Actualisez le journal et vérifiez le déchargement ou le transfert d’origine."
+  },
+  {
+    "en": "Optional FX wallet drafts require a valid direct EUR supplier payment and wallet book rate.",
+    "ar": "تتطلب المسودات الاختيارية لمحفظة الصرف دفعة يورو مباشرة وصالحة للمورد وسعر المحفظة الدفتري.",
+    "fr": "Les brouillons optionnels du portefeuille de change exigent un paiement EUR direct valide au fournisseur et le taux comptable du portefeuille."
+  },
+  {
+    "en": "This Pay From account holds FX wallet funds. Use its EUR balance and agreed payout rate in Factory Payment Voucher instead of posting the historical USD ledger directly.",
+    "ar": "حساب الدفع هذا يحتفظ بأموال محفظة الصرف. استخدم رصيده باليورو وسعر الدفع المتفق عليه في سند دفع المصنع بدلًا من الترحيل مباشرة على حساب الدولار التاريخي.",
+    "fr": "Ce compte de paiement détient des fonds du portefeuille de change. Utilisez son solde EUR et le taux convenu dans la pièce de paiement usine au lieu de comptabiliser directement sur le compte USD historique."
+  },
+  {
+    "en": "This Optional EUR FX voucher must be finalized through the FX settlement workflow, not activated as a regular ledger Payment.",
+    "ar": "يجب إنهاء سند الصرف الاختياري هذا باليورو من خلال مسار تسوية الصرف، لا تفعيله كسند دفع عادي.",
+    "fr": "Cette pièce de change optionnelle en EUR doit être finalisée par le règlement de change, et non activée comme un paiement ordinaire."
+  },
+  {
+    "en": "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
+    "ar": "تعذّرت مطابقة هذا التفريغ مع سجل مخزونه. تحقق من المبيعات المعكوسة أو التسويات أو النقص. لم تُحفظ أي تغييرات.",
+    "fr": "Impossible de rapprocher ce déchargement de son historique de stock. Vérifiez les ventes contrepassées, les ajustements ou les manques. Aucune modification n’a été enregistrée."
+  },
+  {
+    "en": "Stock Transfer vouchers are edited through the stock transfer lifecycle",
+    "ar": "تُعدَّل سندات تحويل المخزون من شاشة تحويل المخزون",
+    "fr": "Les pièces de transfert de stock se modifient depuis l’écran de transfert de stock"
+  },
+  {
+    "en": "A positive company and voucher ID are required",
+    "ar": "يلزم معرّف صالح للشركة وللسند",
+    "fr": "Un ID de société et un ID de pièce valides sont requis"
+  },
+  {
+    "en": "Worker advance balance unavailable",
+    "ar": "رصيد سلف العمال غير متاح",
+    "fr": "Solde des avances aux ouvriers indisponible"
+  },
+  {
+    "en": "GC–LSHI balance is unavailable",
+    "ar": "رصيد GC–LSHI غير متاح",
+    "fr": "Le solde GC–LSHI est indisponible"
+  },
+  {
+    "en": "Multiple ledger accounts match accounting role \"${roleName}\" in this company; resolve the account binding before posting.",
+    "ar": "تطابق عدة حسابات في هذه الشركة الدور المحاسبي \"{{0}}\"؛ حدّد الحساب المرتبط قبل الترحيل.",
+    "fr": "Plusieurs comptes correspondent au rôle comptable « {{0}} » dans cette société ; précisez le compte lié avant de comptabiliser."
+  },
+  {
+    "en": "A selected company is required.",
+    "ar": "يلزم اختيار شركة.",
+    "fr": "Une société doit être sélectionnée."
+  },
+  {
+    "en": "Invalid history date. Use YYYY-MM-DD.",
+    "ar": "تاريخ السجل غير صالح. استخدم الصيغة YYYY-MM-DD.",
+    "fr": "Date d’historique non valide. Utilisez YYYY-MM-DD."
+  },
+  {
+    "en": "History start date must be on or before end date.",
+    "ar": "يجب أن يكون تاريخ بداية السجل في تاريخ النهاية أو قبله.",
+    "fr": "La date de début de l’historique doit être antérieure ou égale à la date de fin."
+  },
+  {
+    "en": "DISPATCH_CONSOLIDATION_REQUIRED: Trip receivables have already been posted. Use the dedicated one-invoice consolidation and clearing workflow.",
+    "ar": "DISPATCH_CONSOLIDATION_REQUIRED: رُحّلت ذمم الرحلات بالفعل. استخدم مسار الفاتورة الموحّدة والمقاصة المخصص لذلك.",
+    "fr": "DISPATCH_CONSOLIDATION_REQUIRED : les créances des trajets sont déjà comptabilisées. Utilisez la procédure dédiée de facture unique et de compensation."
+  },
+  {
+    "en": "Multiple ledgers match system account role ${definition.code}; refusing to create another account.",
+    "ar": "تطابق عدة حسابات دور حساب النظام {{0}}؛ لن يُنشأ حساب آخر.",
+    "fr": "Plusieurs comptes correspondent au rôle de compte système {{0}} ; aucun autre compte n’est créé."
+  },
+  {
+    "en": "Historical ledger #${binding.id} no longer matches its verified identity; review the account before posting.",
+    "ar": "لم يعد الحساب التاريخي رقم {{0}} مطابقًا لبياناته الموثّقة؛ راجع الحساب قبل الترحيل.",
+    "fr": "Le compte historique n° {{0}} ne correspond plus à son identité vérifiée ; vérifiez le compte avant de comptabiliser."
+  },
+  {
+    "en": "DISPATCH_TRIP_VOUCHER_LOCKED: Reverse the financial trip from Dispatch Management instead",
+    "ar": "DISPATCH_TRIP_VOUCHER_LOCKED: اعكس الترحيل المالي للرحلة من إدارة الإرساليات بدلًا من ذلك",
+    "fr": "DISPATCH_TRIP_VOUCHER_LOCKED : contrepassez plutôt l’écriture du trajet depuis la Gestion des expéditions"
+  },
+  {
+    "en": "This import journal has unconverted historical FX entries. Review and repair its original rate before changing the goods posting.",
+    "ar": "يحتوي قيد الاستيراد هذا على قيود عملة تاريخية غير محوّلة. راجع سعرها الأصلي وأصلحه قبل تغيير ترحيل البضاعة.",
+    "fr": "Cette écriture d’import contient des lignes en devise historiques non converties. Vérifiez et corrigez le taux d’origine avant de modifier la comptabilisation des marchandises."
+  },
+  {
+    "en": "Import journal has an unexpected entry shape. Review its postings before editing.",
+    "ar": "بنية قيد الاستيراد غير متوقعة. راجع سطوره قبل التعديل.",
+    "fr": "L’écriture d’import a une structure inattendue. Vérifiez ses lignes avant de la modifier."
+  },
+  {
+    "en": "This container has no goods-import journal. Review it in the import-credit backfill preview and post the missing journal explicitly before editing its goods or supplier.",
+    "ar": "لا يوجد قيد استيراد بضاعة لهذه الحاوية. راجعها في معاينة استكمال قيود الاستيراد ورحّل القيد الناقص قبل تعديل بضاعتها أو موردها.",
+    "fr": "Ce conteneur n’a pas d’écriture d’import de marchandises. Vérifiez-le dans l’aperçu de rattrapage des imports et comptabilisez l’écriture manquante avant de modifier ses marchandises ou son fournisseur."
+  },
+  {
+    "en": "A posted goods-import journal cannot lose its purchase supplier or goods amount. Use an audited reversal.",
+    "ar": "لا يمكن أن يفقد قيد استيراد بضاعة مرحّل مورّد الشراء أو مبلغ البضاعة. استخدم عكسًا مدققًا.",
+    "fr": "Une écriture d’import comptabilisée ne peut pas perdre son fournisseur d’achat ni le montant des marchandises. Utilisez une contrepassation auditée."
+  },
+  {
+    "en": "Invalid FX transfer amounts, currency or rate #${document.id}",
+    "ar": "مبالغ أو عملة أو سعر تحويل الصرف رقم {{0}} غير صالحة",
+    "fr": "Montants, devise ou taux du transfert de change n° {{0}} non valides"
+  },
+  {
+    "en": "FX transfer #${document.id} has an inconsistent stored rate and USD settlement; review required",
+    "ar": "السعر المحفوظ لتحويل الصرف رقم {{0}} لا يتوافق مع تسويته بالدولار؛ تلزم المراجعة",
+    "fr": "Le taux enregistré du transfert de change n° {{0}} ne concorde pas avec son règlement USD ; vérification requise"
+  },
+  {
+    "en": "USD transfer #${document.id} must have rate 1.0 and equal source/destination",
+    "ar": "يجب أن يكون سعر تحويل الدولار رقم {{0}} هو 1.0 وأن يتساوى مبلغا المصدر والوجهة",
+    "fr": "Le transfert USD n° {{0}} doit avoir un taux de 1,0 et des montants source et destination égaux"
+  },
+  {
+    "en": "Transfer #${document.id} rounding exceeds 0.005 USD",
+    "ar": "فرق تقريب التحويل رقم {{0}} يتجاوز 0.005 دولار",
+    "fr": "L’arrondi du transfert n° {{0}} dépasse 0,005 USD"
+  },
+  {
+    "en": "Not a commission allocation",
+    "ar": "ليس توزيع عمولة",
+    "fr": "Ce n’est pas une affectation de commission"
+  },
+  {
+    "en": "Commission transfer #${document.id} is not covered by existing payable vouchers: refusing to create a duplicate or unbacked liability",
+    "ar": "لا تغطي سندات الدائنين الحالية تحويل العمولة رقم {{0}}: لن يُنشأ التزام مكرر أو بلا سند",
+    "fr": "Le transfert de commission n° {{0}} n’est pas couvert par les pièces fournisseurs existantes : aucune dette en double ou sans justificatif n’est créée"
+  },
+  {
+    "en": "Unsupported financial supplier FX transfer kind #${document.id}",
+    "ar": "نوع تحويل صرف المورد رقم {{0}} غير مدعوم",
+    "fr": "Type de transfert de change fournisseur n° {{0}} non pris en charge"
+  },
+  {
+    "en": "Source purchase does not reconcile to landed cost",
+    "ar": "لا تتطابق عملية الشراء الأصلية مع تكلفة الوصول",
+    "fr": "L’achat d’origine ne concorde pas avec le coût de revient"
+  },
+  {
+    "en": "Invalid intercompany PO pair",
+    "ar": "زوج أوامر الشراء بين الشركات غير صالح",
+    "fr": "Paire de bons de commande intersociétés non valide"
+  },
+  {
+    "en": "Legacy PO account requires the explicit parent company relationship",
+    "ar": "يتطلب حساب أمر الشراء القديم تحديد العلاقة بالشركة الأم صراحةً",
+    "fr": "L’ancien compte de bon de commande exige que le lien avec la société mère soit défini"
+  },
+  {
+    "en": "Intercompany counterparty is missing",
+    "ar": "الطرف المقابل بين الشركات مفقود",
+    "fr": "La contrepartie intersociétés est manquante"
+  },
+  {
+    "en": "Intercompany PO account ${code} is inactive or has an invalid type",
+    "ar": "حساب أمر الشراء بين الشركات {{0}} غير نشط أو نوعه غير صالح",
+    "fr": "Le compte de bon de commande intersociétés {{0}} est inactif ou de type non valide"
+  },
+  {
+    "en": "Ambiguous legacy PO intercompany account; configure the correct ledger before posting",
+    "ar": "حساب أمر الشراء القديم بين الشركات ملتبس؛ حدّد حساب دفتر الأستاذ الصحيح قبل الترحيل",
+    "fr": "Ancien compte intersociétés de bon de commande ambigu ; configurez le bon compte avant de comptabiliser"
+  },
+  {
+    "en": "A counterparty name was reused; configure the intercompany ledger explicitly",
+    "ar": "أُعيد استخدام اسم طرف مقابل؛ حدّد حساب ما بين الشركات صراحةً",
+    "fr": "Un nom de contrepartie a été réutilisé ; configurez explicitement le compte intersociétés"
+  },
+  {
+    "en": "Legacy PO intercompany account is inactive",
+    "ar": "حساب أمر الشراء القديم بين الشركات غير نشط",
+    "fr": "L’ancien compte intersociétés de bon de commande est inactif"
+  },
+  {
+    "en": "Unable to create intercompany PO account",
+    "ar": "تعذّر إنشاء حساب أمر الشراء بين الشركات",
+    "fr": "Impossible de créer le compte de bon de commande intersociétés"
+  },
+  {
+    "en": "Invalid ${kind} expense ledger #${account.id} for worker #${workerId}; review its type and group.",
+    "ar": "حساب مصروف {{0}} رقم {{1}} للعامل رقم {{2}} غير صالح؛ راجع نوعه ومجموعته.",
+    "fr": "Compte de charges {{0}} n° {{1}} non valide pour l’ouvrier n° {{2}} ; vérifiez son type et son groupe."
+  },
+  {
+    "en": "Ambiguous historical ${kind} ledger for worker #${workerId}; an explicit worker mapping is required.",
+    "ar": "حساب {{0}} التاريخي للعامل رقم {{1}} ملتبس؛ يلزم ربط العامل بحساب محدد.",
+    "fr": "Compte historique {{0}} ambigu pour l’ouvrier n° {{1}} ; un rattachement explicite est requis."
+  },
+  {
+    "en": "Could not provision ${kind} expense ledger for worker #${workerId}.",
+    "ar": "تعذّر إنشاء حساب مصروف {{0}} للعامل رقم {{1}}.",
+    "fr": "Impossible de créer le compte de charges {{0}} pour l’ouvrier n° {{1}}."
+  },
+  {
+    "en": "HADI cash ledger mapping is ambiguous; configure the correct account",
+    "ar": "ربط حساب نقدية HADI ملتبس؛ حدّد الحساب الصحيح",
+    "fr": "Le rattachement du compte de caisse HADI est ambigu ; configurez le bon compte"
+  },
+  {
+    "en": "HADI bank account mapping is ambiguous; configure the correct account",
+    "ar": "ربط الحساب البنكي لـ HADI ملتبس؛ حدّد الحساب الصحيح",
+    "fr": "Le rattachement du compte bancaire HADI est ambigu ; configurez le bon compte"
+  },
+  {
+    "en": "No active HADI Cash/Bank account matches the payment account or its audited rename history",
+    "ar": "لا يوجد حساب نقدية/بنك نشط لـ HADI يطابق حساب الدفع أو سجل تغيير اسمه المدقق",
+    "fr": "Aucun compte caisse/banque HADI actif ne correspond au compte de paiement ni à son historique de renommage audité"
+  },
+  {
+    "en": "Golden Coast POS settlement identity changed; refusing a conflicting replay",
+    "ar": "تغيّرت بيانات تسوية نقطة بيع Golden Coast؛ رُفض تكرار متعارض",
+    "fr": "L’identité du règlement de caisse Golden Coast a changé ; reprise contradictoire refusée"
+  },
+  {
+    "en": "Properties account no longer exists",
+    "ar": "حساب Properties لم يعد موجودًا",
+    "fr": "Le compte Properties n’existe plus"
+  },
+  {
+    "en": "HADI L'SHI historical rent has been reconciled in its original vouchers.",
+    "ar": "تمت مطابقة إيجار HADI L'SHI التاريخي في سنداته الأصلية.",
+    "fr": "Le loyer historique de HADI L'SHI a été rapproché dans ses pièces d’origine."
+  },
+  {
+    "en": "Choose exactly one Retail cash or bank account",
+    "ar": "اختر حساب نقدية أو بنك واحدًا فقط للتجزئة",
+    "fr": "Choisissez un seul compte de caisse ou de banque pour le détail"
+  },
+  {
+    "en": "Retail payment ledger is unavailable or does not belong to this company",
+    "ar": "حساب دفع التجزئة غير متاح أو لا يخص هذه الشركة",
+    "fr": "Le compte de paiement du détail est indisponible ou n’appartient pas à cette société"
+  },
+  {
+    "en": "Retail payment bank account is unavailable or does not belong to this company",
+    "ar": "الحساب البنكي لدفع التجزئة غير متاح أو لا يخص هذه الشركة",
+    "fr": "Le compte bancaire de paiement du détail est indisponible ou n’appartient pas à cette société"
+  },
+  {
+    "en": "Invalid historical OTW cost",
+    "ar": "تكلفة تاريخية غير صالحة للبضائع في الطريق",
+    "fr": "Coût historique des marchandises en route non valide"
+  },
+  {
+    "en": "Invalid revised OTW cost",
+    "ar": "التكلفة المعدّلة للبضائع في الطريق غير صالحة",
+    "fr": "Coût révisé des marchandises en route non valide"
+  },
+  {
+    "en": "Historical destination receipt date is in a closed fiscal period",
+    "ar": "تاريخ استلام الوجهة التاريخي يقع في فترة مالية مقفلة",
+    "fr": "La date de réception historique à destination se trouve dans une période fiscale clôturée"
+  },
+  {
+    "en": "Inventory accounting basis changed since historical conversion",
+    "ar": "تغيّر أساس محاسبة المخزون منذ التحويل التاريخي",
+    "fr": "La base comptable du stock a changé depuis la conversion historique"
+  },
+  {
+    "en": "Workflow origin cannot be set by the client.",
+    "ar": "لا يمكن تحديد مصدر العملية من جهاز المستخدم.",
+    "fr": "L’origine du flux ne peut pas être définie par le client."
+  },
+  {
+    "en": "Invalid Stock Query column",
+    "ar": "عمود استعلام المخزون غير صالح",
+    "fr": "Colonne de la consultation de stock non valide"
+  },
+  {
+    "en": "Selected company changed",
+    "ar": "تغيّرت الشركة المحددة",
+    "fr": "La société sélectionnée a changé"
+  },
+  {
+    "en": "Invalid inventory reconciliation date",
+    "ar": "تاريخ مطابقة المخزون غير صالح",
+    "fr": "Date de rapprochement du stock non valide"
+  },
+  {
+    "en": "This user is not enabled for transfer approval and WhatsApp sending.",
+    "ar": "هذا المستخدم غير مفعّل لاعتماد التحويلات وإرسالها عبر واتساب.",
+    "fr": "Cet utilisateur n’est pas autorisé à approuver les transferts et à les envoyer par WhatsApp."
+  },
+  {
+    "en": "This revision was already approved. WhatsApp will not be sent twice.",
+    "ar": "سبق اعتماد هذه المراجعة. لن تُرسل رسالة واتساب مرتين.",
+    "fr": "Cette révision a déjà été approuvée. Le message WhatsApp ne sera pas envoyé deux fois."
+  },
+  {
+    "en": "Approved, but the transfer had no valid rows to send.",
+    "ar": "تم الاعتماد، لكن التحويل لا يحتوي على صفوف صالحة للإرسال.",
+    "fr": "Approuvé, mais le transfert ne contenait aucune ligne valide à envoyer."
+  },
+  {
+    "en": "Revision approved, but WhatsApp delivery failed. Ask an administrator to resend manually.",
+    "ar": "تم اعتماد المراجعة، لكن فشل الإرسال عبر واتساب. اطلب من المسؤول إعادة الإرسال يدويًا.",
+    "fr": "Révision approuvée, mais l’envoi WhatsApp a échoué. Demandez à un administrateur de la renvoyer manuellement."
+  },
+  {
+    "en": "Your active company access is no longer valid.",
+    "ar": "لم تعد صلاحيتك على الشركة النشطة سارية.",
+    "fr": "Votre accès à la société active n’est plus valide."
+  },
+  {
+    "en": "Transfer is outside your company.",
+    "ar": "التحويل لا يخص شركتك.",
+    "fr": "Le transfert n’appartient pas à votre société."
+  },
+  {
+    "en": "Stock transfer approval could not be completed.",
+    "ar": "تعذّر إتمام اعتماد تحويل المخزون.",
+    "fr": "L’approbation du transfert de stock n’a pas pu être terminée."
+  },
+  {
+    "en": "Selected user is not an active POS user in this company.",
+    "ar": "المستخدم المختار ليس مستخدم نقطة بيع نشطًا في هذه الشركة.",
+    "fr": "L’utilisateur sélectionné n’est pas un utilisateur actif du point de vente dans cette société."
+  },
+  {
+    "en": "WhatsApp group must belong to the selected company.",
+    "ar": "يجب أن تنتمي مجموعة واتساب إلى الشركة المحددة.",
+    "fr": "Le groupe WhatsApp doit appartenir à la société sélectionnée."
+  },
+  {
+    "en": "POS access only.",
+    "ar": "الوصول متاح لمستخدمي نقطة البيع فقط.",
+    "fr": "Accès réservé au point de vente."
+  },
+  {
+    "en": "You are not assigned to approve and send stock transfer orders.",
+    "ar": "لست معيّنًا لاعتماد أوامر تحويل المخزون وإرسالها.",
+    "fr": "Vous n’êtes pas désigné pour approuver et envoyer les ordres de transfert de stock."
+  },
+  {
+    "en": "WhatsApp is not currently connected (state: ${greenState}). No transfers were approved. Ask the administrator to reconnect it before trying again.",
+    "ar": "واتساب غير متصل حاليًا (الحالة: {{0}}). لم يُعتمد أي تحويل. اطلب من المسؤول إعادة ربطه قبل المحاولة مرة أخرى.",
+    "fr": "WhatsApp n’est pas connecté actuellement (état : {{0}}). Aucun transfert n’a été approuvé. Demandez à l’administrateur de le reconnecter avant de réessayer."
+  },
+  {
+    "en": "The configured WhatsApp group is not visible to the connected account. No transfers were approved. Check the group in Export Center.",
+    "ar": "مجموعة واتساب المضبوطة غير ظاهرة للحساب المرتبط. لم يُعتمد أي تحويل. راجع المجموعة في مركز التصدير.",
+    "fr": "Le groupe WhatsApp configuré n’est pas visible pour le compte connecté. Aucun transfert n’a été approuvé. Vérifiez le groupe dans le Centre d’export."
+  },
+  {
+    "en": "Could not verify access to the WhatsApp group. No transfers were approved. Check the connection and try again.",
+    "ar": "تعذّر التحقق من الوصول إلى مجموعة واتساب. لم يُعتمد أي تحويل. تحقق من الاتصال وحاول مرة أخرى.",
+    "fr": "Impossible de vérifier l’accès au groupe WhatsApp. Aucun transfert n’a été approuvé. Vérifiez la connexion et réessayez."
+  },
+  {
+    "en": "One or more selected transfers are no longer pending or belong to a different destination. Refresh Orders.",
+    "ar": "لم يعد أحد التحويلات المختارة أو أكثر معلّقًا، أو يخص وجهة أخرى. حدّث قائمة الأوامر.",
+    "fr": "Un ou plusieurs transferts sélectionnés ne sont plus en attente ou concernent une autre destination. Actualisez les ordres."
+  },
+  {
+    "en": "More than 100 pending transfer vouchers. Ask an administrator to review the backlog.",
+    "ar": "يوجد أكثر من 100 سند تحويل معلّق. اطلب من المسؤول مراجعة المتراكم.",
+    "fr": "Plus de 100 pièces de transfert en attente. Demandez à un administrateur de traiter le retard."
+  },
+  {
+    "en": "A selected revision was already approved or changed.",
+    "ar": "سبق اعتماد إحدى المراجعات المختارة أو تغييرها.",
+    "fr": "Une révision sélectionnée a déjà été approuvée ou modifiée."
+  },
+  {
+    "en": "Approval could not be completed for every selected transfer. All changes were rolled back; nothing was sent to WhatsApp. Refresh Orders and review the revisions.",
+    "ar": "تعذّر إتمام الاعتماد لكل التحويلات المختارة. أُلغيت كل التغييرات ولم يُرسل شيء إلى واتساب. حدّث الأوامر وراجع المراجعات.",
+    "fr": "L’approbation n’a pas pu être terminée pour tous les transferts sélectionnés. Toutes les modifications ont été annulées et rien n’a été envoyé sur WhatsApp. Actualisez les ordres et vérifiez les révisions."
+  },
+  {
+    "en": "Transfers approved, but no item quantities remained for a WhatsApp export.",
+    "ar": "تم اعتماد التحويلات، لكن لم تبقَ كميات أصناف لتصديرها إلى واتساب.",
+    "fr": "Transferts approuvés, mais il ne restait aucune quantité d’article à exporter vers WhatsApp."
+  },
+  {
+    "en": "Transfers approved, but WhatsApp send status could not be confirmed. Check the group before any manual resend.",
+    "ar": "تم اعتماد التحويلات، لكن تعذّر تأكيد حالة الإرسال عبر واتساب. راجع المجموعة قبل أي إعادة إرسال يدوية.",
+    "fr": "Transferts approuvés, mais l’envoi WhatsApp n’a pas pu être confirmé. Vérifiez le groupe avant tout renvoi manuel."
+  },
+  {
+    "en": "Invalid approval batch.",
+    "ar": "دفعة الاعتماد غير صالحة.",
+    "fr": "Lot d’approbation non valide."
+  },
+  {
+    "en": "Approval batch not found.",
+    "ar": "لم يتم العثور على دفعة الاعتماد.",
+    "fr": "Lot d’approbation introuvable."
+  },
+  {
+    "en": "Enter a valid linked WhatsApp group or number.",
+    "ar": "أدخل مجموعة أو رقم واتساب مرتبطًا وصالحًا.",
+    "fr": "Saisissez un groupe ou un numéro WhatsApp lié valide."
+  },
+  {
+    "en": "Destination not found for this company.",
+    "ar": "لم يتم العثور على الوجهة لهذه الشركة.",
+    "fr": "Destination introuvable pour cette société."
+  },
+  {
+    "en": "Explicitly select and confirm eligible historical Stock Transfer Orders.",
+    "ar": "اختر أوامر تحويل المخزون السابقة المؤهلة وأكّدها صراحةً.",
+    "fr": "Sélectionnez et confirmez explicitement les anciens ordres de transfert de stock admissibles."
+  },
+  {
+    "en": "Some selected historical transfers cannot be confirmed as order-view documents.",
+    "ar": "لا يمكن تأكيد بعض التحويلات السابقة المختارة كمستندات أوامر تحويل.",
+    "fr": "Certains anciens transferts sélectionnés ne peuvent pas être confirmés comme ordres de transfert."
+  },
+  {
+    "en": "Active company required",
+    "ar": "يلزم اختيار شركة نشطة",
+    "fr": "Société active requise"
+  },
+  {
+    "en": "Active company does not permit this approval action",
+    "ar": "لا تسمح الشركة النشطة بإجراء الاعتماد هذا",
+    "fr": "La société active ne permet pas cette approbation"
+  },
+  {
+    "en": "Batch has no revision details.",
+    "ar": "لا تحتوي الدفعة على تفاصيل المراجعات.",
+    "fr": "Le lot ne contient aucun détail de révision."
+  },
+  {
+    "en": "Main WhatsApp credentials are missing or sending is disabled.",
+    "ar": "بيانات اعتماد واتساب الرئيسية مفقودة أو الإرسال معطّل.",
+    "fr": "Les identifiants WhatsApp principaux sont absents ou l’envoi est désactivé."
+  },
+  {
+    "en": "Could not read MAIN GREEN API webhook settings. Check its instance status and API token.",
+    "ar": "تعذّرت قراءة إعدادات webhook الخاصة بـ MAIN GREEN API. تحقق من حالة الحساب ورمز API.",
+    "fr": "Impossible de lire les paramètres webhook de MAIN GREEN API. Vérifiez l’état de l’instance et le jeton API."
+  },
+  {
+    "en": "Choose a saved group and international authorized phone (+countrycode).",
+    "ar": "اختر مجموعة محفوظة ورقم هاتف دوليًا مصرّحًا له (+رمز الدولة).",
+    "fr": "Choisissez un groupe enregistré et un numéro international autorisé (+indicatif)."
+  },
+  {
+    "en": "Choose a company-linked WhatsApp group.",
+    "ar": "اختر مجموعة واتساب مرتبطة بالشركة.",
+    "fr": "Choisissez un groupe WhatsApp lié à la société."
+  },
+  {
+    "en": "WhatsApp approval execution is not enabled on the authoritative ERP server.",
+    "ar": "تنفيذ الاعتماد عبر واتساب غير مفعّل على خادم ERP الرئيسي.",
+    "fr": "L’exécution des approbations WhatsApp n’est pas activée sur le serveur ERP principal."
+  },
+  {
+    "en": "Approved Excel WhatsApp delivery is paused; enable the main delivery worker before requesting approval.",
+    "ar": "إرسال ملفات إكسل المعتمدة عبر واتساب متوقف مؤقتًا؛ فعّل خدمة الإرسال الرئيسية قبل طلب الاعتماد.",
+    "fr": "L’envoi WhatsApp des fichiers Excel approuvés est suspendu ; activez le service d’envoi principal avant de demander une approbation."
+  },
+  {
+    "en": "Configure the protected GREEN API approval webhook token before sending requests.",
+    "ar": "اضبط رمز webhook المحمي لاعتماد GREEN API قبل إرسال الطلبات.",
+    "fr": "Configurez le jeton protégé du webhook d’approbation GREEN API avant d’envoyer des demandes."
+  },
+  {
+    "en": "Main WhatsApp sending is disabled or its credentials are missing.",
+    "ar": "إرسال واتساب الرئيسي معطّل أو بيانات اعتماده مفقودة.",
+    "fr": "L’envoi WhatsApp principal est désactivé ou ses identifiants sont absents."
+  },
+  {
+    "en": "Configure the approval group first.",
+    "ar": "اضبط مجموعة الاعتماد أولًا.",
+    "fr": "Configurez d’abord le groupe d’approbation."
+  },
+  {
+    "en": "The approval group is not visible to the linked WhatsApp.",
+    "ar": "مجموعة الاعتماد غير ظاهرة لحساب واتساب المرتبط.",
+    "fr": "Le groupe d’approbation n’est pas visible pour le compte WhatsApp lié."
+  },
+  {
+    "en": "Destination not found.",
+    "ar": "لم يتم العثور على الوجهة.",
+    "fr": "Destination introuvable."
+  },
+  {
+    "en": "Delivery outcome uncertain. Check the group; do not send this batch again.",
+    "ar": "نتيجة الإرسال غير مؤكدة. راجع المجموعة ولا ترسل هذه الدفعة مرة أخرى.",
+    "fr": "Résultat de l’envoi incertain. Vérifiez le groupe ; ne renvoyez pas ce lot."
+  },
+  {
+    "en": "Approval request sent. One authorized DONE will approve the entire frozen batch, then send the no-cost Excel to both recipients.",
+    "ar": "أُرسل طلب الاعتماد. رد واحد DONE من شخص مصرّح له سيعتمد الدفعة المجمّدة كاملة، ثم يُرسل ملف إكسل بدون التكاليف إلى المستلمين.",
+    "fr": "Demande d’approbation envoyée. Une seule réponse DONE autorisée approuvera tout le lot figé, puis enverra l’Excel sans coûts aux deux destinataires."
+  },
+  {
+    "en": "WhatsApp request outcome is unknown. Check the group before manually cancelling; do not resend.",
+    "ar": "نتيجة طلب واتساب غير معروفة. راجع المجموعة قبل الإلغاء اليدوي؛ لا تُعد الإرسال.",
+    "fr": "Le résultat de la demande WhatsApp est inconnu. Vérifiez le groupe avant d’annuler manuellement ; ne renvoyez pas."
+  },
+  {
+    "en": "WhatsApp accepted the request but ERP could not save the message ID. Contact an administrator; do not resend.",
+    "ar": "قبِل واتساب الطلب لكن تعذّر على ERP حفظ معرّف الرسالة. تواصل مع المسؤول ولا تُعد الإرسال.",
+    "fr": "WhatsApp a accepté la demande, mais l’ERP n’a pas pu enregistrer l’ID du message. Contactez un administrateur ; ne renvoyez pas."
+  },
+  {
+    "en": "Could not prepare the WhatsApp approval request. No message was sent. Reference: ${reference}",
+    "ar": "تعذّر تجهيز طلب الاعتماد عبر واتساب. لم تُرسل أي رسالة. المرجع: {{0}}",
+    "fr": "Impossible de préparer la demande d’approbation WhatsApp. Aucun message n’a été envoyé. Référence : {{0}}"
+  },
+  {
+    "en": "Invalid batch.",
+    "ar": "الدفعة غير صالحة.",
+    "fr": "Lot non valide."
+  },
+  {
+    "en": "This approval request cannot be cancelled.",
+    "ar": "لا يمكن إلغاء طلب الاعتماد هذا.",
+    "fr": "Cette demande d’approbation ne peut pas être annulée."
+  },
+  {
+    "en": "Active company permission is no longer valid.",
+    "ar": "لم تعد الصلاحية على الشركة النشطة سارية.",
+    "fr": "L’autorisation sur la société active n’est plus valide."
+  },
+  {
+    "en": "An order already belongs to an active approval batch.",
+    "ar": "أحد الأوامر مدرج بالفعل في دفعة اعتماد نشطة.",
+    "fr": "Un ordre appartient déjà à un lot d’approbation actif."
+  },
+  {
+    "en": "Stock Transfer Order WhatsApp operation failed.",
+    "ar": "فشلت عملية واتساب الخاصة بأمر تحويل المخزون.",
+    "fr": "L’opération WhatsApp de l’ordre de transfert de stock a échoué."
+  },
+  {
+    "en": "Invalid sales date range",
+    "ar": "فترة المبيعات غير صالحة",
+    "fr": "Période de ventes non valide"
+  },
+  {
+    "en": "Invalid exact linked receipt stock image",
+    "ar": "بيانات مخزون الاستلام المرتبط غير صالحة",
+    "fr": "Données de stock de la réception liée non valides"
+  },
+  {
+    "en": "Missing linked receipt stock evidence",
+    "ar": "بيانات مخزون الاستلام المرتبط مفقودة",
+    "fr": "Justificatif de stock de la réception liée manquant"
+  },
+  {
+    "en": "Linked receipt settlement does not conserve the gross landed cost",
+    "ar": "تسوية الاستلام المرتبط لا تطابق إجمالي تكلفة الوصول",
+    "fr": "Le règlement de la réception liée ne conserve pas le coût de revient brut"
+  },
+  {
+    "en": "Linked receipt stock image does not reproduce the posted movement",
+    "ar": "بيانات مخزون الاستلام المرتبط لا تطابق الحركة المرحّلة",
+    "fr": "Les données de stock de la réception liée ne correspondent pas au mouvement comptabilisé"
+  },
+  {
+    "en": "This bank transfer reference is already recorded for this company pair. Check the existing transfer or use the bank's own reference for this one.",
+    "ar": "مرجع التحويل البنكي هذا مسجّل بالفعل لهاتين الشركتين. راجع التحويل الموجود أو استخدم مرجع البنك الخاص بهذا التحويل.",
+    "fr": "Cette référence de virement est déjà enregistrée pour ces deux sociétés. Vérifiez le virement existant ou utilisez la référence propre de la banque pour celui-ci."
+  },
+  {
+    "en": "Receipt with shortage settlement requires a separate reviewed correction",
+    "ar": "استلام البضاعة الذي تمت تسوية نقصه يحتاج إلى تصحيح منفصل ومراجَع",
+    "fr": "Une réception avec règlement de manque exige une correction distincte et vérifiée"
+  },
+  {
+    "en": "Unexpected settlement evidence in an original receipt",
+    "ar": "توجد بيانات تسوية غير متوقعة في استلام أصلي",
+    "fr": "Justificatif de règlement inattendu dans une réception d’origine"
+  },
+  {
+    "en": "Receipt settlement evidence missing",
+    "ar": "بيانات تسوية الاستلام مفقودة",
+    "fr": "Justificatif de règlement de la réception manquant"
+  },
+  {
+    "en": "Receipt settlement journal or incomplete dated stock evidence prevents reversal",
+    "ar": "قيد تسوية الاستلام أو نقص بيانات المخزون المؤرخة يمنع العكس",
+    "fr": "L’écriture de règlement ou des données de stock datées incomplètes empêchent la contrepassation"
+  },
+  {
+    "en": "Nonzero or mismatched per-item settlement prevents receipt reversal",
+    "ar": "تسوية الأصناف غير الصفرية أو غير المتطابقة تمنع عكس الاستلام",
+    "fr": "Un règlement par article non nul ou discordant empêche la contrepassation de la réception"
+  },
+  {
+    "en": "The held inventory row is missing",
+    "ar": "صف المخزون المحجوز مفقود",
+    "fr": "La ligne de stock réservée est manquante"
+  },
+  {
+    "en": "The original receipt hold shortage could not be verified",
+    "ar": "تعذّر التحقق من النقص الأصلي في الاستلام المحجوز",
+    "fr": "Le manque d’origine de la réception retenue n’a pas pu être vérifié"
+  },
+  {
+    "en": "No free waste dispatch number found",
+    "ar": "لا يوجد رقم متاح لإرسالية النفايات",
+    "fr": "Aucun numéro d’expédition de déchets disponible"
+  },
+  {
+    "en": "That location code is already in use. Try again.",
+    "ar": "رمز الموقع هذا مستخدم بالفعل. حاول مرة أخرى.",
+    "fr": "Ce code d’emplacement est déjà utilisé. Réessayez."
+  },
+  {
+    "en": "The location database schema needs an administrator update.",
+    "ar": "تحتاج قاعدة بيانات المواقع إلى تحديث من المسؤول.",
+    "fr": "La base de données des emplacements doit être mise à jour par un administrateur."
+  },
+  {
+    "en": "Location could not be created. Please contact an administrator.",
+    "ar": "تعذّر إنشاء الموقع. يُرجى التواصل مع المسؤول.",
+    "fr": "L’emplacement n’a pas pu être créé. Contactez un administrateur."
+  },
+  {
+    "en": "Unexpected upload failure",
+    "ar": "فشل غير متوقع في الرفع",
+    "fr": "Échec d’envoi inattendu"
+  },
+  {
+    "en": "unknown error",
+    "ar": "خطأ غير معروف",
+    "fr": "erreur inconnue"
+  },
+  {
+    "en": "Approved Excel snapshot SHA-256 mismatch: refusing WhatsApp send.",
+    "ar": "ملف إكسل المعتمد لا يطابق بصمته SHA-256: رُفض الإرسال عبر واتساب.",
+    "fr": "L’empreinte SHA-256 du fichier Excel approuvé ne correspond pas : envoi WhatsApp refusé."
+  },
+  {
+    "en": "Previously rendered approved Excel checksum mismatch.",
+    "ar": "بصمة ملف إكسل المعتمد المُنشأ سابقًا غير مطابقة.",
+    "fr": "La somme de contrôle du fichier Excel approuvé déjà généré ne correspond pas."
+  },
+  {
+    "en": "Approved Excel file failed size validation.",
+    "ar": "فشل التحقق من حجم ملف إكسل المعتمد.",
+    "fr": "Le fichier Excel approuvé a échoué au contrôle de taille."
+  },
+  {
+    "en": "Concurrent approved Excel checksum mismatch.",
+    "ar": "بصمة ملف إكسل المعتمد المتزامن غير مطابقة.",
+    "fr": "La somme de contrôle du fichier Excel approuvé simultané ne correspond pas."
+  },
+  {
+    "en": "Stock item ${stockItemId} not found.",
+    "ar": "لم يتم العثور على صنف المخزون {{0}}.",
+    "fr": "Article de stock {{0}} introuvable."
+  },
+  {
+    "en": "Invalid sack invoice costs or quantity (maximum 250 sacks)",
+    "ar": "تكاليف أو كمية فاتورة الأكياس غير صالحة (الحد الأقصى 250 كيسًا)",
+    "fr": "Coûts ou quantité de la facture de sacs non valides (250 sacs maximum)"
+  },
+  {
+    "en": "Invalid sack invoice grand total",
+    "ar": "الإجمالي العام لفاتورة الأكياس غير صالح",
+    "fr": "Total général de la facture de sacs non valide"
+  },
+  {
+    "en": "Could not load container export data. Please try again.",
+    "ar": "تعذّر تحميل بيانات تصدير الحاوية. يُرجى المحاولة مرة أخرى.",
+    "fr": "Impossible de charger les données d’export du conteneur. Réessayez."
+  },
+  {
+    "en": "All ${totalLines} PO items are missing barcodes (stock item codes). Cannot auto-populate.",
+    "ar": "كل أصناف أمر الشراء ({{0}}) بلا باركود (رموز أصناف المخزون). لا يمكن التعبئة تلقائيًا.",
+    "fr": "Les {{0}} articles du bon de commande n’ont pas de code-barres (codes d’article). Remplissage automatique impossible."
+  },
+  {
+    "en": "Ambiguous unnamed parent journal for PO ${nums[0]}: another PO has the same supplier, date and amount.",
+    "ar": "قيد الشركة الأم غير المسمى لأمر الشراء {{0}} ملتبس: يوجد أمر شراء آخر بالمورد والتاريخ والمبلغ نفسه.",
+    "fr": "Écriture de la société mère sans nom ambiguë pour le bon de commande {{0}} : un autre bon a le même fournisseur, la même date et le même montant."
+  },
+  {
+    "en": "Ambiguous unnamed parent journals for PO ${nums[0]}; manual reconciliation required.",
+    "ar": "قيود الشركة الأم غير المسماة لأمر الشراء {{0}} ملتبسة؛ تلزم مطابقة يدوية.",
+    "fr": "Écritures de la société mère sans nom ambiguës pour le bon de commande {{0}} ; rapprochement manuel requis."
+  },
+  {
+    "en": "No active company",
+    "ar": "لا توجد شركة نشطة",
+    "fr": "Aucune société active"
+  },
+  {
+    "en": "No access to linked freight company",
+    "ar": "لا تملك صلاحية على شركة الشحن المرتبطة",
+    "fr": "Aucun accès à la société de fret liée"
+  },
+  {
+    "en": "Return quantity must be a positive decimal with at most three places",
+    "ar": "يجب أن تكون كمية المرتجع رقمًا موجبًا بثلاث منازل عشرية كحد أقصى",
+    "fr": "La quantité retournée doit être un nombre positif avec trois décimales au plus"
+  },
+  {
+    "en": "Return quantity must be positive",
+    "ar": "يجب أن تكون كمية المرتجع موجبة",
+    "fr": "La quantité retournée doit être positive"
+  },
+  {
+    "en": "Return must have between 1 and 1000 requested rows",
+    "ar": "يجب أن يحتوي المرتجع على 1 إلى 1000 صف",
+    "fr": "Le retour doit comporter entre 1 et 1000 lignes"
+  },
+  {
+    "en": "Return must contain valid source lines",
+    "ar": "يجب أن يحتوي المرتجع على سطور مصدر صالحة",
+    "fr": "Le retour doit contenir des lignes sources valides"
+  },
+  {
+    "en": "Every return row needs a valid article code",
+    "ar": "يحتاج كل صف مرتجع إلى رمز صنف صالح",
+    "fr": "Chaque ligne de retour exige un code article valide"
+  },
+  {
+    "en": "No container allocated to ${row.code}",
+    "ar": "لم تُخصص أي حاوية للصنف {{0}}",
+    "fr": "Aucun conteneur affecté à {{0}}"
+  },
+  {
+    "en": "Duplicate or invalid source in return row",
+    "ar": "مصدر مكرر أو غير صالح في صف المرتجع",
+    "fr": "Source en double ou non valide dans la ligne de retour"
+  },
+  {
+    "en": "Allocated quantity does not match request for ${row.code}",
+    "ar": "الكمية المخصصة لا تطابق المطلوب للصنف {{0}}",
+    "fr": "La quantité affectée ne correspond pas à la demande pour {{0}}"
+  },
+  {
+    "en": "Duplicate or invalid posting source",
+    "ar": "مصدر ترحيل مكرر أو غير صالح",
+    "fr": "Source de comptabilisation en double ou non valide"
+  },
+  {
+    "en": "Posting lines differ from the checked allocation quantities",
+    "ar": "تختلف سطور الترحيل عن كميات التخصيص التي تم فحصها",
+    "fr": "Les lignes comptabilisées diffèrent des quantités affectées vérifiées"
+  },
+  {
+    "en": "Invalid return quantity or purchase cost",
+    "ar": "كمية المرتجع أو تكلفة الشراء غير صالحة",
+    "fr": "Quantité retournée ou coût d’achat non valide"
+  },
+  {
+    "en": "Supplier return inventory quantity did not decrease by the allocated amount",
+    "ar": "لم تنخفض كمية المخزون بمقدار مرتجع المورد المخصص",
+    "fr": "La quantité en stock n’a pas diminué du montant affecté au retour fournisseur"
+  },
+  {
+    "en": "Supplier return inventory value does not reconcile to its stored delta",
+    "ar": "قيمة مخزون مرتجع المورد لا تطابق الفرق المحفوظ",
+    "fr": "La valeur du stock du retour fournisseur ne concorde pas avec l’écart enregistré"
+  },
+  {
+    "en": "Supplier return cannot increase inventory value",
+    "ar": "لا يمكن أن يزيد مرتجع المورد قيمة المخزون",
+    "fr": "Un retour fournisseur ne peut pas augmenter la valeur du stock"
+  },
+  {
+    "en": "Supplier return voucher is unbalanced",
+    "ar": "سند مرتجع المورد غير متوازن",
+    "fr": "La pièce de retour fournisseur est déséquilibrée"
+  },
+  {
+    "en": "Supplier return batch does not balance",
+    "ar": "دفعة مرتجع المورد غير متوازنة",
+    "fr": "Le lot de retour fournisseur n’est pas équilibré"
+  },
+  {
+    "en": "No Excel file uploaded",
+    "ar": "لم يُرفع ملف إكسل",
+    "fr": "Aucun fichier Excel importé"
+  },
+  {
+    "en": "No worksheet found",
+    "ar": "لم يتم العثور على ورقة عمل",
+    "fr": "Aucune feuille de calcul trouvée"
+  },
+  {
+    "en": "Unable to import Supplier Partner tracking Excel",
+    "ar": "تعذّر استيراد ملف إكسل لتتبع شريك التوريد",
+    "fr": "Impossible d’importer le fichier Excel de suivi du Fournisseur partenaire"
+  },
+  {
+    "en": "Matching Supplier Partner import undo data not found or expired",
+    "ar": "بيانات التراجع عن استيراد شريك التوريد غير موجودة أو انتهت صلاحيتها",
+    "fr": "Données d’annulation de l’import du Fournisseur partenaire introuvables ou expirées"
+  },
+  {
+    "en": "Unable to undo Supplier Partner tracking import",
+    "ar": "تعذّر التراجع عن استيراد تتبع شريك التوريد",
+    "fr": "Impossible d’annuler l’import du suivi du Fournisseur partenaire"
+  },
+  {
+    "en": "Invalid logistics amount",
+    "ar": "مبلغ الخدمات اللوجستية غير صالح",
+    "fr": "Montant logistique non valide"
+  },
+  {
+    "en": "Freight status must be Yes, No or Pending",
+    "ar": "يجب أن تكون حالة الشحن نعم أو لا أو معلّق (Yes أو No أو Pending)",
+    "fr": "Le statut du fret doit être Oui, Non ou En attente (Yes, No ou Pending)"
+  },
+  {
+    "en": "Invalid active GIT status (offload through the proper workflow)",
+    "ar": "حالة البضاعة في الطريق غير صالحة (نفّذ التفريغ من المسار المخصص له)",
+    "fr": "Statut de marchandise en transit non valide (déchargez via la procédure prévue)"
+  },
+  {
+    "en": "Offload and automated ETA fields cannot be changed through SP GIT tracking",
+    "ar": "لا يمكن تغيير حقول التفريغ وموعد الوصول التلقائي من شاشة تتبع شريك التوريد",
+    "fr": "Les champs de déchargement et d’ETA automatique ne peuvent pas être modifiés depuis le suivi du Fournisseur partenaire"
+  },
+  {
+    "en": "Only active logistics statuses may be set here; use Offload to receive stock",
+    "ar": "يمكن هنا تحديد حالات النقل النشطة فقط؛ استخدم «تفريغ» لاستلام المخزون",
+    "fr": "Seuls les statuts logistiques actifs peuvent être définis ici ; utilisez Décharger pour réceptionner le stock"
+  },
+  {
+    "en": "Supplier Partner container not found",
+    "ar": "لم يتم العثور على حاوية شريك التوريد",
+    "fr": "Conteneur du Fournisseur partenaire introuvable"
+  },
+  {
+    "en": "Only open containers can have logistics fields edited",
+    "ar": "يمكن تعديل الحقول اللوجستية للحاويات المفتوحة فقط",
+    "fr": "Seuls les conteneurs ouverts peuvent avoir leurs champs logistiques modifiés"
+  },
+  {
+    "en": "Unable to update Supplier Partner tracking",
+    "ar": "تعذّر تحديث تتبع شريك التوريد",
+    "fr": "Impossible de mettre à jour le suivi du Fournisseur partenaire"
+  },
+  {
+    "en": "Invalid supplier filter",
+    "ar": "عامل تصفية المورد غير صالح",
+    "fr": "Filtre fournisseur non valide"
+  },
+  {
+    "en": "Invalid history pagination",
+    "ar": "ترقيم صفحات السجل غير صالح",
+    "fr": "Pagination de l’historique non valide"
+  },
+  {
+    "en": "Invalid supplier receipt ID",
+    "ar": "معرّف الاستلام من المورد غير صالح",
+    "fr": "ID de réception fournisseur non valide"
+  },
+  {
+    "en": "Supplier receipt not found",
+    "ar": "لم يتم العثور على الاستلام من المورد",
+    "fr": "Réception fournisseur introuvable"
+  },
+  {
+    "en": "Invalid request ID",
+    "ar": "معرّف الطلب غير صالح",
+    "fr": "ID de demande non valide"
+  },
+  {
+    "en": "No committed purchase for this request ID",
+    "ar": "لا توجد عملية شراء محفوظة بمعرّف الطلب هذا",
+    "fr": "Aucun achat enregistré pour cet ID de demande"
+  },
+  {
+    "en": "Excel imports must use the Supplier Payable company's configured Goods OTW accounts.",
+    "ar": "يجب أن تستخدم عمليات استيراد إكسل حسابات البضائع في الطريق المضبوطة لشركة مستحقات المورد.",
+    "fr": "Les imports Excel doivent utiliser les comptes Marchandises en route configurés pour la société des dettes fournisseurs."
+  },
+  {
+    "en": "Invalid exact sale amount",
+    "ar": "مبلغ البيع غير صالح",
+    "fr": "Montant de vente non valide"
+  },
+  {
+    "en": "Invalid or duplicate received stock evidence",
+    "ar": "بيانات المخزون المستلم غير صالحة أو مكررة",
+    "fr": "Justificatif de stock reçu non valide ou en double"
+  },
+  {
+    "en": "Sale requires current, unsold, received destination stock and an open posting period",
+    "ar": "يتطلب البيع مخزونًا مستلمًا في الوجهة لم يُبع بعد وفترة ترحيل مفتوحة",
+    "fr": "La vente exige un stock reçu à destination, non vendu, et une période comptable ouverte"
+  },
+  {
+    "en": "Unknown receipt accounting basis",
+    "ar": "الأساس المحاسبي للاستلام غير معروف",
+    "fr": "Base comptable de la réception inconnue"
+  },
+  {
+    "en": "Verified receipt cost required",
+    "ar": "يلزم توفر تكلفة استلام موثّقة",
+    "fr": "Coût de réception vérifié requis"
+  },
+  {
+    "en": "Received stock value does not reconcile to the full landed cost",
+    "ar": "قيمة المخزون المستلم لا تطابق تكلفة الوصول الكاملة",
+    "fr": "La valeur du stock reçu ne concorde pas avec le coût de revient complet"
+  },
+  {
+    "en": "Distinct verified destination posting accounts required",
+    "ar": "يلزم توفر حسابات ترحيل موثّقة ومختلفة في الوجهة",
+    "fr": "Des comptes de comptabilisation distincts et vérifiés sont requis à destination"
+  },
+  {
+    "en": "Statement reconciliation required",
+    "ar": "تلزم مطابقة الكشف",
+    "fr": "Rapprochement du relevé requis"
+  },
+  {
+    "en": "Every supplier line needs its original Excel row number",
+    "ar": "يحتاج كل سطر مورد إلى رقم صفه الأصلي في إكسل",
+    "fr": "Chaque ligne fournisseur exige son numéro de ligne Excel d’origine"
+  },
+  {
+    "en": "Duplicate Excel row in supplier purchase: ${line.rowNumber}",
+    "ar": "صف إكسل مكرر في عملية الشراء من المورد: {{0}}",
+    "fr": "Ligne Excel en double dans l’achat fournisseur : {{0}}"
+  },
+  {
+    "en": "Supplier barcode allocations are incomplete",
+    "ar": "تخصيص باركود المورد غير مكتمل",
+    "fr": "L’attribution des codes-barres fournisseur est incomplète"
+  },
+  {
+    "en": "Supplier barcode and catalog row order does not match",
+    "ar": "ترتيب صفوف باركود المورد لا يطابق ترتيب الكتالوج",
+    "fr": "L’ordre des codes-barres fournisseur ne correspond pas à celui du catalogue"
+  },
+  {
+    "en": "Existing supplier variant changed during processing (row ${line.rowNumber})",
+    "ar": "تغيّر متغيّر المورد الموجود أثناء المعالجة (الصف {{0}})",
+    "fr": "La variante fournisseur existante a changé pendant le traitement (ligne {{0}})"
+  },
+  {
+    "en": "An existing barcode cannot create a new variant (row ${line.rowNumber})",
+    "ar": "لا يمكن لباركود موجود إنشاء متغيّر جديد (الصف {{0}})",
+    "fr": "Un code-barres existant ne peut pas créer une nouvelle variante (ligne {{0}})"
+  },
+  {
+    "en": "Ambiguous retail style: ${brandName} / ${styleName}",
+    "ar": "موديل تجزئة ملتبس: {{0}} / {{1}}",
+    "fr": "Modèle de détail ambigu : {{0}} / {{1}}"
+  },
+  {
+    "en": "Retail style code conflict: ${code}",
+    "ar": "تعارض في رمز موديل التجزئة: {{0}}",
+    "fr": "Conflit de code de modèle : {{0}}"
+  },
+  {
+    "en": "Ambiguous color/size variant for supplier stock",
+    "ar": "متغيّر اللون/المقاس لمخزون المورد ملتبس",
+    "fr": "Variante couleur/taille ambiguë pour le stock fournisseur"
+  },
+  {
+    "en": "SKU already belongs to another variant: ${suppliedSku}",
+    "ar": "رمز SKU يخص متغيّرًا آخر بالفعل: {{0}}",
+    "fr": "Le SKU appartient déjà à une autre variante : {{0}}"
+  },
+  {
+    "en": "Barcode already belongs to another variant: ${line.barcode}",
+    "ar": "الباركود يخص متغيّرًا آخر بالفعل: {{0}}",
+    "fr": "Le code-barres appartient déjà à une autre variante : {{0}}"
+  },
+  {
+    "en": "Existing variant barcode cannot be changed",
+    "ar": "لا يمكن تغيير باركود متغيّر موجود",
+    "fr": "Le code-barres d’une variante existante ne peut pas être modifié"
+  },
+  {
+    "en": "Existing variant SKU cannot be changed by supplier import",
+    "ar": "لا يمكن لاستيراد المورد تغيير SKU لمتغيّر موجود",
+    "fr": "L’import fournisseur ne peut pas modifier le SKU d’une variante existante"
+  },
+  {
+    "en": "Invalid supplier unit cost or selling price",
+    "ar": "تكلفة الوحدة من المورد أو سعر البيع غير صالح",
+    "fr": "Coût unitaire fournisseur ou prix de vente non valide"
+  },
+  {
+    "en": "Invalid retail supplier photo references (maximum 4 per variant)",
+    "ar": "مراجع صور المورد غير صالحة (الحد الأقصى 4 لكل متغيّر)",
+    "fr": "Références de photos fournisseur non valides (4 maximum par variante)"
+  },
+  {
+    "en": "Company, brand/style, category and resolved barcode are required",
+    "ar": "الشركة والعلامة/الموديل والفئة والباركود المحدد مطلوبة",
+    "fr": "La société, la marque/le modèle, la catégorie et le code-barres attribué sont requis"
+  },
+  {
+    "en": "Request ID was already used for a different stock operation",
+    "ar": "سبق استخدام معرّف الطلب في عملية مخزون أخرى",
+    "fr": "L’ID de demande a déjà servi à une autre opération de stock"
+  },
+  {
+    "en": "Supplier is inactive or does not belong to this company",
+    "ar": "المورد غير نشط أو لا يخص هذه الشركة",
+    "fr": "Le fournisseur est inactif ou n’appartient pas à cette société"
+  },
+  {
+    "en": "Supplier invoice date cannot be in the future",
+    "ar": "لا يمكن أن يكون تاريخ فاتورة المورد في المستقبل",
+    "fr": "La date de la facture fournisseur ne peut pas être future"
+  },
+  {
+    "en": "Supplier invoice date cannot be earlier than the Retail inventory opening date",
+    "ar": "لا يمكن أن يسبق تاريخ فاتورة المورد تاريخ افتتاح مخزون التجزئة",
+    "fr": "La date de la facture fournisseur ne peut pas précéder la date d’ouverture du stock de détail"
+  },
+  {
+    "en": "Supplier invoice already received; use a partial delivery reference only if prior receipts were partial",
+    "ar": "سبق استلام فاتورة المورد؛ استخدم مرجع تسليم جزئي فقط إذا كانت الاستلامات السابقة جزئية",
+    "fr": "Facture fournisseur déjà réceptionnée ; n’utilisez une référence de livraison partielle que si les réceptions précédentes étaient partielles"
+  },
+  {
+    "en": "This supplier invoice delivery reference has already been received",
+    "ar": "سبق استلام مرجع التسليم هذا لفاتورة المورد",
+    "fr": "Cette référence de livraison de la facture fournisseur a déjà été réceptionnée"
+  },
+  {
+    "en": "All partial deliveries of the same supplier invoice must use the same currency",
+    "ar": "يجب أن تستخدم كل التسليمات الجزئية لفاتورة المورد نفسها العملة ذاتها",
+    "fr": "Toutes les livraisons partielles d’une même facture fournisseur doivent utiliser la même devise"
+  },
+  {
+    "en": "Supplier picture is missing, unsafe, or does not belong to this company",
+    "ar": "صورة المورد مفقودة أو غير آمنة أو لا تخص هذه الشركة",
+    "fr": "La photo du fournisseur est absente, non sûre ou n’appartient pas à cette société"
+  },
+  {
+    "en": "Invoice attachment must be a company-owned PDF, JPG or PNG with valid content, up to 10 MB",
+    "ar": "يجب أن يكون مرفق الفاتورة ملف PDF أو JPG أو PNG صالحًا يخص الشركة، بحجم لا يتجاوز 10 ميغابايت",
+    "fr": "La pièce jointe doit être un PDF, JPG ou PNG valide appartenant à la société, de 10 Mo maximum"
+  },
+  {
+    "en": "Each partial receipt requires a unique delivery reference",
+    "ar": "يحتاج كل استلام جزئي إلى مرجع تسليم فريد",
+    "fr": "Chaque réception partielle exige une référence de livraison unique"
+  },
+  {
+    "en": "Delivery reference is only used for partial supplier receipts",
+    "ar": "يُستخدم مرجع التسليم للاستلامات الجزئية من المورد فقط",
+    "fr": "La référence de livraison ne sert qu’aux réceptions fournisseur partielles"
+  },
+  {
+    "en": "Supplier exchange rate is outside the supported accounting voucher precision",
+    "ar": "سعر صرف المورد يتجاوز الدقة المدعومة في السندات المحاسبية",
+    "fr": "Le taux de change fournisseur dépasse la précision prise en charge par les pièces comptables"
+  },
+  {
+    "en": "Inventory valuation does not reconcile to supplier invoice; check stock cost/FX rate",
+    "ar": "تقييم المخزون لا يطابق فاتورة المورد؛ راجع تكلفة المخزون/سعر الصرف",
+    "fr": "La valorisation du stock ne concorde pas avec la facture fournisseur ; vérifiez le coût du stock/le taux de change"
+  },
+  {
+    "en": "Supplier purchase ${input.invoiceReference}",
+    "ar": "شراء من المورد {{0}}",
+    "fr": "Achat fournisseur {{0}}"
+  },
+  {
+    "en": "Unexpected accounting replay; receipt not applied",
+    "ar": "تكرار محاسبي غير متوقع؛ لم يُسجَّل الاستلام",
+    "fr": "Répétition comptable inattendue ; réception non appliquée"
+  },
+  {
+    "en": "Cannot create supplier purchase receipt",
+    "ar": "تعذّر إنشاء استلام الشراء من المورد",
+    "fr": "Impossible de créer la réception d’achat fournisseur"
+  },
+  {
+    "en": "Resolve catalog conflicts before assigning a barcode",
+    "ar": "عالج تعارضات الكتالوج قبل تعيين باركود",
+    "fr": "Résolvez les conflits du catalogue avant d’attribuer un code-barres"
+  },
+  {
+    "en": "Existing barcode is preserved; reprints and POS scans keep working",
+    "ar": "يُحتفظ بالباركود الحالي؛ وتستمر إعادة الطباعة والمسح في نقطة البيع",
+    "fr": "Le code-barres existant est conservé ; réimpressions et scans en caisse continuent de fonctionner"
+  },
+  {
+    "en": "Use supplier barcode as supplied",
+    "ar": "استخدام باركود المورد كما ورد",
+    "fr": "Utiliser le code-barres fournisseur tel quel"
+  },
+  {
+    "en": "Unique EAN-13 issued at final purchase confirmation",
+    "ar": "يُصدر رقم EAN-13 فريد عند التأكيد النهائي للشراء",
+    "fr": "Un EAN-13 unique est attribué à la confirmation finale de l’achat"
+  },
+  {
+    "en": "A valid Retail company is required for barcode resolution",
+    "ar": "يلزم اختيار شركة تجزئة صالحة لتحديد الباركود",
+    "fr": "Une société de détail valide est requise pour attribuer les codes-barres"
+  },
+  {
+    "en": "Supplier barcode/catalog conflict at Excel row ${first?.rowNumber ?? \"?\"}: ${first?.messages.join(\"; \") ?? \"Unknown conflict\"}",
+    "ar": "تعارض بين باركود المورد والكتالوج في صف إكسل {{0}}: {{1}}",
+    "fr": "Conflit code-barres fournisseur/catalogue à la ligne Excel {{0}} : {{1}}"
+  },
+  {
+    "en": "Supplier barcode resolution produced an incomplete plan",
+    "ar": "لم يكتمل تحديد باركود المورد لكل الصفوف",
+    "fr": "L’attribution des codes-barres fournisseur est restée incomplète"
+  },
+  {
+    "en": "No valid barcode for Excel row ${row.rowNumber}",
+    "ar": "لا يوجد باركود صالح لصف إكسل {{0}}",
+    "fr": "Aucun code-barres valide pour la ligne Excel {{0}}"
+  },
+  {
+    "en": "Duplicate generated retail barcode: ${barcode}",
+    "ar": "باركود تجزئة مُنشأ مكرر: {{0}}",
+    "fr": "Code-barres de détail généré en double : {{0}}"
+  },
+  {
+    "en": "Generated barcode count mismatch",
+    "ar": "عدد الباركود المُنشأ غير مطابق",
+    "fr": "Le nombre de codes-barres générés ne correspond pas"
+  },
+  {
+    "en": "Corrupted supplier import receipt line",
+    "ar": "سطر استلام استيراد المورد تالف",
+    "fr": "Ligne de réception d’import fournisseur corrompue"
   }
 ]

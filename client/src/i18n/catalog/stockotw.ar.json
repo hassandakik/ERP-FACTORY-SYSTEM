@@ -35,7 +35,7 @@
   "stockotw.details": "التفاصيل",
   "stockotw.expand": "توسيع",
   "stockotw.exportFailed": "فشل التصدير",
-  "stockotw.failedToLoadSupplier": "تعذر تحميل حاويات الموردين الشركاء",
+  "stockotw.failedToLoadSupplier": "تعذر تحميل حاويات شريك التوريد",
   "stockotw.grade": "الدرجة",
   "stockotw.includeZeroStock": "تضمين المخزون الصفري",
   "stockotw.inHand": "المتاح",

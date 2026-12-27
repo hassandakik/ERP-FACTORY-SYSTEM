@@ -76,7 +76,7 @@
   "settings-preferences.enterADefaultShop": "Saisissez pour chaque fournisseur une boutique, un agent en douane et des droits par défaut. Les nouveaux conteneurs reprennent ces valeurs dans le suivi seulement si le champ est vide ; les valeurs importées ou saisies sont conservées.",
   "settings-preferences.enterAnExistingPosted": "Saisissez le numéro d’une pièce de journal comptabilisée. Ses comptes et montants serviront de modèle aux écritures de fin de mois.",
   "settings-preferences.enterAPositiveRate": "Saisissez un taux positif",
-  "settings-preferences.enterAValidCurrency": "Saisissez un(e) currency code (2–6 letters) valide",
+  "settings-preferences.enterAValidCurrency": "Saisissez un code devise valide (2 à 6 lettres)",
   "settings-preferences.enterShopName": "Saisissez le nom de la boutique",
   "settings-preferences.errorCreatingAccount": "Erreur de création du compte",
   "settings-preferences.exchangeRates": "Taux de change",

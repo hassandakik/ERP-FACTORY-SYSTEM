@@ -19,7 +19,7 @@
   "stock-ledger.outwardsValue": "Valeur sortie",
   "stock-ledger.particulars": "Libellé",
   "stock-ledger.quantity": "Quantité",
-  "stock-ledger.rate": "Taux",
+  "stock-ledger.rate": "Prix unit.",
   "stock-ledger.stockReportColumnMenus.clearAllColumnFilters": "Effacer tous les filtres des colonnes",
   "stock-ledger.stockReportColumnMenus.columnFilters": "Filtres des colonnes",
   "stock-ledger.stockReportColumnMenus.ofRows": "{count} lignes sur {total}",

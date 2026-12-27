@@ -147,7 +147,7 @@
   "settings.sendsWeekly": "يُرسل كل {day} الساعة {time} بتوقيت EST",
   "settings.separateMessages": "يمكن أن تكون لكل رسالة أيام وأوقات ومجموعات مختلفة.",
   "settings.silentProduction": "إنتاج / استهلاك صامت",
-  "settings.silentStockTransfer": "نقل مخزون صامت",
+  "settings.silentStockTransfer": "تحويل مخزون صامت",
   "settings.skipSourceCompany": "تخطي سند الشركة المصدر",
   "settings.skipSourceVoucher": "تخطي سند المصدر: {value}",
   "settings.sourceIntercoAccount": "معرّف الحساب بين الشركات في المصدر: {sourceIntercoAccountId}",

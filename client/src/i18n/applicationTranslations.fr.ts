@@ -192,7 +192,7 @@ export const applicationFrenchTranslations = {
   "payroll.totalRemaining": "Total restant",
   "payroll.searchPlaceholder": "Rechercher par nom, code, poste ou nationalité...",
   "payroll.addWorker": "Ajouter un ouvrier",
-  "payroll.worker": "TRAVAILLEUR",
+  "payroll.worker": "OUVRIER",
   "payroll.position": "POSTE",
   "payroll.nationality": "NATIONALITÉ",
   "payroll.location": "EMPLACEMENT",

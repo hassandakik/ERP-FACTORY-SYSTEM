@@ -2,7 +2,7 @@
   "suppliers.active": "Actif",
   "suppliers.activeSuppliers": "Fournisseurs actifs",
   "suppliers.all": "Tout",
-  "suppliers.allCompanies": "Toutes les entreprises",
+  "suppliers.allCompanies": "Toutes les sociétés",
   "suppliers.allDestinations": "Toutes les destinations",
   "suppliers.allTransactionsArePayments": "Toutes les transactions sont des paiements. Désactivez le masquage des paiements pour les voir.",
   "suppliers.archiveScopeMismatch": "Le périmètre de l’archive ne correspond pas",

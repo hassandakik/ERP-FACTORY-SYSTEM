@@ -7,7 +7,7 @@ import type { Express, Request, Response } from "express";
 import { excelText, createNoCostExcel, type NoCostItem } from "../../services/stockTransferNoCostWorkbook";
 import { requireAuth, requireRole } from "../../auth";
 import { pool } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { registerPosTransferDelegatedApprovalRoutes } from "./posTransferDelegatedApprovalRoutes";
 import { registerStockTransferOrderWaApprovalRoutes } from "./stockTransferOrderWaApprovalRoutes";
@@ -75,6 +75,9 @@ function parseItems(input: unknown): NoCostItem[] | null {
   return items;
 }
 
+const sendFailureOf = (outcome: { success: boolean; error?: string }) =>
+  outcome.success ? {} : { error: outcome.error || "Send failed" };
+
 export function registerStockTransferExportWhatsAppRoutes(app: Express) {
   const editPermission = requireRole("Admin", "Developer", "Owner");
   const sendPermission = requireRole("Admin", "Developer", "Owner", "Manager");
@@ -98,7 +101,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         res.json({ groups: groups.rows, connected: !!(wa?.instanceId && wa?.apiToken && wa.enabled) });
       } catch (error: unknown) {
         logger.error("[TransferExportWA] Groups unavailable", { error });
-        res.status(500).json({ message: "WhatsApp transfer groups could not be loaded." });
+        sendHttpError(res, error, { message: "WhatsApp transfer groups could not be loaded." });
       }
     }
   );
@@ -130,7 +133,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         res.json(inserted.rows[0]);
       } catch (error: unknown) {
         logger.error("[TransferExportWA] Save group failed", { error });
-        res.status(500).json({ message: "Could not save WhatsApp group." });
+        sendHttpError(res, error, { message: "Could not save WhatsApp group." });
       }
     }
   );
@@ -148,8 +151,8 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid group." });
         await pool.query("DELETE FROM stock_transfer_export_wa_groups WHERE company_id=$1 AND id=$2", [id, groupId]);
         res.json({ ok: true });
-      } catch {
-        res.status(500).json({ message: "Could not remove WhatsApp group." });
+      } catch (error: unknown) {
+        sendHttpError(res, error, { message: "Could not remove WhatsApp group." });
       }
     }
   );
@@ -214,12 +217,11 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
               "Stock transfer to " + destination + " (" + transferDate + ") — without cost",
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             );
-            const resolveOutcomeSuccessSendFailed = () => !outcome.success ? { error: outcome.error || "Send failed" } : {};
             results.push({
               groupId,
               name: group.name,
               success: outcome.success,
-              ...(resolveOutcomeSuccessSendFailed()),
+              ...sendFailureOf(outcome),
             });
           } catch (error: unknown) {
             results.push({ groupId, name: group.name, success: false, error: getErrorMessage(error) });
@@ -235,7 +237,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         res.json({ ok: sent === results.length, sent, failed: results.length - sent, results });
       } catch (error: unknown) {
         logger.error("[TransferExportWA] Send failed", { error });
-        res.status(500).json({
+        sendHttpError(res, error, {
           message: "Unable to send the transfer export. Please try again after checking WhatsApp connectivity.",
         });
       }

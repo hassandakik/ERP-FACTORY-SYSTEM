@@ -10,6 +10,13 @@ import {
 } from "../../lib/gitHelpers";
 import type { EnrichedContainer } from "../../lib/gitHelpers";
 import { withGitContainerReadScope } from "../../lib/gitHelpersHelpers";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
+
+const loadContainerWithNames = (companyIds: number[], containerId: number) =>
+  Promise.all([
+    fetchActiveContainers(companyIds, { includeOffloaded: true, containerId }),
+    loadCompanyNames(companyIds),
+  ]);
 
 export function registerGitContainerRoutes(
   app: Express,
@@ -70,16 +77,16 @@ export function registerGitContainerRoutes(
         );
         if ("error" in scope) return res.status(scope.status).json({ message: scope.error, code: scope.code });
         const companyIds = scope.mode === "all" ? scope.companyIds : [scope.companyId];
-        const [rows, scopeNameMap] = await withGitContainerReadScope(scope, () => Promise.all([
-          fetchActiveContainers(companyIds, { includeOffloaded: true, containerId }),
-          loadCompanyNames(companyIds),
-        ]));
+        const [rows, scopeNameMap] = await withGitContainerReadScope(scope, () =>
+          loadContainerWithNames(companyIds, containerId)
+        );
         // A linked container retains its parent's companyId even when requested
         // through a destination company; preserve the parent name in the detail.
         const ownerIds = [...new Set(rows.map((row) => row.companyId))].filter(
           (id) => Number.isInteger(id) && !(id in scopeNameMap)
         );
-        const ownerNameMap = ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
+        const ownerNameMap =
+          ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
         const nameMap = { ...scopeNameMap, ...ownerNameMap };
         const container = enrichContainers(rows, nameMap)[0];
         if (!container) return res.status(404).json({ message: "Container not found" });
@@ -87,7 +94,7 @@ export function registerGitContainerRoutes(
         return res.json(container);
       } catch (err) {
         logger.error("[gitRoutes] container detail error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
