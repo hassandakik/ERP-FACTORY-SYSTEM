@@ -31,7 +31,7 @@ export function ProductionRawStockHeader({
       subtitle={t("factory-raw.rawStockInventoryAnd")}
       icon={<FlaskConical className="h-5 w-5" />}
     >
-      <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+      <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:max-w-full sm:flex-wrap sm:items-center sm:justify-end">
         <Button
           variant="outline"
           onClick={() => setFixedPlannerOpen(true)}

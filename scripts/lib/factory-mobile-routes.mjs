@@ -84,7 +84,6 @@ export const STATIC_ROUTES = [
   "/factory/bale-relabeling",
   "/factory/bale-relabeling/wipers-re-entry",
   "/factory/bale-tracking",
-  "/factory/bales-history",
   "/factory/barcode-lookup",
   "/factory/broker-visual-statement",
   "/factory/catalog-translations",
@@ -114,6 +113,8 @@ export const STATIC_ROUTES = [
   "/factory/production-report?tab=shipping",
   "/factory/production-report?tab=sheets",
   "/factory/production-report?tab=container-tracking",
+  // /factory/bales-history redirects to this tab, which carries the hub header.
+  "/factory/bales-hub?tab=history",
   "/factory/bales-hub?tab=barcode",
   "/factory/bales-hub?tab=products",
   "/factory/bales-hub?tab=customer-loading",
