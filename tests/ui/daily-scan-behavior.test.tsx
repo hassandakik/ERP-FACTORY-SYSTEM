@@ -77,7 +77,7 @@ describe("Daily Scan", () => {
     const date = (screen.getByTestId("input-daily-scan-date") as HTMLInputElement).value;
     const [y, m, d] = date.split("-");
     const ws = defined(exported.workbook, "exported.workbook").worksheets[0];
-    expect(ws.name).toBe(`${d}-${m}-${y}`);
+    expect(ws.name).toBe(`${m}-${d}-${y}`);
     expect(exported.fileName).toBe(`daily-scan-${date}.xlsx`);
 
     // Universal report metadata occupies rows 1–4; the table begins at row 5.
@@ -167,7 +167,7 @@ describe("Daily Scan", () => {
     fireEvent.change(screen.getByTestId("input-daily-scan-ref"), { target: { value: " ref314215 " } });
     fireEvent.click(screen.getByTestId("button-daily-scan-submit"));
 
-    await screen.findByText("Verified for 22/09/2026");
+    await screen.findByText("Verified for 09/22/2026");
     expect(api.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/daily-bale-scans", {
       referenceNumber: "REF314215",
     });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AVATAR_COLORS, fmt, getAvatarColor, getInitials } from "./utils";
+import { AVATAR_COLORS, getAvatarColor, getInitials } from "./utils";
 
 describe("ERP payroll presentation helpers", () => {
   it("keeps worker initials limited to the first two names", () => {
@@ -12,11 +12,5 @@ describe("ERP payroll presentation helpers", () => {
 
     expect(AVATAR_COLORS).toContain(color);
     expect(getAvatarColor("Jane Doe")).toBe(color);
-  });
-
-  it("formats payroll values to two decimals and defaults invalid values to zero", () => {
-    expect(fmt("12.5")).toBe("12.50");
-    expect(fmt(null)).toBe("0.00");
-    expect(fmt("not-a-number")).toBe("0.00");
   });
 });

@@ -238,9 +238,7 @@ describe("activity wording", () => {
 
   it("shows counts as counts, and dates as dates", () => {
     expect(fmtBusinessValue("updated", 5)).toBe("5");
-    expect(fmtBusinessValue("chargeDate", "2026-05-02")).toBe(
-      new Date("2026-05-02").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-    );
+    expect(fmtBusinessValue("chargeDate", "2026-05-02")).toBe("02/05/2026");
     expect(fmtBusinessValue("optional", true)).toBe("Optional");
     expect(fmtBusinessValue("active", false)).toBe("No");
     expect(fmtBusinessValue("tags", [])).toBe("None");

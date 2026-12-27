@@ -1,8 +1,9 @@
+import { formatQuantity } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatNumber } from "./OffloadDetailChargeRow";
+
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { type OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -66,7 +67,7 @@ export function OffloadChargeSummaryRows({
               <span className="font-mono text-xs text-muted-foreground">
                 {tNode("offload-detail.bales", {
                   displayOffloadTotal: formatAmount(displayOffloadTotal),
-                  totalBales: formatNumber(Number(offload.totalBales)),
+                  totalBales: formatQuantity(Number(offload.totalBales)),
                 })}
               </span>
             ),

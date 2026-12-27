@@ -33,7 +33,7 @@ describe("Editing a saved Stock Transfer Order", () => {
     expect(orderRows()).toEqual(["ShirtsFrom: Yard | 10 bale", "ShoesFrom: Warehouse | 3 bale"]);
     expect(screen.getByText("Sending to:").nextSibling).toHaveTextContent(SHOP.name);
     expect(screen.getByTestId("button-select-sources")).toHaveTextContent("Source Locations (2)");
-    expect(screen.getByTestId("button-select-date")).toHaveTextContent("Nov 15, 2026");
+    expect(screen.getByTestId("button-select-date")).toHaveTextContent("15/11/2026");
     expect(screen.getByTestId("transfer-order-actions")).toHaveTextContent("2 items · 13 bales");
     expect(screen.queryByTestId("banner-draft-restore")).toBeNull();
     const [transferCall] = page.api.callsTo("GET", "/api/stock-transfers");

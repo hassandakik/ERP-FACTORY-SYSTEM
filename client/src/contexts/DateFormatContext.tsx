@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { formatDate, formatShortDate, formatTime } from "@/lib/format/dates";
@@ -21,11 +21,18 @@ interface DateFormatContextType {
 const DateFormatContext = createContext<DateFormatContextType | undefined>(undefined);
 
 export function DateFormatProvider({ children }: { children: ReactNode }) {
-  const [localFormat, setLocalFormat] = useState<DateFormatType>("MM/DD/YYYY");
-
   const { data: preferences, isLoading } = useQuery<{ dateFormat: DateFormatType }>({
     queryKey: sessionKeys.userPreferences(),
   });
+
+  // Taken during render, not in an effect: screens that do not subscribe to this context
+  // draw their dates once, and must already see the saved format.
+  const [localFormat, setLocalFormat] = useState<DateFormatType>(preferences?.dateFormat ?? "MM/DD/YYYY");
+  const [appliedPreferences, setAppliedPreferences] = useState(preferences);
+  if (preferences !== appliedPreferences) {
+    setAppliedPreferences(preferences);
+    if (preferences?.dateFormat) setLocalFormat(preferences.dateFormat);
+  }
 
   const updateMutation = useMutation({
     mutationFn: async (newFormat: DateFormatType) => {
@@ -35,12 +42,6 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
-
-  useEffect(() => {
-    if (preferences?.dateFormat) {
-      setLocalFormat(preferences.dateFormat);
-    }
-  }, [preferences]);
 
   // Date formatters used outside React follow the same preference.
   setFormatSettings({ dateFormat: localFormat });

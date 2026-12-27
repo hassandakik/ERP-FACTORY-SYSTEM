@@ -49,7 +49,7 @@ describe("OTW tracking", () => {
       "2",
       "MSKU-011",
       "Atlas Fibres",
-      "10 Jan 20",
+      "10/01/20",
       "$ 30,000.00",
       "$ 2,500.00",
       "20,000",
@@ -61,7 +61,7 @@ describe("OTW tracking", () => {
     );
 
     const arrived = screen.getByTestId("row-otw-container-12");
-    expect(arrived).toHaveTextContent("01 Mar 99€ 8,000.00—5,000On time");
+    expect(arrived).toHaveTextContent("01/03/99€ 8,000.00—5,000On time");
     const noEta = screen.getByTestId("row-otw-container-13");
     expect(noEta).toHaveTextContent("OOLU-013—Set ETA...———No ETA");
     expect(within(noEta).getByRole("button", { name: "Edit note for container 13" })).toHaveTextContent("Add note...");

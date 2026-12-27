@@ -2,6 +2,7 @@
  * Phase 6 administrator review of the exact final Stock Transfer Order Excel
  * sent to the original approval group and receiving destination.
  */
+import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
@@ -172,7 +173,7 @@ function DeliveryEvidenceHistory({ events }: { events: Audit[] }) {
       <div className="max-h-36 overflow-y-auto space-y-1">
         {events.slice(0, 12).map((event) => (
           <p key={event.id} className="text-xs text-muted-foreground">
-            {new Date(event.occurredAt).toLocaleString()} · {event.eventType.replaceAll("_", " ")}
+            {formatDateTime(event.occurredAt)} · {event.eventType.replaceAll("_", " ")}
             {event.details?.recipientKind ? " · " + event.details.recipientKind : ""}
             {event.details?.administratorId ? " · by " + event.details.administratorId : ""}
             {event.details?.reason ? " · " + event.details.reason : ""}

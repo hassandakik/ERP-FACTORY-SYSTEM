@@ -37,6 +37,10 @@ export function parseDateValue(value: DateInput): Date | null {
 
 const FULL_PATTERNS: Record<DateFormatPreference, string> = { "DD/MM/YYYY": "dd/MM/yyyy", "MM/DD/YYYY": "MM/dd/yyyy" };
 const SHORT_PATTERNS: Record<DateFormatPreference, string> = { "DD/MM/YYYY": "d/MMM/yy", "MM/DD/YYYY": "MMM d, yy" };
+const COMPACT_PATTERNS: Record<DateFormatPreference, string> = { "DD/MM/YYYY": "dd/MM/yy", "MM/DD/YYYY": "MM/dd/yy" };
+const DAY_MONTH_PATTERNS: Record<DateFormatPreference, string> = { "DD/MM/YYYY": "d MMM", "MM/DD/YYYY": "MMM d" };
+/** The Intl locale that writes digits in the order of the user's date format, for dates in another time zone. */
+const ORDER_LOCALES: Record<DateFormatPreference, string> = { "DD/MM/YYYY": "en-GB", "MM/DD/YYYY": "en-US" };
 
 export interface DateFormatOptions extends FormatSettingsOverride {
   /** Text for a blank or invalid value (default: the value itself as text, "" when blank). */
@@ -92,13 +96,32 @@ export function formatDateTime(value: DateInput, options: DateFormatOptions = {}
   return `${formatDate(date, options)}, ${formatTime(date, options)}`;
 }
 
+/** A day without its year, for labels with little room: "Dec 9" (MM/DD/YYYY) or "9 Dec" (DD/MM/YYYY). */
+export function formatDayMonth(value: DateInput, options: DateFormatOptions = {}): string {
+  return formatDatePattern(value, DAY_MONTH_PATTERNS[resolveFormatSettings(options).dateFormat], options);
+}
+
+/** A recent moment without its year: "Dec 9, 02:05 PM" or "9 Dec, 02:05 PM". */
+export function formatDayMonthTime(value: DateInput, options: DateFormatOptions = {}): string {
+  const date = parseDateValue(value);
+  if (!date) return fallback(value, options);
+  return `${formatDayMonth(date, options)}, ${formatTime(date, options)}`;
+}
+
+/** The weekday before the user's date format: "Wed, 12/09/2026". */
+export function formatWeekdayDate(value: DateInput, style: "long" | "short" = "short"): string {
+  const date = parseDateValue(value);
+  if (!date) return fallback(value, {});
+  return `${weekdayName(date.getDay(), style)}, ${formatDate(date)}`;
+}
+
 /**
- * A stored day as 09/12/26 (day/month/year) whatever the user's date format, for
- * narrow tracking tables. A timestamp shows the day it was stored with.
+ * A stored day with a two-digit year, for narrow tracking tables, in the order of the user's
+ * date format: 12/09/26 or 09/12/26. A timestamp shows the day it was stored with.
  */
 export function formatTrackingDay(value: string | null | undefined, placeholder = "—"): string {
   const day = /^\d{4}-\d{2}-\d{2}/.exec(value ?? "")?.[0];
-  return formatDatePattern(day, "dd/MM/yy", { placeholder });
+  return formatDatePattern(day, COMPACT_PATTERNS[resolveFormatSettings().dateFormat], { placeholder });
 }
 
 /**
@@ -115,13 +138,14 @@ export function toIsoLocalDate(date: Date): string {
 }
 
 /**
- * Day, month and 24-hour time as read on a clock in `timeZone`: "09/12, 14:05". For records that belong
- * to a place (an attendance terminal), whatever the viewer's own timezone, language or date format.
+ * Day, month and 24-hour time as read on a clock in `timeZone`: "12/09, 14:05" or "09/12, 14:05" in the
+ * viewer's date format. For records that belong to a place (an attendance terminal), whatever the
+ * viewer's own timezone or language.
  */
 export function formatZonedClock(value: DateInput, timeZone: string, placeholder = "—"): string {
   const date = parseDateValue(value);
   if (!date) return placeholder;
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(ORDER_LOCALES[resolveFormatSettings().dateFormat], {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
@@ -133,7 +157,7 @@ export function formatZonedClock(value: DateInput, timeZone: string, placeholder
 
 /** Factory scan evidence uses the recording site's clock, including seconds. */
 export function formatScanClock(date: Date, timeZone: string, includeDate = false): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(ORDER_LOCALES[resolveFormatSettings().dateFormat], {
     ...(includeDate ? { day: "2-digit" as const, month: "2-digit" as const, year: "numeric" as const } : {}),
     timeZone,
     hourCycle: "h23",

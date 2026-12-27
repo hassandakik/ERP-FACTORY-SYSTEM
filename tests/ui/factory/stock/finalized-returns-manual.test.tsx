@@ -3,6 +3,7 @@
  * (grouped by article), and post the return with the exact request; plus the
  * return history and the blocked / refused paths.
  */
+import { formatDateTime } from "@/lib/format";
 import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond, type RenderedPage } from "../../pageHarness";
@@ -256,7 +257,7 @@ describe("Finalized sale returns", () => {
         .getAllByRole("cell")
         .map((cell) => cell.textContent)
     ).toEqual([
-      new Date("2026-11-30T10:00:00Z").toLocaleString() + "INV-40 / MSKU 1",
+      formatDateTime(new Date("2026-11-30T10:00:00Z")) + "INV-40 / MSKU 1",
       "Ladies Tops",
       "LT-1",
       "2",

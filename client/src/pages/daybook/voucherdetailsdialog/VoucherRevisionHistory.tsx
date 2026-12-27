@@ -5,6 +5,7 @@
  * states, same retry affordance, same zero-delta filtering and the same
  * merged POS-adjustment badge.
  */
+import { formatDateTime } from "@/lib/format";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -122,9 +123,7 @@ function RevSection({ voucherRevisions }: { voucherRevisions: VoucherRevision[] 
                 </Badge>
               )}
             </div>
-            <span className="text-xs text-muted-foreground">
-              {rev.createdAt ? new Date(rev.createdAt).toLocaleString() : ""}
-            </span>
+            <span className="text-xs text-muted-foreground">{rev.createdAt ? formatDateTime(rev.createdAt) : ""}</span>
           </div>
           {rev.note && <p className="text-sm text-muted-foreground">{rev.note}</p>}
           {rev.items && rev.items.length > 0 && (

@@ -210,16 +210,6 @@ export function useBarcodeLookupModel() {
     if (event.key === "Enter") handleSearch();
   };
 
-  const formatDate = (dateValue: string | Date | null | undefined) => {
-    if (!dateValue) return null;
-    return (dateValue instanceof Date ? dateValue : new Date(dateValue)).toLocaleString();
-  };
-
-  const formatDateOnly = (dateValue: string | Date | null | undefined) => {
-    if (!dateValue) return null;
-    return (dateValue instanceof Date ? dateValue : new Date(dateValue)).toLocaleDateString();
-  };
-
   const smartNum = (value: string | number) => {
     const number = parseFloat(String(value));
     if (Number.isNaN(number)) return String(value);
@@ -274,8 +264,6 @@ export function useBarcodeLookupModel() {
     swapMutation,
     handleSearch,
     handleKeyDown,
-    formatDate,
-    formatDateOnly,
     smartNum,
     isLoading: referenceLookup.isPending || articleLookup.isPending,
   };

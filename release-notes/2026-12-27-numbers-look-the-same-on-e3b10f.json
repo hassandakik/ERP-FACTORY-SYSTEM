@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T10:42:31.505Z",
+  "changes": [
+    "Numbers look the same on every factory and stock page: thousands separators everywhere, and cents only when there are some. Payroll batch dates follow your date format."
+  ]
+}

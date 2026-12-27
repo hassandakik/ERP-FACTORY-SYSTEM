@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format";
 // Extracted from ./StockItemVouchers.tsx
 import { TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useStockItemVouchersState } from "./useStockItemVouchersState";
@@ -5,7 +6,6 @@ import { stockItemVoucherColumns } from "@/pages/stock-item-history/stockItemHis
 import { StockItemsMessage, stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function renderTableRow(
-  formatNumber: ReturnType<typeof useStockItemVouchersState>["formatNumber"],
   data: NonNullable<ReturnType<typeof useStockItemVouchersState>["data"]>,
   formatAmount: ReturnType<typeof useStockItemVouchersState>["formatAmount"]
 ) {
@@ -14,13 +14,13 @@ export function renderTableRow(
       <TableCell colSpan={3} className="border-e">
         <StockItemsMessage k="stock-items.totals" />
       </TableCell>
-      <TableCell className="text-end tabular-nums">{formatNumber(data.totals.inwardQty, 0)}</TableCell>
+      <TableCell className="text-end tabular-nums">{formatCount(data.totals.inwardQty, { zero: "" })}</TableCell>
       <TableCell className="text-end tabular-nums">{formatAmount(data.totals.inwardRate)}</TableCell>
       <TableCell className="text-end tabular-nums border-e">{formatAmount(data.totals.inwardValue)}</TableCell>
-      <TableCell className="text-end tabular-nums">{formatNumber(data.totals.outwardQty, 0)}</TableCell>
+      <TableCell className="text-end tabular-nums">{formatCount(data.totals.outwardQty, { zero: "" })}</TableCell>
       <TableCell className="text-end tabular-nums">{formatAmount(data.totals.outwardRate)}</TableCell>
       <TableCell className="text-end tabular-nums border-e">{formatAmount(data.totals.outwardValue)}</TableCell>
-      <TableCell className="text-end tabular-nums">{formatNumber(data.totals.closingQty, 0)}</TableCell>
+      <TableCell className="text-end tabular-nums">{formatCount(data.totals.closingQty, { zero: "" })}</TableCell>
       <TableCell className="text-end tabular-nums">{formatAmount(data.totals.closingRate)}</TableCell>
       <TableCell className="text-end tabular-nums">{formatAmount(data.totals.closingValue)}</TableCell>
     </TableRow>

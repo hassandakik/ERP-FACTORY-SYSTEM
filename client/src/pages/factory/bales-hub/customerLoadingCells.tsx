@@ -1,4 +1,5 @@
-import { formatNumber } from "../shared/customerLoadingFormat";
+import { formatCount } from "@/lib/format";
+
 import type { CustomerLoadingProduct } from "@/pages/factory/bales-hub/customerLoadingTypes";
 import type { ColumnKey } from "@/pages/factory/bales-hub/customerLoadingTypes";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ export function renderQuantity(availableStock: number | null, stockAllocationQue
     <td
       className={`px-4 py-3 text-end font-medium tabular-nums ${availableStock !== null && availableStock < 0 ? "text-destructive" : ""}`}
     >
-      {stockAllocationQuery.isLoading ? "…" : availableStock === null ? "—" : formatNumber(availableStock)}
+      {stockAllocationQuery.isLoading ? "…" : availableStock === null ? "—" : formatCount(availableStock)}
     </td>
   );
 }

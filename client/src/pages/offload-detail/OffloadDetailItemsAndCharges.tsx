@@ -1,9 +1,10 @@
+import { formatQuantity } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ChargeRow, formatNumber } from "./OffloadDetailChargeRow";
+import { ChargeRow } from "./OffloadDetailChargeRow";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { OffloadDetailData } from "@/pages/offload-detail/OffloadDetailChargeRow";
 import type { useOffloadDetailData } from "./useOffloadDetailData";
@@ -120,7 +121,7 @@ export function OffloadDetailItemsAndCharges({
                 {itemHeaders.filteredRows.map((item) => (
                   <tr key={item.id} className="border-b last:border-0">
                     <td className="p-3">{offloadItemDisplayName(item)}</td>
-                    <td className="p-3 text-end font-mono">{formatNumber(Number(item.quantity))}</td>
+                    <td className="p-3 text-end font-mono">{formatQuantity(Number(item.quantity))}</td>
                     <td className="p-3 text-end font-mono">{formatAmount(Number(item.rate))}</td>
                     <td className="p-3 text-end font-mono">{formatAmount(Number(item.totalValue))}</td>
                   </tr>
@@ -135,7 +136,7 @@ export function OffloadDetailItemsAndCharges({
                 <tr className="border-t-2 bg-muted/20 font-medium">
                   <td className="p-3">{uiLabel("total")}</td>
                   <td className="p-3 text-end font-mono">
-                    {formatNumber(offload.items.reduce((s, i) => s + Number(i.quantity), 0))}
+                    {formatQuantity(offload.items.reduce((s, i) => s + Number(i.quantity), 0))}
                   </td>
                   <td></td>
                   <td className="p-3 text-end font-mono">{formatAmount(itemsTotal)}</td>
@@ -153,8 +154,8 @@ export function OffloadDetailItemsAndCharges({
               <p className="text-muted-foreground">{uiLabel("totalBales")}</p>
               <p className="font-medium font-mono">
                 {tNode("offload-detail.net", {
-                  netTotalBales: formatNumber(Number(offload.netTotalBales ?? offload.totalBales)),
-                  totalBales: formatNumber(Number(offload.totalBales)),
+                  netTotalBales: formatQuantity(Number(offload.netTotalBales ?? offload.totalBales)),
+                  totalBales: formatQuantity(Number(offload.totalBales)),
                   offloadedUnit: copy.offloadedUnit,
                 })}
               </p>

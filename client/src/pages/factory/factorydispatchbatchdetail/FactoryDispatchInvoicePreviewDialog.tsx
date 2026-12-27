@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, AlertTriangle } from "lucide-react";
-import { fmt } from "./utils";
+
 import type { useFactoryDispatchBatchDetailModel } from "./FactoryDispatchBatchDetailModel";
 import type { deriveFactoryDispatchBatchDetailView } from "./FactoryDispatchBatchDetailModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -57,14 +58,14 @@ const INVOICE_ARTICLE_COLUMNS: DataTableColumn<InvoiceArticleRow>[] = [
     id: "weightKg",
     header: <FactoryLoadingMessage k="factory-loading.weightKg" />,
     align: "end",
-    cell: (a) => fmt(a.totalWeightKg),
+    cell: (a) => formatNumber(a.totalWeightKg),
   },
   {
     id: "amount",
     header: <FactoryLoadingMessage k="factory-loading.amount" />,
     align: "end",
     className: "font-medium",
-    cell: (a) => fmt(a.totalAmount),
+    cell: (a) => formatNumber(a.totalAmount),
   },
 ];
 
@@ -115,7 +116,7 @@ const PROFORMA_ARTICLE_COLUMNS: DataTableColumn<ProformaArticleRow>[] = [
     id: "amount",
     header: <FactoryLoadingMessage k="factory-loading.amount" />,
     align: "end",
-    cell: (p) => fmt(p.totalAmount),
+    cell: (p) => formatNumber(p.totalAmount),
   },
 ];
 
@@ -180,11 +181,11 @@ export function FactoryDispatchInvoicePreviewDialog({
               <span className="text-muted-foreground">
                 {tNode("factory-loading.balesKg5", {
                   totalBales: bd.preview.totals?.totalBales || 0,
-                  fmt: fmt(bd.preview.totals?.totalWeightKg || 0),
+                  fmt: formatNumber(bd.preview.totals?.totalWeightKg || 0),
                 })}
               </span>
               <span className="font-bold text-base">
-                {view.batch.currency} {fmt(bd.preview.totals?.grandTotal || 0)}
+                {view.batch.currency} {formatNumber(bd.preview.totals?.grandTotal || 0)}
               </span>
             </div>
 

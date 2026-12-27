@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -253,7 +254,7 @@ export default function TicketAdminDashboard({
           </div>
           <p className="text-xs text-muted-foreground">
             {mt("tickets.ticketAdminDashboard.lastCalculated")}{" "}
-            {report.data?.generatedAt && new Date(report.data.generatedAt).toLocaleString()}
+            {report.data?.generatedAt && formatDateTime(report.data.generatedAt)}
             {mt("tickets.ticketAdminDashboard.filtersApplyToTicketCreationDates")}
           </p>
         </>

@@ -1,4 +1,3 @@
-import { formatNumber } from "@/lib/format/numbers";
 import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
 /**
  * Pure helpers and lookup tables for the FactoryDispatchBatchDetail page.
@@ -71,9 +70,3 @@ export const BATCH_STATUS_CONFIG = {
     className: "bg-destructive-soft text-destructive-soft-foreground",
   },
 } as Record<string, { label: string; className: string }>;
-
-export function fmt(n: number | string, decimals = 2) {
-  const v = typeof n === "string" ? parseFloat(n) : n;
-  if (isNaN(v)) return "0";
-  return formatNumber(v, { maximumFractionDigits: decimals });
-}

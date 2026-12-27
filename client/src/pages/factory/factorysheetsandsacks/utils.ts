@@ -1,3 +1,4 @@
+import { formatDayMonthTime } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 import { factoryStockText } from "@/i18n/catalog/factory-stock";
 /**
@@ -88,12 +89,8 @@ export function fmtInt(n: string | number | null | undefined) {
   return isNaN(v) ? "—" : v.toLocaleString("en-US");
 }
 
-export function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
 export function fmtDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return formatDayMonthTime(iso);
 }
 
 export function isoDate(d: Date) {
