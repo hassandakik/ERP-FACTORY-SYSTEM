@@ -1,5 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
+import { LargestAccountsChart } from "./LargestAccountsChart";
 import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
@@ -37,6 +38,11 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
 
   return (
     <div className="space-y-4">
+      {report && !loadingPeriodExpenses && !periodExpensesError && (
+        <LargestAccountsChart
+          accounts={report.accounts.map((account) => ({ id: account.id, name: account.name, amount: account.balance }))}
+        />
+      )}
       <Card className="p-6">
         <ExpenseHeader activeSection={activeSection} report={report} />
         {loadingPeriodExpenses ? (

@@ -1408,5 +1408,6 @@
   "retail.existingVariantRestock": "متغير موجود — إعادة تخزين",
   "retail.direction.cash_in": "نقد وارد",
   "retail.direction.cash_out": "نقد صادر",
-  "retail.direction.either": "أي منهما"
+  "retail.direction.either": "أي منهما",
+  "retail.retailInventory.inventoryTools": "أدوات المخزون"
 }

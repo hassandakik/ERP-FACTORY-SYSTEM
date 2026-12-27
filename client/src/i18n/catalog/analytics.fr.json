@@ -233,5 +233,6 @@
   "analytics.viewDetails": "Voir les détails",
   "analytics.walkCash": "Client de passage / Comptant",
   "analytics.walkInCash": "Client de passage / Comptant",
-  "analytics.year": "Cette année"
+  "analytics.year": "Cette année",
+  "analytics.largestAccounts": "Principaux comptes"
 }

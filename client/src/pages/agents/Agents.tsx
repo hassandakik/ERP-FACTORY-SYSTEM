@@ -17,7 +17,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen } from "lucide-react";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -32,7 +31,8 @@ import {
   type Account,
 } from "./agentStatementMath";
 import { useAgentLedger } from "./useAgentLedger";
-import { AgentListPanel } from "./AgentListPanel";
+import { AgentLedgerHeader, AgentListPanel } from "./AgentListPanel";
+import { AgentLedgerOverview } from "./AgentLedgerOverview";
 import { voidAsync } from "@/lib/voidAsync";
 import { buildStatementError } from "./buildStatementError";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -156,6 +156,10 @@ export default function Agents() {
   const handleAddAgent = (account: Account) => {
     addMutation.mutate(account);
   };
+  const openAddDialog = () => {
+    setAddSearch("");
+    setAddDialogOpen(true);
+  };
   const resolveListPanel = () => (
     <div
       className={
@@ -190,10 +194,7 @@ export default function Agents() {
           await removeMutation.mutateAsync(accountId);
         }}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => {
-          setAddSearch("");
-          setAddDialogOpen(true);
-        }}
+        onOpenAddDialog={openAddDialog}
         phone={isPhone}
       />
     </div>
@@ -247,29 +248,26 @@ export default function Agents() {
 
   return (
     // Below md the panes stack: the list is a bounded pane above the statement.
-    <div className="flex h-full min-w-0 gap-3 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
-      {/* ── Left panel — agent list ─────────────────────────────────────── */}
-      {listPanel}
+    <div className="flex h-full min-w-0 flex-col bg-background p-3 max-md:h-auto max-md:min-h-full max-md:p-0 lg:p-6">
+      <AgentLedgerHeader onOpenAddDialog={openAddDialog} />
+      <div className="flex min-h-0 min-w-0 flex-1 gap-4 max-md:flex-col">
+        {/* ── Left panel — agent list ─────────────────────────────────────── */}
+        {listPanel}
 
-      {/* ── Right panel — statement ─────────────────────────────────────── */}
-      <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
-        {!selectedAccount ? (
-          <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
-            <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
-                <BookOpen className="h-8 w-8" />
-              </div>
-              <div>
-                <p className="text-base font-semibold">{t("agents.noAgentSelected")}</p>
-                <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAgentListView")}</p>
-              </div>
-            </div>
-          </div>
-        ) : (
-          statementPanel
-        )}
+        {/* ── Right panel — statement ─────────────────────────────────────── */}
+        <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
+          {!selectedAccount ? (
+            <AgentLedgerOverview
+              accounts={agentAccounts}
+              loading={agentsLoading || accountsLoading}
+              formatAmount={formatAmount}
+              onSelect={setSelectedAccount}
+            />
+          ) : (
+            statementPanel
+          )}
+        </div>
       </div>
-
       {/* ── Add account dialog ──────────────────────────────────────────── */}
       {addDialog}
     </div>

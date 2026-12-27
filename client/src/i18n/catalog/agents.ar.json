@@ -157,5 +157,10 @@
   "agents.useAddAccountTo2": "استخدم \"إضافة حساب\" لاختيار حسابات من شركات مختلفة.",
   "agents.youCannotChangeShared": "لا يمكنك تغيير الاختيارات المشتركة.",
   "agents.zeroBalanceAccountsHidden": "الحسابات ذات الرصيد الصفري مخفية",
-  "agents.upTo": "حتى {toDate}"
+  "agents.upTo": "حتى {toDate}",
+  "agents.agentsListed": "الوكلاء المعروضون",
+  "agents.totalDebitBalance": "إجمالي الأرصدة المدينة",
+  "agents.totalCreditBalance": "إجمالي الأرصدة الدائنة",
+  "agents.largestBalances": "أكبر الأرصدة",
+  "agents.balancesAndStatements": "أرصدة وكلائك وكشوف حساباتهم"
 }

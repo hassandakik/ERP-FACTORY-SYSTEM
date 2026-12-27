@@ -57,7 +57,7 @@ export function MixBatchCostExport({
               value={exportMonth}
               onChange={(event) => setExportMonth(event.target.value)}
               aria-label={t("factory-raw.excelDashboardMonth")}
-              className="h-9 w-40 shrink-0 rounded-md border border-input bg-background px-3 text-sm font-semibold"
+              className="h-9 w-full min-w-0 rounded-md border sm:w-48 border-input bg-background px-3 text-sm font-semibold"
               data-testid="input-mix-batch-export-month"
             />
           </BrowseDateNavigation>
@@ -68,7 +68,7 @@ export function MixBatchCostExport({
           disabled={
             isLoading || isExportingExcel || mixBatches.length === 0 || (exportPeriod === "month" && !exportMonth)
           }
-          className="gap-2 border-success-soft-border bg-success-soft text-success-soft-foreground hover:bg-success-soft"
+          className="gap-2"
           data-testid="button-export-mix-batch-cost-excel"
         >
           {isExportingExcel ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}

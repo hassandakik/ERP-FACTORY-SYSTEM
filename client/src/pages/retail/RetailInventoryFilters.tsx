@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Grid2X2, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Grid2X2, List, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,18 +35,24 @@ function FilterSelect({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
       {label}
-      <select
-        className="h-11 w-full min-w-0 rounded-lg border bg-background px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <span className="relative min-w-0">
+        <select
+          className="h-10 w-full min-w-0 appearance-none truncate rounded-lg border border-input bg-background ps-3 pe-9 text-sm text-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label={label}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60"
+          aria-hidden="true"
+        />
+      </span>
     </label>
   );
 }

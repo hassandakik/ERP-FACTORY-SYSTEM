@@ -31,21 +31,6 @@
   gap: 14px 24px;
   padding: 3px 2px 2px;
 }
-.factory-production-premium .production-premium-heading h2 {
-  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-  font-weight: 800;
-  color: var(--op-text);
-}
-.factory-production-premium .production-premium-heading h2 span {
-  color: var(--op-blue);
-}
-.factory-production-premium .production-premium-heading p {
-  font-size: 0.8rem;
-  color: var(--op-muted);
-  margin-top: 4px;
-}
 .factory-production-premium .production-premium-controls {
   display: flex;
   align-items: center;
@@ -178,27 +163,28 @@
   max-width: 9rem;
   min-width: 0;
 }
-.factory-production-premium .production-pie-3d {
+.factory-production-premium .production-donut {
   display: block;
   width: 100%;
   height: auto;
 }
-.factory-production-premium .production-pie-3d-slice {
+.factory-production-premium .production-donut-slice {
   cursor: default;
+  transition: stroke-width 0.15s;
 }
-.factory-production-premium .production-pie-3d-slice:hover,
-.factory-production-premium .production-pie-3d-slice:focus-visible {
-  filter: brightness(1.14);
-  stroke: var(--op-text);
-  stroke-width: 1;
+.factory-production-premium .production-donut-slice:hover,
+.factory-production-premium .production-donut-slice:focus-visible {
+  stroke-width: 20;
   outline: none;
 }
 .factory-production-premium .production-donut-total {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 0 4px;
+  pointer-events: none;
   font-size: 0.8rem;
   font-weight: 800;
   color: var(--op-text);
