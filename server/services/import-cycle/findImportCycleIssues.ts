@@ -1,4 +1,4 @@
-// Extracted from ./diagnostics.ts
+// Extracted from server/routes/import-cycle/diagnostics.ts
 import { db } from "../../db";
 import { inventory, containers, vouchers, voucherEntries, locations } from "@shared/schema";
 import { eq, and, or, sql, isNull, isNotNull } from "drizzle-orm";

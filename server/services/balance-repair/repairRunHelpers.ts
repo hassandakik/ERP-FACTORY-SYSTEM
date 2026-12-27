@@ -1,4 +1,4 @@
-// Extracted from ./repairRun.ts
+// Extracted from server/routes/balance-repair/repairRun.ts
 import { sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";

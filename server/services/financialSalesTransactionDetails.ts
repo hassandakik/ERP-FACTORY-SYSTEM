@@ -1,4 +1,4 @@
-// Extracted from ./financialSalesRoutes.ts
+// Extracted from server/routes/financialSalesRoutes.ts
 import { eq, and, or, inArray, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { bankAccounts, customers, ledgerAccounts, salesItems, stockItems, voucherEntries } from "@shared/schema";

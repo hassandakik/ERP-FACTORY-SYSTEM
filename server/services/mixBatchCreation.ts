@@ -1,4 +1,4 @@
-// Extracted from ./registerMixBatchRoutes.ts (the mix batch creation transaction).
+// Extracted from server/routes/registerMixBatchRoutes.ts (the mix batch creation transaction).
 import { eq, and } from "drizzle-orm";
 import type { DbTransaction } from "../db";
 import { productionRawStock, mixBatches, mixBatchSources } from "@shared/schema";

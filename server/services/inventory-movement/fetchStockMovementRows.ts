@@ -1,4 +1,4 @@
-// Extracted from ./_helpers.ts
+// Extracted from server/routes/inventory-movement/_helpers.ts
 import { eq, and, isNull, gte, lte, lt } from "drizzle-orm";
 import { db } from "../../db";
 import { vouchers, salesItems, stockAdjustmentVouchers, stockAdjustmentItems, creditNoteItems } from "@shared/schema";

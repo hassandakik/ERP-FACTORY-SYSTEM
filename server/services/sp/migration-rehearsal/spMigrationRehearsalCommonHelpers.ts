@@ -1,4 +1,4 @@
-// Extracted from ./spMigrationRehearsalCommon.ts
+// Extracted from server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { resultRows, firstRow } from "../../../lib/queryResult";

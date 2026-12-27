@@ -1,4 +1,4 @@
-// Extracted from ./salesReportBandwidthRoutes.ts
+// Extracted from server/routes/stats/salesReportBandwidthRoutes.ts
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { pool } from "../../db";
 import { retailReportLinesSql } from "./retailSalesReportSource";

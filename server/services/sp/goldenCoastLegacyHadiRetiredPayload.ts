@@ -1,4 +1,4 @@
-// Extracted from ./spGoldenCoastHadiTransferGuard.ts to keep that module under the source-size cap.
+// Extracted from server/routes/sp/spGoldenCoastHadiTransferGuard.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, companies, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";

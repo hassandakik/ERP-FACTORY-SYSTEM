@@ -1,4 +1,4 @@
-// Extracted from ./globalTransactionRoutes.ts (voucher detail and view-entry queries).
+// Extracted from server/routes/global-transaction/globalTransactionRoutes.ts (voucher detail and view-entry queries).
 import { db } from "../../db";
 import {
   vouchers,

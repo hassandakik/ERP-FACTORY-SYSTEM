@@ -1,4 +1,4 @@
-// Extracted from ./registerRetailQuickAddRoutes.ts (the quick-add intake transaction and its label response).
+// Extracted from server/routes/registerRetailQuickAddRoutes.ts (the quick-add intake transaction and its label response).
 import { and, eq } from "drizzle-orm";
 import { retailProductVariants, retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../db";

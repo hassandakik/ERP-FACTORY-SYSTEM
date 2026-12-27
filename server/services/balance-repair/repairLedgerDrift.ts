@@ -1,4 +1,4 @@
-// Extracted from ./apply.ts
+// Extracted from server/routes/balance-repair/apply.ts
 import { propertyMonthlyLedger } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { ApplySnapshot } from "./_helpers";

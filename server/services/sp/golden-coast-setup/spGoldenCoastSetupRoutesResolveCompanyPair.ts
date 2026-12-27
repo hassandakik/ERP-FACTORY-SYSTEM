@@ -1,4 +1,4 @@
-// Extracted from ./spGoldenCoastSetupRoutes.ts to keep that module under the source-size cap.
+// Extracted from server/routes/sp/golden-coast-setup/spGoldenCoastSetupRoutes.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { companies, companySettings, ledgerAccounts } from "@shared/schema";
 import { db } from "../../../db";

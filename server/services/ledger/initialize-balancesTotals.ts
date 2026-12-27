@@ -1,4 +1,4 @@
-// Extracted from ./initialize-balances.ts
+// Extracted from server/routes/ledger/initialize-balances.ts
 import { db } from "../../db";
 import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
 import { MoneyDecimal, toMoney } from "../../lib/money";

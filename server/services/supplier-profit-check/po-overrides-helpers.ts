@@ -1,4 +1,4 @@
-// Extracted from ./po-overrides.ts
+// Extracted from server/routes/supplier-profit-check/po-overrides.ts
 import { pool } from "../../db";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
 import { z } from "zod";

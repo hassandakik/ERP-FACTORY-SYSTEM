@@ -1,4 +1,4 @@
-// Extracted from ./reads.ts (the stock transfer list reads and row shaping).
+// Extracted from server/routes/fiscal-transfers/reads.ts (the stock transfer list reads and row shaping).
 import { db } from "../../db";
 import { stockItems, stockTransferVouchers, stockTransferItems, vouchers, locations } from "@shared/schema";
 import { eq, and, desc, inArray, isNull, gte, lte } from "drizzle-orm";

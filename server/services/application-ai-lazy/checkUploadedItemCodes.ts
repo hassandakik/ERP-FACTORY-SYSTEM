@@ -1,4 +1,4 @@
-// Extracted from ./aiValidationRoutes.ts
+// Extracted from server/routes/application-ai-lazy/aiValidationRoutes.ts
 import { db } from "../../db";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../../excelHelper";
 import { stockItems, stockItemCodeAliases } from "@shared/schema";

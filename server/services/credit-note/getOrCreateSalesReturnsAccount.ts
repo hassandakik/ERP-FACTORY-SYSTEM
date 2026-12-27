@@ -1,4 +1,4 @@
-// Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
+// Extracted from server/routes/credit-note/creditNoteRoutes.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { inventoryMoney, toInventoryDecimal } from "../../lib/inventoryMath";
 import { type DatabaseOrTransaction, db } from "../../db";

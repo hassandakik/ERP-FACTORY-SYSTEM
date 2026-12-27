@@ -1,4 +1,4 @@
-// Extracted from ./spGoldenCoastFreshStartHadiPaymentRoutesResolvePair.ts
+// Extracted from server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePair.ts
 import { sql } from "drizzle-orm";
 import { voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";

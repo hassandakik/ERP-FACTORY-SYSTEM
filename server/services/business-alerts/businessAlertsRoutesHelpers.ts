@@ -1,4 +1,4 @@
-// Extracted from ./businessAlertsRoutes.ts
+// Extracted from server/routes/business-alerts/businessAlertsRoutes.ts
 import { pool } from "../../db";
 import { toMoney } from "../../lib/money";
 

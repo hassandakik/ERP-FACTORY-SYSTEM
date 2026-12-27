@@ -1,4 +1,4 @@
-// Extracted from ./accountCurrencyRoutes.ts
+// Extracted from server/routes/ledger/accountCurrencyRoutes.ts
 import Decimal from "decimal.js";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, pool } from "../../db";

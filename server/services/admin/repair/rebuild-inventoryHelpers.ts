@@ -1,4 +1,4 @@
-// Extracted from ./rebuild-inventory.ts
+// Extracted from server/routes/admin/repair/rebuild-inventory.ts
 import Decimal from "decimal.js";
 import {
   addInventoryValues,

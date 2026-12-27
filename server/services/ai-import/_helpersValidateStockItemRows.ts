@@ -1,4 +1,4 @@
-// Extracted from ./_helpers.ts to keep that module under the source-size cap.
+// Extracted from server/routes/ai-import/_helpers.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { aiCorrectionMemory, aiImportJobs, customers, stockGroups, stockItems } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";

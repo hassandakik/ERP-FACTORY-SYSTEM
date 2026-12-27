@@ -1,4 +1,4 @@
-// Extracted from ./apply.ts
+// Extracted from server/routes/balance-repair/apply.ts
 import { propertyContracts } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";

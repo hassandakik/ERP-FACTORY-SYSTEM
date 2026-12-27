@@ -1,4 +1,4 @@
-// Extracted from ./retailFashionRoutes.ts to keep that module under the source-size cap.
+// Extracted from server/routes/retailFashionRoutes.ts to keep that module under the source-size cap.
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {

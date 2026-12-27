@@ -1,4 +1,4 @@
-// Extracted from ./spOffloadLifecycleRoutes.ts
+// Extracted from server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts
 import { utcToday } from "../../../lib/dateUtils";
 import { and, eq, sql } from "drizzle-orm";
 import { spStockMovements, voucherEntries } from "@shared/schema";

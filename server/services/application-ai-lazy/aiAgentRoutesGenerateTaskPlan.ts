@@ -1,4 +1,4 @@
-// Extracted from ./aiAgentRoutes.ts to keep that module under the source-size cap.
+// Extracted from server/routes/application-ai-lazy/aiAgentRoutes.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { and, eq } from "drizzle-orm";

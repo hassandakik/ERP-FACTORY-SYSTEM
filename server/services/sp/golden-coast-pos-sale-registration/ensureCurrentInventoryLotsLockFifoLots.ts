@@ -1,4 +1,4 @@
-// Extracted from ./ensureCurrentInventoryLots.ts
+// Extracted from server/routes/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots.ts
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { spStockMovements, voucherEntries, vouchers } from "@shared/schema";
 import { db } from "../../../db";

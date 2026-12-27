@@ -1,4 +1,4 @@
-// Extracted from ./registerRetailQuickAddRoutes.ts (brand, style and variant uniqueness checks of a quick-add intake).
+// Extracted from server/routes/registerRetailQuickAddRoutes.ts (brand, style and variant uniqueness checks of a quick-add intake).
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { RETAIL_NO_BRAND_NAME, retailBrands, retailProducts, retailProductVariants } from "@shared/schema";
 import type { DbTransaction } from "../../db";

@@ -1,4 +1,4 @@
-// Extracted from ./registerAccountMigrationPendingRoutes.ts
+// Extracted from server/routes/admin/registerAccountMigrationPendingRoutes.ts
 import { db } from "../../db";
 import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
 
