@@ -8875,20 +8875,20 @@
       "reason": "Test helper that runs the test's own literal fixture INSERTs on a rolled-back client and returns the new id. Test-only code against a disposable database."
     },
     {
-      "id": "b0c78839ad09284c6e1a",
-      "path": "server/routes/git/spGitTrackingImportRoutes.ts",
+      "id": "9b0503725eab00ea957e",
+      "path": "server/services/spTrackingImportRows.ts",
       "kind": "dynamic-identifier",
-      "context": "registerSpGitTrackingImportRoutes",
+      "context": "revertSpTrackingRow",
       "classification": "allowlisted-identifier",
-      "userControlled": "indirect-validated",
+      "userControlled": "no",
       "dynamicInputs": [
         {
-          "expression": "key",
-          "source": "server/routes/git/spGitTrackingImportRoutes.ts:226 Object.entries(change.prevData) of the server-side in-memory importUndoStore (set at :199 from `before`, keys = SP_IMPORT_COLUMNS[field] at :171-174)",
-          "validation": "Filtered at :227-231 to Object.values(SP_IMPORT_COLUMNS) (fixed map at :19-31); then quoted by sql.identifier at :232"
+          "expression": "column",
+          "source": "server/services/spTrackingImportRows.ts:65 Object.values(SP_IMPORT_COLUMNS), the fixed map at :11-28",
+          "validation": "Only the map's own literal column names are iterated; the stored snapshot decides which of them are restored, never their text; quoted by sql.identifier at :67"
         }
       ],
-      "reason": "Keys are kept only if they equal one of the fixed SP_IMPORT_COLUMNS column names and are additionally identifier-quoted; the client only supplies an importId to look up server memory, and values are bound."
+      "reason": "Column names are the literals of SP_IMPORT_COLUMNS and are identifier-quoted; the snapshot from import_undo_snapshots supplies bound values only."
     },
     {
       "id": "b17e010808dc834c54bf",

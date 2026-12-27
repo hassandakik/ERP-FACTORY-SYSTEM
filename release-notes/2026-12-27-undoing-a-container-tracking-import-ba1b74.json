@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T00:07:26.261Z",
+  "changes": [
+    "Undoing a container tracking import now works after a system update, and puts back the right values when a container is listed twice in the sheet. An import that fails partway no longer leaves half of its rows saved."
+  ]
+}
