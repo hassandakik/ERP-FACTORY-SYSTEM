@@ -107,9 +107,10 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // editVoucherEntryAmounts), the missing repayment vouchers
 // (postMissingSalaryRepaymentVouchers) and the clean-up of vouchers whose payroll
 // is gone (retireOrphanedPayrollVouchers), and the exact reversal of a supplier
-// offload's voucher (createExactVoucherReversal).
+// offload's voucher (createExactVoucherReversal), and a credit or debit note
+// (createCreditNoteTx, updateCreditNoteTx).
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers|createExactVoucherReversal)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers|createExactVoucherReversal|createCreditNoteTx|updateCreditNoteTx)\s*\(/;
 
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;
@@ -124,8 +125,6 @@ const INVENTORY_SERVICE_WRITE_CALL =
 // much as when the statement was its own.
 const SHARED_VOUCHER_LINE_WRITER = /from "[^"]*\/voucherEntry(?:Repair)?Writes"/;
 const SHARED_INVENTORY_ROW_WRITER = /from "[^"]*\/inventoryRowWrites"/;
-// A credit note creates the company's sales returns account the first time it needs one.
-const LEDGER_ACCOUNT_CREATE_CALL = /\bgetOrCreateSalesReturnsAccount\s*\(/;
 
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {
@@ -147,7 +146,6 @@ function writesSensitiveTable(source) {
   if (INVENTORY_SERVICE_WRITE_CALL.test(source)) return "inventory";
   if (SHARED_VOUCHER_LINE_WRITER.test(source)) return "voucher_entries";
   if (SHARED_INVENTORY_ROW_WRITER.test(source)) return "inventory";
-  if (LEDGER_ACCOUNT_CREATE_CALL.test(source)) return "ledger_accounts";
   return null;
 }
 

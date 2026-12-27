@@ -1,5 +1,5 @@
 // Extracted from ./retailFashionRoutes.ts to keep that module under the source-size cap.
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   RETAIL_NO_BRAND_NAME,
@@ -32,6 +32,29 @@ const supplierItemDeletionInput = {
     z.strictObject({ mode: z.literal("delete"), confirmationHash: z.string().regex(/^[a-f0-9]{64}$/) }),
   ]),
 } satisfies RequestSchemas;
+
+async function handleSupplierItemDeletion(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const {
+      params: { id: variantId },
+      body,
+    } = validatedInput(req, supplierItemDeletionInput);
+    res.set("Cache-Control", "no-store");
+    if (body.mode === "preview") {
+      return res.json(await previewRetailSupplierItemDeletion(companyId, variantId));
+    }
+    return res.json(
+      await deleteRetailSupplierItem(companyId, variantId, body.confirmationHash, {
+        userId: currentUserId(req),
+        username: req.user?.username ?? null,
+      })
+    );
+  } catch (error) {
+    return res.status(409).json({ message: getErrorMessage(error) });
+  }
+}
 
 export function registerRetailFashionRoutes(app: Express): void {
   registerRetailQuickAddRoutes(app);
@@ -198,28 +221,7 @@ export function registerRetailFashionRoutes(app: Express): void {
     requireAuth,
     requireRole("Admin", "Owner"),
     validateRequest(supplierItemDeletionInput),
-    async (req, res) => {
-      try {
-        const companyId = await requireRetailCompany(req, res);
-        if (!companyId) return;
-        const {
-          params: { id: variantId },
-          body,
-        } = validatedInput(req, supplierItemDeletionInput);
-        res.set("Cache-Control", "no-store");
-        if (body.mode === "preview") {
-          return res.json(await previewRetailSupplierItemDeletion(companyId, variantId));
-        }
-        return res.json(
-          await deleteRetailSupplierItem(companyId, variantId, body.confirmationHash, {
-            userId: currentUserId(req),
-            username: req.user?.username ?? null,
-          })
-        );
-      } catch (error) {
-        return res.status(409).json({ message: getErrorMessage(error) });
-      }
-    }
+    handleSupplierItemDeletion
   );
 
   app.patch(
