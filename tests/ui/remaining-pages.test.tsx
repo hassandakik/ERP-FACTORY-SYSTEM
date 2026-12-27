@@ -454,3 +454,16 @@ describe("Accounts Overview — account groups link", () => {
     expect(pageState.navigate).toHaveBeenCalledWith(target);
   });
 });
+
+describe("Create Master Data — Factory and Properties keep it", () => {
+  it.each(["/factory/create", "/properties/create", "/properties/master-data"])(
+    "shows the forms at %s",
+    async (path) => {
+      stubFetchRoutes();
+      pageState.location = path;
+      const { default: AccountingCreate } = await import("@/pages/accountingcreate/AccountingCreate");
+      renderWithProviders(<AccountingCreate />);
+      expect(await screen.findByTestId("select-entity-mobile")).toBeInTheDocument();
+    }
+  );
+});
