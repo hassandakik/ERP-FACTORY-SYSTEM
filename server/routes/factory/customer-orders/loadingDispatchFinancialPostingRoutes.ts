@@ -1,13 +1,13 @@
 /** Phase 4 financial finalization/reversal of individually closed truck trips. */
 import type { Express, Request, Response } from "express";
 import { notifyFactoryCommitted } from "../../../lib/factoryLifecycleNotifications";
-import { sql } from "drizzle-orm";
+
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { requireFactoryTabAccess, getFactoryAccessState } from "../../../lib/factoryAccessControl";
 import { getClientDate } from "../../../lib/dateUtils";
 import { parseId } from "../../../lib/parseId";
-import { resultRows } from "../../../lib/queryResult";
+
 import { logger } from "../../../lib/logger";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { DispatchFinancialSourceError } from "../../../services/factory/dispatchTripFinancialSource";
@@ -21,6 +21,7 @@ import { TripChargeValidationError } from "./loadingDispatchFinancialChargeModel
 import { validateRequest } from "../../../lib/validateRequest";
 import { finalizeTripFinancialInput, reverseTripFinancialInput } from "./shared/loadingDispatchWriteSchemas";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { loadDispatchFinancialHistory } from "../../../services/factory/customer-orders/loadDispatchFinancialHistory";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
 const loadings = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
@@ -177,39 +178,7 @@ export function registerFactoryLoadingDispatchPostingRoutes(app: Express): void 
   app.get(base + "/financial-history", requireAuth, loadings, async (req, res) => {
     try {
       const scope = await scopeFor(req);
-      const [financial] = resultRows(
-        await db.execute(sql`
-        SELECT id,status,posting_revision AS "postingRevision",
-               valuation_date::text AS "valuationDate",
-               goods_subtotal::text AS "goodsSubtotal",
-               billable_charges_total::text AS "billableChargesTotal",
-               discount_total::text AS "discountTotal",
-               customer_total::text AS "customerTotal",posted_at AS "postedAt"
-          FROM factory_dispatch_trip_financials
-         WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
-           AND dispatch_id=${scope.dispatchId} LIMIT 1
-      `)
-      );
-      const events = resultRows(
-        await db.execute(sql`
-        SELECT event_type AS "eventType",actor_username AS "actorUsername",
-               details,reason,created_at AS "createdAt"
-          FROM factory_dispatch_financial_events
-         WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
-           AND dispatch_id=${scope.dispatchId}
-         ORDER BY id DESC LIMIT 100
-      `)
-      );
-      const postings = resultRows(
-        await db.execute(sql`
-        SELECT posting_revision AS "revision",kind,amount::text,
-               voucher_ids AS "voucherIds",posted_at AS "postedAt",reason
-          FROM factory_dispatch_trip_postings
-         WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
-           AND dispatch_id=${scope.dispatchId}
-         ORDER BY id DESC LIMIT 100
-      `)
-      );
+      const { financial, postings, events } = await loadDispatchFinancialHistory(scope);
       res.set("Cache-Control", "private, no-store");
       return res.json({ financial: financial ?? null, postings, events });
     } catch (error) {

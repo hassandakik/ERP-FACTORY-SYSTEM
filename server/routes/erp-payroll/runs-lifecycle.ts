@@ -9,15 +9,16 @@ import { readPayrollCorrectionEligibility } from "../../services/payroll/payroll
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { HttpError } from "../../lib/httpError";
-import { eq, and, isNull, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
-import { storage } from "../../storage";
+
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { payrollRunActionInput } from "./payrollWriteSchemas";
-import { erpPayrollRunItems, erpPayrollRuns, vouchers } from "@shared/schema";
+import { erpPayrollRunItems, erpPayrollRuns } from "@shared/schema";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { undoPayrollRun } from "../../services/erp-payroll/undoPayrollRun";
+import { diagnosePayrollRuns } from "../../services/erp-payroll/diagnosePayrollRuns";
 
 export function registerPayrollRunLifecycleRoutes(app: Express) {
   // Delete a DRAFT payroll run
@@ -87,56 +88,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return sendNoCompanySelected(res);
 
-      const allRuns = await db.select().from(erpPayrollRuns).where(eq(erpPayrollRuns.companyId, companyId));
-      const paidRuns = allRuns.filter((r) => r.status === "PAID");
-
-      const allAccounts = await storage.getAllLedgerAccounts(companyId);
-      const salaryExpenseAccount = allAccounts.find((a) => a.code === "SALARY_EXPENSE");
-
-      const runDetails = await Promise.all(
-        paidRuns.map(async (run) => {
-          const items = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, run.id));
-          const salVouchers = await db
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, companyId),
-                sql`${vouchers.voucherNumber} LIKE ${"SAL-" + run.id + "-%"}`,
-                isNull(vouchers.deletedAt)
-              )
-            );
-          const allVouchersForRun = await db
-            .select()
-            .from(vouchers)
-            .where(
-              and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE ${"SAL-" + run.id + "-%"}`)
-            );
-          return {
-            runId: run.id,
-            status: run.status,
-            date: run.date,
-            itemCount: items.length,
-            itemGroupNames: [...new Set(items.map((i) => i.groupName || "(none)"))],
-            salVouchersActive: salVouchers.map((v) => ({ id: v.id, number: v.voucherNumber })),
-            allVouchersIncDeleted: allVouchersForRun.map((v) => ({
-              id: v.id,
-              number: v.voucherNumber,
-              deleted: !!v.deletedAt,
-            })),
-          };
-        })
-      );
-
-      res.json({
-        companyId,
-        totalRuns: allRuns.length,
-        paidRuns: paidRuns.length,
-        salaryExpenseAccount: salaryExpenseAccount
-          ? { id: salaryExpenseAccount.id, code: salaryExpenseAccount.code }
-          : null,
-        runs: runDetails,
-      });
+      res.json(await diagnosePayrollRuns(companyId));
     } catch (e: unknown) {
       sendHttpError(res, e);
     }

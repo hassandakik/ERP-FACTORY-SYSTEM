@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import {
@@ -9,10 +9,11 @@ import {
   resolveAuthorizedCompanyId,
   sendCompanyAccessError,
 } from "../../security/companyAccessBoundary";
-import { resolveSupplierDestinations } from "../../services/intercompany/supplierDestinationRead";
-import { companies, containers, purchaseOrders } from "@shared/schema";
+
+import { purchaseOrders } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
+import { loadSupplierPurchaseOrdersPage } from "../../services/vouchers/loadSupplierPurchaseOrdersPage";
 
 const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
@@ -48,54 +49,13 @@ export function registerSupplierPurchaseOrderPaginationRoutes(app: Express): voi
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const condition = and(eq(purchaseOrders.supplierId, supplierId), inArray(purchaseOrders.companyId, companyIds));
       const structured = wantsListPagination(req.query);
-      const selectOrders = () =>
-        db
-          .select({
-            id: purchaseOrders.id,
-            poNumber: purchaseOrders.poNumber,
-            companyId: purchaseOrders.companyId,
-            companyName: companies.name,
-            containerId: purchaseOrders.containerId,
-            containerNumber: containers.containerNumber,
-            importDate: containers.importDate,
-            itemsTotal: purchaseOrders.itemsTotal,
-            freight: purchaseOrders.freight,
-            surcharge: purchaseOrders.surcharge,
-            fumigation: purchaseOrders.fumigation,
-            documentCharges: purchaseOrders.documentCharges,
-            discount: purchaseOrders.discount,
-            otherCharges: purchaseOrders.otherCharges,
-            currency: purchaseOrders.currency,
-            createdAt: purchaseOrders.createdAt,
-            voucherId: purchaseOrders.voucherId,
-          })
-          .from(purchaseOrders)
-          .leftJoin(containers, eq(purchaseOrders.containerId, containers.id))
-          .leftJoin(companies, eq(purchaseOrders.companyId, companies.id))
-          .where(condition)
-          .orderBy(desc(purchaseOrders.createdAt), desc(purchaseOrders.id));
-      const [countRows, rows] = await Promise.all([
-        db
-          .select({ total: sql<number>`count(*)::int` })
-          .from(purchaseOrders)
-          .where(condition),
-        structured ? selectOrders().limit(limit).offset(offset) : selectOrders(),
-      ]);
-      const destinations = await resolveSupplierDestinations({
-        accessibleCompanyIds: companyIds,
-        poIds: rows.map((po) => po.id),
+      const { total, totalPages, attributedRows } = await loadSupplierPurchaseOrdersPage({
+        condition,
+        structured,
+        limit,
+        offset,
+        companyIds,
       });
-      const attributedRows = rows.map((po) => {
-        const destination = destinations.byPoId.get(po.id);
-        return {
-          ...po,
-          destinationCompanyId: destination?.destinationCompanyId ?? po.companyId,
-          destinationCompanyName: destination?.destinationCompanyName ?? po.companyName ?? "Unknown",
-        };
-      });
-
-      const total = countRows[0]?.total ?? 0;
-      const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
       res.setHeader("X-Total-Count", String(total));
       res.setHeader("X-Page", String(page));
       res.setHeader("X-Page-Size", String(limit));

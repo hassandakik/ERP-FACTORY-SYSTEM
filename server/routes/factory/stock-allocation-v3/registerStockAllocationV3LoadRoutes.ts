@@ -11,6 +11,7 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { createLoadInput, v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../lib/sqlListPage";
+import { loadStockAllocationLoad } from "../../../services/factory/stock-allocation-v3/loadStockAllocationLoad";
 export { v3LoadActionInput, getCompanyId, getUserInfo } from "./stockAllocationV3RouteInputs";
 
 export function registerStockAllocationV3LoadRoutes(app: Express) {
@@ -142,39 +143,7 @@ export function registerStockAllocationV3LoadRoutes(app: Express) {
       if (!rows.length) return res.status(404).json({ message: "Load not found" });
       const load = rows[0];
 
-      const baleRows = await db.execute(sql`
-        SELECT
-          lb.id,
-          lb.bale_id       AS "baleId",
-          lb.bale_reference AS "baleReference",
-          lb.article_code  AS "articleCode",
-          lb.product_name  AS "productName",
-          lb.weight_kg     AS "weightKg",
-          lb.phase,
-          lb.added_by_name AS "addedByName",
-          lb.added_at      AS "addedAt",
-          lb.removed_by_name AS "removedByName",
-          lb.removed_at    AS "removedAt",
-          lb.notes,
-          fb.status        AS "baleStatus"
-        FROM factory_v3_load_bales lb
-        LEFT JOIN factory_bales fb ON fb.id = lb.bale_id
-        WHERE lb.load_id = ${id}
-        ORDER BY lb.added_at DESC
-      `);
-
-      const bales = baleRows.rows;
-
-      // Proforma lines for expected summary
-      const lineRows = await db.execute(sql`
-        SELECT pl.article_code AS "articleCode", pl.product_name AS "productName",
-               pl.quantity
-        FROM customer_proforma_lines pl
-        WHERE pl.proforma_id = ${load.proformaId}
-      `);
-      const proformaLines = lineRows.rows;
-
-      res.json({ ...load, bales, proformaLines });
+      res.json(await loadStockAllocationLoad({ id, load }));
     } catch (e: unknown) {
       sendHttpError(res, e);
     }

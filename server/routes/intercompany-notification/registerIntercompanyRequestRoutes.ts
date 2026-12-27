@@ -19,6 +19,7 @@ import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendBoundedList } from "../../lib/sqlListPage";
+import { loadPermittedIntercompanyLinkIds } from "../../services/intercompany-notification/loadPermittedIntercompanyLinkIds";
 
 const dismissRequestInput = {
   params: z.strictObject({ id: stringParam }),
@@ -89,18 +90,7 @@ export function registerIntercompanyRequestRoutes(app: Express) {
       const candidateLinkIds = recipientLinks.map((r) => r.linkId);
 
       // Load links and filter to those where user has a destCompany role
-      const candidateLinks = await db
-        .select({ id: intercompanyAccountLinks.id, destCompanyId: intercompanyAccountLinks.destCompanyId })
-        .from(intercompanyAccountLinks)
-        .where(inArray(intercompanyAccountLinks.id, candidateLinkIds));
-
-      const userCompanies = await db
-        .select({ companyId: userCompanyRoles.companyId })
-        .from(userCompanyRoles)
-        .where(eq(userCompanyRoles.userId, userId));
-      const userCompanySet = new Set(userCompanies.map((r) => r.companyId));
-
-      const linkIds = candidateLinks.filter((l) => userCompanySet.has(l.destCompanyId)).map((l) => l.id);
+      const linkIds = await loadPermittedIntercompanyLinkIds({ candidateLinkIds, userId });
 
       if (linkIds.length === 0) return res.json([]);
 

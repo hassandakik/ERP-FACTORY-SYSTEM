@@ -2,9 +2,9 @@
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { storage } from "../../storage";
+
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -13,7 +13,6 @@ import {
   sendInventoryCutoverRefusal,
 } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import {
-  stockItems,
   vouchers,
   containers,
   containerOffloads,
@@ -23,8 +22,9 @@ import {
   stockAdjustmentItems,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
-import { countedInventoryByItem, ZERO, addStock, averageRate } from "../../services/reports/closingStockSummaryData";
+import { countedInventoryByItem, addStock } from "../../services/reports/closingStockSummaryData";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { carryForwardClosingStock } from "../../services/reports/carryForwardClosingStock";
 
 // The handler passes asOfDate to new Date() when it is truthy.
 const carryforwardClosingStockInput = {
@@ -61,56 +61,7 @@ export function registerClosingStockCarryForwardRoutes(app: Express) {
         }
 
         // Get all stock items for this company to update those with zero inventory
-        const allStockItems = await db
-          .select({ id: stockItems.id })
-          .from(stockItems)
-          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.active, true), isNull(stockItems.deletedAt)))
-          .execute();
-
-        let itemsUpdated = 0;
-        let totalValue = ZERO;
-
-        // Update stock items with calculated historical inventory as new opening stock
-        await db.transaction(async (tx) => {
-          // First, reset all stock items opening to zero
-          for (const item of allStockItems) {
-            if (!aggregatedInventory.has(item.id)) {
-              await tx
-                .update(stockItems)
-                .set({
-                  openingQty: "0",
-                  openingRate: "0",
-                  openingValue: "0",
-                })
-                .where(eq(stockItems.id, item.id));
-            }
-          }
-
-          // Then update items that have historical inventory
-          for (const [stockItemId, data] of Array.from(aggregatedInventory)) {
-            await tx
-              .update(stockItems)
-              .set({
-                openingQty: data.quantity.toFixed(3),
-                openingRate: averageRate(data).toFixed(2),
-                openingValue: data.totalValue.toFixed(2),
-              })
-              .where(eq(stockItems.id, stockItemId));
-
-            itemsUpdated++;
-            totalValue = totalValue.plus(data.totalValue);
-          }
-        });
-
-        const company = await storage.getCompanyById(companyId);
-
-        res.json({
-          success: true,
-          message: `Successfully set opening stock for ${company?.name} as of ${targetDateStr}. ${itemsUpdated} items updated with total value $${totalValue.toFixed(2)}`,
-          itemsUpdated,
-          totalValue: totalValue.toFixed(2),
-          asOfDate: targetDateStr,
-        });
+        res.json(await carryForwardClosingStock({ companyId, aggregatedInventory, targetDateStr }));
       } catch (error: unknown) {
         if (sendInventoryCutoverRefusal(res, error)) return;
         logger.error("Error carrying forward closing stock:", { error: error });
