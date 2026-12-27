@@ -2755,7 +2755,7 @@
       "dynamicInputs": [
         {
           "expression": "SUPPLIER_OWNED_LINE",
-          "source": "module constant SUPPLIER_OWNED_LINE, server/routes/vouchers/unifiedSupplierLedger.ts:61",
+          "source": "module constant SUPPLIER_OWNED_LINE, server/services/vouchers/unifiedSupplierLedger.ts:61",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
         }
       ],
@@ -2983,7 +2983,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(companyId)",
-          "source": "request filter value pushed into the bound-parameter array by bind in genericFilteredCte (server/routes/account-transaction-pagination/voucherEntryStatement.ts:54)",
+          "source": "request filter value pushed into the bound-parameter array by bind in genericFilteredCte (server/services/account-transaction-pagination/voucherEntryStatement.ts:54)",
           "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
         }
       ],
@@ -7319,7 +7319,7 @@
       "dynamicInputs": [
         {
           "expression": "q",
-          "source": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
+          "source": "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
           "validation": "Typed as drizzle SQL object; no sql.raw in the file, interpolations are bound params or sql.join of sql`${n}` (:256,:434)"
         }
       ],
@@ -7855,7 +7855,7 @@
       "dynamicInputs": [
         {
           "expression": "template",
-          "source": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
+          "source": "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
           "validation": "Drizzle SQL type; only sql.join(vouchers.map(v=>sql`${v}`)) at :147,:186 which binds each value"
         }
       ],
@@ -12052,7 +12052,7 @@
       "dynamicInputs": [
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "conditions (server/routes/account-transaction-pagination/voucherEntryStatement.ts:51-60): consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (hadiRentExpenseConsolidation.ts:19-43), literal clauses, higherPriorityTargetsAbsent('ve','supplier_id'), bind() placeholders",
+          "source": "conditions (server/services/account-transaction-pagination/voucherEntryStatement.ts:51-60): consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (hadiRentExpenseConsolidation.ts:19-43), literal clauses, higherPriorityTargetsAbsent('ve','supplier_id'), bind() placeholders",
           "validation": "column = columnByKind[kind] literal map (:38-45); kind is a literal at every caller (index.ts:81-221: 'ledger','bank','fixed-asset','supplier','employee'); Hadi predicate interpolates only numeric constants; dates/companyId bound"
         }
       ],
@@ -13163,12 +13163,12 @@
       "dynamicInputs": [
         {
           "expression": "PRESSING_LOCAL_DATE_SQL",
-          "source": "Pressing report date projection and shared pressingTimeZone in server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts (buildDetail)",
+          "source": "Pressing report date projection and shared pressingTimeZone in server/services/factory/pressing-report/factoryPressingReportReport.ts (buildDetail)",
           "validation": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
         },
         {
           "expression": "PRESSING_TIME_ZONE",
-          "source": "Pressing report date projection and shared pressingTimeZone in server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts (buildDetail)",
+          "source": "Pressing report date projection and shared pressingTimeZone in server/services/factory/pressing-report/factoryPressingReportReport.ts (buildDetail)",
           "validation": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
         }
       ],
