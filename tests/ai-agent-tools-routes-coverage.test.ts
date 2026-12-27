@@ -196,7 +196,7 @@ describe("AI agent task and approval routes", () => {
     });
   });
 
-  it("answers a generic 500 when PostgreSQL rejects an id past the int4 range", async () => {
+  it("refuses an id past the int4 range without showing the database's own text", async () => {
     // One request per world: the failed statement aborts the rolled-back transaction.
     for (const send of [
       (w: FactoryWorld) => w.agent.delete("/api/ai-agent/tasks/99999999999"),
@@ -205,8 +205,8 @@ describe("AI agent task and approval routes", () => {
     ]) {
       await withFactoryWorld(async (w) => {
         const res = await send(w);
-        expect(res.status).toBe(500);
-        expect(res.body.message).toBe("Internal server error");
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe("The request contains invalid database values.");
       });
     }
   });
