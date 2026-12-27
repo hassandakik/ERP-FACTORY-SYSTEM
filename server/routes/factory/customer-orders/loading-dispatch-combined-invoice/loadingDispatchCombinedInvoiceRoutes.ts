@@ -23,6 +23,7 @@ import {
 } from "./loadingDispatchCombinedInvoiceService";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { finalizeCombinedInvoiceInput } from "../shared/loadingDispatchWriteSchemas";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/combined-invoice";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
@@ -60,7 +61,7 @@ function errorResult(res: Response, e: unknown) {
     });
   }
   logger.error("Combined Factory dispatch invoice failed", { error: e });
-  return res.status(500).json({
+  return sendHttpError(res, e, {
     code: "COMBINED_INVOICE_FAILED",
     message: "Combined invoice could not be completed. No successful finalization is confirmed.",
   });
@@ -114,7 +115,8 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
         });
       }
       const data = req.body;
-      const resolveConfirmDuplicateReceivableTrip = () => !data ||
+      const resolveConfirmDuplicateReceivableTrip = () =>
+        !data ||
         typeof data !== "object" ||
         Array.isArray(data) ||
         data.confirm !== true ||

@@ -2,7 +2,7 @@ import { sendWorkbookBytes } from "../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { _getCached, _setCached } from "../../services/shared/ttlCache";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
@@ -54,7 +54,7 @@ function sendGroupError(res: Response, error: unknown, exportRequest = false) {
   logger.error(exportRequest ? "Group Net Position Excel failed" : "Group Net Position calculation failed", {
     error: message,
   });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     message: exportRequest ? "Failed to export Group Net Position" : "Failed to calculate Group Net Position",
   });
 }

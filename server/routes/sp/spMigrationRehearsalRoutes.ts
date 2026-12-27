@@ -13,6 +13,7 @@ import {
   importHistoricalSalesInput,
   rollbackMigrationRunInput,
 } from "./request-schemas/spMigrationRequestSchemas";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** Children before the rows they point at. */
 const ROLLBACK_TABLE_ORDER = [
@@ -195,7 +196,7 @@ export function registerSpMigrationPhase2Routes(app: Express): void {
         return res.json(await getSuspenseReview(pair.sourceId, pair.targetId));
       } catch (error) {
         logger.error("[SP Phase 2] Suspense review failed", { error });
-        return res.status(500).json({ message: "Failed to load migration suspense review" });
+        return sendHttpError(res, error, { message: "Failed to load migration suspense review" });
       }
     }
   );
@@ -229,7 +230,7 @@ export function registerSpMigrationPhase2Routes(app: Express): void {
         });
       } catch (error) {
         logger.error("[SP Phase 2] Container charge review failed", { error });
-        return res.status(500).json({ message: "Failed to load migrated container charge review" });
+        return sendHttpError(res, error, { message: "Failed to load migrated container charge review" });
       }
     }
   );

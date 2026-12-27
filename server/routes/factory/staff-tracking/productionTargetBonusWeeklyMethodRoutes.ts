@@ -17,6 +17,7 @@ import {
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // weekly method panel sends (effectiveWeek is null when the typed date is invalid).
@@ -105,7 +106,7 @@ function registerWeeklyMethodReadRoute(app: Express) {
         });
       } catch (error) {
         logger.error("Failed to load Production Targets weekly bonus method", { error });
-        return res.status(500).json({ message: "Cannot load weekly bonus settings" });
+        return sendHttpError(res, error, { message: "Cannot load weekly bonus settings" });
       }
     }
   );
@@ -217,7 +218,7 @@ export function registerProductionTargetBonusWeeklyMethodRoutes(app: Express): v
         });
       } catch (error) {
         logger.error("Failed to save Production Targets weekly bonus method", { error });
-        return res.status(500).json({ message: "Cannot save weekly bonus settings" });
+        return sendHttpError(res, error, { message: "Cannot save weekly bonus settings" });
       }
     }
   );

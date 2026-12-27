@@ -9,6 +9,7 @@ import {
   type RawContainerRow,
 } from "../../lib/gitHelpers";
 import { buildAgentsForCompany } from "./_helpers";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 export function registerGitAgentDutySummaryRoutes(app: Express) {
   /**
@@ -89,7 +90,7 @@ export function registerGitAgentDutySummaryRoutes(app: Express) {
         });
       } catch (err) {
         logger.error("[gitRoutes] agent-duty-summary error:", { error: err });
-        return res.status(500).json({ message: "Internal server error", code: "GIT_REPORT_FAILED" });
+        return sendHttpError(res, err, { ...UNEXPECTED_FAILURE, code: "GIT_REPORT_FAILED" });
       }
     }
   );

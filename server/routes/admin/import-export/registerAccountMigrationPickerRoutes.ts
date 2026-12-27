@@ -62,7 +62,7 @@ export function registerAccountMigrationPickerRoutes(app: Express) {
           return res.status(error.status).json({ message: error.message, code: error.code });
         }
         logger.error("[AccountMigration] Account picker failed", { error });
-        res.status(500).json({ message: "Could not load accounts for migration." });
+        sendHttpError(res, error, { message: "Could not load accounts for migration." });
       }
     }
   );

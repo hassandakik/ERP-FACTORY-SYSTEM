@@ -1,6 +1,8 @@
 import express from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { sendHttpError } from "../lib/httpHandlers";
+import { logger } from "../lib/logger";
 import { SERVER_ERROR_MESSAGE, redactServerErrorBody, serverErrorRedaction } from "./serverErrorRedaction";
 
 function app(enabled: boolean) {
@@ -14,6 +16,9 @@ function app(enabled: boolean) {
     res
       .status(500)
       .json({ message: 'relation "vouchers" violates constraint vouchers_pkey', code: "X1", stack: "at db" });
+  });
+  server.get("/own-message", (_req, res) => {
+    sendHttpError(res, new Error("connect ECONNREFUSED 10.0.0.1"), { message: "Unable to load the ledger." });
   });
   server.get("/send", (_req, res) => {
     res.status(500).send({ error: "password authentication failed for user erp" });
@@ -32,6 +37,18 @@ describe("serverErrorRedaction", () => {
     const res = await request(app(true)).get("/leak");
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ code: "X1", message: SERVER_ERROR_MESSAGE, requestId: "req-123" });
+  });
+
+  it("sends a route's own message, and still logs which request failed", async () => {
+    const log = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const res = await request(app(true)).get("/own-message");
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: "Unable to load the ledger.", requestId: "req-123" });
+    expect(log).toHaveBeenCalledWith(
+      "Explained error response",
+      expect.objectContaining({ path: "/own-message", requestId: "req-123", error: "Unable to load the ledger." })
+    );
+    log.mockRestore();
   });
 
   it("covers res.send with an object body", async () => {

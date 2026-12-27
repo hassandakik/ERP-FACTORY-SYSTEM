@@ -17,6 +17,7 @@ import { loadProductionBonusCategoryEvidence } from "../../../services/factory/p
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../services/factory/weeklyBonusReviewSnapshot";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const allowed = (req: Request): boolean =>
@@ -190,7 +191,7 @@ export function registerProductionTargetBonusWeeklyPreviewRoutes(app: Express): 
         return res.json({ ...proposal, workers });
       } catch (error) {
         logger.error("Production Targets weekly bonus preview failed", { error });
-        return res.status(500).json({ message: "Could not calculate weekly bonus eligibility" });
+        return sendHttpError(res, error, { message: "Could not calculate weekly bonus eligibility" });
       }
     }
   );

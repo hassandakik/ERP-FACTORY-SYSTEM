@@ -15,6 +15,7 @@ import {
 } from "../../services/remote-control-session/remoteControlSessionService";
 import { type RemoteKeyboardAuthorization } from "../../services/remote-keyboard-command/remoteKeyboardCommandService";
 import { writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export const STATUS_REFRESH_MS = 5000;
 
@@ -143,7 +144,7 @@ export function handleSessionError(error: unknown, res: Response): void {
     res.status(error.statusCode).json({ code: error.code, message: error.message });
     return;
   }
-  res.status(500).json({ message: "Unable to manage the support session." });
+  sendHttpError(res, error, { message: "Unable to manage the support session." });
 }
 
 export function respondAuditUnavailable(res: Response): void {

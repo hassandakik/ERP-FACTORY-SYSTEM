@@ -10,6 +10,7 @@ import { resolveOrder } from "./loadingDispatchRouteHelpers";
 import { loadingAccess } from "./registerLoadingDispatchReadAndEditRoutes";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { cancelDispatchInput } from "./loadingDispatchRoutesSchemas";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 export function registerLoadingDispatchCancelRoute(app: Express) {
   // "Delete Dispatch" archives an open trip, including a previously closed
@@ -190,7 +191,7 @@ export function registerLoadingDispatchCancelRoute(app: Express) {
         return res.json(outcome);
       } catch (error) {
         logger.error("Error cancelling Factory loading dispatch", { error });
-        return res.status(500).json({ message: "Dispatch deletion failed; no partial changes were committed" });
+        return sendHttpError(res, error, { message: "Dispatch deletion failed; no partial changes were committed" });
       }
     }
   );

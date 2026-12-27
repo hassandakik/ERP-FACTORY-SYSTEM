@@ -4,6 +4,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { loadCompanySecurityAnomalies } from "../../services/security/securityAuditRuntime";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export function registerSecurityAnomalyRoutes(app: Express) {
   app.get(
@@ -26,7 +27,7 @@ export function registerSecurityAnomalyRoutes(app: Express) {
         });
       } catch (error) {
         logger.error("Security anomaly query failed:", { error: error });
-        return res.status(500).json({ message: "Failed to load security anomalies" });
+        return sendHttpError(res, error, { message: "Failed to load security anomalies" });
       }
     }
   );

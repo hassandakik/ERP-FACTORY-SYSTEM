@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -159,7 +159,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         if (isInputError) return res.status(400).json({ message });
 
         logger.error("[SmartTransferPreview] Failed:", { error: error });
-        return res.status(500).json({ message: "Failed to generate smart transfer preview" });
+        return sendHttpError(res, error, { message: "Failed to generate smart transfer preview" });
       }
     }
   );
@@ -194,7 +194,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
           });
         }
         logger.error("[SmartTransferFeedback] Import feedback failed:", { error: error });
-        return res.status(500).json({ message: "Failed to record smart transfer feedback" });
+        return sendHttpError(res, error, { message: "Failed to record smart transfer feedback" });
       }
     }
   );
@@ -211,7 +211,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
     } catch (error: unknown) {
       if (error instanceof z.ZodError) return res.status(400).json({ message: "days must be between 7 and 365" });
       logger.error("[SmartTransferFeedback] Summary failed:", { error: error });
-      return res.status(500).json({ message: "Failed to load smart transfer feedback summary" });
+      return sendHttpError(res, error, { message: "Failed to load smart transfer feedback summary" });
     }
   });
 
@@ -235,7 +235,7 @@ export function registerSmartTransferPreviewRoutes(app: Express) {
         return res.json({ success: true, resetSessionId });
       } catch (error) {
         logger.error("[SmartTransferFeedback] Reset failed:", { error: error });
-        return res.status(500).json({ message: "Failed to reset smart transfer feedback baseline" });
+        return sendHttpError(res, error, { message: "Failed to reset smart transfer feedback baseline" });
       }
     }
   );
