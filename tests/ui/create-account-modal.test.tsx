@@ -1,5 +1,5 @@
 /**
- * The quick "Create New Account" dialog on the voucher screens: what it sends,
+ * The quick "Add Account" dialog on the voucher screens: what it sends,
  * and what it refuses before anything reaches the server.
  */
 import { screen, waitFor } from "@testing-library/react";

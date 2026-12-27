@@ -69,7 +69,7 @@
   "container-detail-page.remove": "Remove",
   "container-detail-page.removeLineNumber": "Remove line {number}",
   "container-detail-page.required": "Required",
-  "container-detail-page.retry": "Retry",
+  "container-detail-page.retry": "Try again",
   "container-detail-page.saveChanges": "Save Changes",
   "container-detail-page.savePo": "Save PO",
   "container-detail-page.saving": "Saving…",

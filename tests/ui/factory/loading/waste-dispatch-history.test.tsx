@@ -76,7 +76,7 @@ describe("dispatch history", () => {
     scrollTo("row-dispatch-5");
     expect(await screen.findByText("Could not load bale details.")).toBeVisible();
     page.api.get(bales, { bales: [] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No bale details available.")).toBeVisible();
     await page.user.click(screen.getByTestId("button-history-condensed"));
     await waitFor(() => expect(screen.queryByText("No bale details available.")).not.toBeInTheDocument());
@@ -102,7 +102,7 @@ describe("dispatch history", () => {
     });
     expect(await screen.findByText("History store offline")).toBeVisible();
     page.api.get(HISTORY, history);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await page.user.click(await screen.findByTestId("button-reprint-5"));
     expect(await screen.findByText("Bales unavailable")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-delete-dispatch-5"));

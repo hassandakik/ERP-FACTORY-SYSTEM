@@ -176,7 +176,7 @@ describe("V5 Edit Proforma page", () => {
     });
     expect(await screen.findByText("Could not load this proforma: Failed to load proforma")).toBeInTheDocument();
     page.api.get("/api/factory/customer-proformas/40", PROFORMA);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByLabelText(/Proforma Name/)).toHaveValue("PF Edit"));
   });
 
@@ -186,7 +186,7 @@ describe("V5 Edit Proforma page", () => {
     });
     expect(await screen.findByText("Allocation busy", {}, { timeout: 6000 })).toBeInTheDocument();
     page.api.get(ALLOCATION_URL, snapshot());
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("page-edit-proforma-v5")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-v5-edit-back"));
     expect(page.path()).toBe("/factory/stock-allocation-v5?proformaId=40");

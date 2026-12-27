@@ -47,7 +47,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={`rounded-lg gap-1.5 ${model.activeStatuses.length > 0 ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground" : ""}`}
+            className={`gap-1.5 ${model.activeStatuses.length > 0 ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground" : ""}`}
             data-testid="button-status-filter"
           >
             <Filter className="w-3.5 h-3.5" />
@@ -99,7 +99,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
 
       <Popover open={model.showColPicker} onOpenChange={model.setShowColPicker}>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="rounded-lg gap-1.5" data-testid="button-columns">
+          <Button variant="outline" className="gap-1.5" data-testid="button-columns">
             <Columns className="w-3.5 h-3.5" /> {t("supplierprofitcheck.columns")}
           </Button>
         </PopoverTrigger>

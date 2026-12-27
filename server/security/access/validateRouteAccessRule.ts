@@ -49,6 +49,9 @@ export type CompanyScope = (typeof COMPANY_SCOPES)[number];
  *
  * - `authorized-companies`: the database scope covers every company the user
  *   is a member of (global transactions, consolidated reports, parent PO sync).
+ * - `company-family`: the database scope also covers the bound company's own
+ *   parent and direct subsidiaries (companies.parent_company_id), for pages that
+ *   show a parent's agent or supplier accounts. It authorizes no posting there.
  * - `developer-role-administration`: a Developer may create or change a
  *   company-role assignment in another company they can access.
  * - `developer-user-location`: a Developer may configure user locations of the
@@ -58,6 +61,7 @@ export type CompanyScope = (typeof COMPANY_SCOPES)[number];
  */
 export const CROSS_COMPANY_SCOPES = [
   "authorized-companies",
+  "company-family",
   "developer-role-administration",
   "developer-user-location",
   "account-migration-source",

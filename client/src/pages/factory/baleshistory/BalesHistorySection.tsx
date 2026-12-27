@@ -118,7 +118,7 @@ export function BalesHistorySection({
       <LabelPrintSettings />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" data-testid="button-tools-menu">
+          <Button variant="outline" data-testid="button-tools-menu">
             {t("factory-stock.tools")}
             <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
           </Button>

@@ -54,7 +54,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         <p className="mt-1 text-sm text-muted-foreground">{t("factory-loading.tryADifferentCustomer")}</p>
         <Button
           variant="outline"
-          className="mt-4 rounded-xl"
+          className="mt-4"
           onClick={() => {
             model.setCustomerFilter("all");
             model.setSearchTerm("");
@@ -130,7 +130,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
       {allowNewLoading && model.canStartLoading && (
         <div className="flex justify-end">
           <Button
-            className="w-full rounded-xl sm:w-auto"
+            className="w-full sm:w-auto"
             onClick={() => model.navigate("/factory/sales/loading/new")}
             data-testid="button-start-new"
           >

@@ -166,8 +166,7 @@ export default function FactoryCustomers() {
               }}
               aria-pressed={showZeroBalance}
               data-testid="button-toggle-zero-balance"
-              size="sm"
-              className="h-9 gap-2 rounded-lg px-4"
+              className="gap-2"
             >
               {showZeroBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               {showZeroBalance
@@ -176,7 +175,7 @@ export default function FactoryCustomers() {
             </Button>
           )}
           {recordChanges.canCreate("POST", API.factory.customers.path) && (
-            <Button onClick={openCreate} data-testid="button-add-customer" size="sm" className="gap-2">
+            <Button onClick={openCreate} data-testid="button-add-customer" className="gap-2">
               <Plus className="h-4 w-4" />
               {t("factory-sales.addCustomer")}
             </Button>

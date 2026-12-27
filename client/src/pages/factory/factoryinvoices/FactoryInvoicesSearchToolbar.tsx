@@ -56,9 +56,7 @@ export function FactoryInvoicesSearchToolbar({
         data-testid="input-invoice-search"
       />
       <Button
-        size="sm"
         variant={showMoreFilters || fromDate || toDate ? "secondary" : "outline"}
-        className="h-9 rounded-lg text-xs"
         onClick={() => setShowMoreFilters((value) => !value)}
         aria-expanded={showMoreFilters}
         data-testid="button-invoice-more-filters"
@@ -69,9 +67,7 @@ export function FactoryInvoicesSearchToolbar({
       <Popover>
         <PopoverTrigger asChild>
           <Button
-            size="sm"
             variant="outline"
-            className="h-9 rounded-lg text-xs"
             title={t("factory-sales.chooseVisibleInvoiceColumns")}
             data-testid="button-invoice-columns"
           >
@@ -135,7 +131,7 @@ function ShowAllButton({
     <Button
       size="sm"
       variant="ghost"
-      className="shrink-0 text-xs"
+      className="shrink-0"
       onClick={() => setTablePrefs((previous) => ({ ...previous, columns: {} }))}
       data-testid="button-invoice-show-all-columns"
     >

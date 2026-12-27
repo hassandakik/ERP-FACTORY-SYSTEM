@@ -37,7 +37,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
           <Button
             variant={seh.viewMode === "condensed" ? "default" : "ghost"}
             size="sm"
-            className="h-7 px-2.5 text-xs rounded-md"
+            className="h-7 px-2.5 text-xs"
             onClick={() => seh.setViewMode("condensed")}
             data-testid="button-view-condensed"
             data-remote-control-safe="true"
@@ -48,7 +48,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
           <Button
             variant={seh.viewMode === "detailed" ? "default" : "ghost"}
             size="sm"
-            className="h-7 px-2.5 text-xs rounded-md"
+            className="h-7 px-2.5 text-xs"
             onClick={() => seh.setViewMode("detailed")}
             data-testid="button-view-detailed"
             data-remote-control-safe="true"

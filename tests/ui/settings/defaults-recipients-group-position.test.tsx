@@ -260,7 +260,7 @@ describe("Group net position", () => {
     });
     expect(await screen.findByText("Group Net Position could not be loaded.")).toBeInTheDocument();
     failing = false;
-    await page.user.click(screen.getByRole("button", { name: "Try Again" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByTestId("group-net-company-1");
     await page.user.click(screen.getByRole("button", { name: /excel/i }));
     expect(await screen.findByText("Export failed")).toBeInTheDocument();

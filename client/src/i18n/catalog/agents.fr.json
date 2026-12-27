@@ -77,7 +77,7 @@
   "agents.moveGroup": "Déplacer vers un groupe",
   "agents.nativeCurrencyBalanceIsSeparateFrom": "Le solde en devise d’origine est distinct des totaux historiques des écritures en USD convertis ci-dessous.",
   "agents.nativeEurBalance": "solde natif en EUR",
-  "agents.newGroup": "Nouveau groupe",
+  "agents.newGroup": "Ajouter un groupe",
   "agents.newGroupName": "Nom du nouveau groupe",
   "agents.noAccountSelected": "Aucun compte sélectionné",
   "agents.noAccountsFound": "Aucun compte trouvé",

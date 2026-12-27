@@ -10,7 +10,7 @@ async function openModal(extra: RenderPageOptions = {}) {
   const page = openVouchers("journal", extra);
   await page.user.click(await screen.findByTestId("input-journal-account-0"));
   await page.user.click(await screen.findByTestId("button-journal-create-account"));
-  const dialog = await screen.findByRole("dialog", { name: "Create New Account" });
+  const dialog = await screen.findByRole("dialog", { name: "Add Account" });
   return { page, dialog };
 }
 
@@ -26,7 +26,7 @@ describe("Create account from a journal line", () => {
     });
     await page.user.type(within(dialog).getByLabelText("Account Name"), "  Office Supplies ");
     await chooseType(page, dialog, "Indirect Expense");
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Account" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Account" }));
 
     await waitFor(() => expect(page.sent("POST", "/api/ledger-accounts")).toHaveLength(1));
     expect(page.sent("POST", "/api/ledger-accounts")[0]).toEqual({
@@ -36,7 +36,7 @@ describe("Create account from a journal line", () => {
       subType: "Indirect Expense",
     });
     expect(await screen.findByText('"Office Supplies" has been created and selected.')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Create New Account" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add Account" })).toBeNull());
     expect(screen.getByTestId("input-journal-account-0")).toHaveValue("Office Supplies");
   });
 
@@ -48,7 +48,7 @@ describe("Create account from a journal line", () => {
     await chooseType(page, dialog, "Asset");
     await page.user.click(within(dialog).getByTestId("select-sub-type"));
     await page.user.click(await screen.findByRole("option", { name: "Fixed Asset" }));
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Account" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Account" }));
     await waitFor(() =>
       expect(page.sent("POST", "/api/ledger-accounts")[0]).toMatchObject({
         accountType: "Asset",
@@ -60,7 +60,7 @@ describe("Create account from a journal line", () => {
   it("requires a name and a type and sends nothing without them", async () => {
     const { page, dialog } = await openModal();
     await page.user.type(within(dialog).getByLabelText("Account Name"), "   ");
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Account" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Account" }));
     expect(await within(dialog).findByText("Name cannot be empty")).toBeInTheDocument();
     expect(within(dialog).getByText("Account type is required")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
@@ -72,16 +72,16 @@ describe("Create account from a journal line", () => {
     });
     await page.user.type(within(dialog).getByLabelText("Account Name"), "Cash in Hand");
     await chooseType(page, dialog, "Cash");
-    await page.user.click(within(dialog).getByRole("button", { name: "Create Account" }));
+    await page.user.click(within(dialog).getByRole("button", { name: "Add Account" }));
     expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText("An account with this name exists")).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Create New Account" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add Account" })).toBeInTheDocument();
   });
 
   it("closes on Cancel without creating anything", async () => {
     const { page, dialog } = await openModal();
     await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Create New Account" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add Account" })).toBeNull());
     expect(page.writes()).toEqual([]);
   });
 });

@@ -247,7 +247,7 @@ describe("Unified accounting dashboard", () => {
     let calls = 0;
     const page = open(() => (calls++ === 0 ? respond(500, { message: "Ledger offline" }) : dashboard()));
     expect(await screen.findByText("Ledger offline")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Posted accounting net position")).toBeInTheDocument();
   });
 

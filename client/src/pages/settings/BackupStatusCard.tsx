@@ -105,7 +105,6 @@ export function BackupStatusCard({
               onClick={voidAsync(dismissStuck)}
               disabled={dismissing}
               data-testid="button-dismiss-stuck-runs"
-              className="text-xs h-8"
             >
               {dismissing ? <Loader2 className="h-3 w-3 animate-spin me-1" /> : <XCircle className="h-3 w-3 me-1" />}
               {t("settings-exports.dismissStalled")}

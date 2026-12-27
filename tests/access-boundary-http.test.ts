@@ -152,9 +152,13 @@ describe("company isolation", () => {
 
   it("refuses a foreign company in a :companyId URL parameter", async () => {
     await actAs("Admin");
-    const foreign = await agent.get(`/api/company-accounts/${foreignCompanyId}`);
+    const foreign = await agent.get(`/api/git/agent-notes-bulk/${foreignCompanyId}`);
     expect(foreign.status).toBe(403);
     expect(foreign.body.code).toBe("CROSS_COMPANY_ACCESS_DENIED");
+    // The transfer page may list accounts of the user's other companies, never of a company they are not in.
+    const notMember = await agent.get(`/api/company-accounts/${foreignCompanyId}`);
+    expect(notMember.status).toBe(403);
+    expect(notMember.body.code).toBe("COMPANY_ACCESS_DENIED");
 
     const own = await agent.get(`/api/company-accounts/${ctx.companyId}`);
     expect(own.status).not.toBe(403);

@@ -221,7 +221,7 @@ function AllocationHeader({
       <Button
         size="icon"
         variant="outline"
-        className="h-9 w-9 rounded-lg"
+        className="h-9 w-9"
         onClick={model.handleRefresh}
         disabled={model.query.isFetching}
         aria-label={t("factory-sales.refreshStockAllocation")}
@@ -235,8 +235,7 @@ function AllocationHeader({
       </Button>
       <Button
         variant="outline"
-        size="sm"
-        className="h-9 gap-1.5 rounded-lg"
+        className="gap-1.5"
         onClick={() => model.setExportDialogOpen(true)}
         disabled={model.rows.length === 0}
         data-testid="button-v5-export-excel"
@@ -247,8 +246,7 @@ function AllocationHeader({
       {recordChanges.allowed && (
         <Button
           variant="outline"
-          size="sm"
-          className="h-9 gap-1.5 rounded-lg"
+          className="gap-1.5"
           onClick={() => model.setRestoreDialogOpen(true)}
           data-testid="button-v5-restore-cancelled"
         >
@@ -265,8 +263,7 @@ function CreateProformaButton({ setLocation }: { setLocation: ReturnType<typeof 
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Button
-      size="sm"
-      className="h-9 gap-1.5 rounded-lg bg-violet-600 text-white shadow-md shadow-violet-500/20 hover:bg-violet-700"
+      className="gap-1.5"
       onClick={() => setLocation("/factory/stock-allocation-v5/proformas/new")}
       data-testid="button-v5-open-create-proforma"
     >

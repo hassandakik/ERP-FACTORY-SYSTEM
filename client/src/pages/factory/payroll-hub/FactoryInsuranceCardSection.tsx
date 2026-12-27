@@ -32,7 +32,7 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8"
             onClick={() => setEditMember(m)}
             title={t("factory-payroll.editMember")}
             data-testid={`button-edit-${m.id}`}
@@ -42,7 +42,7 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8"
             onClick={() => toggleMutation.mutate(m)}
             disabled={toggleMutation.isPending}
             title={m.active ? t("factory-payroll.deactivate") : t("factory-payroll.activate")}
@@ -57,7 +57,7 @@ function InsuranceMemberActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 rounded-lg border border-border bg-slate-50/70 hover:bg-blue-100 dark:bg-slate-800/60 dark:hover:bg-slate-700"
+            className="h-8 w-8"
             onClick={() => setDeleteMember(m)}
             title={t("factory-payroll.deleteMember2")}
             data-testid={`button-delete-${m.id}`}

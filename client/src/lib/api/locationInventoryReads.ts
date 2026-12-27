@@ -4,6 +4,7 @@
  * moving them onto the shared `apiGet` pipeline is a separate change because
  * that pipeline adds headers and throws on 401.
  */
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
 import { panelsText } from "@/i18n/catalog/panels";
 
@@ -25,7 +26,7 @@ const PATHS = LOCATION_INVENTORY_PATHS;
 
 async function readJsonOrThrowText<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: "include" });
-  if (!res.ok) throw new Error(await res.text());
+  await throwIfResNotOk(res);
   return (await res.json()) as T;
 }
 

@@ -50,7 +50,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               placeholder={t("factory-suppliers.searchSuppliers")}
               aria-label={t("factory-suppliers.searchSuppliers2")}
               data-testid="input-search-suppliers"
-              className="h-10 w-full rounded-xl border-border bg-white ps-10 text-foreground placeholder:text-muted-foreground dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white"
+              className="h-9 w-full rounded-md border-border bg-white ps-10 text-foreground placeholder:text-muted-foreground dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)] dark:text-white"
             />
           </div>
           {model.canCreateSupplier && <NewSupplierButton model={model} />}
@@ -309,7 +309,7 @@ function SupplierFilterTrigger() {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <SelectTrigger
-      className="h-10 w-44 rounded-xl border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
+      className="h-9 w-44 rounded-md border-border bg-white dark:border-[hsl(var(--factory-hue)_35%_33%)] dark:bg-[hsl(var(--factory-hue)_63%_14%)]"
       aria-label={t("factory-suppliers.filter")}
       data-testid="select-supplier-filter"
     >
@@ -322,7 +322,7 @@ function NewSupplierButton({ model }: { model: SuppliersModel }) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
     <Button
-      className="h-10 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/15 hover:bg-blue-500 "
+      className="shrink-0"
       onClick={() => {
         model.resetForm();
         model.setCreateOpen(true);

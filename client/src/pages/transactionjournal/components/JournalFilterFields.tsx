@@ -26,7 +26,7 @@ export function CompanyFilter({ model }: { model: TransactionJournalModel }) {
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="h-9 w-full min-w-0 justify-between gap-1.5 rounded-lg border-border bg-white/85 px-3 shadow-sm hover:border-primary/40 hover:bg-primary/5 dark:border-white/15 dark:bg-white/[0.04] dark:hover:bg-white/10 sm:w-[158px]"
+            className="w-full min-w-0 justify-between gap-1.5 sm:w-[158px]"
             data-testid="button-company-filter"
           >
             <Building2 className="h-3.5 w-3.5 shrink-0" />
@@ -157,7 +157,7 @@ export function FactoryToggle({ model }: { model: TransactionJournalModel }) {
       <div>
         <Button
           variant={model.includeFactory ? "default" : "outline"}
-          className="h-9 w-full gap-2 rounded-lg border-primary/25 bg-primary/10 text-primary hover:bg-primary/20 sm:w-auto"
+          className="w-full gap-2 text-primary sm:w-auto"
           onClick={model.toggleIncludeFactory}
           data-testid="button-toggle-factory"
         >
@@ -191,7 +191,7 @@ export function JournalSearch({ model }: { model: TransactionJournalModel }) {
         />
         <Button
           variant="default"
-          className="h-9 w-full shrink-0 rounded-lg px-5 shadow-sm sm:w-auto"
+          className="w-full shrink-0 sm:w-auto"
           onClick={model.handleSearch}
           data-testid="button-search"
         >

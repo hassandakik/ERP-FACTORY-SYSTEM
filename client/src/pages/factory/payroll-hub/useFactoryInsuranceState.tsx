@@ -110,7 +110,7 @@ export function useFactoryInsuranceState() {
     },
     invalidate: [["/api/insurance/members"]],
     success: t("factory-payroll.statusUpdated"),
-    errorTitle: t("factory-payroll.failed"),
+    errorTitle: t("factory-payroll.updateFailed"),
   });
 
   const deleteMutation = useMutation({

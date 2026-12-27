@@ -73,7 +73,7 @@ export default function FactoryAttendance() {
 
         {mode === "perWorker" ? (
           <div className="space-y-3">
-            <Button variant="outline" size="sm" className="rounded-xl" onClick={showDailyAttendance}>
+            <Button variant="outline" size="sm" onClick={showDailyAttendance}>
               <CalendarDays className="me-1.5 h-4 w-4" />
               {t("factory-staff.backToAttendance")}
             </Button>

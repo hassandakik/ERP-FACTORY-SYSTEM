@@ -55,7 +55,7 @@ export function BarcodeLookupView({ model }: { model: BarcodeLookupModel }) {
               size="sm"
               onClick={() => model.handleSearch()}
               disabled={model.isLoading || !model.searchValue.trim()}
-              className="h-12 w-full gap-2 rounded-xl bg-blue-600 px-6 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-500 md:w-36"
+              className="h-12 w-full gap-2 px-6 text-sm md:w-36"
               data-testid="button-lookup-search"
             >
               <Search className="h-4 w-4" />

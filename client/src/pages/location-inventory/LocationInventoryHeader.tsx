@@ -51,9 +51,7 @@ export function LocationInventoryHeader({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-2 rounded-xl border-violet-300/60 bg-violet-600 px-3 text-white shadow-sm shadow-violet-500/20 hover:bg-violet-700 hover:text-white dark:border-violet-500/40 dark:bg-violet-600 dark:hover:bg-violet-500"
+            className="gap-2"
             disabled={!whatsappReady || sendMode !== null}
             title={whatsappButtonTitle}
             data-testid="button-send-location-stock-whatsapp"
@@ -169,8 +167,7 @@ export function LocationInventoryHeader({
                 {!landing && (
                   <Button
                     variant={showNegativeStock ? "destructive" : "outline"}
-                    size="sm"
-                    className="h-9 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-3 shadow-sm dark:border-violet-500/25 dark:bg-slate-950/35"
+                    className="gap-2"
                     onClick={() => setShowNegativeStock(!showNegativeStock)}
                     data-testid="button-negative-stock"
                   >

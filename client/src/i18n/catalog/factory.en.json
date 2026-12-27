@@ -455,7 +455,7 @@
   "factory.ownerIntelligence.rename": "Rename",
   "factory.ownerIntelligence.renameScenario": "Rename scenario",
   "factory.ownerIntelligence.reset": "Reset",
-  "factory.ownerIntelligence.resetFilters": "Reset filters",
+  "factory.ownerIntelligence.resetFilters": "Clear filters",
   "factory.ownerIntelligence.resetToDefaults": "Reset to defaults",
   "factory.ownerIntelligence.resetToDefaults2": "Reset to defaults?",
   "factory.ownerIntelligence.restoreDefaultLayout": "Restore default layout",

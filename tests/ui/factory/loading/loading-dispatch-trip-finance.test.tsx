@@ -149,7 +149,7 @@ describe("Trip finances", () => {
     });
     expect(await within(card).findByText("Finance service busy")).toBeInTheDocument();
     page.api.get(PREVIEW, financialPreview());
-    await page.user.click(within(card).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(card).getByRole("button", { name: "Try again" }));
     expect(await within(card).findByText("2 bales · 100.000 kg")).toBeInTheDocument();
   });
 });

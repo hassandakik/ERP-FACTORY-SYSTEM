@@ -18,7 +18,7 @@ export function RetailSackHistoryButton({ companyId }: { companyId: number }) {
       <Button
         type="button"
         variant="outline"
-        className="h-11 gap-2"
+        className="gap-2"
         disabled={!companyId}
         onClick={() => setHistoryOpen(true)}
       >

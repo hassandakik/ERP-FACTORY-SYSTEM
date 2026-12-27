@@ -141,7 +141,7 @@ export function StockEntrySidebar({
 
         <FactoryMobileActionBar className="min-[360px]:grid-cols-1">
           <Button
-            className="stock-entry-confirm min-h-12 w-full gap-2 rounded-xl text-sm font-bold sm:min-h-12"
+            className="stock-entry-confirm min-h-12 w-full gap-2 text-sm sm:min-h-12"
             disabled={totalQty === 0 || !selectedLocationId || isPending}
             onClick={onConfirm}
             data-testid="button-confirm-stock-entry"

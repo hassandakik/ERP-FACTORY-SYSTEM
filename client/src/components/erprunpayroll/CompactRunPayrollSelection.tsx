@@ -93,16 +93,11 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
                   type="date"
                   value={previewDate}
                   onChange={(event) => setPreviewDate(event.target.value)}
-                  className="h-10 w-40 bg-background"
+                  className="h-9 w-40 bg-background"
                   data-testid="input-payroll-date"
                 />
               </div>
-              <Button
-                className="h-10"
-                onClick={enterPreview}
-                disabled={selectedWorkers.size === 0}
-                data-testid="button-preview-payroll"
-              >
+              <Button onClick={enterPreview} disabled={selectedWorkers.size === 0} data-testid="button-preview-payroll">
                 <ClipboardList className="me-2 h-4 w-4" />
                 {tNode("payroll.previewPayroll", { size: selectedWorkers.size })}
               </Button>

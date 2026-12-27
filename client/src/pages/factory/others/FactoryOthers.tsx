@@ -90,7 +90,7 @@ export default function FactoryOthers() {
             value="supplier-returns"
             className="mt-0 flex-1 overflow-y-auto p-4 data-[state=inactive]:hidden"
           >
-            <FactorySupplierReturns />
+            <FactorySupplierReturns embedded />
           </TabsContent>
         )}
         {mayReturnToSupplier && (

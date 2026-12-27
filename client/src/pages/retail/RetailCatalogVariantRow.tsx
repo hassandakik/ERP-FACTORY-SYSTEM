@@ -139,7 +139,7 @@ export function RetailVariantRow({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
+          className="gap-1.5 border-destructive/30 text-destructive hover:text-destructive"
           aria-label={t("retail.retailCatalogVariantRow.deleteItemAndCreditSupplier")}
           title={deleteDisabledReason ?? t("retail.deleteItemAndDeduct")}
           disabled={!!deleteDisabledReason}
