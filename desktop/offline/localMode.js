@@ -84,6 +84,48 @@ function serverRoot() {
     : path.join(__dirname, '..', 'build', 'erp-server');
 }
 
+/** The sync process; what it writes to stderr goes to offline-pc.log. */
+function forkAgent(databaseUrl, cloudUrl) {
+  const root = serverRoot();
+  const log = fs.openSync(userFile('offline-pc.log'), 'w');
+  const agent = fork(path.join(root, 'scripts', 'pc-sync', 'local', 'run-agent.mjs'), [], {
+    cwd: root,
+    execPath: process.execPath,
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      PC_LOCAL_DATABASE_URL: databaseUrl,
+      PC_SYNC_CLOUD_URL: cloudUrl,
+      PC_SYNC_COOKIE: secret('cloud-cookie', () => '') || '',
+    },
+    stdio: ['pipe', 'pipe', log, 'ipc'],
+  });
+  fs.closeSync(log);
+  return agent;
+}
+
+/** The ERP server on the PC's own database. */
+function forkServer(databaseUrl, config) {
+  const root = serverRoot();
+  return fork(path.join(root, 'dist', 'index.js'), [], {
+    cwd: root,
+    execPath: process.execPath,
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      PORT: String(config.serverPort),
+      DATABASE_URL: databaseUrl,
+      PGSSLMODE: 'disable',
+      SESSION_SECRET: secret('session-secret'),
+      OFFLINE_PC_LOCAL_MODE: config.entries ? 'entry' : 'read-only',
+      ENABLE_SCHEDULERS: 'false',
+      OFFLINE_PC_SYNC_ENABLED: '0',
+    },
+    stdio: 'ignore',
+  });
+}
+
 /** Resolves when the process has ended; one that ignores the request is ended after 5 seconds. */
 function ended(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
@@ -136,21 +178,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   function startAgent(databaseUrl) {
-    const root = serverRoot();
-    const log = fs.openSync(userFile('offline-pc.log'), 'w');
-    agent = fork(path.join(root, 'scripts', 'pc-sync', 'local', 'run-agent.mjs'), [], {
-      cwd: root,
-      execPath: process.execPath,
-      env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: '1',
-        PC_LOCAL_DATABASE_URL: databaseUrl,
-        PC_SYNC_CLOUD_URL: cloudUrl,
-        PC_SYNC_COOKIE: secret('cloud-cookie', () => '') || '',
-      },
-      stdio: ['pipe', 'pipe', log, 'ipc'],
-    });
-    fs.closeSync(log);
+    agent = forkAgent(databaseUrl, cloudUrl);
     readline.createInterface({ input: agent.stdout }).on('line', (line) => {
       let event;
       try {
@@ -174,24 +202,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   function startServer(databaseUrl) {
-    const root = serverRoot();
-    server = fork(path.join(root, 'dist', 'index.js'), [], {
-      cwd: root,
-      execPath: process.execPath,
-      env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: '1',
-        NODE_ENV: 'production',
-        PORT: String(config.serverPort),
-        DATABASE_URL: databaseUrl,
-        PGSSLMODE: 'disable',
-        SESSION_SECRET: secret('session-secret'),
-        OFFLINE_PC_LOCAL_MODE: config.entries ? 'entry' : 'read-only',
-        ENABLE_SCHEDULERS: 'false',
-        OFFLINE_PC_SYNC_ENABLED: '0',
-      },
-      stdio: 'ignore',
-    });
+    server = forkServer(databaseUrl, config);
     // Ended by a signal, the app exits without stop(): do not leave the server running.
     const child = server;
     const endServer = () => child.kill('SIGKILL');

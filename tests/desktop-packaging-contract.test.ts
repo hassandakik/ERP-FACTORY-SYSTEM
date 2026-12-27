@@ -111,6 +111,20 @@ describe("desktop offline copy", () => {
   });
 });
 
+describe("the offline copy menu", () => {
+  const { offlineCopyMenu } = require(path.join(desktopDir, "offline/menu.js")) as {
+    offlineCopyMenu: (context: unknown) => { submenu: { label?: string; checked?: boolean }[] }[];
+  };
+  const labels = (localMode: unknown) =>
+    offlineCopyMenu({ localMode }).flatMap((menu) => menu.submenu.map((item) => item.label));
+
+  it("is absent from an online-only build and starts as one switch", () => {
+    expect(labels({ available: false, enabled: false })).toEqual([]);
+    expect(labels({ available: true, enabled: false })).toEqual(["Use this PC offline"]);
+    expect(labels({ available: true, enabled: true })).toContain("Connect this PC…");
+  });
+});
+
 describe("turning the offline copy on and off", () => {
   const { toggleOfflineUse, statusText } = require(path.join(desktopDir, "offline/toggle.js")) as {
     toggleOfflineUse: (deps: unknown) => Promise<boolean>;
