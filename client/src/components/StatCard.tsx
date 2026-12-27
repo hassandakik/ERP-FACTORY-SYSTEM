@@ -108,6 +108,30 @@ export interface StatCardProps {
  * Properties, etc). Provides a consistent grammar: title, big value, optional
  * delta, icon, and tone. Supports a loading skeleton state.
  */
+/** What makes a card a button: keyboard access, its name, and whether its filter is on. */
+function clickableCardProps(
+  title: string,
+  value: StatCardProps["value"],
+  onClick: StatCardProps["onClick"],
+  selected: StatCardProps["selected"]
+) {
+  if (!onClick) return {};
+  const plainValue = typeof value === "string" || typeof value === "number";
+  return {
+    role: "button",
+    tabIndex: 0,
+    "aria-pressed": selected,
+    // Without a plain value the card's own text is its name.
+    "aria-label": plainValue ? `${title}: ${value}` : undefined,
+    onClick,
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      onClick();
+    },
+  };
+}
+
 function StatCardComponent({
   title,
   value,
@@ -126,7 +150,6 @@ function StatCardComponent({
   className,
   "data-testid": testId,
 }: StatCardProps) {
-  const isClickable = !!onClick;
   const ChangeIcon = changeType === "positive" ? ArrowUpRight : changeType === "negative" ? ArrowDownRight : Minus;
   const t = toneStyles[tone];
   const iconNode: ReactNode = !icon
@@ -142,11 +165,6 @@ function StatCardComponent({
     .replace(/\s+/g, "-")
     .replace(/[^a-z0-9-]/g, "");
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!onClick || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    onClick();
-  };
   const renderSkeleton = () => (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="min-w-0 wrap-break-word text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -177,20 +195,12 @@ function StatCardComponent({
       className={cn(
         "min-w-0 max-w-full",
         compact ? "p-3" : "p-3 sm:p-5",
-        isClickable &&
+        onClick &&
           "cursor-pointer hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "border-primary ring-2 ring-primary",
         className
       )}
-      role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      aria-pressed={isClickable ? selected : undefined}
-      aria-label={
-        // Without a plain value the card's own text is its name.
-        isClickable && (typeof value === "string" || typeof value === "number") ? `${title}: ${value}` : undefined
-      }
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
+      {...clickableCardProps(title, value, onClick, selected)}
       data-responsive-stat-card="true"
       data-testid={testId ?? `card-stat-${slug}`}
     >

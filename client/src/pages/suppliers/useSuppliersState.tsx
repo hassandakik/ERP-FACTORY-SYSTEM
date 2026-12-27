@@ -31,6 +31,15 @@ function useSupplierDirectory(companyId: number | undefined) {
   });
 }
 
+/** What the summary cards show, over every supplier whatever the list is narrowed to. */
+function supplierTotals(suppliers: SupplierWithStats[]) {
+  return {
+    activeSuppliers: suppliers.filter((supplier) => supplier.active),
+    totalContainers: suppliers.reduce((sum, supplier) => sum + Number(supplier.containerCount || 0), 0),
+    balanceSides: supplierBalanceSides(suppliers),
+  };
+}
+
 export function useSuppliersState() {
   const { t } = useModuleTranslation(suppliersCatalog);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -115,10 +124,6 @@ export function useSuppliersState() {
     enabled: !!selectedSupplier && selectedCompany?.id != null,
   });
 
-  const activeSuppliers = suppliers.filter((s) => s.active);
-  const totalContainers = suppliers.reduce((sum, s) => sum + Number(s.containerCount || 0), 0);
-  const balanceSides = supplierBalanceSides(suppliers);
-
   const { rows: sortedSuppliers, hiddenZeroCount } = visibleSuppliers(suppliers, {
     search: debouncedSearch,
     hideZero: hideZeroBalance,
@@ -160,7 +165,7 @@ export function useSuppliersState() {
     balanceSide,
     refetch,
     isError,
-    summary: { activeSuppliers, totalContainers, balanceSides },
+    summary: supplierTotals(suppliers),
     companies,
     companyFilter,
     dateFilter,
@@ -202,13 +207,8 @@ export function useSuppliersState() {
   };
 }
 
-export function SuppliersSection({
-  balanceSide,
-  formatAmount,
-  isLoading,
-  setFilter,
-  summary,
-}: Pick<ReturnType<typeof useSuppliersState>, "balanceSide" | "formatAmount" | "isLoading" | "setFilter" | "summary">) {
+export function SuppliersSection({ state }: { state: ReturnType<typeof useSuppliersState> }) {
+  const { balanceSide, formatAmount, isLoading, setFilter, summary } = state;
   return (
     <SuppliersSummaryStats
       isLoading={isLoading}

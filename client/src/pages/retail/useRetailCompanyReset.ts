@@ -4,6 +4,18 @@ import { EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
 import { DEFAULT_RETAIL_STOCK_STATUS } from "./retailInventoryTypes";
 import type { RetailInventoryFilters, RetailInventorySelection } from "./useRetailInventoryFilterState";
 
+/** Runs `reset` when the user moves to another company, never when the page opens on its first one. */
+function useOnCompanySwitch(companyKey: number, reset: () => void) {
+  // 0 means the company is still loading, not a different company.
+  const lastCompany = useRef(companyKey);
+  useEffect(() => {
+    if (companyKey === 0 || companyKey === lastCompany.current) return;
+    const firstCompany = lastCompany.current === 0;
+    lastCompany.current = companyKey;
+    if (!firstCompany) reset();
+  }, [companyKey, reset]);
+}
+
 /** Reset every filter, editor and label selection when the active company changes. */
 export function useRetailCompanyReset(
   companyKey: number,
@@ -31,14 +43,7 @@ export function useRetailCompanyReset(
     setExpandedBrandKey,
     setHeaderFilters,
   } = f;
-  // 0 means the company is still loading, not a different company.
-  const lastCompany = useRef(companyKey);
-  useEffect(() => {
-    if (companyKey === 0 || companyKey === lastCompany.current) return;
-    const firstCompany = lastCompany.current === 0;
-    lastCompany.current = companyKey;
-    // The page opens on its defaults or on a link's filters, so only a real switch resets it.
-    if (firstCompany) return;
+  useOnCompanySwitch(companyKey, () => {
     setLocationId("");
     setViewAll(true);
     setSort("newest");
@@ -61,29 +66,5 @@ export function useRetailCompanyReset(
     setExpandedBrandKey(null);
     setSelected(new Set());
     setHeaderFilters("");
-  }, [
-    companyKey,
-    setLocationId,
-    setViewAll,
-    setSort,
-    setSearch,
-    setDebouncedSearch,
-    setColor,
-    setSize,
-    setStockStatus,
-    setShowArchived,
-    setPage,
-    setEditorOpen,
-    setEditingProduct,
-    setSupplierImportOpen,
-    setPhotoStatus,
-    setPriceStatus,
-    setReceiptFilters,
-    setLabelOpen,
-    setLabelItems,
-    setCategoryKey,
-    setExpandedBrandKey,
-    setSelected,
-    setHeaderFilters,
-  ]);
+  });
 }

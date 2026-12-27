@@ -39,6 +39,14 @@ type FilterChipsState = Pick<
   | "setSortOrder"
 >;
 
+function sortLabel(sortOrder: string) {
+  const value =
+    sortOrder === "ETA_ASC"
+      ? gitContainersText("git-containers.earliestEta")
+      : gitContainersText("git-containers.latestEta");
+  return gitContainersText("git-containers.sort2", { value });
+}
+
 /** The removable "active filter" chips shown under the Containers OTW toolbar. */
 export function buildGITContainersFilterChips(state: FilterChipsState) {
   const {
@@ -55,6 +63,8 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     etaFilter,
     notesFilter,
     sortOrder,
+    cardFilter,
+    setCardFilter,
     setCompanyFilter,
     setContainerFilters,
     setSupplierFilters,
@@ -70,13 +80,11 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     setSortOrder,
   } = state;
 
-  const { cardFilter, setCardFilter } = state;
   const activeFilterChips: Array<{ key: string; label: string; clear: () => void }> = [];
   const addChip = (active: boolean, key: string, label: string, clear: () => void) => {
     if (active) activeFilterChips.push({ key, label, clear });
   };
-  if (cardFilter)
-    activeFilterChips.push({ key: "card", label: gitCardLabel(cardFilter), clear: () => setCardFilter(null) });
+  if (cardFilter) addChip(true, "card", gitCardLabel(cardFilter), () => setCardFilter(null));
   addChip(
     companyFilter !== "ALL",
     "company",
@@ -127,18 +135,7 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     gitContainersText("git-containers.notes2", { notesFilter: String(notesFilter) }),
     () => setNotesFilter("ALL")
   );
-  addChip(
-    sortOrder !== "DEFAULT",
-    "sort",
-    gitContainersText("git-containers.sort2", {
-      value: String(
-        sortOrder === "ETA_ASC"
-          ? gitContainersText("git-containers.earliestEta")
-          : gitContainersText("git-containers.latestEta")
-      ),
-    }),
-    () => setSortOrder("DEFAULT")
-  );
+  addChip(sortOrder !== "DEFAULT", "sort", sortLabel(sortOrder), () => setSortOrder("DEFAULT"));
 
   return activeFilterChips;
 }

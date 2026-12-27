@@ -9,16 +9,16 @@ export type AttendanceStatusFilter = "all" | "present" | "absent" | "other";
 export function AttendanceSummaryGrid({
   counts,
   statusFilter,
-  onStatusFilterChange,
+  setStatusFilter,
 }: {
   counts: { total: number; present: number; absent: number; other: number };
   statusFilter: AttendanceStatusFilter;
-  onStatusFilterChange: (status: AttendanceStatusFilter) => void;
+  setStatusFilter: (status: AttendanceStatusFilter) => void;
 }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const filterCard = (status: AttendanceStatusFilter) => ({
     selected: statusFilter === status,
-    onClick: () => onStatusFilterChange(statusFilter === status ? "all" : status),
+    onClick: () => setStatusFilter(statusFilter === status ? "all" : status),
   });
   return (
     <div className="attendance-kpi-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -29,7 +29,7 @@ export function AttendanceSummaryGrid({
         color="text-foreground"
         testId="stat-total"
         modern
-        onClick={() => onStatusFilterChange("all")}
+        onClick={() => setStatusFilter("all")}
       />
       <SummaryCard
         icon={<CheckCircle className="h-4 w-4" />}

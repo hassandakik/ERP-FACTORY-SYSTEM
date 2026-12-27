@@ -8,7 +8,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { linkedDate, useLinkParams } from "@/hooks/use-link-params";
 import { useToast } from "@/hooks/use-toast";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
@@ -33,6 +32,7 @@ import {
   attendanceToday,
   canSkipAttendanceApproval,
 } from "../factoryattendance/attendanceEditPolicy";
+import { useAttendanceDay } from "../factoryattendance/useAttendanceDay";
 import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
@@ -58,8 +58,7 @@ export function useFactoryAttendanceData() {
   };
 
   // ── Daily attendance state ────────────────────────────────────
-  const linkedDay = linkedDate(useLinkParams(["date"]).date);
-  const [selectedDate, setSelectedDate] = useState<string>(linkedDay ?? attendanceToday);
+  const [selectedDate, setSelectedDate] = useAttendanceDay();
   const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
     useAttendanceApproval<AttendanceBulkRecord>();
   // Shift is no longer user-selectable on this screen. Keep an empty value for existing save/export payloads.

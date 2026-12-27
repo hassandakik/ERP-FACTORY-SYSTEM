@@ -90,52 +90,37 @@ function keepScopeRows<T>(scope: unknown) {
     previousQuery?.queryKey[1] === scope ? previous : undefined;
 }
 
+/** The list request for the current filters. Defaults are left out, so equal filters share one cached answer. */
+function containerListUrl(filters: PaginatedContainerFilters, search: string): string {
+  const etaDates = filters.etaFilter === "ALL" ? undefined : compactSet(filters.etaFilter.selectedDates);
+  const params: QueryParams = {
+    profile: "compact",
+    allCompanies: filters.allCompanies ? true : undefined,
+    company: filters.companyFilter !== "ALL" ? filters.companyFilter : undefined,
+    containers: compactSet(filters.containerFilters),
+    suppliers: compactSet(filters.supplierFilters),
+    transporters: compactSet(filters.transporterFilters),
+    agents: compactSet(filters.agentFilters),
+    trucks: compactSet(filters.truckFilters),
+    locations: compactSet(filters.locationFilters),
+    docs: filters.docsFilter !== "ALL" ? filters.docsFilter : undefined,
+    delayedState: filters.delayedFilter !== "ALL" ? filters.delayedFilter : undefined,
+    freight: filters.freightFilter !== "ALL" ? filters.freightFilter : undefined,
+    notes: filters.notesFilter !== "ALL" ? filters.notesFilter : undefined,
+    sort: filters.sortOrder !== "DEFAULT" ? filters.sortOrder : undefined,
+    search: search || undefined,
+    card: filters.cardFilter ?? undefined,
+    headerFilters: filters.headerFilters,
+    etaDates,
+    includeNoEta: filters.etaFilter !== "ALL" && filters.etaFilter.includeNoEta ? true : undefined,
+  };
+  return canonicalApiUrl("/api/git/containers", params);
+}
+
 export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
   const debouncedSearch = useDebounce(filters.search, 300);
   const handledSnapshotError = useRef<unknown>(null);
-  const queryUrl = useMemo(() => {
-    const etaDates = filters.etaFilter === "ALL" ? undefined : compactSet(filters.etaFilter.selectedDates);
-    const params: QueryParams = {
-      profile: "compact",
-      allCompanies: filters.allCompanies ? true : undefined,
-      company: filters.companyFilter !== "ALL" ? filters.companyFilter : undefined,
-      containers: compactSet(filters.containerFilters),
-      suppliers: compactSet(filters.supplierFilters),
-      transporters: compactSet(filters.transporterFilters),
-      agents: compactSet(filters.agentFilters),
-      trucks: compactSet(filters.truckFilters),
-      locations: compactSet(filters.locationFilters),
-      docs: filters.docsFilter !== "ALL" ? filters.docsFilter : undefined,
-      delayedState: filters.delayedFilter !== "ALL" ? filters.delayedFilter : undefined,
-      freight: filters.freightFilter !== "ALL" ? filters.freightFilter : undefined,
-      notes: filters.notesFilter !== "ALL" ? filters.notesFilter : undefined,
-      sort: filters.sortOrder !== "DEFAULT" ? filters.sortOrder : undefined,
-      search: debouncedSearch.trim() || undefined,
-      card: filters.cardFilter ?? undefined,
-      headerFilters: filters.headerFilters,
-      etaDates,
-      includeNoEta: filters.etaFilter !== "ALL" && filters.etaFilter.includeNoEta ? true : undefined,
-    };
-    return canonicalApiUrl("/api/git/containers", params);
-  }, [
-    filters.etaFilter,
-    filters.allCompanies,
-    filters.companyFilter,
-    filters.containerFilters,
-    filters.supplierFilters,
-    filters.transporterFilters,
-    filters.agentFilters,
-    filters.truckFilters,
-    filters.locationFilters,
-    filters.docsFilter,
-    filters.delayedFilter,
-    filters.freightFilter,
-    filters.notesFilter,
-    filters.sortOrder,
-    filters.cardFilter,
-    filters.headerFilters,
-    debouncedSearch,
-  ]);
+  const queryUrl = containerListUrl(filters, debouncedSearch.trim());
 
   const queryKey = companyDataKey(
     queryUrl,

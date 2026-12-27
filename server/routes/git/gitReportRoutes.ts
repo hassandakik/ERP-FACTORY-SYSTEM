@@ -6,7 +6,12 @@
  */
 import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
 import { rowsForGitCard } from "@shared/gitContainerCards";
-import { trackingColumnContract, trackingColumnKinds, trackingColumnValues } from "@shared/trackingColumnHeaders";
+import {
+  trackingColumnContract,
+  trackingColumnKinds,
+  trackingColumnValues,
+  type TrackingColumnField,
+} from "@shared/trackingColumnHeaders";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireRole } from "../../auth";
@@ -61,6 +66,20 @@ async function loadContainersWithOwners(
     ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
   const nameMap = { ...scopeNameMap, ...ownerNameMap };
   return { raw, nameMap };
+}
+
+/** The choices of one column's header filter, over the rows the list shows. */
+function sendColumnValues(
+  res: Response,
+  rows: EnrichedContainer[],
+  headers: NonNullable<ReturnType<typeof trackingColumnContract.parse>>,
+  field: TrackingColumnField,
+  search: string,
+  offset: number
+) {
+  const values = loadedColumnFacet(rows, headers, trackingColumnValues, field, trackingColumnKinds);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.json(searchLoadedColumnFacet(values, search, offset));
 }
 
 export function registerGitReportRoutes(app: Express) {
@@ -148,15 +167,8 @@ export function registerGitReportRoutes(app: Express) {
       const facets = buildGitFacets(enriched);
       const existingMatches = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
       if (trackingColumnContract.isField(headerField)) {
-        const values = loadedColumnFacet(
-          rowsForGitCard(existingMatches, listingQuery.card),
-          headers,
-          trackingColumnValues,
-          headerField,
-          trackingColumnKinds
-        );
-        res.setHeader("Cache-Control", "private, no-store");
-        res.json(searchLoadedColumnFacet(values, String(headerSearch), Number(headerOffset)));
+        const listed = rowsForGitCard(existingMatches, listingQuery.card);
+        sendColumnValues(res, listed, headers, headerField, String(headerSearch), Number(headerOffset));
         return;
       }
       const matching =

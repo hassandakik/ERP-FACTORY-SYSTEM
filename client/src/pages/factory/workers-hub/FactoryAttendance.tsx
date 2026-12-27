@@ -61,9 +61,7 @@ export default function FactoryAttendance() {
     setRangePrintDialog,
     setRangeStart,
     setSelectedDate,
-    setStatusFilter,
     showDailyAttendance,
-    statusFilter,
     workers,
   } = state;
 
@@ -110,13 +108,7 @@ export default function FactoryAttendance() {
             />
 
             {/* Summary Cards */}
-            {workers.length > 0 && (
-              <AttendanceSummaryGrid
-                counts={counts}
-                statusFilter={statusFilter}
-                onStatusFilterChange={setStatusFilter}
-              />
-            )}
+            {workers.length > 0 && <AttendanceSummaryGrid {...state} />}
 
             {/* Attendance Table */}
             {attendanceFailed && (

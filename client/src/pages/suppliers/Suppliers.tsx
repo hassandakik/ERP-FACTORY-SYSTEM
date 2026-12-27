@@ -18,16 +18,15 @@ import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
 export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useModuleTranslation(suppliersCatalog);
+  const state = useSuppliersState();
   const {
     refetch,
     isError,
-    summary,
     companies,
     companyFilter,
     dateFilter,
     destinationFilter,
     dialogTab,
-    balanceSide,
     formatAmount,
     handleCloseDialog,
     handleContainerClick,
@@ -61,7 +60,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     suppliers,
     tradingCopy,
     unifiedLedger,
-  } = useSuppliersState();
+  } = state;
   const supplierRules = useToolbarColumnRules(
     sortedSuppliers,
     supplierDirectoryColumns,
@@ -144,13 +143,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       )}
 
       {/* Stat cards */}
-      <SuppliersSection
-        summary={summary}
-        formatAmount={formatAmount}
-        isLoading={isLoading}
-        balanceSide={balanceSide}
-        setFilter={setFilter}
-      />
+      <SuppliersSection state={state} />
 
       <ErpListFilters
         search={searchTerm}
