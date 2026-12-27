@@ -57,7 +57,7 @@ export function AuditLog({
     setFilterModule,
     filterSearch,
     setFilterSearch,
-    setDebouncedSearch,
+    resetFilters: handleReset,
     filterDateFrom,
     setFilterDateFrom,
     filterDateTo,
@@ -91,20 +91,7 @@ export function AuditLog({
   );
   const { activityLoading, auditLogs, totalPages, total, knownModules, groupedDays, isDirty } = logData;
 
-  const statusState = useAuditLogStatus(
-    {
-      setFilterAction,
-      setFilterModule,
-      setFilterSearch,
-      setDebouncedSearch,
-      setFilterDateFrom,
-      setFilterDateTo,
-      setPage,
-      error,
-    },
-    defaultActions
-  );
-  const { handleReset, isPermissionError, isCompanyError } = statusState;
+  const { isPermissionError, isCompanyError } = useAuditLogStatus({ error });
 
   const renderAuditLogDayCards = () =>
     error ? (

@@ -1,45 +1,52 @@
 // Extracted from ./RetailSalesHistory.tsx
 import { defined } from "@shared/defined";
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistoryPage } from "@/pages/pos/retailApi";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
+import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
+import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { API } from "@/lib/api/endpoints";
+
+interface SalesHistorySearch {
+  receipt: string;
+  search: string;
+  barcode: string;
+  dateFrom: string;
+  dateTo: string;
+  locationId: number | "";
+}
+
+/** What the list shows now, as opposed to what is still being typed. */
+interface AppliedFilters extends Record<string, unknown> {
+  submitted: SalesHistorySearch | null;
+  headerFilters: string;
+  customer: RetailCustomerSummary | null;
+}
+
+const useViewState = scopedHistoryViewState("retail-sales-history");
 
 export function useRetailSalesHistoryState() {
   const { selectedCompany } = useCompany();
   const retailEnabled = selectedCompany?.companyType === "retail";
   const companyKey = selectedCompany?.id ?? 0;
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useViewState<SalesHistorySearch>("search", {
     receipt: "",
     search: "",
     barcode: "",
     dateFrom: "",
     dateTo: "",
-    locationId: "" as number | "",
+    locationId: "",
   });
-  const [submittedFilters, setSubmittedFiltersState] = useState<typeof filters | null>(null);
-  const [customerTerm, setCustomerTerm] = useState("");
-  const [customer, setCustomer] = useState<RetailCustomerSummary | null>(null);
-  const [page, setPage] = useState(1);
-  const [headerFilters, setHeaderFiltersState] = useState("");
-  const setHeaderFilters = (value: string) => {
-    setPage(1);
-    setHeaderFiltersState(value);
-  };
-  const setSubmittedFilters = (value: typeof filters | null) => {
-    setPage(1);
-    setSubmittedFiltersState(value);
-  };
-  useEffect(() => setPage(1), [customer?.id]);
-  useEffect(() => {
-    setCustomer(null);
-    setSubmittedFiltersState(null);
-    setHeaderFiltersState("");
-    setPage(1);
-  }, [companyKey]);
+  const [customerTerm, setCustomerTerm] = useViewState("customer-term", "");
+  // The company is part of the key, so another company never sees these filters or this customer.
+  const applied = usePaginatedFilterState<AppliedFilters>({
+    createInitialFilters: () => ({ submitted: null, headerFilters: "", customer: null }),
+    viewKey: `retail-sales-history:${companyKey}`,
+  });
+  const { page, setPage } = applied;
+  const { submitted: submittedFilters, headerFilters, customer } = applied.filters;
 
   const locationsQuery = useQuery({
     queryKey: ["retail-history-locations", companyKey],
@@ -81,12 +88,12 @@ export function useRetailSalesHistoryState() {
     retailEnabled,
     filters,
     setFilters,
-    setSubmittedFilters,
+    setSubmittedFilters: (value: SalesHistorySearch | null) => applied.setFilter("submitted", value),
     submittedFilters,
     customerTerm,
     setCustomerTerm,
     customer,
-    setCustomer,
+    setCustomer: (value: RetailCustomerSummary | null) => applied.setFilter("customer", value),
     locationsQuery,
     customersQuery,
     historyQuery,
@@ -95,6 +102,6 @@ export function useRetailSalesHistoryState() {
     setPage,
     companyKey,
     headerFilters,
-    setHeaderFilters,
+    setHeaderFilters: (value: string) => applied.setFilter("headerFilters", value),
   };
 }
