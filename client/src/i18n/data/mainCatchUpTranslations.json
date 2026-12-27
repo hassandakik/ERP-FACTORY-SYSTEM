@@ -14895,9 +14895,14 @@
     "fr": "Les rapprochements et affectations empêchent la suppression des lignes de pièce, alors que la modification d’une pièce remplace ces lignes ; certifiez la compatibilité avant tout pilote"
   },
   {
-    "en": "Source code, CI and accounting evidence references must be independently reviewed by Claude and the accounting team; entering a link here does not verify its content.",
-    "ar": "يجب أن يراجع Claude وفريق المحاسبة مراجع الكود وCI والأدلة المحاسبية بشكل مستقل؛ فإدخال رابط هنا لا يتحقق من محتواه.",
-    "fr": "Les références au code source, à la CI et aux preuves comptables doivent être revues indépendamment par Claude et l’équipe comptable ; saisir un lien ici ne vérifie pas son contenu."
+    "en": "Source code, CI and accounting evidence references must be independently reviewed by the technical and accounting teams; entering a link here does not verify its content.",
+    "ar": "يجب أن يراجع الفريق التقني وفريق المحاسبة مراجع الكود وCI والأدلة المحاسبية بشكل مستقل؛ فإدخال رابط هنا لا يتحقق من محتواه.",
+    "fr": "Les références au code source, à la CI et aux preuves comptables doivent être revues indépendamment par les équipes technique et comptable ; saisir un lien ici ne vérifie pas son contenu."
+  },
+  {
+    "en": "Database structure incomplete. Do not enable automated cost centers or historical assignments until the missing migrations are validated and applied.",
+    "ar": "بنية قاعدة البيانات غير مكتملة. لا تفعّل مراكز التكلفة التلقائية أو التخصيصات التاريخية حتى يتم التحقق من الترحيلات الناقصة وتطبيقها.",
+    "fr": "Structure de la base de données incomplète. N’activez pas les centres de coûts automatiques ni les affectations historiques tant que les migrations manquantes ne sont pas validées et appliquées."
   },
   {
     "en": "Legacy historical FX compatibility-ready does not establish immutable historical USD rates.",
