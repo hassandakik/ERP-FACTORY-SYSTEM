@@ -52,7 +52,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Database locks | 279 mentions in 226 files | One lock helper with named keys. High risk: old and new keys must match. |
 | PDF documents | 22 files start their own PDF | Making, sending, logo and Arabic font are done. Next: one table with page breaks. The tables differ in columns, row heights and colours, so this changes how some reports look |
 | Server Excel files | 47 files build their own workbook | Writing, sending, colours, logo and widths are done. Plain tables already have a builder, `sendUniversalExcelWorkbook`: use it for new reports. Moving an existing report to it changes how the file looks, so the owner decides report by report |
-| Container tracking | Separate ERP and Factory versions | Finish joining the two; status and saving are already shared |
+| Container tracking | Separate ERP and Factory versions | Done: the weekly arrival-date refresh (`jsonCargoEtaService`), saving events and checks (`trackingRecorder`), and the status, container number and date rules (`tracking-rules.ts`). Left: the steps that try each carrier in turn, the live progress list and the monthly limit for 17track, which really differ between the two |
 
 ## Phase 4: easier navigation
 

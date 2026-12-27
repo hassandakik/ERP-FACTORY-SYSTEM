@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T17:08:54.623Z",
+  "changes": [
+    "ERP and Factory container tracking now share the same arrival date and saving rules."
+  ]
+}
