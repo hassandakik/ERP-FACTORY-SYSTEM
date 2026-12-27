@@ -13,7 +13,6 @@ import {
   insertSalaryAdvanceSchema,
   salaryAdvanceDeductions,
   salaryAdvances,
-  voucherEntries,
   vouchers,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
@@ -25,15 +24,14 @@ import {
   recordVoucherEditAuditTx,
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
-import { writeVoucherAuditTx } from "../../services/helpers/voucherAuditTrail";
+
 import {
   erpRequestSourceId,
-  pairLines,
-  postErpVoucherTx,
   sessionPostingActor,
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { updateVoucherLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { createSalaryAdvance } from "../../services/employees/createSalaryAdvance";
 
 export function registerSalaryAdvanceWriteRoutes(app: Express) {
   // Reassign an incorrectly attributed worker advance. An advance with any
@@ -219,71 +217,15 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
         // Wave 12: the voucher, its lines and the advance row are written in one
         // transaction and audited in it; any failure leaves nothing behind (they
         // used to autocommit one by one).
-        const advance = await db.transaction(async (tx) => {
-          let voucherId: number | null = null;
-          let auditVoucher: {
-            voucher: typeof vouchers.$inferSelect;
-            entries: (typeof voucherEntries.$inferSelect)[];
-          } | null = null;
-          if (cashAccountId) {
-            // Phase 22 (B): Dr employee / Cr cash through the central engine.
-            const posted = await postErpVoucherTx(tx, {
-              companyId,
-              voucherType: "Payment",
-              voucherDate: parsed.advanceDate,
-              description: parsed.notes || `Salary advance for ${employee.firstName} ${employee.lastName}`,
-              lines: pairLines(
-                { employeeId: employee.id },
-                { ledgerAccountId: cashAccountId },
-                parsed.amount,
-                "Salary advance"
-              ),
-              source: { type: "salary-advance", id: `${employee.id}:${erpRequestSourceId(req)}` },
-              actor: sessionPostingActor(req, "Salary advance"),
-            });
-            const { voucher, entries } = posted;
-            voucherId = voucher.id;
-            if (posted.replayed) {
-              // A resent request: the advance it created is returned, not added again.
-              const [existing] = await tx
-                .select()
-                .from(salaryAdvances)
-                .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvances.voucherId, voucher.id)));
-              if (existing) return existing;
-            }
-            auditVoucher = { voucher, entries };
-          }
-
-          const [created] = await tx
-            .insert(salaryAdvances)
-            .values({ ...parsed, voucherId })
-            .returning();
-
-          const actor = { userId: req.session.userId, username: req.session.username, companyId };
-          if (auditVoucher) {
-            await writeVoucherAuditTx(tx, {
-              actor,
-              action: "create",
-              voucherId: auditVoucher.voucher.id,
-              before: null,
-              after: auditVoucher,
-              extra: { salaryAdvanceId: { new: created.id } },
-            });
-          }
-          await writeAuditEvent(
-            {
-              userId: req.session.userId ?? "unknown",
-              username: req.session.username || "unknown",
-              companyId,
-              action: "create",
-              tableName: "salary_advances",
-              recordId: created.id,
-              recordIdentifier: auditVoucher?.voucher.voucherNumber ?? null,
-              changes: { salaryAdvance: { new: created } },
-            },
-            tx
-          );
-          return created;
+        const advance = await createSalaryAdvance({
+          cashAccountId,
+          companyId,
+          parsed,
+          employee,
+          requestSourceId: erpRequestSourceId(req),
+          postingActor: sessionPostingActor(req, "Salary advance"),
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
         res.status(201).json(advance);
       } catch (error: unknown) {

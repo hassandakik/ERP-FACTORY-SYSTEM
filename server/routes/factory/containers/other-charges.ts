@@ -16,17 +16,15 @@ import { requireAuth } from "../../../auth";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
-import { factoryContainers, factoryContainerOtherCharges, vouchers } from "@shared/schema";
-import { eq, and, ilike } from "drizzle-orm";
-import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { factoryContainers, factoryContainerOtherCharges } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
+
 import { sumMoney, toMoney } from "../../../lib/money";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import { replaceContainerChargesTx } from "../../../services/factory/containers/replaceContainerCharges";
+
+import { syncContainerOtherCharges } from "../../../services/factory/containers/syncContainerOtherCharges";
 
 export function registerFactoryContainerOtherChargesRoutes(app: Express) {
   app.get("/api/factory/containers/:id/other-charges", requireAuth, async (req: Request, res: Response) => {
@@ -152,72 +150,15 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
             : null;
         const payableAccId = await resolvePayableAccount();
 
-        const result = await db.transaction(async (tx) => {
-          // Void any previously created other-charge vouchers for this container
-          // and replace the charge set atomically with the newly prepared set.
-          const ocPrefix = `FACTORY-OC-${containerId}-%`;
-          const existingVouchers = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, companyId),
-                eq(vouchers.sourceModule, "FACTORY"),
-                ilike(vouchers.voucherNumber, ocPrefix)
-              )
-            );
-          if (existingVouchers.length > 0) {
-            const voucherIds = existingVouchers.map((voucher) => voucher.id);
-            // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds,
-              reason: "factory-container-other-charge-delete",
-              actor: sessionRetirementActor(req),
-            });
-          }
-
-          const newCharges = await replaceContainerChargesTx(tx, containerId, companyId, preparedCharges);
-
-          await tx
-            .update(factoryContainers)
-            .set({ otherCharges: total.toFixed(2) })
-            .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
-
-          for (let index = 0; index < newCharges.length; index += 1) {
-            const charge = newCharges[index];
-            const prepared = preparedCharges[index];
-            const chargeAmt = toMoney(charge.amount);
-            if (chargeAmt.lte(0) || !charge.ledgerAccountId || !prepared.fxRate || !payableAccId) continue;
-
-            const chargeCcy = charge.currencyCode || "USD";
-            // Phase 22 (C): through the engine with the charge's posting identity;
-            // FACTORY-OC-{container}-{charge}- family number with the generation
-            // (was Date.now()). Dr Factory Charges Payable / Cr the charge account.
-            await postFactoryVoucherTx(tx, {
-              companyId,
-              voucherNumber: (generation) => `FACTORY-OC-${containerId}-${charge.id}-${generation}`,
-              voucherDate,
-              description: `${charge.description} - container ${container.containerNumber}`,
-              currency: chargeCcy,
-              fxRateToUsd: prepared.fxRate,
-              source: { sourceType: "factory-container-other-charge", sourceId: charge.id, phase: "voucher" },
-              lines: [
-                {
-                  ledgerAccountId: payableAccId,
-                  debit: chargeAmt,
-                  narration: `${charge.description} payable - container ${container.containerNumber}`,
-                },
-                {
-                  ledgerAccountId: charge.ledgerAccountId,
-                  credit: chargeAmt,
-                  narration: `${charge.description} - container ${container.containerNumber}`,
-                },
-              ],
-            });
-          }
-
-          return newCharges;
+        const result = await syncContainerOtherCharges({
+          containerId,
+          companyId,
+          preparedCharges,
+          total,
+          payableAccId,
+          voucherDate,
+          container,
+          retirementActor: sessionRetirementActor(req),
         });
 
         res.json({ charges: result, total: total.toFixed(2) });
