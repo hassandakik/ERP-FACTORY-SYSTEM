@@ -66,7 +66,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | Uploaded pictures (worker photos, bale photos, product images, customer logos) | **fixed**: stored in `uploaded_images` (migration 0120, `server/services/uploadedImageStore.ts`). A picture left on a kept disk (a factory LAN server) is still read. |
 | Uploaded documents (worker, container and shipping documents, shipping invoices) | **safe as is**: the database copy is the source; the disk is only a cache. |
 | Chat attachments written under `./uploads/chat` | **remaining**: on the disk of one instance and lost at every deploy; their links also have no route that serves them. |
-| Report builder private report store (local volume) | **remaining**: same as uploads. |
+| Report builder private report store (local volume) | **remaining, not in use**: the feature is off by default and had stored nothing in production on 2026-12-27. Before it is switched on with two instances, move its encrypted files to shared storage. |
 
 ## Connection cost
 
