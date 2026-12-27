@@ -1,6 +1,6 @@
 import type { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { MetricCard } from "./itemMarketAnalysisParts";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { itemMarketAnalysisCatalog } from "@/i18n/catalog/item-market-analysis";
 type Props = { model: ReturnType<typeof useItemMarketAnalysisModel> };

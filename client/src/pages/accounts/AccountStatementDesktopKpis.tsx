@@ -1,6 +1,6 @@
 // Extracted from ./AccountStatementView.tsx
 import { FileText, TrendingUp, TrendingDown, Scale } from "lucide-react";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { AccountStatementOpeningBalanceKpi } from "./AccountStatementOpeningBalance";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";

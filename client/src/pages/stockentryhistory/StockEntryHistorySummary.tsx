@@ -5,7 +5,7 @@
  * of the list without column filters.
  */
 import { Button } from "@/components/ui/button";
-import { formatCount } from "@/lib/formatNumber";
+import { formatCount } from "@/lib/format";
 import { ColumnFilterToolbar } from "@/pages/stock-ledger/columnFilterParts";
 import { ServerHeaderFilterMenu } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import {

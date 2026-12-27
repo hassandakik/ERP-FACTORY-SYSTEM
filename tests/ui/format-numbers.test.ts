@@ -1,21 +1,12 @@
 /**
- * Unit tests for client/src/lib/formatNumber.ts — the shared currency/number
+ * Unit tests for client/src/lib/format and lib/balanceSide.ts — the shared number
  * formatting helpers used across ledgers, reports, and voucher screens.
  *
  * Assertions on the fractional/grouping separator use regex character classes
  * ([.,]) so they hold regardless of the CI runner's default locale.
  */
-import {
-  drCrClass,
-  creditPositiveBalanceClass,
-  formatNumber,
-  formatCurrency,
-  formatCurrencyWithLabel,
-  formatPercent,
-  formatQuantity,
-  formatKg,
-  formatCount,
-} from "@/lib/formatNumber";
+import { creditPositiveBalanceClass, drCrClass } from "@/lib/balanceSide";
+import { formatCount, formatKg, formatNumber, formatPercent, formatQuantity } from "@/lib/format";
 
 describe("drCrClass", () => {
   it("returns red for a credit side (case-insensitive)", () => {
@@ -73,58 +64,12 @@ describe("formatNumber", () => {
   });
 
   it("rounds to the requested max decimals", () => {
-    expect(formatNumber(1.239, 2)).toMatch(/^1[.,]24$/);
-    expect(formatNumber(1.2345, 3)).toMatch(/^1[.,]235$/);
+    expect(formatNumber(1.239, { maximumFractionDigits: 2 })).toMatch(/^1[.,]24$/);
+    expect(formatNumber(1.2345, { maximumFractionDigits: 3 })).toMatch(/^1[.,]235$/);
   });
 
   it("handles negative values", () => {
     expect(formatNumber(-7)).toBe("-7");
-  });
-});
-
-describe("formatCurrency", () => {
-  it("delegates to formatNumber with 2 decimals", () => {
-    expect(formatCurrency(100)).toBe("100");
-    expect(formatCurrency(100.5)).toMatch(/^100[.,]5$/);
-    expect(formatCurrency(null)).toBe("0");
-  });
-});
-
-describe("formatCurrencyWithLabel", () => {
-  it("prefixes USD with '$ ' and shows no decimals for whole amounts", () => {
-    expect(formatCurrencyWithLabel(100, "USD")).toBe("$ 100");
-  });
-
-  it("shows two decimals for fractional USD amounts", () => {
-    expect(formatCurrencyWithLabel(99.5, "USD")).toMatch(/^\$ 99[.,]50$/);
-  });
-
-  it("accepts numeric strings", () => {
-    expect(formatCurrencyWithLabel("250", "USD")).toBe("$ 250");
-  });
-
-  it("defaults the currency to USD", () => {
-    expect(formatCurrencyWithLabel(10)).toBe("$ 10");
-  });
-
-  it("prefixes CFA and rounds to whole numbers", () => {
-    expect(formatCurrencyWithLabel(500.7, "CFA")).toBe("CFA 501");
-    expect(formatCurrencyWithLabel(500, "CFA")).toBe("CFA 500");
-  });
-
-  it("always shows ngwee for Kwacha", () => {
-    expect(formatCurrencyWithLabel(250, "ZMW")).toMatch(/^K250[.,]00$/);
-    expect(formatCurrencyWithLabel(250.5, "ZMW")).toMatch(/^K250[.,]50$/);
-  });
-
-  it("shows decimals for other currencies only when there are any", () => {
-    expect(formatCurrencyWithLabel(80, "EUR")).toMatch(/^\D+80$/);
-    expect(formatCurrencyWithLabel(80.5, "EUR")).toMatch(/^\D+80[.,]50$/);
-  });
-
-  it("returns an empty string for unparseable input", () => {
-    expect(formatCurrencyWithLabel("not-a-number", "USD")).toBe("");
-    expect(formatCurrencyWithLabel(NaN, "USD")).toBe("");
   });
 });
 

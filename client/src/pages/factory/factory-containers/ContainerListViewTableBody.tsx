@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { ContainerStatusBadge } from "./ContainerBadges";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";
 import { useContainerListViewState } from "./useContainerListViewState";

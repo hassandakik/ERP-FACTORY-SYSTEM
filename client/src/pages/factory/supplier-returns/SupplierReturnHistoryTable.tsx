@@ -12,7 +12,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useCompany } from "@/contexts/CompanyContext";
-import { formatCount } from "@/lib/formatNumber";
+import { formatCount } from "@/lib/format";
 import { apiRequest } from "@/lib/queryClient";
 import { ColumnFilterToolbar } from "@/pages/stock-ledger/columnFilterParts";
 import { ServerHeaderFilterMenu, type ServerHeaderState } from "@/pages/stock-ledger/ServerHeaderFilterMenu";

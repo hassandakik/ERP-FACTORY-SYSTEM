@@ -7,7 +7,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, RefreshCw, X } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { getThisMonthRange } from "./payrollSchemas";
 import { decodeLocationOption, encodeLocationOption } from "./payrollUtils";
 import { SellingLocationOptions } from "./PayrollFields";

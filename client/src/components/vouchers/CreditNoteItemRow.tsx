@@ -1,6 +1,6 @@
 // Extracted from ./CreditNoteTabCardSection.tsx: one returned item in the credit note cart.
 import { Trash2 } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -28,7 +28,7 @@ export function CreditNoteItemRow({
       <TableCell className="font-medium">{item.stockItemName}</TableCell>
       <TableCell>{item.locationName}</TableCell>
       <TableCell className="text-end font-mono">
-        {formatNumber(qty, 0)} {item.uom}
+        {formatQuantity(qty, 0)} {item.uom}
       </TableCell>
       <TableCell className="text-end font-mono">{formatNumber(parseFloat(item.refundRate))}</TableCell>
       <TableCell className="text-end font-mono text-primary">{formatNumber(refundAmt)}</TableCell>

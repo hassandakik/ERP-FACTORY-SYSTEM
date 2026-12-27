@@ -1,5 +1,5 @@
 // Extracted from ./CreditNoteTab.tsx to keep that module under the source-size cap.
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -188,7 +188,7 @@ export function CreditNoteTabCardSection({
                   {tNode("vouchers.refundTotal", {
                     value: (
                       <span className="font-mono text-primary">
-                        {noteCurrency === "ZMW" ? "K" : "$"} {formatNumber(totalRefund, 2)}
+                        {noteCurrency === "ZMW" ? "K" : "$"} {formatNumber(totalRefund)}
                       </span>
                     ),
                   })}

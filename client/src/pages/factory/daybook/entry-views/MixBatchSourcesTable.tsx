@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { apiNumber, type MixBatchSource } from "./types";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

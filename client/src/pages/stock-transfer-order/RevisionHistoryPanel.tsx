@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { ChevronDown, ChevronUp, GitBranch, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
@@ -123,7 +122,6 @@ export function RevisionHistoryPanel({
                     rows={revision.items}
                     scope={JSON.stringify([transferId, revision.id])}
                     readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
-                    formatNumber={formatNumber}
                   />
                 )}
               </div>

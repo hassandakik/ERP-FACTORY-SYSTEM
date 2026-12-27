@@ -16,14 +16,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { FixedProductionPlannerImage } from "./FixedProductionPlannerImage";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
 import { TINTS } from "./rawStockTints";
 
 function displayKg(value: number): string {
-  return formatNumber(value, 3);
+  return formatQuantity(value, 3);
 }
 
 export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialogProps) {

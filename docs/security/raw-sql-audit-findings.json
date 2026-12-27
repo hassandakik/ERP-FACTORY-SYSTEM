@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10854,
+    "scannedFiles": 10868,
     "perRoot": {
-      "server": 5415,
-      "shared": 376,
+      "server": 5427,
+      "shared": 377,
       "scripts": 428,
       "migrations": 219,
-      "tests": 4413
+      "tests": 4414
     },
     "totalSites": 1698,
     "byCategory": {
@@ -18342,7 +18342,7 @@
       "findingId": "RSQL-0831",
       "id": "9580a9cb1b2a80884aac",
       "path": "server/services/performance/readMicrocacheCoordinator.ts",
-      "line": 147,
+      "line": 143,
       "category": "query-text",
       "sink": "connectedClient.query",
       "context": "startReadMicrocacheCoordinator.connect",

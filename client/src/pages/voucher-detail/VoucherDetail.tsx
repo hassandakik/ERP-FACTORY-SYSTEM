@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type Currency, useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { Calendar, Hash, User, Building, Package, DollarSign } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -274,7 +274,7 @@ function itemColumns(
       headerClassName: "w-24",
       cell: (item) => (
         <>
-          {formatNumber(item.quantity, 0)} {item.unit}
+          {formatQuantity(item.quantity, 0)} {item.unit}
         </>
       ),
       footer: (
