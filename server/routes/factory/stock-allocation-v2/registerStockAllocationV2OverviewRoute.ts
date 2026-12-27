@@ -7,7 +7,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, customers } from "@shared/schema";
 import { eq, inArray, sql } from "drizzle-orm";
-import { syncProformaReservations } from "./_stockReservationHelper";
+import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

@@ -21,7 +21,7 @@ vi.mock("../server/db", async () => {
   };
 });
 
-import { computeNetPositionInventory } from "../server/routes/factory/employee-pos/netPositionInventory";
+import { computeNetPositionInventory } from "../server/services/factory/employee-pos/netPositionInventory";
 
 describe("net position inventory", () => {
   it("values material on the table to the exact cent", async () => {

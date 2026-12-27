@@ -9,7 +9,7 @@ import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/di
 import { LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigate } from "./types";
 import { apiNumber } from "./types";
 import { ViewUsd } from "@/components/ViewUsd";

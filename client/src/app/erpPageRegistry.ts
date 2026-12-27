@@ -92,7 +92,6 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
   {
     label: "AI Tools",
     color: NAV_COLOR.analytics,
-    devOnly: true,
     items: [
       { title: "AI Command Center", url: "/ai-command-center", icon: Bot },
       { title: "AI Validation", url: "/ai-validation", icon: ShieldCheck },

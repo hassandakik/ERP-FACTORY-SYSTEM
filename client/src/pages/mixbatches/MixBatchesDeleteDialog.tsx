@@ -1,7 +1,7 @@
 // Extracted from ./MixBatches.tsx
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useMixBatchesState } from "./useMixBatchesState";

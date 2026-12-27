@@ -1,7 +1,7 @@
 // Extracted from ./production-value-report.ts: a stage of production-value-report.
 import { db } from "../../../db";
 import { getLockedSupplierRatesReadOnlyBulk } from "../../../services/factory/rawStockLockedRateBulk";
-import { BatchRateDecimal } from "./production-value-math";
+import { BatchRateDecimal } from "../../../services/factory/bale-exports/production-value-math";
 import { factoryMixBatchSources } from "@shared/schema";
 import { inArray } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";

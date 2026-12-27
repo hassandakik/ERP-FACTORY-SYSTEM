@@ -9,7 +9,7 @@ import {
   FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL,
   loadFactorySupplierLedgerLines,
   loadFactorySupplierLedgerViews,
-} from "./balance/factorySupplierLedger";
+} from "../../../services/factory/suppliers/balance/factorySupplierLedger";
 import { entryNativeAmounts } from "../../../services/factory/voucherEntryCurrency";
 import { loadSupplierStatementLedger } from "./loadSupplierStatementLedger";
 import { loadSupplierStatementFxTransfers } from "./loadSupplierStatementFxTransfers";

@@ -17,7 +17,7 @@ import { z } from "zod";
 import { registerBaleLookupArticleRoutes } from "./baleLookupArticleRoutes";
 import { baleLabelPrints, factoryBaleProducts, factoryBales } from "@shared/schema";
 import { registerBaleReferenceLookupRoutes } from "./registerBaleReferenceLookupRoutes";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import {
   AMBIGUOUS_REFERENCE,
   lockChangeableBale,

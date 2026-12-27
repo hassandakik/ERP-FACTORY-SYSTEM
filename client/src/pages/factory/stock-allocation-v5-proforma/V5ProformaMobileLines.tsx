@@ -1,5 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";

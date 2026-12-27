@@ -16,7 +16,7 @@ import {
   factorySupplierUpdateSchema,
   parseFactorySupplierOpening,
   updateFactorySupplierTx,
-} from "./factorySupplierWrites";
+} from "../../../../services/factory/suppliers/crud/factorySupplierWrites";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";

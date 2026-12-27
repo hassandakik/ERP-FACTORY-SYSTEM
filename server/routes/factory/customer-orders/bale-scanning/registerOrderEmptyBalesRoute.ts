@@ -5,15 +5,15 @@ import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
 import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderBaleRemovals, customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
+import { lockCustomerOrderTx } from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
 import { hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";

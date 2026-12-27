@@ -1,6 +1,6 @@
 // Extracted from ./recordOrderBaleScan.ts
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { customerOrders } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import type { BaleScanContext, BaleScanStop, BaleScanTx } from "./orderBaleScanTypes";

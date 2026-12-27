@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toMoney } from "../server/lib/money";
-import { supplierUsdEquivalent } from "../server/routes/factory/suppliers/balance/supplierUsdEquivalent";
+import { supplierUsdEquivalent } from "../server/services/factory/suppliers/balance/supplierUsdEquivalent";
 import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 describe("ABO SOBHI DIRECT isolated correction — company 12 container 82", () => {

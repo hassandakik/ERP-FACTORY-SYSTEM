@@ -1,7 +1,7 @@
 import { and, eq, gt } from "drizzle-orm";
 import { customerOrderCharges, customerOrders, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { type TripPoScope } from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { type TripPoScope } from "../../factory/customer-orders/loadingDispatchPoExportData";
 
 export async function readChargeDebitLedgers(tx: DbTransaction, scope: TripPoScope, customerId: number) {
   const debitEntries = await tx

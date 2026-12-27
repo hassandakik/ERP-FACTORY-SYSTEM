@@ -10,12 +10,15 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import {
+  editableProductBalesScope,
+  syncLinkedBaleProductName,
+} from "../../../services/factory/products/syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { pickEditableProductFields, productWriteFailure } from "./productWriteHelpers";
-import { resolveNewProductCodes } from "./productArticleCodes";
+import { pickEditableProductFields, productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
+import { resolveNewProductCodes } from "../../../services/factory/products/productArticleCodes";
 import { insertProductWithCodeRetry, productCreationAuthorizationError, productNameTaken } from "./productCreation";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createFactoryProductInput, updateFactoryProductInput } from "./factoryProductRouteSchemas";

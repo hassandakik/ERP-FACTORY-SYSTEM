@@ -51,7 +51,7 @@ import { readFactorySackSourceTx } from "../server/services/retail/retail-sack-c
 import {
   buildFactoryCustomerStatement,
   withRunningBalances,
-} from "../server/routes/factory/customers-core/statementRows";
+} from "../server/services/factory/customers-core/statementRows";
 import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import { defined } from "@shared/defined";
 

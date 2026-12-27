@@ -3,7 +3,7 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Badge } from "@/components/ui/badge";
 import type { DataTableColumnInput } from "@/components/ui/data-table";
 import { ChevronRight, FolderOpen } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { activationProps } from "@/lib/keyboardActivation";
 import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -42,18 +42,18 @@ export function GroupCard({
         <div className="text-end">
           <p className="text-xs text-muted-foreground">OTW</p>
           {g.otwQty > 0 ? (
-            <p className="text-sm font-mono font-semibold text-primary">{formatNumber(g.otwQty, 0)}</p>
+            <p className="text-sm font-mono font-semibold text-primary">{formatQuantity(g.otwQty, 0)}</p>
           ) : (
             <p className="text-sm font-mono text-muted-foreground">—</p>
           )}
         </div>
         <div className="text-end">
           <p className="text-xs text-muted-foreground">{t("stockotw.inHand")}</p>
-          <p className="text-sm font-mono">{formatNumber(g.inHandQty, 0)}</p>
+          <p className="text-sm font-mono">{formatQuantity(g.inHandQty, 0)}</p>
         </div>
         <div className="text-end">
           <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
-          <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
+          <p className="text-sm font-mono font-semibold">{formatQuantity(g.totalQty, 0)}</p>
         </div>
         {costFieldsAllowed && (
           <div className="text-end hidden md:block">
@@ -66,11 +66,11 @@ export function GroupCard({
       {/* Mobile: show total qty only */}
       <div className="sm:hidden text-end shrink-0">
         <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
-        <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
+        <p className="text-sm font-mono font-semibold">{formatQuantity(g.totalQty, 0)}</p>
         <p className="text-[11px] font-mono text-muted-foreground" dir="ltr">
           {tNode("stockotw.inHand2", {
-            value: g.otwQty > 0 ? `${t("stockotw.otw", { otwQty: formatNumber(g.otwQty, 0) })} ` : "",
-            inHandQty: formatNumber(g.inHandQty, 0),
+            value: g.otwQty > 0 ? `${t("stockotw.otw", { otwQty: formatQuantity(g.otwQty, 0) })} ` : "",
+            inHandQty: formatQuantity(g.inHandQty, 0),
           })}
         </p>
       </div>
@@ -96,7 +96,7 @@ export function GroupsTotalsFooter({
         <div className="text-end w-16">
           <p className="text-xs text-muted-foreground">OTW</p>
           <p className="text-sm font-mono font-semibold text-primary" data-testid="total-otw-qty">
-            {formatNumber(
+            {formatQuantity(
               groups.reduce((s, g) => s + g.otwQty, 0),
               0
             )}
@@ -105,7 +105,7 @@ export function GroupsTotalsFooter({
         <div className="text-end w-20">
           <p className="text-xs text-muted-foreground">{t("stockotw.inHand")}</p>
           <p className="text-sm font-mono font-semibold" data-testid="total-inhand-qty">
-            {formatNumber(
+            {formatQuantity(
               groups.reduce((s, g) => s + g.inHandQty, 0),
               0
             )}
@@ -114,7 +114,7 @@ export function GroupsTotalsFooter({
         <div className="text-end w-20">
           <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
           <p className="text-sm font-mono font-semibold" data-testid="total-combined-qty">
-            {formatNumber(
+            {formatQuantity(
               groups.reduce((s, g) => s + g.totalQty, 0),
               0
             )}
@@ -167,28 +167,32 @@ export function itemDesktopColumns({
       header: stockotwText("stockotw.otwQty2"),
       numeric: true,
       className: "font-mono",
-      footer: formatNumber(totals.otwQty, 0),
+      footer: formatQuantity(totals.otwQty, 0),
       footerClassName: "font-mono text-primary",
       cell: (row) =>
-        row.otwQty > 0 ? <span className="text-primary font-semibold">{formatNumber(row.otwQty, 0)}</span> : noFigure(),
+        row.otwQty > 0 ? (
+          <span className="text-primary font-semibold">{formatQuantity(row.otwQty, 0)}</span>
+        ) : (
+          noFigure()
+        ),
     },
     {
       id: "inHand",
       header: stockotwText("stockotw.inHandQty"),
       numeric: true,
       className: "font-mono",
-      footer: formatNumber(totals.inHandQty, 0),
+      footer: formatQuantity(totals.inHandQty, 0),
       footerClassName: "font-mono",
-      cell: (row) => (row.inHandQty > 0 ? formatNumber(row.inHandQty, 0) : noFigure()),
+      cell: (row) => (row.inHandQty > 0 ? formatQuantity(row.inHandQty, 0) : noFigure()),
     },
     {
       id: "total",
       header: stockotwText("stockotw.totalQty"),
       numeric: true,
       className: "font-mono font-semibold",
-      footer: formatNumber(totals.totalQty, 0),
+      footer: formatQuantity(totals.totalQty, 0),
       footerClassName: "font-mono",
-      cell: (row) => formatNumber(row.totalQty, 0),
+      cell: (row) => formatQuantity(row.totalQty, 0),
     },
     costFieldsAllowed && {
       id: "avgRate",
@@ -228,18 +232,18 @@ export function ItemMobileCard({ row, costFieldsAllowed, formatAmount }: Money &
         {row.otwQty > 0 && (
           <div>
             <span className="text-muted-foreground">OTW </span>
-            <span className="font-mono font-semibold text-primary">{formatNumber(row.otwQty, 0)}</span>
+            <span className="font-mono font-semibold text-primary">{formatQuantity(row.otwQty, 0)}</span>
           </div>
         )}
         {row.inHandQty > 0 && (
           <div>
             <span className="text-muted-foreground">{t("stockotw.inHand")} </span>
-            <span className="font-mono">{formatNumber(row.inHandQty, 0)}</span>
+            <span className="font-mono">{formatQuantity(row.inHandQty, 0)}</span>
           </div>
         )}
         <div>
           <span className="text-muted-foreground">{t("stockotw.total")} </span>
-          <span className="font-mono font-semibold">{formatNumber(row.totalQty, 0)}</span>
+          <span className="font-mono font-semibold">{formatQuantity(row.totalQty, 0)}</span>
         </div>
         {costFieldsAllowed && row.avgRate > 0 && (
           <div>
@@ -268,7 +272,7 @@ export function ItemsMobileTotal({
       <div className="text-end">
         {costFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(totals.combinedValue)}</p>}
         <p className="text-xs text-muted-foreground font-mono">
-          {tNode("stockotw.units", { totalQty: formatNumber(totals.totalQty, 0) })}
+          {tNode("stockotw.units", { totalQty: formatQuantity(totals.totalQty, 0) })}
         </p>
       </div>
     </div>

@@ -14,7 +14,10 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customers, insertCustomerSchema, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, count, desc, sql } from "drizzle-orm";
-import { getCustomerLedgerAndMemo, splitBalanceFields } from "./customerLedgerSplit";
+import {
+  getCustomerLedgerAndMemo,
+  splitBalanceFields,
+} from "../../../services/factory/customers-core/customerLedgerSplit";
 import { customerService } from "../../customers/customerService";
 import { getCustomerAuditActor } from "../../customers/customerRequestContext";
 import { registerFactoryDaybookRoutes } from "./factoryDaybookRoutes";

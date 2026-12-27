@@ -9,7 +9,7 @@ import type {
   ImportedBaleProductsByName,
   ReimportBaleRow,
   ReimportTx,
-} from "./baleReimportTypes";
+} from "../../../services/factory/bales/baleReimportTypes";
 
 /** Creates the bales of the sheet (and any product the sheet names for the first time). */
 export async function createReimportedBalesTx(

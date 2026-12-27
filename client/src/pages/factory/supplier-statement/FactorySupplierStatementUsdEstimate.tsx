@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { useFactorySupplierStatementState } from "./useFactorySupplierStatementState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";

@@ -14,7 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { GroundScanTable } from "../groundscan/components/GroundScanTable";
 import { GroundScanSection } from "./useGroundScanState";
 import { useGroundScanModel } from "./GroundScanModel";
@@ -157,7 +157,7 @@ export default function GroundScan() {
             {tNode("factory-production.totalWeight2", {
               span: (
                 <span className="font-semibold text-foreground">
-                  {tNode("factory-production.kg3", { totalWeight: formatNumber(gs.totalWeight, 2) })}
+                  {tNode("factory-production.kg3", { totalWeight: formatNumber(gs.totalWeight) })}
                 </span>
               ),
             })}

@@ -4,7 +4,7 @@ import type Decimal from "decimal.js";
 import type { DbTransaction } from "../../../db";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { firstRow, resultRows } from "../../../lib/queryResult";
-import type { DispatchInvoiceBatch } from "./loadDispatchInvoiceBatchTx";
+import type { DispatchInvoiceBatch } from "../../../services/factory/dispatch-batches/loadDispatchInvoiceBatchTx";
 
 /**
  * Steps 5–7 of the generate-invoice transaction: assign the invoice number,

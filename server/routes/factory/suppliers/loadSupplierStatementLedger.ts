@@ -16,7 +16,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { buildSettlementStatementRow } from "./balance/settlementPools";
+import { buildSettlementStatementRow } from "../../../services/factory/suppliers/balance/settlementPools";
 import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../services/factory/voucherEntryCurrency";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";

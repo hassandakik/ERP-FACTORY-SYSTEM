@@ -12,7 +12,7 @@ import { reserveRestoredBalesTx } from "../../../../services/factory/customer-or
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { writeDaybookEntry, recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { logAudit } from "../../../helpers/auditHelpers";
 import { factoryBales, customerOrders, customerOrderBales, customers, factoryDaybookEntries } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";

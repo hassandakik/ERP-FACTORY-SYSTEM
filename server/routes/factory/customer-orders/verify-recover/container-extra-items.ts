@@ -11,7 +11,7 @@ import { requireAuth } from "../../../../auth";
 import { resultRows } from "../../../../lib/queryResult";
 import { parseId } from "../../../../lib/parseId";
 import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
-import { recalculateOrderTotalsForScannedArticle } from "../bale-scanning/incrementalTotals";
+import { recalculateOrderTotalsForScannedArticle } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
 import { z } from "zod";
 import {
   emptyBody,
@@ -28,7 +28,7 @@ import {
   type PriceRow,
   type ExtraLineRow,
   type ExtraInput,
-} from "./container-extra-items-helpers";
+} from "../../../../services/factory/customer-orders/verify-recover/container-extra-items-helpers";
 
 // One article row, from the dialog (PUT) or the Excel panel (import).
 // validateExtraItems keeps its per-row code, quantity and price checks.

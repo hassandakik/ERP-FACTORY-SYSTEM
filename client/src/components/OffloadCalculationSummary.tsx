@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useOffloadDialogModel } from "./OffloadDialogModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

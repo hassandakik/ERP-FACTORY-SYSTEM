@@ -4,7 +4,7 @@ import {
   compareFactoryLoadingDispatch,
   type ComparisonBale,
   type ComparisonScan,
-} from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+} from "../server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { defined } from "@shared/defined";
 
 const loaded: ComparisonBale[] = [

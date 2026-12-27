@@ -1,5 +1,5 @@
 import { formatMoneyNumber } from "@/lib/moneyDisplay";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";

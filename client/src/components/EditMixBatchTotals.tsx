@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { ViewUsd } from "@/components/ViewUsd";
 import type { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

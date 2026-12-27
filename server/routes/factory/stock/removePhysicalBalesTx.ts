@@ -16,10 +16,10 @@ import { toMoney } from "../../../lib/money";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { reversePriorityAllocationForDeletedBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { type PriorityScanTransaction } from "../customer-orders/priority-scan-queue/priorityScanQueue";
+import { type PriorityScanTransaction } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import type { prepareBalesForPhysicalDeletionTx } from "./prepareBalesForPhysicalDeletionTx";
 import { liveOrderLink, PhysicalBaleDeletionError } from "./prepareBalesForPhysicalDeletionTx";
-import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "./baleRemovalCycles";
+import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../../../services/factory/stock/baleRemovalCycles";
 import { defined } from "@shared/defined";
 
 const movementAdapter = createDatabaseStockMovementAdapter();

@@ -18,7 +18,7 @@ import {
   getLoadingPlanKind,
   usesLiveMasterProforma,
 } from "../server/routes/factory/customer-orders/shared/proformaPlan";
-import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerOrderCrudRoutes } from "../server/routes/factory/customer-orders/order-crud/orderCrudRoutes";
 import { registerOrderLoadingRoutes } from "../server/routes/factory/customer-orders/finalize-loading/loading";

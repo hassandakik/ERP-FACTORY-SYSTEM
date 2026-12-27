@@ -8,7 +8,7 @@ import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/i
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factorySettings } from "@shared/schema";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";

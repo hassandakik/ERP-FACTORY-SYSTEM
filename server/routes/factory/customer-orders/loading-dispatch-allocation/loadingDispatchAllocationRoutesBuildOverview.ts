@@ -1,5 +1,10 @@
 // Extracted from ./loadingDispatchAllocationRoutes.ts to keep that module under the source-size cap.
-import { code, num, str, type Source } from "./loadingDispatchAllocationRoutesParsePlan";
+import {
+  code,
+  num,
+  str,
+  type Source,
+} from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 
 interface LoadedArticle {
   articleCode: string;

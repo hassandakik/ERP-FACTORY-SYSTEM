@@ -11,7 +11,7 @@ vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, n
 
 import { db } from "../server/db";
 import { mergeNewProformaArticles } from "../server/routes/factory/customer-orders/shared/proformaPlan";
-import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../server/services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";

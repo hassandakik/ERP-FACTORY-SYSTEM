@@ -4,7 +4,7 @@ import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { UseReactToPrintFn } from "react-to-print";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

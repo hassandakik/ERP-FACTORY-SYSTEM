@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { EmptyState } from "@/components/ui/page-state";

@@ -4,7 +4,7 @@
  * Extracted from PostOffloadDialog.tsx during the Phase 4 god-file split.
  */
 import { CheckCircle2 } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import type { MutationResult } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

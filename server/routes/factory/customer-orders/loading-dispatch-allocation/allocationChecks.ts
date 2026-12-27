@@ -1,5 +1,12 @@
-import type { Source, Loaded, parsePlan } from "./loadingDispatchAllocationRoutesParsePlan";
-import { fail, num } from "./loadingDispatchAllocationRoutesParsePlan";
+import type {
+  Source,
+  Loaded,
+  parsePlan,
+} from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
+import {
+  fail,
+  num,
+} from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 import { buildOverview } from "./loadingDispatchAllocationRoutesBuildOverview";
 import { defined } from "@shared/defined";
 

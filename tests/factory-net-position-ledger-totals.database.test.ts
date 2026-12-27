@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
-import { loadFactoryLedgerTotals } from "../server/routes/factory/employee-pos/netPositionLedgerBalancesQueries";
+import { loadFactoryLedgerTotals } from "../server/services/factory/employee-pos/netPositionLedgerBalancesQueries";
 import { buildFxWalletReportBasesFromTotals } from "../server/services/factory/fxAgentNetPositionBasis";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
