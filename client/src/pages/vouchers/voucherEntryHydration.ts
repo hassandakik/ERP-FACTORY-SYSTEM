@@ -1,5 +1,5 @@
 import type { UseVoucherHydrationProps } from "./useVoucherHydrationTypes";
-import { sharesAccount, type SavedLineAccount } from "./savedLineAccounts";
+import { savedLinesAreNamed, sharesAccount, type SavedLineAccount } from "./savedLineAccounts";
 import { typedAmount, typedEntries } from "./voucherMoney";
 
 type Voucher = NonNullable<UseVoucherHydrationProps["voucherToEdit"]>;
@@ -53,19 +53,29 @@ export function entryAmount(entry: Entry, paymentEntry: Entry, voucherToEdit: Vo
   const useCredit = voucherToEdit.voucherType === "Payment" ? !!isLiabilityPayment : !isLiabilityPayment;
   return typedAmount(entry, useCredit ? "credit" : "debit", voucherToEdit);
 }
-export function partiesReady(
-  entries: SavedLineAccount[],
-  factoryCount: number,
-  suppliersFetched: boolean,
-  customersFetched: boolean
-) {
-  // Per-type guards: only wait for a list when the voucher actually uses it.
-  const needsFactorySuppliers = entries.some((e) => e.factorySupplierId);
-  if (needsFactorySuppliers && factoryCount === 0) return false;
-  const needsSuppliers = entries.some((e) => e.supplierId);
-  if (needsSuppliers && !suppliersFetched) return false;
-  const needsCustomers = entries.some((e) => e.customerId);
-  if (needsCustomers && !customersFetched) return false;
 
-  return true;
+interface AccountListState {
+  ledgerAccountsFetched: boolean;
+  bankAccountsFetched: boolean;
+  suppliersFetched: boolean;
+  customersFetched: boolean;
+  factorySupplierCount: number;
+}
+
+/**
+ * Whether a saved voucher's lines can fill the form, which happens once, with every account
+ * named. Lines the server named need no list; an unnamed one waits for the lists it uses.
+ */
+export function savedLinesReady(entries: SavedLineAccount[], lists: AccountListState) {
+  if (savedLinesAreNamed(entries, lists.bankAccountsFetched)) return true;
+  if (!lists.ledgerAccountsFetched || !lists.bankAccountsFetched) return false;
+  return partiesReady(entries, lists);
+}
+
+function partiesReady(entries: SavedLineAccount[], lists: AccountListState) {
+  // Per-type guards: only wait for a list when the voucher actually uses it.
+  const waitsForFactorySuppliers = lists.factorySupplierCount === 0 && entries.some((e) => e.factorySupplierId);
+  const waitsForSuppliers = !lists.suppliersFetched && entries.some((e) => e.supplierId);
+  const waitsForCustomers = !lists.customersFetched && entries.some((e) => e.customerId);
+  return !waitsForFactorySuppliers && !waitsForSuppliers && !waitsForCustomers;
 }

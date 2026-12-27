@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { JournalVoucherEntry, JournalVoucherToEdit } from "./types";
-import { savedLineAccount, savedLinesAreNamed } from "../savedLineAccounts";
-import { partiesReady } from "../voucherEntryHydration";
+import { savedLineAccount } from "../savedLineAccounts";
+import { savedLinesReady } from "../voucherEntryHydration";
 import { typedAmount, typedEntries } from "../voucherMoney";
 import { emptyJournal, useJournalFormState } from "./useJournalFormState";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
@@ -164,10 +164,14 @@ export function useJournalAccountSidebar({
     const entries = journalLines(voucherToEdit);
     if (!voucherToEdit || !entries.length) return;
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
-    if (!savedLinesAreNamed(entries, bankAccountsFetched)) {
-      if (!ledgerAccountsFetched || !bankAccountsFetched) return;
-      if (!partiesReady(entries, factorySuppliersList.length, suppliersFetched, customersFetched)) return;
-    }
+    const listState = {
+      ledgerAccountsFetched,
+      bankAccountsFetched,
+      suppliersFetched,
+      customersFetched,
+      factorySupplierCount: factorySuppliersList.length,
+    };
+    if (!savedLinesReady(entries, listState)) return;
     const lists = { ledgerAccounts, bankAccounts, suppliers, factorySuppliersList, employees, fixedAssets, customers };
     const formEntries = entries.map((entry) => ({
       ...savedLineAccount(entry, lists, "journal"),

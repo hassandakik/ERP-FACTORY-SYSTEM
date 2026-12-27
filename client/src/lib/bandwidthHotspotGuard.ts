@@ -74,7 +74,6 @@ const HOTSPOT_RULES: HotspotCacheRule[] = [
   { pattern: /^\/api\/factory\/suppliers\/\d+\/broker-statement$/, ttlMs: 30_000, scope: "live" },
   { pattern: /^\/api\/factory\/categories$/, ttlMs: 5 * 60_000, scope: "reference" },
   { pattern: /^\/api\/accounts\/all$/, ttlMs: 30_000, scope: "live" },
-  { pattern: /^\/api\/accounts\/voucher-sidebar$/, ttlMs: 30_000, scope: "live" },
   { pattern: /^\/api\/audit-log$/, ttlMs: 30_000, scope: "live" },
   { pattern: /^\/api\/vouchers\/\d+$/, ttlMs: 30_000, scope: "live" },
   { pattern: /^\/api\/employees$/, ttlMs: 5 * 60_000, scope: "reference" },

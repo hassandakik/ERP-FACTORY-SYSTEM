@@ -1,6 +1,5 @@
 // Extracted from ./useStockAdjustmentFormModel.ts
 import { useRef } from "react";
-import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useQuery } from "@tanstack/react-query";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -64,7 +63,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     queryKey: [API.locations.list.path, selectedCompany?.id],
   });
 
-  const { data: voucherToEdit } = useEditSourceQuery<AdjustmentVoucher>({
+  const { data: voucherToEdit } = useQuery<AdjustmentVoucher>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
@@ -74,7 +73,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     },
   });
 
-  const { data: stockAdjustmentToEdit } = useEditSourceQuery<StockAdjustmentResponse>({
+  const { data: stockAdjustmentToEdit } = useQuery<StockAdjustmentResponse>({
     queryKey: ["/api/stock-adjustments", voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => loadStockAdjustmentToEdit(voucherIdToEdit),

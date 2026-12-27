@@ -1,5 +1,5 @@
-import { partiesReady, paymentSide, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
-import { savedLineAccount, savedLinesAreNamed } from "./savedLineAccounts";
+import { savedLinesReady, paymentSide, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { savedLineAccount } from "./savedLineAccounts";
 import { typedEntries } from "./voucherMoney";
 import { useEffect, useRef } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
@@ -40,12 +40,14 @@ export function useVoucherHydration({
     }
 
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
-    // The form fills once, so every account must have its name by then. Lines the server
-    // named need no list; only an unnamed line waits for the lists to settle.
-    if (!savedLinesAreNamed(voucherToEdit.entries, bankAccountsFetched)) {
-      if (!ledgerAccountsFetched || !bankAccountsFetched) return;
-      if (!partiesReady(voucherToEdit.entries, factorySuppliersList.length, suppliersFetched, customersFetched)) return;
-    }
+    const listState = {
+      ledgerAccountsFetched,
+      bankAccountsFetched,
+      suppliersFetched,
+      customersFetched,
+      factorySupplierCount: factorySuppliersList.length,
+    };
+    if (!savedLinesReady(voucherToEdit.entries, listState)) return;
     const paymentEntry = paymentSide(voucherToEdit, voucherToEdit.entries);
     if (!paymentEntry) return;
 
