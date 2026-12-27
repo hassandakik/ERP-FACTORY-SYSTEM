@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pencil, Star, Trash2 } from "lucide-react";
-
 import { toIsoLocalDate } from "@/lib/format";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -36,6 +35,15 @@ function RenameProformaButton({
     >
       <Pencil className="h-3 w-3 text-muted-foreground" />
     </Button>
+  );
+}
+
+/** Where the proforma goes and the day it was made. */
+function ProformaCaption({ destination, createdAt }: { destination: string; createdAt: Proforma["createdAt"] }) {
+  return (
+    <div className="text-xs text-muted-foreground">
+      {destination} · {formatDatePattern(new Date(createdAt), "MMM d, yyyy")}
+    </div>
   );
 }
 
@@ -155,10 +163,7 @@ export function SupplierProformasSection({
                       {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
                       <span className="text-sm font-medium truncate">{p.reference}</span>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {destinationLabel(p.destinationCompanyId)} ·{" "}
-                      {formatDatePattern(new Date(p.createdAt), "MMM d, yyyy")}
-                    </div>
+                    <ProformaCaption destination={destinationLabel(p.destinationCompanyId)} createdAt={p.createdAt} />
                   </>
                 )}
               </StopRowActivation>
