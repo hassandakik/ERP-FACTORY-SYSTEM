@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T10:09:04.588Z",
+  "changes": [
+    "Another 105 pieces of business logic, such as undoing a company reset, deleting a ledger account or adding a dispatch charge, now live in their own named functions instead of the web request files. Nothing changes on screen."
+  ]
+}
