@@ -1,14 +1,13 @@
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, eq, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { requireAuth } from "../../auth";
-
+import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { ledgerAccounts } from "@shared/schema";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { parseListPagination, wantsListPagination } from "../../lib/listPagination";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import { loadLedgerAccountsPage } from "../../services/ledger/loadLedgerAccountsPage";
 
 const PAGE_SIZES = { defaultPageSize: 100, maxPageSize: 250 };
 
@@ -52,7 +51,41 @@ export function registerLedgerAccountPaginationRoutes(app: Express): void {
 
       const { page, limit, offset } = parseListPagination(req.query, PAGE_SIZES);
       const where = and(...conditions);
-      const { total, totalPages, data } = await loadLedgerAccountsPage({ postingPicker, where, limit, offset });
+      const dataQuery = postingPicker
+        ? db
+            .select({
+              id: ledgerAccounts.id,
+              code: ledgerAccounts.code,
+              name: ledgerAccounts.name,
+              accountType: ledgerAccounts.accountType,
+              subType: ledgerAccounts.subType,
+              parentId: ledgerAccounts.parentId,
+              active: ledgerAccounts.active,
+              isHidden: ledgerAccounts.isHidden,
+            })
+            .from(ledgerAccounts)
+            .where(where)
+            .orderBy(asc(ledgerAccounts.code), asc(ledgerAccounts.id))
+            .limit(limit)
+            .offset(offset)
+        : db
+            .select()
+            .from(ledgerAccounts)
+            .where(where)
+            .orderBy(asc(ledgerAccounts.code), asc(ledgerAccounts.id))
+            .limit(limit)
+            .offset(offset);
+
+      const [countRows, data] = await Promise.all([
+        db
+          .select({ total: sql<number>`count(*)::int` })
+          .from(ledgerAccounts)
+          .where(where),
+        dataQuery,
+      ]);
+
+      const total = countRows[0]?.total ?? 0;
+      const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
       applyPaginationHeaders(res, total, page, limit, totalPages);
       return res.json({
         items: data,

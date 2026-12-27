@@ -12,7 +12,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { containerFreight, containerFreightPayments } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import {
   getFreightContainerId,
   verifyContainerOwnership,
@@ -26,7 +26,6 @@ import {
 } from "./freightRoutesHelpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
-import { loadContainerFreightStatus } from "../../../services/factory/docs-users/loadContainerFreightStatus";
 
 export function registerFactoryFreightRoutes(app: Express) {
   // ─────── CONTAINER FREIGHT ───────
@@ -240,7 +239,42 @@ export function registerFactoryFreightRoutes(app: Express) {
     try {
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return res.json({});
-      res.json(await loadContainerFreightStatus(companyId));
+      const allFreight = await db.select().from(containerFreight).where(eq(containerFreight.companyId, companyId));
+      const freightIds = allFreight.map((f) => f.id);
+      let allPayments: (typeof containerFreightPayments.$inferSelect)[] = [];
+      if (freightIds.length > 0) {
+        allPayments = await db
+          .select()
+          .from(containerFreightPayments)
+          .where(inArray(containerFreightPayments.containerFreightId, freightIds));
+      }
+      const paymentsByFreight = new Map<number, number>();
+      for (const p of allPayments) {
+        paymentsByFreight.set(
+          p.containerFreightId,
+          (paymentsByFreight.get(p.containerFreightId) || 0) + Number(p.amount)
+        );
+      }
+      const statusByContainer: Record<number, { totalFreight: number; totalPaid: number; status: string }> = {};
+      for (const fr of allFreight) {
+        const cid = fr.containerId;
+        if (!statusByContainer[cid]) statusByContainer[cid] = { totalFreight: 0, totalPaid: 0, status: "NONE" };
+        statusByContainer[cid].totalFreight += Number(fr.freightAmount);
+        statusByContainer[cid].totalPaid += paymentsByFreight.get(fr.id) || 0;
+      }
+      for (const cid of Object.keys(statusByContainer)) {
+        const s = statusByContainer[Number(cid)];
+        const resolveTotalFreightNonePaid = () =>
+          s.totalFreight === 0
+            ? "NONE"
+            : s.totalPaid >= s.totalFreight
+              ? "PAID"
+              : s.totalPaid > 0
+                ? "PARTIAL"
+                : "UNPAID";
+        s.status = resolveTotalFreightNonePaid();
+      }
+      res.json(statusByContainer);
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

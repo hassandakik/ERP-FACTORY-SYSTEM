@@ -17,8 +17,8 @@ import {
   getConversationHistoryForAI,
   getAllChatHistory,
 } from "../../chatService";
-import { userCompanyRoles, chatMessages } from "@shared/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { users, userCompanyRoles, chatMessages } from "@shared/schema";
+import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { chatMessageRateLimiter } from "./_helpers";
@@ -26,7 +26,6 @@ import { validateRequest } from "../../lib/validateRequest";
 import { sendMessageInput, deleteSessionInput } from "./messagesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import { loadCompanyChatHistory } from "../../services/chatbot/loadCompanyChatHistory";
 
 type ChatResult = Awaited<ReturnType<typeof chat>>;
 
@@ -167,7 +166,39 @@ export function registerChatbotMessageRoutes(app: Express) {
       // Enrich with username and role. NULL authors never match the IN lists
       // below, so dropping them here cannot change which users are fetched.
       const userIds = Array.from(new Set(history.map((h) => h.userId).filter((id): id is string => id !== null)));
-      res.json(await loadCompanyChatHistory({ userIds, companyId, userRole, history }));
+      const usersList =
+        userIds.length > 0
+          ? await db.select({ id: users.id, username: users.username }).from(users).where(inArray(users.id, userIds))
+          : [];
+
+      const userMap = new Map(usersList.map((u) => [u.id, u.username]));
+
+      // Fetch roles for all message authors in this company
+      let developerUserIds = new Set<string>();
+      if (userIds.length > 0) {
+        const roleRows = await db
+          .select({ userId: userCompanyRoles.userId, role: userCompanyRoles.role })
+          .from(userCompanyRoles)
+          .where(
+            and(
+              eq(userCompanyRoles.companyId, companyId),
+              eq(userCompanyRoles.role, "Developer"),
+              inArray(userCompanyRoles.userId, userIds.map(String))
+            )
+          );
+        developerUserIds = new Set(roleRows.map((r) => String(r.userId)));
+      }
+
+      // Admin/Owner cannot see Developer users' chats; Developer can see everything
+      const isDeveloper = hasRolePermission(userRole, "system.developer");
+      const filteredHistory = isDeveloper ? history : history.filter((h) => !developerUserIds.has(String(h.userId)));
+
+      const enrichedHistory = filteredHistory.map((h) => ({
+        ...h,
+        username: userMap.get(h.userId ?? "") || "Unknown",
+      }));
+
+      res.json(enrichedHistory);
     } catch (error: unknown) {
       sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
