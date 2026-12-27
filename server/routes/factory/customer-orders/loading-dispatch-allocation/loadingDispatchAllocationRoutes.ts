@@ -29,6 +29,7 @@ import { buildOverview } from "./loadingDispatchAllocationRoutesBuildOverview";
 import { z } from "zod";
 import { emptyQuery, positiveIntParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 // No client sends this today. parsePlan keeps its own INVALID_* answers for
 // duplicate codes, negative or fractional quantities and bad bale ids.
@@ -80,7 +81,7 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
         if (error instanceof PlanningError)
           return res.status(error.status).json({ code: error.code, message: error.message });
         logger.error("Failed to load dispatch allocation", { error });
-        return res.status(500).json({ message: "Could not load truck allocations" });
+        return sendHttpError(res, error, { message: "Could not load truck allocations" });
       }
     }
   );
@@ -215,7 +216,7 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
         if (error instanceof PlanningError)
           return res.status(error.status).json({ code: error.code, message: error.message });
         logger.error("Failed to update dispatch allocation", { error });
-        return res.status(500).json({ message: "Could not save truck allocation" });
+        return sendHttpError(res, error, { message: "Could not save truck allocation" });
       }
     }
   );

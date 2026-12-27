@@ -10,7 +10,7 @@ import {
   intelligenceFlags,
 } from "@shared/factoryIntelligence/features";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
-import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
+import { errorStatus, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { ReportQueueFullError } from "../../../services/factory-intelligence/reportCache";
 import {
@@ -20,6 +20,7 @@ import {
 } from "../../../services/factory-intelligence/settingsStore";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export interface FeatureAccess {
   companyId: number;
@@ -96,9 +97,6 @@ export function sendFailure(res: Response, error: unknown) {
     deny(res, 503, "Many reports are running. Try again in a moment.", "BUSY");
     return;
   }
-  const status = errorStatus(error);
-  if (status >= 500) logger.error("Factory intelligence request failed", { error });
-  res
-    .status(status)
-    .json({ message: status >= 500 ? "The report could not be calculated. Try again." : getErrorMessage(error) });
+  if (errorStatus(error) >= 500) logger.error("Factory intelligence request failed", { error });
+  sendHttpError(res, error, apiError("REPORT_CALCULATION_FAILED"));
 }

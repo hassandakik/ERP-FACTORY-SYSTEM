@@ -199,7 +199,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
       } catch (err: unknown) {
         if (err instanceof RepairTokenConfigurationError) {
           logger.error("Repair token configuration error:", { error: err.message });
-          return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+          return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[raw-stock recalc apply-all-safe] error:", { error: err });
         sendHttpError(res, err);

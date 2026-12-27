@@ -13,6 +13,7 @@ import { users, systemSettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // The handler answers its own 400 for a missing or unknown provider.
 const updateProviderInput = {
@@ -68,8 +69,8 @@ export function registerChatbotStatusRoutes(app: Express) {
         isAdminOrOwner: hasRolePermission(userRole, "company.privileged"),
         canChangeProvider: hasRolePermission(userRole, "system.developer"),
       });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -111,8 +112,8 @@ export function registerChatbotStatusRoutes(app: Express) {
         }
 
         res.json({ success: true, provider: normalizedProvider });
-      } catch (_error: unknown) {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

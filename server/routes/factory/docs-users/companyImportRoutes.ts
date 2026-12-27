@@ -6,7 +6,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { FILE_SIZE_LIMITS } from "@shared/fileSizePolicy";
-import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
@@ -259,7 +259,7 @@ export function registerFactoryCompanyImportRoutes(app: Express) {
             } catch (importError: unknown) {
               if (sendStockImportRefusal(res, importError)) return;
               logger.error("Import company data error:", { error: importError });
-              res.status(500).json({ message: "Import failed: " + getErrorMessage(importError) });
+              sendHttpError(res, importError);
             }
           })
         );

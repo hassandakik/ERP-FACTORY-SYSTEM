@@ -269,7 +269,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           logger.error("Repair token configuration error (SESSION_SECRET missing/fallback in production):", {
             error: err.message,
           });
-          return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+          return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logApplyFailure(err, res);
       }

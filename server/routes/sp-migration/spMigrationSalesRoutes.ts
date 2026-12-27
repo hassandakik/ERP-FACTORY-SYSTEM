@@ -15,6 +15,7 @@ import { parseMoneyInput, roundCents, toMoney } from "../../lib/money";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";
 import { insertCopiedLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // The handler keeps its own required/range checks and messages, so every field is optional here.
 // Amounts go through parseMoneyInput, which takes a number or a numeric string; "" or null
@@ -224,7 +225,7 @@ export function registerSpMigrationSalesRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[SP Migration] gc-profit-opening error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

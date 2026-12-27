@@ -17,6 +17,7 @@ import {
   buildGcMigrationPreview,
 } from "../../services/sp-migration/_helpers";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // Disabled (410); reads no input.
 const gcRehearsalInput = { body: emptyBody } satisfies RequestSchemas;
@@ -60,7 +61,7 @@ export function registerSpMigrationGcAccountRoutes(app: Express) {
         return res.status(status).json(body);
       } catch (err: unknown) {
         logger.error("[SP Migration] gc-preview error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -127,7 +128,7 @@ export function registerSpMigrationGcAccountRoutes(app: Express) {
         return res.json({ accounts });
       } catch (err: unknown) {
         logger.error("[SP Migration] gc-account-plan error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -193,7 +194,7 @@ export function registerSpMigrationGcAccountRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[SP Migration] gc-create-accounts error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

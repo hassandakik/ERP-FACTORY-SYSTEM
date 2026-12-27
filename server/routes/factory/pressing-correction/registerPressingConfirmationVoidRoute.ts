@@ -18,6 +18,7 @@ import { logAudit } from "../../../services/helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const SUPERVISORS = new Set(["Admin", "Owner"]);
 
@@ -56,7 +57,7 @@ export function fail(res: Response, error: unknown) {
       issues: error.issues,
     });
   logger.error("Factory pressing correction failed", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "PRESSING_CORRECTION_FAILED",
     message: "Correction was not saved. Check history before trying again.",
   });

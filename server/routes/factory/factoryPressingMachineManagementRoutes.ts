@@ -18,6 +18,7 @@ import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 // client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx posts {}.
 const activateInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -35,7 +36,7 @@ function sendError(res: Response, error: unknown) {
   if (error instanceof AccessError) return res.status(error.status).json({ code: error.code, message: error.message });
   if (replyToPermissionContextError(res, error)) return;
   logger.error("Pressing access initialization failed", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "PRESSING_ACCESS_FAILED",
     message: "Unable to initialize pressing access. Retry without losing existing scans.",
   });

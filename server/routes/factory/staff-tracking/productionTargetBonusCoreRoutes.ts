@@ -16,6 +16,7 @@ import {
 } from "@shared/factoryProductionTargetBonusCore";
 import { parseDate, todayBeirut, rangeFrom, readRates } from "./productionTargetBonusCoreRoutesHelpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 /** READ-ONLY previews and append-only settings. No bonuses are posted here. */
 // The settings handler keeps its own checks and message; this fixes the shape.
@@ -157,7 +158,7 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
       });
     } catch (error: unknown) {
       logger.error("[ProductionTargetBonus] preview failure", { error });
-      res.status(500).json({ message: "Could not calculate production bonuses" });
+      sendHttpError(res, error, { message: "Could not calculate production bonuses" });
     }
   });
 
@@ -184,7 +185,7 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
       });
     } catch (error: unknown) {
       logger.error("[ProductionTargetBonus] settings read failure", { error });
-      res.status(500).json({ message: "Could not load production bonus settings" });
+      sendHttpError(res, error, { message: "Could not load production bonus settings" });
     }
   });
 
@@ -256,7 +257,7 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
         res.status(response.status).json({ ...response, currency: "USD" });
       } catch (error: unknown) {
         logger.error("[ProductionTargetBonus] settings write failure", { error });
-        res.status(500).json({ message: "Could not save production bonus rate" });
+        sendHttpError(res, error, { message: "Could not save production bonus rate" });
       }
     }
   );

@@ -1,7 +1,7 @@
 // Extracted from ./statsDataRoutes.ts
 import type { Express } from "express";
 import { registerSupplierProfitReconciliationRoutes } from "./supplierProfitReconciliationRoutes";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import {
   divideInventoryValues,
@@ -200,7 +200,7 @@ function registerSalesReport(app: Express) {
       res.json([...(await attachSalesReportZmwAmounts(salesData)).map(enhanceSalesReportItem), ...retailRows]);
     } catch (error: unknown) {
       logger.error("Sales report error:", { error });
-      res.status(500).json({ message: getErrorMessage(error), details: String(error) });
+      sendHttpError(res, error);
     }
   });
 }

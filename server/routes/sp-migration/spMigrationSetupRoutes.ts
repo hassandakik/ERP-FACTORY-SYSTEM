@@ -15,6 +15,7 @@ import { parseMoneyInput, toMoney } from "../../lib/money";
 import { registerSpMigrationGcAccountRoutes } from "./registerSpMigrationGcAccountRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { insertCopiedLineTx } from "../../services/accounting/voucher-entry-writes/voucherEntryRepairWrites";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // The handlers keep their own "... is required" checks, so every field is optional here.
 const createSpCompanyInput = {
@@ -63,7 +64,7 @@ export function registerSpMigrationSetupRoutes(app: Express) {
         return res.json({ success: true, company: row });
       } catch (err: unknown) {
         logger.error("[SP Migration] create-sp-company error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -89,8 +90,8 @@ export function registerSpMigrationSetupRoutes(app: Express) {
       `)
         ).rows;
         return res.json({ accounts: rows });
-      } catch {
-        return res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        return sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -181,7 +182,7 @@ export function registerSpMigrationSetupRoutes(app: Express) {
         return res.json({ success: true, voucherId, voucherNumber, amount: amtStr, cashAccountName: cashAcctRow.name });
       } catch (err: unknown) {
         logger.error("[SP Migration] opening-balance error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

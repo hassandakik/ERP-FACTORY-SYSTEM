@@ -156,7 +156,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
           logger.error("Repair token configuration error (SESSION_SECRET missing/fallback in production):", {
             error: err.message,
           });
-          return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+          return sendHttpError(res, err, { code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[raw-stock recalc zero-cost-sources apply] error:", { error: err });
         sendHttpError(res, err);

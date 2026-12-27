@@ -16,6 +16,7 @@ import {
   resolveRequestLocationIds,
 } from "./registerStockInSalesSummaryRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const movementQuerySchema = detailQuerySchema.pick({
   startDate: true,
@@ -80,7 +81,7 @@ export function registerStockInSalesReportRoutes(app: Express) {
         companyId,
         error,
       });
-      return res.status(500).json({ message: "Failed to load inventory movements" });
+      return sendHttpError(res, error, { message: "Failed to load inventory movements" });
     }
   });
 
@@ -128,7 +129,7 @@ export function registerStockInSalesReportRoutes(app: Express) {
         companyId,
         error,
       });
-      return res.status(500).json({ message: "Failed to compare stock in and sales" });
+      return sendHttpError(res, error, { message: "Failed to compare stock in and sales" });
     }
   });
 }

@@ -1,6 +1,6 @@
 // Extracted from ./registerAiAgentRoutes.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { desc, eq } from "drizzle-orm";
@@ -51,8 +51,8 @@ function registerAiAgentTaskReadRoutes(app: Express) {
 
         const access = await resolveChatAccess(req);
         res.json(tasks.map((task) => ({ ...task, planJson: planForViewer(task.planJson, access) })));
-      } catch {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

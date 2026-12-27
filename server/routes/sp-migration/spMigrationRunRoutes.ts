@@ -16,6 +16,7 @@ import {
 import { sql } from "drizzle-orm";
 import { buildGcMigrationPreview } from "../../services/sp-migration/_helpers";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // Disabled (410); reads no input.
 const rehearsalInput = { body: emptyBody } satisfies RequestSchemas;
@@ -50,7 +51,7 @@ export function registerSpMigrationRunRoutes(app: Express) {
         return res.status(status).json(body);
       } catch (err: unknown) {
         logger.error("[SP Migration] preview error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -78,8 +79,8 @@ export function registerSpMigrationRunRoutes(app: Express) {
       `)
         ).rows;
         return res.json({ runs });
-      } catch {
-        return res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        return sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
