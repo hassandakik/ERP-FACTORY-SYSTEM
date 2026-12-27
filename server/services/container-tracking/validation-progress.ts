@@ -1,25 +1,6 @@
-import { containers } from "../../../shared/schema";
-import { sql } from "drizzle-orm";
+export { isInactiveStatus, isValidContainerNumber } from "./tracking-rules";
 
-// ── Inactive status — case-insensitive throughout ─────────────────────────────
-
-const INACTIVE_LOWER = ["offloaded", "closed", "completed"] as const;
-
-export function isInactiveStatus(status: string): boolean {
-  return INACTIVE_LOWER.includes(status.toLowerCase() as "closed" | "offloaded" | "completed");
-}
-
-export const activeStatusFilter = sql`LOWER(${containers.status}) NOT IN ('offloaded','closed','completed')`;
-
-// ── Container number validation ───────────────────────────────────────────────
-
-const VALID_CONTAINER_REGEX = /^[A-Z]{4}\d{7}$/;
 export const CMA_PREFIXES = /^(CMAU|CMDU|APZU|CGMU|APMU|APHU|CXDU|CAAU|CAJU|CAIU)/i;
-
-export function isValidContainerNumber(containerNumber: string | null | undefined): boolean {
-  if (!containerNumber) return false;
-  return VALID_CONTAINER_REGEX.test(containerNumber.trim().toUpperCase());
-}
 
 // ── Live tracking progress — in-memory, keyed by container ID ────────────────
 
