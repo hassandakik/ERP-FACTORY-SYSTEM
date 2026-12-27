@@ -37,7 +37,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | WebSocket broadcasts | **fixed earlier**: `server/lib/realtimeBroadcastRelay.ts` relays them over NOTIFY. |
 | Company exchange-rate save clears net profit, ratios, expense breakdown, group net position (5-minute TTL) and import-cycle balance caches only on the instance that saved | **fixed**: `server/lib/clusterCacheInvalidation.ts` publishes the clear on `erp_cache_invalidate`; every instance runs the same clear (`invalidateCompanyFxRateCachesEverywhere`). |
 | Stats / net-profit / import-cycle / KPI TTL caches (`ttlCache`, `reportsNetProfitCache`, `_icCache`, `_kpiCache`), 30 s | **safe as is (short TTL)**: other writes never cleared them explicitly; staleness is bounded by 30 s on every instance alike. |
-| `lib/simpleCache` company and factory settings (30 s; `cache.del` on save clears only the saving instance) | **remaining (short TTL)**: another instance may serve the old settings for up to 30 s after a save. Extending the NOTIFY bus with a key-clear kind is the fix if that matters. |
+| `lib/simpleCache` company and factory settings (30 s; a save cleared only the saving instance) | **fixed**: a save publishes a `company-settings` clear on the same channel (`clearCompanySettingsCacheEverywhere`). |
 | Chat ERP context (60 s), AIS destination map, barcode images, training media signed URLs | **safe as is**: short TTL or immutable content. |
 
 ## Rate limits, locks, idempotency, sessions
@@ -46,7 +46,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 |---|---|
 | Login limiter, privileged-endpoint limiters (read, migration, mutation, destructive), authenticated API write lane used the in-memory store: N instances gave N budgets, a deploy reset them | **fixed**: `server/security/postgresRateLimitStore.ts` (one atomic upsert per counted request). Store errors let the request through. `RATE_LIMIT_STORE=memory` reverts; under `NODE_ENV=test` without the variable the suites keep the memory store. |
 | API read / critical-access / anonymous lanes, export, chat, metrics, edge, attendance and stock-check limiters | **remaining (by choice)**: per-process flood and cost guards on hot paths; a database write per request would cost more than it protects. With N instances each allows N times its budget. |
-| Per-username login failure lockout (`security/loginFailureLockout.ts`) | **remaining**: per process, already documented in the file. Moving it needs its synchronous interface made async in the login flow; the shared login limiter above still caps an address across instances. |
+| Per-username login failure lockout (`security/loginFailureLockout.ts`) | **fixed**: counted in `rate_limit_counters`; the per-process count is only the fallback when the database cannot answer. |
 | `privilegedConcurrencyLimit` (one privileged repair/import per actor at a time) | **remaining**: per process. The privileged jobs also take database advisory locks on the data they change. |
 | Heavy export coordinator, endpoint concurrency slots | **safe as is**: capacity guards for the memory of one instance. |
 | Sessions | **safe as is**: `connect-pg-simple` in Postgres. |
