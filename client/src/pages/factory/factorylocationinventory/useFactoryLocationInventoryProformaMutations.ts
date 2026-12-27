@@ -7,7 +7,6 @@ import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryS
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidateAfterBaleRemoval(locationId: number | undefined) {
   void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${locationId}`] });
@@ -117,25 +116,24 @@ export function useFactoryLocationInventoryProformaMutations({
     errorTitle: t("factory-stock.removeFailed"),
   });
 
-  const renameLocationMutation = useMutation({
+  const renameLocationMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/locations/${id}`, { name });
       return res.json();
     },
-    onSuccess: (updated) => {
-      toast({
-        title: t("factory-stock.locationRenamed"),
-        description: t("factory-stock.renamedTo", { name: String(updated.name) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+    invalidate: [["/api/factory/locations"], [API.locations.list.path]],
+    success: (updated) => ({
+      title: t("factory-stock.locationRenamed"),
+      description: t("factory-stock.renamedTo", { name: String(updated.name) }),
+    }),
+    onSaved: (updated) => {
       if (selectedLocation?.id === updated.id) {
         setSelectedLocation(updated);
       }
       setRenameDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.renameFailed") }),
+    errorTitle: t("factory-stock.renameFailed"),
   });
   return { bulkCreateMutation, replaceLinesMutation, removeBalesMutation, renameLocationMutation };
 }

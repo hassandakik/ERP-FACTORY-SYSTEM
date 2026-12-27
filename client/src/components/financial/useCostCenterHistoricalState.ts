@@ -1,6 +1,7 @@
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import Decimal from "decimal.js";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -96,7 +97,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     invalidatePreview();
     setSplits((old) => old.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
-  const previewWrite = useMutation({
+  const previewWrite = useSaveAction({
     mutationFn: () =>
       writeCostCenterApi<Preview>("POST", baseUrl + "/historical/preview", {
         sourceKind: kind,
@@ -110,14 +111,14 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
           percent: new Decimal(s.percent).toFixed(4),
         })),
       }),
-    onSuccess: (result) => {
+    success: { title: t("financial.dryRunPreviewSaved"), description: t("financial.noOriginalVouchers") },
+    onSaved: (result) => {
       setPreview(result);
       setApplied(null);
-      toast({ title: t("financial.dryRunPreviewSaved"), description: t("financial.noOriginalVouchers") });
       void refreshHistory();
     },
-    onError: (error) =>
-      toast({ title: t("financial.previewUnavailable"), description: err(error), variant: "destructive" }),
+    errorTitle: t("financial.previewUnavailable"),
+    errorFallback: t("financial.historicalAllocationOperationF"),
   });
   const applyWrite = useMutation({
     mutationFn: () => {

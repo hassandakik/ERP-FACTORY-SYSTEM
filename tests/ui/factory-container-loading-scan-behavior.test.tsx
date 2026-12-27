@@ -182,7 +182,7 @@ vi.mock("wouter", () => ({
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en" }),
-  useOptionalApplicationLanguage: () => ({ language: "en" }),
+  useOptionalApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
   useApplicationLanguageCode: () => "en",
 }));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => harness.apiRequest }));

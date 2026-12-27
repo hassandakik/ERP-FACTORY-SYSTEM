@@ -1,7 +1,7 @@
 // Extracted from ./voucherJournalRoutes.ts
-import { assertLockedZmwVoucherEdit } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
+import { assertLockedZmwVoucherEdit } from "../accounting/zambia/zambiaVoucherRatePolicy";
 import { db } from "../../db";
-import { assertNotIntercompanyTransferLeg } from "../../services/accounting/intercompanyTransferLegGuard";
+import { assertNotIntercompanyTransferLeg } from "../accounting/intercompanyTransferLegGuard";
 import { logger } from "../../lib/logger";
 import { RequestRefusal } from "../../lib/requestRefusal";
 import { vouchers } from "@shared/schema";

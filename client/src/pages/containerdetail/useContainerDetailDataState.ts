@@ -2,12 +2,13 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useParams, useLocation } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Supplier, Customer, ContainerSale } from "@shared/schema";
@@ -137,23 +138,23 @@ export function useContainerDetailDataState(
     onError: saveErrorToast(toast, { title: containersText("containers.previewFailed") }),
   });
 
-  const priceApplyMutation = useMutation({
+  const priceApplyMutation = useSaveAction({
     mutationFn: async (rows: { lineItemIds: number[]; newRate: number }[]) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/containers/${containerId}/price-import/apply`, { rows });
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({
-        title: containersText("containers.pricesUpdated"),
-        description: containersText("containers.lineItemSUpdated", { updated: data.updated }),
-      });
+    invalidate: [[`/api/containers/${containerId}`]],
+    success: (data) => ({
+      title: containersText("containers.pricesUpdated"),
+      description: containersText("containers.lineItemSUpdated", { updated: data.updated }),
+    }),
+    onSaved: () => {
       setShowPriceImportDialog(false);
       setPriceImportPreview(null);
       setPriceImportError(null);
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
     },
-    onError: saveErrorToast(toast, { title: containersText("containers.applyFailed") }),
+    errorTitle: containersText("containers.applyFailed"),
   });
 
   const handlePriceImportFile = async (file: File) => {

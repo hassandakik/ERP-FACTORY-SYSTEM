@@ -6,8 +6,8 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction, type RefreshTargets } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import {
@@ -29,6 +29,12 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** The lists on screen that show a bale's new code. */
+const RELABELED_BALE_QUERIES: RefreshTargets = [
+  { queryKey: [API.factory.bales.path], refetchType: "active" },
+  { queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" },
+];
 
 export function useFactoryBaleRelabelingState() {
   const { t } = useModuleTranslation(factoryStockCatalog);
@@ -104,7 +110,7 @@ export function useFactoryBaleRelabelingState() {
     onError: saveErrorToast(toast, { title: t("factory-stock.validationFailed") }),
   });
 
-  const applyMutation = useMutation({
+  const applyMutation = useSaveAction({
     mutationFn: async () => {
       const res = await factoryApiRequest("POST", "/api/factory/bales/relabel/apply", {
         rows: validRows.map((r) => ({ currentRef: r.currentRef })),
@@ -114,17 +120,16 @@ export function useFactoryBaleRelabelingState() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" });
+    invalidate: RELABELED_BALE_QUERIES,
+    success: (data) => ({
+      title: t("factory-stock.relabelingApplied"),
+      description: t("factory-stock.balesRecodedSuccessfully", { count: String(data.items.length) }),
+    }),
+    onSaved: (data) => {
       setApplyResult(data);
       setStep("done");
-      toast({
-        title: t("factory-stock.relabelingApplied"),
-        description: t("factory-stock.balesRecodedSuccessfully", { count: String(data.items.length) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.applyFailed") }),
+    errorTitle: t("factory-stock.applyFailed"),
   });
 
   const handleFileSelect = createHandleFileSelect({ setFileName, setParseError, setParsedRows, fileRef });

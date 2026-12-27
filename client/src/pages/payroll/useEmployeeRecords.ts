@@ -12,7 +12,9 @@ import type { EmployeeFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
 import { employeeForceDeleteUrl } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
+import { salaryRateFields } from "./salaryRateFields";
 import { useEditEmployeeLoader } from "./useEditEmployeeLoader";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText, payrollText as t } from "@/i18n/catalog/payroll";
 
 /** Create-employee dialog and the force-delete confirmation. */
@@ -32,13 +34,6 @@ export interface EmployeeRecordsController {
   deleteEmployee: (employee: Employee) => void;
   create: EmployeeCreateController;
   editDialogProps: EditEmployeeDialogProps;
-}
-
-/** The `salaryExchangeRate` a ZMW salary is saved with: the live rate when the form is saved. */
-export function salaryRateFields(salaryCurrency: string | undefined, exchangeRate: number | string | null | undefined) {
-  return salaryCurrency === "ZMW"
-    ? { salaryExchangeRate: exchangeRate == null ? undefined : String(exchangeRate) }
-    : {};
 }
 
 const addToGroup = (env: PayrollActionEnv, groupId: number | string, employeeId: number) =>
@@ -241,7 +236,7 @@ export function useEmployeeRecords(
     },
   });
 
-  const editEmployeeMutation = useMutation({
+  const editEmployeeMutation = usePayrollSaveAction({
     mutationFn: async (data: EmployeeFormData) => {
       env.assertCanChangeRecords();
       if (!editingEmployee) throw new Error(payrollText("payroll.noEmployeeSelected"));
@@ -254,13 +249,13 @@ export function useEmployeeRecords(
         employeeGroups
       );
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.employeeUpdated"), description: t("payroll.allEmployeeDetails") });
+    success: { title: t("payroll.employeeUpdated"), description: t("payroll.allEmployeeDetails") },
+    onSaved: () => {
       void invalidateEmployees();
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
-    onError: env.showError(payrollText("payroll.updateFailed")),
+    errorTitle: payrollText("payroll.updateFailed"),
   });
 
   const handleForceDeleteEmployee = () =>

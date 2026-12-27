@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T22:16:43.790Z",
+  "changes": [
+    "Moved part of the voucher editing code out of the page-address files into shared services. Nothing changes on screen."
+  ]
+}

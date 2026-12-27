@@ -28,13 +28,13 @@
 import type Decimal from "decimal.js";
 import { and, eq, or } from "drizzle-orm";
 import { factoryDaybookEntries, interCompanyTransfers, voucherEntries, vouchers } from "@shared/schema";
-import { restateVoucherEntryAmountsTx } from "../../services/accounting/replaceVoucherEntriesTx";
+import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import { db, type DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import { MONEY_DECIMAL_PLACES, MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
-import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
-import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
+import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
+import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
 
 export const INTERCOMPANY_COUNTERPART_MIXED_CURRENCY_MESSAGE =
   "The intercompany counterpart voucher has lines in more than one currency or rate, so this edit cannot rescale it. Delete the journal and post the transfer again instead.";

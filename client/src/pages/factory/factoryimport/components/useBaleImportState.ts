@@ -1,8 +1,8 @@
 // Extracted from ./BaleImport.tsx
 import { useState, useCallback } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { FactoryBaleProduct } from "@shared/schema";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 import type { BaleRow } from "../types";
@@ -10,7 +10,6 @@ import { EMPTY_BALE } from "../utils";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function baleRowFromCsv(row: Record<string, string>): BaleRow {
   return {
@@ -32,7 +31,6 @@ export function useBaleImportState() {
   const [csvData, setCsvData] = useState<BaleRow[]>([]);
   const [result, setResult] = useState<{ imported: number; errors: string[] } | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string>("import.xlsx");
-  const { toast } = useToast();
 
   const { data: baleProducts } = useQuery<FactoryBaleProduct[]>({
     queryKey: [API.factory.baleProducts.path],
@@ -45,19 +43,19 @@ export function useBaleImportState() {
     }
   }
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (bales: BaleRow[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/import/bales", { bales, fileName: uploadedFileName });
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("factory-containers.importComplete"),
+      description: t("factory-containers.balesImported", { imported: String(data.imported) }),
+    }),
+    onSaved: (data) => {
       setResult(data);
-      toast({
-        title: t("factory-containers.importComplete"),
-        description: t("factory-containers.balesImported", { imported: String(data.imported) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
+    errorTitle: t("factory-containers.importFailed"),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

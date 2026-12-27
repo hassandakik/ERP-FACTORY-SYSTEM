@@ -1,0 +1,8 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T12:10:03.092Z",
+  "changes": [
+    "Saving, tables and payroll forms work the same way on many more screens, and table rows can be opened from the keyboard.",
+    "New workers are shown as active from the start, matching how they are saved."
+  ]
+}

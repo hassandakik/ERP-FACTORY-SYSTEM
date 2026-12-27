@@ -4,16 +4,15 @@
 import { defined } from "@shared/defined";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { getQueryFn, apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
-import type { useToast } from "@/hooks/use-toast";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export interface LedgerAccountOption {
   id: number;
   name: string;
@@ -39,8 +38,6 @@ export const emptyExtraChargeForm = (): ExtraChargeForm => ({
   creditAccountId: "",
   notes: "",
 });
-
-type ToastFn = ReturnType<typeof useToast>["toast"];
 
 /** Ledger accounts for the pickers, plus the Insurance Expense account and its balance. */
 function useInsuranceLedgerAccounts() {
@@ -70,7 +67,7 @@ function useInsuranceLedgerAccounts() {
   return { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance };
 }
 
-export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess, toast: ToastFn) {
+export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAccess) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const [showExtraCharges, setShowExtraCharges] = useState(false);
   const [form, setForm] = useState(emptyExtraChargeForm);
@@ -79,7 +76,7 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
   const extraChargeRequestRef = useRef<{ fingerprint: string; id: string } | null>(null);
   const { ledgerAccounts, insuranceExpenseAccount, insExpenseBalance } = useInsuranceLedgerAccounts();
 
-  const extraChargesMutation = useMutation({
+  const extraChargesMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const amt = parseFloat(form.amount);
@@ -99,16 +96,14 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
         clientRequestId: extraChargeRequestRef.current.id,
       });
     },
-    onSuccess: () => {
+    invalidate: [["/api/accounts/ledger"], [API.vouchers.root.path], [API.daybook.root.path]],
+    success: { title: t("factory-staff.extraChargePosted"), description: t("factory-staff.voucherCreatedAndVisible") },
+    onSaved: () => {
       extraChargeRequestRef.current = null;
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       setShowExtraCharges(false);
       setForm(emptyExtraChargeForm());
-      toast({ title: t("factory-staff.extraChargePosted"), description: t("factory-staff.voucherCreatedAndVisible") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.failed") }),
+    errorTitle: t("factory-staff.failed"),
   });
 
   return {

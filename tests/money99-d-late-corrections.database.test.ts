@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { registerChargeLedgerPrerequisite } from "../server/routes/factory/customer-orders/chargeLedgerPrerequisite";
-import { syncIntercompanyCounterpartTx } from "../server/routes/vouchers/intercompanyCounterpartRescale";
+import { syncIntercompanyCounterpartTx } from "../server/services/vouchers/intercompanyCounterpartRescale";
 import { loadingWithBales } from "./helpers/dispatchFlowFixture";
 import { rowInserter } from "./helpers/insertRow";
 import { routeAlone, whileFailing } from "./helpers/money99aRoute";

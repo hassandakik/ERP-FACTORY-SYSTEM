@@ -1,11 +1,11 @@
 import type { PosDaybookEditDecision } from "../../../../shared/posDaybookEditPolicy";
 import type { ExistingRecordChangeAccess } from "../../hooks/useExistingRecordChangeAccess";
-import type { Voucher, VoucherWithItems } from "./posdaybook/types";
+import type { Voucher } from "./posdaybook/types";
 import type { AuthMe } from "../../../../shared/apiTypes";
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { Lock, MessageCircle, Pencil, Undo2, X } from "lucide-react";
+import { Lock, Pencil, Undo2, X } from "lucide-react";
 import { useLocation } from "wouter";
-import { type UseMutationResult, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { posDaybookEditEligibility, posDaybookEditMessages } from "@shared/posDaybookEditPolicy";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
@@ -22,6 +22,7 @@ import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
 import { type PosDaybookDetails, PosDaybookReceiptLines } from "./PosDaybookReceiptLines";
+import { ResendWhatsappButton } from "./ResendWhatsappButton";
 
 /** A POS user may resend only their own sales. */
 function isOwnVoucher(voucher: { userId?: unknown } | null | undefined, user: { id?: unknown } | null | undefined) {
@@ -172,25 +173,6 @@ export function POSDaybookDialogSection({
         {renderTooltipProvider()}
       </DialogContent>
     </Dialog>
-  );
-}
-function ResendWhatsappButton({
-  voucherDetails,
-  whatsappMutation,
-}: {
-  voucherDetails: VoucherWithItems | undefined;
-  whatsappMutation: UseMutationResult<Voucher, Error, Voucher, unknown>;
-}) {
-  const { t } = useModuleTranslation(posCatalog);
-  return (
-    <Button
-      variant="outline"
-      disabled={!voucherDetails || whatsappMutation.isPending}
-      onClick={() => voucherDetails && whatsappMutation.mutate(voucherDetails)}
-    >
-      <MessageCircle className="me-2 h-4 w-4" />
-      {t("pos.pOSDaybookDialogSection.resendWhatsapp")}
-    </Button>
   );
 }
 

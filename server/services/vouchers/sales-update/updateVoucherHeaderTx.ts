@@ -1,7 +1,7 @@
 // Extracted from ../../../routes/vouchers/sales-update/update.ts
 import { vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { applyVoucherOptionalInventoryChange } from "../../../routes/vouchers/sales-update/optionalInventoryEvidence";
+import { applyVoucherOptionalInventoryChange } from "./optionalInventoryEvidence";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { redateSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
 import type { DbTransaction } from "../../../db";

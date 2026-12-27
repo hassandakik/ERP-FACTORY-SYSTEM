@@ -1,8 +1,8 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { format, isValid, parseISO } from "date-fns";
 import { useChristmasMode } from "@/hooks/useChristmasMode";
@@ -211,7 +211,7 @@ export function usePOSDaybookViewState() {
     if (match) setSelectedVoucher(match);
   }, [filteredVouchers, selectedVoucher, voucherIdParam, vouchers.length]);
 
-  const whatsappMutation = useMutation({
+  const whatsappMutation = useSaveAction({
     mutationFn: async (voucher: Voucher) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const result = await sendInvoicePdfWithRetry(voucher.id, voucher.locationId, {
@@ -220,15 +220,13 @@ export function usePOSDaybookViewState() {
       if (!result.ok) throw new Error(result.message);
       return voucher;
     },
-    onSuccess: (voucher) => {
-      toast({
-        title: t("pos.usePOSDaybookViewState.sentOnWhatsapp"),
-        description: t("pos.usePOSDaybookViewState.receiptWasResentSuccessfully", {
-          voucherNumber: voucher.voucherNumber,
-        }),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("pos.usePOSDaybookViewState.whatsappSendFailed") }),
+    success: (voucher) => ({
+      title: t("pos.usePOSDaybookViewState.sentOnWhatsapp"),
+      description: t("pos.usePOSDaybookViewState.receiptWasResentSuccessfully", {
+        voucherNumber: voucher.voucherNumber,
+      }),
+    }),
+    errorTitle: t("pos.usePOSDaybookViewState.whatsappSendFailed"),
   });
   return {
     canEditDaybook,

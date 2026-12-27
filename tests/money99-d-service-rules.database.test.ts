@@ -19,11 +19,11 @@ import {
   pcLedgerAccountBeforeTx,
 } from "../server/routes/ledger/ledgerAccountPcCapture";
 import { getVoucherEntriesBySupplierBatched } from "../server/routes/performance/supplierVoucherEntryBatcher";
-import { capturePcJournalEditTx } from "../server/routes/vouchers/journalPcCapture";
+import { capturePcJournalEditTx } from "../server/services/vouchers/journalPcCapture";
 import { journalWhatsAppPrompt } from "../server/routes/vouchers/journalWhatsAppPrompt";
 import { paymentReceiptWhatsAppPrompt } from "../server/routes/vouchers/paymentReceiptWhatsAppPrompt";
-import { capturePcPurchaseEditTx } from "../server/routes/vouchers/purchasePcCapture";
-import { capturePcReversalTx } from "../server/routes/vouchers/reversalPcCapture";
+import { capturePcPurchaseEditTx } from "../server/services/vouchers/purchasePcCapture";
+import { capturePcReversalTx } from "../server/services/vouchers/reversalPcCapture";
 import { defined } from "../shared/defined";
 import { purchaseOrders } from "../shared/schema";
 import { rowInserter } from "./helpers/insertRow";
