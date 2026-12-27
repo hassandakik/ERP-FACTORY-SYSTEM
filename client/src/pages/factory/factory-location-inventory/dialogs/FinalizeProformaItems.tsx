@@ -1,10 +1,10 @@
-import type { ProformaSelection } from "@/pages/factory/factorylocationinventory/types";
+import type { ProformaSelection } from "@/pages/factory/factory-location-inventory/types";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { QTY_INPUT, PRICE_INPUT, ghostIcon } from "@/pages/factory/shared/proformaA11y";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import { type useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
+import { type useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
 import { factoryStockText } from "@/i18n/catalog/factory-stock";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;

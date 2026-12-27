@@ -7,7 +7,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { useFactoryWorkerDetailModel } from "../../factoryworkerdetail/useFactoryWorkerDetailModel";
+import type { useFactoryWorkerDetailModel } from "../useFactoryWorkerDetailModel";
 
 type FactoryWorkerDetailModel = ReturnType<typeof useFactoryWorkerDetailModel>;
 import { UserX, Calculator, X } from "lucide-react";

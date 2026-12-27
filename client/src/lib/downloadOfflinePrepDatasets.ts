@@ -213,7 +213,7 @@ const offlineFactoryPages = [
     get label() {
       return panelsText("panels.locationInventory");
     },
-    loader: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
+    loader: () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory"),
   },
   {
     get label() {

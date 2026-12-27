@@ -65,7 +65,7 @@ export const removeBalesInput = {
   body: z.strictObject({ baleIds: z.array(z.number()).nullable().optional(), ...supervisorFields }),
 } satisfies RequestSchemas;
 
-// client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryActions.ts.
+// client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryActions.ts.
 export const removeBalesByProductInput = {
   query: emptyQuery,
   body: z.strictObject({

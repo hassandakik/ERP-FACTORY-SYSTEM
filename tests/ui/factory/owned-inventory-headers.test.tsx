@@ -3,8 +3,8 @@ import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import {
   factoryOwnedInventoryColumns,
   type FactoryOwnedInventoryField,
-} from "@/pages/factory/factorylocationinventory/ownedInventoryHeaderFilters";
-import type { FactoryBaleProduct } from "@/pages/factory/factorylocationinventory/types";
+} from "@/pages/factory/factory-location-inventory/ownedInventoryHeaderFilters";
+import type { FactoryBaleProduct } from "@/pages/factory/factory-location-inventory/types";
 
 function product(id: number, baleCount: number, loadingCount: number): FactoryBaleProduct {
   return {

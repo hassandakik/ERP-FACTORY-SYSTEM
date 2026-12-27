@@ -4,9 +4,9 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { ReprintBaleRow } from "@/pages/factory/factorylocationinventory/useFactoryLocationReprint";
+import type { ReprintBaleRow } from "@/pages/factory/factory-location-inventory/useFactoryLocationReprint";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";

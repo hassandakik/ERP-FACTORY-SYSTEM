@@ -58,7 +58,7 @@ it here instead of splitting 148 functions in the merge itself.
 | long-functions | `client/src/pages/factory/factoryinvoices/useFactoryInvoicesState.ts` | 1 / 133 | 1 / 135 |
 | long-functions | `client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx` | 1 / 228 | 1 / 233 |
 | long-functions | `client/src/pages/factory/factorypendinginvoiceverify/components/FactoryPendingInvoiceVerifyDetailCard.tsx` | 2 / 219 | 2 / 222 |
-| long-functions | `client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx` | 1 / 226 | 1 / 229 |
+| long-functions | `client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx` | 1 / 226 | 1 / 229 |
 | long-functions | `client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx` | 1 / 251 | 1 / 252 |
 | long-functions | `client/src/pages/factory/factoryworkers/FactoryWorkersRosterPanel.tsx` | 1 / 201 | 1 / 218 |
 | long-functions | `client/src/pages/factory/factoryworkers/useFactoryWorkersModel.tsx` | 1 / 201 | 1 / 211 |

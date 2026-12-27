@@ -13,11 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { FileText, Zap } from "lucide-react";
 
-import { FinalizeProformaDialog } from "../factory-location-inventory/dialogs/FinalizeProformaDialog";
-import { PrintBarcodesDialog } from "../factory-location-inventory/dialogs/PrintBarcodesDialog";
-import { RemoveBalesDialog } from "../factory-location-inventory/dialogs/RemoveBalesDialog";
-import { RenameLocationDialog } from "../factory-location-inventory/dialogs/RenameLocationDialog";
-import { StockOverloadWarningDialog } from "../factory-location-inventory/dialogs/StockOverloadWarningDialog";
+import { FinalizeProformaDialog } from "./dialogs/FinalizeProformaDialog";
+import { PrintBarcodesDialog } from "./dialogs/PrintBarcodesDialog";
+import { RemoveBalesDialog } from "./dialogs/RemoveBalesDialog";
+import { RenameLocationDialog } from "./dialogs/RenameLocationDialog";
+import { StockOverloadWarningDialog } from "./dialogs/StockOverloadWarningDialog";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
 import { cn } from "@/lib/utils";

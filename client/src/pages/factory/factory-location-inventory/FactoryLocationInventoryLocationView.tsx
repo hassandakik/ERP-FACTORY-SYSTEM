@@ -1,11 +1,11 @@
-import type { Location } from "@/pages/factory/factorylocationinventory/types";
+import type { Location } from "@/pages/factory/factory-location-inventory/types";
 import "./FactoryLocationInventoryRedesign.css";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Pencil, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { RenameLocationDialog } from "../factory-location-inventory/dialogs/RenameLocationDialog";
+import { RenameLocationDialog } from "./dialogs/RenameLocationDialog";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";

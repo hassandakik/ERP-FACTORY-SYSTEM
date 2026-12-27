@@ -8,7 +8,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { CashAccount } from "@/pages/factory/factoryworkerdetail/types";
+import type { CashAccount } from "@/pages/factory/factory-worker-detail/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 

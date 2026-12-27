@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { FactoryWorkerRepaymentActions } from "../../factoryworkerdetail/FactoryWorkerRepaymentActions";
-import { FactoryWorkerRepaymentFields } from "../../factoryworkerdetail/FactoryWorkerRepaymentFields";
+import { FactoryWorkerRepaymentActions } from "../../factory-worker-detail/FactoryWorkerRepaymentActions";
+import { FactoryWorkerRepaymentFields } from "../../factory-worker-detail/FactoryWorkerRepaymentFields";
 import { useWorkerAdvanceRepayment } from "../useWorkerAdvanceRepayment";
 import type { AdvanceRecord } from "../types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";

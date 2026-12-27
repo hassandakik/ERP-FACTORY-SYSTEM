@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { z } from "zod";
 
-import type { useFactoryProformasModel } from "../../factoryproformas/useFactoryProformasModel";
+import type { useFactoryProformasModel } from "../useFactoryProformasModel";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";

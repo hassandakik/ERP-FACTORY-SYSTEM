@@ -56,13 +56,13 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 ## Phase 4: easier navigation
 
-- Join folder pairs: `stocktransferorder` and `stock-transfer-order`;
-  `factoryproformas` and `factory-proformas`; `factorylocationinventory` and
-  `factory-location-inventory`; `factoryworkerdetail` and `factory-worker-detail`.
+- Done: joined the folder pairs into `stock-transfer-order`, `factory-proformas`,
+  `factory-location-inventory` and `factory-worker-detail`.
 - Use kebab-case folder names that do not repeat the parent: `factory/invoices`,
   not `factory/factoryinvoices`.
 - Sort the 125 loose files in `server/services/factory/` into topic folders.
-- Do moves in their own PRs, with no other changes.
+- Do moves in their own PRs, with no other changes, using
+  `scripts/codemods/move-to-feature-folders.mjs`: it updates every import and path list.
 
 Joining ERP and Factory suppliers, workers, products and containers is separate
 work: see [single-masters.md](single-masters.md).

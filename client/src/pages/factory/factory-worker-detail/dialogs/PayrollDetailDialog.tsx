@@ -7,7 +7,7 @@ import { formatUsdOrZero } from "@/lib/moneyDisplay";
  */
 import { statusLabel } from "../../factoryattendance/machine/machineAttendanceLabels";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import type { useFactoryWorkerDetailModel } from "../../factoryworkerdetail/useFactoryWorkerDetailModel";
+import type { useFactoryWorkerDetailModel } from "../useFactoryWorkerDetailModel";
 
 type FactoryWorkerDetailModel = ReturnType<typeof useFactoryWorkerDetailModel>;
 import { DollarSign } from "lucide-react";

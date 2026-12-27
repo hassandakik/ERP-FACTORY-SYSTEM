@@ -2,7 +2,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import type { ImportPreviewRow, Location, LocationSummaryResponse, OrderItem } from "../stocktransferorder/types";
+import type { ImportPreviewRow, Location, LocationSummaryResponse, OrderItem } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 

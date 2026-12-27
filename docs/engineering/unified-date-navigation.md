@@ -82,7 +82,7 @@ Existing bound restrictions, custom calendar, date state, export parameters, API
 - `client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx`
 - `client/src/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState.tsx`
 - `client/src/pages/factory/factoryshippingcontainers/components/ShippingDashboardOverview.tsx`
-- `client/src/pages/factory/factoryworkerdetail/FactoryWorkerDocumentsBalesPanel.tsx`
+- `client/src/pages/factory/factory-worker-detail/FactoryWorkerDocumentsBalesPanel.tsx`
 
 ### Deliberate exclusions / later-phase work
 

@@ -3,13 +3,8 @@ import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { defined } from "@shared/defined";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type {
-  ExistingVoucherHeader,
-  LocationSummaryResponse,
-  StockItemOption,
-  StockTransferRevision,
-} from "../stocktransferorder/types";
-import { STORAGE_KEY } from "../stocktransferorder/utils";
+import type { ExistingVoucherHeader, LocationSummaryResponse, StockItemOption, StockTransferRevision } from "./types";
+import { STORAGE_KEY } from "./utils";
 import { useStockTransferOrderFormState } from "./useStockTransferOrderFormState";
 import { API } from "@/lib/api/endpoints";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";

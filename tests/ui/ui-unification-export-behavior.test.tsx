@@ -10,7 +10,7 @@ import { useContainerImportExport } from "@/pages/containers/useContainerImportE
 import { useStockOTWContentState } from "@/pages/stockotw/useStockOTWContentState";
 import { ContainerToolbar } from "@/pages/containers/ContainerToolbar";
 import { SessionHistoryCard } from "@/pages/factory/factoryinvoiceloadingscan/components/SessionHistoryCard";
-import { useFactoryLocationInventoryProformaActions } from "@/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaActions";
+import { useFactoryLocationInventoryProformaActions } from "@/pages/factory/factory-location-inventory/useFactoryLocationInventoryProformaActions";
 import { NetProfitDetailsPageHeaderSection } from "@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection";
 
 const { downloadBlob, toast } = vi.hoisted(() => ({ downloadBlob: vi.fn(), toast: vi.fn() }));

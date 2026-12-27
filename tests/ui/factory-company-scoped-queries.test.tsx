@@ -115,7 +115,7 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
   },
   {
     name: "FactoryLocationInventory",
-    load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
+    load: () => import("@/pages/factory/factory-location-inventory/FactoryLocationInventory"),
     urls: ["/api/factory/label-design-colors", "/api/factory/bale-products", "/api/factory/customers"],
   },
   {

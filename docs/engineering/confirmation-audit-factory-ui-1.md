@@ -448,7 +448,7 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L62 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `Pick<ReturnType<typeof useInvoiceOrderRowState>, "recordChangeReason" | "recordChanges">) {`
 
-### `client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaMutations.ts`
+### `client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryProformaMutations.ts`
 
 - L76 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 - L111 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
@@ -554,11 +554,11 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 
 - L30 P2 R/E? — Possible reason/evidence requirement; trace UI and API; generate truthful standard note for routine case only; retain substantive evidence. `note: row.note.trim() || null,`
 
-### `client/src/pages/factory/factoryworkerdetail/FactoryWorkerRepaymentFields.tsx`
+### `client/src/pages/factory/factory-worker-detail/FactoryWorkerRepaymentFields.tsx`
 
 - L90 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `<Input`
 
-### `client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailMutations.ts`
+### `client/src/pages/factory/factory-worker-detail/useFactoryWorkerDetailMutations.ts`
 
 - L71 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 - L107 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
@@ -568,7 +568,7 @@ Pinned baseline 870c9d635d5772224390b84d315239a2c28071ac. Full file contents rea
 - L225 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 - L249 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");`
 
-### `client/src/pages/factory/factoryworkerdetail/WorkerAdvanceInputFields.tsx`
+### `client/src/pages/factory/factory-worker-detail/WorkerAdvanceInputFields.tsx`
 
 - L44 P2 U — Context candidate; preserve until owning workflow establishes mandatory interaction and phase disposition. `<Input`
 

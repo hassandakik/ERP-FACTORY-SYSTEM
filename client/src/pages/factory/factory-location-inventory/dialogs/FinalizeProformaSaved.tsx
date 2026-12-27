@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { Button } from "@/components/ui/button";
-import { type ProformaSelection } from "@/pages/factory/factorylocationinventory/types";
+import { type ProformaSelection } from "@/pages/factory/factory-location-inventory/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 

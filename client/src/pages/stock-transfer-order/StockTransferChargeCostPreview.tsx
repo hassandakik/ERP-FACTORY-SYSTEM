@@ -7,7 +7,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import { apiGet } from "@/lib/api/request";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
-import type { LocationData, LocationSummaryResponse } from "../stocktransferorder/types";
+import type { LocationData, LocationSummaryResponse } from "./types";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 import { isTransferBaleUnit } from "./stockTransferCharges";

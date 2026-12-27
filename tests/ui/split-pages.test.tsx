@@ -160,7 +160,7 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 
 describe("Phase 4 split pages mount", () => {
   it("FactoryLocationInventory", async () => {
-    const { default: Page } = await import("@/pages/factory/factorylocationinventory/FactoryLocationInventory");
+    const { default: Page } = await import("@/pages/factory/factory-location-inventory/FactoryLocationInventory");
     renderWithProviders(<Page />);
     expect(await screen.findByTestId("input-search-locations")).toBeTruthy();
   });
@@ -174,7 +174,7 @@ describe("Phase 4 split pages mount", () => {
   });
 
   it("FactoryWorkerDetail", async () => {
-    const { default: Page } = await import("@/pages/factory/factoryworkerdetail/FactoryWorkerDetail");
+    const { default: Page } = await import("@/pages/factory/factory-worker-detail/FactoryWorkerDetail");
     renderWithProviders(<Page />);
     expect(document.body.textContent?.length).toBeGreaterThan(0);
   });

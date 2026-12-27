@@ -3,8 +3,8 @@
 Baseline 870c9d635d5772224390b84d315239a2c28071ac. M = marker; N = no marker. Blob and path.
 
 ```text
-N d341488a992a10ffcb9c5b0e83de3d908648e2e8 client/src/pages/factory/factoryworkerdetail/utils.tsx
-M 120b5eb2fbcdb916d3696f829e27f1ecbeb4c6eb client/src/pages/factory/factoryworkerdetail/WorkerAdvanceInputFields.tsx
+N d341488a992a10ffcb9c5b0e83de3d908648e2e8 client/src/pages/factory/factory-worker-detail/utils.tsx
+M 120b5eb2fbcdb916d3696f829e27f1ecbeb4c6eb client/src/pages/factory/factory-worker-detail/WorkerAdvanceInputFields.tsx
 N 8eb66b778257c77d26f71afc74738fc378a76bd1 client/src/pages/factory/factoryworkers/FactoryWorkerCategoriesPanel.tsx
 N 211f627bfdd7fb2f7ba78761f27aa094719533b8 client/src/pages/factory/factoryworkers/FactoryWorkerEmploymentFields.tsx
 N 563e9a60dcdf1d03f160a8a320783b2d04216ecf client/src/pages/factory/factoryworkers/FactoryWorkerEndContractDialog.tsx

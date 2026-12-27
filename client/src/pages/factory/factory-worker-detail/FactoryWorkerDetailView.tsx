@@ -7,11 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { getAvatarColor, getInitials } from "./utils";
 import { ViewUsd } from "@/components/ViewUsd";
-import { EndContractDialog } from "../factory-worker-detail/dialogs/EndContractDialog";
-import { GenerateMissingAccountingEntryDialog } from "../factory-worker-detail/dialogs/GenerateMissingAccountingEntryDialog";
-import { MarkPayrollPaidDialog } from "../factory-worker-detail/dialogs/MarkPayrollPaidDialog";
-import { DocumentPreviewDialog } from "../factory-worker-detail/dialogs/DocumentPreviewDialog";
-import { PayrollDetailDialog } from "../factory-worker-detail/dialogs/PayrollDetailDialog";
+import { EndContractDialog } from "./dialogs/EndContractDialog";
+import { GenerateMissingAccountingEntryDialog } from "./dialogs/GenerateMissingAccountingEntryDialog";
+import { MarkPayrollPaidDialog } from "./dialogs/MarkPayrollPaidDialog";
+import { DocumentPreviewDialog } from "./dialogs/DocumentPreviewDialog";
+import { PayrollDetailDialog } from "./dialogs/PayrollDetailDialog";
 import { PersonStatusBadge } from "../people/PeopleRoster";
 import { PersonInfoRow } from "../people/PersonDetailParts";
 import { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";

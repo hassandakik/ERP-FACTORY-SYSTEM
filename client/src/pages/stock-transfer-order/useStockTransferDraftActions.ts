@@ -1,7 +1,7 @@
 // Restore and discard of the local Stock Transfer Order draft.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
-import type { OrderItem } from "../stocktransferorder/types";
-import { DRAFT_KEY } from "../stocktransferorder/utils";
+import type { OrderItem } from "./types";
+import { DRAFT_KEY } from "./utils";
 import type { StockTransferCharge } from "./stockTransferCharges";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";

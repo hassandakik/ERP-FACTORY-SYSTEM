@@ -864,7 +864,7 @@ Screened candidate — no direct marker detected; retain existing behavior. Rech
 
 - No direct marker on pinned source.
 
-### `client/src/pages/factory/factorylocationinventory/useFactoryLocationInventoryProformaMutations.ts`
+### `client/src/pages/factory/factory-location-inventory/useFactoryLocationInventoryProformaMutations.ts`
 
 Screened candidate — no direct marker detected; retain existing behavior. Recheck in full checkout.
 
@@ -952,13 +952,13 @@ Screened candidate — no direct marker detected; retain existing behavior. Rech
 
 - No direct marker on pinned source.
 
-### `client/src/pages/factory/factoryworkerdetail/FactoryWorkerAdvancesPanel.tsx`
+### `client/src/pages/factory/factory-worker-detail/FactoryWorkerAdvancesPanel.tsx`
 
 Screened candidate — no direct marker detected; retain existing behavior. Recheck in full checkout.
 
 - No direct marker on pinned source.
 
-### `client/src/pages/factory/factoryworkerdetail/FactoryWorkerDetailView.tsx`
+### `client/src/pages/factory/factory-worker-detail/FactoryWorkerDetailView.tsx`
 
 Screened candidate — no direct marker detected; retain existing behavior. Recheck in full checkout.
 
