@@ -6,6 +6,8 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { cache } from "../../lib/simpleCache";
+import { COMPANY_SETTINGS_CACHE_MS, companySettingsCacheKey } from "../../lib/companySettingsCache";
+import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import {
   baleLabelPrints,
@@ -38,7 +40,7 @@ const reprintInput = {
 
 /** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */
 export function loadCompanySettings(companyId: number) {
-  return cache(`company_settings:${companyId}`, 30_000, () =>
+  return cache(companySettingsCacheKey(companyId), COMPANY_SETTINGS_CACHE_MS, () =>
     storage.getCompanySettings(companyId).then((s) => s || { companyId })
   );
 }
@@ -176,7 +178,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
         }
 
         const settings = await storage.upsertCompanySettings(data);
-        cache.del(`company_settings:${companyId}`);
+        clearCompanySettingsCacheEverywhere(companyId);
         res.json(settings);
       } catch (error: unknown) {
         logger.error("Error updating company settings:", { error: error });
