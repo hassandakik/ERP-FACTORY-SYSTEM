@@ -41,7 +41,7 @@ new page, route or service folder is missing.
 |---|---|---|---|---|---|
 | Factory: production, bales, scanning, orders, dispatch, workers | `factory/` | `factory/`, `factory-workers/`, `factory-payroll/`, `factory-reports/`, `factory-intelligence/`, `factory-attendance/` | `server/services/factory/`, `server/services/factory-arabic-translation-workbook/`, `server/services/factory-attendance/`, `server/services/factory-container-tracking/`, `server/services/factory-json-cargo-tracking/`, `server/services/invoice-document/`, `server/services/smart-target-mix/` | `factory/` | [modules/factory-flow.md](modules/factory-flow.md), [navigation/factory-navigation-registry.md](navigation/factory-navigation-registry.md) |
 | POS | `pos/` | `pos/` | `server/services/pos/` | `pos.ts` | [modules/pos-flow.md](modules/pos-flow.md) |
-| Retail | `retail/` | `retailRoutes.ts`, `retailFashionRoutes.ts`, `retailSupplierImportRoutes.ts` | `server/services/retail/` | `retail.ts`, `retailFashion.ts`, `retailPos.ts` | [modules/retail-fashion-inventory.md](modules/retail-fashion-inventory.md) |
+| Retail | `retail/` | `retailRoutes.ts`, `retailFashionRoutes.ts`, `retailSupplierImportRoutes.ts` | `server/services/retail/`, `server/services/retail-fashion/` | `retail.ts`, `retailFashion.ts`, `retailPos.ts` | [modules/retail-fashion-inventory.md](modules/retail-fashion-inventory.md) |
 | Properties and rentals | `properties/` | `rental/`, `propertiesRentalRoutes.ts`, `erpRentalRoutes.ts`, `factoryRentalRoutes.ts` | `server/services/rental/` | `properties.ts` | [navigation/properties-navigation-registry.md](navigation/properties-navigation-registry.md) |
 | Supplier Partner | `sp/` | `sp/`, `sp-migration/` | `server/services/sp/`, `server/services/sp-sales-form/`, `server/services/sp-sales-form-v2/` | `sp.ts` | [navigation/supplier-partner-navigation-registry.md](navigation/supplier-partner-navigation-registry.md) |
 
@@ -49,7 +49,7 @@ new page, route or service folder is missing.
 
 | Area | Where | Docs |
 |---|---|---|
-| Authentication, roles, permissions | `server/auth.ts`, `server/security/`, `server/services/security/`, `server/routes/auth/`, `shared/permissionConfig.ts`, `shared/schema/security.ts`, `server/routes/passkey/`, `server/services/auth/` | [security/permissions-security.md](security/permissions-security.md), [security/permissions-v2-effective-engine.md](security/permissions-v2-effective-engine.md) |
+| Authentication, roles, permissions | `server/auth.ts`, `server/security/`, `server/services/security/`, `server/routes/auth/`, `shared/permissionConfig.ts`, `shared/schema/security.ts`, `server/routes/passkey/`, `server/services/auth/`, `server/services/passkey/` | [security/permissions-security.md](security/permissions-security.md), [security/permissions-v2-effective-engine.md](security/permissions-v2-effective-engine.md) |
 | Route access manifest | `server/security/access/`, `config/route-access-manifest.json` | [security/manifest-driven-access-consolidation.md](security/manifest-driven-access-consolidation.md) |
 | Settings and admin | `client/src/pages/settings/`, `server/routes/admin/`, `client/src/pages/chatbot-settings/`, `client/src/pages/company-data-reset/`, `client/src/pages/deleted-items/`, `client/src/pages/notification-settings/`, `client/src/pages/orphaned-records/`, `server/services/admin/` | [security/permissions-control-center-admin-guide.md](security/permissions-control-center-admin-guide.md) |
 | Audit log | `server/services/audit/` | [engineering/audit-framework.md](engineering/audit-framework.md) |
