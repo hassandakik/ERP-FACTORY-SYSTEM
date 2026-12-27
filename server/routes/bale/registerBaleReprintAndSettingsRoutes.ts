@@ -5,8 +5,7 @@ import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { cache } from "../../lib/simpleCache";
-import { COMPANY_SETTINGS_CACHE_MS, companySettingsCacheKey } from "../../lib/companySettingsCache";
+import { cachedCompanySettings } from "../../lib/companySettingsCache";
 import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import {
@@ -40,9 +39,7 @@ const reprintInput = {
 
 /** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */
 export function loadCompanySettings(companyId: number) {
-  return cache(companySettingsCacheKey(companyId), COMPANY_SETTINGS_CACHE_MS, () =>
-    storage.getCompanySettings(companyId).then((s) => s || { companyId })
-  );
+  return cachedCompanySettings(companyId, async () => (await storage.getCompanySettings(companyId)) || { companyId });
 }
 
 export function registerBaleReprintAndSettingsRoutes(app: Express) {

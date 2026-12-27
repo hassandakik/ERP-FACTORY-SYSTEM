@@ -14,3 +14,7 @@ export function clearCompanySettingsCache(companyId: number): void {
   cache.del(companySettingsCacheKey(companyId));
   cache.del(factorySettingsCacheKey(companyId));
 }
+
+export function cachedCompanySettings<T>(companyId: number, load: () => Promise<T>): Promise<T> {
+  return cache(companySettingsCacheKey(companyId), COMPANY_SETTINGS_CACHE_MS, load);
+}
