@@ -158,8 +158,7 @@ export function useSuppliersState() {
   return {
     refetch,
     isError,
-    activeSuppliers,
-    balanceSides,
+    summary: { activeSuppliers, totalContainers, balanceSides },
     companies,
     companyFilter,
     dateFilter,
@@ -196,29 +195,15 @@ export function useSuppliersState() {
     setHidePayments,
     sortedSuppliers,
     suppliers,
-    totalContainers,
     tradingCopy,
     unifiedLedger,
   };
 }
 
 export function SuppliersSection({
-  activeSuppliers,
-  balanceSides,
   formatAmount,
   isLoading,
-  totalContainers,
-}: Pick<
-  ReturnType<typeof useSuppliersState>,
-  "activeSuppliers" | "balanceSides" | "formatAmount" | "isLoading" | "totalContainers"
->) {
-  return (
-    <SuppliersSummaryStats
-      isLoading={isLoading}
-      activeSuppliers={activeSuppliers}
-      totalContainers={totalContainers}
-      formatAmount={formatAmount}
-      balanceSides={balanceSides}
-    />
-  );
+  summary,
+}: Pick<ReturnType<typeof useSuppliersState>, "formatAmount" | "isLoading" | "summary">) {
+  return <SuppliersSummaryStats isLoading={isLoading} formatAmount={formatAmount} {...summary} />;
 }

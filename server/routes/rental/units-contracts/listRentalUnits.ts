@@ -11,6 +11,44 @@ import { toMoney } from "../../../lib/money";
 import type { RentalModule } from "../shared/ledger";
 import { loadRentalPaymentTotals } from "./loadRentalPaymentTotals";
 
+/**
+ * WAREHOUSE units marked as "internal lease" (the company occupies its own
+ * warehouse). The SHOP view shows them too, so they appear in both views.
+ */
+async function listInternalWarehouseUnits(companyId: number, module: RentalModule) {
+  const allWarehouseUnits = await db
+    .select()
+    .from(propertyUnits)
+    .where(
+      and(
+        eq(propertyUnits.companyId, companyId),
+        eq(propertyUnits.module, module),
+        eq(propertyUnits.unitType, "WAREHOUSE"),
+        eq(propertyUnits.active, true)
+      )
+    );
+  if (allWarehouseUnits.length) {
+    const internalContracts = await db
+      .select()
+      .from(propertyContracts)
+      .where(
+        and(
+          eq(propertyContracts.companyId, companyId),
+          eq(propertyContracts.module, module),
+          inArray(
+            propertyContracts.unitId,
+            allWarehouseUnits.map((u) => u.id)
+          ),
+          eq(propertyContracts.status, "ACTIVE"),
+          eq(propertyContracts.isInternal, true)
+        )
+      );
+    const internalUnitIds = new Set(internalContracts.map((c) => c.unitId));
+    return allWarehouseUnits.filter((u) => internalUnitIds.has(u.id));
+  }
+  return [];
+}
+
 export async function listRentalUnits(req: Request, res: Response, module: RentalModule) {
   const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
@@ -41,41 +79,7 @@ export async function listRentalUnits(req: Request, res: Response, module: Renta
       propertyUnits.unitNumber
     );
 
-  // When viewing SHOP type, also pull in any WAREHOUSE units that are marked as
-  // "internal lease" (the company occupies its own warehouse) so they appear in both views.
-  let internalWarehouseUnits: typeof regularUnits = [];
-  if (unitType === "SHOP") {
-    const allWarehouseUnits = await db
-      .select()
-      .from(propertyUnits)
-      .where(
-        and(
-          eq(propertyUnits.companyId, companyId),
-          eq(propertyUnits.module, module),
-          eq(propertyUnits.unitType, "WAREHOUSE"),
-          eq(propertyUnits.active, true)
-        )
-      );
-    if (allWarehouseUnits.length) {
-      const internalContracts = await db
-        .select()
-        .from(propertyContracts)
-        .where(
-          and(
-            eq(propertyContracts.companyId, companyId),
-            eq(propertyContracts.module, module),
-            inArray(
-              propertyContracts.unitId,
-              allWarehouseUnits.map((u) => u.id)
-            ),
-            eq(propertyContracts.status, "ACTIVE"),
-            eq(propertyContracts.isInternal, true)
-          )
-        );
-      const internalUnitIds = new Set(internalContracts.map((c) => c.unitId));
-      internalWarehouseUnits = allWarehouseUnits.filter((u) => internalUnitIds.has(u.id));
-    }
-  }
+  const internalWarehouseUnits = unitType === "SHOP" ? await listInternalWarehouseUnits(companyId, module) : [];
 
   const units = [...regularUnits, ...internalWarehouseUnits];
   const unitIds = units.map((u) => u.id);

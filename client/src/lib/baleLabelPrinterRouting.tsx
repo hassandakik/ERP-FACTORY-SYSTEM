@@ -25,6 +25,36 @@ const reviewChoice = (job: LabelPrintJob, uncertainJobs: LabelPrintJob[]) => ({
   confirmationRequired: uncertainJobs.includes(job),
 });
 
+type PairReview = {
+  paper: LabelPrintJob;
+  sticker: LabelPrintJob;
+  open: (job: LabelPrintJob) => Window | null;
+  onError: (message: string) => void;
+  preOpened?: PrintWindows | null;
+  uncertainJobs: LabelPrintJob[];
+};
+
+/** Shows both sheets in one review window; false when the browser blocked it. */
+function openPairForReview({ paper, sticker, open, onError, preOpened, uncertainJobs }: PairReview): boolean {
+  // Keep a single review window. Print a definitely unsent job first;
+  // switching to the other sheet is preview-only, never a second submission.
+  const [first, second] =
+    uncertainJobs.includes(paper) && !uncertainJobs.includes(sticker) ? [sticker, paper] : [paper, sticker];
+  const win = open(first) ?? open(second);
+  if (!win) return false;
+  for (const previous of [preOpened?.a4, preOpened?.sticker])
+    if (previous && previous !== win && !previous.closed) previous.close();
+  const current = reviewChoice(first, uncertainJobs);
+  writeBaleLabelWindow(win, first.render, onError, {
+    autoPrint: !current.confirmationRequired,
+    reviewMode: true,
+    confirmationRequired: current.confirmationRequired,
+    current,
+    alternate: reviewChoice(second, uncertainJobs),
+  });
+  return true;
+}
+
 function openBrowserJobs(
   jobs: LabelPrintJob[],
   notify: Toast,
@@ -46,24 +76,7 @@ function openBrowserJobs(
     if (!uncertainJobs.length) {
       if (!writeBaleLabelPair(open(paper), open(sticker), paper.render, sticker.render, onError))
         failed.push(paper, sticker);
-    } else {
-      // Keep a single review window. Print a definitely unsent job first;
-      // switching to the other sheet is preview-only, never a second submission.
-      const [first, second] =
-        uncertainJobs.includes(paper) && !uncertainJobs.includes(sticker) ? [sticker, paper] : [paper, sticker];
-      const win = open(first) ?? open(second);
-      if (!win) return jobs;
-      for (const previous of [preOpened?.a4, preOpened?.sticker])
-        if (previous && previous !== win && !previous.closed) previous.close();
-      const current = reviewChoice(first, uncertainJobs);
-      writeBaleLabelWindow(win, first.render, onError, {
-        autoPrint: !current.confirmationRequired,
-        reviewMode: true,
-        confirmationRequired: current.confirmationRequired,
-        current,
-        alternate: reviewChoice(second, uncertainJobs),
-      });
-    }
+    } else if (!openPairForReview({ paper, sticker, open, onError, preOpened, uncertainJobs })) return jobs;
     return failed;
   }
   for (const job of jobs) {
@@ -160,11 +173,7 @@ export function routeBaleLabelJobs(jobs: LabelPrintJob[], options: PrintOptions 
     return { ...job, render: () => (html ??= job.render()) };
   });
   if (options.reviewSticker || (!isDualPrinterMode() && !isHmdAgentMode())) {
-    fallback(
-      jobs,
-      options.preOpened,
-      options.reviewSticker ? jobs.filter((job) => job.format === "sticker") : []
-    );
+    fallback(jobs, options.preOpened, options.reviewSticker ? jobs.filter((job) => job.format === "sticker") : []);
     return;
   }
   closePreOpened(options.preOpened);
