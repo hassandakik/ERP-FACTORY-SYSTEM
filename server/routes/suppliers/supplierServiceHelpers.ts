@@ -9,8 +9,8 @@ import {
   countAccountLines,
   lockAccountRow,
 } from "../../services/accounting/account/accountHistoryPolicy";
-import { SupplierRouteError } from "./supplierErrors";
-import type { SupplierAuditActor } from "./supplierRequestContext";
+import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
+import type { SupplierAuditActor } from "../../services/suppliers/supplierInput";
 import { parseCreateSupplierInput, parseUpdateSupplierInput } from "./supplierValidation";
 
 function supplierAuditChanges(existing: Record<string, unknown>, updated: Record<string, unknown>) {

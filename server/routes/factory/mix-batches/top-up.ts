@@ -13,7 +13,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { topUpMixBatchInput } from "./mixBatchWriteSchemas";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import {

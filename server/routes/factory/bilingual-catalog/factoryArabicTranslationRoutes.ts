@@ -9,16 +9,18 @@ import {
   createArabicTranslationTemplate,
 } from "../../../services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import {
-  TranslationRouteError,
   uploadArabicWorkbook,
   getFactoryCompanyId,
-  getImportMode,
   getUpload,
+  sendRouteError,
+} from "./factoryArabicTranslationRoutesHelpers";
+import {
+  TranslationRouteError,
+  getImportMode,
   loadCatalog,
   previewForResponse,
   buildPreview,
-  sendRouteError,
-} from "./factoryArabicTranslationRoutesHelpers";
+} from "../../../services/factory/bilingual-catalog/factoryArabicTranslationHelpers";
 import { validateRequest } from "../../../lib/validateRequest";
 import { workbookPreviewInput, workbookApplyInput } from "./factoryArabicTranslationRoutesParts";
 import { applyArabicTranslationImport, type ArabicTranslationApplyInput } from "./factoryArabicTranslationApply";

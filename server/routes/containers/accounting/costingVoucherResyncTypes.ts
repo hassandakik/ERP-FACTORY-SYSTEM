@@ -1,7 +1,7 @@
 // Extracted from ./costingVoucherResync.ts — the argument type of resyncPoVoucherCosting.
 import type { purchaseOrders } from "@shared/schema";
 import type { toMoney } from "../../../lib/money";
-import type { calcPoAmountsExact } from "../containerHelpers";
+import type { calcPoAmountsExact } from "../../../services/containers/poAmounts";
 import type Decimal from "decimal.js";
 import type { Request } from "express";
 

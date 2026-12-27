@@ -1,16 +1,6 @@
 import type { Response } from "express";
-
 import { getErrorMessage } from "../../lib/httpHandlers";
-
-export class TransferRouteError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "TransferRouteError";
-  }
-}
+import { TransferRouteError } from "../../services/transfers/transferErrors";
 
 export function sendTransferRouteError(res: Response, error: unknown, fallbackStatus: number): Response {
   const statusCode = error instanceof TransferRouteError ? error.statusCode : fallbackStatus;

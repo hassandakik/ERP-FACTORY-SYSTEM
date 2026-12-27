@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import { storage } from "../../storage";
-import { FactoryTripPoReceiptError } from "./factoryDispatchPoImportReceipt";
+import { FactoryTripPoReceiptError } from "../../services/import/factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import type { poImportPoStep } from "./poImportPoStep";
 import type { poImportStep } from "./poImportStep";

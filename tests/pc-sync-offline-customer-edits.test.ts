@@ -25,7 +25,7 @@ import {
   type Phase9CustomerUpdateEvidence,
 } from "../server/edge/customerUpdateEnvelope.mjs";
 import { createCustomerTx, updateCustomerTx } from "../server/routes/customers/customerService";
-import { capturePcCustomerUpdateTx } from "../server/routes/customers/customerPcCapture";
+import { capturePcCustomerUpdateTx } from "../server/services/customers/customerPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

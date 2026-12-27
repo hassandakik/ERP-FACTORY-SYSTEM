@@ -6,7 +6,8 @@ import { recalculateOrderTotalsForScannedArticle } from "../../../../services/fa
 
 import { customerOrderBales, factoryBales } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { validateOrderBaleScanRequest, type PickResult } from "./validateOrderBaleScanRequest";
+import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
+import type { PickResult } from "../../../../services/factory/customer-orders/bale-scanning/validateOrderBaleScanRequest";
 import { lockOrderForBaleScanTx } from "./lockOrderForBaleScanTx";
 import { lockScannedBaleTx } from "./lockScannedBaleTx";
 import { checkBaleScanEligibilityTx } from "./checkBaleScanEligibilityTx";

@@ -9,8 +9,6 @@ import {
   users,
 } from "@shared/schema";
 import { requireAuth, requireNonPOS, requireRole } from "../auth";
-import { z } from "zod";
-import { emptyQuery, idParams, type RequestSchemas } from "../lib/validateRequest";
 import {
   previewRetailSupplierItemDeletion,
   deleteRetailSupplierItem,
@@ -23,15 +21,7 @@ import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 import { labelRequestSchema, loadLabelRows, toNumber } from "../services/retail/validateQuickAddVariants";
 import { registerRetailQuickAddRoutes } from "./registerRetailQuickAddRoutes";
 import { renderBarcodeSvg } from "./barcodeImageBandwidthMiddleware";
-
-const supplierItemDeletionInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.discriminatedUnion("mode", [
-    z.strictObject({ mode: z.literal("preview") }),
-    z.strictObject({ mode: z.literal("delete"), confirmationHash: z.string().regex(/^[a-f0-9]{64}$/) }),
-  ]),
-} satisfies RequestSchemas;
+import { supplierItemDeletionInput } from "../services/retailFashionData";
 
 async function handleSupplierItemDeletion(req: Request, res: Response) {
   try {

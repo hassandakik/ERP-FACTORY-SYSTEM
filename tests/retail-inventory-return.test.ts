@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { type CatalogQuery, buildCatalogVariantPredicate } from "../server/routes/buildCatalogWhere";
+import {
+  type CatalogQuery,
+  buildCatalogVariantPredicate,
+} from "../server/services/retail-fashion/retailCatalogFilters";
 import {
   retailCatalogHeaderExpression,
   retailCatalogHeaderOrder,

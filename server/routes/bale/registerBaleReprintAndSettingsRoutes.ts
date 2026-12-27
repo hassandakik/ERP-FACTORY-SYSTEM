@@ -78,7 +78,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
         if (!bale) return res.status(404).json({ message: "Physical bale not found or deleted" });
 
         const { prepareAutomaticPriorityPrintBatchTx } =
-          await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
+          await import("../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
         const { PRIORITY_SCAN_LOCK_NAMESPACE } =
           await import("../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const priorityAllocation = await db.transaction(async (tx) => {

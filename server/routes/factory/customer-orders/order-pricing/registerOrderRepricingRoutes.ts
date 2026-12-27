@@ -6,7 +6,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { applyProformaPricesInput, repairPerKgPricesInput } from "./registerOrderPricingRoutesSchemas";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, sql, isNull } from "drizzle-orm";
 import { loadProformaPriceDefaults } from "../../../../services/factory/customer-proformas/proformaPriceDefaults";

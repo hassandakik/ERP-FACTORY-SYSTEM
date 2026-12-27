@@ -11,7 +11,7 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import { reserveRestoredBalesTx } from "../../../../services/factory/customer-orders/reserveRestoredBales";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry, recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals, writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { factoryBales, customerOrders, customerOrderBales, customers, factoryDaybookEntries } from "@shared/schema";

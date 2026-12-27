@@ -16,7 +16,10 @@ import {
   buildGoldenCoastPhase3CutoverPlan,
 } from "../../../services/accounting/golden-coast-cutover/goldenCoastCutover";
 import { requireSpCompany } from "../spHelpers";
-import { loadGoldenCoastAccounts, loadGoldenCoastSettings } from "../golden-coast-setup/spGoldenCoastSetupRoutes";
+import {
+  loadGoldenCoastAccounts,
+  loadGoldenCoastSettings,
+} from "../../../services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair";
 import {
   GoldenCoastPhase3RouteError,
   businessDate,
@@ -28,7 +31,7 @@ import {
   validateCashAccountTx,
   type PersistedPostingResult,
 } from "../../../services/sp/golden-coast-cutover/canonicalPreCutoverBalances";
-import { readiness } from "./spGoldenCoastCutoverRoutesReadiness";
+import { readiness } from "../../../services/sp/golden-coast-cutover/spGoldenCoastCutoverReadiness";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "../request-schemas/spRequestSchemas";

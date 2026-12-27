@@ -8,7 +8,7 @@ import {
   completeFactoryTripPoReceipt,
   reserveVerifiedFactoryTripPoReceiptTx,
   type VerifiedFactoryExport,
-} from "../../../routes/import/factoryDispatchPoImportReceipt";
+} from "../../import/factoryDispatchPoImportReceipt";
 import {
   planAtomicFactoryInvoice,
   validateVerifiedFactoryPostingDate,

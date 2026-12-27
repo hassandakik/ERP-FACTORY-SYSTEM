@@ -15,7 +15,7 @@ import {
   journalRate,
   journalTotals,
   syncJournalToOrderCharge,
-} from "../../routes/vouchers/syncJournalToOrderCharge";
+} from "../vouchers/syncJournalToOrderCharge";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import type { PostingActor } from "./centralPostingEngine";
 import { postManualVoucherTx } from "./erp-voucher-posting/erpVoucherPosting";

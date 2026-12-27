@@ -22,7 +22,7 @@ import {
 import { eq } from "drizzle-orm";
 import { insertedIdOf } from "./companyImportRoutesHelpers";
 import type { companyImportRoutesStep } from "./companyImportRoutesStep";
-import type { DynamicTable, ImportRow } from "./companyImportRoutes";
+import type { DynamicTable, ImportRow } from "../../../services/factory/docs-users/companyImportData";
 import type { DbTransaction } from "../../../db";
 
 type CompanyImportRoutesStepResult = Awaited<ReturnType<typeof companyImportRoutesStep>>;

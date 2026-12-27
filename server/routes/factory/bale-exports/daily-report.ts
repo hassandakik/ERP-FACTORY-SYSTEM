@@ -19,7 +19,7 @@ import {
 } from "../../../lib/inventoryMath";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getUserHideAllCosts } from "../helpers/_helpers";
+import { getUserHideAllCosts } from "../helpers/_helpersHelpers";
 import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

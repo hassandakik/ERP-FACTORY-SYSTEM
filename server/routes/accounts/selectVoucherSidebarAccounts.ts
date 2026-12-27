@@ -1,5 +1,5 @@
 // Extracted from ./voucher-sidebar.ts
-import { isSupplierVisibleToCompany } from "../helpers/supplierBalanceHelpers";
+import { isSupplierVisibleToCompany } from "../../services/helpers/supplierBalanceContext";
 import { loadPartyOpeningSides } from "../../services/helpers/partyOpeningSide";
 import type { loadVoucherSidebarSources } from "./loadVoucherSidebarSources";
 

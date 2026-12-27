@@ -9,7 +9,7 @@ import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ logAudit: vi.fn(), warn: vi.fn() }));
-vi.mock("../server/routes/helpers/auditWriteAdapter", () => ({ logAudit: h.logAudit }));
+vi.mock("../server/services/helpers/auditWriteAdapter", () => ({ logAudit: h.logAudit }));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: h.warn } }));
 
 import { writeSuccessfulActivityAudit } from "../server/middleware/activityAudit";

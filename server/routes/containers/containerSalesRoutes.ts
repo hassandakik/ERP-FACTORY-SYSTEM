@@ -7,7 +7,8 @@ import { z } from "zod";
 import { sellLinkedContainer } from "../../services/intercompany/postLinkedContainerSale";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
 import { insertContainerSaleSchema } from "@shared/schema";
-import { getActiveCustomerCompanyId, parseCustomerId } from "../customers/customerRequestContext";
+import { getActiveCustomerCompanyId } from "../customers/customerRequestContext";
+import { parseCustomerId } from "../../services/customers/customerInput";
 import { ContainerSaleRouteError, containerSalesService } from "../../services/containers/containerSalesService";
 
 function sendContainerSaleError(res: Response, error: unknown, fallbackStatus: number): Response {

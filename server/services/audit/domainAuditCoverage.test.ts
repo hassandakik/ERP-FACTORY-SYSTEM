@@ -39,9 +39,9 @@ describe("Phase 8C domain audit coverage", () => {
   });
 
   it("keeps the compatibility adapter connected to the hardened audit framework", () => {
-    const contents = moduleSource("server/routes/helpers/auditWriteAdapter.ts");
+    const contents = moduleSource("server/services/helpers/auditWriteAdapter.ts");
 
-    expect(contents).toContain('from "../../services/audit"');
+    expect(contents).toContain('from "../audit"');
     // Wave 12: the adapter forwards the caller's transaction, if any, as the executor.
     expect(contents).toContain("await writeAuditEvent(params, executor)");
   });

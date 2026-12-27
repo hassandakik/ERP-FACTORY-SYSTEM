@@ -26,7 +26,7 @@ import { requireAuth } from "../../auth";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import { storage } from "../../storage";
-import { loadMyErpPages } from "../admin/registerUserManagementRoutes";
+import { loadMyErpPages } from "../../services/admin/userManagementData";
 import { authenticatedUserPayload } from "./coreAuthSessionRoutes";
 import { loadLanguagePreference } from "./languagePreferenceRoutes";
 import { disableSessionResponseCaching } from "./prepareCompanyPayload";

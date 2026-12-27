@@ -1,6 +1,6 @@
 /**
  * Restoring a cancelled V5 container
- * (server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts)
+ * (server/services/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts)
  * against the real database.
  *
  * Each refusal is checked to leave the order CANCELLED with its archived bale
@@ -13,7 +13,7 @@ import { db, pool } from "../server/db";
 import {
   restoreCancelledContainerAtomically,
   RestoreCancelledContainerError,
-} from "../server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic";
+} from "../server/services/factory/stock-allocation-v5/restoreCancelledContainerAtomic";
 import { createProformaLoadingFixture } from "./helpers/proformaLoadingFixture";
 
 type Fixture = Awaited<ReturnType<typeof createProformaLoadingFixture>>;

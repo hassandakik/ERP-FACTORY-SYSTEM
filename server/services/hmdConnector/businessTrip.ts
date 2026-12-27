@@ -4,10 +4,10 @@ import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
-import { linkOrderProformaTx } from "../../routes/factory/customer-orders/order-crud/linkProformaAtomic";
+import { linkOrderProformaTx } from "../factory/customer-orders/order-crud/linkProformaAtomic";
 import { acquireProformaCapacityTransactionLock } from "../factory/customer-orders/proformaCapacityConcurrency";
 import { closeDispatchTx } from "../../routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute";
-import { loadFactoryLoadingDispatchComparisonSnapshot } from "../../routes/factory/customer-orders/loadingDispatchComparisonRoutes";
+import { loadFactoryLoadingDispatchComparisonSnapshot } from "../factory/customer-orders/loadingDispatchComparisonData";
 import {
   evaluate,
   reason,

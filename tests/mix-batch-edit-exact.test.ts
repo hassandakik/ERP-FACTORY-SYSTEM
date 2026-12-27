@@ -20,7 +20,9 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
+  writeDaybookEntry: async () => undefined,
+}));
 vi.mock("../server/services/factory/rawStockStableCost", () => ({
   getStableSupplierCost: async () => ({
     rows: h.supplierStockRows,

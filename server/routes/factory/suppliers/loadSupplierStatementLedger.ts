@@ -3,8 +3,7 @@ import { parseId } from "../../../lib/parseId";
 import type { Request, Response } from "express";
 import { db } from "../../../db";
 import { resolveStoredFxRate } from "../../../services/factory/currencyConversion";
-import { MoneyDecimal, sumMoney, toMoney } from "../../../lib/money";
-import type Decimal from "decimal.js";
+import { sumMoney, toMoney } from "../../../lib/money";
 import {
   factoryContainerCommissions,
   factoryContainers,
@@ -21,19 +20,7 @@ import { entryStoredUsdAmounts, voucherEntryCurrencyColumns } from "../../../ser
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { standingOffloadCharges } from "../../../services/factory/post-offload-charge/standingCharges";
-
-// Amounts are summed as exact decimals (server/lib/money.ts) and only turned
-// into fixed-point strings when the response is built.
-export const ZERO = new MoneyDecimal(0);
-
-export const decimalMax = (a: Decimal, b: Decimal) => (a.gt(b) ? a : b);
-
-/** "+$1,234.57" / "-EUR 10.00": rounded to cents exactly, then grouped for display. */
-export const formatLedgerAmount = (amount: string | null, cc: string, negative: boolean) => {
-  const prefix = cc !== "USD" ? `${cc} ` : "$";
-  const cents = Number(toMoney(amount).toFixed(2));
-  return `${negative ? "-" : "+"}${prefix}${cents.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
+import { ZERO } from "../../../services/factory/suppliers/loadSupplierStatementLedger";
 
 export async function loadSupplierStatementLedger(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);

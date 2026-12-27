@@ -3,7 +3,10 @@ import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../../../services/fa
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { factoryBales, factoryPhysicalBaleDeletions } from "@shared/schema";
 
-import { assertNoLiveLoadingLinkOutsideLoadingStatusTx, assertNotOnFinalizedOrderTx } from "./baleStatusWriteGuards";
+import {
+  assertNoLiveLoadingLinkOutsideLoadingStatusTx,
+  assertNotOnFinalizedOrderTx,
+} from "../../../services/factory/bales/baleStatusWriteGuards";
 
 type DbTransaction = Parameters<typeof hasActiveBaleOrder>[0];
 type Bale = typeof factoryBales.$inferSelect;

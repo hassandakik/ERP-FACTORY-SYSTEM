@@ -1,6 +1,11 @@
 import { plusMoney, toMoney } from "../../lib/money";
 import type { StockMovementTx } from "./_helpers";
-import { movementCostDelta, net, stockCostRate, stockOutDisplayValue } from "./registerInventoryMovementSummaryRoutes";
+import {
+  movementCostDelta,
+  net,
+  stockCostRate,
+  stockOutDisplayValue,
+} from "../../services/inventory-movement/inventoryMovementSummaryData";
 
 type Balance = { quantity: number; totalValue: number };
 

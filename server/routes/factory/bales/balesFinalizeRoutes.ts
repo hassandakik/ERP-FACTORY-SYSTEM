@@ -14,7 +14,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 
 import { adjustInventory } from "../../../inventoryHelper";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryCategories, factoryBaleProducts, stockItems, locations } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";

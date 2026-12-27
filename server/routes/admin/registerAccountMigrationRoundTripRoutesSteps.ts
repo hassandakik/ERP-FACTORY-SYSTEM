@@ -21,7 +21,7 @@ import {
   UNDO_ACTION,
   type findMatchingMigration,
   type lockCompanies,
-} from "./getOrCreateMigrationClearingAccount";
+} from "../../services/admin/getOrCreateMigrationClearingAccount";
 import { defined } from "@shared/defined";
 
 type RoundTripTransaction = Parameters<typeof lockCompanies>[0];

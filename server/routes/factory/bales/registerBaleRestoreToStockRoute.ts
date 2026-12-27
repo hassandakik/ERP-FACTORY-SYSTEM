@@ -13,10 +13,11 @@ import { adjustInventory } from "../../../inventoryHelper";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
-import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
+import { restoreLegacyDeletedBaleTx } from "../../../services/factory/bales/restoreLegacyDeletedBaleTx";
 import { factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { baleWriteErrorResponse, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
+import { baleWriteErrorResponse } from "./baleStatusWriteGuards";
+import { lockPriorityScanQueueTx } from "../../../services/factory/bales/baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 

@@ -13,7 +13,7 @@ import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, voucherEntries, suppliers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { syncIntercoParentVoucher } from "../containerHelpers";
+import { syncIntercoParentVoucher } from "../../../services/containers/containerHelpers";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";

@@ -9,7 +9,7 @@ import { findOrCreateLedger as findOrCreatePayrollLedger } from "../server/servi
 import {
   getContainerChargeCandidates,
   getSourceContainerLines,
-} from "../server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges";
+} from "../server/services/sp/migration-rehearsal/spMigrationRehearsalCharges";
 import { storage } from "../server/storage";
 import { committedHistoricalTrade, signInOwner } from "./helpers/committedHistoricalTrade";
 import { stopDatabase } from "./helpers/databaseOutage";

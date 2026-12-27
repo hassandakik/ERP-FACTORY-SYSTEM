@@ -12,7 +12,10 @@ import { getProformaCapacitySnapshot } from "../../../../services/factory/custom
 import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { advanceSatisfiedPriorityScanConfigs } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
-import { PRIORITY_SCAN_ROUTE_PATH, disableStalePriorityScanConfigs } from "./disableStalePriorityScanConfigs";
+import {
+  PRIORITY_SCAN_ROUTE_PATH,
+  disableStalePriorityScanConfigs,
+} from "../../../../services/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 

@@ -9,7 +9,7 @@ import { db, pool } from "../server/db";
 import {
   assertHadiCompanyAuthorized,
   resolveCompanyPair,
-} from "../server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutesResolveCompanyPair";
+} from "../server/services/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferResolveCompanyPair";
 import { closeTestServer } from "./setup";
 import {
   GOLDEN_COAST_PHASE5_SALE_DATE,

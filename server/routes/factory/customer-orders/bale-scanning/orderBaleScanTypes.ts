@@ -1,7 +1,8 @@
 // Extracted from ./recordOrderBaleScan.ts
 import type { db } from "../../../../db";
 import type { factoryBales } from "@shared/schema";
-import type { validateOrderBaleScanRequest, PickResult } from "./validateOrderBaleScanRequest";
+import type { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
+import type { PickResult } from "../../../../services/factory/customer-orders/bale-scanning/validateOrderBaleScanRequest";
 
 /** What the scan's first step (before the transaction) hands on. */
 export type BaleScanContext = Extract<Awaited<ReturnType<typeof validateOrderBaleScanRequest>>, { done: false }>;

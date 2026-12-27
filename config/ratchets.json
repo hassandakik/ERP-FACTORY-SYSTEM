@@ -616,7 +616,7 @@
           "reason": "Reviewed 2026-12-20 (owner-approved): rawMaterialAccountPickerRequirements reads req.query.companyId only as a refusal condition. A GET/HEAD /api/ledger-accounts?profile=picker request without includeHidden=true and without companyId may also be satisfied by the factory/raw-materials page; when companyId is present, no extra grant is added and the request falls back to the ordinary account permissions. This helper never uses the value to select a company or data, so it can only narrow access: the extra grant applies only to the session-company picker read. Whether server/routes/ledger/reads.ts may honour an explicit companyId is decided by the ordinary account permissions, not by this review."
         },
         {
-          "path": "server/routes/import/factoryDispatchPoImportReceipt.ts",
+          "path": "server/services/import/factoryDispatchPoImportReceipt.ts",
           "reason": "Reviewed 2026-11-10: reserveFactoryTripPoReceipt performs a deliberate global container_number duplicate-existence check before import. shared/schema/containers.ts declares containerNumber .unique() across all companies; adding company_id would miss collisions and weaken fail-closed import prevention. The query uses a server-authorized scope for other purchase-order and receipt operations; the global probe returns only existence and refuses insertion, not cross-tenant row data to the caller. Any future tenant-data read in this file requires separate scoped review."
         },
         {
@@ -648,11 +648,11 @@
           "reason": "Ledger IDs are resolved from the already company-scoped allocation flow."
         },
         {
-          "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
+          "path": "server/services/account-transaction-pagination/customerBalanceStatement.ts",
           "reason": "The route authorizes the customer's company (authorizeCompanyIdParam) before the query runs, and every query filters vouchers by that company_id."
         },
         {
-          "path": "server/routes/account-transaction-pagination/voucherEntryStatement.ts",
+          "path": "server/services/account-transaction-pagination/voucherEntryStatement.ts",
           "reason": "Account and voucher ownership is validated before the pagination query executes."
         },
         {
@@ -732,11 +732,11 @@
           "reason": "Supplier Partner migration sales use the authorized source/target company pair."
         },
         {
-          "path": "server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts",
+          "path": "server/services/sp/migration-rehearsal/spMigrationCutoverReadiness.ts",
           "reason": "Cutover readiness is computed only for the authorized Supplier Partner company pair."
         },
         {
-          "path": "server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges.ts",
+          "path": "server/services/sp/migration-rehearsal/spMigrationRehearsalCharges.ts",
           "reason": "Supplier Partner charge migration uses the authorized source/target company pair."
         },
         {
@@ -925,7 +925,7 @@
           ]
         },
         {
-          "path": "server/routes/debug/importCycleDiagnosticFoundation.ts",
+          "path": "server/services/debug/importCycleDiagnosticFoundation.ts",
           "owner": "Import-cycle diagnostic data collection",
           "maxLines": 650,
           "forbidPatterns": [
@@ -1808,8 +1808,8 @@
             "server/routes/factory/raw-stock/rawStockReverseOffloadRoute.ts",
             "server/routes/payroll/worker-stats-advances/advanceAdminRoutes.ts",
             "server/routes/payroll/worker-stats-advances/advancesRoutes.ts",
-            "server/routes/rental/shared/accrual.ts",
-            "server/routes/rental/shared/auto-transfer.ts",
+            "server/services/rental/shared/accrual.ts",
+            "server/services/rental/shared/auto-transfer.ts",
             "server/routes/rental/units-contracts/contract-end.ts",
             "server/routes/rental/units-contracts/guarantees.ts",
             "server/routes/sp/lifecycle/spLifecycleRoutes.ts",
@@ -1890,7 +1890,7 @@
         "files": [
           "server/routes/admin/deleted-items/permanent-delete.ts",
           "server/routes/sp-migration/spMigrationStockRoutes.ts",
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts",
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts",
           "server/services/scheduler/maintenance.ts"
         ],
         "reviewed": {
@@ -1905,7 +1905,7 @@
             "reason": "One-off cutover paths that establish opening balances in a target company from a source company's closing stock. Arguably an opening balance is a movement from nothing and should be journalled; that is a genuine design question, recorded here rather than assumed either way.",
             "files": [
               "server/routes/sp-migration/spMigrationStockRoutes.ts",
-              "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts"
+              "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts"
             ]
           },
           "unjournalled": {
@@ -2250,9 +2250,9 @@
           "client/src/pages/vouchers/useVoucherQueries.ts": 3
         },
         "route-db": {
-          "server/routes/account-transaction-pagination/customerBalanceStatement.ts": 1,
+          "server/services/account-transaction-pagination/customerBalanceStatement.ts": 1,
           "server/routes/account-transaction-pagination/index.ts": 1,
-          "server/routes/account-transaction-pagination/voucherEntryStatement.ts": 1,
+          "server/services/account-transaction-pagination/voucherEntryStatement.ts": 1,
           "server/routes/accounting-integrity/index.ts": 1,
           "server/routes/accounting-integrity/registerAccountingIntegrityCheckRoutes.ts": 1,
           "server/routes/accounts/accountStatementRoutesStep.ts": 1,
@@ -2275,7 +2275,7 @@
           "server/routes/admin/deleted-items/location-summary-bandwidth.ts": 1,
           "server/routes/admin/deleted-items/location-summary.ts": 1,
           "server/routes/admin/deleted-items/orphaned-records.ts": 1,
-          "server/routes/admin/deleted-items/permanent-delete-helpers.ts": 1,
+          "server/services/admin/deleted-items/permanent-delete-helpers.ts": 1,
           "server/routes/admin/deleted-items/permanentDeleteCases.ts": 1,
           "server/routes/admin/deleted-items/permanentDeleteCases2.ts": 1,
           "server/routes/admin/deleted-items/permanentDeleteCasesHelpers.ts": 1,
@@ -2354,7 +2354,7 @@
           "server/services/balance-repair/repairRunHelpers.ts": 1,
           "server/routes/balance-repair/scan.ts": 1,
           "server/routes/balance-repair/undo.ts": 1,
-          "server/routes/balance-repair/undoScope.ts": 1,
+          "server/services/balance-repair/undoScope.ts": 1,
           "server/routes/bale-reprint-and-settings/baleLookupArticleRoutes.ts": 1,
           "server/routes/bale-reprint-and-settings/baleLookupRoutes.ts": 1,
           "server/routes/bale-reprint-and-settings/baleLookupRoutesStep.ts": 1,
@@ -2408,7 +2408,7 @@
           "server/routes/containers/containerFreightWriteRoutesStep.ts": 1,
           "server/routes/containers/containerFreightWriteRoutesVoucherResync.ts": 1,
           "server/routes/containers/containerHelpers.ts": 1,
-          "server/routes/containers/containerHelpersStep.ts": 1,
+          "server/services/containers/containerHelpersStep.ts": 1,
           "server/routes/containers/containerListPaginationRoutes.ts": 1,
           "server/routes/containers/containerOffloadLifecycleGuard.ts": 1,
           "server/services/containers/containerOffloadOfflinePolicy.ts": 1,
@@ -2425,17 +2425,17 @@
           "server/routes/containers/registerContainerListCreateRoutes.ts": 1,
           "server/routes/containers/registerContainerPurchaseOrderRoutes.ts": 1,
           "server/routes/containers/registerPurchaseOrderFreightRoutes.ts": 1,
-          "server/routes/containers/resolveIntercoParentVoucher.ts": 1,
+          "server/services/containers/resolveIntercoParentVoucher.ts": 1,
           "server/routes/containers/rewritePurchaseOrderItems.ts": 1,
-          "server/routes/containers/updateIntercoParentVoucherAmount.ts": 1,
+          "server/services/containers/updateIntercoParentVoucherAmount.ts": 1,
           "server/routes/containers/updateLockedPurchaseOrder.ts": 1,
           "server/routes/containers/updatePurchaseOrderVoucherTotal.ts": 1,
           "server/routes/cost-center-historical/costCenterHistoricalRoutes.ts": 1,
-          "server/routes/cost-center-historical/costCenterHistoricalRoutesInsertApplied.ts": 1,
+          "server/services/cost-center-historical/costCenterHistoricalInsertApplied.ts": 1,
           "server/routes/cost-center-historical/registerCostCenterHistoricalBatchRoutes.ts": 1,
           "server/routes/cost-center-reporting/costCenterReportingRoutes.ts": 1,
           "server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts": 1,
-          "server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts": 1,
+          "server/services/cost-center-reporting/costCenterReportingSummaryData.ts": 1,
           "server/routes/cost-center/costCenterRoutes.ts": 1,
           "server/routes/cost-center/costCenterRoutesSourceInCompany.ts": 1,
           "server/routes/cost-center/registerCostCenterCatalogRoutes.ts": 1,
@@ -2445,7 +2445,7 @@
           "server/routes/credit-note/registerCreditNoteReadRoutes.ts": 1,
           "server/routes/credit-note/registerCreditNoteUpdateRoutes.ts": 1,
           "server/services/customers/customerBalanceQuery.ts": 1,
-          "server/routes/customers/customerPcCapture.ts": 1,
+          "server/services/customers/customerPcCapture.ts": 1,
           "server/routes/customers/customerService.ts": 1,
           "server/routes/customers/customerServiceHelpers.ts": 1,
           "server/services/debug/auditImportCycleContainers.ts": 1,
@@ -2456,7 +2456,7 @@
           "server/routes/debug/erpSupplierReturnRoutes.ts": 1,
           "server/routes/debug/factoryOrderRepairRoutes.ts": 1,
           "server/services/debug/importCycleDiagnosticAnalysis.ts": 1,
-          "server/routes/debug/importCycleDiagnosticFoundation.ts": 1,
+          "server/services/debug/importCycleDiagnosticFoundation.ts": 1,
           "server/services/debug/importCycleDiagnosticFoundationHelpers.ts": 1,
           "server/routes/debug/inventoryDebugRoutes.ts": 1,
           "server/routes/debug/lockSupplierReturnInventoryDemand.ts": 1,
@@ -2485,7 +2485,7 @@
           "server/routes/erp-payroll/worker-payments.ts": 1,
           "server/routes/export/exportRoutes.ts": 1,
           "server/routes/export/registerExportRecipientAndJobRoutes.ts": 1,
-          "server/routes/factory-attendance/factoryAttendanceDailyBatch.ts": 1,
+          "server/services/factory-attendance/factoryAttendanceDailyBatch.ts": 1,
           "server/routes/factory-attendance/factoryAttendanceRoutes.ts": 1,
           "server/routes/factory-attendance/registerFactoryAttendanceDailyRoutes.ts": 1,
           "server/routes/factory-intelligence/cashflow.ts": 1,
@@ -2548,7 +2548,7 @@
           "server/routes/factory/bales/registerBaleWorkerAndWeightRoutes.ts": 1,
           "server/routes/factory/bales/registerOpeningStockRecalcRoute.ts": 1,
           "server/routes/factory/bales/registerSupplierAndRawStockImportRoutes.ts": 1,
-          "server/routes/factory/bales/restoreLegacyDeletedBaleTx.ts": 1,
+          "server/services/factory/bales/restoreLegacyDeletedBaleTx.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryArabicTranslationApply.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutes.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutesHelpers.ts": 1,
@@ -2597,23 +2597,23 @@
           "server/routes/factory/customer-orders/finalize-loading/unfinalize.ts": 1,
           "server/routes/factory/customer-orders/finalize-loading/writeLoadingFinalizationTx.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationReadSource.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceServiceHelpers.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceServiceHelpers.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutesHelpers.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchClosePreviewRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationReadRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationRemoveUnshippedRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-scan/registerLoadingDispatchScanCaptureRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRouteHelpers.ts": 1,
@@ -2625,7 +2625,7 @@
           "server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/registerOrderChargeCreateRoutes.ts": 1,
-          "server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts": 1,
+          "server/services/factory/customer-orders/order-crud/linkProformaAtomic.ts": 1,
           "server/routes/factory/customer-orders/order-crud/orderCrudRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-crud/orderProfitabilityRoute.ts": 1,
           "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts": 1,
@@ -2638,7 +2638,7 @@
           "server/routes/factory/customer-orders/orderTrackingRoutes.ts": 1,
           "server/routes/factory/customer-orders/pdf-export/loadOrderLoadingStatus.ts": 1,
           "server/routes/factory/customer-orders/pdf-export/pending.ts": 1,
-          "server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts": 1,
+          "server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/priorityAllocationHistoryRoutes.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts": 1,
@@ -2648,11 +2648,11 @@
           "server/routes/factory/customer-orders/verify-recover/buildOrderVerificationProformaPlan.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/container-extra-items.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/loadOrderVerificationContext.ts": 1,
-          "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
+          "server/services/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/registerOrderVerificationSummaryRoutes.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/verify.ts": 1,
           "server/routes/factory/customer-proformas/bulk-and-pricing.ts": 1,
-          "server/routes/factory/customer-proformas/createLoadingAtomic.ts": 1,
+          "server/services/factory/customer-proformas/createLoadingAtomic.ts": 1,
           "server/routes/factory/customer-proformas/createProforma.ts": 1,
           "server/routes/factory/customer-proformas/exports.ts": 1,
           "server/routes/factory/customer-proformas/lines.ts": 1,
@@ -2680,7 +2680,7 @@
           "server/routes/factory/dispatch-batches/bale-search.ts": 1,
           "server/routes/factory/dispatch-batches/batches.ts": 1,
           "server/routes/factory/dispatch-batches/dispatch.ts": 1,
-          "server/routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts": 1,
+          "server/services/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts": 1,
           "server/routes/factory/dispatch-batches/invoicing.ts": 1,
           "server/routes/factory/dispatch-batches/invoicingPreview.ts": 1,
           "server/routes/factory/dispatch-batches/registerDispatchBatchCreateAndDetailRoutes.ts": 1,
@@ -2791,19 +2791,19 @@
           "server/routes/factory/pressing-correction/factoryPressingCorrectionRoutes.ts": 1,
           "server/routes/factory/pressing-correction/pressingConfirmationRestore.ts": 1,
           "server/routes/factory/pressing-correction/registerPressingConfirmationVoidRoute.ts": 1,
-          "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts": 1,
+          "server/services/factory/pressing-report/factoryPressingReportReport.ts": 1,
           "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts": 1,
           "server/routes/factory/pressing-report/registerPressingReportTargetRoutes.ts": 1,
           "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts": 1,
           "server/routes/factory/production-planner/factoryProductionPlannerRoutes.ts": 1,
           "server/routes/factory/production-position-planner/productionPositionPlannerRoutes.ts": 1,
           "server/routes/factory/production-position-planner/productionPositionPlannerRoutesHelpers.ts": 1,
-          "server/routes/factory/production-position-planner/productionPositionPlannerRoutesParts.ts": 1,
+          "server/services/factory/production-position-planner/productionPositionPlannerParts.ts": 1,
           "server/routes/factory/products/categoryRoutes.ts": 1,
           "server/routes/factory/products/customerLoadingRoutes.ts": 1,
           "server/routes/factory/products/productBulkRoutes.ts": 1,
           "server/routes/factory/products/productCascadeRoutes.ts": 1,
-          "server/routes/factory/products/productCreation.ts": 1,
+          "server/services/factory/products/productCreation.ts": 1,
           "server/routes/factory/products/productHistoryRoutes.ts": 1,
           "server/routes/factory/products/productImageRoutes.ts": 1,
           "server/routes/factory/products/productImportRoutes.ts": 1,
@@ -2852,7 +2852,7 @@
           "server/routes/factory/raw-stock/registerRawStockAdjustmentCreateRoute.ts": 1,
           "server/routes/factory/raw-stock/registerRawStockAdjustmentDeleteRoute.ts": 1,
           "server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes.ts": 1,
-          "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
+          "server/services/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
           "server/routes/factory/recordPressingConfirmationTx.ts": 1,
           "server/routes/factory/registerFactoryPressingConfirmRoutes.ts": 1,
           "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes.ts": 1,
@@ -2872,12 +2872,12 @@
           "server/routes/factory/shipping-containers/whatsapp-preview.ts": 1,
           "server/routes/factory/shipping-containers/zip-package.ts": 1,
           "server/routes/factory/staff-tracking/factoryStaffTrackingQueries.ts": 1,
-          "server/routes/factory/staff-tracking/loadProductionBonusOfferInputs.ts": 1,
+          "server/services/factory/staff-tracking/loadProductionBonusOfferInputs.ts": 1,
           "server/routes/factory/staff-tracking/loadStaffTrackingPage.ts": 1,
           "server/routes/factory/staff-tracking/productionBonusCategoryEvidenceRoutes.ts": 1,
           "server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutes.ts": 1,
           "server/routes/factory/staff-tracking/productionBonusCheckoutRoutes.ts": 1,
-          "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers.ts": 1,
+          "server/services/factory/staff-tracking/productionBonusCheckoutCalculateOffers.ts": 1,
           "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCreditedCategories.ts": 1,
           "server/routes/factory/staff-tracking/productionTargetBonusCategoryRateRoutes.ts": 1,
           "server/routes/factory/staff-tracking/productionTargetBonusCoreRoutes.ts": 1,
@@ -2925,7 +2925,7 @@
           "server/routes/factory/stock-allocation-v5/registerV5ContainerPlanUpdateRoutes.ts": 1,
           "server/routes/factory/stock-allocation-v5/registerV5ContainerShipmentRoutes.ts": 1,
           "server/routes/factory/stock-allocation-v5/registerV5ProformaWithLoadingRoute.ts": 1,
-          "server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": 1,
+          "server/services/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": 1,
           "server/routes/factory/stock-allocation-v5/unlinked-orders.ts": 1,
           "server/routes/factory/stock/buildLocationInventoryExportWorkbook.ts": 1,
           "server/routes/factory/stock/insertStockEntryBalesTx.ts": 1,
@@ -2976,7 +2976,7 @@
           "server/services/fiscal-transfers/stockTransferListRows.ts": 1,
           "server/routes/git/gitAgentRoutes.ts": 1,
           "server/routes/git/gitImportRoutes.ts": 1,
-          "server/routes/git/loadAgentDutyContainers.ts": 1,
+          "server/services/git/loadAgentDutyContainers.ts": 1,
           "server/routes/git/registerGitAgentNoteAdjustmentRoutes.ts": 1,
           "server/routes/git/registerGitExcelImportRoutes.ts": 1,
           "server/routes/git/registerGitImportTemplateRoutes.ts": 1,
@@ -3002,7 +3002,7 @@
           "server/routes/import-cycle/diagnostics.ts": 1,
           "server/services/import-cycle/findImportCycleIssues.ts": 1,
           "server/routes/import/creditSalesImportCommitSteps.ts": 1,
-          "server/routes/import/factoryDispatchPoImportReceipt.ts": 1,
+          "server/services/import/factoryDispatchPoImportReceipt.ts": 1,
           "server/routes/import/intercompany-container-trading.ts": 1,
           "server/routes/import/intercompany-linked-edits.ts": 1,
           "server/routes/import/intercompany-receiving-helpers.ts": 1,
@@ -3032,16 +3032,16 @@
           "server/services/inventory-movement/readPostedStockMovements.ts": 1,
           "server/routes/inventory-movement/reconcile.ts": 1,
           "server/routes/inventory-movement/registerInventoryMovementSummaryRoutes.ts": 1,
-          "server/routes/inventory/inventoryQueryService.ts": 1,
-          "server/routes/inventory/inventoryQuickAdjustCore.ts": 1,
-          "server/routes/inventory/inventoryQuickAdjustService.ts": 1,
+          "server/services/inventory/inventoryQueryService.ts": 1,
+          "server/services/inventory/inventoryQuickAdjustCore.ts": 1,
+          "server/services/inventory/inventoryQuickAdjustService.ts": 1,
           "server/routes/ledger/accountCurrencyRoutes.ts": 1,
           "server/services/ledger/accountCurrencyRoutesHelpers.ts": 1,
           "server/routes/ledger/accountDisplayLayoutRoutes.ts": 1,
           "server/routes/ledger/delete.ts": 1,
           "server/routes/ledger/initialize-balances.ts": 1,
           "server/services/ledger/initialize-balancesTotals.ts": 1,
-          "server/routes/ledger/initializeBalancesStep.ts": 1,
+          "server/services/ledger/initializeBalancesStep.ts": 1,
           "server/routes/ledger/ledgerAccountCreate.ts": 1,
           "server/routes/ledger/ledgerAccountPaginationRoutes.ts": 1,
           "server/routes/ledger/ledgerAccountPcCapture.ts": 1,
@@ -3054,7 +3054,7 @@
           "server/routes/location/commonInventoryPerformanceRoutes.ts": 1,
           "server/routes/location/locationInventoryRoutes.ts": 1,
           "server/routes/location/locationReportRoutes.ts": 1,
-          "server/routes/location/locationWhatsappDeliveryHistory.ts": 1,
+          "server/services/location/locationWhatsappDeliveryHistory.ts": 1,
           "server/routes/location/locationWhatsappDeliveryRoutesHelpers.ts": 1,
           "server/routes/location/locationWhatsappScheduleRoutes.ts": 1,
           "server/routes/location/registerLocationInventoryListRoutes.ts": 1,
@@ -3150,13 +3150,13 @@
           "server/routes/rental/rentalAccrualConfigRoutesHelpers.ts": 1,
           "server/routes/rental/rentalPaymentsAccrualRoutes.ts": 1,
           "server/services/rental/shared/accrual-posting.ts": 1,
-          "server/routes/rental/shared/accrual.ts": 1,
+          "server/services/rental/shared/accrual.ts": 1,
           "server/services/rental/shared/accrualContext.ts": 1,
-          "server/routes/rental/shared/accrualEnsureMonthlyForCompany.ts": 1,
-          "server/routes/rental/shared/accrualPass1.ts": 1,
-          "server/routes/rental/shared/accrualPass2.ts": 1,
-          "server/routes/rental/shared/accrualPass3.ts": 1,
-          "server/routes/rental/shared/auto-transfer.ts": 1,
+          "server/services/rental/shared/accrualEnsureMonthlyForCompany.ts": 1,
+          "server/services/rental/shared/accrualPass1.ts": 1,
+          "server/services/rental/shared/accrualPass2.ts": 1,
+          "server/services/rental/shared/accrualPass3.ts": 1,
+          "server/services/rental/shared/auto-transfer.ts": 1,
           "server/services/rental/shared/guarantee-number.ts": 1,
           "server/routes/rental/shared/ledger.ts": 1,
           "server/services/rental/shared/monthly-rows.ts": 1,
@@ -3214,15 +3214,15 @@
           "server/routes/sp/container/registerSpContainerUpdateRoutes.ts": 1,
           "server/routes/sp/container/spContainerRoutes.ts": 1,
           "server/routes/sp/container/spContainerRoutesValidateSpExcelImport.ts": 1,
-          "server/routes/sp/full-reconciliation/buildFullReconciliation.ts": 1,
-          "server/routes/sp/full-reconciliation/spFullReconciliationRoutesLoadMigrationEvidence.ts": 1,
+          "server/services/sp/full-reconciliation/buildFullReconciliation.ts": 1,
+          "server/services/sp/full-reconciliation/spFullReconciliationLoadMigrationEvidence.ts": 1,
           "server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutes.ts": 1,
           "server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutesValidatePaymentAccount.ts": 1,
           "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes.ts": 1,
           "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutesHelpers.ts": 1,
           "server/services/sp/golden-coast-cutover/canonicalPreCutoverBalances.ts": 1,
           "server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutes.ts": 1,
-          "server/routes/sp/golden-coast-cutover/spGoldenCoastCutoverRoutesReadiness.ts": 1,
+          "server/services/sp/golden-coast-cutover/spGoldenCoastCutoverReadiness.ts": 1,
           "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutes.ts": 1,
           "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance.ts": 1,
           "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesHelpers.ts": 1,
@@ -3232,9 +3232,9 @@
           "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesHelpers.ts": 1,
           "server/services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers.ts": 1,
           "server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutesHandleReadiness.ts": 1,
-          "server/routes/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferRoutesResolveCompanyPair.ts": 1,
+          "server/services/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferResolveCompanyPair.ts": 1,
           "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutes.ts": 1,
-          "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutesHelpers.ts": 1,
+          "server/services/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalHelpers.ts": 1,
           "server/routes/sp/golden-coast-monthly-close/salesItemsPeriodActivity.ts": 1,
           "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutes.ts": 1,
           "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutesCloseMonth.ts": 1,
@@ -3252,24 +3252,24 @@
           "server/routes/sp/lifecycle/spLifecycleRoutes.ts": 1,
           "server/routes/sp/lifecycle/spSaleReversal.ts": 1,
           "server/routes/sp/loadFundedContainer.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": 1,
           "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutes.ts": 1,
           "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutesFinalizeCutover.ts": 1,
           "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutesFinalizeCutoverTargetLiveActivity.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsersHelpers.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverUsersHelpers.ts": 1,
           "server/routes/sp/migration-final-cutover/writeGuard.ts": 1,
-          "server/routes/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationCutoverReadinessHelpers.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": 1,
+          "server/services/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationCutoverReadiness.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationCutoverReadinessHelpers.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": 1,
           "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventoryHelpers.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerification.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationContainerRows.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainersHelpers.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerification.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationContainerRows.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainersHelpers.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": 1,
           "server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon.ts": 1,
           "server/services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers.ts": 1,
           "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainers.ts": 1,
@@ -3295,7 +3295,7 @@
           "server/routes/sp/spChargeReconciliationRoutes.ts": 1,
           "server/routes/sp/spExportRoutes.ts": 1,
           "server/routes/sp/spGoldenCoastContainerOffloadRoutes.ts": 1,
-          "server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount.ts": 1,
+          "server/services/sp/spGoldenCoastContainerOffloadValidateFundingAccount.ts": 1,
           "server/routes/sp/spGoldenCoastFreshStartImportRoute.ts": 1,
           "server/routes/sp/spGoldenCoastHadiTransferGuard.ts": 1,
           "server/routes/sp/spGoldenCoastLegacySalesGuard.ts": 1,
@@ -3386,7 +3386,7 @@
           "server/routes/supplier-proforma/registerSupplierProformaExportRoutes.ts": 1,
           "server/routes/supplier-proforma/registerSupplierProformaListCreateRoutes.ts": 1,
           "server/routes/supplier-proforma/supplierProformaRoutes.ts": 1,
-          "server/routes/suppliers/supplierPcCapture.ts": 1,
+          "server/services/suppliers/supplierPcCapture.ts": 1,
           "server/services/suppliers/supplierRepository.ts": 1,
           "server/routes/suppliers/supplierService.ts": 1,
           "server/routes/suppliers/supplierServiceHelpers.ts": 1,
@@ -3394,12 +3394,12 @@
           "server/routes/ticket/ticketReportingRoutes.ts": 1,
           "server/routes/ticket/ticketRoutes.ts": 1,
           "server/routes/training-media/trainingMediaRoutesHelpers.ts": 1,
-          "server/routes/transfers/simpleCompanyTransferService.ts": 1,
+          "server/services/transfers/simpleCompanyTransferService.ts": 1,
           "server/services/transfers/transferRepository.ts": 1,
           "server/routes/transporter-statement/registerTransporterSettingsRoutes.ts": 1,
           "server/routes/transporter-statement/registerTransporterStatementReadRoutes.ts": 1,
           "server/routes/transporter-statement/registerTransporterStatementWhatsappRoutes.ts": 1,
-          "server/routes/transporter-statement/transporterStatementLedger.ts": 1,
+          "server/services/transporter-statement/transporterStatementLedger.ts": 1,
           "server/routes/transporter-statement/transporterStatementRoutes.ts": 1,
           "server/routes/unified/accountingOpenItemRoutes.ts": 1,
           "server/routes/unified/cashBankReconciliationRoutes.ts": 1,
@@ -3424,7 +3424,7 @@
           "server/routes/voucher/retailTransferDaybookRoutes.ts": 1,
           "server/routes/vouchers/adminPostUpdateStockTransferRevisionRoute.ts": 1,
           "server/routes/vouchers/centralGenericVoucherCreateRoute.ts": 1,
-          "server/routes/vouchers/centralJournalCreateRouteHelpers.ts": 1,
+          "server/services/vouchers/centralJournalCreateHelpers.ts": 1,
           "server/routes/vouchers/centralJournalLifecycleRoute.ts": 1,
           "server/routes/vouchers/centralPaymentReceiptCreateRoute.ts": 1,
           "server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts": 1,
@@ -3446,14 +3446,14 @@
           "server/routes/vouchers/sales-update/update.ts": 1,
           "server/routes/vouchers/stockTransferLifecycleRoutes.ts": 1,
           "server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts": 1,
-          "server/routes/vouchers/syncJournalToOrderCharge.ts": 1,
-          "server/routes/vouchers/syncJournalToOrderChargeTx.ts": 1,
-          "server/routes/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
+          "server/services/vouchers/syncJournalToOrderCharge.ts": 1,
+          "server/services/vouchers/syncJournalToOrderChargeTx.ts": 1,
+          "server/services/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
           "server/routes/vouchers/transfer/fix-sales-inventory.ts": 1,
           "server/routes/vouchers/transfer/with-entries-parts.ts": 1,
-          "server/routes/vouchers/unifiedSupplierLedger.ts": 1,
+          "server/services/vouchers/unifiedSupplierLedger.ts": 1,
           "server/routes/vouchers/updateActiveJournal.ts": 1,
-          "server/routes/vouchers/updateActiveJournalTx.ts": 1,
+          "server/services/vouchers/updateActiveJournalTx.ts": 1,
           "server/routes/vouchers/voucherExactReversalRoute.ts": 1,
           "server/routes/vouchers/voucherJournalRoutes.ts": 1,
           "server/routes/vouchers/voucherPaginationRoutes.ts": 1,
@@ -3512,7 +3512,7 @@
           "server/lib/performanceDashboard.test.ts": 3,
           "server/middleware/requestLogger.test.ts": 2,
           "server/services/erp-payroll/loadUpdatedEmployeeBalances.test.ts": 1,
-          "server/routes/helpers/auditWriteAdapter.test.ts": 1,
+          "server/services/helpers/auditWriteAdapter.test.ts": 1,
           "server/services/performance/readMicrocacheCoordinator.test.ts": 2,
           "server/services/performance/supplierVoucherEntryBatcher.test.ts": 1,
           "server/routes/writeInvalidationSignal.test.ts": 1,
@@ -4204,7 +4204,7 @@
           "tests/zmw-rate-policies.test.ts": 2
         },
         "route-step-chain": {
-          "server/routes/account-transaction-pagination/buildVoucherEntryStatementPage.ts": 1,
+          "server/services/account-transaction-pagination/buildVoucherEntryStatementPage.ts": 1,
           "server/routes/accounts/accountStatementRoutes.ts": 1,
           "server/routes/accounts/accountStatementRoutesStep.ts": 1,
           "server/routes/accounts/accountTransactionRoutes.ts": 1,
@@ -4248,11 +4248,11 @@
           "server/routes/containers/containerFreightWriteRoutesStep.ts": 1,
           "server/routes/containers/containerFreightWriteRoutesVoucherResync.ts": 1,
           "server/routes/containers/containerHelpers.ts": 1,
-          "server/routes/containers/containerHelpersStep.ts": 1,
+          "server/services/containers/containerHelpersStep.ts": 1,
           "server/routes/containers/containerOffloadLifecycleGuard.ts": 1,
           "server/routes/containers/rebuildPurchaseOrderVoucherEntries.ts": 1,
-          "server/routes/containers/resolveIntercoParentVoucher.ts": 1,
-          "server/routes/containers/updateIntercoParentVoucherAmount.ts": 1,
+          "server/services/containers/resolveIntercoParentVoucher.ts": 1,
+          "server/services/containers/updateIntercoParentVoucherAmount.ts": 1,
           "server/routes/containers/updateLockedPurchaseOrder.ts": 1,
           "server/routes/containers/updatePurchaseOrderVoucherTotal.ts": 1,
           "server/routes/containers/validateContainerOffloadRequest.ts": 1,
@@ -4302,8 +4302,8 @@
           "server/routes/factory/customer-orders/pdf-export/loadOrderLoadingStatus.ts": 1,
           "server/routes/factory/customer-orders/pdf-export/loading-status.ts": 1,
           "server/routes/factory/customer-orders/pdf-export/writeLoadingStatusWorkbook.ts": 1,
-          "server/routes/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": 1,
-          "server/routes/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx.ts": 1,
+          "server/services/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": 1,
+          "server/services/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/buildOrderVerificationProformaPlan.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/loadOrderVerificationContext.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/registerOrderVerificationSummaryRoutes.ts": 1,
@@ -4408,7 +4408,7 @@
           "server/routes/fiscal-transfers/executeStockTransferCreate.ts": 1,
           "server/routes/fiscal-transfers/readStockTransferCreateBody.ts": 1,
           "server/routes/git/_helpersBuildAgentsForCompany.ts": 1,
-          "server/routes/git/loadAgentDutyContainers.ts": 1,
+          "server/services/git/loadAgentDutyContainers.ts": 1,
           "server/routes/global-transaction/globalTransactionRoutes.ts": 1,
           "server/routes/global-transaction/loadGlobalVoucherViewEntries.ts": 1,
           "server/routes/import/creditSalesImportCommitSteps.ts": 1,
@@ -4573,7 +4573,7 @@
           "server/routes/containers/registerContainerListCreateRoutes.ts": 1,
           "server/routes/containers/registerPurchaseOrderFreightRoutes.ts": 1,
           "server/routes/containers/rewritePurchaseOrderItems.ts": 1,
-          "server/routes/containers/updateIntercoParentVoucherAmount.ts": 1,
+          "server/services/containers/updateIntercoParentVoucherAmount.ts": 1,
           "server/routes/containers/updateLockedPurchaseOrder.ts": 1,
           "server/routes/containers/updatePurchaseOrderVoucherTotal.ts": 1,
           "server/routes/credit-note/registerCreditNoteCreateRoutes.ts": 1,
@@ -4595,7 +4595,7 @@
           "server/routes/erp-payroll/runs.ts": 1,
           "server/routes/erp-payroll/withdrawals.ts": 1,
           "server/routes/erp-payroll/worker-payments.ts": 1,
-          "server/routes/factory-attendance/factoryAttendanceDailyBatch.ts": 1,
+          "server/services/factory-attendance/factoryAttendanceDailyBatch.ts": 1,
           "server/routes/factory-intelligence/alerts.ts": 1,
           "server/routes/factory-intelligence/bale-trace-photos.ts": 1,
           "server/routes/factory-intelligence/dashboard-waste.ts": 1,
@@ -4632,7 +4632,7 @@
           "server/routes/factory/bales/registerBaleStatusRoute.ts": 1,
           "server/routes/factory/bales/registerBaleWorkerAndWeightRoutes.ts": 1,
           "server/routes/factory/bales/registerSupplierAndRawStockImportRoutes.ts": 1,
-          "server/routes/factory/bales/restoreLegacyDeletedBaleTx.ts": 1,
+          "server/services/factory/bales/restoreLegacyDeletedBaleTx.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryArabicTranslationApply.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryArabicTranslationRoutes.ts": 1,
           "server/routes/factory/bilingual-catalog/factoryBilingualCatalogRoutes.ts": 1,
@@ -4669,7 +4669,7 @@
           "server/routes/factory/customer-orders/finalize-loading/writeLoadingFinalizationTx.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchClosePreviewRoute.ts": 1,
@@ -4679,7 +4679,7 @@
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationReadRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationRemoveUnshippedRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": 1,
+          "server/services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-scan/loadingDispatchScanRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-scan/registerLoadingDispatchScanCaptureRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch/loadingDispatchRoutes.ts": 1,
@@ -4690,7 +4690,7 @@
           "server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/registerOrderChargeCreateRoutes.ts": 1,
-          "server/routes/factory/customer-orders/order-crud/linkProformaAtomic.ts": 1,
+          "server/services/factory/customer-orders/order-crud/linkProformaAtomic.ts": 1,
           "server/routes/factory/customer-orders/order-crud/orderCrudRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-crud/registerOrderDetailRoutes.ts": 1,
@@ -4699,14 +4699,14 @@
           "server/routes/factory/customer-orders/order-pricing/registerOrderPricingRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-pricing/registerOrderRepricingRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-pricing/repriceOrderTx.ts": 1,
-          "server/routes/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": 1,
-          "server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts": 1,
+          "server/services/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": 1,
+          "server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/container-extra-items.ts": 1,
-          "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
+          "server/services/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/verify.ts": 1,
-          "server/routes/factory/customer-proformas/createLoadingAtomic.ts": 1,
+          "server/services/factory/customer-proformas/createLoadingAtomic.ts": 1,
           "server/routes/factory/customer-proformas/createProforma.ts": 1,
           "server/routes/factory/customer-proformas/lines.ts": 1,
           "server/routes/factory/customer-proformas/proformas.ts": 1,
@@ -4792,7 +4792,7 @@
           "server/routes/factory/products/categoryRoutes.ts": 1,
           "server/routes/factory/products/productBulkRoutes.ts": 1,
           "server/routes/factory/products/productCascadeRoutes.ts": 1,
-          "server/routes/factory/products/productCreation.ts": 1,
+          "server/services/factory/products/productCreation.ts": 1,
           "server/routes/factory/products/productImageRoutes.ts": 1,
           "server/routes/factory/products/productImportRoutes.ts": 1,
           "server/routes/factory/products/productWriteRoutes.ts": 1,
@@ -4814,7 +4814,7 @@
           "server/routes/factory/raw-stock/registerPostOffloadChargeUpdateRoute.ts": 1,
           "server/routes/factory/raw-stock/registerRawStockAdjustmentCreateRoute.ts": 1,
           "server/routes/factory/raw-stock/registerRawStockAdjustmentDeleteRoute.ts": 1,
-          "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
+          "server/services/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
           "server/routes/factory/recordPressingConfirmationTx.ts": 1,
           "server/routes/factory/registerFactoryPressingConfirmRoutes.ts": 1,
           "server/routes/factory/sheets/factorySheetsRoutesBuildStatusSheet.ts": 1,
@@ -4844,13 +4844,13 @@
           "server/routes/factory/stock-allocation-v5/proforma-create.ts": 1,
           "server/routes/factory/stock-allocation-v5/proforma-update.ts": 1,
           "server/routes/factory/stock-allocation-v5/registerV5ProformaWithLoadingRoute.ts": 1,
-          "server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": 1,
+          "server/services/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": 1,
           "server/routes/factory/stock/insertStockEntryBalesTx.ts": 1,
           "server/routes/factory/stock/lostBaleRoutes.ts": 1,
           "server/routes/factory/stock/postStockEntryInventoryTx.ts": 1,
           "server/routes/factory/stock/refStockTransferRoutes.ts": 1,
           "server/routes/factory/stock/registerStockEntryRoute.ts": 1,
-          "server/routes/factory/stock/removePhysicalBalesTx.ts": 1,
+          "server/services/factory/stock/removePhysicalBalesTx.ts": 1,
           "server/routes/factory/stock/stockEntryRoutes.ts": 1,
           "server/routes/factory/stock/stockRemovalRoutes.ts": 1,
           "server/routes/factory/suppliers/crud/categories.ts": 1,
@@ -4884,7 +4884,7 @@
           "server/routes/intercompany-notification/triggerIntercompanyNotifications.ts": 1,
           "server/routes/intercompany-notification/triggerIntercompanyNotificationsHelpers.ts": 1,
           "server/services/inventory-movement/locationImportJournal.ts": 1,
-          "server/routes/inventory/inventoryQuickAdjustService.ts": 1,
+          "server/services/inventory/inventoryQuickAdjustService.ts": 1,
           "server/routes/ledger/delete.ts": 1,
           "server/routes/ledger/ledgerAccountCreate.ts": 1,
           "server/routes/ledger/ledgerAccountUpdate.ts": 1,
@@ -4939,11 +4939,11 @@
           "server/routes/rental/rentalAccrualConfigRoutesHelpers.ts": 1,
           "server/routes/rental/rentalPaymentsAccrualRoutes.ts": 1,
           "server/services/rental/shared/accrual-posting.ts": 1,
-          "server/routes/rental/shared/accrualEnsureMonthlyForCompany.ts": 1,
-          "server/routes/rental/shared/accrualPass1.ts": 1,
-          "server/routes/rental/shared/accrualPass2.ts": 1,
-          "server/routes/rental/shared/accrualPass3.ts": 1,
-          "server/routes/rental/shared/auto-transfer.ts": 1,
+          "server/services/rental/shared/accrualEnsureMonthlyForCompany.ts": 1,
+          "server/services/rental/shared/accrualPass1.ts": 1,
+          "server/services/rental/shared/accrualPass2.ts": 1,
+          "server/services/rental/shared/accrualPass3.ts": 1,
+          "server/services/rental/shared/auto-transfer.ts": 1,
           "server/routes/rental/sweepDanglingRentalAccruals.ts": 1,
           "server/routes/rental/units-contracts/contract-end.ts": 1,
           "server/routes/rental/units-contracts/contract-notes.ts": 1,
@@ -4978,7 +4978,7 @@
           "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutes.ts": 1,
           "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutes.ts": 1,
           "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutesCloseMonth.ts": 1,
-          "server/routes/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots.ts": 1,
+          "server/services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots.ts": 1,
           "server/routes/sp/golden-coast-pos-sale-registration/postGoldenCoastPosSale.ts": 1,
           "server/routes/sp/golden-coast-setup/spGoldenCoastSetupRoutes.ts": 1,
           "server/services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair.ts": 1,
@@ -4986,9 +4986,9 @@
           "server/routes/sp/lifecycle/registerSpContainerCancelRoutes.ts": 1,
           "server/routes/sp/lifecycle/spLifecycleRoutes.ts": 1,
           "server/routes/sp/lifecycle/spSaleReversal.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": 1,
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": 1,
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": 1,
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": 1,
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": 1,
           "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainers.ts": 1,
           "server/routes/sp/migration-rehearsal/spMigrationRehearsalSales.ts": 1,
           "server/services/sp/migration-rehearsal/spSupplierVoucherSync.ts": 1,
@@ -5045,7 +5045,7 @@
           "server/routes/voucher/retailTransferDaybookRoutes.ts": 1,
           "server/routes/vouchers/adminPostUpdateStockTransferRevisionRoute.ts": 1,
           "server/routes/vouchers/centralGenericVoucherCreateRoute.ts": 1,
-          "server/routes/vouchers/centralJournalCreateRouteHelpers.ts": 1,
+          "server/services/vouchers/centralJournalCreateHelpers.ts": 1,
           "server/routes/vouchers/centralJournalLifecycleRoute.ts": 1,
           "server/routes/vouchers/centralPaymentReceiptCreateRoute.ts": 1,
           "server/routes/vouchers/centralPaymentReceiptDeleteRoute.ts": 1,
@@ -5058,12 +5058,12 @@
           "server/routes/vouchers/registerVoucherPurchaseEditRoutes.ts": 1,
           "server/routes/vouchers/sales-update/optional.ts": 1,
           "server/routes/vouchers/sales-update/update.ts": 1,
-          "server/routes/vouchers/syncJournalToOrderCharge.ts": 1,
-          "server/routes/vouchers/syncJournalToOrderChargeTx.ts": 1,
-          "server/routes/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
+          "server/services/vouchers/syncJournalToOrderCharge.ts": 1,
+          "server/services/vouchers/syncJournalToOrderChargeTx.ts": 1,
+          "server/services/vouchers/transfer/factoryChargeVoucherSync.ts": 1,
           "server/routes/vouchers/transfer/with-entries-parts.ts": 1,
           "server/routes/vouchers/updateActiveJournal.ts": 1,
-          "server/routes/vouchers/updateActiveJournalTx.ts": 1,
+          "server/services/vouchers/updateActiveJournalTx.ts": 1,
           "server/routes/vouchers/voucherExactReversalRoute.ts": 1,
           "server/routes/vouchers/voucherJournalRoutes.ts": 1,
           "server/routes/vouchers/voucherPaymentRoutes.ts": 1,
@@ -11188,10 +11188,6 @@
             "count": 1,
             "max": 142
           },
-          "server/routes/account-transaction-pagination/customerBalanceStatement.ts": {
-            "count": 1,
-            "max": 211
-          },
           "server/routes/account-transaction-pagination/index.ts": {
             "count": 1,
             "max": 249
@@ -11356,10 +11352,6 @@
             "count": 1,
             "max": 156
           },
-          "server/services/admin/userManagementRoutesComputeRawBalance.ts": {
-            "count": 1,
-            "max": 244
-          },
           "server/routes/ai-import/confirm.ts": {
             "count": 1,
             "max": 132
@@ -11367,10 +11359,6 @@
           "server/routes/ai-import/jobs.ts": {
             "count": 1,
             "max": 191
-          },
-          "server/services/application-ai-lazy/checkUploadedItemCodes.ts": {
-            "count": 1,
-            "max": 143
           },
           "server/routes/application-ai-lazy/registerAiAgentRoutes.ts": {
             "count": 1,
@@ -11572,10 +11560,6 @@
             "count": 3,
             "max": 176
           },
-          "server/routes/containers/accounting/standalone-po-repair.ts": {
-            "count": 1,
-            "max": 218
-          },
           "server/routes/containers/accounting/sync-voucher.ts": {
             "count": 4,
             "max": 281
@@ -11607,10 +11591,6 @@
           "server/routes/containers/containerFreightWriteRoutesVoucherResync.ts": {
             "count": 2,
             "max": 250
-          },
-          "server/routes/containers/containerHelpersStep.ts": {
-            "count": 1,
-            "max": 238
           },
           "server/routes/containers/containerListPaginationRoutes.ts": {
             "count": 1,
@@ -11652,17 +11632,9 @@
             "count": 2,
             "max": 269
           },
-          "server/routes/containers/resolveIntercoParentVoucher.ts": {
-            "count": 1,
-            "max": 177
-          },
           "server/routes/containers/rewritePurchaseOrderItems.ts": {
             "count": 1,
             "max": 248
-          },
-          "server/routes/containers/updateIntercoParentVoucherAmount.ts": {
-            "count": 1,
-            "max": 146
           },
           "server/routes/containers/validateContainerOffloadRequest.ts": {
             "count": 1,
@@ -11680,10 +11652,6 @@
             "count": 1,
             "max": 178
           },
-          "server/routes/cost-center-reporting/costCenterReportingRoutesSummaryData.ts": {
-            "count": 1,
-            "max": 226
-          },
           "server/routes/cost-center/costCenterRoutes.ts": {
             "count": 1,
             "max": 247
@@ -11692,18 +11660,6 @@
             "count": 1,
             "max": 262
           },
-          "server/services/debug/auditImportCycleContainers.ts": {
-            "count": 1,
-            "max": 262
-          },
-          "server/services/debug/collectImportCycleInventoryIssues.ts": {
-            "count": 1,
-            "max": 206
-          },
-          "server/services/debug/computeImportCycleAccountBalances.ts": {
-            "count": 1,
-            "max": 225
-          },
           "server/routes/debug/erpSupplierReturnCommitRoutes.ts": {
             "count": 2,
             "max": 130
@@ -11711,14 +11667,6 @@
           "server/routes/debug/erpSupplierReturnRoutes.ts": {
             "count": 1,
             "max": 144
-          },
-          "server/services/debug/importCycleDiagnosticAnalysis.ts": {
-            "count": 2,
-            "max": 140
-          },
-          "server/routes/debug/importCycleDiagnosticFoundation.ts": {
-            "count": 1,
-            "max": 204
           },
           "server/routes/debug/offloadRoutes.ts": {
             "count": 2,
@@ -12156,14 +12104,6 @@
             "count": 1,
             "max": 145
           },
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
-            "count": 1,
-            "max": 143
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": {
-            "count": 1,
-            "max": 248
-          },
           "server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts": {
             "count": 1,
             "max": 204
@@ -12188,10 +12128,6 @@
             "count": 2,
             "max": 197
           },
-          "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": {
-            "count": 2,
-            "max": 204
-          },
           "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook.ts": {
             "count": 1,
             "max": 167
@@ -12211,10 +12147,6 @@
           "server/routes/factory/customer-orders/loading-dispatch/registerLoadingDispatchReadAndEditRoutes.ts": {
             "count": 1,
             "max": 189
-          },
-          "server/routes/factory/customer-orders/loadingDispatchComparisonRoutes.ts": {
-            "count": 1,
-            "max": 139
           },
           "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts": {
             "count": 1,
@@ -12256,14 +12188,6 @@
             "count": 1,
             "max": 191
           },
-          "server/routes/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": {
-            "count": 1,
-            "max": 168
-          },
-          "server/routes/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx.ts": {
-            "count": 1,
-            "max": 151
-          },
           "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts": {
             "count": 3,
             "max": 251
@@ -12288,10 +12212,6 @@
             "count": 1,
             "max": 160
           },
-          "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": {
-            "count": 2,
-            "max": 144
-          },
           "server/routes/factory/customer-orders/verify-recover/registerOrderVerificationSummaryRoutes.ts": {
             "count": 2,
             "max": 146
@@ -12303,10 +12223,6 @@
           "server/routes/factory/customer-proformas/bulk-and-pricing.ts": {
             "count": 1,
             "max": 150
-          },
-          "server/routes/factory/customer-proformas/createLoadingAtomic.ts": {
-            "count": 2,
-            "max": 176
           },
           "server/routes/factory/customer-proformas/exports.ts": {
             "count": 2,
@@ -12632,10 +12548,6 @@
             "count": 1,
             "max": 191
           },
-          "server/routes/factory/invoice-loading/_helpers.ts": {
-            "count": 1,
-            "max": 191
-          },
           "server/routes/factory/invoice-loading/registerInvoiceLoadingExcelExportRoute.ts": {
             "count": 2,
             "max": 269
@@ -12716,10 +12628,6 @@
             "count": 2,
             "max": 131
           },
-          "server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts": {
-            "count": 1,
-            "max": 162
-          },
           "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts": {
             "count": 1,
             "max": 173
@@ -12779,10 +12687,6 @@
           "server/routes/factory/products/registerProductLocationHistoryRoutes.ts": {
             "count": 1,
             "max": 124
-          },
-          "server/routes/factory/raw-stock/createReverseOffload.ts": {
-            "count": 2,
-            "max": 225
           },
           "server/routes/factory/raw-stock/fixedProductionPlannerRoutes.ts": {
             "count": 1,
@@ -12896,10 +12800,6 @@
             "count": 2,
             "max": 221
           },
-          "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": {
-            "count": 1,
-            "max": 219
-          },
           "server/routes/factory/recordPressingConfirmationTx.ts": {
             "count": 1,
             "max": 193
@@ -12932,10 +12832,6 @@
             "count": 2,
             "max": 183
           },
-          "server/routes/factory/staff-tracking/loadProductionBonusOfferInputs.ts": {
-            "count": 1,
-            "max": 159
-          },
           "server/routes/factory/staff-tracking/loadStaffTrackingPage.ts": {
             "count": 1,
             "max": 156
@@ -12951,10 +12847,6 @@
           "server/routes/factory/staff-tracking/productionBonusCheckoutRoutes.ts": {
             "count": 1,
             "max": 134
-          },
-          "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers.ts": {
-            "count": 1,
-            "max": 252
           },
           "server/routes/factory/staff-tracking/productionTargetBonusCategoryRateRoutes.ts": {
             "count": 1,
@@ -13096,10 +12988,6 @@
             "count": 1,
             "max": 207
           },
-          "server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": {
-            "count": 2,
-            "max": 148
-          },
           "server/routes/factory/stock/buildLocationInventoryExcelWorkbook.ts": {
             "count": 1,
             "max": 198
@@ -13127,10 +13015,6 @@
           "server/routes/factory/stock/registerLocationInventoryExcelExportRoute.ts": {
             "count": 2,
             "max": 187
-          },
-          "server/routes/factory/stock/removePhysicalBalesTx.ts": {
-            "count": 1,
-            "max": 211
           },
           "server/routes/factory/stock/stockEntryRoutes.ts": {
             "count": 3,
@@ -13284,10 +13168,6 @@
             "count": 1,
             "max": 129
           },
-          "server/routes/git/loadAgentDutyContainers.ts": {
-            "count": 1,
-            "max": 208
-          },
           "server/routes/git/registerGitAgentNoteAdjustmentRoutes.ts": {
             "count": 1,
             "max": 168
@@ -13316,14 +13196,6 @@
             "count": 1,
             "max": 184
           },
-          "server/services/helpers/calculateHistoricalLocationInventory.ts": {
-            "count": 1,
-            "max": 215
-          },
-          "server/services/helpers/collectLocationInventoryMovements.ts": {
-            "count": 1,
-            "max": 220
-          },
           "server/routes/import-cycle/balance.ts": {
             "count": 2,
             "max": 246
@@ -13335,10 +13207,6 @@
           "server/routes/import-cycle/diagnostics.ts": {
             "count": 2,
             "max": 161
-          },
-          "server/services/import-cycle/findImportCycleIssues.ts": {
-            "count": 1,
-            "max": 145
           },
           "server/routes/import/intercompany-container-trading.ts": {
             "count": 1,
@@ -13432,10 +13300,6 @@
             "count": 1,
             "max": 142
           },
-          "server/services/inventory-movement/fetchStockMovementRows.ts": {
-            "count": 1,
-            "max": 181
-          },
           "server/routes/inventory-movement/location-imports.ts": {
             "count": 2,
             "max": 266
@@ -13455,10 +13319,6 @@
           "server/routes/ledger/initialize-balances.ts": {
             "count": 2,
             "max": 230
-          },
-          "server/routes/ledger/initializeBalancesStep.ts": {
-            "count": 1,
-            "max": 235
           },
           "server/routes/ledger/ledgerAccountUpdate.ts": {
             "count": 1,
@@ -13527,10 +13387,6 @@
           "server/routes/passkey/passkeyRoutes.ts": {
             "count": 1,
             "max": 188
-          },
-          "server/services/payroll/_payrollAccountingHelper.ts": {
-            "count": 1,
-            "max": 142
           },
           "server/routes/payroll/advance-accounting/bulk-repay.ts": {
             "count": 2,
@@ -13748,26 +13604,6 @@
             "count": 1,
             "max": 205
           },
-          "server/services/rental/shared/accrual-posting.ts": {
-            "count": 1,
-            "max": 167
-          },
-          "server/routes/rental/shared/accrualPass1.ts": {
-            "count": 2,
-            "max": 259
-          },
-          "server/routes/rental/shared/accrualPass2.ts": {
-            "count": 1,
-            "max": 138
-          },
-          "server/routes/rental/shared/accrualPass3.ts": {
-            "count": 2,
-            "max": 190
-          },
-          "server/routes/rental/shared/auto-transfer.ts": {
-            "count": 1,
-            "max": 142
-          },
           "server/routes/rental/sweepDanglingRentalAccruals.ts": {
             "count": 1,
             "max": 157
@@ -13840,10 +13676,6 @@
             "count": 2,
             "max": 143
           },
-          "server/routes/retailRoutesLoadProducts.ts": {
-            "count": 1,
-            "max": 150
-          },
           "server/routes/retailSettingsRoutes.ts": {
             "count": 1,
             "max": 132
@@ -13859,14 +13691,6 @@
           "server/routes/seasonalAppearanceRoutes.ts": {
             "count": 1,
             "max": 154
-          },
-          "server/services/sp-migration/_helpers.ts": {
-            "count": 1,
-            "max": 157
-          },
-          "server/services/sp-migration/_helpersEnsureTargetStockItems.ts": {
-            "count": 1,
-            "max": 198
           },
           "server/routes/sp-migration/registerSpMigrationGcAccountRoutes.ts": {
             "count": 1,
@@ -13908,21 +13732,9 @@
             "count": 1,
             "max": 131
           },
-          "server/routes/sp/full-reconciliation/buildFullReconciliation.ts": {
-            "count": 1,
-            "max": 280
-          },
-          "server/routes/sp/full-reconciliation/collectFullReconciliationChecks.ts": {
-            "count": 1,
-            "max": 221
-          },
           "server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutes.ts": {
             "count": 1,
             "max": 127
-          },
-          "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes.ts": {
-            "count": 1,
-            "max": 125
           },
           "server/routes/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutes.ts": {
             "count": 1,
@@ -13944,41 +13756,9 @@
             "count": 1,
             "max": 218
           },
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": {
-            "count": 2,
-            "max": 222
-          },
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": {
-            "count": 1,
-            "max": 178
-          },
           "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutesFinalizeCutover.ts": {
             "count": 1,
             "max": 159
-          },
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": {
-            "count": 1,
-            "max": 121
-          },
-          "server/routes/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": {
-            "count": 1,
-            "max": 182
-          },
-          "server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness.ts": {
-            "count": 1,
-            "max": 140
-          },
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": {
-            "count": 1,
-            "max": 161
-          },
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": {
-            "count": 1,
-            "max": 164
-          },
-          "server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": {
-            "count": 1,
-            "max": 146
           },
           "server/routes/sp/migration-rehearsal/spMigrationRehearsalContainers.ts": {
             "count": 1,
@@ -14036,10 +13816,6 @@
             "count": 1,
             "max": 122
           },
-          "server/routes/sp/spGoldenCoastHadiTransferGuardFindReplay.ts": {
-            "count": 1,
-            "max": 125
-          },
           "server/routes/sp/spMigrationRehearsalRoutes.ts": {
             "count": 1,
             "max": 129
@@ -14064,10 +13840,6 @@
             "count": 1,
             "max": 188
           },
-          "server/services/stats/netProfitDataLoad.ts": {
-            "count": 1,
-            "max": 207
-          },
           "server/routes/stats/projectGoldenCoastPartnerEquity.ts": {
             "count": 1,
             "max": 168
@@ -14091,10 +13863,6 @@
           "server/routes/stats/registerStockInSalesSummaryRoutes.ts": {
             "count": 1,
             "max": 136
-          },
-          "server/services/stats/salesReportBandwidthRoutesHelpers.ts": {
-            "count": 1,
-            "max": 123
           },
           "server/routes/stats/separateGoldenCoastSalesCash.ts": {
             "count": 1,
@@ -14251,10 +14019,6 @@
           "server/routes/stock/transfer-adj/registerStockItemCategoryImportRoutes.ts": {
             "count": 2,
             "max": 218
-          },
-          "server/services/supplier-profit-check/analysis-core.ts": {
-            "count": 1,
-            "max": 233
           },
           "server/routes/supplier-profit-check/analyze.ts": {
             "count": 2,
@@ -14428,14 +14192,6 @@
             "count": 1,
             "max": 206
           },
-          "server/routes/vouchers/syncJournalToOrderCharge.ts": {
-            "count": 1,
-            "max": 129
-          },
-          "server/routes/vouchers/syncJournalToOrderChargeTx.ts": {
-            "count": 1,
-            "max": 148
-          },
           "server/routes/vouchers/transfer/with-entries-parts.ts": {
             "count": 3,
             "max": 264
@@ -14507,6 +14263,10 @@
           "server/seedDev.ts": {
             "count": 1,
             "max": 170
+          },
+          "server/services/account-transaction-pagination/customerBalanceStatement.ts": {
+            "count": 1,
+            "max": 211
           },
           "server/services/accounting/accountMigration/statementHandoverExecute.ts": {
             "count": 1,
@@ -14740,6 +14500,14 @@
             "count": 1,
             "max": 123
           },
+          "server/services/admin/userManagementRoutesComputeRawBalance.ts": {
+            "count": 1,
+            "max": 244
+          },
+          "server/services/application-ai-lazy/checkUploadedItemCodes.ts": {
+            "count": 1,
+            "max": 143
+          },
           "server/services/container-tracking/parcels-app-api.ts": {
             "count": 1,
             "max": 153
@@ -14759,6 +14527,14 @@
           "server/services/container-tracking/trackViaMaerskProviders.ts": {
             "count": 1,
             "max": 224
+          },
+          "server/services/containers/accounting/standalone-po-repair.ts": {
+            "count": 1,
+            "max": 218
+          },
+          "server/services/containers/containerHelpersStep.ts": {
+            "count": 1,
+            "max": 238
           },
           "server/services/containers/lockOffloadOptionalToggleTarget.ts": {
             "count": 1,
@@ -14799,6 +14575,38 @@
           "server/services/containers/offloadOptionalToggle.ts": {
             "count": 1,
             "max": 187
+          },
+          "server/services/containers/resolveIntercoParentVoucher.ts": {
+            "count": 1,
+            "max": 177
+          },
+          "server/services/containers/updateIntercoParentVoucherAmount.ts": {
+            "count": 1,
+            "max": 146
+          },
+          "server/services/cost-center-reporting/costCenterReportingSummaryData.ts": {
+            "count": 1,
+            "max": 226
+          },
+          "server/services/debug/auditImportCycleContainers.ts": {
+            "count": 1,
+            "max": 262
+          },
+          "server/services/debug/collectImportCycleInventoryIssues.ts": {
+            "count": 1,
+            "max": 206
+          },
+          "server/services/debug/computeImportCycleAccountBalances.ts": {
+            "count": 1,
+            "max": 225
+          },
+          "server/services/debug/importCycleDiagnosticAnalysis.ts": {
+            "count": 2,
+            "max": 140
+          },
+          "server/services/debug/importCycleDiagnosticFoundation.ts": {
+            "count": 1,
+            "max": 204
           },
           "server/services/export-excel/appendFactoryWorkbookSheets.ts": {
             "count": 1,
@@ -14860,9 +14668,17 @@
             "count": 1,
             "max": 200
           },
-          "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts": {
+          "server/services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationReadSource.ts": {
             "count": 1,
             "max": 130
+          },
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
+            "count": 1,
+            "max": 143
+          },
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": {
+            "count": 1,
+            "max": 248
           },
           "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": {
             "count": 1,
@@ -14884,9 +14700,25 @@
             "count": 1,
             "max": 153
           },
+          "server/services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": {
+            "count": 2,
+            "max": 204
+          },
+          "server/services/factory/customer-orders/loadingDispatchComparisonData.ts": {
+            "count": 1,
+            "max": 139
+          },
           "server/services/factory/customer-orders/loadingDispatchPoExportData.ts": {
             "count": 1,
             "max": 138
+          },
+          "server/services/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": {
+            "count": 1,
+            "max": 168
+          },
+          "server/services/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx.ts": {
+            "count": 1,
+            "max": 151
           },
           "server/services/factory/customer-orders/proforma-capacity/proformaCapacity.ts": {
             "count": 1,
@@ -14895,6 +14727,14 @@
           "server/services/factory/customer-orders/proforma-capacity/proformaCapacityHelpers.ts": {
             "count": 1,
             "max": 125
+          },
+          "server/services/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": {
+            "count": 2,
+            "max": 144
+          },
+          "server/services/factory/customer-proformas/createLoadingAtomic.ts": {
+            "count": 2,
+            "max": 176
           },
           "server/services/factory/customers-core/containerChargeStatementRows.ts": {
             "count": 1,
@@ -14988,6 +14828,10 @@
             "count": 1,
             "max": 160
           },
+          "server/services/factory/invoice-loading/invoiceLoadingRecords.ts": {
+            "count": 1,
+            "max": 191
+          },
           "server/services/factory/manual-production-bonus-payment/manualProductionBonusPaymentService.ts": {
             "count": 2,
             "max": 158
@@ -15076,6 +14920,10 @@
             "count": 1,
             "max": 150
           },
+          "server/services/factory/pressing-report/factoryPressingReportReport.ts": {
+            "count": 1,
+            "max": 162
+          },
           "server/services/factory/production-worker-links/productionWorkerLinks.ts": {
             "count": 1,
             "max": 123
@@ -15116,6 +14964,14 @@
             "count": 2,
             "max": 199
           },
+          "server/services/factory/raw-stock/createReverseOffload.ts": {
+            "count": 2,
+            "max": 225
+          },
+          "server/services/factory/raw-stock/reverseOffloadAccountingTx.ts": {
+            "count": 1,
+            "max": 219
+          },
           "server/services/factory/rawStockOffload/offloadCosting.ts": {
             "count": 1,
             "max": 255
@@ -15123,6 +14979,22 @@
           "server/services/factory/rawStockOffload/subsequentReceipt.ts": {
             "count": 1,
             "max": 171
+          },
+          "server/services/factory/staff-tracking/loadProductionBonusOfferInputs.ts": {
+            "count": 1,
+            "max": 159
+          },
+          "server/services/factory/staff-tracking/productionBonusCheckoutCalculateOffers.ts": {
+            "count": 1,
+            "max": 252
+          },
+          "server/services/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": {
+            "count": 2,
+            "max": 148
+          },
+          "server/services/factory/stock/removePhysicalBalesTx.ts": {
+            "count": 1,
+            "max": 211
           },
           "server/services/factory/stockEntryProductionAttribution.ts": {
             "count": 1,
@@ -15168,6 +15040,18 @@
             "count": 1,
             "max": 208
           },
+          "server/services/git/loadAgentDutyContainers.ts": {
+            "count": 1,
+            "max": 208
+          },
+          "server/services/helpers/calculateHistoricalLocationInventory.ts": {
+            "count": 1,
+            "max": 215
+          },
+          "server/services/helpers/collectLocationInventoryMovements.ts": {
+            "count": 1,
+            "max": 220
+          },
           "server/services/immutable-stock-transfer-revision-lifecycle/approveImmutableStockTransferRevision.ts": {
             "count": 2,
             "max": 236
@@ -15179,6 +15063,10 @@
           "server/services/immutable-stock-transfer-revision-lifecycle/prepareStockTransferRevisionApproval.ts": {
             "count": 1,
             "max": 180
+          },
+          "server/services/import-cycle/findImportCycleIssues.ts": {
+            "count": 1,
+            "max": 145
           },
           "server/services/intercompany/cancel.ts": {
             "count": 1,
@@ -15299,6 +15187,10 @@
           "server/services/intercompany/trading-provisioning/tradingAccountProvisioning.ts": {
             "count": 3,
             "max": 157
+          },
+          "server/services/inventory-movement/fetchStockMovementRows.ts": {
+            "count": 1,
+            "max": 181
           },
           "server/services/inventory/createStockTransfer.ts": {
             "count": 1,
@@ -15460,6 +15352,10 @@
             "count": 1,
             "max": 135
           },
+          "server/services/ledger/initializeBalancesStep.ts": {
+            "count": 1,
+            "max": 235
+          },
           "server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery.ts": {
             "count": 1,
             "max": 194
@@ -15467,6 +15363,10 @@
           "server/services/notificationPushDelivery.ts": {
             "count": 1,
             "max": 166
+          },
+          "server/services/payroll/_payrollAccountingHelper.ts": {
+            "count": 1,
+            "max": 142
           },
           "server/services/payroll/factoryPayrollGenerationService.ts": {
             "count": 2,
@@ -15544,6 +15444,26 @@
             "count": 1,
             "max": 217
           },
+          "server/services/rental/shared/accrual-posting.ts": {
+            "count": 1,
+            "max": 167
+          },
+          "server/services/rental/shared/accrualPass1.ts": {
+            "count": 2,
+            "max": 259
+          },
+          "server/services/rental/shared/accrualPass2.ts": {
+            "count": 1,
+            "max": 138
+          },
+          "server/services/rental/shared/accrualPass3.ts": {
+            "count": 2,
+            "max": 190
+          },
+          "server/services/rental/shared/auto-transfer.ts": {
+            "count": 1,
+            "max": 142
+          },
           "server/services/rental/shopRentPaymentGroupPosting.ts": {
             "count": 1,
             "max": 126
@@ -15611,6 +15531,10 @@
           "server/services/retail/reviseRetailPurchaseForRemovedItem.ts": {
             "count": 1,
             "max": 165
+          },
+          "server/services/retailLoadProducts.ts": {
+            "count": 1,
+            "max": 150
           },
           "server/services/scheduler/claimDueStockReport.ts": {
             "count": 1,
@@ -15692,6 +15616,14 @@
             "count": 1,
             "max": 273
           },
+          "server/services/sp-migration/_helpers.ts": {
+            "count": 1,
+            "max": 157
+          },
+          "server/services/sp-migration/_helpersEnsureTargetStockItems.ts": {
+            "count": 1,
+            "max": 198
+          },
           "server/services/sp-sales-form-v2/buildEntrySheet.ts": {
             "count": 1,
             "max": 145
@@ -15723,6 +15655,62 @@
           "server/services/sp-sales-form/writeSpSalesFormEntryAndSummarySheets.ts": {
             "count": 1,
             "max": 232
+          },
+          "server/services/sp/full-reconciliation/buildFullReconciliation.ts": {
+            "count": 1,
+            "max": 280
+          },
+          "server/services/sp/full-reconciliation/collectFullReconciliationChecks.ts": {
+            "count": 1,
+            "max": 221
+          },
+          "server/services/sp/golden-coast-cutover-fifo/goldenCoastCutoverSnapshot.ts": {
+            "count": 1,
+            "max": 125
+          },
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": {
+            "count": 2,
+            "max": 222
+          },
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": {
+            "count": 1,
+            "max": 178
+          },
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverUsers.ts": {
+            "count": 1,
+            "max": 121
+          },
+          "server/services/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": {
+            "count": 1,
+            "max": 182
+          },
+          "server/services/sp/migration-rehearsal/spMigrationCutoverReadiness.ts": {
+            "count": 1,
+            "max": 140
+          },
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": {
+            "count": 1,
+            "max": 161
+          },
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": {
+            "count": 1,
+            "max": 164
+          },
+          "server/services/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": {
+            "count": 1,
+            "max": 146
+          },
+          "server/services/sp/spGoldenCoastHadiTransferGuardFindReplay.ts": {
+            "count": 1,
+            "max": 125
+          },
+          "server/services/stats/netProfitDataLoad.ts": {
+            "count": 1,
+            "max": 207
+          },
+          "server/services/stats/salesReportBandwidthRoutesHelpers.ts": {
+            "count": 1,
+            "max": 123
           },
           "server/services/stock-transfer-analysis/buildStockTransferSuggestionContext.ts": {
             "count": 1,
@@ -15760,6 +15748,10 @@
             "count": 2,
             "max": 159
           },
+          "server/services/supplier-profit-check/analysis-core.ts": {
+            "count": 1,
+            "max": 233
+          },
           "server/services/vouchers/buildLegacyPaymentReceiptEditTarget.ts": {
             "count": 2,
             "max": 166
@@ -15775,6 +15767,14 @@
           "server/services/vouchers/sales-update/prepareVoucherStockToggle.ts": {
             "count": 1,
             "max": 190
+          },
+          "server/services/vouchers/syncJournalToOrderCharge.ts": {
+            "count": 1,
+            "max": 129
+          },
+          "server/services/vouchers/syncJournalToOrderChargeTx.ts": {
+            "count": 1,
+            "max": 148
           },
           "server/startup/postStartupJobs.ts": {
             "count": 1,
@@ -17178,7 +17178,7 @@
             "count": 1,
             "max": 39
           },
-          "server/routes/balance-repair/undoScope.ts": {
+          "server/services/balance-repair/undoScope.ts": {
             "count": 1,
             "max": 27
           },
@@ -17254,7 +17254,7 @@
             "count": 1,
             "max": 31
           },
-          "server/routes/containers/containerHelpersStep.ts": {
+          "server/services/containers/containerHelpersStep.ts": {
             "count": 1,
             "max": 35
           },
@@ -17522,11 +17522,11 @@
             "count": 1,
             "max": 36
           },
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
             "count": 1,
             "max": 29
           },
-          "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": {
+          "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts": {
             "count": 1,
             "max": 40
           },
@@ -17534,7 +17534,7 @@
             "count": 1,
             "max": 25
           },
-          "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": {
+          "server/services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": {
             "count": 1,
             "max": 45
           },
@@ -17562,7 +17562,7 @@
             "count": 1,
             "max": 21
           },
-          "server/routes/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": {
+          "server/services/factory/customer-orders/priority-auto-allocation/allocateAutomaticPriorityBaleTx.ts": {
             "count": 1,
             "max": 27
           },
@@ -17586,7 +17586,7 @@
             "count": 1,
             "max": 42
           },
-          "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": {
+          "server/services/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": {
             "count": 1,
             "max": 27
           },
@@ -17594,7 +17594,7 @@
             "count": 1,
             "max": 33
           },
-          "server/routes/factory/customer-proformas/createLoadingAtomic.ts": {
+          "server/services/factory/customer-proformas/createLoadingAtomic.ts": {
             "count": 1,
             "max": 27
           },
@@ -17838,7 +17838,7 @@
             "count": 1,
             "max": 26
           },
-          "server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers.ts": {
+          "server/services/factory/staff-tracking/productionBonusCheckoutCalculateOffers.ts": {
             "count": 1,
             "max": 83
           },
@@ -17878,7 +17878,7 @@
             "count": 1,
             "max": 39
           },
-          "server/routes/factory/stock/removePhysicalBalesTx.ts": {
+          "server/services/factory/stock/removePhysicalBalesTx.ts": {
             "count": 1,
             "max": 34
           },
@@ -17974,7 +17974,7 @@
             "count": 1,
             "max": 22
           },
-          "server/routes/import/factoryDispatchPoImportGuard.ts": {
+          "server/services/import/factoryDispatchPoImportGuard.ts": {
             "count": 1,
             "max": 52
           },
@@ -18146,7 +18146,7 @@
             "count": 1,
             "max": 61
           },
-          "server/routes/sp/full-reconciliation/collectFullReconciliationChecks.ts": {
+          "server/services/sp/full-reconciliation/collectFullReconciliationChecks.ts": {
             "count": 1,
             "max": 29
           },
@@ -18158,11 +18158,11 @@
             "count": 1,
             "max": 34
           },
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": {
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcile.ts": {
             "count": 1,
             "max": 32
           },
-          "server/routes/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": {
+          "server/services/sp/migration-final-cutover/spMigrationFinalCutoverReconcileHelpers.ts": {
             "count": 1,
             "max": 28
           },
@@ -18174,11 +18174,11 @@
             "count": 1,
             "max": 22
           },
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": {
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts": {
             "count": 1,
             "max": 24
           },
-          "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": {
+          "server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers.ts": {
             "count": 1,
             "max": 32
           },
@@ -22910,47 +22910,27 @@
         "server/chat/reports/implementations/salesAnalysisReportCases.ts": 1,
         "server/chat/reports/implementations/salesAnalysisReportCasesHelpers.ts": 2,
         "server/edge/partySnapshot.ts": 4,
-        "server/routes/account-transaction-pagination/ledgerStatementQueries.ts": 5,
-        "server/routes/account-transaction-pagination/voucherEntryStatement.ts": 3,
         "server/routes/accounts/accountTransactionRoutes.ts": 2,
         "server/routes/accounts/accountTransactionRoutesHandlers.ts": 3,
         "server/routes/accounts/historicalSupplierReferenceRoutes.ts": 1,
         "server/routes/admin/registerPoSupplierReconciliationApplyRoutes.ts": 2,
         "server/routes/bank-asset/registerFixedAssetRoutes.ts": 2,
         "server/routes/debug/registerOffloadRepairAndListRoutes.ts": 1,
-        "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 2,
-        "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 2,
         "server/routes/factory/staff-tracking/productionTargetBonusWeeklyReconciliationRoutes.ts": 12,
         "server/routes/global/allDaybookCte.ts": 1,
         "server/routes/global/globalDaybookFeed.ts": 2,
-        "server/services/ledger/accountCurrencyRoutesHelpers.ts": 3,
-        "server/routes/ledger/initializeBalancesStep.ts": 2,
         "server/routes/reports/registerLedgerMonthlySummaryRoutes.ts": 2,
         "server/routes/sp-migration/spMigrationReconciliationRoutes.ts": 6,
-        "server/routes/sp/full-reconciliation/buildFullReconciliation.ts": 11,
-        "server/routes/sp/golden-coast-cash-settlement/findReplayedSettlement.ts": 1,
-        "server/routes/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes.ts": 2,
-        "server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance.ts": 1,
-        "server/services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers.ts": 1,
         "server/routes/sp/golden-coast-hadi-transfer/findReplayedTransfer.ts": 1,
-        "server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutesHelpers.ts": 1,
-        "server/routes/sp/golden-coast-monthly-close/salesItemsPeriodActivity.ts": 4,
         "server/routes/sp/golden-coast-monthly-close/spGoldenCoastMonthlyCloseRoutesReadiness.ts": 1,
-        "server/services/sp/goldenCoastLegacyHadiRetiredPayload.ts": 1,
-        "server/routes/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": 2,
-        "server/routes/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": 1,
-        "server/services/sp/offload-lifecycle/spOffloadLifecycleRoutesHelpers.ts": 2,
         "server/routes/sp/report/registerSpStockAndProfitSplitRoutes.ts": 2,
         "server/routes/sp/report/spReportRoutes.ts": 2,
         "server/routes/sp/spChargeReconciliationRoutes.ts": 6,
-        "server/services/stats/erpInventoryCostBasis.ts": 1,
-        "server/services/stats/netProfitDataLoad.ts": 12,
         "server/routes/stats/statsDataRoutes.ts": 2,
-        "server/services/stats/stockMixingPeriod.ts": 1,
         "server/routes/stats/supplierProfitReconciliationRoutes.ts": 4,
-        "server/services/supplier-profit-check/analysis-core.ts": 1,
         "server/routes/voucher/daybookPaginationRoutesSql.ts": 1,
-        "server/routes/vouchers/unifiedSupplierLedger.ts": 1,
+        "server/services/account-transaction-pagination/ledgerStatementQueries.ts": 5,
+        "server/services/account-transaction-pagination/voucherEntryStatement.ts": 3,
         "server/services/accounting/engineRounding.ts": 2,
         "server/services/accounting/fiscal-review/assessFiscalCloseReadiness.ts": 1,
         "server/services/accounting/groupTransferEvidence.ts": 1,
@@ -22971,6 +22951,8 @@
         "server/services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySide.ts": 2,
         "server/services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySideHelpers.ts": 4,
         "server/services/export-excel/workbook.ts": 3,
+        "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 2,
+        "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 2,
         "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": 6,
         "server/services/factory/factoryFxWalletRevaluationEvidence.ts": 1,
         "server/services/factory/heldUnfinalizedCustomerCharges.ts": 1,
@@ -22980,6 +22962,8 @@
         "server/services/factory/reverseOffloadFreight.ts": 1,
         "server/services/factory/supplierFxTransferJournal.ts": 1,
         "server/services/inventory/value-exact-reversal/valueExactReversal.ts": 2,
+        "server/services/ledger/accountCurrencyRoutesHelpers.ts": 3,
+        "server/services/ledger/initializeBalancesStep.ts": 2,
         "server/services/rental/deriveLegacyPrepaidPlanBody.ts": 1,
         "server/services/rental/hadiLinkedRentProtection.ts": 1,
         "server/services/rental/rentalReconciliationService.ts": 1,
@@ -22992,6 +22976,22 @@
         "server/services/retail/retail-sack-custody/verifiedPriorSackCorrectionsTx.ts": 2,
         "server/services/retail/retailLocationAssetControl.ts": 1,
         "server/services/sp-sales-form-v2/dataFetchers.ts": 1,
+        "server/services/sp/full-reconciliation/buildFullReconciliation.ts": 11,
+        "server/services/sp/golden-coast-cash-settlement/findReplayedSettlement.ts": 1,
+        "server/services/sp/golden-coast-cutover-fifo/goldenCoastCutoverSnapshot.ts": 2,
+        "server/services/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementCreditBalance.ts": 1,
+        "server/services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers.ts": 1,
+        "server/services/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalHelpers.ts": 1,
+        "server/services/sp/golden-coast-monthly-close/salesItemsPeriodActivity.ts": 4,
+        "server/services/sp/goldenCoastLegacyHadiRetiredPayload.ts": 1,
+        "server/services/sp/migration-rehearsal/buildCutoverReadinessChecks.ts": 2,
+        "server/services/sp/migration-rehearsal/spMigrationRehearsalCharges.ts": 1,
+        "server/services/sp/offload-lifecycle/spOffloadLifecycleRoutesHelpers.ts": 2,
+        "server/services/stats/erpInventoryCostBasis.ts": 1,
+        "server/services/stats/netProfitDataLoad.ts": 12,
+        "server/services/stats/stockMixingPeriod.ts": 1,
+        "server/services/supplier-profit-check/analysis-core.ts": 1,
+        "server/services/vouchers/unifiedSupplierLedger.ts": 1,
         "server/storage/accounting/fiscal-periods-helpers.ts": 2,
         "server/storage/accounting/vouchers.ts": 5
       }

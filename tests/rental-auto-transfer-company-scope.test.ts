@@ -26,8 +26,8 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
   let receivingAccountB: number;
 
   type Modules = {
-    maybeRunAutoTransfer: typeof import("../server/routes/rental/shared/auto-transfer").maybeRunAutoTransfer;
-    reverseAutoTransfersTx: typeof import("../server/routes/rental/shared/auto-transfer").reverseAutoTransfersTx;
+    maybeRunAutoTransfer: typeof import("../server/services/rental/shared/auto-transfer").maybeRunAutoTransfer;
+    reverseAutoTransfersTx: typeof import("../server/services/rental/shared/auto-transfer").reverseAutoTransfersTx;
     runWithAutoTransferCounterparties: typeof import("../server/services/rental/autoTransferScope").runWithAutoTransferCounterparties;
     counterpartiesForPayments: typeof import("../server/services/rental/autoTransferScope").autoTransferCounterpartiesForPayments;
     db: typeof import("../server/db").db;
@@ -104,7 +104,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     url.password = rolePassword;
     process.env.DATABASE_URL = url.toString();
     vi.resetModules();
-    const transfer = await import("../server/routes/rental/shared/auto-transfer");
+    const transfer = await import("../server/services/rental/shared/auto-transfer");
     const scope = await import("../server/services/rental/autoTransferScope");
     const dbModule = await import("../server/db");
     const requestContext = await import("../server/services/security/companyRequestRuntimeContext");

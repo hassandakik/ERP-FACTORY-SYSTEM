@@ -12,7 +12,7 @@ import { db } from "../../../../db";
 import { toMoney } from "../../../../lib/money";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { writeAuditEvent } from "../../../../services/audit/auditService";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import {
   syncOrderTotalsTx,
   recalculateFinalizedOrderChargesTx,

@@ -7,7 +7,7 @@ import {
   isKitweCalendarMonthContract,
   rentalBillingTerms,
 } from "./rentalPeriodService";
-import { factoryRentPostingPeriods } from "../../routes/rental/shared/factoryRentPostingPeriods";
+import { factoryRentPostingPeriods } from "./shared/factoryRentPostingPeriods";
 import type { RentalContractRef } from "./rentalPaymentPostingServiceTypes";
 import { type BookedRentPayableSettlement } from "./shopRentPaymentGroupPosting";
 

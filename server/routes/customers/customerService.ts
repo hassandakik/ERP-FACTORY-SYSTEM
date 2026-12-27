@@ -7,14 +7,14 @@ import { storage } from "../../storage";
 import { logAudit } from "../helpers/_helpers";
 import { getCustomersWithBalances } from "../../services/customers/customerBalanceQuery";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
-import { CustomerRouteError } from "./customerErrors";
+import { CustomerRouteError } from "../../services/customers/customerErrors";
 import {
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
 } from "../../services/accounting/account/accountHistoryPolicy";
-import type { CustomerAuditActor } from "./customerRequestContext";
-import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "./customerPcCapture";
+import type { CustomerAuditActor } from "../../services/customers/customerInput";
+import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "../../services/customers/customerPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 import { createCustomerTx } from "./customerServiceHelpers";
 export { createCustomerTx } from "./customerServiceHelpers";

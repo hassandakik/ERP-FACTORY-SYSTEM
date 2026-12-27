@@ -1,5 +1,5 @@
 // Extracted from ./registerVoucherListRoutes.ts
-import { buildUnifiedSupplierLedger } from "./unifiedSupplierLedger";
+import { buildUnifiedSupplierLedger } from "../../services/vouchers/unifiedSupplierLedger";
 import { resolveSupplierDestinations } from "../../services/intercompany/supplierDestinationRead";
 import { resolveParentImportDestinations } from "../../services/intercompany/parentImportDestinationRead";
 import {

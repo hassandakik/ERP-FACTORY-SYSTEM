@@ -3,12 +3,7 @@ import { storage } from "../../storage";
 import { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 import type { Request, Response } from "express";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-function dayBefore(dateStr: string): string {
-  const d = new Date(`${dateStr}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
+import { dayBefore } from "../../services/stock-summary-location/computeLocationTransactionsOpening";
 
 export async function computeLocationTransactionsOpening(req: Request, res: Response) {
   const locationId = Number.parseInt(req.params.locationId, 10);

@@ -10,10 +10,13 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { containerFreight, containerFreightPayments } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { getFreightContainerId, verifyContainerOwnership } from "./_helpers";
+import {
+  getFreightContainerId,
+  verifyContainerOwnership,
+} from "../../../services/factory/docs-users/factoryUserRecords";
 import { deleteContainerFreight } from "../../../services/factory/containerFreightDeletion";
 import {
   addFreightInput,

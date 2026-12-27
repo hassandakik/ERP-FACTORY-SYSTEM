@@ -7,7 +7,7 @@ import { normalizeProformaDestination } from "../../routes/factory/customer-prof
 import {
   loadCombinedInvoicePlanTx,
   finalizeCombinedInvoiceTx,
-} from "../../routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
+} from "../factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import { connectorTransaction } from "./connectorTransaction";
 import { digest, exact, lookup, mutation, factoryAdmin, one, scoped } from "./moduleSupport";
 import { openPeriodRevision } from "./accountingMutationSupport";

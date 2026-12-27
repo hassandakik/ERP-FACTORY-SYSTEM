@@ -13,7 +13,8 @@ import { infrastructurePostingIdentity } from "../../../services/accounting/infr
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import type Decimal from "decimal.js";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { findOrCreateLedger, sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { findOrCreateLedger } from "../../../services/factory/insurance/factoryInsuranceHelpers";
 import { registerInsuranceChargesAndImportPreviewRoutes } from "./registerInsuranceChargesAndImportPreviewRoutes";
 import { registerInsuranceImportApplyRoutes } from "./registerInsuranceImportApplyRoutes";
 

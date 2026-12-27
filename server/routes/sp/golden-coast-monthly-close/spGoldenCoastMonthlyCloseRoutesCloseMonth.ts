@@ -14,9 +14,13 @@ import {
   goldenCoastPhase11CloseDigest,
   parseGoldenCoastPhase11CloseInput,
 } from "../../../services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "../spHelpers";
-import { Phase11RouteError, actorFromRequest, postingDependencies } from "./salesItemsPeriodActivity";
+import { actorFromRequest } from "./salesItemsPeriodActivity";
+import {
+  Phase11RouteError,
+  postingDependencies,
+} from "../../../services/sp/golden-coast-monthly-close/salesItemsPeriodActivity";
 import { buildPlan, findReplay, ppdBalance, respondKnownError } from "./spGoldenCoastMonthlyCloseRoutesReadiness";
 
 export async function closeMonth(req: Request, res: Response): Promise<void> {

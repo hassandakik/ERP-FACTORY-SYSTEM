@@ -15,7 +15,7 @@ import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
 } from "../server/services/accounting/zambia/zambiaIntercompanyTransfer";
-import { TransferRouteError } from "../server/routes/transfers/transferErrors";
+import { TransferRouteError } from "../server/services/transfers/transferErrors";
 
 const parent = { id: 1, active: true, parentCompanyId: null, baseCurrency: "USD", displayCurrency: "USD" };
 const zambia = { id: 2, active: true, parentCompanyId: 1, baseCurrency: "usd", displayCurrency: "zmw" };

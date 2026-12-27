@@ -18,7 +18,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { getOrCreateLedgerAccount } from "../factory/helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../services/factory/helpers/factoryRecordHelpers";
 import { toMoney } from "../../lib/money";
 import { sendCompanyAccessError } from "../../security/companyAccessBoundary";
 import { ledgerAccounts, vouchers } from "@shared/schema";

@@ -8,7 +8,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createAdjustmentInput } from "./rawStockWriteRouteSchemas";
 import { getLockedSupplierRate } from "../../../services/factory/rawStockLockedRate";
-import { getOrCreateLedgerAccount, writeDaybookEntry } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount, writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryRawMaterialAdjustments, factorySuppliers } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import type Decimal from "decimal.js";

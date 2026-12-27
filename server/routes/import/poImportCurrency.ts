@@ -1,6 +1,6 @@
 /** Explicit or worksheet-confirmed invoice currency, before validation or posting. */
 import { getSheetImportCurrency, IMPORT_CURRENCY_CHOICES } from "@shared/poImportCurrency";
-import type { PoImportPreviewItem } from "./po-import-preview";
+import type { PoImportPreviewItem } from "../../services/import/po-import-preview";
 
 export { IMPORT_CURRENCY_CHOICES, type PurchaseImportCurrency } from "@shared/poImportCurrency";
 

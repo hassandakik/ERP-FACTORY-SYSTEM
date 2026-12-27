@@ -23,17 +23,17 @@ import {
   parseGoldenCoastPhase8ContainerInput,
   type GoldenCoastPhase8RoleAccounts,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
-import type { DbLike } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import type { DbLike } from "../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "./spHelpers";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
+import { actorFromRequest } from "./spGoldenCoastRouteSupport";
 import {
   GoldenCoastPhase8RouteError,
   PHASE8_MAX_LINES,
-  actorFromRequest,
   postingDependencies,
   respondKnownError,
   type PersistedPostingResult,
-} from "./spGoldenCoastRouteSupport";
+} from "../../services/sp/spGoldenCoastSupport";
 
 export interface GoldenCoastPhase8FreshStartGuards {
   assertPhase8Ready(conn: DbLike, companyId: number): Promise<void>;

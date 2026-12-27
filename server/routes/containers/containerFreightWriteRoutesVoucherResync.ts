@@ -4,11 +4,11 @@ import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
 import { voucherEntries } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
+import { differsByMoreThanTolerance as differs } from "../../services/containers/updateIntercoParentVoucherAmount";
 import {
-  differsByMoreThanTolerance as differs,
   isCreditOnlyEntry as isCreditOnly,
   isDebitOnlyEntry as isDebitOnly,
-} from "./containerHelpers";
+} from "../../services/containers/containerHelpers";
 import { moneyString, toMoney } from "../../lib/money";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";

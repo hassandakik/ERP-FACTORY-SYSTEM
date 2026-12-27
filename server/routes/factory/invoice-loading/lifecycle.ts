@@ -13,7 +13,8 @@ import { requireAuth } from "../../../auth";
 import { factoryInvoiceLoadingSessions, factoryInvoiceLoadingBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
-import { buildLoadingSummary, getCompanyId } from "./_helpers";
+import { getCompanyId } from "./_helpers";
+import { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

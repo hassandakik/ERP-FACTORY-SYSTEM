@@ -9,7 +9,7 @@ import {
   uuidPattern,
   windowDates,
   type SourceKind,
-} from "./costCenterHistoricalRoutesSourceSql";
+} from "../../services/cost-center-historical/historicalSourceSql";
 
 export function parseUuid(value: unknown): string {
   if (typeof value !== "string" || !uuidPattern.test(value))

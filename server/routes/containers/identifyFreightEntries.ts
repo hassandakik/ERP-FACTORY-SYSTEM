@@ -1,5 +1,5 @@
 import type { voucherEntries } from "@shared/schema";
-import { isCreditOnlyEntry, isDebitOnlyEntry } from "./containerHelpers";
+import { isCreditOnlyEntry, isDebitOnlyEntry } from "../../services/containers/containerHelpers";
 export function identifyFreightEntries(
   existingEntries: (typeof voucherEntries.$inferSelect)[],
   poFreightParentAcctId: number | null

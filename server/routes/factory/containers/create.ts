@@ -11,7 +11,7 @@ import { logger } from "../../../lib/logger";
 import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveStoredFxRateOrThrow } from "../../../services/factory/currencyConversion";
-import { writeDaybookEntry, getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount, writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryContainers, insertFactoryContainerSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";

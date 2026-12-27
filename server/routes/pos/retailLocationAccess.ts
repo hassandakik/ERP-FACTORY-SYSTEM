@@ -1,10 +1,8 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
-import { userLocations } from "@shared/schema";
-import { db } from "../../db";
 import { isRetailManagerRole } from "../../services/pos/retailCheckoutPolicy";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { assignedRetailLocations } from "../../services/pos/retailLocationAccess";
 
 /** A specific company-role assignment takes precedence over the legacy transfer scope.
  * Without it, managers may transfer company-wide and other roles use their assigned stores. */
@@ -14,14 +12,6 @@ export async function retailAllowedLocationIds(req: Request, companyId: number):
   if (context.assignedLocationId !== null) return new Set([context.assignedLocationId]);
   if (isRetailManagerRole(context.role)) return null;
   return assignedRetailLocations(context.userId, companyId);
-}
-
-async function assignedRetailLocations(userId: string, companyId: number) {
-  const rows = await db
-    .select({ locationId: userLocations.locationId })
-    .from(userLocations)
-    .where(and(eq(userLocations.userId, userId), eq(userLocations.companyId, companyId)));
-  return new Set(rows.map((row) => row.locationId));
 }
 
 /** Refusal message when any of the locations is outside the user's assignments, else null. */

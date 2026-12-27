@@ -5,7 +5,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import {
   containerDocumentTypes,
   containerDocuments,
@@ -13,7 +13,7 @@ import {
   insertContainerDocumentTypeSchema,
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { verifyContainerOwnership } from "./_helpers";
+import { verifyContainerOwnership } from "../../../services/factory/docs-users/factoryUserRecords";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { z } from "zod";
 import {

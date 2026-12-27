@@ -13,7 +13,7 @@ vi.mock("../server/services/performance/supplierVoucherEntryBatcher", () => ({
   getSupplierEngineBalanceBatched: vi.fn(),
 }));
 
-import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierBalanceHelpers";
+import { getSupplierBalanceForContext } from "../server/services/helpers/supplierBalanceContext";
 import {
   getSupplierEngineBalanceBatched,
   getVoucherEntriesBySupplierBatched,

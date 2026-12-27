@@ -10,13 +10,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { storage } from "../server/storage";
+import { requireNonSP } from "../server/routes/containers/containerHelpers";
 import {
   calcPoAmounts,
   isCreditOnlyEntry,
   isDebitOnlyEntry,
-  requireNonSP,
   syncIntercoParentVoucher,
-} from "../server/routes/containers/containerHelpers";
+} from "../server/services/containers/containerHelpers";
 import { toMoney } from "../server/lib/money";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import type { RequestDouble } from "./helpers/fakeRouteApp";

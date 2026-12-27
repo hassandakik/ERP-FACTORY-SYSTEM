@@ -2,7 +2,7 @@
 import { assertStoredPairedCashOwnershipTx } from "../../retail/sackPairedCashPostingGuard";
 import { type DbTransaction } from "../../../db";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
-import { syncFactoryChargeVoucherEditTx } from "../../../routes/vouchers/transfer/factoryChargeVoucherSync";
+import { syncFactoryChargeVoucherEditTx } from "./factoryChargeVoucherSync";
 import { vouchers } from "@shared/schema";
 import { syncContainerChargeVoucherEditTx } from "../../containers/offload-lifecycle/charge-voucher-sync";
 import { MoneyDecimal } from "../../../lib/money";

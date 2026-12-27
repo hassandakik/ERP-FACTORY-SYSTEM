@@ -1,12 +1,7 @@
 import { resolveStoredFxRate } from "../../currencyConversion";
 import { sumMoney, toMoney } from "../../../../lib/money";
-import {
-  ZERO,
-  addTo,
-  loadSuppliersWithBalancesData,
-  receivedValue,
-  type MoneyBucket,
-} from "../../../../routes/factory/suppliers/balance/loadSuppliersWithBalancesData";
+import { loadSuppliersWithBalancesData } from "../../../../routes/factory/suppliers/balance/loadSuppliersWithBalancesData";
+import { ZERO, addTo, receivedValue, type MoneyBucket } from "./loadSuppliersWithBalancesData";
 import { computeSupplierContainerTotals } from "../../../../routes/factory/suppliers/balance/computeSupplierContainerTotals";
 
 type SupplierTransferRow = Extract<

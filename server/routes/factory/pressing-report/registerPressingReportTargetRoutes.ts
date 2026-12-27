@@ -9,15 +9,14 @@ import {
   pressingWeeklyScheduleInputSchema,
   savePressingDateHourTarget,
   savePressingWeeklySchedule,
-} from "./pressingHourlyTargetRules";
+} from "../../../services/factory/pressing-report/pressingHourlyTargetRules";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { context, handleError } from "./factoryPressingReportRoutesConditions";
 import {
   ReportPermissionError,
-  context,
-  handleError,
   invalidDateTimeRange,
-} from "./factoryPressingReportRoutesConditions";
-import { report } from "./factoryPressingReportRoutesReport";
+} from "../../../services/factory/pressing-report/factoryPressingReportConditions";
+import { report } from "../../../services/factory/pressing-report/factoryPressingReportReport";
 import { completeHistoryRequested, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
 import { servePressingHistory } from "./servePressingHistory";
 import { validateRequest } from "../../../lib/validateRequest";

@@ -12,7 +12,7 @@ import { OrderReconciliationError } from "../../../../services/factory/customer-
 import {
   loadOrderDispatchReconciliationTx,
   type OrderReconciliationScope,
-} from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 
 // prettier-ignore

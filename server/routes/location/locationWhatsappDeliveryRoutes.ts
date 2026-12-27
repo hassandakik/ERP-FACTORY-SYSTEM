@@ -20,13 +20,12 @@ import {
   deliverySummaryView,
   loadDeliveryHistory,
   loadDeliverySummary,
-} from "./locationWhatsappDeliveryHistory";
+} from "../../services/location/locationWhatsappDeliveryHistory";
+import { retryIdempotencyKey, loadRetryDelivery } from "./locationWhatsappDeliveryRoutesHelpers";
 import {
   LOCATION_WHATSAPP_PERMISSION,
-  retryIdempotencyKey,
-  loadRetryDelivery,
   type RetryDeliveryRow,
-} from "./locationWhatsappDeliveryRoutesHelpers";
+} from "../../services/location/locationWhatsappDeliveryHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import { getSessionUserId } from "../../lib/requestContext";
 import { defined } from "@shared/defined";

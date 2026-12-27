@@ -69,7 +69,7 @@ for (const contract of routeContracts) {
   if (lines(contract.file) > contract.maxLines) failures.push(`${contract.file} exceeds ${contract.maxLines} lines`);
 }
 
-const foundationPath = "server/routes/debug/importCycleDiagnosticFoundation.ts";
+const foundationPath = "server/services/debug/importCycleDiagnosticFoundation.ts";
 const analysisPath = "server/services/debug/importCycleDiagnosticAnalysis.ts";
 const foundation = read(foundationPath);
 const analysis = read(analysisPath);

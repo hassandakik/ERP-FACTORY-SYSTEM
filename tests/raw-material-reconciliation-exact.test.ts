@@ -10,7 +10,7 @@ const harness = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]> }));
 vi.mock("../server/services/factory/rawStockLockedRate", () => ({
   getLockedRateDiagnosticsForCompany: async () => [],
 }));
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({ resolveParentCompanyId: async () => 7 }));
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({ resolveParentCompanyId: async () => 7 }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: unknown) => {

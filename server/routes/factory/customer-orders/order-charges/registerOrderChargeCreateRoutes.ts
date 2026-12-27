@@ -6,7 +6,10 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { getOrCreateLedgerAccount, recalculateOrderTotals } from "../../helpers/_helpers";
+import {
+  getOrCreateLedgerAccount,
+  recalculateOrderTotals,
+} from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { customerOrderCharges, customerOrders, customers, ledgerAccounts } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";

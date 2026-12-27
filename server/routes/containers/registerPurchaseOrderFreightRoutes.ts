@@ -18,7 +18,8 @@ import {
 } from "@shared/schema";
 import { and, asc, eq, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
-import { calcPoAmountsExact, syncIntercoParentVoucher } from "./containerHelpers";
+import { calcPoAmountsExact } from "../../services/containers/poAmounts";
+import { syncIntercoParentVoucher } from "../../services/containers/containerHelpers";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import {
   assertLegacyPurchasingRepairAllowed,

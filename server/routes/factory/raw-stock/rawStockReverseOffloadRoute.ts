@@ -15,11 +15,11 @@ import {
   withDurableFinancialOperation,
 } from "../../../services/accounting/durableFinancialOperation";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
+import { validateReverseOffloadRequest } from "./findConsumingMixBatchCodes";
 import {
   ReverseOffloadError,
-  validateReverseOffloadRequest,
   type ReverseOffloadOutcome,
-} from "./findConsumingMixBatchCodes";
+} from "../../../services/factory/raw-stock/findConsumingMixBatchCodes";
 import { createReverseOffload } from "./createReverseOffload";
 import { validateRequest } from "../../../lib/validateRequest";
 import { reverseOffloadInput } from "./containerChargeRouteSchemas";

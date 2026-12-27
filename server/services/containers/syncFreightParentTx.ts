@@ -2,7 +2,7 @@
 import { HttpError } from "../../lib/httpHandlers";
 import { containers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { syncIntercoParentVoucher } from "../../routes/containers/containerHelpers";
+import { syncIntercoParentVoucher } from "./containerHelpers";
 import { updateLockedPurchaseOrder } from "../../routes/containers/updateLockedPurchaseOrder";
 import type { DbTransaction } from "../../db";
 export async function syncFreightParentTx(

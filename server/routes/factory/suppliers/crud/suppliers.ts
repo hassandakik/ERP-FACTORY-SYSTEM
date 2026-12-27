@@ -21,7 +21,7 @@ import {
   FACTORY_SUPPLIER_HAS_HISTORY_CODE,
   FACTORY_SUPPLIER_HAS_HISTORY_MESSAGE,
   factorySupplierHistoryCountsTx,
-} from "./suppliersHelpers";
+} from "../../../../services/factory/suppliers/crud/suppliersHelpers";
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
@@ -36,7 +36,7 @@ export {
   FACTORY_SUPPLIER_HAS_HISTORY_CODE,
   FACTORY_SUPPLIER_HAS_HISTORY_MESSAGE,
   factorySupplierHistoryCountsTx,
-} from "./suppliersHelpers";
+} from "../../../../services/factory/suppliers/crud/suppliersHelpers";
 
 export function registerFactorySupplierCrudRoutes(app: Express) {
   registerSupplierRecordRoutes(app);

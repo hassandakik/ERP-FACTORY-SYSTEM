@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { parsePlan } from "../factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
-import { readSource } from "../../routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource";
+import { readSource } from "../factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationReadSource";
 import { validateOrder } from "../../routes/factory/customer-orders/loading-dispatch-allocation/allocationChecks";
 const id = { type: "integer", minimum: 1, maximum: 2147483647 } as const;
 export const dispatchSchemas = {

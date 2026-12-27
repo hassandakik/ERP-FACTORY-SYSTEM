@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getSheetImportCurrency } from "../shared/poImportCurrency";
 import { applyExplicitImportCurrency } from "../server/routes/import/poImportCurrency";
 import { parsePoImportSheetRows } from "../server/routes/import/poImportExcelParser";
-import { findPreviewContainer } from "../server/routes/import/po-import-preview";
+import { findPreviewContainer } from "../server/services/import/po-import-preview";
 import { poImportRequestInput } from "../server/routes/import/poImportRequestSchema";
 
 const zambia = { baseCurrency: "USD", displayCurrency: "ZMW" };

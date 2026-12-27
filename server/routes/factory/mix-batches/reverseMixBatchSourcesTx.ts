@@ -6,7 +6,8 @@ import { containerUsdRate } from "../../../services/factory/bale-cost-basis/bale
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { MixEditRequestError, sameMixEditSources } from "../../../services/factory/mixBatchEditRequest";
 import { prepareMixSourceEditReview } from "../../../services/factory/mix-batch-edit-review/mixBatchEditReview";
-import { CompletedMixBatchSourceEditError, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { CompletedMixBatchSourceEditError } from "../../../services/factory/mix-batches/prepareMixBatchUpdate";
 import type { DbTransaction } from "../../../db";
 import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 

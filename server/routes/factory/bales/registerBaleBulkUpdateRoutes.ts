@@ -12,14 +12,13 @@ import {
 } from "../../../services/factory/baleStatusPolicy";
 import { factoryBaleProductionAttributions, factoryBales } from "@shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
+import { baleWriteErrorResponse, deletePreStockBalesTx } from "./baleStatusWriteGuards";
 import {
   ALLOWED,
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
-  baleWriteErrorResponse,
-  deletePreStockBalesTx,
   lockPriorityScanQueueTx,
-} from "./baleStatusWriteGuards";
+} from "../../../services/factory/bales/baleStatusWriteGuards";
 import { registerBaleListRoute } from "./registerBaleListRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

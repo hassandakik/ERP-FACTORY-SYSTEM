@@ -16,7 +16,9 @@ import { ApplySnapshot, findOrCreateLedgerAccount } from "../../services/balance
 import { toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
-import { recordRepairRun, RepairRunNotRecordableError, type StoredTransferRow } from "./repairRun";
+import { recordRepairRun } from "./repairRun";
+import { RepairRunNotRecordableError } from "../../services/balance-repair/repairRun";
+import type { StoredTransferRow } from "../../services/balance-repair/repairRunHelpers";
 import { repairLedgerDrift } from "../../services/balance-repair/repairLedgerDrift";
 import { repairMissingVoucherEntries } from "../../services/balance-repair/repairMissingVoucherEntries";
 import { repairOrphanedTransferSides } from "./repairOrphanedTransferSides";

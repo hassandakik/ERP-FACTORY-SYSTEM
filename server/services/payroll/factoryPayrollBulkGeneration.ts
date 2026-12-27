@@ -2,12 +2,8 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { factoryPayrolls, factoryWorkerDeductions, factoryWorkers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
-import {
-  findOrCreateLedger,
-  lockPayrollAdvances,
-  settleAdvancesForPayroll,
-  writeDaybookEntry,
-} from "../../routes/payroll/core/_helpers";
+import { findOrCreateLedger, lockPayrollAdvances, settleAdvancesForPayroll } from "./core/payrollRecords";
+import { writeDaybookEntry } from "../factory/factoryDaybookWriter";
 import { computeWorkerPayAmounts } from "../../routes/payroll/core/workerPayAmounts";
 import { allocatePayrollAccountingAmounts, moneyFromCents } from "../accounting/payrollAccountingAmounts";
 import {

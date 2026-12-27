@@ -1,5 +1,5 @@
 import * as edge from "../server/edge/edgeRuntimePolicy.mjs";
-import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { factoryAttendanceToday } from "../server/services/factory/attendanceEditPolicy";
 import { deviceEvidence } from "../server/services/hmdConnector/deviceEvidence";
 import { ensureRetailAccountingSettingsTx } from "../server/services/retail/retail-accounting-settings/retailAccountingSettingsService";
 import { connectorTransaction } from "../server/services/hmdConnector/connectorTransaction";

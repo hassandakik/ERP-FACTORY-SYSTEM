@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { locations, retailImportRowSchema, retailProductVariants, retailProducts } from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getOrCreateBrand } from "./retail/retailBrands";
-import { normalize } from "../routes/retailRoutesLoadProducts";
+import { normalize } from "./retailLoadProducts";
 
 export type RetailImportRow = z.infer<typeof retailImportRowSchema>;
 type BarcodeOwner = { id: number; barcode: string; productId: number; color: string; size: string };

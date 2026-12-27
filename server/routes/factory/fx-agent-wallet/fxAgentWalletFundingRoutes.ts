@@ -6,7 +6,8 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { validateRequest, emptyQuery, stringParam } from "../../../lib/validateRequest";
 import { toMoney } from "../../../lib/money";
 import { fundFxAgentWalletEur } from "../../../services/factory/fxAgentWalletFunding";
-import { company, ROLES } from "./fxAgentWalletRoutesHelpers";
+import { company } from "./fxAgentWalletRoutesHelpers";
+import { ROLES } from "../../../services/factory/fx-agent-wallet/fxAgentWalletHelpers";
 
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/);
 const input = {

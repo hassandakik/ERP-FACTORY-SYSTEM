@@ -5,8 +5,8 @@ import { db } from "../server/db";
 import {
   reversePriorityAllocationForDeletedBaleTx,
   runAutomaticPriorityPrintBatch,
-} from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { resolvePriorityAllocationBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx";
+} from "../server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { resolvePriorityAllocationBaleTx } from "../server/services/factory/customer-orders/priority-auto-allocation/resolvePriorityAllocationBaleTx";
 import { createTrip, dispatchBase, loadingWithBales } from "./helpers/dispatchFlowFixture";
 import { rowInserter } from "./helpers/insertRow";
 import { whileChanging, whileFailing } from "./helpers/money99aRoute";

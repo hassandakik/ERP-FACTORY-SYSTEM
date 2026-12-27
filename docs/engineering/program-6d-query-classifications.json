@@ -30,7 +30,7 @@
       "orderingDependency": "Process the request in order. Resolve the current contract and its unit before each createRentalPaymentGroup call and finish that group or record its error before the next item. Repeated contracts can have earlier allocations in this batch."
     },
     {
-      "id": "P6D-5a068195947f",
+      "id": "P6D-abdabc3d121a",
       "reviewedAt": "2026-12-22",
       "rationale": "Golden Coast reversal restores the amount used for each prepaid charge under the offload lock.",
       "status": "transaction-order-dependency",
@@ -6786,7 +6786,7 @@
       "orderingDependency": "Each iteration reads or writes state that subsequent iterations depend on; sequential execution is required to preserve costing, balance, and idempotency semantics."
     },
     {
-      "id": "P6D-aa451c1313d1",
+      "id": "P6D-d693becb55c0",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Sorted pairwise migration company advisory locks serialize conflicting cross-company migration transactions and prevent deadlock.",
@@ -7010,14 +7010,14 @@
       "orderingDependency": "Within the offload posting transaction, SELECT inventory FOR UPDATE precedes computing corrected quantity*rate and updating that same stock row; moving the read outside the transaction risks costing corruption."
     },
     {
-      "id": "P6D-394c8eb86c50",
+      "id": "P6D-a322653b853f",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Syncing voucher-linked order charges locks the affected order before recalculating its totals.",
       "orderingDependency": "For each changed charge, SELECT customer_orders FOR UPDATE is deliberately ordered before recalculateOrderTotals and invoice-balance sync to serialize concurrent charge changes."
     },
     {
-      "id": "P6D-98cd92f9233d",
+      "id": "P6D-83692ef82d22",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Syncing voucher-linked order charges locks customer invoice balances before applying recalculated order amounts.",

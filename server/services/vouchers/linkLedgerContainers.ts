@@ -2,7 +2,7 @@
 import { db } from "../../db";
 import { containers } from "@shared/schema";
 import { and, inArray } from "drizzle-orm";
-import { buildUnifiedSupplierLedger } from "../../routes/vouchers/unifiedSupplierLedger";
+import { buildUnifiedSupplierLedger } from "./unifiedSupplierLedger";
 
 export async function linkLedgerContainers(
   result: Awaited<ReturnType<typeof buildUnifiedSupplierLedger>>,

@@ -31,7 +31,7 @@ import {
   hasOpening,
   firstFound,
   LOCATION_HAS_STOCK_MESSAGE,
-} from "./permanent-delete-helpers";
+} from "../../../services/admin/deleted-items/permanent-delete-helpers";
 import type { Request, Response } from "express";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import type { PermanentDeleteStepResult } from "./permanentDeleteCasesHelpers";

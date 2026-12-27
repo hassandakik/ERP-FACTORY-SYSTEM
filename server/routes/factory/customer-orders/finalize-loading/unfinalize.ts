@@ -11,7 +11,7 @@ import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factoryBales,
   customerOrders,

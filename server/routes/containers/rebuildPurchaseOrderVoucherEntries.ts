@@ -1,5 +1,8 @@
 // Extracted from ./containerFreightWriteRoutesVoucherResync.ts
-import { isCreditOnlyEntry as isCreditOnly, isDebitOnlyEntry as isDebitOnly } from "./containerHelpers";
+import {
+  isCreditOnlyEntry as isCreditOnly,
+  isDebitOnlyEntry as isDebitOnly,
+} from "../../services/containers/containerHelpers";
 import { moneyString } from "../../lib/money";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { Request } from "express";

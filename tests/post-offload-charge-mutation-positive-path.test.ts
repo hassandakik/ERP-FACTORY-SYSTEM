@@ -128,7 +128,9 @@ vi.mock("../server/services/factory/raw-stock-recalc", () => ({
 vi.mock("../server/services/factory/rawStockLockedRate", () => ({
   getAuthoritativeSupplierRemainingKg: harness.getAuthoritativeSupplierRemainingKg,
 }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
+  writeDaybookEntry: harness.writeDaybookEntry,
+}));
 vi.mock("../server/services/factory/post-offload-charge/legacy-links", () => ({
   assertNoLaterSupplierCostEvents: harness.assertNoLaterSupplierCostEvents,
   getSupplierRateForUpdate: harness.getSupplierRateForUpdate,

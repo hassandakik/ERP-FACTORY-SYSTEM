@@ -5,7 +5,7 @@ import {
   type RetailCatalogHeaderField,
   type RetailCatalogHeaders,
 } from "@shared/retailCatalogHeaderFilters";
-import { buildCatalogVariantPredicate, type CatalogQuery } from "../../routes/buildCatalogWhere";
+import { buildCatalogVariantPredicate, type CatalogQuery } from "../retail-fashion/retailCatalogFilters";
 import { defined } from "@shared/defined";
 
 export function retailCatalogHeaderExpression(

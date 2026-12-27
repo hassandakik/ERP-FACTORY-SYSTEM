@@ -18,13 +18,13 @@ import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import {
   CLEAR_CONFIRMATION,
   findOrCreateLedgerTx,
   insuranceImportApplySchema,
   normalizedMemberName,
-  sendRouteError,
-} from "./factoryInsuranceRoutesHelpers";
+} from "../../../services/factory/insurance/factoryInsuranceHelpers";
 
 /** Groups the members by normalized name and refuses a company whose data has the same name twice. */
 function indexMembersByName(existingRows: (typeof insuranceMembers.$inferSelect)[]) {

@@ -26,7 +26,10 @@ import {
   parseGoldenCoastPhase9WithdrawalInput,
   planGoldenCoastPhase9Withdrawal,
 } from "../../../services/accounting/golden-coast/goldenCoastHassanSavingsWithdrawal";
-import { isGoldenCoastCompany, type DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import {
+  isGoldenCoastCompany,
+  type DbLike,
+} from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastPhase9RouteError,
@@ -34,7 +37,7 @@ import {
   validatePaymentAccount,
   hassanSavingsCreditBalance,
   findReplayedWithdrawal,
-} from "./spGoldenCoastHassanSavingsWithdrawalRoutesHelpers";
+} from "../../../services/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalHelpers";
 import { validatePhase9Withdrawal } from "./spGoldenCoastSavingsWithdrawalRequestSchemas";
 
 const postingDependencies = createDatabasePostingDependencies();

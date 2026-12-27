@@ -6,24 +6,22 @@ import { validateRequest } from "../../lib/validateRequest";
 import { autoRulesInput, createCenterInput } from "../cost-center-schemas/costCenterRouteSchemas";
 import { sumMoney, toMoney } from "../../lib/money";
 import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRoutes";
+import { audit, identity, sendError } from "./costCenterRoutesSourceInCompany";
 import {
   ApiError,
   assertPrefixScope,
-  audit,
   autoRuleSetBody,
   centerBody,
   centerInCompany,
   fields,
-  identity,
   parse,
   queryId,
-  sendError,
   sourceInCompany,
   sourceKinds,
   sourceTreatment,
   splitList,
   transaction,
-} from "./costCenterRoutesSourceInCompany";
+} from "../../services/cost-center/costCenterSources";
 
 export function registerCostCenterCatalogRoutes(app: Express, prefix: string) {
   app.get(prefix, requireAuth, async (req, res) => {
@@ -139,9 +137,10 @@ export function registerCostCenterCatalogRoutes(app: Express, prefix: string) {
       const accountId = value.sourceKind === "VOUCHER_ENTRY" ? (value.ledgerAccountId ?? null) : null;
       const factoryType = value.sourceKind === "FACTORY_DAYBOOK" ? (value.factoryTxType ?? null) : null;
       const moduleName = value.sourceKind === "VOUCHER_ENTRY" ? (value.sourceModule ?? null) : null;
-      const matchesSourceKindVoucherEntry = () => (value.sourceKind === "VOUCHER_ENTRY" && (!accountId || value.factoryTxType != null)) ||
-      (value.sourceKind === "FACTORY_DAYBOOK" &&
-        (!factoryType || value.ledgerAccountId != null || value.sourceModule != null));
+      const matchesSourceKindVoucherEntry = () =>
+        (value.sourceKind === "VOUCHER_ENTRY" && (!accountId || value.factoryTxType != null)) ||
+        (value.sourceKind === "FACTORY_DAYBOOK" &&
+          (!factoryType || value.ledgerAccountId != null || value.sourceModule != null));
       if (matchesSourceKindVoucherEntry()) {
         throw new ApiError(400, "Invalid source definition for automatic rule");
       }

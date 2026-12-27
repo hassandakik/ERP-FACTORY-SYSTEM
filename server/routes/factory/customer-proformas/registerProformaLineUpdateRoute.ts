@@ -10,7 +10,7 @@ import {
 } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { recalculateOrderTotals } from "../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factoryBaleProducts,
   customerProformas,

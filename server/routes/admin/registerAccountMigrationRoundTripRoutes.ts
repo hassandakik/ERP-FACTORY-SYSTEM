@@ -13,6 +13,7 @@ import { assertCompaniesAccess, getCompanyAccessContext } from "../../security/c
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "../../services/admin/accountMigrationControlReferences";
 import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
+import { respondWithError } from "./getOrCreateMigrationClearingAccount";
 import {
   AccountMigrationRoundTripConflict,
   applyDatabaseScope,
@@ -22,8 +23,7 @@ import {
   lockCompanies,
   migrationClearingCode,
   positiveInt,
-  respondWithError,
-} from "./getOrCreateMigrationClearingAccount";
+} from "../../services/admin/getOrCreateMigrationClearingAccount";
 import {
   finishRoundTripReturnTx,
   loadRoundTripReturnTx,

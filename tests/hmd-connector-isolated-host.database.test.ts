@@ -18,7 +18,7 @@ import {
   factorySheetsSacks,
   userSecurityPermissions,
 } from "@shared/schema";
-import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { factoryAttendanceToday } from "../server/services/factory/attendanceEditPolicy";
 import { createIsolatedHmdHost, isolatedDatabase } from "../server/services/hmdConnector/isolatedHost";
 import rules from "../server/services/hmdConnector/hmd-isolated-operation-policy.json";
 

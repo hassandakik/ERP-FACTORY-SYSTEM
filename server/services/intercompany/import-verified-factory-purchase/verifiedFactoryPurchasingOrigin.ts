@@ -4,7 +4,7 @@ import { companies, factoryDispatchTripExports, userCompanyRoles } from "@shared
 import { getAccessibleCompanyIds } from "../../../security/companyAccessBoundary";
 import { withinTrustedPair } from "../getTradingSetup";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
-import type { VerifiedFactoryExport } from "../../../routes/import/factoryDispatchPoImportReceipt";
+import type { VerifiedFactoryExport } from "../../import/factoryDispatchPoImportReceipt";
 import {
   loadPostedTripPoSourceTx,
   findTripPoExportTx,
@@ -15,13 +15,13 @@ import {
   type TripPoExportChoice,
 } from "../../factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import { toMoney } from "../../../lib/money";
-import type { FactoryTripPoIdentity } from "../../../routes/import/factoryDispatchPoImportGuard";
-import type { PoImportPreviewContainer } from "../../../routes/import/po-import-preview";
+import type { FactoryTripPoIdentity } from "../../import/factoryDispatchPoImportGuard";
+import type { PoImportPreviewContainer } from "../../import/po-import-preview";
 import { purchasingEnrollment, PropertiesPurchasingRequired } from "../propertiesPurchasingPolicy";
 import {
   pinVerifiedFactoryImportLines,
   type VerifiedFactoryImportManifest,
-} from "../../../routes/import/verifiedFactoryImportManifest";
+} from "../../import/verifiedFactoryImportManifest";
 import { hasVerifiedFactoryImportAuthorization } from "../../../routes/import/verifiedFactoryImportAuthorization";
 import { canAuthorizeVerifiedFactoryImport } from "../../../routes/import/verifiedFactoryImportRolePolicy";
 

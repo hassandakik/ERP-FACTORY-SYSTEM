@@ -23,7 +23,7 @@ import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
-import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
+import { cascadeUpdateInput } from "../../../services/factory/products/factoryProductSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {

@@ -13,16 +13,16 @@ import {
 } from "../../../services/factory/historicalCostReplay";
 import { verifyRepairToken } from "../../../services/factory/repairToken";
 import { toMoney } from "../../../lib/money";
+import { readCurrentNetPosition } from "./historicalReplayGuardRoutesHelpers";
 import {
   APPLY_PATH,
   PREVIEW_PATH,
   ADJUSTMENT_CLASSIFICATION_PATH,
   ADMIN_ROLES,
-  readCurrentNetPosition,
   loadBalanceProjectionBase,
   scopeFinancialImpact,
   type SignedReplayScopeToken,
-} from "./historicalReplayGuardRoutesHelpers";
+} from "../../../services/factory/raw-stock/historicalReplayGuardHelpers";
 
 function parsePositiveIntegerIds(value: unknown): number[] | null {
   if (!Array.isArray(value)) return null;

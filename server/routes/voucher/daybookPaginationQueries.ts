@@ -1,5 +1,4 @@
 // Extracted from ./daybookPaginationRoutes
-import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request, Response } from "express";
 import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { pool } from "../../db";
@@ -27,9 +26,13 @@ import {
   offlineDaybookRow,
 } from "./daybookPaginationModels";
 import { sha256Hex } from "../../lib/sha256";
-export { type DaybookBind, type DaybookRequestFilters, type DaybookScope } from "./daybookPaginationModels";
-
-export { type DaybookQueryInput, runDaybookChunkQuery } from "../../services/voucher/runDaybookChunkQuery";
+import {
+  pushVoucherTypeCondition,
+  pushStatusCondition,
+  pushSearchCondition,
+  pushAmountConditions,
+  OFFLINE_DAYBOOK_MAX_ROWS,
+} from "../../services/voucher/daybookPaginationQueries";
 
 /** Voucher rows every daybook view starts from: $1 company, $2..$3 date range. */
 export function daybookVoucherConditions(req: Request, companyId: number): string[] {
@@ -50,44 +53,6 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
     // Exclude only the known Oct-14 catchup batch before counting/paging.
     operationalHistoricalSupplierExclusionSql(companyId, "v"),
   ];
-}
-
-export function daybookOffloadConditions(): string[] {
-  return ["c.company_id = $1", "co.offloaded_at >= $2::date", "co.offloaded_at < ($3::date + INTERVAL '1 day')"];
-}
-
-function pushSearchCondition(voucherConditions: string[], search: string, values: unknown[]): void {
-  const param = placeholder(values.push(`%${search}%`));
-  const compactParam = placeholder(values.push(`%${normalizeSearchText(search)}%`));
-  voucherConditions.push(
-    `(
-            v.voucher_number ILIKE ${param}
-            OR COALESCE(v.description, '') ILIKE ${param}
-            OR COALESCE(v.location_name, '') ILIKE ${param}
-            OR regexp_replace(lower(COALESCE(v.voucher_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-            OR regexp_replace(lower(COALESCE(v.description, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-            OR regexp_replace(lower(COALESCE(v.location_name, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-          )`
-  );
-}
-
-function pushVoucherTypeCondition(voucherConditions: string[], voucherType: string, values: unknown[]): void {
-  if (!voucherType || voucherType === "all") return;
-  if (voucherType === "Stock Transfer" || voucherType === "StockTransfer") {
-    voucherConditions.push("v.voucher_type IN ('Stock Transfer', 'StockTransfer', 'Transfer')");
-  } else voucherConditions.push(`v.voucher_type = ${placeholder(values.push(voucherType))}`);
-}
-
-function pushStatusCondition(voucherConditions: string[], statusFilter: string): void {
-  if (statusFilter === "active") voucherConditions.push("v.optional = false");
-  else if (statusFilter === "optional") voucherConditions.push("v.optional = true");
-}
-
-function pushAmountConditions(voucherConditions: string[], minAmount: number, maxAmount: number, values: unknown[]) {
-  if (Number.isFinite(minAmount))
-    voucherConditions.push(`v.total_amount::numeric >= ${placeholder(values.push(minAmount))}`);
-  if (Number.isFinite(maxAmount))
-    voucherConditions.push(`v.total_amount::numeric <= ${placeholder(values.push(maxAmount))}`);
 }
 
 /** Type, status, search and amount filters from the query string; every value is bound. */
@@ -196,8 +161,6 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
   const result = await pool.query(query, values);
   return sendDaybookPage(req, res, { companyId, page, limit, row: result.rows[0] });
 }
-
-const OFFLINE_DAYBOOK_MAX_ROWS = 5_000;
 
 /**
  * One bounded, atomic Daybook capture used only by Prepare for Offline. The

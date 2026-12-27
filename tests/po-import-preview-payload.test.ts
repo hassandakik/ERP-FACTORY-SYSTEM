@@ -12,7 +12,7 @@
  * numbers rather than string-concatenating into the purchase-order totals.
  */
 import { describe, expect, it } from "vitest";
-import { findPreviewContainer } from "../server/routes/import/po-import-preview";
+import { findPreviewContainer } from "../server/services/import/po-import-preview";
 import { defined } from "@shared/defined";
 
 const item = {

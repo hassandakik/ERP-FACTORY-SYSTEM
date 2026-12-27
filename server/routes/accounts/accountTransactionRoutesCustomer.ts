@@ -5,7 +5,8 @@ import { toMoney } from "../../lib/money";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
-import { statementWindow, type StatementWindow } from "../helpers/statementWindow";
+import { statementWindow } from "../helpers/statementWindow";
+import type { StatementWindow } from "../../services/helpers/statementWindow";
 import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { customers } from "@shared/schema";
 import {

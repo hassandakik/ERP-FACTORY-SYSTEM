@@ -7,8 +7,8 @@
  */
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../lib/validateRequest";
-import { autoRuleSetBody, centerBody, editBody, replaceBody } from "../cost-center/costCenterRoutesSourceInCompany";
-import { previewBody } from "../cost-center-historical/costCenterHistoricalRoutesSourceSql";
+import { autoRuleSetBody, centerBody, editBody, replaceBody } from "../../services/cost-center/costCenterSources";
+import { previewBody } from "../../services/cost-center-historical/historicalSourceSql";
 
 const idParams = z.strictObject({ id: stringParam });
 

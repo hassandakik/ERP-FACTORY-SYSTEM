@@ -16,7 +16,7 @@ import {
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { registerRetailSupplierImportRoutes } from "./retailSupplierImportRoutes";
 import { registerRetailSackIntakeRoutes } from "./retailSackIntakeRoutes";
-import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
+import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "../services/retailLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
 import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
 import { defined } from "@shared/defined";

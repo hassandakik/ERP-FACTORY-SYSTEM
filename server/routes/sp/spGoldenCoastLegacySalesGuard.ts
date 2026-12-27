@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { isGoldenCoastCompany } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "./spHelpers";
 
 /**

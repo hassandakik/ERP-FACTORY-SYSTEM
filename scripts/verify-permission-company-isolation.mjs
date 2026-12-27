@@ -21,7 +21,8 @@ for (const required of [
   if (!boundary.includes(required)) failures.push(`companyAccessBoundary missing ${required}`);
 }
 
-const transfer = read("server/routes/transfers/transferRequestContext.ts");
+const transfer =
+  read("server/routes/transfers/transferRequestContext.ts") + read("server/services/transfers/transferCompanyAccess.ts");
 for (const required of ["getCompanyAccessContext", "assertCompaniesAccess", "assertCompanyAccess"]) {
   if (!transfer.includes(required)) failures.push(`transferRequestContext missing ${required}`);
 }

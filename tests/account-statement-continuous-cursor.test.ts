@@ -5,7 +5,7 @@
  * that carries the running net forward.
  */
 import { describe, expect, it } from "vitest";
-import { buildVoucherEntryStatementPage } from "../server/routes/account-transaction-pagination/buildVoucherEntryStatementPage";
+import { buildVoucherEntryStatementPage } from "../server/services/account-transaction-pagination/buildVoucherEntryStatementPage";
 import { decodeContinuousCursor } from "../server/lib/continuousCursor";
 import { defined } from "@shared/defined";
 

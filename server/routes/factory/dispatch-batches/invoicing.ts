@@ -1,4 +1,4 @@
-import { generateDispatchInvoiceTx } from "./generateDispatchInvoiceTx";
+import { generateDispatchInvoiceTx } from "../../../services/factory/dispatch-batches/generateDispatchInvoiceTx";
 import { getClientDate } from "../../../lib/dateUtils";
 /**
  * factoryDispatchBatchRoutes: DispatchInvoice endpoints.

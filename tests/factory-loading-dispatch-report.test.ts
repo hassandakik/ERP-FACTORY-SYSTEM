@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFactoryLoadingDispatchWorkbook } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook";
-import type { DispatchReport } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
+import type { DispatchReport } from "../server/services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 import type { LoadingDispatchComparison } from "../server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { defined } from "@shared/defined";
 

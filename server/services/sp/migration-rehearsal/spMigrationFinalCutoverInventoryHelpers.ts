@@ -1,4 +1,4 @@
-// Extracted from server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts
+// Extracted from server/services/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts
 import { sql } from "drizzle-orm";
 import { sqlArray } from "../../../lib/sqlArray";
 import { db } from "../../../db";

@@ -22,12 +22,16 @@ import {
   type TripChargeRow,
 } from "../loadingDispatchFinancialChargeModel";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { createTripChargeInput, deleteTripChargeInput, updateTripChargeInput } from "../shared/loadingDispatchWriteSchemas";
+import {
+  createTripChargeInput,
+  deleteTripChargeInput,
+  updateTripChargeInput,
+} from "../shared/loadingDispatchWriteSchemas";
+import { requestScope, sendFailure } from "./loadingDispatchFinancialChargeRoutesHelpers";
 import {
   fail,
   safeId,
   text,
-  requestScope,
   loadFinancial,
   relevantRevision,
   loadCharges,
@@ -35,9 +39,8 @@ import {
   orderAndTripLock,
   editableFinancial,
   logChange,
-  sendFailure,
   type Account,
-} from "./loadingDispatchFinancialChargeRoutesHelpers";
+} from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeHelpers";
 
 const loadingsAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 const BASE = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";

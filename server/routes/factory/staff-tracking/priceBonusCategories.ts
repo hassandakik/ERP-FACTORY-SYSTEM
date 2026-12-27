@@ -2,8 +2,8 @@
 import Decimal from "decimal.js";
 import { normalizeBonusCategory } from "@shared/productionTargetBonusCategoryRates";
 import { splitExtraBalesByCategory } from "@shared/productionBonusCheckoutMath";
-import { usd, type BonusLine } from "./productionBonusCheckoutRoutesCreditedCategories";
-import { loadProductionBonusOfferInputs } from "./loadProductionBonusOfferInputs";
+import { usd, type BonusLine } from "../../../services/factory/staff-tracking/productionBonusCreditedCategories";
+import { loadProductionBonusOfferInputs } from "../../../services/factory/staff-tracking/loadProductionBonusOfferInputs";
 import { defined } from "@shared/defined";
 type BonusInputs = Awaited<ReturnType<typeof loadProductionBonusOfferInputs>>;
 export async function priceBonusCategories(

@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { createMixTx } from "../../routes/factory/mix-batches/create";
-import { mixMetadataPatch, updateMixMetadataTx } from "../../routes/factory/mix-batches/prepareMixBatchUpdate";
+import { mixMetadataPatch, updateMixMetadataTx } from "../factory/mix-batches/prepareMixBatchUpdate";
 import { getStableSupplierCost } from "../factory/rawStockStableCost";
 import { mixKilograms } from "../factory/mixLifecycle";
 import { openPeriodRevision } from "./accountingMutationSupport";

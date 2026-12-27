@@ -1,6 +1,5 @@
 import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
-import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
-// Extracted from ./container-plan-bales.ts to keep that module under the source-size cap.
+import { BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
 import { pool } from "../../../db";
@@ -8,83 +7,31 @@ import { requireAuth } from "../../../auth";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
-  type AssignableBale,
   buildPlanAssignmentSummary,
   MAX_BALE_ASSIGNMENT_BATCH,
-  normalizeBaleToken,
   parseBaleAssignmentTokens,
   planBaleAssignment,
   selectAutoAssignmentBales,
 } from "@shared/containerBaleAssignment";
+import { writeAssignmentAudit } from "./container-plan-bales-data";
 import {
   buildTarget,
   loadAssignmentState,
   loadPlanHeader,
   lookupBales,
   toAssignableBale,
-  writeAssignmentAudit,
   type BaleLookupRow,
-} from "./container-plan-bales-data";
-import { z } from "zod";
-import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
+} from "../../../services/factory/stock-allocation-v5/container-plan-bales-data";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { registerV5ContainerPlanBaleReadRoutes } from "./registerV5ContainerPlanBaleReadRoutes";
-import {
-  registerV5ContainerBaleRemovalRoutes,
-  containerParams,
-  baleTokens,
-} from "./registerV5ContainerBaleRemovalRoutes";
+import { registerV5ContainerBaleRemovalRoutes } from "./registerV5ContainerBaleRemovalRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-const assignBalesInput = {
-  params: containerParams,
-  query: emptyQuery,
-  body: z.strictObject({ auto: z.boolean().optional(), ...baleTokens }),
-} satisfies RequestSchemas;
-
-type RequestedBale = { token: string; bale: AssignableBale | null };
-type OperationalLocationPolicy = Awaited<ReturnType<typeof factoryOperationalLocationPolicy>>;
-
-/** Requested bales in token order: ids first, then scanned codes; unknown tokens carry a null bale. */
-function requestedFromLookup(rows: BaleLookupRow[], baleIds: number[], baleCodes: string[]): RequestedBale[] {
-  const byId = new Map(rows.map((row) => [Number(row.id), row]));
-  const byCode = new Map<string, BaleLookupRow>();
-  for (const row of rows) {
-    byCode.set(normalizeBaleToken(row.bale_code), row);
-    byCode.set(normalizeBaleToken(row.reference_number), row);
-  }
-  return [
-    ...baleIds.map((id) => {
-      const row = byId.get(id);
-      return { token: String(id), bale: row ? toAssignableBale(row) : null };
-    }),
-    ...baleCodes.map((code) => {
-      const row = byCode.get(code);
-      return { token: code, bale: row ? toAssignableBale(row) : null };
-    }),
-  ];
-}
-
-/** Re-reads each requested bale's status from the locked rows; missing, LOST or out-of-location bales become null. */
-function withLockedStatuses(
-  requested: RequestedBale[],
-  lockedRows: Array<{ id: number; status: string; erp_location_id: number | null }>,
-  locationPolicy: OperationalLocationPolicy
-): RequestedBale[] {
-  const statusById = new Map(
-    lockedRows
-      .filter((row) => operationalLocationAllowed(locationPolicy, row.erp_location_id))
-      .map((row) => [Number(row.id), row.status])
-  );
-  return requested.map((item) => {
-    if (!item.bale) return item;
-    const status = statusById.get(item.bale.id);
-    return {
-      ...item,
-      bale:
-        status === undefined || status === "LOST" ? null : { ...item.bale, status: status as typeof item.bale.status },
-    };
-  });
-}
+import {
+  assignBalesInput,
+  type RequestedBale,
+  requestedFromLookup,
+  withLockedStatuses,
+} from "../../../services/factory/stock-allocation-v5/v5ContainerPlanBaleData";
 
 export function registerV5ContainerPlanBaleRoutes(app: Express): void {
   registerV5ContainerPlanBaleReadRoutes(app);

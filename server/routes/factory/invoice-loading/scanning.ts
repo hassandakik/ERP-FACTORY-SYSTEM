@@ -21,7 +21,8 @@ import {
 } from "@shared/schema";
 import { eq, and, or, inArray, not, sql, ne } from "drizzle-orm";
 
-import { buildLoadingSummary, getCompanyId } from "./_helpers";
+import { getCompanyId } from "./_helpers";
+import { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { resultRows } from "../../../lib/queryResult";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";

@@ -1,7 +1,7 @@
 // Extracted from ./finalize.ts
 import type { Request } from "express";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factoryBales,
   customerOrders,

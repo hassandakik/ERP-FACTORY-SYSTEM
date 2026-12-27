@@ -3,7 +3,7 @@ import type { DbTransaction } from "../../db";
 import { moneyFromCents } from "../accounting/payrollAccountingAmounts";
 import { eq, and, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
-import type { findOrCreateLedger } from "../../routes/payroll/core/_helpers";
+import type { findOrCreateLedger } from "./core/payrollRecords";
 import { retireVouchersTx, sessionRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import {
   postErpVoucherTx,

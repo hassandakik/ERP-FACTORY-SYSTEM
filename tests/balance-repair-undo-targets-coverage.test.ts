@@ -18,7 +18,7 @@ import {
   seedBalanceRepair,
   type BalanceRepairSeed,
 } from "./helpers/balanceRepairFixture";
-import { snapshotFingerprint } from "../server/routes/balance-repair/repairRun";
+import { snapshotFingerprint } from "../server/services/balance-repair/repairRunHelpers";
 
 const APPLY = "/api/admin/repair-balances/apply";
 const UNDO = "/api/admin/repair-balances/undo";

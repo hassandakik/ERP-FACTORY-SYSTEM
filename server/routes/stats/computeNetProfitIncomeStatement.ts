@@ -9,11 +9,14 @@ import {
 import { minusMoney, plusMoney } from "../../lib/money";
 import { statsNetProfitRoutesStep } from "./statsNetProfitRoutesStep";
 import type { Request, Response } from "express";
-
-type CachedResultProjector = (
-  result: Record<string, unknown>,
-  meta: { companyId: number; asOf: string }
-) => Record<string, unknown>;
+import {
+  type CachedResultProjector,
+  buildIncomeKey,
+  resolveIncomeCategory,
+  applyExpenseCredit,
+  stripFactoryLedgers,
+  buildIsPayrollPayableAccount,
+} from "../../services/stats/computeNetProfitIncomeStatement";
 
 export async function computeNetProfitIncomeStatement(
   req: Request,
@@ -39,48 +42,48 @@ export async function computeNetProfitIncomeStatement(
       const incomeCategory = resolveIncomeCategory(indirect);
       const updateIncomeAccounts = () => {
         if (netBalance < 0) {
-        snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
-        snp1.categoryTotals[incomeKey] = plusMoney(snp1.categoryTotals[incomeKey] || 0, Math.abs(netBalance));
-        snp1.incomeAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: Math.abs(netBalance),
-          category: incomeCategory,
-        });
-      } else if (netBalance > 0) {
-        snp1.incomeTotal = minusMoney(snp1.incomeTotal, netBalance);
-        snp1.categoryTotals[incomeKey] = minusMoney(snp1.categoryTotals[incomeKey] || 0, netBalance);
-        snp1.incomeAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: -netBalance,
-          category: `${incomeCategory} (Refund)`,
-        });
-      }
+          snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
+          snp1.categoryTotals[incomeKey] = plusMoney(snp1.categoryTotals[incomeKey] || 0, Math.abs(netBalance));
+          snp1.incomeAccounts.push({
+            id: acc.id,
+            name: acc.name,
+            code: acc.code || "",
+            value: Math.abs(netBalance),
+            category: incomeCategory,
+          });
+        } else if (netBalance > 0) {
+          snp1.incomeTotal = minusMoney(snp1.incomeTotal, netBalance);
+          snp1.categoryTotals[incomeKey] = minusMoney(snp1.categoryTotals[incomeKey] || 0, netBalance);
+          snp1.incomeAccounts.push({
+            id: acc.id,
+            name: acc.name,
+            code: acc.code || "",
+            value: -netBalance,
+            category: `${incomeCategory} (Refund)`,
+          });
+        }
       };
       updateIncomeAccounts();
       continue;
     }
     const updateExpensesAccounts = () => {
       if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
-      const category = normalizedExpenseType;
-      if (netBalance > 0) {
-        snp1.expensesTotal = plusMoney(snp1.expensesTotal, netBalance);
-        snp1.categoryTotals[`exp_${category}`] = plusMoney(snp1.categoryTotals[`exp_${category}`] || 0, netBalance);
-        snp1.expensesAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: netBalance, category });
-      } else if (netBalance < 0) {
-        const credit = applyExpenseCredit(netBalance, snp1, category);
-        snp1.expensesAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: -credit,
-          category: category + " (Refund)",
-        });
+        const category = normalizedExpenseType;
+        if (netBalance > 0) {
+          snp1.expensesTotal = plusMoney(snp1.expensesTotal, netBalance);
+          snp1.categoryTotals[`exp_${category}`] = plusMoney(snp1.categoryTotals[`exp_${category}`] || 0, netBalance);
+          snp1.expensesAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: netBalance, category });
+        } else if (netBalance < 0) {
+          const credit = applyExpenseCredit(netBalance, snp1, category);
+          snp1.expensesAccounts.push({
+            id: acc.id,
+            name: acc.name,
+            code: acc.code || "",
+            value: -credit,
+            category: category + " (Refund)",
+          });
+        }
       }
-    }
     };
     updateExpensesAccounts();
   }
@@ -132,16 +135,16 @@ export async function computeNetProfitIncomeStatement(
       const acc = accounts[i];
       const updateAccounts = () => {
         if ((acc.id && payrollLedgerIds.has(acc.id)) || isPayrollPayableAccount(acc)) {
-        const value = Number(acc.value || 0);
-        if (side === "asset") snp1.forUsTotal = snp1.round2(minusMoney(snp1.forUsTotal, value));
-        else snp1.onUsTotal = snp1.round2(minusMoney(snp1.onUsTotal, value));
-        const catKey = `${side}_${acc.category || acc.name}`;
-        if (snp1.categoryTotals[catKey] !== undefined) {
-          snp1.categoryTotals[catKey] = snp1.round2(minusMoney(snp1.categoryTotals[catKey], value));
-          if (Math.abs(snp1.categoryTotals[catKey]) < 0.01) delete snp1.categoryTotals[catKey];
+          const value = Number(acc.value || 0);
+          if (side === "asset") snp1.forUsTotal = snp1.round2(minusMoney(snp1.forUsTotal, value));
+          else snp1.onUsTotal = snp1.round2(minusMoney(snp1.onUsTotal, value));
+          const catKey = `${side}_${acc.category || acc.name}`;
+          if (snp1.categoryTotals[catKey] !== undefined) {
+            snp1.categoryTotals[catKey] = snp1.round2(minusMoney(snp1.categoryTotals[catKey], value));
+            if (Math.abs(snp1.categoryTotals[catKey]) < 0.01) delete snp1.categoryTotals[catKey];
+          }
+          accounts.splice(i, 1);
         }
-        accounts.splice(i, 1);
-      }
       };
       updateAccounts();
     }
@@ -177,56 +180,4 @@ export async function computeNetProfitIncomeStatement(
     incomeBreakdown,
     inventoryExcludedAnomalyValue,
   };
-}
-
-function buildIncomeKey(indirect: boolean) {
-  return indirect ? "income_Indirect Income" : "income_Sales/Revenue";
-}
-
-function buildIsPayrollPayableAccount() {
-  return (acc: { name?: string | null; classificationName?: string | null; code?: string | null }) => {
-    const name = (acc.classificationName ?? acc.name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-    const code = (acc.code || "").trim().toUpperCase();
-    return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
-  };
-}
-
-function stripFactoryLedgers(snp1: {
-  ledgerStock: boolean;
-  forUsAccounts: NetPositionAccount[];
-  forUsTotal: number;
-  categoryTotals: Record<string, number>;
-}) {
-  const factoryLedgerCodesToStrip = new Set(["FACTORY_RAW_MATERIAL_STOCK", "FACTORY_STOCK_IN_HAND"]);
-  const factoryLedgerNamesToStrip = ["factory raw material stock", "factory stock in hand"];
-  if (!snp1.ledgerStock) {
-    let i = snp1.forUsAccounts.length - 1;
-    while (i >= 0) {
-      const acc: NetPositionAccount = snp1.forUsAccounts[i];
-      const code = (acc.code || "").toUpperCase();
-      const nameLower = (acc.classificationName ?? acc.name ?? "").toLowerCase();
-      if (factoryLedgerCodesToStrip.has(code) || factoryLedgerNamesToStrip.some((p) => nameLower.includes(p))) {
-        snp1.forUsTotal = minusMoney(snp1.forUsTotal, acc.value);
-        const catKey = `asset_${acc.category || acc.name}`;
-        if (snp1.categoryTotals[catKey] !== undefined) delete snp1.categoryTotals[catKey];
-        snp1.forUsAccounts.splice(i, 1);
-      }
-      i--;
-    }
-  }
-}
-
-function applyExpenseCredit(
-  netBalance: number,
-  snp1: { expensesTotal: number; categoryTotals: Record<string, number> },
-  category: string
-) {
-  const credit = Math.abs(netBalance);
-  snp1.expensesTotal = minusMoney(snp1.expensesTotal, credit);
-  snp1.categoryTotals[`exp_${category}`] = minusMoney(snp1.categoryTotals[`exp_${category}`] || 0, credit);
-  return credit;
-}
-
-function resolveIncomeCategory(indirect: boolean) {
-  return indirect ? "Indirect Income" : "Income";
 }

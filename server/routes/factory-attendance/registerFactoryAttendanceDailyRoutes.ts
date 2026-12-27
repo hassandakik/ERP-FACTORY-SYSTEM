@@ -12,7 +12,7 @@ import {
   loadAttendanceSheet,
   saveAttendanceBatch,
   type AttendanceBatchRecord,
-} from "./factoryAttendanceDailyBatch";
+} from "../../services/factory-attendance/factoryAttendanceDailyBatch";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 
 export function getFactoryCompanyId(req: import("express").Request): number | null {

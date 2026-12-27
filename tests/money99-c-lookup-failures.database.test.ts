@@ -1,7 +1,7 @@
 /** Accounts and parent journals when the database refuses one step. Everything is rolled back. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { syncIntercoParentVoucher } from "../server/routes/containers/containerHelpers";
-import { findOrCreateLedger } from "../server/routes/payroll/core/_helpers";
+import { syncIntercoParentVoucher } from "../server/services/containers/containerHelpers";
+import { findOrCreateLedger } from "../server/services/payroll/core/payrollRecords";
 import { db } from "../server/db";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 

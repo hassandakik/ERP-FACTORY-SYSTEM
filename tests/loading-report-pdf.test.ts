@@ -20,7 +20,7 @@ vi.mock("../server/auth", () => {
   return { requireAuth };
 });
 vi.mock("../server/db", () => ({ db: { select } }));
-vi.mock(import("../server/routes/factory/invoice-loading/_helpers"), async (original) => ({
+vi.mock(import("../server/services/factory/invoice-loading/invoiceLoadingRecords"), async (original) => ({
   ...(await original()),
   buildLoadingSummary,
 }));

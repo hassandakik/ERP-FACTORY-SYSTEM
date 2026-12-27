@@ -9,8 +9,8 @@ import type { ReportKpi, ReportRow, ReportTable } from "@shared/factoryIntellige
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { pressingWeeklyScheduleForDay } from "../../routes/factory/pressing-report/pressingDailySchedule";
-import { mergePressingHourlyTargets } from "../../routes/factory/pressing-report/pressingHourlyTargetRules";
+import { pressingWeeklyScheduleForDay } from "../factory/pressing-report/pressingDailySchedule";
+import { mergePressingHourlyTargets } from "../factory/pressing-report/pressingHourlyTargetRules";
 import { type Amount, dec, minus, percentOf, ratio, ZERO } from "./decimal";
 import { cell, col, kpi } from "./reportBuilder";
 import { loadFactoryClock, once, type ReportContext } from "./reportContext";

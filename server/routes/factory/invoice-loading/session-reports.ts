@@ -15,7 +15,14 @@ import { requireAuth } from "../../../auth";
 import { customerOrders, customers, factoryInvoiceLoadingSessions, factoryInvoiceLoadingBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
-import { buildLoadingSummary, cellFill, colHeaders, dataCell, getCompanyId, sectionHeader } from "./_helpers";
+import { getCompanyId } from "./_helpers";
+import {
+  buildLoadingSummary,
+  cellFill,
+  colHeaders,
+  dataCell,
+  sectionHeader,
+} from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { registerSessionPdfExport } from "./registerSessionPdfExport";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

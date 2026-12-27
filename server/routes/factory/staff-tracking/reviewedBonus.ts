@@ -1,8 +1,12 @@
 // Extracted from ./productionBonusCheckoutRoutesCalculateOffers.ts
 import Decimal from "decimal.js";
 import { rateChangeMayRepriceReview } from "@shared/productionBonusUnpaidRatePolicy";
-import { usd, type BonusLine, type Method } from "./productionBonusCheckoutRoutesCreditedCategories";
-import { loadProductionBonusOfferInputs } from "./loadProductionBonusOfferInputs";
+import {
+  usd,
+  type BonusLine,
+  type Method,
+} from "../../../services/factory/staff-tracking/productionBonusCreditedCategories";
+import { loadProductionBonusOfferInputs } from "../../../services/factory/staff-tracking/loadProductionBonusOfferInputs";
 import { priceBonusCategories } from "./priceBonusCategories";
 type BonusInputs = Awaited<ReturnType<typeof loadProductionBonusOfferInputs>>;
 type Day = BonusInputs["daily"][number] & { extraBales: number };

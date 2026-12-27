@@ -13,7 +13,7 @@ import { employees } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { sqlArray } from "../../../../lib/sqlArray";
 import { attendanceApprovalRateLimiter, requireAttendanceEditApproval } from "../../attendanceEditPolicy";
-import { logAudit } from "../../../helpers/auditWriteAdapter";
+import { logAudit } from "../../../../services/helpers/auditWriteAdapter";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";

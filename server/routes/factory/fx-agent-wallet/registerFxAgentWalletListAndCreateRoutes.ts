@@ -21,7 +21,8 @@ import {
   getFxAgentWalletSnapshot,
   loadFxAgentWallets,
 } from "../../../services/factory/fxAgentWalletDb";
-import { DATE, ROLES, company, dateOf, configRate } from "./fxAgentWalletRoutesHelpers";
+import { company, dateOf } from "./fxAgentWalletRoutesHelpers";
+import { DATE, ROLES, configRate } from "../../../services/factory/fx-agent-wallet/fxAgentWalletHelpers";
 
 export function registerFxAgentWalletListAndCreateRoutes(app: Express) {
   registerFactoryFxAgentSettlementRoutes(app);

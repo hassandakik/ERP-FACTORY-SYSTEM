@@ -13,15 +13,14 @@ import {
 } from "../../../services/factory/baleStatusPolicy";
 import { factoryBales } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { baleWriteErrorResponse, deletePreStockBalesTx } from "./baleStatusWriteGuards";
 import {
   ALLOWED,
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
-  baleWriteErrorResponse,
-  deletePreStockBalesTx,
   lockPriorityScanQueueTx,
-} from "./baleStatusWriteGuards";
-import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
+} from "../../../services/factory/bales/baleStatusWriteGuards";
+import { restoreLegacyDeletedBaleTx } from "../../../services/factory/bales/restoreLegacyDeletedBaleTx";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 

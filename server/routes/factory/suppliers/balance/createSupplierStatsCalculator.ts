@@ -2,13 +2,13 @@ import { sumMoney, toMoney } from "../../../../lib/money";
 import type Decimal from "decimal.js";
 import { factorySuppliers } from "@shared/schema";
 import { isPayableContainer, isSupplierPaidFreight, resolveDisplayFx } from "./_helpers";
+import { loadSuppliersWithBalancesData } from "./loadSuppliersWithBalancesData";
 import {
   ZERO,
   addTo,
-  loadSuppliersWithBalancesData,
   receivedValue,
   type MoneyBucket,
-} from "./loadSuppliersWithBalancesData";
+} from "../../../../services/factory/suppliers/balance/loadSuppliersWithBalancesData";
 import { computeSupplierContainerTotals } from "./computeSupplierContainerTotals";
 import { computeSupplierContainerPipeline } from "./computeSupplierContainerPipeline";
 import {

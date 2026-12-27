@@ -1,0 +1,204 @@
+import { sql } from "drizzle-orm";
+import { db, type DatabaseOrTransaction } from "../../../db";
+import { MoneyDecimal } from "../../../lib/money";
+import { writeAuditEvent } from "../../audit";
+import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
+import type {
+  InsuranceRepairSkipReason,
+  InsuranceRepairVoucher,
+  InsuranceRepairPlan,
+  EntryRow,
+} from "../../../routes/factory/insurance-historical-repair/insuranceHistoricalRepairRoutesTypes";
+import { sha256Hex } from "../../../lib/sha256";
+import { swapLineSidesTx } from "../../accounting/voucher-entry-writes/voucherEntryRepairWrites";
+
+export const PLAN_HASH = /^[0-9a-f]{64}$/;
+export const PLAN_ROUTE = "/api/insurance/admin/journal-direction/plan";
+export const APPLY_ROUTE = "/api/insurance/admin/journal-direction/apply";
+
+export class InsuranceRepairRefusal extends Error {
+  constructor(
+    readonly code: "PLAN_CHANGED" | "NOTHING_TO_APPLY",
+    message: string
+  ) {
+    super(message);
+    this.name = "InsuranceRepairRefusal";
+  }
+}
+
+async function loadEntries(executor: DatabaseOrTransaction, companyId: number, lock: boolean): Promise<EntryRow[]> {
+  const result = await executor.execute<EntryRow & Record<string, unknown>>(sql`
+    SELECT ve.id AS entry_id, v.id AS voucher_id, v.voucher_number, v.voucher_date::text AS voucher_date,
+           v.effective_date::text AS effective_date,
+           COALESCE((
+             SELECT max(fc.period_end_date) FROM fiscal_period_closures fc
+              WHERE fc.company_id = v.company_id AND fc.status = 'CLOSED'
+           ) >= LEAST(v.voucher_date, COALESCE(v.effective_date, v.voucher_date)), false) AS period_closed,
+           ve.ledger_account_id, la.name AS ledger_name, la.account_type,
+           COALESCE(ve.debit_amount, 0)::text AS debit, COALESCE(ve.credit_amount, 0)::text AS credit,
+           EXISTS (SELECT 1 FROM insurance_members im
+                    WHERE im.company_id = v.company_id AND im.ledger_account_id = la.id) AS member_linked
+      FROM vouchers v
+      JOIN voucher_entries ve ON ve.voucher_id = v.id
+      LEFT JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+     WHERE v.company_id = ${companyId}
+       AND v.deleted_at IS NULL
+       AND v.source_module = 'ERP'
+       AND v.voucher_number ILIKE 'INS-%'
+     ORDER BY v.id, ve.id
+     ${lock ? sql`FOR UPDATE OF ve` : sql``}
+  `);
+  return result.rows;
+}
+
+const isExpense = (row: EntryRow) => row.ledger_name === "Insurance Expense" && row.account_type === "Expense";
+const isLiability = (row: EntryRow) =>
+  row.account_type === "Liability" && ((row.ledger_name ?? "").startsWith("Insurance - ") || row.member_linked);
+
+/** The plan for one company: which INS- vouchers carry the old direction, provably, and what the swap writes. */
+async function derivePlan(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  lock: boolean
+): Promise<InsuranceRepairPlan> {
+  const byVoucher = new Map<number, EntryRow[]>();
+  for (const row of await loadEntries(executor, companyId, lock)) {
+    const list = byVoucher.get(row.voucher_id) ?? [];
+    list.push(row);
+    byVoucher.set(row.voucher_id, list);
+  }
+
+  const candidates: InsuranceRepairVoucher[] = [];
+  const skipped: InsuranceRepairPlan["skipped"] = [];
+  const zero = new MoneyDecimal(0);
+  for (const [voucherId, entries] of byVoucher) {
+    const first = entries[0];
+    const skip = (reason: InsuranceRepairSkipReason) =>
+      skipped.push({ voucherId, voucherNumber: first.voucher_number, reason });
+    const expenses = entries.filter(isExpense);
+    const liabilities = entries.filter(isLiability);
+    if (expenses.length !== 1 || liabilities.length === 0) {
+      skip("INSURANCE_LEDGER_PATTERN_NOT_PROVEN");
+      continue;
+    }
+    if (expenses.length + liabilities.length !== entries.length) {
+      skip("UNEXPECTED_EXTRA_LEDGER_ENTRY");
+      continue;
+    }
+    const expenseDebit = new MoneyDecimal(expenses[0].debit);
+    const expenseCredit = new MoneyDecimal(expenses[0].credit);
+    const liabilityDebits = liabilities.reduce((sum, row) => sum.plus(row.debit), zero);
+    const liabilityCredits = liabilities.reduce((sum, row) => sum.plus(row.credit), zero);
+    // Already in the corrected direction: nothing to do.
+    if (expenseDebit.isZero() && expenseCredit.gt(0) && liabilityDebits.gt(0) && liabilityCredits.isZero()) continue;
+    const legacy =
+      expenseDebit.gt(0) &&
+      expenseCredit.isZero() &&
+      liabilities.every((row) => new MoneyDecimal(row.debit).isZero() && new MoneyDecimal(row.credit).gt(0));
+    if (!legacy) {
+      skip("MIXED_OR_AMBIGUOUS_ENTRY_DIRECTION");
+      continue;
+    }
+    if (!expenseDebit.eq(liabilityCredits)) {
+      skip("UNBALANCED_REVERSED_JOURNAL");
+      continue;
+    }
+    if (first.period_closed) {
+      skip("PERIOD_CLOSED");
+      continue;
+    }
+    candidates.push({
+      voucherId,
+      voucherNumber: first.voucher_number,
+      voucherDate: first.voucher_date,
+      effectiveDate: first.effective_date,
+      total: expenseDebit.toFixed(2),
+      lines: entries.map((row) => ({
+        entryId: row.entry_id,
+        ledgerAccountId: row.ledger_account_id,
+        ledgerName: row.ledger_name,
+        debit: new MoneyDecimal(row.debit).toFixed(2),
+        credit: new MoneyDecimal(row.credit).toFixed(2),
+        newDebit: new MoneyDecimal(row.credit).toFixed(2),
+        newCredit: new MoneyDecimal(row.debit).toFixed(2),
+      })),
+    });
+  }
+
+  const planHash = sha256Hex(JSON.stringify({ candidates, skipped }));
+  return { companyId, candidates, skipped, planHash };
+}
+
+/** Read-only plan for the company. */
+export function planInsuranceJournalDirectionRepair(
+  companyId: number,
+  executor: DatabaseOrTransaction = db
+): Promise<InsuranceRepairPlan> {
+  return derivePlan(executor, companyId, false);
+}
+
+/** Applies the reviewed plan for the company in one transaction, audited in it. */
+export async function applyInsuranceJournalDirectionRepair(
+  companyId: number,
+  options: { planHash: string; actor: { userId: string | number; username: string } }
+): Promise<InsuranceRepairPlan & { repairedVoucherIds: number[] }> {
+  return db.transaction(async (tx) => {
+    await assertTransactionCompanyScope(tx, companyId);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('insurance-journal-direction-repair'), ${companyId})`);
+    const plan = await derivePlan(tx, companyId, true);
+    if (plan.planHash !== options.planHash) {
+      throw new InsuranceRepairRefusal(
+        "PLAN_CHANGED",
+        "The insurance journal repair plan changed since it was reviewed; review it again before applying"
+      );
+    }
+    if (plan.candidates.length === 0) {
+      throw new InsuranceRepairRefusal("NOTHING_TO_APPLY", "There is nothing to repair");
+    }
+    for (const candidate of plan.candidates) {
+      for (const line of candidate.lines) {
+        const updated = await swapLineSidesTx(tx, {
+          entryId: line.entryId,
+          voucherId: candidate.voucherId,
+          debit: line.debit,
+          credit: line.credit,
+        });
+        if (updated.rowCount !== 1) throw new Error("An insurance journal line changed during the repair");
+      }
+    }
+    await writeAuditEvent(
+      {
+        userId: options.actor.userId,
+        username: options.actor.username,
+        companyId,
+        action: "update",
+        tableName: "voucher_entries",
+        recordIdentifier: "insurance-journal-direction-repair",
+        changes: {
+          lines: {
+            old: plan.candidates.flatMap((candidate) =>
+              candidate.lines.map((line) => ({
+                voucherId: candidate.voucherId,
+                voucherNumber: candidate.voucherNumber,
+                entryId: line.entryId,
+                debit: line.debit,
+                credit: line.credit,
+              }))
+            ),
+            new: plan.candidates.flatMap((candidate) =>
+              candidate.lines.map((line) => ({
+                voucherId: candidate.voucherId,
+                entryId: line.entryId,
+                debit: line.newDebit,
+                credit: line.newCredit,
+              }))
+            ),
+          },
+        },
+        metadata: { planHash: plan.planHash, skipped: plan.skipped },
+      },
+      tx
+    );
+    return { ...plan, repairedVoucherIds: plan.candidates.map((candidate) => candidate.voucherId) };
+  });
+}

@@ -6,7 +6,7 @@ import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-
 import type { DbTransaction } from "../../../db";
 import type { lockSpOffloadContainer } from "./lockSpOffloadContainer";
 import type { readSpOffloadRequest } from "./readSpOffloadRequest";
-import { type SpOffloadChargeLine } from "./readSpOffloadRequest";
+import type { SpOffloadChargeLine } from "../../../services/sp/offload/spOffloadTypes";
 
 export async function postSpOffloadJournals(
   {

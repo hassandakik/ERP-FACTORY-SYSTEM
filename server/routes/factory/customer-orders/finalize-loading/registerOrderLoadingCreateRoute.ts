@@ -8,7 +8,7 @@ import { dispatchNotification } from "../../../../lib/notificationService";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { guardProformaOrderCreation } from "../../../../services/factory/customer-orders/proformaCapacityWriteGuards";
 import { customerOrders, customers } from "@shared/schema";

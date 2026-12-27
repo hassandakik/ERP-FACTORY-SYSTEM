@@ -19,8 +19,9 @@ import {
   reverseManualProductionBonus,
 } from "../../../services/factory/manual-production-bonus-payment/manualProductionBonusPaymentService";
 import { isRealBonusDate } from "../../../services/factory/targetBonusPaymentPolicy";
-import { actor, allowed, company, guard, rows } from "./productionBonusCheckoutRoutesCreditedCategories";
-import { calculateOffers } from "./productionBonusCheckoutRoutesCalculateOffers";
+import { actor, allowed, company } from "./productionBonusCheckoutRoutesCreditedCategories";
+import { guard, rows } from "../../../services/factory/staff-tracking/productionBonusCreditedCategories";
+import { calculateOffers } from "../../../services/factory/staff-tracking/productionBonusCheckoutCalculateOffers";
 import { registerProductionBonusCheckoutPayRoute } from "./registerProductionBonusCheckoutPayRoute";
 import { z } from "zod";
 import {

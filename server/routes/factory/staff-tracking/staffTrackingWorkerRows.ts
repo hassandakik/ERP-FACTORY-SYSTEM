@@ -7,7 +7,10 @@ import {
   type ProductionTargetDefault,
 } from "../../../services/factory/productionTargetDefaults";
 import { isNew, type TrackingStatus } from "./factoryStaffTrackingValueHelpers";
-import { loadPreviousDailyCarry, loadProducedByWorker } from "./factoryStaffTrackingQueries";
+import {
+  loadPreviousDailyCarry,
+  loadProducedByWorker,
+} from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 import type { loadStaffTrackingPage } from "./loadStaffTrackingPage";
 
 type StaffTrackingPage = Extract<Awaited<ReturnType<typeof loadStaffTrackingPage>>, { done: false }>;

@@ -4,7 +4,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { privilegedConcurrencyLimit, privilegedReadRateLimit } from "../../middleware/privilegedEndpointSecurity";
 import { buildImportCycleDiagnostics } from "../../services/debug/importCycleDiagnosticAnalysis";
-import { collectImportCycleBalanceSnapshot } from "./importCycleDiagnosticFoundation";
+import { collectImportCycleBalanceSnapshot } from "../../services/debug/importCycleDiagnosticFoundation";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const importCycleDiagnosticConcurrency = privilegedConcurrencyLimit({

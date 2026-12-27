@@ -154,10 +154,10 @@ vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertLockedZmwVoucherEdit: () => undefined,
   assertResolvedZmwVoucherEntriesTx: async () => undefined,
 }));
-vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
+vi.mock("../server/services/factoryWhatsappData", () => ({
   checkAccountWhatsAppRule: harness.checkAccountWhatsAppRule,
 }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   recalculateOrderTotals: harness.recalculateOrderTotals,
 }));
 vi.mock("../server/lib/migratedVoucherGuard", () => ({

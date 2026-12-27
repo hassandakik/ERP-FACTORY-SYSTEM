@@ -124,7 +124,7 @@ vi.mock("../server/services/factory/factoryPosSale/factoryPosSaleBales", () => (
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount,
 }));
 // Wave 8.4 continuation: the sale's ledger voucher (FPOS-RCPT) is posted by

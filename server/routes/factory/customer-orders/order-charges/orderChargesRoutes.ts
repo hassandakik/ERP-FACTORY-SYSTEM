@@ -3,7 +3,7 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";

@@ -5,9 +5,9 @@ import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { removeUnshippedInput } from "../shared/loadingDispatchWriteSchemas";
 import { db } from "../../../../db";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
@@ -19,7 +19,7 @@ import {
   loadOrderDispatchReconciliationTx,
   readOrderDispatchApprovalTx,
   type OrderReconciliationScope,
-} from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import { path, access, scope, refusal, read, handle } from "./registerOrderReconciliationReadRoute";
 
 // prettier-ignore

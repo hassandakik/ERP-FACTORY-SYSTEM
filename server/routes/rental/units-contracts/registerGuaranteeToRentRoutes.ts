@@ -17,7 +17,7 @@ import {
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import type { RentalModule } from "../shared/ledger";
+import type { RentalModule } from "../../../services/rental/shared/rentalLedgerAccounts";
 
 /** Creates the monthly row of every allocated month that has none yet. */
 async function ensureLedgerMonthsTx(

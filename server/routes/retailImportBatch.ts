@@ -8,7 +8,7 @@ import { trackRetailStockValueTx } from "../services/retail/retailInventoryJourn
 import { writeOrdinarySackStockTx, repriceImportedResidualTx } from "../services/retail/ordinarySackStockTx";
 import { lockSackPosCompanyTx } from "../services/retail/retailSackPosStockTx";
 import { lockInventoryRowExact } from "../services/retail/retailStockLedger";
-import { asNumber, normalize } from "./retailRoutesLoadProducts";
+import { asNumber, normalize } from "../services/retailLoadProducts";
 import { defined } from "@shared/defined";
 import {
   type RetailImportRow,

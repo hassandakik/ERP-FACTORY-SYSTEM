@@ -4,13 +4,10 @@ import { z } from "zod";
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { inventoryErrorStatus } from "./inventoryErrors";
-import { quickAdjustInventory } from "./inventoryQuickAdjustService";
-import {
-  getActiveInventoryCompanyId,
-  getInventoryAuditActor,
-  parseQuickAdjustmentInput,
-} from "./inventoryRequestContext";
+import { inventoryErrorStatus } from "../../services/inventory/inventoryErrors";
+import { quickAdjustInventory } from "../../services/inventory/inventoryQuickAdjustService";
+import { getActiveInventoryCompanyId, getInventoryAuditActor } from "./inventoryRequestContext";
+import { parseQuickAdjustmentInput } from "../../services/inventory/inventoryInput";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 /** parseQuickAdjustmentInput reads ids with Number(), quantity with String(), and checks type. */

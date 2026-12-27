@@ -10,7 +10,10 @@ import { parseId } from "../../../../lib/parseId";
 import { buildSafeFilename } from "../../../../lib/contentDisposition";
 import { writeWorkbookToResponse } from "../../../../excelHelper";
 import { logger } from "../../../../lib/logger";
-import { loadFactoryDispatchReport, DispatchReportError } from "./loadingDispatchReportData";
+import {
+  loadFactoryDispatchReport,
+  DispatchReportError,
+} from "../../../../services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 import { buildFactoryLoadingDispatchWorkbook } from "./loadingDispatchReportWorkbook";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 

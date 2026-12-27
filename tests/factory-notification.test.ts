@@ -26,7 +26,7 @@ vi.mock("../server/lib/factoryAccessControl", () => ({
   requireFactoryTabAccess: () => vi.fn(),
   getFactoryAccessState: async () => ({ companyId: 3, userId: "operator-1", role: "Admin", hasFactoryAccess: true }),
 }));
-vi.mock("../server/routes/factory/customer-orders/loadingDispatchComparisonRoutes", () => ({
+vi.mock("../server/services/factory/customer-orders/loadingDispatchComparisonData", () => ({
   loadFactoryLoadingDispatchComparisonSnapshot: h.loadSnapshot,
 }));
 // Financial arithmetic and persistence have separate integration coverage.
@@ -49,7 +49,9 @@ vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPostin
   postFactoryVoucherTx: vi.fn(),
 }));
 vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
+  writeDaybookEntry: async () => undefined,
+}));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
   syncContainerCommissionJournalTx: async () => undefined,
 }));

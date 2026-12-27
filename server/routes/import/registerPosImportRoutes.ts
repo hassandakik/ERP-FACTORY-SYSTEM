@@ -4,12 +4,7 @@ import type { Express } from "express";
 import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
 import { PosZmwRateError } from "../../services/pos/posZmwRatePolicy";
 import { logger } from "../../lib/logger";
-import {
-  addInventoryValues,
-  multiplyInventoryValues,
-  subtractInventoryValues,
-  toInventoryDecimal,
-} from "../../lib/inventoryMath";
+import { addInventoryValues, multiplyInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -27,7 +22,6 @@ import {
 } from "../../excelHelper";
 import { getClientDate } from "../../lib/dateUtils";
 import { inventory } from "@shared/schema";
-import { noteRemainingStockWarning } from "../../services/inventory/remainingStockWarning";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
@@ -38,38 +32,7 @@ import {
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { sendPosImportToWhatsApp } from "../../services/import/sendPosImportToWhatsApp";
-
-/** Puts the stock left after the sale on the row, with a warning when it reaches zero or goes negative. */
-function describeStockAfterPosSale({
-  inventoryItem,
-  item,
-  validatedItem,
-  stockItem,
-  warnings,
-}: {
-  inventoryItem: (typeof inventory.$inferSelect)[];
-  item: { quantity: string | number };
-  validatedItem: Record<string, unknown>;
-  stockItem: { uom: string; name: string };
-  warnings: string[];
-}) {
-  if (inventoryItem.length > 0) {
-    const costPrice = toInventoryDecimal(inventoryItem[0].averageRate);
-    const currentQty = toInventoryDecimal(inventoryItem[0].quantity);
-    const saleQty = toInventoryDecimal(item.quantity);
-    const remainingQty = subtractInventoryValues(currentQty, saleQty);
-    validatedItem.costPrice = costPrice.toNumber();
-    validatedItem.currentStock = currentQty.toNumber();
-    validatedItem.remainingStock = remainingQty.toNumber();
-
-    noteRemainingStockWarning({ row: validatedItem, warnings }, stockItem, currentQty, saleQty);
-  } else {
-    validatedItem.currentStock = 0;
-    validatedItem.remainingStock = toInventoryDecimal(item.quantity).negated().toNumber();
-    validatedItem.warning = "No stock at this location, will go negative";
-    warnings.push(`${stockItem.name}: No stock at this location (Selling: ${item.quantity} ${stockItem.uom})`);
-  }
-}
+import { describeStockAfterPosSale } from "../../services/import/posImportData";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(

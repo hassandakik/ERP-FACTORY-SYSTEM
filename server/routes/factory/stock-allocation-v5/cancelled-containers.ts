@@ -21,7 +21,10 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { resultRows } from "../../../lib/queryResult";
-import { restoreCancelledContainerAtomically, RestoreCancelledContainerError } from "./restoreCancelledContainerAtomic";
+import {
+  restoreCancelledContainerAtomically,
+  RestoreCancelledContainerError,
+} from "../../../services/factory/stock-allocation-v5/restoreCancelledContainerAtomic";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 const restoreContainerInput = {

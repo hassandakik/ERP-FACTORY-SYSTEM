@@ -7,15 +7,15 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildSafeFilename } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
+import { getCompanyId } from "./_helpers";
 import {
   buildLoadingSummary,
   cellBorder,
   cellFill,
   colHeaders,
   dataCell,
-  getCompanyId,
   sectionHeader,
-} from "./_helpers";
+} from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 

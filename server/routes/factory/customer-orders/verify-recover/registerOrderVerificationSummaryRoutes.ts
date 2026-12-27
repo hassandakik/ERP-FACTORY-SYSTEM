@@ -6,9 +6,13 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { type OrderComparisonRow, type RawProformaLineRow } from "./verification-summary-types";
+import type { OrderComparisonRow, RawProformaLineRow } from "./verification-summary-types";
 import { loadOrderVerificationContext } from "./loadOrderVerificationContext";
 import { buildOrderVerificationProformaPlan } from "./buildOrderVerificationProformaPlan";
+import {
+  indexStockRows,
+  indexLoadingRows,
+} from "../../../../services/factory/customer-orders/verify-recover/orderVerificationSummaryData";
 
 export function registerOrderVerificationSummaryRoutes(app: Express) {
   app.get("/api/factory/customer-orders/:id/verification-summary", requireAuth, async (req: Request, res: Response) => {
@@ -149,30 +153,4 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
-}
-
-function indexLoadingRows(
-  loadingRows: { articleCode: string | null; count: number | null; total_weight: string | null }[],
-  stockQtyMap: Record<string, number>,
-  stockWeightMap: Record<string, number>
-) {
-  for (const r of loadingRows) {
-    if (r.articleCode && stockQtyMap[r.articleCode] !== undefined) {
-      stockQtyMap[r.articleCode] = Math.max(0, stockQtyMap[r.articleCode] - Number(r.count));
-      stockWeightMap[r.articleCode] = Math.max(0, (stockWeightMap[r.articleCode] ?? 0) - Number(r.total_weight ?? 0));
-    }
-  }
-}
-
-function indexStockRows(
-  inStockRows: { articleCode: string | null; count: number | null; total_weight: string | null }[],
-  stockQtyMap: Record<string, number>,
-  stockWeightMap: Record<string, number>
-) {
-  for (const r of inStockRows) {
-    if (r.articleCode) {
-      stockQtyMap[r.articleCode] = Number(r.count);
-      stockWeightMap[r.articleCode] = Number(r.total_weight ?? 0);
-    }
-  }
 }

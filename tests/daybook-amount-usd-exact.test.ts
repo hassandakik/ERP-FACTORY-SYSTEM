@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../server/db", () => ({ db: {} }));
 
 import { daybookAmountUsd } from "../server/lib/money";
-import { writeDaybookEntry } from "../server/routes/factory/helpers/_helpers";
+import { writeDaybookEntry } from "../server/services/factory/factoryDaybookWriter";
 
 type DaybookTx = Parameters<typeof writeDaybookEntry>[0];
 

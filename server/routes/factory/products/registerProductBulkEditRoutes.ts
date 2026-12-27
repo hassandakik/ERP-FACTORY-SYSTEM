@@ -19,7 +19,7 @@ import {
   bulkRenamePreviewInput,
   bulkToggleActiveInput,
   deleteFactoryByIdInput,
-} from "./factoryProductRouteSchemas";
+} from "../../../services/factory/products/factoryProductSchemas";
 
 /** Renames one product with its bales and linked names; undefined when the company has no such product. */
 function renameProductAndBales(companyId: number, item: { id: number; newName: string }) {

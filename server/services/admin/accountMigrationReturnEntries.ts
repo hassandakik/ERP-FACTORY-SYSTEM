@@ -1,6 +1,6 @@
 import type { DbTransaction } from "../../db";
 import { type MigrationVoucherPlan, migrationClearingAmounts } from "../../routes/admin/accountMigrationBalancePlan";
-import { baseAmount } from "../../routes/admin/getOrCreateMigrationClearingAccount";
+import { baseAmount } from "./getOrCreateMigrationClearingAccount";
 import { insertVoucherEntriesTx } from "../accounting/voucher-entry-writes/voucherEntryWrites";
 
 /** Copies the selected lines to the return voucher, with a clearing line for their net. */

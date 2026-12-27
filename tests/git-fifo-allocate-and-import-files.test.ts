@@ -3,7 +3,7 @@
  * (server/routes/git/_helpersFifoAllocate.ts).
  */
 import { describe, expect, it } from "vitest";
-import { checkImportSpreadsheetFile, fifoAllocate, type ContainerRow } from "../server/routes/git/_helpersFifoAllocate";
+import { checkImportSpreadsheetFile, fifoAllocate, type ContainerRow } from "../server/services/git/fifoAllocate";
 
 const row = (id: number, overrides: Partial<ContainerRow> = {}): ContainerRow => ({
   id,

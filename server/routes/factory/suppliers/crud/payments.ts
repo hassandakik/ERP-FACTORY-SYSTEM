@@ -15,7 +15,7 @@ import { db } from "../../../../db";
 import { removeDaybookEntriesForSource } from "../../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { writeDaybookEntry, getOrCreateLedgerAccount } from "../../helpers/_helpers";
+import { getOrCreateLedgerAccount, writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factorySuppliers,
   vouchers,

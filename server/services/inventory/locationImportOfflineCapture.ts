@@ -28,7 +28,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
 import { canAccess } from "../../lib/permissionHelpers";
 import { loadUserPermissionMap } from "../../services/security/userFeatureOverrideStore";
-import { applyQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
+import { applyQuickAdjustmentCoreTx } from "./inventoryQuickAdjustCore";
 import { storage } from "../../storage";
 
 /** The cloud replays each row as a quick adjustment, which needs this action. */

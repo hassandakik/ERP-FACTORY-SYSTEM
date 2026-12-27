@@ -16,7 +16,7 @@ vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", async (i
     String(currency ?? "").toUpperCase() === "ZMW" ? "26.5" : null,
 }));
 
-import { simpleCompanyTransferService } from "../server/routes/transfers/simpleCompanyTransferService";
+import { simpleCompanyTransferService } from "../server/services/transfers/simpleCompanyTransferService";
 import { type FactoryWorld, withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const URL = "/api/simple-company-transfer";

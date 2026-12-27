@@ -1,5 +1,8 @@
 import type { Request, Response } from "express";
-import { isGoldenCoastCompany, type DbLike } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import {
+  isGoldenCoastCompany,
+  type DbLike,
+} from "../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "./spHelpers";
 
 /**

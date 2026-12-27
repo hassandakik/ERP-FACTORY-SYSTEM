@@ -12,7 +12,7 @@ import {
   resolvePhase7Accounts,
   type GoldenCoastPhase7CompanyPair,
   type ResolvedPhase7Accounts,
-} from "./spGoldenCoastHadiTransferRoutesResolveCompanyPair";
+} from "../../../services/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferResolveCompanyPair";
 import { gcSalesCashSignedBalance, listCashAccounts, outstandingPhase7HadiCollections } from "./findReplayedTransfer";
 
 export async function handleReadiness(req: Request, res: Response): Promise<void> {

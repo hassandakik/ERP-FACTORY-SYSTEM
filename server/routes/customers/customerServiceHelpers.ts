@@ -3,8 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { customers, insertCustomerSchema, ledgerAccounts, type Customer } from "@shared/schema";
 import { type DbTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
-import { CustomerRouteError } from "./customerErrors";
-import type { CustomerAuditActor } from "./customerRequestContext";
+import { CustomerRouteError } from "../../services/customers/customerErrors";
+import type { CustomerAuditActor } from "../../services/customers/customerInput";
 
 async function nextCustomerCode(tx: DbTransaction, companyId: number): Promise<string> {
   // Live and replay creation allocate codes from the same company sequence.

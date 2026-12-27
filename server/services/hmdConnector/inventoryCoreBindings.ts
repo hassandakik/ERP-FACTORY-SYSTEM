@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 
-import { applyQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
+import { applyQuickAdjustmentCoreTx } from "../inventory/inventoryQuickAdjustCore";
 import { money, toDecimal } from "../../inventoryHelperCreateNegativeLayer";
 import { writeAuditEvent } from "../audit/auditService";
 import { createStockTransferTx } from "../inventory/createStockTransfer";
