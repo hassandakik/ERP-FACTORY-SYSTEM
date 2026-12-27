@@ -306,7 +306,7 @@
   "poimport.protectedExcludedHistoryContai": "Historique exclu protégé : {containers} conteneurs, {purchaseOrders} commandes. Consolidation indépendante : {checkedPairCount} paires exactes vérifiées.",
   "poimport.purchasingGroup": "Groupe d’achat :",
   "poimport.quantity": "Quantité",
-  "poimport.rate": "Taux",
+  "poimport.rate": "Prix unit.",
   "poimport.readOnlyBalanceSnapshot": "Instantané des soldes en lecture seule. Tout l’historique fournisseur est concerné ; seuls les conteneurs en transit peuvent être convertis.",
   "poimport.readOnlyDiscoveryFor": "Exploration en lecture seule pour l’achat centralisé via Properties. Aucun solde, stock ou commande ne change.",
   "poimport.readOnlyEvidenceAnd": "Justificatifs et aperçus en lecture seule. Une action distincte de phase 6, activée explicitement, est limitée à une base de test isolée.",

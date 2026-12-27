@@ -110,7 +110,7 @@
   "properties.reverseAccrualPosts": "Contrepasser cette charge à payer (Débit Loyer à payer / Crédit Charge de loyer)",
   "properties.reversePaymentS": "{count} paiement(s) seront contrepassés, pour un total de ${guaranteeAppliedTotal}. Confirmez-vous ?",
   "properties.reversing": "Contrepassation…",
-  "properties.rowsAccruedScheduledPayments": "Mois comptabilisés : {accrued} ; paiements planifiés comptabilisés : {scheduledPaymentsPosted}; failed: {scheduledPaymentsFailed} ; ignorés (période clôturée) : {count}",
+  "properties.rowsAccruedScheduledPayments": "Mois comptabilisés : {accrued} ; paiements planifiés comptabilisés : {scheduledPaymentsPosted} ; échoués : {scheduledPaymentsFailed} ; ignorés (période clôturée) : {count}",
   "properties.saveFailed": "Échec de l’enregistrement",
   "properties.saveNote": "Enregistrer la note",
   "properties.saving": "Enregistrement…",

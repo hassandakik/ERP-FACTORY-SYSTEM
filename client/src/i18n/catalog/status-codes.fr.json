@@ -56,7 +56,7 @@
   "status-codes.duplicate": "Doublon",
   "status-codes.duplicate_active_verification": "Vérifiée plusieurs fois",
   "status-codes.duplicate_source_bale": "une balle est comptée deux fois",
-  "status-codes.duplicate_worker_day": "le même jour du travailleur apparaît deux fois",
+  "status-codes.duplicate_worker_day": "le même jour de l’ouvrier apparaît deux fois",
   "status-codes.duty": "Droits de douane",
   "status-codes.employee": "Employé",
   "status-codes.equity": "Capitaux propres",

@@ -101,7 +101,7 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "Transfer locations must be different",
-    ar: "يجب أن يكون موقعا النقل مختلفين",
+    ar: "يجب أن يكون موقعا التحويل مختلفين",
     fr: "Les emplacements de transfert doivent être différents",
   },
   {
@@ -226,9 +226,9 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   { en: "Could not create customer", ar: "تعذّر إنشاء العميل", fr: "Impossible de créer le client" },
   { en: "Line discount / price override", ar: "حسم السطر / تجاوز السعر", fr: "Remise de ligne / modification du prix" },
   { en: "Discount percent", ar: "نسبة الحسم", fr: "Pourcentage de remise" },
-  { en: "Discount per unit", ar: "حسم لكل وحدة", fr: "Remise par unité" },
+  { en: "Discount per unit", ar: "خصم لكل وحدة", fr: "Remise par unité" },
   { en: "New unit price", ar: "سعر الوحدة الجديد", fr: "Nouveau prix unitaire" },
-  { en: "No discount", ar: "بدون حسم", fr: "Sans remise" },
+  { en: "No discount", ar: "بدون خصم", fr: "Sans remise" },
   { en: "Price override", ar: "تجاوز السعر", fr: "Modification du prix" },
   { en: "Reason (required)", ar: "السبب (مطلوب)", fr: "Motif (obligatoire)" },
   { en: "Why this discount is given", ar: " سبب منح هذا الحسم", fr: "Motif de cette remise" },
@@ -453,18 +453,18 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   { en: "Stock count started", ar: "بدأ الجرد", fr: "Comptage démarré" },
   {
     en: "A manager must approve this discount or price override",
-    ar: "يجب أن يوافق مدير على هذا الحسم أو تجاوز السعر",
+    ar: "يجب أن يوافق مدير على هذا الخصم أو تجاوز السعر",
     fr: "Un responsable doit approuver cette remise ou modification de prix",
   },
   {
     en: "A reason is required for every discount or price override",
-    ar: "السبب مطلوب لكل حسم أو تجاوز سعر",
+    ar: "السبب مطلوب لكل خصم أو تجاوز سعر",
     fr: "Un motif est requis pour chaque remise ou modification de prix",
   },
   { en: "Approval record not found", ar: "لم يُعثر على سجل الموافقة", fr: "Enregistrement d'approbation introuvable" },
   {
     en: "Each variant may appear only once when a discount is applied",
-    ar: "يظهر كل متغير مرة واحدة فقط عند تطبيق حسم",
+    ar: "يظهر كل متغير مرة واحدة فقط عند تطبيق خصم",
     fr: "Chaque variante ne peut apparaître qu'une fois lorsqu'une remise s'applique",
   },
   {
@@ -521,17 +521,17 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "A price override cannot be combined with a line discount",
-    ar: "لا يمكن الجمع بين تجاوز السعر وحسم السطر",
+    ar: "لا يمكن الجمع بين تجاوز السعر وخصم السطر",
     fr: "Une modification de prix ne peut pas être combinée avec une remise de ligne",
   },
   {
     en: "Discount percent cannot exceed 100",
-    ar: "لا يمكن أن تتجاوز نسبة الحسم 100",
+    ar: "لا يمكن أن تتجاوز نسبة الخصم 100",
     fr: "Le pourcentage de remise ne peut pas dépasser 100",
   },
   {
     en: "Discount value must be greater than zero",
-    ar: "يجب أن تكون قيمة الحسم أكبر من صفر",
+    ar: "يجب أن تكون قيمة الخصم أكبر من صفر",
     fr: "La valeur de la remise doit être supérieure à zéro",
   },
   {
@@ -561,12 +561,12 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "Sale discount percent cannot exceed 100",
-    ar: "لا يمكن أن تتجاوز نسبة حسم البيع 100",
+    ar: "لا يمكن أن تتجاوز نسبة خصم البيع 100",
     fr: "Le pourcentage de remise de la vente ne peut pas dépasser 100",
   },
   {
     en: "Sale discount value must be greater than zero",
-    ar: "يجب أن تكون قيمة حسم البيع أكبر من صفر",
+    ar: "يجب أن تكون قيمة خصم البيع أكبر من صفر",
     fr: "La valeur de la remise de la vente doit être supérieure à zéro",
   },
   {
@@ -576,7 +576,7 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "Invalid promotion discount type",
-    ar: "نوع حسم العرض غير صالح",
+    ar: "نوع خصم العرض غير صالح",
     fr: "Type de remise de la promotion invalide",
   },
   { en: "Invalid promotion end date", ar: "تاريخ انتهاء العرض غير صالح", fr: "Date de fin de la promotion invalide" },
@@ -605,7 +605,7 @@ export const retailWave2Translations: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "Discount limit percent must be between 0 and 100",
-    ar: "يجب أن تكون نسبة حد الحسم بين 0 و100",
+    ar: "يجب أن تكون نسبة حد الخصم بين 0 و100",
     fr: "Le pourcentage limite de remise doit être compris entre 0 et 100",
   },
   {

@@ -35,7 +35,7 @@
   "inventory-repair.discrepancies": "Écarts",
   "inventory-repair.discrepanciesFound": "Écarts trouvés",
   "inventory-repair.displayOnlyRepairTotals": "Affichage seulement. Les totaux et toute réparation ultérieure restent inchangés.",
-  "inventory-repair.doNotClassify": "Ne classez pas d’après la seule description. Choisissez Quantité uniquement si l’ajout utilisait le tarif existant du fournisseur ; Transfert valorisé si son coût enregistré est une vraie valeur USD ; Solde d’ouverture uniquement s’il a constitué le stock initial.",
+  "inventory-repair.doNotClassify": "Ne classez pas d’après la seule description. Choisissez Quantité uniquement si l’ajout utilisait le tarif existant du fournisseur ; Transfert valorisé si son coût enregistré est une vraie valeur USD ; Solde d’ouverture uniquement s’il a constitué le stock d’ouverture.",
   "inventory-repair.evidenceAdjustment": "Justificatif de l’ajustement {adjustmentId}",
   "inventory-repair.expectedQty": "Qté prévue",
   "inventory-repair.expectedValue": "Valeur attendue",

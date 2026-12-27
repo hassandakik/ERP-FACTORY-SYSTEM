@@ -16,7 +16,7 @@
   "status-codes.both": "ناقص وزائد",
   "status-codes.brand": "العلامة التجارية",
   "status-codes.carry_forward": "مرحّل",
-  "status-codes.cash_bank_statement_imports": "كشوف النقد والبنك المستوردة",
+  "status-codes.cash_bank_statement_imports": "كشوف النقدية والبنك المستوردة",
   "status-codes.category": "الفئة",
   "status-codes.closure": "إغلاق",
   "status-codes.color": "اللون",
