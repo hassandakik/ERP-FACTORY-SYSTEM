@@ -1,3 +1,4 @@
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 // Extracted from ./FactoryCustomerStatement.tsx
 import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SearchField } from "@/components/ui/search-field";
 import { TabsContent } from "@/components/ui/tabs";
 import { X } from "lucide-react";
-import { fmtMoney } from "./statementHelpers";
+
 import { FactoryCustomerStatementTransactionsTable } from "./FactoryCustomerStatementTransactionsTable";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { Dispatch } from "react";
@@ -63,13 +64,13 @@ export function FactoryCustomerStatementTab(props: {
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">{t("factory-sales.totalInvoiced")}</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-debit">
-            {fmtMoney(props.totals.totalAmountDebit)}
+            {formatUsdTrimmed(props.totals.totalAmountDebit)}
           </p>
         </div>
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">{t("factory-sales.totalPaid2")}</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-credit">
-            {fmtMoney(props.totals.totalAmountCredit)}
+            {formatUsdTrimmed(props.totals.totalAmountCredit)}
           </p>
         </div>
       </div>

@@ -3,8 +3,8 @@
  * weight still to load, loaded prices (per bale and per kg), the status
  * filters, and what each status and role can do.
  */
-import { screen,within } from "@testing-library/react";
-import { openVerify,orderDetail,verification,verifyAction } from "./pendingVerifyPage";
+import { screen, within } from "@testing-library/react";
+import { openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
 
 const cells = (testId: string) =>
   within(screen.getByTestId(testId))
@@ -52,7 +52,7 @@ describe("Pending invoice verification", () => {
   it("prices loaded bales per bale and per kg, falling back to the proforma kg rate", async () => {
     openVerify();
     await screen.findByTestId("row-loaded-A1");
-    expect(cells("row-loaded-A1")).toEqual(["A1", "Ladies Mix", "12", "540", "120", "1440", "3"]);
+    expect(cells("row-loaded-A1")).toEqual(["A1", "Ladies Mix", "12", "540", "120", "1,440", "3"]);
     // B2 was loaded before repricing: 200 kg at the proforma's 2.5 per kg.
     expect(cells("row-loaded-B2")).toEqual(["B2", "Kids Cotton", "5", "200", "2.5", "500", "4"]);
     expect(cells("row-loaded-E5")).toEqual(["E5", "Shoes", "2", "90", "150", "300", "0"]);
@@ -111,7 +111,7 @@ describe("Pending invoice verification", () => {
     const page = openVerify({ order: loading, summary: verification({ order: { ...loading, charges: [] } }) });
     expect(await screen.findByTestId("badge-order-status")).toHaveTextContent("Loading");
     expect(screen.queryByTestId("button-finalize-invoice")).toBeNull();
-    expect(screen.getByTestId("row-charge-61")).toHaveTextContent("1200");
+    expect(screen.getByTestId("row-charge-61")).toHaveTextContent("1,200");
     await page.user.click(screen.getByTestId("button-verification-actions"));
     expect(await screen.findByTestId("menu-return-to-loading")).toBeInTheDocument();
     expect(screen.getByTestId("menu-apply-selling-prices")).toBeInTheDocument();

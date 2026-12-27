@@ -1,8 +1,9 @@
+import { formatDate } from "@/lib/format";
 // Extracted from ./MovementLog.tsx
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
-import { fmtDate, fmtDateTime } from "../utils";
+import { fmtDateTime } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMovementLogState } from "./useMovementLogState";
@@ -47,7 +48,7 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
   const { tNode } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b">
-      <span className="text-sm font-semibold">{fmtDate(day + "T12:00:00")}</span>
+      <span className="text-sm font-semibold">{formatDate(day + "T12:00:00")}</span>
       <div className="flex items-center gap-3 text-xs font-mono">
         {dt.inPcs > 0 && (
           <span className="text-success-soft-foreground flex items-center gap-1">

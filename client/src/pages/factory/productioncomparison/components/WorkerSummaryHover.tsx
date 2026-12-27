@@ -1,8 +1,9 @@
+import { formatNumber } from "@/lib/format";
 import { useState } from "react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 import type { ProductRow } from "../types";
-import { fmtNum } from "../utils";
+
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
@@ -92,15 +93,18 @@ export function WorkerSummaryHover({
                   {worker.name}
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {tNode("factory-production.bales5", { count: Number(worker.total), fmtNum: fmtNum(worker.total) })}
+                  {tNode("factory-production.bales5", {
+                    count: Number(worker.total),
+                    fmtNum: formatNumber(worker.total),
+                  })}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>
-                  {labelA}: {fmtNum(worker.aQty)}
+                  {labelA}: {formatNumber(worker.aQty)}
                 </span>
                 <span>
-                  {labelB}: {fmtNum(worker.bQty)}
+                  {labelB}: {formatNumber(worker.bQty)}
                 </span>
               </div>
             </div>

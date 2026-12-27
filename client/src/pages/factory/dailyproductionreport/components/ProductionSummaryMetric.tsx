@@ -11,8 +11,8 @@ import {
 } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReportData, ProductionValuationMode } from "../types";
-import { fmtMoney } from "../utils";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+
+import { formatMoneyDisplay, formatUsdTrimmed } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
 
@@ -148,7 +148,7 @@ type SummaryMoneyFormatters = {
 };
 
 const nativeSummaryFormatters: SummaryMoneyFormatters = {
-  money: fmtMoney,
+  money: formatUsdTrimmed,
   rate: (amount) =>
     formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 10 }),
 };

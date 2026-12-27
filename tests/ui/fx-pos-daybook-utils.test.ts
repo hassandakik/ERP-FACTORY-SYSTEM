@@ -7,7 +7,7 @@ vi.mock("../../client/src/lib/db", () => ({
 }));
 
 import { cacheBulkFxData, computeBulkFxPreview, getCachedBulkFxData } from "../../client/src/lib/bulkFxOffline";
-import { ALL_LOCATIONS_ID, formatQty } from "../../client/src/pages/pos/pospricelist/utils";
+import { ALL_LOCATIONS_ID } from "../../client/src/pages/pos/pospricelist/utils";
 import { txCurrencyLabel } from "../../client/src/pages/daybook/voucherdetailsdialog/utils";
 
 const suppliers = [
@@ -58,12 +58,8 @@ describe("offline FX, POS, and Daybook presentation helpers", () => {
     expect(computeBulkFxPreview(suppliers, 0, 1.25, "oldest")).toBeNull();
   });
 
-  it("formats price-list quantities, and original transaction currency consistently", () => {
+  it("formats original transaction currency consistently", () => {
     expect(ALL_LOCATIONS_ID).toBe(-1);
-    expect(formatQty(null)).toBe("—");
-    expect(formatQty("0")).toBe("—");
-    expect(formatQty("1200")).toBe("1,200");
-    expect(formatQty("12.3456")).toBe("12.346");
     expect(txCurrencyLabel({ transactionCurrency: "USD" })).toBeNull();
     expect(txCurrencyLabel({ transactionCurrency: "CFA", transactionDebitAmount: "1250" })).toBe("CFA 1,250");
     expect(txCurrencyLabel({ transactionCurrency: "EUR", transactionCreditAmount: "1250.5" })).toBe("EUR 1,250.50");

@@ -1,3 +1,4 @@
+import { formatCount, formatNumber } from "@/lib/format";
 // Extracted from ./FactoryDispatchBatchDetail.tsx
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +7,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { batchProgressColumns, closedBatchRideColumns } from "./dispatchBatchReadColumns";
 import { Plus, Truck, Package, Scale, DollarSign, Eye, ScanLine, RotateCcw } from "lucide-react";
-import { fmt } from "./utils";
 import { RideStatusBadge } from "./components/RideStatusBadge";
 import { BatchInfoCard } from "./components/BatchInfoCard";
 import { EmptyState } from "@/components/ui/page-state";
@@ -156,19 +156,19 @@ export function FactoryDispatchBatchDetailBody({
                       id: "bales",
                       header: t("factory-loading.bales3"),
                       numeric: true,
-                      cell: (ride) => fmt(ride.baleCount, 0),
+                      cell: (ride) => formatCount(ride.baleCount),
                     },
                     {
                       id: "weight",
                       header: t("factory-loading.weight"),
                       numeric: true,
-                      cell: (ride) => fmt(ride.totalWeightKg),
+                      cell: (ride) => formatNumber(ride.totalWeightKg),
                     },
                     {
                       id: "amount",
                       header: t("factory-loading.amount"),
                       numeric: true,
-                      cell: (ride) => fmt(ride.totalAmount),
+                      cell: (ride) => formatNumber(ride.totalAmount),
                     },
                     {
                       id: "status",
@@ -264,7 +264,7 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
             </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-bales">
-            {fmt(view.totalBales, 0)}
+            {formatCount(view.totalBales)}
           </p>
         </CardContent>
       </Card>
@@ -277,7 +277,7 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
             </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-weight">
-            {fmt(view.totalWeight)}
+            {formatNumber(view.totalWeight)}
           </p>
         </CardContent>
       </Card>
@@ -290,7 +290,7 @@ function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
             </span>
           </div>
           <p className="text-2xl font-bold" data-testid="text-total-value">
-            {view.batch.currency} {fmt(view.totalValue)}
+            {view.batch.currency} {formatNumber(view.totalValue)}
           </p>
         </CardContent>
       </Card>

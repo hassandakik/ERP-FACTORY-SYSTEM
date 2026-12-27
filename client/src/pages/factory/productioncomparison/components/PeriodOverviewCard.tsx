@@ -1,6 +1,6 @@
+import { formatQuantity, formatNumber } from "@/lib/format";
 import { CalendarDays, Package, Scale } from "lucide-react";
 import type { ProductRow } from "../types";
-import { fmtKg, fmtNum } from "../utils";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
@@ -56,12 +56,13 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
             </div>
           </div>
           <p className="mt-5 text-3xl font-extrabold tracking-tight tabular-nums text-foreground dark:text-white sm:text-4xl">
-            {fmtNum(bales)} <span className="text-xl font-semibold sm:text-2xl">{t("factory-production.bales3")}</span>
+            {formatNumber(bales)}{" "}
+            <span className="text-xl font-semibold sm:text-2xl">{t("factory-production.bales3")}</span>
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Scale className="h-3.5 w-3.5 opacity-60" />
-              {tNode("factory-production.kg10", { fmtKg: fmtKg(kilograms) })}
+              {tNode("factory-production.kg10", { fmtKg: formatQuantity(kilograms, 1) })}
             </span>
           </div>
         </div>
@@ -77,12 +78,9 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
                     key={product.articleCode + "-" + index}
                     title={t("factory-production.bales4", {
                       productName: String(product.productName || product.articleCode),
-                      fmtNum: String(fmtNum(product.qty)),
+                      fmtNum: String(formatNumber(product.qty)),
                     })}
-                    className={cn(
-                      "min-w-0 flex-1 rounded-t-[3px] shadow-[0_0_12px_hsl(var(--factory-hue)_91%_60%_/_0.1)]",
-                      blue ? " bg-blue-700 " : " bg-blue-700 "
-                    )}
+                    className="min-w-0 flex-1 rounded-t-[3px] shadow-[0_0_12px_hsl(var(--factory-hue)_91%_60%_/_0.1)] bg-blue-700"
                     style={{ height: Math.max(8, (product.qty / max) * 100) + "%" }}
                   />
                 ))}

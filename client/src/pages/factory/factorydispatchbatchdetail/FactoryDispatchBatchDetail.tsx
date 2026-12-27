@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
 import { Plus, Package, Eye, AlertTriangle, ArrowLeft, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
-import { fmt } from "./utils";
+
 import {
   FactoryDispatchBatchDetailDialogSection,
   FactoryDispatchBatchDetailReopenDialog,
@@ -84,7 +85,7 @@ export default function FactoryDispatchBatchDetail() {
                 const tw = (bd.data.articleTotals || []).reduce((s, a) => s + parseFloat(a.scannedWeightKg || "0"), 0);
                 return (
                   <span className="text-xs text-muted-foreground font-normal ms-1">
-                    {tNode("factory-loading.balesKg4", { tb, fmt: fmt(tw) })}
+                    {tNode("factory-loading.balesKg4", { tb, fmt: formatNumber(tw) })}
                   </span>
                 );
               })()}
@@ -174,7 +175,7 @@ export default function FactoryDispatchBatchDetail() {
                 ),
                 currency: (
                   <strong>
-                    {view.batch.currency} {fmt(bd.preview?.totals?.grandTotal || 0)}
+                    {view.batch.currency} {formatNumber(bd.preview?.totals?.grandTotal || 0)}
                   </strong>
                 ),
               })}

@@ -3,11 +3,7 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
-import { formatDate as formatUserDate, formatDateTime as formatUserDateTime } from "@/lib/format/dates";
-
-export function formatDate(dateStr: string) {
-  return formatUserDate(dateStr);
-}
+import { formatDateTime as formatUserDateTime } from "@/lib/format/dates";
 
 export function formatDateTime(dateStr: string) {
   return formatUserDateTime(dateStr);

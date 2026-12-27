@@ -24,7 +24,6 @@ import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factor
 export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
-    formatDisplayDate,
     setRunOpen,
     setPayOpen,
     setPayTargetId,
@@ -126,7 +125,6 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               setUndoTargetId={setUndoTargetId}
               setDeleteTargetId={setDeleteTargetId}
               setDeleteBatchGroup={setDeleteBatchGroup}
-              formatDisplayDate={formatDisplayDate}
               condensed
               isDeveloper={isDeveloper}
             />
@@ -272,7 +270,6 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   setUndoTargetId={setUndoTargetId}
                   setDeleteTargetId={setDeleteTargetId}
                   setDeleteBatchGroup={setDeleteBatchGroup}
-                  formatDisplayDate={formatDisplayDate}
                   isDeveloper={isDeveloper}
                 />
               ))}

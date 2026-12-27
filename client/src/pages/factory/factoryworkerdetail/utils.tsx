@@ -50,8 +50,3 @@ export function getInitials(name: string) {
     .join("")
     .toUpperCase();
 }
-
-export function fmtNum(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  return isNaN(n) ? "0.00" : n.toFixed(2);
-}

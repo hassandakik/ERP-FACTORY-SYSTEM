@@ -1,10 +1,11 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormSelectField } from "@/components/form-dialog/FormDialogFields";
 import { requiredChoice } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { fmtNum } from "../utils";
+
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
@@ -91,11 +92,13 @@ function ProformaPriceLine({ line }: { line: ProformaLine }) {
       <div className="text-end">
         {isPerKg ? (
           <>
-            <span className="font-medium">${fmtNum(pkgKgRate)}/kg</span>
-            {wt > 0 && <span className="text-xs text-muted-foreground ms-1">(≈${fmtNum(effectivePrice)}/bale)</span>}
+            <span className="font-medium">{formatUsd(pkgKgRate, 0, 2)}/kg</span>
+            {wt > 0 && (
+              <span className="text-xs text-muted-foreground ms-1">(≈{formatUsd(effectivePrice, 0, 2)}/bale)</span>
+            )}
           </>
         ) : (
-          <span className="font-medium">${fmtNum(effectivePrice)}</span>
+          <span className="font-medium">{formatUsd(effectivePrice, 0, 2)}</span>
         )}
       </div>
     </div>

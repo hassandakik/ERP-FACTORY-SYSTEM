@@ -1,3 +1,5 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
+import { formatFixed } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 /**
  * EndContractDialog — extracted from FactoryWorkerDetail.tsx during the Phase 4 split.
@@ -13,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { fmtNum } from "../../factoryworkerdetail/utils";
+
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
@@ -75,7 +77,7 @@ export function EndContractDialog({
         >
           {endSubmitting
             ? t("factory-staff.processing")
-            : t("factory-staff.payNow", { fmtNum: String(fmtNum(activeEndResult.balance)) })}
+            : t("factory-staff.payNow", { fmtNum: String(formatFixed(activeEndResult.balance)) })}
         </Button>
         <Button
           variant="outline"
@@ -172,7 +174,7 @@ export function EndContractDialog({
               <div className="rounded-md border p-3 text-center">
                 <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.alreadyPaid")}</p>
                 <p className="font-semibold text-sm" data-testid="text-paid">
-                  ${fmtNum(endResult.paid)}
+                  {formatUsdOrZero(endResult.paid)}
                 </p>
               </div>
               <div
@@ -180,7 +182,7 @@ export function EndContractDialog({
               >
                 <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.advances")}</p>
                 <p className="font-semibold text-sm" data-testid="text-advances">
-                  ${fmtNum(endResult.advances)}
+                  {formatUsdOrZero(endResult.advances)}
                 </p>
               </div>
               <div
@@ -188,7 +190,7 @@ export function EndContractDialog({
               >
                 <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.balance")}</p>
                 <p className="font-semibold text-sm" data-testid="text-balance">
-                  ${fmtNum(endResult.balance)}
+                  {formatUsdOrZero(endResult.balance)}
                 </p>
               </div>
             </div>
@@ -245,7 +247,7 @@ function EarnedSection({ endResult }: { endResult: NonNullable<FactoryWorkerDeta
     <div className="rounded-md border p-3 text-center">
       <p className="text-xs text-muted-foreground mb-1">{t("factory-staff.earned")}</p>
       <p className="font-semibold text-sm" data-testid="text-earned">
-        ${fmtNum(endResult.earned)}
+        {formatUsdOrZero(endResult.earned)}
       </p>
     </div>
   );

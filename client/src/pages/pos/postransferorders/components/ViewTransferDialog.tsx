@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 /**
  * ViewTransferDialog — extracted sub-component.
  *
@@ -16,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { cn } from "@/lib/utils";
 
 import type { TransferDetail } from "../types";
-import { fmtQty, formatDate, formatDateTime } from "../utils";
+import { fmtQty, formatDateTime } from "../utils";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferDetailItem } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

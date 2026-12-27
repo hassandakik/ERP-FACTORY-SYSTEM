@@ -1,4 +1,4 @@
-import { formatDate, formatDayMonthTime } from "@/lib/format";
+import { formatDayMonthTime } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 import { factoryStockText } from "@/i18n/catalog/factory-stock";
 /**
@@ -87,10 +87,6 @@ export function fmtInt(n: string | number | null | undefined) {
   if (n == null || n === "") return "—";
   const v = parseInt(String(n));
   return isNaN(v) ? "—" : v.toLocaleString("en-US");
-}
-
-export function fmtDate(iso: string) {
-  return formatDate(iso);
 }
 
 export function fmtDateTime(iso: string) {

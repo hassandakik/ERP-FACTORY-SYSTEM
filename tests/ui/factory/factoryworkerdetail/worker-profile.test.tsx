@@ -2,7 +2,7 @@
 import { formatUsdOrZero } from "@/lib/moneyDisplay";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { getInitials, fmtNum } from "@/pages/factory/factoryworkerdetail/utils";
+import { getInitials } from "@/pages/factory/factoryworkerdetail/utils";
 import { respond } from "../../pageHarness";
 import { fileInput, pickOption, rowCells } from "../pickers";
 import { click, openWorker, worker, WORKER } from "./workerWorld";
@@ -291,6 +291,5 @@ describe("small helpers", () => {
     expect(getInitials("  marie  claire uwase ")).toBe("MC");
     expect(formatUsdOrZero("abc")).toBe("$0.00");
     expect(formatUsdOrZero("12.5")).toBe("$12.50");
-    expect(fmtNum("abc")).toBe("0.00");
   });
 });

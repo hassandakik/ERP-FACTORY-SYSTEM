@@ -18,6 +18,7 @@ import {
   formatStockBalance,
   formatTime,
   formatTrackingDay,
+  formatTrimmed,
   formatWeekdayDate,
   formatZonedClock,
   resetFormatSettings,
@@ -25,6 +26,7 @@ import {
   toIsoLocalDate,
   useFormatters,
 } from "./index";
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 
 afterEach(() => {
   resetFormatSettings();
@@ -46,6 +48,35 @@ describe("number formatters", () => {
     expect(formatNumber("12345678901234567.25")).toBe("12,345,678,901,234,567.25");
     expect(formatNumber(null)).toBe("0");
     expect(formatNumber("abc", { placeholder: "—" })).toBe("—");
+  });
+
+  it("shows the caller's text for zero and for a blank, and tells them apart", () => {
+    const marks = { zero: "", placeholder: "—" };
+    for (const zero of [0, -0, "0", "0.00"]) {
+      expect(formatNumber(zero, marks)).toBe("");
+      expect(formatCount(zero, marks)).toBe("");
+    }
+    for (const blank of [null, undefined, "", "abc"]) {
+      expect(formatNumber(blank, marks)).toBe("—");
+      expect(formatCount(blank, marks)).toBe("—");
+      expect(formatCount(blank)).toBe("0");
+    }
+    // A small amount that rounds to 0 is still an amount.
+    expect(formatCount(0.4, marks)).toBe("0");
+    expect(formatNumber(0)).toBe("0");
+  });
+
+  it("shows cents only when there are some", () => {
+    expect([1234, 1234.5, 0.005, 4.999, "12.50", null].map((n) => formatTrimmed(n))).toEqual([
+      "1,234",
+      "1,234.50",
+      "0.01",
+      "5",
+      "12.50",
+      "0",
+    ]);
+    expect(formatUsdTrimmed(1200)).toBe("$1,200");
+    expect(formatUsdTrimmed(null)).toBe("$0");
   });
 
   it("formats counts, percentages and money", () => {

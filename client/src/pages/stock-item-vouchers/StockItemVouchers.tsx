@@ -1,3 +1,4 @@
+import { formatCount, formatDate } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -35,8 +36,6 @@ export default function StockItemVouchers() {
     isError,
     data,
     refetch,
-    formatNumber,
-    formatDate,
     getTransactionEditUrl,
     handleParticularsClick,
     year,
@@ -112,13 +111,15 @@ export default function StockItemVouchers() {
             )}
           </TableCell>
           <TableCell className="border-e text-xs">{txn.vchType}</TableCell>
-          <TableCell className="text-end tabular-nums">{formatNumber(txn.inwardQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatCount(txn.inwardQty, { zero: "" })}</TableCell>
           <TableCell className="text-end tabular-nums">{formatAmount(txn.inwardRate)}</TableCell>
           <TableCell className="text-end tabular-nums border-e">{formatAmount(txn.inwardValue)}</TableCell>
-          <TableCell className="text-end tabular-nums">{formatNumber(txn.outwardQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums">{formatCount(txn.outwardQty, { zero: "" })}</TableCell>
           <TableCell className="text-end tabular-nums">{formatAmount(displayedOutwardRate(txn))}</TableCell>
           <TableCell className="text-end tabular-nums border-e">{formatAmount(displayedOutwardValue(txn))}</TableCell>
-          <TableCell className="text-end tabular-nums font-medium">{formatNumber(txn.closingQty, 0)}</TableCell>
+          <TableCell className="text-end tabular-nums font-medium">
+            {formatCount(txn.closingQty, { zero: "" })}
+          </TableCell>
           <TableCell className="text-end tabular-nums">{formatAmount(txn.closingRate)}</TableCell>
           <TableCell className="text-end tabular-nums font-medium">{formatAmount(txn.closingValue)}</TableCell>
         </TableRow>
@@ -132,7 +133,7 @@ export default function StockItemVouchers() {
         </TableRow>
       )}
 
-      {data && data.transactions.length > 0 && renderTableRow(formatNumber, data, formatAmount)}
+      {data && data.transactions.length > 0 && renderTableRow(data, formatAmount)}
     </TableBody>
   );
   return (
@@ -226,7 +227,7 @@ export default function StockItemVouchers() {
                     </div>
                   </div>
                 </div>
-                <MovementQuantities txn={txn} formatNumber={formatNumber} formatAmount={formatAmount} />
+                <MovementQuantities txn={txn} formatAmount={formatAmount} />
               </div>
             ))}
 
@@ -236,21 +237,21 @@ export default function StockItemVouchers() {
                 <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-xs">
                   <div>
                     <div className="text-muted-foreground font-normal">{t("stock-items.inward")}</div>
-                    <div className="font-mono">{formatNumber(data.totals.inwardQty, 0)}</div>
+                    <div className="font-mono">{formatCount(data.totals.inwardQty, { zero: "" })}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.inwardValue)}
                     </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground font-normal">{t("stock-items.outward")}</div>
-                    <div className="font-mono">{formatNumber(data.totals.outwardQty, 0)}</div>
+                    <div className="font-mono">{formatCount(data.totals.outwardQty, { zero: "" })}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.outwardValue)}
                     </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground font-normal">{t("stock-items.closing")}</div>
-                    <div className="font-mono">{formatNumber(data.totals.closingQty, 0)}</div>
+                    <div className="font-mono">{formatCount(data.totals.closingQty, { zero: "" })}</div>
                     <div className="font-mono text-muted-foreground font-normal">
                       {formatAmount(data.totals.closingValue)}
                     </div>
@@ -267,11 +268,9 @@ export default function StockItemVouchers() {
 
 function MovementQuantities({
   txn,
-  formatNumber,
   formatAmount,
 }: {
   txn: Transaction;
-  formatNumber: (num: number, decimals?: number) => string;
   formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
@@ -281,7 +280,7 @@ function MovementQuantities({
         <div>
           <div className="text-muted-foreground">{t("stock-items.in")}</div>
           <div className="font-mono">
-            {formatNumber(txn.inwardQty, 0)} @ {formatAmount(txn.inwardRate)}
+            {formatCount(txn.inwardQty, { zero: "" })} @ {formatAmount(txn.inwardRate)}
           </div>
         </div>
       )}
@@ -289,13 +288,13 @@ function MovementQuantities({
         <div>
           <div className="text-muted-foreground">{t("stock-items.out")}</div>
           <div className="font-mono">
-            {formatNumber(txn.outwardQty, 0)} @ {formatAmount(displayedOutwardRate(txn))}
+            {formatCount(txn.outwardQty, { zero: "" })} @ {formatAmount(displayedOutwardRate(txn))}
           </div>
         </div>
       )}
       <div>
         <div className="text-muted-foreground">{t("stock-items.closing")}</div>
-        <div className="font-mono font-medium">{formatNumber(txn.closingQty, 0)}</div>
+        <div className="font-mono font-medium">{formatCount(txn.closingQty, { zero: "" })}</div>
         <div className="font-mono text-muted-foreground">{formatAmount(txn.closingValue)}</div>
       </div>
     </div>
