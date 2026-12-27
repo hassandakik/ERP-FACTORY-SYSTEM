@@ -6,7 +6,6 @@
  * Access is not checked here. Callers authorize every request themselves and
  * use ids nobody can guess; only a hash of the id is stored.
  */
-import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { constants, gunzip, gzip } from "node:zlib";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
@@ -14,11 +13,12 @@ import { temporaryServerData } from "@shared/schema";
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
+import { sha256Hex } from "../lib/sha256";
 
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
 
-const storedId = (kind: string, id: string) => createHash("sha256").update(`${kind}:${id}`).digest("hex");
+const storedId = (kind: string, id: string) => sha256Hex(`${kind}:${id}`);
 const expiry = (lifetimeMs: number) => sql`now() + ${lifetimeMs} * interval '1 millisecond'`;
 const unexpired = (kind: string, id: string) =>
   and(eq(temporaryServerData.id, storedId(kind, id)), gt(temporaryServerData.expiresAt, sql`now()`));

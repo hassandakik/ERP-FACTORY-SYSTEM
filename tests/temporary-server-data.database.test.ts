@@ -1,4 +1,5 @@
-import type { Request, Response } from "express";
+import express from "express";
+import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
@@ -33,29 +34,19 @@ async function startHistoryServer(): Promise<HistoryServer> {
 
 async function historyPage(server: HistoryServer, query: Record<string, string>, userId = "reader") {
   const context = { userId, companyId: 17, role: "Admin", assignedLocationId: null, posViewOnly: false };
-  const req = {
-    path: "/test/shared-history",
-    query: { history: "complete", historyCompanyId: "17", historyLimit: "2", ...query },
-  } as unknown as Request;
-  const answer = { status: 200, body: {} as HistoryPage };
-  const res = {
-    locals: {},
-    setHeader: () => res,
-    status(code: number) {
-      answer.status = code;
-      return res;
-    },
-    json(body: HistoryPage) {
-      answer.body = body;
-      return res;
-    },
-  } as unknown as Response;
+  const app = express();
   let loads = 0;
-  await server.serveCompleteHistory(req, res, context as ActiveCompanyPermissionContext, {}, async () => {
-    loads++;
-    return { items: [{ id: 1 }, { id: 2 }, { id: 3 }] };
-  });
-  return { ...answer, loads };
+  app.get("/test/shared-history", (req, res) =>
+    server.serveCompleteHistory(req, res, context as ActiveCompanyPermissionContext, {}, async () => {
+      loads++;
+      return { items: [{ id: 1 }, { id: 2 }, { id: 3 }] };
+    })
+  );
+  const answer = await request(app)
+    .get("/test/shared-history")
+    .query({ history: "complete", historyCompanyId: "17", historyLimit: "2", ...query });
+  const body: HistoryPage = answer.body;
+  return { status: answer.status, body, loads };
 }
 
 describe("data one server leaves for another", () => {
