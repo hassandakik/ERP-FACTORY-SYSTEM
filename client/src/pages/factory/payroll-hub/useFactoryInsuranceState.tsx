@@ -7,6 +7,7 @@ import { searchAny } from "@shared/searchNormalization";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState, type SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
@@ -81,7 +82,7 @@ export function useFactoryInsuranceState() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [search, setSearch] = useState("");
   const dialogs = useInsuranceDialogs();
-  const extraCharges = useInsuranceExtraCharges(recordChanges, toast);
+  const extraCharges = useInsuranceExtraCharges(recordChanges);
   const { genMonth, genYear, setShowGenDialog, setDeleteMember } = dialogs;
 
   const {
@@ -102,16 +103,14 @@ export function useFactoryInsuranceState() {
     refetchOnWindowFocus: false,
   });
 
-  const toggleMutation = useMutation({
+  const toggleMutation = useSaveAction({
     mutationFn: async (member: InsuranceMember) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("PATCH", `/api/insurance/members/${member.id}/toggle`, {});
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
-      toast({ title: t("factory-payroll.statusUpdated") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.failed") }),
+    invalidate: [["/api/insurance/members"]],
+    success: t("factory-payroll.statusUpdated"),
+    errorTitle: t("factory-payroll.failed"),
   });
 
   const deleteMutation = useMutation({
@@ -123,7 +122,7 @@ export function useFactoryInsuranceState() {
     onError: saveErrorToast(toast, { title: t("factory-payroll.failedToDelete") }),
   });
 
-  const generateMutation = useMutation({
+  const generateMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", "/api/insurance/generate", {
@@ -132,14 +131,14 @@ export function useFactoryInsuranceState() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("factory-payroll.insuranceEntriesPosted", { period: String(data.period) }),
+      description: <GeneratedInsuranceSummary data={data} onViewDaybook={() => navigate("/factory/daybook")} />,
+    }),
+    onSaved: () => {
       setShowGenDialog(false);
-      toast({
-        title: t("factory-payroll.insuranceEntriesPosted", { period: String(data.period) }),
-        description: <GeneratedInsuranceSummary data={data} onViewDaybook={() => navigate("/factory/daybook")} />,
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.generationFailed") }),
+    errorTitle: t("factory-payroll.generationFailed"),
   });
 
   const filteredMembers = useMemo(() => {

@@ -2,18 +2,16 @@
 import { formatFixed } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useAdminOverride } from "@/hooks/use-admin-override";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import { today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** POSTs a withdrawal request; a non-2xx response throws the server message. */
 async function postWithdrawal(url: string, body: Record<string, unknown>) {
@@ -33,7 +31,6 @@ async function postWithdrawal(url: string, body: Record<string, unknown>) {
 export function useFactoryEmployeeWithdrawalsTabState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [singleOpen, setSingleOpen] = useState(false);
@@ -90,20 +87,18 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     refetchOnWindowFocus: false,
   });
 
-  const singleMutation = useMutation({
+  const singleMutation = useSaveAction({
     mutationFn: createSingleRequest({ recordChanges }),
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.withdrawalRecorded") });
+    invalidate: [companyQueryKey(API.factory.employees.path, selectedCompany?.id)],
+    success: t("factory-payroll.withdrawalRecorded"),
+    onSaved: () => {
       setSingleOpen(false);
       setSingleForm({ employeeId: "", amount: "", date: today(), cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const bulkMutation = useMutation({
+  const bulkMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const withdrawals = employees
@@ -117,22 +112,20 @@ export function useFactoryEmployeeWithdrawalsTabState() {
         notes: bulkForm.notes || undefined,
       });
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("factory-payroll.bulkWithdrawalRecorded"),
-        description: t("factory-payroll.employeesTotal", {
-          count: String(data.results?.length ?? 0),
-          totalAmount: String(formatFixed(data.totalAmount)),
-        }),
-      });
+    invalidate: [companyQueryKey(API.factory.employees.path, selectedCompany?.id)],
+    success: (data) => ({
+      title: t("factory-payroll.bulkWithdrawalRecorded"),
+      description: t("factory-payroll.employeesTotal", {
+        count: String(data.results?.length ?? 0),
+        totalAmount: String(formatFixed(data.totalAmount)),
+      }),
+    }),
+    onSaved: () => {
       setBulkOpen(false);
       setBulkAmounts({});
       setBulkForm({ date: today(), cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
   const bulkTotal = useMemo(

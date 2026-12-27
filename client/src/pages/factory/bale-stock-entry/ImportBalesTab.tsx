@@ -2,7 +2,7 @@ import type { DataTableColumn } from "@/components/ui/data-table";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState, useRef } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Upload, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,17 +11,14 @@ import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
-import { useAppMode } from "@/contexts/AppModeContext";
-import { getApiRequest } from "@/lib/factoryApi";
 import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { type ImportBaleRow } from "./ImportBaleRow";
+import { useImportBales } from "./useImportBales";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const IMPORT_BALES_TAB_COLUMNS: DataTableColumn<ImportBaleRow>[] = [
   {
@@ -86,8 +83,6 @@ export function ImportBalesTab() {
   const [selectedLocationId, setSelectedLocationId] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const appMode = useAppMode();
-  const modeApiRequest = getApiRequest(appMode);
 
   const { data: locations } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
   const { options: activeLocations } = useFactoryOperationalLocations(
@@ -216,29 +211,10 @@ export function ImportBalesTab() {
     reader.readAsArrayBuffer(file);
   };
 
-  const importMutation = useMutation({
-    mutationFn: async () => {
-      const response = await modeApiRequest("POST", "/api/factory/bales/import", {
-        erpLocationId: parseInt(selectedLocationId),
-        bales: importRows,
-      });
-      return await response.json();
-    },
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      toast({
-        title: t("factory-production.importComplete"),
-        description: t("factory-production.baleSImportedSuccessfully", {
-          imported: String(result.imported || importRows.length),
-        }),
-      });
-      setImportRows([]);
-      setFileName("");
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-    onError: saveErrorToast(toast, { title: t("factory-production.importError") }),
+  const importMutation = useImportBales(selectedLocationId, importRows, () => {
+    setImportRows([]);
+    setFileName("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   });
 
   return (

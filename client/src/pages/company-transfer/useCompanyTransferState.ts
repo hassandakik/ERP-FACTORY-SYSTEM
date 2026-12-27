@@ -3,12 +3,12 @@ import { errorToast } from "@/lib/errorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { companyKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { companyTransferText as t, companyTransferText } from "@/i18n/catalog/company-transfer";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface LedgerAccount {
   id: number;
@@ -141,21 +141,19 @@ export function useCompanyTransferState() {
     },
   });
 
-  const saveRuleMutation = useMutation({
+  const saveRuleMutation = useSaveAction({
     mutationFn: ({ module, body }: { module: string; body: object }) =>
       apiRequest("POST", `${MODULE_PREFIXES[module]}/auto-transfer-config`, body),
-    onSuccess: (_, { module }) => {
-      void queryClient.invalidateQueries({
-        queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
-      });
-      toast({ title: t("company-transfer.ruleAdded"), description: t("company-transfer.autoTransferRuleNow") });
+    invalidate: (_, { module }) => [companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module])],
+    success: { title: t("company-transfer.ruleAdded"), description: t("company-transfer.autoTransferRuleNow") },
+    onSaved: () => {
       setAddingModule(null);
       setRuleDestCompanyId("");
       setRuleDestAccountId("");
       setRuleCashAccountIds([]);
       setRuleEnabled(true);
     },
-    onError: saveErrorToast(toast, { title: t("company-transfer.saveFailed") }),
+    errorTitle: t("company-transfer.saveFailed"),
   });
 
   const deleteRuleMutation = useMutation({

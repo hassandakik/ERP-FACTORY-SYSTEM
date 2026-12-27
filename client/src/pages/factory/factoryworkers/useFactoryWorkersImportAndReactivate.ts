@@ -1,9 +1,9 @@
 // Extracted from ./useFactoryWorkersRosterModel.ts
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
-import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
+import { getErrorMessage } from "./factoryWorkerErrors";
 import type { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -15,22 +15,18 @@ export function useFactoryWorkersImportAndReactivate({
   setImportLoading,
 }: Pick<ReturnType<typeof useFactoryWorkersRosterState>, "recordChanges" | "toast" | "setImportLoading">) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const reactivateMutation = useMutation({
+  const reactivateMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("POST", `/api/factory/workers/${id}/reactivate`, {});
       return res.json();
     },
-    onSuccess: (data: FactoryWorker) => {
-      toast({
-        title: t("factory-staff.workerReactivated"),
-        description: t("factory-staff.isNowActiveAgain", { fullName: String(data.fullName) }),
-      });
-    },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: t("factory-staff.updateFailed"), description: getErrorMessage(err), variant: "destructive" });
-    },
+    success: (data: FactoryWorker) => ({
+      title: t("factory-staff.workerReactivated"),
+      description: t("factory-staff.isNowActiveAgain", { fullName: String(data.fullName) }),
+    }),
+    errorTitle: t("factory-staff.updateFailed"),
+    errorFallback: t("factory-staff.anUnexpectedErrorOccurred"),
   });
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {

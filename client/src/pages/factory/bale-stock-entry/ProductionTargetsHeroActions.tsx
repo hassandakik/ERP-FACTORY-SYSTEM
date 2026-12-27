@@ -6,7 +6,12 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
 function renderWhatsappAction(
-  sendWhatsappMutation: import("@tanstack/react-query").UseMutationResult<void, Error, void, unknown>
+  sendWhatsappMutation: import("@tanstack/react-query").UseMutationResult<
+    void,
+    import("@/lib/clientError").ClientErrorLike,
+    void,
+    unknown
+  >
 ) {
   return sendWhatsappMutation.isPending ? (
     <Loader2 className="me-2 h-4 w-4 animate-spin" />

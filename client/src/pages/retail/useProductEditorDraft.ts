@@ -1,8 +1,8 @@
 // Extracted from ./useProductEditorState.ts
 import { useEffect, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import {
   ALLOWED_IMAGE_TYPES,
@@ -17,7 +17,6 @@ import {
 } from "./retailInventoryTypes";
 import { retailText as text } from "@/i18n/catalog/retail";
 import { doneToast, errorToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useProductEditorDraft(
   product: {
@@ -83,18 +82,18 @@ export function useProductEditorDraft(
     setUnlockedBarcodes(new Set());
   }, [open, product]);
 
-  const createBrandMutation = useMutation({
+  const createBrandMutation = useSaveAction({
     mutationFn: async (name: string) => {
       const response = await apiRequest("POST", "/api/retail/brands", { name });
       return response.json() as Promise<Brand>;
     },
-    onSuccess: (brand) => {
-      void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
+    invalidate: [["retail-brands"]],
+    success: (brand) => ({ title: text("retail.useProductEditorDraft.brandAdded"), description: brand.name }),
+    onSaved: (brand) => {
       setDraft((current) => ({ ...current, brandId: brand.id }));
       setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
-      toast({ title: text("retail.useProductEditorDraft.brandAdded"), description: brand.name });
     },
-    onError: saveErrorToast(toast, { title: text("retail.useProductEditorDraft.couldNotAddBrand") }),
+    errorTitle: text("retail.useProductEditorDraft.couldNotAddBrand"),
   });
 
   const uploadImages = async (files?: FileList | null) => {

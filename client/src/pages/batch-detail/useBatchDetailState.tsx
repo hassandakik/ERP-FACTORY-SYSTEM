@@ -1,17 +1,15 @@
 import { DataTable } from "@/components/ui/data-table";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BatchDetail.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Scale } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/formatNumber";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryMixBatch, FactoryMixBatchSource } from "@shared/schema";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { apiGet } from "@/lib/api/request";
@@ -45,7 +43,6 @@ export const costPerKgText = (value: number | string) => formatUsd(value, 4);
 export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailProps) {
   const { t } = useModuleTranslation(batchDetailCatalog);
   const { formatDisplayDate } = useDateFormat();
-  const { toast } = useToast();
   const modeApiRequest = getApiRequest(useAppMode());
 
   const [editOpen, setEditOpen] = useState(false);
@@ -74,7 +71,7 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
     },
   });
 
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async (values?: { name: string; notes: string }) => {
       const res = await modeApiRequest("PATCH", `/api/factory/mix-batches/${batchId}`, {
         name: values?.name ?? editName,
@@ -86,16 +83,15 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batchId] });
+    invalidate: [[API.factory.mixBatches.path], [API.factory.mixBatches.path, batchId]],
+    success: { title: t("batch-detail.saved"), description: t("batch-detail.batchUpdated") },
+    onSaved: () => {
       setEditOpen(false);
-      toast({ title: t("batch-detail.saved"), description: t("batch-detail.batchUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("batch-detail.updateFailed") }),
+    errorTitle: t("batch-detail.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("DELETE", `/api/factory/mix-batches/${batchId}`);
       if (!res.ok) {
@@ -104,14 +100,13 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
-      toast({ title: t("batch-detail.deleted"), description: t("batch-detail.batchDeletedBales") });
+    invalidate: [[API.factory.mixBatches.path], ["/api/factory/bales/unlinked"]],
+    success: { title: t("batch-detail.deleted"), description: t("batch-detail.batchDeletedBales") },
+    onSaved: () => {
       setDeleteOpen(false);
       (onDeleted || onBack)();
     },
-    onError: saveErrorToast(toast, { title: t("batch-detail.deleteFailed") }),
+    errorTitle: t("batch-detail.deleteFailed"),
   });
 
   const isLoading = batchLoading || balesLoading || sourcesLoading;

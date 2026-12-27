@@ -1,6 +1,7 @@
 // Extracted from ./SpSetupPanel.tsx
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type GoldenCoastSetupStatus, type SpSetupStatus, type SetupConfirmationPayload } from "./SpSetupPanelParts";
@@ -45,21 +46,17 @@ export function useSpSetupPanelState() {
     retry: false,
   });
 
-  const setupMutation = useMutation({
+  const setupMutation = useSaveAction({
     mutationFn: async (payload: SetupConfirmationPayload) => {
       const response = await apiRequest("POST", "/api/sp/setup", payload);
       return response.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-
-      toast({
-        title: t("sp.supplierPartnerSetupComplete"),
-        description: setupChanges(data) || t("sp.accountsWarehouseAndSupplier"),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("sp.saveFailed") }),
+    invalidate: [["/api/sp/setup/status"], [API.ledgerAccounts.list.path]],
+    success: (data) => ({
+      title: t("sp.supplierPartnerSetupComplete"),
+      description: setupChanges(data) || t("sp.accountsWarehouseAndSupplier"),
+    }),
+    errorTitle: t("sp.saveFailed"),
   });
 
   const goldenCoastMutation = useMutation({

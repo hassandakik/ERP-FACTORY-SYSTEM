@@ -1,7 +1,6 @@
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Voucher } from "./posdaybook/types";
 import { usePOSDaybookViewState } from "./usePOSDaybookViewState";
@@ -47,7 +46,6 @@ export function usePOSDaybookState() {
     setTransactionKind,
     setTransactionSearch,
     showHidden,
-    toast,
     transactionKind,
     transactionSearch,
     visibleVouchers,
@@ -79,7 +77,6 @@ export function usePOSDaybookState() {
     setSelectedVoucher,
     setTransactionKind,
     setTransactionSearch,
-    toast,
     transactionSearch,
   });
   return {
@@ -150,7 +147,6 @@ function usePOSDaybookOptionalSale({
   setSelectedVoucher,
   setTransactionKind,
   setTransactionSearch,
-  toast,
   transactionSearch,
 }: Pick<
   Awaited<ReturnType<typeof usePOSDaybookViewState>>,
@@ -167,30 +163,31 @@ function usePOSDaybookOptionalSale({
   | "setSelectedVoucher"
   | "setTransactionKind"
   | "setTransactionSearch"
-  | "toast"
   | "transactionSearch"
 >) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const optionalMutation = useMutation({
+  const optionalMutation = useSaveAction({
     mutationFn: async (voucher: Voucher) => makeVoucherOptional(recordChanges, voucher),
-    onSuccess: (voucher) => {
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/optional"] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos"] });
+    invalidate: [
+      [API.vouchers.root.path],
+      ["/api/vouchers/optional"],
+      [API.daybook.root.path],
+      ["/api/inventory-by-location"],
+      ["/api/location-summary"],
+      ["/api/pos"],
+    ],
+    success: (voucher) => ({
+      title: t("pos.usePOSDaybookState.posSaleMadeOptional"),
+      description: t("pos.usePOSDaybookState.saleIsNowOptionalItsInventory", {
+        voucherNumber: voucher.voucherNumber,
+      }),
+    }),
+    onSaved: () => {
       setOptionalVoucher(null);
       setSelectedVoucher(null);
-      toast({
-        title: t("pos.usePOSDaybookState.posSaleMadeOptional"),
-        description: t("pos.usePOSDaybookState.saleIsNowOptionalItsInventory", {
-          voucherNumber: voucher.voucherNumber,
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("pos.usePOSDaybookState.posOptionalChangeFailed") }),
+    errorTitle: t("pos.usePOSDaybookState.posOptionalChangeFailed"),
   });
 
   const salesOnly = filteredVouchers.filter((voucher) => voucher.voucherType === "Sales" && !voucher.optional);

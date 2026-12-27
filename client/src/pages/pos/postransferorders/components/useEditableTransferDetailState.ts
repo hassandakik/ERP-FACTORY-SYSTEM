@@ -1,9 +1,9 @@
 // Extracted from ./EditableTransferDetail.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { ExtraItem, InventoryItem, PosUser, TransferDetail } from "../types";
 import { fmtQty } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -93,7 +93,7 @@ export function useEditableTransferDetailState({
     enabled: !!inventoryLocationId,
   });
 
-  const revisionMutation = useMutation({
+  const revisionMutation = useSaveAction({
     mutationFn: async (payload: { transferId: number; note: string; items: Record<string, unknown>[] }) => {
       return apiRequest("POST", `/api/stock-transfers/${payload.transferId}/revisions`, {
         note: payload.note,
@@ -101,16 +101,16 @@ export function useEditableTransferDetailState({
         optional: true,
       });
     },
-    onSuccess: () => {
-      toast({
-        title: t("pos.useEditableTransferDetailState.revisionSaved"),
-        description: t("pos.useEditableTransferDetailState.adjustmentsSubmittedForAdminReview"),
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/pos-transfer-detail", voucherId] });
+    invalidate: [["/api/pos-transfer-detail", voucherId]],
+    success: {
+      title: t("pos.useEditableTransferDetailState.revisionSaved"),
+      description: t("pos.useEditableTransferDetailState.adjustmentsSubmittedForAdminReview"),
+    },
+    onSaved: () => {
       setNote("");
       onBack();
     },
-    onError: saveErrorToast(toast, { title: t("pos.useEditableTransferDetailState.saveFailed") }),
+    errorTitle: t("pos.useEditableTransferDetailState.saveFailed"),
   });
 
   const getDeltaNum = (id: number) => {

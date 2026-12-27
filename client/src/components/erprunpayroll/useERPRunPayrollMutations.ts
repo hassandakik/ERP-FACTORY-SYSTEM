@@ -1,13 +1,12 @@
 import type { PayrollPaymentFx } from "@/pages/payroll/PayrollCurrencyControl";
 // Extracted from ./useERPRunPayrollModel.ts
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function invalidatePaidPayrollQueries() {
   void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
@@ -27,7 +26,7 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
   const { t } = useModuleTranslation(payrollCatalog);
   const hs = useERPRunPayrollStateModel();
 
-  const payRunMutation = useMutation({
+  const payRunMutation = useSaveAction({
     mutationFn: async ({
       runId,
       accountId,
@@ -45,9 +44,9 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
       if (!res.ok) throw new Error(data.message || payrollText("payroll.failedToPay"));
       return data;
     },
-    onSuccess: (_data) => {
+    success: { title: t("payroll.payrollPaid"), description: t("payroll.ledgerEntriesCreated") },
+    onSaved: () => {
       invalidatePaidPayrollQueries();
-      hs.toast({ title: t("payroll.payrollPaid"), description: t("payroll.ledgerEntriesCreated") });
       hs.setPayDialogRun(null);
       hs.setPayAccountId("");
       // Print immediately after paying
@@ -56,33 +55,33 @@ export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {
         setTimeout(() => printRun(run), 300);
       }
     },
-    onError: saveErrorToast(hs.toast, { title: t("payroll.updateFailed") }),
+    errorTitle: t("payroll.updateFailed"),
   });
 
-  const deleteRunMutation = useMutation({
+  const deleteRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       await apiRequest("DELETE", `/api/payroll/runs/${runId}`, undefined);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/runs"] });
-      hs.toast({ title: t("payroll.draftDeleted") });
+    invalidate: [["/api/payroll/runs"]],
+    success: t("payroll.draftDeleted"),
+    onSaved: () => {
       hs.setDeleteRunId(null);
     },
-    onError: saveErrorToast(hs.toast, { title: t("payroll.deleteFailed") }),
+    errorTitle: t("payroll.deleteFailed"),
   });
 
-  const undoRunMutation = useMutation({
+  const undoRunMutation = useSaveAction({
     mutationFn: async (runId: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       await apiRequest("POST", `/api/payroll/runs/${runId}/undo`, {});
     },
-    onSuccess: () => {
+    success: { title: t("payroll.payrollUndone"), description: t("payroll.runReversedDraft") },
+    onSaved: () => {
       invalidateUndonePayrollQueries();
-      hs.toast({ title: t("payroll.payrollUndone"), description: t("payroll.runReversedDraft") });
       hs.setUndoRunId(null);
     },
-    onError: saveErrorToast(hs.toast, { title: t("payroll.updateFailed") }),
+    errorTitle: t("payroll.updateFailed"),
   });
 
   // ── Helpers for the worker-salaries template ──────────────────────────────

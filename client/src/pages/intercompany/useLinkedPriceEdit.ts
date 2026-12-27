@@ -1,9 +1,9 @@
 /** Price edits of one linked purchase, posted in both companies at once. */
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import {
   BASE,
@@ -15,7 +15,6 @@ import {
   type TradeDetail,
 } from "./useLinkedTradesEditorContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useLinkedPriceEdit({
   companyId,
@@ -29,7 +28,6 @@ export function useLinkedPriceEdit({
   /** Changes with the company or container shown; unsaved rows belong to one scope. */
   scopeKey: string;
 }) {
-  const { toast } = useToast();
   const [rows, setRows] = useState<EditableLine[]>([]);
   const [reason, setReason] = useState("Correct confirmed supplier purchase pricing");
   const [postingDate, setPostingDate] = useState(today);
@@ -52,7 +50,7 @@ export function useLinkedPriceEdit({
         }))
       );
   }, [detail.data]);
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async () => {
       if (!selected || !detail.data || !validScopedSelection)
         throw new Error(intercompanyText("intercompany.selectAVerifiedLinked"));
@@ -65,16 +63,15 @@ export function useLinkedPriceEdit({
       });
       return response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: intercompanyText("intercompany.bothCompaniesSynchronized"),
-        description: intercompanyText("intercompany.thePriceAdjustmentAnd"),
-      });
-      invalidateLinkedTradeLists(companyId);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades/" + selected, companyId) });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    invalidate: [companyQueryKey(BASE + "/linked-trades/" + selected, companyId), [API.vouchers.root.path]],
+    success: {
+      title: intercompanyText("intercompany.bothCompaniesSynchronized"),
+      description: intercompanyText("intercompany.thePriceAdjustmentAnd"),
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.editRefused") }),
+    onSaved: () => {
+      invalidateLinkedTradeLists(companyId);
+    },
+    errorTitle: intercompanyText("intercompany.editRefused"),
   });
   return { detail, editMutation, postingDate, reason, rows, setPostingDate, setReason, setRows };
 }

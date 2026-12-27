@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerGroup } from "./payrollTypes";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText as t } from "@/i18n/catalog/payroll";
 
 type WorkerMembershipChange = { groupId: number; workerId: number };
@@ -43,32 +44,30 @@ export function useWorkerGroups(env: PayrollActionEnv): {
   const invalidateGroups = () =>
     queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
 
-  const createWorkerGroupMutation = useMutation({
+  const createWorkerGroupMutation = usePayrollSaveAction({
     mutationFn: async () =>
       env.apiRequest("POST", "/api/worker-groups", {
         name: workerGroupName.trim(),
         description: workerGroupDescription.trim(),
       }),
-    onSuccess: () => {
+    success: t("payroll.groupCreated"),
+    onSaved: () => {
       void invalidateGroups();
       setWorkerGroupName("");
       setWorkerGroupDescription("");
       setCreateWorkerGroupDialogOpen(false);
-      env.toast({ title: t("payroll.groupCreated") });
     },
-    onError: env.showError(t("payroll.saveFailed")),
+    errorTitle: t("payroll.saveFailed"),
   });
 
-  const deleteWorkerGroupMutation = useMutation({
+  const deleteWorkerGroupMutation = usePayrollSaveAction({
     mutationFn: async (groupId: number) => {
       env.assertCanChangeRecords();
       return env.apiRequest("DELETE", `/api/worker-groups/${groupId}`, undefined);
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.groupDeleted") });
-      void invalidateGroups();
-    },
-    onError: env.showError(t("payroll.deleteFailed")),
+    success: t("payroll.groupDeleted"),
+    onSaved: () => void invalidateGroups(),
+    errorTitle: t("payroll.deleteFailed"),
   });
 
   const addWorkerToWorkerGroupMutation = useMutation({

@@ -1,12 +1,11 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { SearchField } from "@/components/ui/search-field";
 import { useState, useRef, useCallback } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Upload, Trash2, ImagePlus, Images, ChevronLeft } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import type { FactoryBaleProductImage } from "@shared/schema";
 import { PageHeader } from "@/components/PageHeader";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
@@ -33,7 +32,6 @@ const IMAGE_FILE_INPUT = {
 
 export default function BaleProductImages() {
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
-  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<BaleProduct | null>(null);
   const [showList, setShowList] = useState(true);
@@ -53,16 +51,16 @@ export default function BaleProductImages() {
     enabled: !!imagesQueryKey,
   });
 
-  const uploadMutation = useMutation({
+  const uploadMutation = useSaveAction({
     mutationFn: createUploadRequest({ selectedProduct, t }),
-    onSuccess: () => {
+    success: t("factory-setup.imageUploaded"),
+    onSaved: () => {
       if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
-      toast({ title: t("factory-setup.imageUploaded") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.uploadFailed") }),
+    errorTitle: t("factory-setup.uploadFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const res = await fetch(`/api/factory/bale-product-images/${id}`, {
         method: "DELETE",
@@ -74,11 +72,11 @@ export default function BaleProductImages() {
       }
       return res.json();
     },
-    onSuccess: () => {
+    success: t("factory-setup.imageDeleted"),
+    onSaved: () => {
       if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
-      toast({ title: t("factory-setup.imageDeleted") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.deleteFailed") }),
+    errorTitle: t("factory-setup.deleteFailed"),
   });
 
   const handleFiles = useCallback(

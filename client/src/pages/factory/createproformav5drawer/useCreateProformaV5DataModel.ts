@@ -1,6 +1,6 @@
 // Extracted from ./useCreateProformaV5Model.ts: draft, customer and catalogue state for the V5 proforma drawer.
 import { useCallback, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import type { BaleProduct, Draft, Props } from "./types";
 import { clearDraft, saveDraft } from "./utils";
@@ -8,7 +8,6 @@ import { useCreateProformaV5FormState } from "./useCreateProformaV5FormState";
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useCreateProformaV5DataModel({
   open,
@@ -25,7 +24,6 @@ export function useCreateProformaV5DataModel({
   const createProformaV5FormState = useCreateProformaV5FormState(articleRows, open);
   const {
     toast,
-    qc,
     customerId,
     setCustomerId,
     proformaName,
@@ -107,23 +105,23 @@ export function useCreateProformaV5DataModel({
     setShowGarbageWipers(false);
   }
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (payload: object) => apiRequest("POST", "/api/factory/v5/proforma-with-loading", payload),
-    onSuccess: () => {
+    invalidate: [{ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" }],
+    success: {
+      title: t("factory-sales.proformaCreated"),
+      description: sendToLoading
+        ? t("factory-sales.proformaLoadingContainerS", { count: String(containerNames.length) })
+        : t("factory-sales.stockAllocationHasBeen"),
+    },
+    onSaved: () => {
       // Creating a proforma never rewrites saved agreed-price lists.
       clearDraft();
       resetForm();
-      void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
-      toast({
-        title: t("factory-sales.proformaCreated"),
-        description: sendToLoading
-          ? t("factory-sales.proformaLoadingContainerS", { count: String(containerNames.length) })
-          : t("factory-sales.stockAllocationHasBeen"),
-      });
       onClose();
       onSuccess();
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.failedToCreateProforma") }),
+    errorTitle: t("factory-sales.failedToCreateProforma"),
   });
 
   const triggerAutosave = useCallback(

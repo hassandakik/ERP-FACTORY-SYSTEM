@@ -3,13 +3,13 @@ import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelT
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useBalesHistoryUiState } from "./useBalesHistoryUiState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Bale list and loading-list queries that change whenever a bale's status changes. */
 function invalidateBaleStatusQueries() {
@@ -60,44 +60,43 @@ export function useBalesHistoryDataModel() {
     },
   });
 
-  const updateStatus = useMutation({
+  const updateStatus = useSaveAction({
     mutationFn: async ({ id, status }: { id: number; status: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/status`, { status });
     },
-    onSuccess: () => {
+    success: t("factory-stock.statusUpdated"),
+    onSaved: () => {
       invalidateBaleStatusQueries();
-      toast({ title: t("factory-stock.statusUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingStatus") }),
+    errorTitle: t("factory-stock.errorUpdatingStatus"),
   });
 
-  const bulkUpdateStatus = useMutation({
+  const bulkUpdateStatus = useSaveAction({
     mutationFn: async ({ ids, status }: { ids: number[]; status: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest("PATCH", "/api/factory/bales/bulk-status", { ids, status });
     },
-    onSuccess: () => {
+    success: t("factory-stock.bulkStatusUpdated"),
+    onSaved: () => {
       invalidateBaleStatusQueries();
       setSelectedIds(new Set());
       setBulkStatus("");
-      toast({ title: t("factory-stock.bulkStatusUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingStatus") }),
+    errorTitle: t("factory-stock.errorUpdatingStatus"),
   });
 
-  const updateProductName = useMutation({
+  const updateProductName = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/product-name`, { name });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+    invalidate: [[API.factory.bales.path], [API.factory.baleProducts.path]],
+    success: t("factory-stock.productNameUpdated"),
+    onSaved: () => {
       setEditingNameId(null);
-      toast({ title: t("factory-stock.productNameUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.errorUpdatingName") }),
+    errorTitle: t("factory-stock.errorUpdatingName"),
   });
 
   const { data: returnToStockOrderInfo, isLoading: orderInfoLoading } = useQuery({

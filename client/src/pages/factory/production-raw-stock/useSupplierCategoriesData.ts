@@ -1,6 +1,7 @@
 // Extracted from ./ProductionRawStockHelpers.tsx
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useToast } from "@/hooks/use-toast";
@@ -38,7 +39,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     enabled: open,
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (name: string) => {
       const res = await fetch("/api/factory/supplier-categories", {
         method: "POST",
@@ -49,11 +50,11 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
-    onSuccess: () => {
+    invalidate: [["/api/factory/supplier-categories"]],
+    onSaved: () => {
       setNewCatName("");
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-raw.saveFailed") }),
+    errorTitle: t("factory-raw.saveFailed"),
   });
 
   const renameMutation = useRecordChangeMutation({

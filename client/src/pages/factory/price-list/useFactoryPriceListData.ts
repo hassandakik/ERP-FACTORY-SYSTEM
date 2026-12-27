@@ -1,8 +1,8 @@
 // Extracted from ./useFactoryPriceListState.ts
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -12,7 +12,6 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface FactoryBaleProduct {
   id: number;
@@ -82,7 +81,7 @@ export function useFactoryPriceListData() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const updatePriceMutation = useMutation({
+  const updatePriceMutation = useSaveAction({
     mutationFn: async ({
       id,
       field,
@@ -97,16 +96,16 @@ export function useFactoryPriceListData() {
       const res = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
       return res.json();
     },
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+    invalidate: [[API.factory.baleProducts.path]],
+    success: { title: t("factory-sales.priceUpdated2"), description: t("factory-sales.priceHasBeenSaved") },
+    onSaved: (_data, variables) => {
       // Do not interrupt a different cell selected while the request was in flight.
       setEditingCell((current) => {
         if (!current || current.productId !== variables.id || current.field !== variables.field) return current;
         return variables.nextCell ?? null;
       });
-      toast({ title: t("factory-sales.priceUpdated2"), description: t("factory-sales.priceHasBeenSaved") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const handleStartEdit = createHandleStartEdit({ recordChanges, setEditingCell });
