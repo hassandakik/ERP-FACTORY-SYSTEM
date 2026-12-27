@@ -208,6 +208,9 @@ jobs:
       - name: Layering debt ratchet
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:layering-debt
+      - name: Code shape ratchet
+        if: always() && steps.install.outcome == 'success'
+        run: npm run audit:code-shape
       - name: Route access declaration coverage (fail on missing, stale or drifted routes)
         if: always() && steps.install.outcome == 'success'
         # This job has no PostgreSQL service. The gate only registers routes and

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -6,7 +6,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -20,26 +19,26 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 import { DoubleStickerColorSelection, type LabelColorOption } from "./DoubleStickerColorSelection";
-import { doubleStickerSelection, stickerCopiesForProduct } from "@shared/doubleStickerSelection";
 import type { DoubleStickerColor } from "@shared/doubleStickerSelection";
+import {
+  MaxWeightField,
+  MinWeightField,
+  SelectionBulkActions,
+  SelectionItemsList,
+  SelectionModeButtons,
+  type SelectionMode,
+  type SelectionProduct,
+} from "./NonBaleSelectionParts";
+import { useSelectionView } from "./useNonBaleSelectionView";
 
-type Product = {
-  id: number;
-  code: string;
-  articleCode: string | null;
-  name: string;
-  weightKg: string | null;
-  labelDesignColor?: string | null;
-};
 type Selection = {
   selectedIds: number[];
   doubleStickerIds?: number[];
   doubleStickerColorSlugs?: DoubleStickerColor[];
   labelColors?: LabelColorOption[];
-  products: Product[];
+  products: SelectionProduct[];
   canEdit: boolean;
 };
-type SelectionMode = "priority" | "doubleSticker";
 const URL = "/api/factory/non-bale-priority-items";
 
 export function NonBalePriorityManager() {
@@ -80,33 +79,13 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
       isDouble ? (data.doubleStickerColorSlugs ?? []).filter((slug) => slug === null || colors.has(slug)) : []
     );
   }, [data, dirty, isDouble]);
-  const products = useMemo(() => data?.products ?? [], [data]);
-  const colorCounts = useMemo(() => {
-    const counts = new Map<DoubleStickerColor, number>();
-    for (const item of products) {
-      const slug = item.labelDesignColor || null;
-      counts.set(slug, (counts.get(slug) ?? 0) + 1);
-    }
-    return counts;
-  }, [products]);
-  const rules = useMemo(() => doubleStickerSelection(selected, selectedColors), [selected, selectedColors]);
-  const qualifyingCount = useMemo(
-    () => products.filter((item) => stickerCopiesForProduct(rules, item) === 2).length,
-    [products, rules]
-  );
-  const filtered = useMemo(
-    () =>
-      products.filter((item) => {
-        const q = search.trim().toLowerCase();
-        const weight = Number(item.weightKg);
-        return (
-          (!q || [item.name, item.code, item.articleCode ?? ""].some((v) => v.toLowerCase().includes(q))) &&
-          (!minKg || (item.weightKg !== null && weight >= Number(minKg))) &&
-          (!maxKg || (item.weightKg !== null && weight <= Number(maxKg)))
-        );
-      }),
-    [products, search, minKg, maxKg]
-  );
+  const { products, colorCounts, rules, qualifyingCount, filtered } = useSelectionView(data, {
+    selected,
+    selectedColors,
+    search,
+    minKg,
+    maxKg,
+  });
   const change = (ids: number[]) => {
     setSelected([...new Set(ids)]);
     setDirty(true);
@@ -131,26 +110,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <PriorityDialogHeader isDouble={isDouble} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant={isDouble ? "outline" : "default"}
-              aria-pressed={!isDouble}
-              disabled={dirty || saving}
-              onClick={() => setMode("priority")}
-            >
-              {t("factory-setup.nonBalePriorityItems")}
-            </Button>
-            <Button
-              type="button"
-              variant={isDouble ? "default" : "outline"}
-              aria-pressed={isDouble}
-              disabled={dirty || saving}
-              onClick={() => setMode("doubleSticker")}
-            >
-              {t("factory-setup.doubleStickerPrinting")}
-            </Button>
-          </div>
+          <SelectionModeButtons isDouble={isDouble} disabled={dirty || saving} setMode={setMode} />
           {isDouble && data && !isError && (
             <>
               <DoubleStickerColorSelection
@@ -179,69 +139,28 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
             <MinWeightField minKg={minKg} setMinKg={setMinKg} />
             <MaxWeightField maxKg={maxKg} setMaxKg={setMaxKg} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => change(products.map((i) => i.id))}>
-              {t("factory-setup.selectAll")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canEdit}
-              onClick={() => change([...selected, ...filtered.map((i) => i.id)])}
-            >
-              {tNode("factory-setup.selectAllFiltered", { count: filtered.length })}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canEdit}
-              onClick={() => change(selected.filter((id) => !filtered.some((i) => i.id === id)))}
-            >
-              {t("factory-setup.deselectFiltered")}
-            </Button>
-            {isDouble && (
-              <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => change([])}>
-                {t("factory-setup.deselectAllDoubleSticker")}
-              </Button>
-            )}
-            <span className="text-sm text-muted-foreground">
-              {tNode("factory-setup.selected", { count: selected.length })}
-            </span>
-          </div>
+          <SelectionBulkActions
+            isDouble={isDouble}
+            canEdit={canEdit}
+            selected={selected}
+            products={products}
+            filtered={filtered}
+            onChange={change}
+          />
           {isPending ? (
             <p>{t("factory-setup.loadingItems")}</p>
           ) : isError ? (
             <Button onClick={() => void refetch()}>{t("factory-setup.retry")}</Button>
           ) : (
-            <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y max-sm:max-h-none max-sm:overflow-visible">
-              {filtered.map((item) => (
-                <label key={item.id} className="flex items-center gap-3 p-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    disabled={!canEdit}
-                    checked={selected.includes(item.id)}
-                    onChange={(e) =>
-                      change(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))
-                    }
-                  />
-                  <span className="flex-1 text-sm">
-                    {item.name} <span className="text-muted-foreground">({item.articleCode || item.code})</span>
-                    {isDouble && item.labelDesignColor && (
-                      <span className="ms-2 text-xs text-muted-foreground">
-                        {data?.labelColors?.find((color) => color.slug === item.labelDesignColor)?.label ??
-                          item.labelDesignColor}
-                      </span>
-                    )}
-                    {isDouble && stickerCopiesForProduct(rules, item) === 2 && (
-                      <span className="ms-2 text-xs text-muted-foreground">
-                        {t("factory-setup.doubleStickerTwoCopies")}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-sm">{item.weightKg ?? "—"} KG</span>
-                </label>
-              ))}
-            </div>
+            <SelectionItemsList
+              isDouble={isDouble}
+              canEdit={canEdit}
+              selected={selected}
+              filtered={filtered}
+              rules={rules}
+              labelColors={data?.labelColors}
+              onChange={change}
+            />
           )}
           <DialogFooter>
             <Button
@@ -290,32 +209,6 @@ function PriorityDialogHeader({ isDouble }: { isDouble: boolean }) {
         {t(isDouble ? "factory-setup.doubleStickerSelectionDescription" : "factory-setup.permanentSavedExclusionsFrom")}
       </DialogDescription>
     </DialogHeader>
-  );
-}
-
-function MinWeightField({ minKg, setMinKg }: { minKg: string; setMinKg: (value: string) => void }) {
-  const { t } = useModuleTranslation(factorySetupCatalog);
-  return (
-    <NumericInput
-      min="0"
-      aria-label={t("factory-setup.minimumKg")}
-      placeholder={t("factory-setup.minimumKg")}
-      value={minKg}
-      onChange={(e) => setMinKg(e.target.value)}
-    />
-  );
-}
-
-function MaxWeightField({ maxKg, setMaxKg }: { maxKg: string; setMaxKg: (value: string) => void }) {
-  const { t } = useModuleTranslation(factorySetupCatalog);
-  return (
-    <NumericInput
-      min="0"
-      aria-label={t("factory-setup.maximumKg")}
-      placeholder={t("factory-setup.maximumKg")}
-      value={maxKg}
-      onChange={(e) => setMaxKg(e.target.value)}
-    />
   );
 }
 
