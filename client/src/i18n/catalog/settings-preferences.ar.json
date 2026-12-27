@@ -76,7 +76,7 @@
   "settings-preferences.enterADefaultShop": "أدخل اسم محل ووكيل تخليص ورسومًا جمركية افتراضية لكل مورد. تأخذ الحاويات الجديدة هذه القيم في التتبع فقط إذا كان الحقل فارغًا؛ وتبقى القيم المستوردة أو المدخلة يدويًا.",
   "settings-preferences.enterAnExistingPosted": "أدخل رقم سند يومية مرحّل موجود. تصبح حساباته ومبالغه قالبًا لترحيلات نهاية الشهر القادمة.",
   "settings-preferences.enterAPositiveRate": "أدخل سعرًا موجبًا",
-  "settings-preferences.enterAValidCurrency": "أدخل currency code (2–6 letters) صالحًا",
+  "settings-preferences.enterAValidCurrency": "أدخل رمز عملة صالحًا (من 2 إلى 6 أحرف)",
   "settings-preferences.enterShopName": "أدخل اسم المتجر",
   "settings-preferences.errorCreatingAccount": "خطأ في إنشاء الحساب",
   "settings-preferences.exchangeRates": "أسعار الصرف",

@@ -10,6 +10,8 @@ import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { cache } from "../../lib/simpleCache";
+import { COMPANY_SETTINGS_CACHE_MS, factorySettingsCacheKey } from "../../lib/companySettingsCache";
+import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { eq, sql } from "drizzle-orm";
 import { factorySettings } from "@shared/schema";
 import { INTELLIGENCE_FLAGS } from "@shared/factoryIntelligence/features";
@@ -67,7 +69,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
       const companyId = resolveActiveCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
 
-      const result = await cache(`factory_settings:${companyId}`, 30_000, async () => {
+      const result = await cache(factorySettingsCacheKey(companyId), COMPANY_SETTINGS_CACHE_MS, async () => {
         let [settings] = await db.select().from(factorySettings).where(eq(factorySettings.companyId, companyId));
 
         if (!settings) {
@@ -153,7 +155,7 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
           .returning();
 
         const resultExtra = result.extraSettings ?? {};
-        cache.del(`factory_settings:${companyId}`);
+        clearCompanySettingsCacheEverywhere(companyId);
         res.json({ ...result, ...resultExtra, ...(await loadIntelligenceFlags(companyId)) });
       } catch (error: unknown) {
         logger.error("Error updating factory settings:", { error: error });

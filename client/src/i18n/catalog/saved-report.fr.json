@@ -73,7 +73,7 @@
   "saved.opening.noGroupMerge": "Aucun groupe, filtre ni aucune capture ne sont combinés.",
   "saved.opening.noRowsMerge": "Aucune ligne d’article ni aucune capture ne sont combinées.",
   "saved.opening.openingQuantity": "Quantité initiale",
-  "saved.opening.openingStockDetail": "Détail du stock initial",
+  "saved.opening.openingStockDetail": "Détail du stock d’ouverture",
   "saved.opening.openingStockSummary": "Récapitulatif du stock d’ouverture",
   "saved.opening.quantityScope": "Quantités d’ouverture configurées dans la fiche article et quantités de clôture actuellement comptées enregistrées à partir d’une seule réponse complète et autorisée. Il ne s’agit pas d’un solde historique à une date précise. Les taux, valeurs, totaux, filtres d’emplacements, exports, données de diagnostic et modifications nécessitent une connexion.",
   "saved.opening.savedAt": "Enregistré à {cachedAt}.",

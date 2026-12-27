@@ -14,7 +14,7 @@ export const retailSackSettlementMessages: readonly Phase3SharedUiEntry[] = [
   {
     en: "Unexpected paired payment voucher replay",
     ar: "تكرّر سند الدفع المقابل على نحو غير متوقع",
-    fr: "Répétition inattendue du bon de paiement jumelé",
+    fr: "Répétition inattendue de la pièce de paiement jumelée",
   },
   {
     en: "Original paired cash journal or reversal is inconsistent",
@@ -48,7 +48,7 @@ export const retailSackSettlementMessages: readonly Phase3SharedUiEntry[] = [
   },
   {
     en: "Choose a valid company cash or bank account",
-    ar: "اختر حساب صندوق أو حساباً مصرفياً صالحاً للشركة",
+    ar: "اختر حساب نقدية أو حساباً مصرفياً صالحاً للشركة",
     fr: "Choisissez un compte de caisse ou de banque valide de la société",
   },
   {

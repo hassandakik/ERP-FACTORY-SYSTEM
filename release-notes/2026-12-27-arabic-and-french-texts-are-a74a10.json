@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T02:38:46.612Z",
+  "changes": [
+    "Arabic and French texts are clearer and more accurate: accounting and stock words such as debit, credit, voucher, reversal and offload are used more consistently, many wrong machine translations were corrected, and about 300 more messages appear in Arabic and French."
+  ]
+}

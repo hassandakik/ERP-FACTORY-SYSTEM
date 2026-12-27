@@ -1477,7 +1477,7 @@
   {
     "en": "Current Grade",
     "ar": "الدرجة الحالية",
-    "fr": "Grade actuel"
+    "fr": "Qualité actuelle"
   },
   {
     "en": "Current Category",
@@ -1722,7 +1722,7 @@
   {
     "en": "Opening Stock",
     "ar": "المخزون الافتتاحي",
-    "fr": "Stock initial"
+    "fr": "Stock d’ouverture"
   },
   {
     "en": "Prices",
@@ -2476,7 +2476,7 @@
   },
   {
     "en": "Inventory",
-    "ar": "الجرد",
+    "ar": "المخزون",
     "fr": "Inventaire"
   },
   {
