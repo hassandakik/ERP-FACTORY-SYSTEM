@@ -151,6 +151,7 @@ export const UPLOADED_FILE_DOWNLOAD_PATHS: string[] = [
   "/api/factory/customer-logos",
   "/api/factory/shipping-container-docs",
   "/api/factory/shipping-invoice-docs",
+  "/api/chat/attachments",
   "/api/retail/media",
   "/api/tickets/:ticketId/attachments",
 ];

@@ -3,7 +3,7 @@ import {
   useStockReportColumnMenus,
   type StockReportColumn,
 } from "@/pages/stock-ledger/stockReportColumnMenus";
-import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
+import { permittedStockHistoryFilterColumns } from "../stockHistoryFilterScope";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,12 +18,7 @@ import {
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
-import type {
-  Location,
-  MonthlyStockMovement,
-  StockItemData,
-  StockMovementSummaryData,
-} from "../../stocktransferorder/types";
+import type { Location, MonthlyStockMovement, StockItemData, StockMovementSummaryData } from "../types";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import { activationProps } from "@/lib/keyboardActivation";
 import { formatNumber } from "@/lib/format/numbers";

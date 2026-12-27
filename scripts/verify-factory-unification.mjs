@@ -62,7 +62,7 @@ const checks = [
     'companyQueryKey("/api/factory/cash-accounts", selectedCompany?.id)',
     "myAccess?.hasFactoryAccess",
   ]],
-  ["client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts", [
+  ["client/src/pages/factory/factory-proformas/useFactoryProformasModel.ts", [
     'companyQueryKey("/api/factory/customer-price-lists", selectedCompany?.id',
     'companyQueryKey("/api/locations", selectedCompany?.id)',
     "const hideProformaPrice = !accessReady",

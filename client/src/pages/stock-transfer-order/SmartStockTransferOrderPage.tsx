@@ -8,7 +8,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
 import { useCompany } from "@/contexts/CompanyContext";
-import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "../stocktransferorder/utils";
+import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "./utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 

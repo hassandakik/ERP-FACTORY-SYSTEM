@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { ChevronDown, ChevronUp, GitBranch, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { StockTransferRevision } from "../stocktransferorder/types";
+import type { StockTransferRevision } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
 import { API } from "@/lib/api/endpoints";

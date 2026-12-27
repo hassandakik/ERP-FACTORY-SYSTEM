@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { defined } from "@shared/defined";
-import { stockTransferDraftKey } from "@/pages/stocktransferorder/utils";
+import { stockTransferDraftKey } from "@/pages/stock-transfer-order/utils";
 import { EDIT_VOUCHER_ID, EXISTING_TRANSFER, YARD } from "./stoFixtures";
 import { openOrder, processOrder, waitForOrderRows } from "./stoPage";
 

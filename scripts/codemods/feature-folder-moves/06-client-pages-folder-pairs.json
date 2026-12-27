@@ -1,0 +1,23 @@
+{
+  "directory": "client/src/pages",
+  "generatedBy": "docs/engineering/unification-plan.md, Phase 4",
+  "moves": {
+    "client/src/pages/stocktransferorder/stockHistoryFilterScope.ts": "client/src/pages/stock-transfer-order/stockHistoryFilterScope.ts",
+    "client/src/pages/stocktransferorder/types.ts": "client/src/pages/stock-transfer-order/types.ts",
+    "client/src/pages/stocktransferorder/utils.ts": "client/src/pages/stock-transfer-order/utils.ts",
+    "client/src/pages/factory/factoryproformas/FactoryProformasHeader.tsx": "client/src/pages/factory/factory-proformas/FactoryProformasHeader.tsx",
+    "client/src/pages/factory/factoryproformas/ProformaCard.tsx": "client/src/pages/factory/factory-proformas/ProformaCard.tsx",
+    "client/src/pages/factory/factoryproformas/ProformaCardDetails.tsx": "client/src/pages/factory/factory-proformas/ProformaCardDetails.tsx",
+    "client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx": "client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx",
+    "client/src/pages/factory/factoryproformas/proformaReadColumnRules.ts": "client/src/pages/factory/factory-proformas/proformaReadColumnRules.ts",
+    "client/src/pages/factory/factoryproformas/types.ts": "client/src/pages/factory/factory-proformas/types.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasDataModel.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasDataModel.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasFormHandlers.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasFormHandlers.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasModel.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasMutations.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasMutations.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasPricingImport.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasPricingImport.ts",
+    "client/src/pages/factory/factoryproformas/useFactoryProformasUiState.ts": "client/src/pages/factory/factory-proformas/useFactoryProformasUiState.ts",
+    "client/src/pages/factory/factoryproformas/utils.test.ts": "client/src/pages/factory/factory-proformas/utils.test.ts",
+    "client/src/pages/factory/factoryproformas/utils.ts": "client/src/pages/factory/factory-proformas/utils.ts"
+  }
+}

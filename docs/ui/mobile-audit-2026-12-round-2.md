@@ -530,7 +530,7 @@ Below the 11px phone floor. Raise to `text-[11px]` (12px in Arabic) on phones, o
 - `client/src/pages/factory/factoryinvoices/EditableShippingCell.tsx:105`
 - `client/src/pages/factory/factoryinvoices/EditableShippingCell.tsx:117`
 - `client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx:143`
-- `client/src/pages/factory/factoryproformas/ProformaCard.tsx:192`
+- `client/src/pages/factory/factory-proformas/ProformaCard.tsx:192`
 - `client/src/pages/factory/factorystockallocationv5/components/ContainerPlannerCustomerAllocation.tsx:193`
 - `client/src/pages/factory/factorystockallocationv5/components/ContainerPlannerSavedPlans.tsx:193`
 - `client/src/pages/factory/production-raw-stock/RawStockDesktopRowActions.tsx:25`
@@ -628,7 +628,7 @@ On phones, autoFocus opens the keyboard as soon as a dialog or inline cell opens
 - `client/src/pages/factory/factoryotwtrackingtab/components/NotesCell.tsx:37`
 - `client/src/pages/factory/factorypos/FactoryPosMobileSheets.tsx:33`
 - `client/src/pages/factory/factorypos/FactoryPosProductBrowser.tsx:55`
-- `client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx:174`
+- `client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx:174`
 - `client/src/pages/factory/factoryshippingcontainers/components/DateCellInput.tsx:46`
 - `client/src/pages/factory/factoryshippingcontainers/components/EditableCellInput.tsx:51`
 - `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTableTableRow.tsx:27`
@@ -1076,7 +1076,7 @@ Phones show the full keyboard instead of the number pad. Counts are fields per f
 - `client/src/pages/factory/factorystockallocationv5/components/FactoryStockAllocationV5Dialog1.tsx (1)`
 - `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTableTableRow.tsx (1)`
 - `client/src/pages/factory/factoryshippingcontainers/components/ScheduledContainersTable.tsx (1)`
-- `client/src/pages/factory/factoryproformas/ProformaLinesTable.tsx (1)`
+- `client/src/pages/factory/factory-proformas/ProformaLinesTable.tsx (1)`
 - `client/src/pages/factory/factorypayrolltab/components/PayrollPreviewDialog.tsx (1)`
 - `client/src/pages/factory/factorypayrolltab/components/PayrollPreviewAdvancesSection.tsx (1)`
 - `client/src/pages/factory/factoryinsurance/components/InsuranceImportDialog.tsx (1)`

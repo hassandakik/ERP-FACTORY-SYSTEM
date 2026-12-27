@@ -23,7 +23,7 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
-import { type Location } from "@/pages/stocktransferorder/types";
+import { type Location } from "@/pages/stock-transfer-order/types";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
