@@ -5,6 +5,7 @@ import { MoneyDecimal } from "../../../lib/money";
 import type { loadCustomerStatementExcelRows } from "./loadCustomerStatementExcelRows";
 
 export async function buildCustomerStatementWorkbook({
+  printedOn,
   rows,
   bfCombined,
   bfLedger,
@@ -27,7 +28,7 @@ export async function buildCustomerStatementWorkbook({
   | "dateToXlsx"
   | "destFilterXlsx"
   | "bfRunningXlsx"
->) {
+> & { printedOn: string }) {
   const totalDrExact = rows.reduce((sum, r) => sum.plus(MoneyDecimal.max(r.combinedEffect, 0)), new MoneyDecimal(0));
   const totalCrExact = rows.reduce(
     (sum, r) => sum.plus(MoneyDecimal.max(r.combinedEffect.negated(), 0)),
@@ -104,9 +105,7 @@ export async function buildCustomerStatementWorkbook({
     sheet.mergeCells(`A${r4b.number}:G${r4b.number}`);
     r4b.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
   }
-  const r5 = sheet.addRow([
-    `Printed: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-  ]);
+  const r5 = sheet.addRow([`Printed: ${printedOn}`]);
   sheet.mergeCells(`A${r5.number}:G${r5.number}`);
   // spacer
   sheet.addRow([]);
@@ -121,7 +120,7 @@ export async function buildCustomerStatementWorkbook({
   // Opening balance row if non-zero (suppressed when date-filtered because B/F row replaces it)
   if (openingBalance > 0 && !dateFromXlsx) {
     const resolveLocaleEnGbOpening = () => [
-      new Date().toLocaleDateString("en-GB"),
+      printedOn,
       "Opening Bal.",
       "Opening Balance",
       "",

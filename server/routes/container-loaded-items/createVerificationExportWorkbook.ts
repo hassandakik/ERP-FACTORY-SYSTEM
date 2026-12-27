@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import type { loadVerificationExportData } from "./loadVerificationExportData";
 
 export function createVerificationExportWorkbook({
+  printedOn,
   supplier,
   supplierId,
   container,
@@ -13,7 +14,7 @@ export function createVerificationExportWorkbook({
 }: Pick<
   Extract<Awaited<ReturnType<typeof loadVerificationExportData>>, { done: false }>,
   "supplier" | "supplierId" | "container" | "containerId" | "proforma" | "fullComparison"
->) {
+> & { printedOn: string }) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "ERP POS System";
   workbook.created = new Date();
@@ -65,7 +66,7 @@ export function createVerificationExportWorkbook({
       ["Supplier", supplier?.legalName || `ID ${supplierId}`],
       ["Container", container?.containerNumber || `ID ${containerId}`],
       ["Proforma", proforma.reference],
-      ["Date", new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
+      ["Date", printedOn],
       ["Total Items", String(data.length)],
     ];
     for (const [label, value] of infoData) {
@@ -104,9 +105,7 @@ export function createVerificationExportWorkbook({
         dataRow.eachCell((cell) => {
           cell.border = thinBorder;
           cell.alignment = { vertical: "middle" };
-          if (rowBg) {
-            cell.fill = solidFill(rowBg);
-          }
+          if (rowBg) cell.fill = solidFill(rowBg);
         });
       }
 
