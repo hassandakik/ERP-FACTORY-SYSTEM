@@ -69,17 +69,12 @@ async function loadContainersWithOwners(
 }
 
 /** The choices of one column's header filter, over the rows the list shows. */
-function sendColumnValues(
-  res: Response,
+function columnChoices(
   rows: EnrichedContainer[],
   headers: NonNullable<ReturnType<typeof trackingColumnContract.parse>>,
-  field: TrackingColumnField,
-  search: string,
-  offset: number
+  field: TrackingColumnField
 ) {
-  const values = loadedColumnFacet(rows, headers, trackingColumnValues, field, trackingColumnKinds);
-  res.setHeader("Cache-Control", "private, no-store");
-  res.json(searchLoadedColumnFacet(values, search, offset));
+  return loadedColumnFacet(rows, headers, trackingColumnValues, field, trackingColumnKinds);
 }
 
 export function registerGitReportRoutes(app: Express) {
@@ -168,7 +163,9 @@ export function registerGitReportRoutes(app: Express) {
       const existingMatches = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
       if (trackingColumnContract.isField(headerField)) {
         const listed = rowsForGitCard(existingMatches, listingQuery.card);
-        sendColumnValues(res, listed, headers, headerField, String(headerSearch), Number(headerOffset));
+        const values = columnChoices(listed, headers, headerField);
+        res.setHeader("Cache-Control", "private, no-store");
+        res.json(searchLoadedColumnFacet(values, String(headerSearch), Number(headerOffset)));
         return;
       }
       const matching =

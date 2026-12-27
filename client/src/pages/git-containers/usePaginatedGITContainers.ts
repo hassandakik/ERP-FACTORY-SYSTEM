@@ -109,7 +109,7 @@ function containerListUrl(filters: PaginatedContainerFilters, search: string): s
     notes: filters.notesFilter !== "ALL" ? filters.notesFilter : undefined,
     sort: filters.sortOrder !== "DEFAULT" ? filters.sortOrder : undefined,
     search: search || undefined,
-    card: filters.cardFilter ?? undefined,
+    card: filters.cardFilter,
     headerFilters: filters.headerFilters,
     etaDates,
     includeNoEta: filters.etaFilter !== "ALL" && filters.etaFilter.includeNoEta ? true : undefined,
