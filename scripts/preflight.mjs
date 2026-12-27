@@ -68,6 +68,7 @@ export function selectChecks(changedFiles, base) {
     { name: "Shared helpers", args: ["scripts/audit-shared-helpers.mjs", "--compare-ref", base] },
     { name: "Source file line policy", args: ["--test", "tests/file-line-policy.node.test.mjs"] },
     { name: "Layering debt", args: packageScript("audit:layering-debt") },
+    { name: "Code shape", args: packageScript("audit:code-shape") },
     { name: "UI unification", args: packageScript("audit:ui-unification") },
     { name: "Documentation index", args: packageScript("audit:doc-index") },
     { name: "Write route coverage", args: packageScript("audit:write-routes") },

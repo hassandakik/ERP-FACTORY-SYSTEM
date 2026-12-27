@@ -1,4 +1,5 @@
-import { useMutation, type InvalidateQueryFilters, type QueryKey } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useMutation, type InvalidateQueryFilters, type QueryKey, type UseMutationResult } from "@tanstack/react-query";
 
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { useToast } from "@/hooks/use-toast";
@@ -8,16 +9,17 @@ import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 interface SaveMessage {
   title: string;
-  description?: string;
+  description?: ReactNode;
 }
 
-type Refresh = readonly (QueryKey | InvalidateQueryFilters)[];
+/** Query keys, or filters for anything else, to load again after a save. */
+export type RefreshTargets = readonly (QueryKey | InvalidateQueryFilters)[];
 
 export interface SaveActionOptions<TData, TVariables> {
   /** Sends the change. Throw (or reject) to report a failure. */
   mutationFn: (variables: TVariables) => Promise<TData>;
   /** What to load again after a save: query keys, or filters for anything else. */
-  invalidate?: Refresh | ((data: TData, variables: TVariables) => Refresh);
+  invalidate?: RefreshTargets | ((data: TData, variables: TVariables) => RefreshTargets);
   /** The message after a save. Leave it out when the screen itself shows the result. */
   success?: string | SaveMessage | ((data: TData, variables: TVariables) => string | SaveMessage);
   /** Runs last after a save: close the dialog, clear the form. */
@@ -27,6 +29,9 @@ export interface SaveActionOptions<TData, TVariables> {
   /** Shown when the failure carries no reason of its own. */
   errorFallback?: string;
 }
+
+/** What useSaveAction returns, for a component that is handed the save. */
+export type SaveActionResult<TData, TVariables = void> = UseMutationResult<TData, ClientErrorLike, TVariables>;
 
 const resolve = <T, TData, TVariables>(
   value: T | ((data: TData, variables: TVariables) => T),

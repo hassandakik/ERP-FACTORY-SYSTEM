@@ -10,12 +10,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { CreateEmployeeGroupDialog } from "./CreateEmployeeGroupDialog";
 import { EmployeeCrudDialogsForm, type EmployeeCrudDialogsProps } from "./EmployeeCrudDialogsForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -72,10 +71,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
   const {
     createGroupDialogOpen,
     setCreateGroupDialogOpen,
-    newGroupName,
-    setNewGroupName,
-    newGroupDescription,
-    setNewGroupDescription,
+    createGroupForm,
     createGroupMutation,
     groupMembersDialogOpen,
     setGroupMembersDialogOpen,
@@ -91,21 +87,13 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
   return (
     <>
       {/* Create Employee Dialog */}
-      <Dialog open={createEmployeeDialogOpen} onOpenChange={setCreateEmployeeDialogOpen}>
-        <DialogContent data-testid="dialog-create-employee">
-          <DialogHeader>
-            <DialogTitle>{t("payroll.createNewEmployee")}</DialogTitle>
-            <DialogDescription>{t("payroll.addANewWarehouse")}</DialogDescription>
-          </DialogHeader>
-
-          <EmployeeCrudDialogsForm
-            createEmployeeForm={createEmployeeForm}
-            createEmployeeMutation={createEmployeeMutation}
-            employeeGroups={employeeGroups}
-            setCreateEmployeeDialogOpen={setCreateEmployeeDialogOpen}
-          />
-        </DialogContent>
-      </Dialog>
+      <EmployeeCrudDialogsForm
+        createEmployeeDialogOpen={createEmployeeDialogOpen}
+        createEmployeeForm={createEmployeeForm}
+        createEmployeeMutation={createEmployeeMutation}
+        employeeGroups={employeeGroups}
+        setCreateEmployeeDialogOpen={setCreateEmployeeDialogOpen}
+      />
 
       {/* Balance Conflict Warning */}
       <AlertDialog open={!!deleteConflict} onOpenChange={(open) => !open && setDeleteConflict(null)}>
@@ -129,57 +117,9 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
       </AlertDialog>
 
       {/* Create Group Dialog */}
-      <Dialog open={createGroupDialogOpen} onOpenChange={setCreateGroupDialogOpen}>
-        <DialogContent data-testid="dialog-create-group">
-          <DialogHeader>
-            <DialogTitle>{t("payroll.createEmployeeGroup")}</DialogTitle>
-            <DialogDescription>{t("payroll.createANewGroup")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">{t("payroll.groupName")}</label>
-              <Input
-                placeholder={t("payroll.eGWarehouseTeam")}
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                data-testid="input-group-name"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium">{t("payroll.descriptionOptional")}</label>
-              <Textarea
-                placeholder={t("payroll.briefDescriptionOfThe")}
-                value={newGroupDescription}
-                onChange={(e) => setNewGroupDescription(e.target.value)}
-                data-testid="input-group-description"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setCreateGroupDialogOpen(false);
-                  setNewGroupName("");
-                  setNewGroupDescription("");
-                }}
-                data-testid="button-cancel-group"
-              >
-                {t("payroll.cancel")}
-              </Button>
-              {canCreateGroup && (
-                <Button
-                  onClick={() => createGroupMutation.mutate()}
-                  disabled={!newGroupName.trim() || createGroupMutation.isPending}
-                  data-testid="button-submit-group"
-                >
-                  {createGroupMutation.isPending ? t("payroll.creating") : t("payroll.createGroup")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CreateEmployeeGroupDialog
+        {...{ createGroupDialogOpen, setCreateGroupDialogOpen, createGroupForm, createGroupMutation, canCreateGroup }}
+      />
 
       {/* Manage Group Members Dialog */}
       <Dialog open={groupMembersDialogOpen} onOpenChange={setGroupMembersDialogOpen}>

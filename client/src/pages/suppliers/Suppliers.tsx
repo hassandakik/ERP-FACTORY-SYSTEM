@@ -21,8 +21,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
   const {
     refetch,
     isError,
-    activeSuppliers,
-    balanceSides,
+    summary,
     companies,
     companyFilter,
     dateFilter,
@@ -59,7 +58,6 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     setHidePayments,
     sortedSuppliers,
     suppliers,
-    totalContainers,
     tradingCopy,
     unifiedLedger,
   } = useSuppliersState();
@@ -145,13 +143,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       )}
 
       {/* Stat cards */}
-      <SuppliersSection
-        activeSuppliers={activeSuppliers}
-        formatAmount={formatAmount}
-        isLoading={isLoading}
-        balanceSides={balanceSides}
-        totalContainers={totalContainers}
-      />
+      <SuppliersSection summary={summary} formatAmount={formatAmount} isLoading={isLoading} />
 
       <ErpListFilters
         search={searchTerm}

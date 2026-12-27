@@ -34,7 +34,7 @@ interface ProductionExcelRangeDialogProps {
   onExport: (dates: ProductionExportDates) => void;
 }
 
-function selectPreset(preset: "this" | "last" | "four", today: string): ProductionExportDates {
+function selectPreset(preset: RangePreset, today: string): ProductionExportDates {
   const current = periodFor("weekly", today);
   if (preset === "this") return { start: current.start, end: today };
   if (preset === "last") {
@@ -52,6 +52,44 @@ function displayDate(value: string): string {
   return `${day}/${month}/${year}`;
 }
 
+type RangePreset = "this" | "last" | "four";
+
+function RangePresetButtons({ exporting, onSelect }: { exporting: boolean; onSelect: (preset: RangePreset) => void }) {
+  const { language } = useApplicationLanguage();
+  const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
+  return (
+    <div className="flex flex-wrap gap-2 py-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onSelect("this")}
+        disabled={exporting}
+        data-testid="production-excel-this-week"
+      >
+        {tr("exportThisWeek")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onSelect("last")}
+        disabled={exporting}
+        data-testid="production-excel-last-week"
+      >
+        {tr("exportLastWeek")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onSelect("four")}
+        disabled={exporting}
+        data-testid="production-excel-last-four-weeks"
+      >
+        {tr("exportLastFourWeeks")}
+      </Button>
+    </div>
+  );
+}
+
 export function ProductionExcelRangeDialog({
   open,
   onOpenChange,
@@ -66,7 +104,7 @@ export function ProductionExcelRangeDialog({
   const [draftStart, setDraftStart] = useState<string | null>(null);
   const [rangeError, setRangeError] = useState<ProductionDateRangeError["code"] | null>(null);
 
-  const setPreset = (preset: "this" | "last" | "four") => {
+  const setPreset = (preset: RangePreset) => {
     setDates(selectPreset(preset, today));
     setDraftStart(null);
     setRangeError(null);
@@ -127,35 +165,7 @@ export function ProductionExcelRangeDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap gap-2 py-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPreset("this")}
-            disabled={exporting}
-            data-testid="production-excel-this-week"
-          >
-            {tr("exportThisWeek")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPreset("last")}
-            disabled={exporting}
-            data-testid="production-excel-last-week"
-          >
-            {tr("exportLastWeek")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPreset("four")}
-            disabled={exporting}
-            data-testid="production-excel-last-four-weeks"
-          >
-            {tr("exportLastFourWeeks")}
-          </Button>
-        </div>
+        <RangePresetButtons exporting={exporting} onSelect={setPreset} />
 
         <DialogBody className="max-h-[65vh]">
           <Calendar

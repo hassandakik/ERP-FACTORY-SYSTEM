@@ -8,12 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { useWipersReEntryState } from "./useWipersReEntryState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
 export function WipersReEntryCleanupCard({
   balesLoading,
@@ -134,36 +134,13 @@ export function WipersReEntryCleanupCard({
                 </Button>
               </div>
               <div className="overflow-x-auto max-h-64 overflow-y-auto">
-                <Table mobileLayout="cards">
-                  <CleanupTableHeader />
-                  <TableBody>
-                    {currentWipersBales.map((bale) => (
-                      <TableRow
-                        key={bale.id}
-                        className="cursor-pointer"
-                        onClick={() => toggleCleanupSelect(bale.id)}
-                        data-testid={`row-cleanup-bale-${bale.id}`}
-                      >
-                        <TableCell>
-                          <div className="flex items-center justify-center">
-                            <Checkbox
-                              checked={cleanupSelectedIds.has(bale.id)}
-                              aria-label={t("factory-raw.select5", { referenceNumber: String(bale.referenceNumber) })}
-                            />
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-mono text-sm">{bale.referenceNumber}</TableCell>
-                        <TableCell className="text-sm">{bale.productName || bale.category || "-"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          <CodeLabel code={bale.status} />
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">
-                          {formatLabelNum(parseFloat(bale.weightKg || "0"))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable
+                  rows={currentWipersBales}
+                  rowKey={(bale) => bale.id}
+                  onRowClick={(bale) => toggleCleanupSelect(bale.id)}
+                  rowProps={(bale) => ({ "data-testid": `row-cleanup-bale-${bale.id}` })}
+                  columns={cleanupColumns(cleanupSelectedIds)}
+                />
               </div>
               {renderAlertTriangle()}
             </>
@@ -254,21 +231,53 @@ export function WipersReEntryEntrySettings({
   );
 }
 
-function CleanupTableHeader() {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead className="w-10">
-          <span className="sr-only">{t("factory-raw.select")}</span>
-        </TableHead>
-        <TableHead>{t("factory-raw.reference")}</TableHead>
-        <TableHead>{t("factory-raw.product")}</TableHead>
-        <TableHead>{t("factory-raw.status")}</TableHead>
-        <TableHead className="text-end">{t("factory-raw.weightKg")}</TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+type CleanupState = ReturnType<typeof useWipersReEntryState>;
+
+function cleanupColumns(
+  cleanupSelectedIds: CleanupState["cleanupSelectedIds"]
+): DataTableColumn<CleanupState["currentWipersBales"][number]>[] {
+  return [
+    {
+      id: "select",
+      header: "",
+      label: factoryRawText("factory-raw.select"),
+      headerClassName: "w-10",
+      cell: (bale) => (
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={cleanupSelectedIds.has(bale.id)}
+            aria-label={factoryRawText("factory-raw.select5", { referenceNumber: String(bale.referenceNumber) })}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "reference",
+      header: factoryRawText("factory-raw.reference"),
+      className: "font-mono text-sm",
+      phone: "title",
+      cell: (bale) => bale.referenceNumber,
+    },
+    {
+      id: "product",
+      header: factoryRawText("factory-raw.product"),
+      className: "text-sm",
+      cell: (bale) => bale.productName || bale.category || "-",
+    },
+    {
+      id: "status",
+      header: factoryRawText("factory-raw.status"),
+      className: "text-sm text-muted-foreground",
+      cell: (bale) => <CodeLabel code={bale.status} />,
+    },
+    {
+      id: "weight",
+      header: factoryRawText("factory-raw.weightKg"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (bale) => formatLabelNum(parseFloat(bale.weightKg || "0")),
+    },
+  ];
 }
 
 function EntrySettingsHeader() {

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText, FactoryRawMessage } from "@/i18n/catalog/factory-raw";
 
@@ -98,6 +98,63 @@ const historyColumns = defineLoadedTableColumns(
   }
 );
 
+const historyRowKey = (row: RawStockHistoryRow, index: number) =>
+  `${row.kind}-${row.adjId ?? row.batchId ?? row.rawStockId ?? index}`;
+
+/** The movement kind as a badge with its icon. */
+function HistoryKindBadge({ row }: { row: RawStockHistoryRow }) {
+  const meta = getKindMeta(row);
+  const Icon = meta.icon;
+  return (
+    <Badge variant="outline" className={`text-[11px] gap-1 ${meta.badgeClass}`}>
+      <Icon className="h-2.5 w-2.5" />
+      {meta.label}
+    </Badge>
+  );
+}
+
+const historyTableColumns: DataTableColumn<RawStockHistoryRow>[] = [
+  {
+    id: "entry",
+    header: <FactoryRawMessage k="factory-raw.entry" />,
+    className: "py-2.5",
+    cell: (row) => (
+      <div className="flex flex-col">
+        <span className="font-medium text-sm font-mono">{row.ref}</span>
+        <span className="text-[11px] text-muted-foreground">{row.label}</span>
+        {row.notes && <span className="text-[11px] text-muted-foreground/70">{row.notes}</span>}
+      </div>
+    ),
+  },
+  {
+    id: "date",
+    header: <FactoryRawMessage k="factory-raw.date" />,
+    className: "py-2.5 text-sm text-muted-foreground",
+    cell: (row) => (row.date ? formatDatePattern(new Date(row.date), "dd MMM yyyy") : "—"),
+  },
+  {
+    id: "weight",
+    header: <FactoryRawMessage k="factory-raw.weightKg" />,
+    numeric: true,
+    className: (row) =>
+      `font-mono text-sm py-2.5 ${getKindMeta(row).sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`,
+    cell: (row) => `${getKindMeta(row).sign}${formatNumber(row.kg)}`,
+  },
+  {
+    id: "costPerKg",
+    header: <FactoryRawMessage k="factory-raw.costKg2" />,
+    numeric: true,
+    className: "font-mono text-sm py-2.5 text-muted-foreground",
+    cell: (row) => `$${(row.costPerKg || 0).toFixed(6)}`,
+  },
+  {
+    id: "type",
+    header: <FactoryRawMessage k="factory-raw.type" />,
+    className: "py-2.5",
+    cell: (row) => <HistoryKindBadge row={row} />,
+  },
+];
+
 export function SupplierMixBatchHistoryDialog({
   supplierId,
   supplierName,
@@ -160,89 +217,17 @@ export function SupplierMixBatchHistoryDialog({
           ) : history.length === 0 ? (
             <EmptyState title={t("factory-raw.noRawMaterialHistory")} className="min-h-32 rounded-none border-0" />
           ) : (
-            <Table mobileLayout="cards">
-              {renderTableHeader()}
-              <TableBody>
-                {historyRules.noMatches && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
-                      {t("factory-raw.noEntriesMatchThe")}
-                    </TableCell>
-                  </TableRow>
-                )}
-                {historyRules.filteredRows.map((row, idx) => {
-                  const meta = getKindMeta(row);
-                  const Icon = meta.icon;
-                  const rowKey = `${row.kind}-${row.adjId ?? row.batchId ?? row.rawStockId ?? idx}`;
-                  return renderTableRow(rowKey, row, meta, Icon);
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={historyTableColumns}
+              rows={historyRules.filteredRows}
+              rowKey={historyRowKey}
+              rowProps={(row, index) => ({ "data-testid": `row-raw-stock-history-${historyRowKey(row, index)}` })}
+              emptyMessage={t("factory-raw.noEntriesMatchThe")}
+            />
           )}
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function renderTableRow(
-  rowKey: string,
-  row: RawStockHistoryRow,
-  meta:
-    | { icon: import("lucide-react").LucideIcon; badgeClass: string; label: string; sign: "+" }
-    | { icon: import("lucide-react").LucideIcon; badgeClass: string; label: string; sign: "-" },
-  Icon: import("lucide-react").LucideIcon
-) {
-  return (
-    <TableRow key={rowKey} data-testid={`row-raw-stock-history-${rowKey}`}>
-      <TableCell className="py-2.5">
-        <div className="flex flex-col">
-          <span className="font-medium text-sm font-mono">{row.ref}</span>
-          <span className="text-[11px] text-muted-foreground">{row.label}</span>
-          {row.notes && <span className="text-[11px] text-muted-foreground/70">{row.notes}</span>}
-        </div>
-      </TableCell>
-      <TableCell className="py-2.5 text-sm text-muted-foreground">
-        {row.date ? formatDatePattern(new Date(row.date), "dd MMM yyyy") : "—"}
-      </TableCell>
-      <TableCell
-        className={`text-end font-mono text-sm py-2.5 ${meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-      >
-        {meta.sign}
-        {formatNumber(row.kg)}
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm py-2.5 text-muted-foreground">
-        ${(row.costPerKg || 0).toFixed(6)}
-      </TableCell>
-      <TableCell className="py-2.5">
-        <Badge variant="outline" className={`text-[11px] gap-1 ${meta.badgeClass}`}>
-          <Icon className="h-2.5 w-2.5" />
-          {meta.label}
-        </Badge>
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function renderTableHeader() {
-  return (
-    <TableHeader className="bg-muted sticky top-0">
-      <TableRow className="hover:bg-transparent">
-        <TableHead className="py-3">
-          <FactoryRawMessage k="factory-raw.entry" />
-        </TableHead>
-        <TableHead className="py-3">
-          <FactoryRawMessage k="factory-raw.date" />
-        </TableHead>
-        <TableHead className="text-end py-3">
-          <FactoryRawMessage k="factory-raw.weightKg" />
-        </TableHead>
-        <TableHead className="text-end py-3">{factoryRawText("factory-raw.costKg2")}</TableHead>
-        <TableHead className="py-3">
-          <FactoryRawMessage k="factory-raw.type" />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 

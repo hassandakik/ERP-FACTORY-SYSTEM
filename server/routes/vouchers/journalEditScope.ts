@@ -5,7 +5,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
+import { findIntercompanyCounterpart } from "../../services/vouchers/intercompanyCounterpartRescale";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 
 export async function journalEditScope(voucherId: number, companyId: number, userId: Request["session"]["userId"]) {

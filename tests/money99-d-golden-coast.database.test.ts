@@ -16,7 +16,7 @@ import {
   resolveAccounts,
 } from "../server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance";
 import { resolveRoleAccounts } from "../server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
-import { loadGoldenCoastSettlementForDelete } from "../server/routes/vouchers/loadGoldenCoastSettlementForDelete";
+import { loadGoldenCoastSettlementForDelete } from "../server/services/vouchers/loadGoldenCoastSettlementForDelete";
 import { goldenCoastPhase7IdempotencyKey } from "../server/services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransferHelpers";
 import { clearLots, setupGoldenCoastPhase5Fixture, type GoldenCoastPhase5Fixture } from "./helpers/goldenCoastFixture";
 import { rowInserter } from "./helpers/insertRow";

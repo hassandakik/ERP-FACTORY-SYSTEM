@@ -1,14 +1,13 @@
-import { errorToast } from "@/lib/errorToast";
 import { useAccountTabAccess } from "./useAccountTabAccess";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useAccountsLegacyDialogsModel.ts
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef, useCallback } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation, useSearch } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useAppMode, useModePrefix } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -117,22 +116,21 @@ export function useAccountsLegacyDialogsState() {
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  const bulkDeleteMutation = useMutation({
+  const bulkDeleteMutation = useSaveAction({
     mutationFn: async (ids: number[]) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", "/api/vouchers/bulk-delete", { voucherIds: ids });
     },
-    onSuccess: (_, ids) => {
-      toast({ title: t("accounts.deletedVoucherS", { count: String(ids.length) }) });
-      setSelectedVoucherIds(new Set());
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["account-statement", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });
-    },
-    onError: (err: ClientErrorLike) => {
-      toast(errorToast(t("accounts.deleteFailed"), err?.message ?? t("accounts.unknownError")));
-    },
+    invalidate: [
+      [API.vouchers.root.path],
+      ["/api/vouchers/search", selectedCompany?.id],
+      ["account-statement", selectedCompany?.id],
+      [accountsListUrl, selectedCompany?.id],
+    ],
+    success: (_, ids) => t("accounts.deletedVoucherS", { count: String(ids.length) }),
+    onSaved: () => setSelectedVoucherIds(new Set()),
+    errorTitle: t("accounts.deleteFailed"),
+    errorFallback: t("accounts.unknownError"),
   });
 
   return {

@@ -1,6 +1,7 @@
 // Extracted from ./useFactoryPosSaleActions.ts to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
@@ -10,7 +11,6 @@ import type { FactoryPosSaleMutationParams } from "./useFactoryPosSaleMutations"
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryPosEditSaleMutation({
   editSaleData,
@@ -45,23 +45,22 @@ export function useFactoryPosEditSaleMutation({
   });
 }
 
-export function useFactoryPosVoidSaleMutation({ sales, setVoidId, toast }: FactoryPosSaleMutationParams) {
+export function useFactoryPosVoidSaleMutation({ sales, setVoidId }: FactoryPosSaleMutationParams) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: (id: number) => {
       if (sales?.find((sale) => sale.id === id)?.hasRefSacs && (isKnownOffline() || coldStartReadOnlyActive())) {
         throw new Error(t("factory-sales.refSacSaleReversals"));
       }
       return apiRequest("DELETE", `/api/factory/pos/sales/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
+    invalidate: [["/api/factory/pos/sales"], ["/api/factory/location-inventory"]],
+    success: t("factory-sales.saleVoided"),
+    onSaved: () => {
       invalidateRefSacStock();
       void invalidateRefSacReports();
       setVoidId(null);
-      toast({ title: t("factory-sales.saleVoided") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.voidFailed") }),
+    errorTitle: t("factory-sales.voidFailed"),
   });
 }

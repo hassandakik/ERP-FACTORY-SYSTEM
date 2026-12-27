@@ -1,4 +1,5 @@
 // Extracted from ./PayrollPaymentDialogs.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,7 @@ export function PayrollRepairLedgerDialog({
   repairResult: { deletedPayrollVouchers: number; deletedAdvanceVouchers: number; total: number } | null;
   repairMutation: UseMutationResult<
     { deletedPayrollVouchers: number; deletedAdvanceVouchers: number; total: number; message: string },
-    Error,
+    ClientErrorLike,
     void,
     unknown
   >;

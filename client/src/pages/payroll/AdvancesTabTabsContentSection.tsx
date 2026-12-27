@@ -1,15 +1,15 @@
+import { SettledBadge } from "./SettledBadge";
 import { useState } from "react";
 // Extracted from ./AdvancesTabDialogSection.tsx
 import { confirmAction } from "@/components/ConfirmHost";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useAdvancesTabState } from "./useAdvancesTabState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 export function AdvancesTabTabsContentSection({
   deductionsLoading,
@@ -49,28 +49,17 @@ export function AdvancesTabTabsContentSection({
         </div>
       ) : (
         <div className="border rounded-md">
-          <Table mobileLayout="cards">
-            <WorkerTableHeader />
-            <TableBody>
-              {workerDeductions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    {t("payroll.noWorkerDeductions")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                workerDeductions
-                  .slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100)
-                  .map((d) => (
-                    <WorkerDeductionRow
-                      key={d.id}
-                      d={d}
-                      ctx={{ deleteWorkerDeductionMutation, formatAmount, formatDisplayDate, recordChanges }}
-                    />
-                  ))
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={workerDeductionColumns({
+              deleteWorkerDeductionMutation,
+              formatAmount,
+              formatDisplayDate,
+              recordChanges,
+            })}
+            rows={workerDeductions.slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100)}
+            rowKey={(deduction) => deduction.id}
+            emptyMessage={t("payroll.noWorkerDeductions")}
+          />
         </div>
       )}
       {!deductionsLoading && (
@@ -82,22 +71,6 @@ export function AdvancesTabTabsContentSection({
         />
       )}
     </TabsContent>
-  );
-}
-
-function WorkerTableHeader() {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>{t("payroll.worker")}</TableHead>
-        <TableHead>{t("payroll.date")}</TableHead>
-        <TableHead>{t("payroll.reason")}</TableHead>
-        <TableHead className="text-end">{t("payroll.amount")}</TableHead>
-        <TableHead>{t("payroll.status")}</TableHead>
-        <TableHead className="text-end">{t("payroll.actions")}</TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 
@@ -144,59 +117,84 @@ type DeductionRowContext = Pick<
   "deleteWorkerDeductionMutation" | "formatAmount" | "formatDisplayDate" | "recordChanges"
 >;
 
-function WorkerDeductionRow({ d, ctx }: { d: AdvancesState["workerDeductions"][number]; ctx: DeductionRowContext }) {
+type WorkerDeduction = AdvancesState["workerDeductions"][number];
+
+function workerDeductionColumns(ctx: DeductionRowContext): DataTableColumn<WorkerDeduction>[] {
+  const { formatAmount, formatDisplayDate } = ctx;
+  return [
+    {
+      id: "worker",
+      header: payrollText("payroll.worker"),
+      className: "font-medium",
+      cell: (d) => d.workerName || payrollText("payroll.workerLabel", { workerId: String(d.workerId) }),
+    },
+    {
+      id: "date",
+      header: payrollText("payroll.date"),
+      className: "text-muted-foreground text-sm",
+      cell: (d) => (d.deductionDate ? formatDisplayDate(d.deductionDate) : "—"),
+    },
+    {
+      id: "reason",
+      header: payrollText("payroll.reason"),
+      className: "text-sm text-muted-foreground max-w-[200px] truncate",
+      cell: (d) => d.reason || "—",
+    },
+    {
+      id: "amount",
+      header: payrollText("payroll.amount"),
+      numeric: true,
+      className: "font-mono font-bold text-destructive-soft-foreground",
+      cell: (d) => formatAmount(parseFloat(d.amount || "0")),
+    },
+    {
+      id: "status",
+      header: payrollText("payroll.status"),
+      cell: (d) => (
+        <SettledBadge
+          settled={Boolean(d.applied)}
+          done={payrollText("payroll.paid")}
+          open={payrollText("payroll.pending")}
+        />
+      ),
+    },
+    {
+      id: "actions",
+      header: payrollText("payroll.actions"),
+      align: "end",
+      phone: "actions",
+      cell: (d) => <DeleteDeductionButton d={d} ctx={ctx} />,
+    },
+  ];
+}
+
+function DeleteDeductionButton({ d, ctx }: { d: WorkerDeduction; ctx: DeductionRowContext }) {
   const { t } = useModuleTranslation(payrollCatalog);
-  const { deleteWorkerDeductionMutation, formatAmount, formatDisplayDate, recordChanges } = ctx;
+  const { deleteWorkerDeductionMutation, formatAmount, recordChanges } = ctx;
+  if (!recordChanges.allowed) return null;
   return (
-    <TableRow>
-      <TableCell>
-        <span className="font-medium">
-          {d.workerName || t("payroll.workerLabel", { workerId: String(d.workerId) })}
-        </span>
-      </TableCell>
-      <TableCell className="text-muted-foreground text-sm">
-        {d.deductionDate ? formatDisplayDate(d.deductionDate) : "—"}
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{d.reason || "—"}</TableCell>
-      <TableCell className="text-end font-mono font-bold text-destructive-soft-foreground">
-        {formatAmount(parseFloat(d.amount || "0"))}
-      </TableCell>
-      <TableCell>
-        {d.applied ? (
-          <Badge variant="success">{t("payroll.paid")}</Badge>
-        ) : (
-          <Badge variant="outline" className="border-warning text-warning-soft-foreground">
-            {t("payroll.pending")}
-          </Badge>
-        )}
-      </TableCell>
-      <TableCell className="text-end">
-        {recordChanges.allowed && (
-          <Button
-            aria-label={t("payroll.delete")}
-            size="icon"
-            variant="ghost"
-            className="text-destructive"
-            disabled={deleteWorkerDeductionMutation.isPending}
-            onClick={voidAsync(async () => {
-              if (
-                await confirmAction({
-                  title: t("payroll.deleteThisDeductionOf", {
-                    amount: String(formatAmount(parseFloat(d.amount || "0"))),
-                    workerName: String(d.workerName || t("payroll.thisWorker")),
-                  }),
-                  tone: "destructive",
-                })
-              ) {
-                deleteWorkerDeductionMutation.mutate({ workerId: d.workerId, deductionId: d.id });
-              }
-            })}
-            data-testid={`button-delete-deduction-${d.id}`}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
-      </TableCell>
-    </TableRow>
+    <Button
+      aria-label={t("payroll.delete")}
+      size="icon"
+      variant="ghost"
+      className="text-destructive"
+      disabled={deleteWorkerDeductionMutation.isPending}
+      onClick={voidAsync(async () => {
+        if (
+          await confirmAction({
+            title: t("payroll.deleteThisDeductionOf", {
+              amount: String(formatAmount(parseFloat(d.amount || "0"))),
+              workerName: String(d.workerName || t("payroll.thisWorker")),
+            }),
+            tone: "destructive",
+          })
+        ) {
+          deleteWorkerDeductionMutation.mutate({ workerId: d.workerId, deductionId: d.id });
+        }
+      })}
+      data-testid={`button-delete-deduction-${d.id}`}
+    >
+      <Trash2 className="h-4 w-4" />
+    </Button>
   );
 }

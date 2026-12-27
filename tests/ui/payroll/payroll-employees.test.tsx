@@ -291,6 +291,7 @@ describe("employee groups", () => {
     expect(screen.getByTestId("button-submit-group")).toBeDisabled();
     fill("input-group-name", "Drivers");
     fill("input-group-description", "Night");
+    await waitFor(() => expect(screen.getByTestId("button-submit-group")).toBeEnabled());
     await page.user.click(screen.getByTestId("button-submit-group"));
     expect(await screen.findByText("Group created")).toBeInTheDocument();
     expect(page.sent("POST", "/api/employee-groups")).toEqual([

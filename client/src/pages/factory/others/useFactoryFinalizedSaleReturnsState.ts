@@ -1,16 +1,15 @@
 // Extracted from ./FactoryFinalizedSaleReturns.tsx
 import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, type RefreshTargets } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { keyStartsWith } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 
 type Invoice = {
@@ -110,11 +109,19 @@ function groupBalesByArticle(bales: Bale[] | undefined, noArticle: string) {
   return [...byArticle.values()];
 }
 
+/** Everything a posted return on this order changes. */
+const returnedOrderQueries = (orderId: number | null): RefreshTargets => [
+  [api + "/orders"],
+  [api + "/history"],
+  [api + "/orders/" + orderId],
+  { predicate: keyStartsWith(API.factory.customerOrders.path) },
+  [API.factory.bales.path],
+];
+
 export function useFactoryFinalizedSaleReturnsState() {
   const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
   const copy = getFinalizedSaleReturnCopy(language);
-  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [orderId, setOrderId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
@@ -147,7 +154,7 @@ export function useFactoryFinalizedSaleReturnsState() {
   const chosen = detail?.bales.filter((b) => selected.includes(b.baleId)) ?? [];
   const priced = chosen.reduce((value, bale) => value + Number(bale.priceUsed || 0), 0);
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: (selection: { orderId: number | null; baleIds: number[]; expectedTotal: string }) =>
       fetchJson<ApplyResult>(api + "/apply", {
         method: "POST",
@@ -159,17 +166,13 @@ export function useFactoryFinalizedSaleReturnsState() {
           expectedTotal: selection.expectedTotal,
         }),
       }),
-    onSuccess: (response) => {
+    invalidate: returnedOrderQueries(orderId),
+    success: (response) => ({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail }),
+    onSaved: (response) => {
       setResult(response);
       setSelected([]);
-      void queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
-      void queryClient.invalidateQueries({ queryKey: [api + "/history"] });
-      void queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      toast({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail });
     },
-    onError: saveErrorToast(toast, { title: copy.blockedToast }),
+    errorTitle: copy.blockedToast,
   });
   const toggleBale = (id: number, checked: boolean) =>
     setSelected((old) => (checked ? [...new Set([...old, id])] : old.filter((x) => x !== id)));

@@ -1,8 +1,6 @@
 // Extracted from ./RetailProductEditor.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
 import {
   type Brand,
   type DraftVariant,
@@ -70,30 +68,30 @@ function useSaveProductMutation({
   brands,
   hideInitialStock,
   product,
-  toast,
   onOpenChange,
 }: {
   draft: DraftState["draft"];
   brands: Brand[];
   hideInitialStock: boolean;
   product?: RetailProduct | null;
-  toast: DraftState["toast"];
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  return useMutation({
+  return useSaveAction({
     mutationFn: () => saveProduct({ draft, brands, hideInitialStock, product }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-product"] });
-      void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
-      toast({ title: product ? retailText("retail.productUpdated") : retailText("retail.productCreated") });
+    invalidate: [
+      ["retail-products"],
+      ["retail-catalog-navigation"],
+      ["retail-catalog-facets"],
+      ["retail-product"],
+      ["retail-brands"],
+    ],
+    success: product ? retailText("retail.productUpdated") : retailText("retail.productCreated"),
+    onSaved: () => {
       onOpenChange(false);
     },
-    onError: saveErrorToast(toast, { title: t("retail.useProductEditorState.couldNotSaveProduct") }),
+    errorTitle: t("retail.useProductEditorState.couldNotSaveProduct"),
   });
 }
 
@@ -112,7 +110,6 @@ export function useProductEditorState({
 }) {
   const draftState = useProductEditorDraft(product, open);
   const {
-    toast,
     isCreateOnly,
     hideInitialStock,
     draft,
@@ -161,7 +158,6 @@ export function useProductEditorState({
     brands: brandOptions,
     hideInitialStock,
     product,
-    toast,
     onOpenChange,
   });
 

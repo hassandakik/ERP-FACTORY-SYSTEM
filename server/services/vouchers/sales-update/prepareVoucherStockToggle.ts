@@ -11,19 +11,19 @@ import {
 import type { DbTransaction } from "../../../db";
 import { adjustInventory } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { assertNoBaleMirrorMovementTx } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
+import { assertNoBaleMirrorMovementTx } from "../../accounting/perpetualInventory/cutoverRefusal";
 import {
   moveTransferLegConservedTx,
   recordTransferValueMovedTx,
   reverseTransferLegExactTx,
-} from "../../../services/inventory/conservedStockTransfer";
-import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
+} from "../../inventory/conservedStockTransfer";
+import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
+import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
 import {
   lineValueMoved,
   restoreIssuedValueTx,
   reverseReceivedValueTx,
-} from "../../../services/inventory/value-exact-reversal/valueExactReversal";
+} from "../../inventory/value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 

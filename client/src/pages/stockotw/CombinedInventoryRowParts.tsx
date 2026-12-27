@@ -1,13 +1,13 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Row and footer pieces of the Combined Inventory group cards and item table.
 import { Badge } from "@/components/ui/badge";
-import { TableCell, TableFooter, TableRow } from "@/components/ui/table";
+import type { DataTableColumnInput } from "@/components/ui/data-table";
 import { ChevronRight, FolderOpen } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { activationProps } from "@/lib/keyboardActivation";
 import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { stockotwCatalog } from "@/i18n/catalog/stockotw";
+import { stockotwCatalog, stockotwText } from "@/i18n/catalog/stockotw";
 
 type Money = { costFieldsAllowed: boolean; formatAmount: (v: number) => string };
 
@@ -134,42 +134,79 @@ export function GroupsTotalsFooter({
   );
 }
 
-export function ItemDesktopRow({ row, costFieldsAllowed, formatAmount }: Money & { row: CombinedRow }) {
-  return (
-    <TableRow data-testid={`row-combined-${row.stockItemId ?? row.stockItemName}`}>
-      <TableCell className="font-medium">
-        {row.stockItemName}
-        {row.stockGroupName && (
-          <span className="ms-2">
-            <Badge variant="outline" className="text-xs font-normal">
-              {row.stockGroupName}
-            </Badge>
-          </span>
-        )}
-      </TableCell>
-      <TableCell className="text-end font-mono">
-        {row.otwQty > 0 ? (
-          <span className="text-primary font-semibold">{formatNumber(row.otwQty, 0)}</span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-      </TableCell>
-      <TableCell className="text-end font-mono">
-        {row.inHandQty > 0 ? formatNumber(row.inHandQty, 0) : <span className="text-muted-foreground">—</span>}
-      </TableCell>
-      <TableCell className="text-end font-mono font-semibold">{formatNumber(row.totalQty, 0)}</TableCell>
-      {costFieldsAllowed && (
+const noFigure = () => <span className="text-muted-foreground">—</span>;
+
+/** Desktop columns with the totals of every loaded item in the footer. */
+export function itemDesktopColumns({
+  count,
+  totals,
+  costFieldsAllowed,
+  formatAmount,
+}: Money & { count: number; totals: ItemTotals }): DataTableColumnInput<CombinedRow>[] {
+  return [
+    {
+      id: "name",
+      header: stockotwText("stockotw.itemName"),
+      className: "font-medium",
+      footer: stockotwText("stockotw.totalItems", { count: Number(count), count2: count }),
+      cell: (row) => (
         <>
-          <TableCell className="text-end font-mono text-muted-foreground">
-            {row.avgRate > 0 ? formatAmount(row.avgRate) : <span>—</span>}
-          </TableCell>
-          <TableCell className="text-end font-mono">
-            {row.combinedValue > 0 ? formatAmount(row.combinedValue) : <span className="text-muted-foreground">—</span>}
-          </TableCell>
+          {row.stockItemName}
+          {row.stockGroupName && (
+            <span className="ms-2">
+              <Badge variant="outline" className="text-xs font-normal">
+                {row.stockGroupName}
+              </Badge>
+            </span>
+          )}
         </>
-      )}
-    </TableRow>
-  );
+      ),
+    },
+    {
+      id: "otw",
+      header: stockotwText("stockotw.otwQty2"),
+      numeric: true,
+      className: "font-mono",
+      footer: formatNumber(totals.otwQty, 0),
+      footerClassName: "font-mono text-primary",
+      cell: (row) =>
+        row.otwQty > 0 ? <span className="text-primary font-semibold">{formatNumber(row.otwQty, 0)}</span> : noFigure(),
+    },
+    {
+      id: "inHand",
+      header: stockotwText("stockotw.inHandQty"),
+      numeric: true,
+      className: "font-mono",
+      footer: formatNumber(totals.inHandQty, 0),
+      footerClassName: "font-mono",
+      cell: (row) => (row.inHandQty > 0 ? formatNumber(row.inHandQty, 0) : noFigure()),
+    },
+    {
+      id: "total",
+      header: stockotwText("stockotw.totalQty"),
+      numeric: true,
+      className: "font-mono font-semibold",
+      footer: formatNumber(totals.totalQty, 0),
+      footerClassName: "font-mono",
+      cell: (row) => formatNumber(row.totalQty, 0),
+    },
+    costFieldsAllowed && {
+      id: "avgRate",
+      header: stockotwText("stockotw.avgRate"),
+      numeric: true,
+      className: "font-mono text-muted-foreground",
+      cell: (row) => (row.avgRate > 0 ? formatAmount(row.avgRate) : noFigure()),
+    },
+    costFieldsAllowed && {
+      id: "totalValue",
+      header: stockotwText("stockotw.totalValue"),
+      numeric: true,
+      className: "font-mono",
+      footer: formatAmount(totals.combinedValue),
+      footerClassName: "font-mono",
+      cell: (row) => (row.combinedValue > 0 ? formatAmount(row.combinedValue) : noFigure()),
+    },
+  ];
 }
 
 export function ItemMobileCard({ row, costFieldsAllowed, formatAmount }: Money & { row: CombinedRow }) {
@@ -218,31 +255,6 @@ export function ItemMobileCard({ row, costFieldsAllowed, formatAmount }: Money &
 type ItemTotals = { otwQty: number; inHandQty: number; totalQty: number; combinedValue: number };
 
 /** Totals over every item the search/group shows; column rules do not change them. */
-export function ItemsDesktopFooter({
-  count,
-  totals,
-  costFieldsAllowed,
-  formatAmount,
-}: Money & { count: number; totals: ItemTotals }) {
-  const { tNode } = useModuleTranslation(stockotwCatalog);
-  return (
-    <TableFooter className="bg-muted/40">
-      <TableRow className="font-semibold">
-        <TableCell>{tNode("stockotw.totalItems", { count: Number(count), count2: count })}</TableCell>
-        <TableCell className="text-end font-mono text-primary">{formatNumber(totals.otwQty, 0)}</TableCell>
-        <TableCell className="text-end font-mono">{formatNumber(totals.inHandQty, 0)}</TableCell>
-        <TableCell className="text-end font-mono">{formatNumber(totals.totalQty, 0)}</TableCell>
-        {costFieldsAllowed && (
-          <>
-            <TableCell className="text-end font-mono"></TableCell>
-            <TableCell className="text-end font-mono">{formatAmount(totals.combinedValue)}</TableCell>
-          </>
-        )}
-      </TableRow>
-    </TableFooter>
-  );
-}
-
 export function ItemsMobileTotal({
   count,
   totals,

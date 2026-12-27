@@ -1,5 +1,5 @@
 /**
- * server/routes/vouchers/voucherDetailBatching.ts: the related-data loader
+ * server/services/vouchers/voucherDetailBatching.ts: the related-data loader
  * behind GET /api/vouchers/:id. Covers each voucher-type branch (purchase,
  * sales, adjustment, transfer, other), the "no detail row" fallbacks, the
  * configured-price fallback to location prices, and missing names. Rows live
@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { loadVoucherRelatedData } from "../server/routes/vouchers/voucherDetailBatching";
+import { loadVoucherRelatedData } from "../server/services/vouchers/voucherDetailBatching";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item, voucher } from "./helpers/voucherReadFixture";
 

@@ -41,6 +41,7 @@
   "factory-raw.alreadyReceived": "Already received: {strong}",
   "factory-raw.alsoRewriteCompletedMix": "Also rewrite completed mix batches",
   "factory-raw.amount": "Amount",
+  "factory-raw.anUnexpectedErrorOccurred": "An unexpected error occurred",
   "factory-raw.anUnexpectedErrorOccurredCheck": "An unexpected error occurred. Check server logs.",
   "factory-raw.andClickFixAll": "and click \"Fix All\" to correct all affected mix-batch costs.",
   "factory-raw.applied": "Applied",

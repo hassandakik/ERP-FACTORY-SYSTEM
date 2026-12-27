@@ -92,6 +92,7 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
 }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
+  useOptionalApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
 }));
 vi.mock("@/components/accounts/UnifiedAccountPicker", () => ({
   UnifiedAccountPicker: (props: {

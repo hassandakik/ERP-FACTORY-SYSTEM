@@ -1,11 +1,10 @@
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import {
   toAdvanceRecord,
   today,
@@ -17,11 +16,9 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryEmployeeAdvancesTabState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "paid">("open");
@@ -89,7 +86,7 @@ export function useFactoryEmployeeAdvancesTabState() {
     },
   });
 
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: async (values: typeof addForm = addForm) => {
       const res = await fetch("/api/factory/employee-advances", {
         method: "POST",
@@ -109,18 +106,16 @@ export function useFactoryEmployeeAdvancesTabState() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.advanceRecorded") });
+    invalidate: [companyQueryKey("/api/factory/employee-advances", selectedCompany?.id)],
+    success: t("factory-payroll.advanceRecorded"),
+    onSaved: () => {
       setAddOpen(false);
       setAddForm({ employeeId: "", advanceDate: today(), amount: "", cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const repayMutation = useMutation({
+  const repayMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!repayOpen) return;
@@ -141,21 +136,19 @@ export function useFactoryEmployeeAdvancesTabState() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.repaymentRecorded") });
+    invalidate: [
+      companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
+      companyQueryKey("/api/factory/employee-advance-repayments", selectedCompany?.id),
+    ],
+    success: t("factory-payroll.repaymentRecorded"),
+    onSaved: () => {
       setRepayOpen(null);
       setRepayForm({ repaymentDate: today(), amount: "", cashAccountId: "", notes: "" });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-advance-repayments", selectedCompany?.id),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/employee-advances/${id}`, { method: "DELETE", credentials: "include" });
@@ -164,14 +157,12 @@ export function useFactoryEmployeeAdvancesTabState() {
         throw new Error(e.message);
       }
     },
-    onSuccess: () => {
-      toast({ title: t("factory-payroll.advanceDeleted") });
+    invalidate: [companyQueryKey("/api/factory/employee-advances", selectedCompany?.id)],
+    success: t("factory-payroll.advanceDeleted"),
+    onSaved: () => {
       setDeleteConfirm(null);
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.deleteFailed") }),
+    errorTitle: t("factory-payroll.deleteFailed"),
   });
 
   const totalOutstanding = useMemo(

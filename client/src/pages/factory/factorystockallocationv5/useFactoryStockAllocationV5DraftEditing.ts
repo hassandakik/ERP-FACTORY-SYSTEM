@@ -1,8 +1,7 @@
 // Extracted from ./useFactoryStockAllocationV5DataModel.ts
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
 import type { V5Row } from "./types";
 import type { useFactoryStockAllocationV5State } from "./useFactoryStockAllocationV5State";
@@ -64,20 +63,16 @@ export function useFactoryStockAllocationV5DraftEditing({
     setEditDraftQtys(initQtys);
   }
 
-  const editDraftMut = useMutation({
+  const editDraftMut = useSaveAction({
     mutationFn: editDraftRequest,
-    onSuccess: (data: { updated?: number }) => {
-      toast({ title: t("factory-sales.draftQuantitiesUpdatedLines", { updated: String(data?.updated ?? 0) }) });
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: (data: { updated?: number }) =>
+      t("factory-sales.draftQuantitiesUpdatedLines", { updated: String(data?.updated ?? 0) }),
+    onSaved: () => {
       setEditDraftDialog(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
-    onError: (err: ClientErrorLike) => {
-      toast({
-        title: t("factory-sales.errorUpdatingQuantities"),
-        description: err.message ?? t("factory-sales.unknownError"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-sales.errorUpdatingQuantities"),
+    errorFallback: t("factory-sales.unknownError"),
   });
 
   function submitEditDraft() {

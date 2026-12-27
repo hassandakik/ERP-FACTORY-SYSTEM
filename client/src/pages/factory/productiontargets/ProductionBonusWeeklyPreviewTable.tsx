@@ -19,7 +19,7 @@ import type { WeeklyFlatBonusProposal, WeeklyFlatWorkerProposal } from "@shared/
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { SaveActionResult } from "@/hooks/use-save-action";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
@@ -74,7 +74,7 @@ export function ProductionBonusWeeklyPreviewTable({
   setReviewNote: Dispatch<SetStateAction<string>>;
   setDecision: Dispatch<SetStateAction<{ workerId: number; status: Decision } | null>>;
   decision: { workerId: number; status: Decision } | null;
-  saveDecision: UseMutationResult<{ replayed: boolean }, Error, void, unknown>;
+  saveDecision: SaveActionResult<{ replayed: boolean }>;
   selectedWorker: ReviewableWorker | undefined;
   reviewNote: string;
 }) {

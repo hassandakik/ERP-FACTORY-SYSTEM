@@ -6,7 +6,8 @@ import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraI
  * This is deliberately not a proforma editor and never updates its master.
  */
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,6 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { searchAny } from "@shared/searchNormalization";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -34,7 +34,6 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
@@ -54,7 +53,6 @@ export function ContainerExtraItemsDialog({
   status?: string | null;
 }) {
   const { t, tNode } = useModuleTranslation(factoryContainersCatalog);
-  const { toast } = useToast();
   const appMode = useAppMode();
   const recordChanges = useExistingRecordChangeAccess();
   const request = getApiRequest(appMode);
@@ -105,7 +103,7 @@ export function ContainerExtraItemsDialog({
   }, [products, search]);
 
   const refresh = () => refreshContainerExtraItems(endpoint);
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: async () => {
       const res = await request("PUT", endpoint, {
         articleCode: selectedCode,
@@ -114,28 +112,28 @@ export function ContainerExtraItemsDialog({
       });
       return res.json();
     },
-    onSuccess: () => {
+    success: {
+      title: t("factory-containers.containerItemSaved"),
+      description: t("factory-containers.onlyThisLoadingS"),
+    },
+    onSaved: () => {
       refresh();
-      toast({
-        title: t("factory-containers.containerItemSaved"),
-        description: t("factory-containers.onlyThisLoadingS"),
-      });
       setSelectedCode("");
       setQuantity("1");
       setPriceInput("");
       setSearch("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.couldNotSaveExtra") }),
+    errorTitle: t("factory-containers.couldNotSaveExtra"),
   });
-  const remove = useMutation({
+  const remove = useSaveAction({
     mutationFn: async (articleCode: string) => {
       await request("DELETE", `${endpoint}/${encodeURIComponent(articleCode)}`);
     },
-    onSuccess: () => {
+    success: t("factory-containers.extraItemRemovedFrom"),
+    onSaved: () => {
       refresh();
-      toast({ title: t("factory-containers.extraItemRemovedFrom") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.couldNotRemoveItem") }),
+    errorTitle: t("factory-containers.couldNotRemoveItem"),
   });
   if (!authorized || !orderId || !customerId || !editable) return null;
 
