@@ -1,4 +1,5 @@
 // Extracted from ./exports.ts
+import { loadFileDates } from "../../../lib/fileDates";
 import { drawCompanyLogo, streamPdf } from "../../../lib/pdfDocument";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
@@ -119,7 +120,7 @@ export function registerProformaPdfExportRoute(app: Express) {
 
       // ── Meta info ──
       const metaY = headerBottom + 12;
-      const dateStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+      const dateStr = (await loadFileDates(req.session.userId)).day(new Date());
       doc.fillColor("#000000").fontSize(10).font("Helvetica");
       doc
         .text(`Customer:`, 40, metaY, { continued: true })

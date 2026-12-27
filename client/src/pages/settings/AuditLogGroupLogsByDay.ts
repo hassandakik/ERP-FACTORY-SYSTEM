@@ -1,7 +1,7 @@
 // Extracted from ./AuditLog.tsx to keep that module under the source-size cap.
 import type { SettingsAuditLogRow } from "./settingsTypes";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { toIsoLocalDate, formatWeekdayDate } from "@/lib/format/dates";
 import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 export const ACTION_FILTER_OPTIONS: { label: string; value: string }[] = [
   {
@@ -111,16 +111,9 @@ export function groupLogsByDay(logs: SettingsAuditLogRow[]): DayGroup[] {
   }
 
   return [...dayMap.entries()].map(([dateKey, dayLogs]) => {
-    const [year, month, day] = dateKey.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
     return {
       dateKey,
-      dateLabel: date.toLocaleDateString("en-US", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
+      dateLabel: formatWeekdayDate(dateKey, "long"),
       logs: dayLogs,
     };
   });

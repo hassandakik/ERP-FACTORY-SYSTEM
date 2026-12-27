@@ -5,12 +5,12 @@
  * the difference and the % change; export the same numbers to Excel.
  */
 import { defined } from "@shared/defined";
-import { fireEvent,screen,waitFor,within } from "@testing-library/react";
-import { describe,expect,it,vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import ProductComparisonCharts from "@/pages/factory/productcomparison/ProductComparisonCharts";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { renderPage,respond,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { REPORT_URL } from "./productionComparisonFixtures";
 
@@ -108,7 +108,7 @@ describe("Product Comparison", () => {
     await compareDay(page, "2026-11-20");
     await pickProducts(page, "Cream Shirts", "Grade2 Jeans");
 
-    await waitFor(() => expect(stat("Selected total")).toBe("16Nov 20, 2026"));
+    await waitFor(() => expect(stat("Selected total")).toBe("1620/11/2026"));
     expect(queries(page)).toEqual(
       expect.arrayContaining([
         "from=2026-11-20&to=2026-11-20&valuationMode=selling",
@@ -116,7 +116,7 @@ describe("Product Comparison", () => {
       ])
     );
     expect(stat("Selected products")).toBe("2");
-    expect(stat("Comparison total")).toBe("8Nov 19, 2026");
+    expect(stat("Comparison total")).toBe("819/11/2026");
     expect(stat("Difference")).toBe("+8+100.0%");
 
     expect(within(card(1)).getByRole("heading").textContent).toBe("Cream Shirts");
@@ -129,7 +129,7 @@ describe("Product Comparison", () => {
     ).toBe("Difference+4ChangeN/A");
 
     await page.user.click(screen.getByTestId("product-comparison-metric-weight"));
-    expect(stat("Selected total")).toBe("740.5 kgNov 20, 2026");
+    expect(stat("Selected total")).toBe("740.5 kg20/11/2026");
     expect(stat("Difference")).toBe("+340.5 kg+85.1%");
     expect(
       defined(card(1).querySelector(".pc-chart-footer"), "...(1).querySelector('.pc-chart-footer')").textContent
@@ -145,7 +145,7 @@ describe("Product Comparison", () => {
     await page.user.click(screen.getByTestId("product-comparison-direction-next"));
     await waitFor(() => expect(queries(page)).toContain("from=2026-11-21&to=2026-11-21&valuationMode=selling"));
     await waitFor(() => expect(stat("Difference")).toBe("00.0%"));
-    expect(stat("Comparison total")).toBe("12Nov 21, 2026");
+    expect(stat("Comparison total")).toBe("1221/11/2026");
 
     await page.user.click(screen.getByTestId("product-comparison-direction-previous"));
     await page.user.click(screen.getByTestId("product-comparison-period-month"));
@@ -223,7 +223,7 @@ describe("Product Comparison", () => {
     await screen.findByText("Choose products to compare");
     await compareDay(page, "2026-11-20");
     await pickProducts(page, "Cream Shirts", "Grade2 Jeans");
-    await waitFor(() => expect(stat("Selected total")).toBe("16Nov 20, 2026"));
+    await waitFor(() => expect(stat("Selected total")).toBe("1620/11/2026"));
     await page.user.click(screen.getByRole("button", { name: "Export" }));
     await page.user.click(await screen.findByRole("menuitem", { name: "Export Excel" }));
     await waitFor(() => expect(exportOperationalWorkbook).toHaveBeenCalledTimes(1));
@@ -231,8 +231,8 @@ describe("Product Comparison", () => {
     expect(title).toBe("Product Comparison Bales");
     expect(sheets[0].columns.map((column) => column.header)).toEqual([
       "Products",
-      "Selected: Nov 20, 2026",
-      "Compared: Nov 19, 2026",
+      "Selected: 20/11/2026",
+      "Compared: 19/11/2026",
       "Difference",
       "Change %",
     ]);

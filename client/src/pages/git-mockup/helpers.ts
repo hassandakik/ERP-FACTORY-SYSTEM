@@ -1,3 +1,4 @@
+import { formatTrackingDay } from "@/lib/format";
 import type { ApiAllocatedRow, ApiAllocStatus, EnrichedContainerApi } from "./types";
 import { gitMockupText } from "@/i18n/catalog/git-mockup";
 
@@ -19,9 +20,7 @@ export function gitContainersUrl({
 }
 
 export function fmtD(d: string | null) {
-  if (!d) return "—";
-  const [y, m, day] = d.split("-");
-  return `${day}/${m}/${y.slice(2)}`;
+  return formatTrackingDay(d);
 }
 
 export const parseNum = (v: string | null | undefined): number => parseFloat(v ?? "0") || 0;

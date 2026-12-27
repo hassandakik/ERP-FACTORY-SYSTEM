@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -14,7 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { formatNumber, type OffloadDetailData } from "./OffloadDetailChargeRow";
+import { type OffloadDetailData } from "./OffloadDetailChargeRow";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
@@ -54,9 +55,9 @@ export function OffloadDetailSuspendToggle({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {offload.optional
-              ? t("offload-detail.reAddAllBales", { totalBales: String(formatNumber(Number(offload.totalBales))) })
+              ? t("offload-detail.reAddAllBales", { totalBales: String(formatQuantity(Number(offload.totalBales))) })
               : t("offload-detail.removeAllBalesStock", {
-                  totalBales: String(formatNumber(Number(offload.totalBales))),
+                  totalBales: String(formatQuantity(Number(offload.totalBales))),
                 })}
           </AlertDialogDescription>
         </AlertDialogHeader>

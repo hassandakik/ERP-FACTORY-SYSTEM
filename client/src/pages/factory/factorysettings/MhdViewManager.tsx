@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import type { MessageParamValue } from "@shared/i18n/messageFormat";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,7 +242,7 @@ export function MhdViewManager() {
         </div>
         <p className="text-sm text-muted-foreground">
           {t("mhd.savedRevision")} {data?.revision ?? 0} · {data?.rows.length ?? 0} {t("mhd.sortedProducts")}
-          {data?.updatedAt ? " · " + t("mhd.lastPublished") + " " + new Date(data.updatedAt).toLocaleString() : ""}
+          {data?.updatedAt ? " · " + t("mhd.lastPublished") + " " + formatDateTime(data.updatedAt) : ""}
         </p>
         {issues.length > 0 && (
           <div className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">

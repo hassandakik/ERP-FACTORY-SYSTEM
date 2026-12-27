@@ -5,7 +5,7 @@ import { memo } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatDate } from "@/lib/format";
 import { formatDatePattern } from "@/lib/format/dates";
 import { cn } from "@/lib/utils";
 import { formatDisplay } from "./DailyScanTypes";
@@ -27,8 +27,7 @@ const dash = <span className="text-muted-foreground">—</span>;
 
 function producedOn(date: string | null | undefined) {
   if (!date) return dash;
-  const [y, m, d] = date.split("-");
-  return `${d}/${m}/${y}`;
+  return formatDate(date);
 }
 
 /** Columns shared by the unverified and scanned lists; scanned rows are muted. */

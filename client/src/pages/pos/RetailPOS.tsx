@@ -90,15 +90,7 @@ export default function RetailPOS() {
         subtitle={t("pos.modern.createSale")}
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setReturnDialogOpen(true)}
-              disabled={!selectedLocation?.id}
-              data-testid="retail-open-returns"
-            >
-              <RotateCcw className="me-2 h-4 w-4" /> {mt("pos.retailPOS.returnExchange")}
-            </Button>
+            <RetailReturnButton disabled={!selectedLocation?.id} onClick={() => setReturnDialogOpen(true)} />
             <PosSaleSubmitButton
               type="button"
               disabled={!canCompleteSale}
@@ -233,5 +225,22 @@ export default function RetailPOS() {
         }}
       />
     </PosSaleScreen>
+  );
+}
+
+/** Phones drop the icon so the label stays on one line beside Save. */
+function RetailReturnButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClick}
+      disabled={disabled}
+      data-testid="retail-open-returns"
+      className="max-sm:flex-auto! max-sm:whitespace-nowrap!"
+    >
+      <RotateCcw className="h-4 w-4 max-sm:hidden" /> {t("pos.retailPOS.returnExchange")}
+    </Button>
   );
 }

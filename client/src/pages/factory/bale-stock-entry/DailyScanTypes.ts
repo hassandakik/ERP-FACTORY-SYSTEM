@@ -1,4 +1,4 @@
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { toIsoLocalDate, formatDate } from "@/lib/format/dates";
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 
 export function toLocalDateStr(d: Date): string {
@@ -12,8 +12,7 @@ export function addDays(dateStr: string, n: number): string {
 }
 
 export function formatDisplay(dateStr: string): string {
-  const [y, m, day] = dateStr.split("-");
-  return `${day}/${m}/${y}`;
+  return formatDate(dateStr);
 }
 
 export interface DayBale {

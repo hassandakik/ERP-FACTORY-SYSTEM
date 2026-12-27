@@ -1,7 +1,8 @@
+import { formatNumber } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { ComparisonItem } from "../types";
-import { fmtNum } from "../utils";
+
 import {
   FactoryPendingInvoiceVerifyComparisonSection,
   type Model,
@@ -191,7 +192,7 @@ function mismatchColumns(
       header: factorySalesText("factory-sales.expected"),
       numeric: true,
       className: (row) => `font-mono ${row.extra ? "text-muted-foreground" : ""}`,
-      cell: (row) => (row.extra ? "0" : fmtNum(Number(row.expected))),
+      cell: (row) => (row.extra ? "0" : formatNumber(Number(row.expected))),
     },
     {
       id: "loaded",
@@ -224,11 +225,12 @@ function mismatchColumns(
 }
 
 function RemainingQuantity({ row }: { row: MismatchRow }) {
-  if (row.extra) return <span className="text-warning-soft-foreground font-medium">+{fmtNum(row.loaded)}</span>;
+  if (row.extra) return <span className="text-warning-soft-foreground font-medium">+{formatNumber(row.loaded)}</span>;
   const remaining = row.expected - row.loaded;
-  if (remaining > 0) return <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>;
+  if (remaining > 0)
+    return <span className="text-destructive-soft-foreground font-medium">{formatNumber(remaining)}</span>;
   if (remaining < 0)
-    return <span className="text-success-soft-foreground font-medium">+{fmtNum(Math.abs(remaining))}</span>;
+    return <span className="text-success-soft-foreground font-medium">+{formatNumber(Math.abs(remaining))}</span>;
   return <span className="text-muted-foreground">0</span>;
 }
 

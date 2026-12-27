@@ -109,7 +109,15 @@ export function registerAccountStatementPdfRoutes(app: Express) {
       if (!dateRange.ok) return res.status(400).json({ message: dateRange.message });
 
       const { generateAccountStatementPdf } = await import("../../lib/accountStatementPdfGenerator");
-      const pdfBuf = await generateAccountStatementPdf({ accountType, accountId, companyId, startDate, endDate, lang });
+      const pdfBuf = await generateAccountStatementPdf({
+        accountType,
+        accountId,
+        companyId,
+        startDate,
+        endDate,
+        lang,
+        userId: req.session.userId,
+      });
       assertValidPdfBuffer(pdfBuf);
 
       const resolvedName = await resolveStatementName(accountType, accountId);

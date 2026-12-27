@@ -59,6 +59,10 @@ const EXAMPLES = {
     'cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };',
     'cell.fill = solidFill("FF1F3864");',
   ],
+  "file-dates": [
+    'const printed = new Date().toLocaleDateString("en-GB");',
+    "const printed = fileDates.day(new Date());",
+  ],
   "pdf-document": ['doc.on("data", (chunk) => chunks.push(chunk));', "const bytes = pdfBytes(doc);"],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],

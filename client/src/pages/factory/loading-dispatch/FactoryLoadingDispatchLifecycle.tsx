@@ -1,3 +1,4 @@
+import { formatOrDash } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { FileClock, Loader2, RotateCcw, UnlockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   errorMessage,
-  fmt,
   useFactoryLoadingDispatchLifecycleState,
   type Props,
 } from "./useFactoryLoadingDispatchLifecycleState";
@@ -171,16 +171,16 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
               </p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">
-                  {tNode("factory-loading.verified2", { fmt: fmt(frozen.data.summary?.verifiedBales) })}
+                  {tNode("factory-loading.verified2", { fmt: formatOrDash(frozen.data.summary?.verifiedBales) })}
                 </Badge>
                 <Badge variant="secondary">
-                  {tNode("factory-loading.expected3", { fmt: fmt(frozen.data.summary?.expectedBales) })}
+                  {tNode("factory-loading.expected3", { fmt: formatOrDash(frozen.data.summary?.expectedBales) })}
                 </Badge>
                 <Badge variant="secondary">
-                  {tNode("factory-loading.missing2", { fmt: fmt(frozen.data.summary?.missingBales) })}
+                  {tNode("factory-loading.missing2", { fmt: formatOrDash(frozen.data.summary?.missingBales) })}
                 </Badge>
                 <Badge variant="secondary">
-                  {tNode("factory-loading.scannedKg2", { fmt: fmt(frozen.data.summary?.verifiedWeightKg, 3) })}
+                  {tNode("factory-loading.scannedKg2", { fmt: formatOrDash(frozen.data.summary?.verifiedWeightKg) })}
                 </Badge>
               </div>
               {frozen.data.approvedWithDiscrepancies && (
@@ -195,10 +195,10 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                     {frozen.data.comparison.articles.map((row) => (
                       <tr key={row.articleCode} className="border-t dark:border-slate-700">
                         <td className="px-3 py-2 font-mono">{row.articleCode}</td>
-                        <td className="px-3 py-2 text-end">{fmt(row.expectedQty)}</td>
-                        <td className="px-3 py-2 text-end">{fmt(row.scannedQty)}</td>
-                        <td className="px-3 py-2 text-end">{fmt(row.missingQty)}</td>
-                        <td className="px-3 py-2 text-end">{fmt(row.extraQty)}</td>
+                        <td className="px-3 py-2 text-end">{formatOrDash(row.expectedQty)}</td>
+                        <td className="px-3 py-2 text-end">{formatOrDash(row.scannedQty)}</td>
+                        <td className="px-3 py-2 text-end">{formatOrDash(row.missingQty)}</td>
+                        <td className="px-3 py-2 text-end">{formatOrDash(row.extraQty)}</td>
                       </tr>
                     ))}
                   </tbody>

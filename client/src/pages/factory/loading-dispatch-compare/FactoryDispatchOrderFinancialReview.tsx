@@ -2,6 +2,7 @@
  * Phase 7 — order-wide, supervisor-signed reconciliation.
  * Mounted on the EXISTING All Trips comparison page (not a separate menu).
  */
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, Loader2, ShieldCheck, Truck } from "lucide-react";
@@ -19,7 +20,6 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import FactoryDispatchCombinedInvoicePanel from "./FactoryDispatchCombinedInvoicePanel";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText, FactoryLoadingMessage } from "@/i18n/catalog/factory-loading";
 
@@ -297,7 +297,7 @@ function approvalDetails(value: DispatchOrderReconciliation) {
         <p className="mt-1 text-muted-foreground">
           <FactoryLoadingMessage
             k="factory-loading.approved"
-            params={{ value: new Date(value.approval.approvedAt).toLocaleString(), reason: value.approval.reason }}
+            params={{ value: formatDateTime(value.approval.approvedAt), reason: value.approval.reason }}
           />
         </p>
         <p className="mt-1 font-mono text-[10px] text-muted-foreground break-all">

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { paymentDayKey } from "./rentalReportingPresentation";
 import type { RentalModule } from "./rentalModulePolicy";
 import { propertiesText } from "@/i18n/catalog/properties";
@@ -6,12 +7,7 @@ import { propertiesText } from "@/i18n/catalog/properties";
 export function rentalPaymentDateLabel(rawDate: string): string {
   const day = paymentDayKey(rawDate);
   if (!day) return rawDate || "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(day + "T00:00:00.000Z"));
+  return formatDate(day);
 }
 
 /** A single presentation policy; server authorization is authoritative. */

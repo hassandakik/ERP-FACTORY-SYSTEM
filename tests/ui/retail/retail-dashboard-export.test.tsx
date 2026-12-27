@@ -66,7 +66,7 @@ describe("Retail dashboard — export", () => {
         headers: ["Product", "Code", "Color", "Size", "Qty", "Last sale"],
         rows: [
           ["Silk Scarf", "SS-1", "Red", "One Size", 7, "Never"],
-          ["Wool Coat", "WC-1", "Grey", "L", 2, new Date("2026-08-15T12:00:00Z").toLocaleDateString()],
+          ["Wool Coat", "WC-1", "Grey", "L", 2, "15/08/2026"],
         ],
       },
     ]);

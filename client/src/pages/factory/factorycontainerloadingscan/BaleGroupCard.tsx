@@ -4,7 +4,7 @@
  * (which re-renders the page on every character) does not re-render every
  * loaded bale; a 40ft container holds several hundred.
  */
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatDate, formatTime } from "@/lib/format";
 import { memo, useMemo } from "react";
 import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -23,16 +23,7 @@ export function formatScanDateTime(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const dateText = date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const timeText = date.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `${dateText} • ${timeText}`;
+  return `${formatDate(date)} • ${formatTime(date)}`;
 }
 
 interface BaleGroupCardProps {

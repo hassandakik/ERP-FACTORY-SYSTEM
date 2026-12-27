@@ -9,7 +9,6 @@ import {
   calculatePLTotal,
   cashSignedBalance,
   calculateTotal,
-  formatCurrency,
   formatSignedSmartCurrency,
   formatSmartCurrency,
   groupAccountsByParent,
@@ -266,10 +265,6 @@ describe("analytics account math", () => {
   });
 
   it("drops decimals on whole amounts and always formats the magnitude", () => {
-    expect(formatCurrency(1500)).toBe("$1,500");
-    expect(formatCurrency(1500.5)).toBe("$1,500.50");
-    expect(formatCurrency(-1500)).toBe("$1,500");
-
     expect(formatSmartCurrency(1500)).toBe("$1,500");
     expect(formatSmartCurrency(1500.5)).toBe("$1,500.50");
     expect(formatSmartCurrency(-1500.5)).toBe("$1,500.50");

@@ -1,4 +1,4 @@
-import { formatScanClock } from "@/lib/format/dates";
+import { formatScanClock, formatDate } from "@/lib/format/dates";
 import type { PressingCondensedRow } from "./pressingReportClient";
 import type { PressingDetailRow } from "./PressingDetailRow";
 import type { PressingReportColumn } from "@shared/pressingReportContracts";
@@ -20,7 +20,7 @@ const cellFormatters: Record<PressingReportColumn, (row: ReportRow) => string | 
   machineName: (row) => row.machineName,
   operatorName: (row) => row.operatorName?.trim() || factorySetupText("factory-setup.displayNameNotSet"),
   shiftId: (row) => row.shiftId ?? "—",
-  productionDate: (row) => row.productionDate.split("-").reverse().join("/"),
+  productionDate: (row) => formatDate(row.productionDate),
   confirmedAt: (row) => ("id" in row ? pressingDisplayDateTime(row.confirmedAt, row.timezoneName) : "—"),
   deviceCapturedAt: (row) => ("id" in row ? pressingDisplayDateTime(row.deviceCapturedAt) : "—"),
   secondsSincePrevious: (row) =>

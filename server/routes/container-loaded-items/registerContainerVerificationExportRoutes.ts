@@ -1,4 +1,5 @@
 // Extracted from ./reports.ts to keep that module under the source-size cap.
+import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, RequestHandler, Response } from "express";
@@ -28,7 +29,9 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
           fullComparison,
         } = verificationExportDataResult;
 
+        const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
         const verificationExportWorkbookResult = createVerificationExportWorkbook({
+          printedOn,
           supplier,
           supplierId,
           container,
@@ -113,7 +116,7 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
           ["Supplier", supplier?.legalName || ""],
           ["Container", container?.containerNumber || ""],
           ["Proforma", proforma.reference],
-          ["Date", new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
+          ["Date", printedOn],
         ];
         for (const [label, value] of infoRows) {
           const r = summarySheet.addRow([label, value]);
@@ -153,10 +156,6 @@ export function registerContainerVerificationExportRoutes(app: Express, requireA
 
         summarySheet.getColumn(1).width = 28;
         summarySheet.getColumn(2).width = 18;
-
-        workbook.worksheets.forEach((ws, idx: number) => {
-          if (idx > 0) return;
-        });
 
         const safeSupplier = (supplier?.legalName || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
         const safeContainer = (container?.containerNumber || String(containerId)).replace(/[^a-zA-Z0-9]/g, "");

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { CheckCircle2, Trash2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmtDate } from "../utils";
+
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollAttendanceDetailDialog } from "./PayrollAttendanceDetailDialog";
 import { PayrollPayWorkerDialog } from "./PayrollPayWorkerDialog";
@@ -209,7 +210,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
                 value: (
                   <strong>
                     {deleteBatchGroup
-                      ? `${fmtDate(deleteBatchGroup.periodStart, (d) => d.toString())} – ${fmtDate(deleteBatchGroup.periodEnd, (d) => d.toString())}`
+                      ? `${formatDate(deleteBatchGroup.periodStart, { placeholder: "—" })} – ${formatDate(deleteBatchGroup.periodEnd, { placeholder: "—" })}`
                       : ""}
                   </strong>
                 ),

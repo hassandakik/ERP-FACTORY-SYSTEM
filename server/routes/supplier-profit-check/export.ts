@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 /**
@@ -117,7 +118,7 @@ export function registerSupplierProfitExportRoutes(app: Express, officeOnly: Req
         sheet.getCell("D2").value = `Ref: ${proforma.reference}`;
         sheet.getCell("D2").alignment = { horizontal: "right" };
         sheet.mergeCells("A3:C3");
-        sheet.getCell("A3").value = `Date: ${new Date().toLocaleDateString()}`;
+        sheet.getCell("A3").value = `Date: ${(await loadFileDates(req.session.userId)).day(new Date())}`;
         sheet.mergeCells("D3:E3");
         sheet.getCell("D3").value = proforma.notes || "";
         for (const address of ["A2", "D2", "A3", "D3"]) {

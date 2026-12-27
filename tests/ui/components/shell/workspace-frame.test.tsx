@@ -160,10 +160,10 @@ describe("Go to date", () => {
   }
 
   it.each([
-    ["06052026", "2026-06-05"],
-    ["6/5/2026", "2026-06-05"],
+    ["06052026", "2026-05-06"],
+    ["6/5/2026", "2026-05-06"],
     ["2026-06-05", "2026-06-05"],
-  ])("reads %s and closes", async (typed, date) => {
+  ])("reads %s in the user's day-first order and closes", async (typed, date) => {
     const onDate = vi.fn();
     const page = renderPage(<Jump onDate={onDate} />);
     await page.user.type(await screen.findByLabelText("Date to jump to"), `${typed}{Enter}`);
@@ -179,7 +179,7 @@ describe("Go to date", () => {
     await page.user.type(input, "tomorrow{Enter}");
     expect(screen.getByText(/Unrecognised date/)).toBeInTheDocument();
     await page.user.clear(input);
-    await page.user.type(input, "08/01/2026{Enter}");
+    await page.user.type(input, "01/08/2026{Enter}");
     expect(screen.getByText("Date is outside the permitted range")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
     await page.user.click(screen.getByRole("button", { name: "Cancel" }));

@@ -1,12 +1,9 @@
 // Extracted from ./exportRoutes.ts to keep that module under the source-size cap.
-import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { pool } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { logger } from "../../lib/logger";
-import { getJob, releaseJobArchive } from "../../services/exportJobManager";
-import { streamTemporaryExportArchive } from "../../helpers/temporaryExportArchive";
+import { getExportJob, sendExportJobFile } from "../../services/exportJobs";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { startExportJob } from "./startExportJob";
@@ -173,53 +170,45 @@ export function registerExportJobRoutes(
   // ── Async export job: start ────────────────────────────────────────────────
 
   app.post("/api/export/start", guard, validateRequest(startExportInput), async (req: Request, res: Response) => {
-    const exportJobResult = startExportJob(req, res);
-    if (exportJobResult.done) return exportJobResult.value;
-    const { mode, fromDate, toDate, _t, job } = exportJobResult;
-
-    return runExportJobInBackground({ mode, job, fromDate, toDate, _t });
+    try {
+      const exportJobResult = await startExportJob(req, res);
+      if (exportJobResult.done) return exportJobResult.value;
+      const { mode, fromDate, toDate, _t, job } = exportJobResult;
+      return runExportJobInBackground({ mode, job, fromDate, toDate, _t });
+    } catch (error: unknown) {
+      return sendHttpError(res, error);
+    }
   });
 
   // ── Async export job: poll status ──────────────────────────────────────────
 
-  app.get("/api/export/job/:jobId", guard, (req: Request, res: Response) => {
-    const job = getJob(req.params.jobId);
-    if (!job) return res.status(404).json({ message: "Job not found" });
-    res.json({
-      status: job.status,
-      steps: job.steps,
-      error: job.error,
-      hasZip: Boolean(job.zipFilePath || job.zipBuffer),
-      zipSizeBytes: job.zipSizeBytes,
-    });
+  app.get("/api/export/job/:jobId", guard, async (req: Request, res: Response) => {
+    try {
+      const job = await getExportJob(String(req.params.jobId), "all-companies");
+      if (!job) return res.status(404).json({ message: "Job not found" });
+      res.json({
+        status: job.status === "failed" ? "error" : job.status,
+        steps: job.steps,
+        error: job.error ?? undefined,
+        hasZip: job.hasFile,
+        zipSizeBytes: job.sizeBytes ?? undefined,
+      });
+    } catch (error: unknown) {
+      sendHttpError(res, error);
+    }
   });
 
   // ── Async export job: download zip ─────────────────────────────────────────
 
   app.get("/api/export/download/:jobId", guard, async (req: Request, res: Response) => {
-    const job = getJob(req.params.jobId);
-    if (!job) return res.status(404).json({ message: "Job not found" });
-    if (!job.zipFilePath) return res.status(400).json({ message: "ZIP not ready" });
-
-    const dateLabel = utcToday();
     try {
-      await streamTemporaryExportArchive(res, job.zipFilePath, `DailyExport_${dateLabel}.zip`);
-    } catch (err: unknown) {
-      logger.error("Export archive download failed", {
-        module: "export",
-        action: "download",
-        jobId: job.id,
-        error: err,
-      });
-      if (!res.headersSent) {
-        sendHttpError(res, err);
-      } else if (!res.writableEnded) {
-        res.destroy(err instanceof Error ? err : undefined);
+      const job = await getExportJob(String(req.params.jobId), "all-companies");
+      if (!job) return res.status(404).json({ message: "Job not found" });
+      if (!(await sendExportJobFile(res, job.id, job.fileName))) {
+        res.status(400).json({ message: "ZIP not ready" });
       }
-    } finally {
-      // A completed archive is single-use. Remove it after success, disconnect,
-      // or stream failure so large temporary files cannot accumulate on disk.
-      releaseJobArchive(job);
+    } catch (error: unknown) {
+      sendHttpError(res, error);
     }
   });
   return {};

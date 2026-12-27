@@ -1,3 +1,4 @@
+import { loadFileDates, type FileDates } from "../../../lib/fileDates";
 import { solidFill } from "../../../lib/excelSheet";
 import { sendWorkbook } from "../../../excelHelper";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -42,7 +43,8 @@ const fmtNum = (v: unknown) => Number(v || 0);
 function addStatementHeader(
   ws: Worksheet,
   unit: typeof propertyUnits.$inferSelect,
-  contract: typeof propertyContracts.$inferSelect
+  contract: typeof propertyContracts.$inferSelect,
+  fileDates: FileDates
 ) {
   // Title row
   const titleRow = ws.addRow(["RENTAL STATEMENT", "", "", "", ""]);
@@ -63,16 +65,7 @@ function addStatementHeader(
   };
   addInfo("Unit", `${unit.locationGroup} / ${unit.unitNumber}`);
   addInfo("Tenant", contract.tenantName);
-  addInfo(
-    "Start Date",
-    contract.startDate
-      ? new Date(contract.startDate).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : ""
-  );
+  addInfo("Start Date", fileDates.day(contract.startDate));
   addInfo(
     "Monthly Rent",
     `$${fmtNum(contract.rentalAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -177,7 +170,8 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
         { key: "notes", width: 28 },
       ];
 
-      const hdr = addStatementHeader(ws, unit, contract);
+      const fileDates = await loadFileDates(req.session.userId);
+      const hdr = addStatementHeader(ws, unit, contract, fileDates);
       // Data rows — only count expected for months up to today so advance payments show as credit
       const nowDate = new Date();
       const nowYear = nowDate.getUTCFullYear();
@@ -258,11 +252,7 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
 
         for (const p of rows) {
           const r = ws.addRow([
-            new Date(p.paymentDate).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
+            fileDates.day(p.paymentDate),
             `${MONTH_LABELS[p.forMonth]} ${p.forYear}`,
             Number(p.amount || 0),
             p.notes || "",

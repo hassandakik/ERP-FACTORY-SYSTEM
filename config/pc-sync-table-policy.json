@@ -15,6 +15,8 @@
     "direct_messages": "Private messages between users.",
     "direct_message_clears": "Which private messages each person has cleared; kept with direct_messages in the cloud.",
     "uploaded_images": "Uploaded pictures stay in the cloud; offline PCs never held them.",
+    "temporary_server_data": "Files and list pages kept for minutes by the cloud servers; never replicated.",
+    "export_jobs": "Short-lived cloud export files; never replicated.",
     "import_undo_snapshots": "Two-hour undo of a cloud tracking import; never replicated.",
     "notification_push_subscriptions": "Web Push endpoint and authentication secrets; never replicate to offline PCs.",
     "notification_push_preferences": "Personal cloud Web Push preferences; never replicate to offline PCs.",

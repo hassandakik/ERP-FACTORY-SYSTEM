@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +65,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
                   </span>
                   <span className="text-[11px] text-muted-foreground">
                     {tNode("factory-sales.cancelled", {
-                      toLocaleDateString: new Date(order.cancelledAt).toLocaleDateString(),
+                      toLocaleDateString: formatDate(order.cancelledAt),
                     })}
                   </span>
                 </div>

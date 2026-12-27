@@ -85,7 +85,7 @@ const cells = (name: RegExp) => screen.getByRole("row", { name });
 describe("what an offload shows", () => {
   it("adds container charges to the local ones and spreads them over the bales", async () => {
     const page = await openOffload();
-    expect(screen.getByText(/20 Mar 2026/)).toHaveTextContent("20 Mar 2026 — Main Warehouse");
+    expect(screen.getByText(/20\/03\/2026/)).toHaveTextContent("20/03/2026 — Main Warehouse");
     const items = screen.getAllByRole("row", { name: /^(Bags|Shirts)/ });
     expect(items.map((row) => row.textContent)).toEqual(["Bags10$7$70", "Shirts20$10.50$210"]);
     expect(cells(/^Duties/)).toHaveTextContent("$100");

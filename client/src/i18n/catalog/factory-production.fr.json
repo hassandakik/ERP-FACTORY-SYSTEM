@@ -1318,7 +1318,6 @@
   "factory-production.status": "Statut",
   "factory-production.statusSheetPages": "Pages de la feuille de statut",
   "factory-production.stockEntry": "Entrée en stock",
-  "factory-production.stockEntry2": "ENTRÉE EN STOCK",
   "factory-production.stockEntryDate": "Date d’entrée en stock",
   "factory-production.stockEntryFailedLabels": "Échec de l’entrée en stock — étiquettes non imprimées",
   "factory-production.stockEntryOptionsAnd": "Options et totaux d’entrée en stock",

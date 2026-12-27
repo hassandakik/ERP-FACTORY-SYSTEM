@@ -1,4 +1,4 @@
-import { formatDatePattern, monthShortName } from "@/lib/format/dates";
+import { monthShortName, formatDate } from "@/lib/format/dates";
 import { formerStatementTables, type FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { LedgerRow, Payment } from "../types";
 import { fmtMoneyCurrency } from "../utils";
@@ -51,7 +51,7 @@ export const buildPayRows = (rows: Payment[]) =>
   rows
     .map(
       (p) => `<tr>
-      <td>${escapeHtml(formatDatePattern(p.paymentDate, "dd MMM yyyy"))}</td>
+      <td>${escapeHtml(formatDate(p.paymentDate))}</td>
       <td>${monthShortName(p.forMonth)} ${p.forYear}</td>
       <td class="num">${p.currency?.trim() ? fmtMoneyCurrency(p.amount, p.currency) : propertyRentalText("property-rental.stmtUnverified")}</td>
       <td class="note">${escapeHtml(p.notes || "")}</td>

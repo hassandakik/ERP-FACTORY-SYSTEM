@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import {
   ALERT,
   KG_FMT,
@@ -18,7 +19,6 @@ import {
   styleData,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
 import type { createMixBatchCostAnalysisWorkbook } from "./createMixBatchCostAnalysisWorkbook";
-import { formatDatePattern } from "@/lib/format/dates";
 import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 type CostWorkbook = Awaited<ReturnType<typeof createMixBatchCostAnalysisWorkbook>>;
@@ -135,7 +135,7 @@ export function writeMonthlyAverageSheet({
 function reportPeriodLine(allTime: CostWorkbook["allTime"], month: CostWorkbook["month"]) {
   return factoryRawText("factory-raw.reportPeriodCreatedRecorded", {
     value: String(allTime ? factoryRawText("factory-raw.allTime2") : month),
-    value2: formatDatePattern(new Date(), "dd/MM/yyyy"),
+    value2: formatDate(new Date()),
   });
 }
 
