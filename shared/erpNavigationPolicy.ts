@@ -62,9 +62,11 @@ export const ERP_ADMIN_OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([
   "/intercompany/lifecycle",
   "/intercompany/linked-trades",
   "/intercompany/payments",
+  // The AI worker changes records; each user also needs the AI assistant enabled.
+  "/ai-command-center",
 ]);
 
-export const ERP_DEVELOPER_ADDITIONAL_ROUTES: ReadonlySet<string> = new Set(["/ai-validation", "/ai-command-center"]);
+export const ERP_DEVELOPER_ADDITIONAL_ROUTES: ReadonlySet<string> = new Set(["/ai-validation"]);
 
 export const ERP_RETAIL_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   "/global-ledger",

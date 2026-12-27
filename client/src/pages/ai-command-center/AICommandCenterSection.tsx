@@ -1,5 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { renderEmptyTasks } from "./commandTaskEmptyState";
+import { CarryOnBox } from "./CarryOnBox";
 
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { ErrorState } from "@/components/ui/page-state";
-import { AlertTriangle, Ban, Bot, CheckCheck, History, Loader2, Play, RotateCcw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Ban, Bot, History, Loader2, Play, ShieldCheck } from "lucide-react";
 import {
   ApprovalCard,
   STATUS_CONFIG,
@@ -22,8 +23,6 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog } from "@/i18n/catalog/ai-command-center";
 
-import { type Dispatch, type SetStateAction } from "react";
-
 export function AICommandCenterSection({
   activeTask,
   activeTaskId,
@@ -31,9 +30,7 @@ export function AICommandCenterSection({
   approvals,
   approveAction,
   cancelTask,
-  completedSteps,
   plan,
-  progress,
   rejectAction,
   runTask,
   setActiveTaskId,
@@ -50,9 +47,7 @@ export function AICommandCenterSection({
   | "approvals"
   | "approveAction"
   | "cancelTask"
-  | "completedSteps"
   | "plan"
-  | "progress"
   | "rejectAction"
   | "runTask"
   | "setActiveTaskId"
@@ -85,7 +80,7 @@ export function AICommandCenterSection({
         {(task.status === "planned" || task.status === "running") && (
           <Button
             size="sm"
-            onClick={() => runTask.mutate(task.id)}
+            onClick={() => runTask.mutate({ taskId: task.id })}
             disabled={runTask.isPending}
             data-testid="button-run-task"
             className="gap-1.5"
@@ -144,24 +139,6 @@ export function AICommandCenterSection({
             <Card data-testid="card-active-task">
               {renderTaskHeader(activeTask)}
 
-              {/* Progress bar */}
-              {steps.length > 0 && (
-                <div className="px-6 pb-2">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-muted-foreground">
-                      {tNode("ai-command-center.steps", { completedSteps, count: steps.length })}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{progress}%</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-500"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
               {/* Steps */}
               {steps.length > 0 && (
                 <CardContent className="pt-2">
@@ -185,8 +162,14 @@ export function AICommandCenterSection({
             </Card>
           )}
 
-          {/* Completed — show result summary */}
-          {activeTask?.status === "completed" && <CompletedTaskBanner setActiveTaskId={setActiveTaskId} />}
+          {activeTask && ["completed", "failed", "cancelled"].includes(activeTask.status) && (
+            <CarryOnBox
+              key={activeTask.id}
+              pending={runTask.isPending}
+              onSend={(message) => runTask.mutate({ taskId: activeTask.id, message })}
+              onNewTask={() => setActiveTaskId(null)}
+            />
+          )}
         </TabsContent>
 
         {/* ── Approvals tab ──────────────────────────────────────────── */}
@@ -202,7 +185,7 @@ export function AICommandCenterSection({
             <ApprovalCard
               key={approval.id}
               approval={approval}
-              onApprove={(id) => approveAction.mutate(id)}
+              onApprove={(id) => approveAction.mutate({ id, taskId: approval.taskId })}
               onReject={(id) => rejectAction.mutate(id)}
               approvePending={approveAction.isPending}
               rejectPending={rejectAction.isPending}
@@ -271,28 +254,6 @@ export function AICommandCenterSection({
           })}
         </p>
       </div>
-    </div>
-  );
-}
-
-function CompletedTaskBanner({ setActiveTaskId }: { setActiveTaskId: Dispatch<SetStateAction<number | null>> }) {
-  const { t } = useModuleTranslation(aiCommandCenterCatalog);
-  return (
-    <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
-      <div className="flex items-center gap-2">
-        <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
-        <span className="text-sm font-medium text-success-soft-foreground">{t("ai-command-center.taskCompleted")}</span>
-      </div>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => setActiveTaskId(null)}
-        data-testid="button-clear-task"
-        className="gap-1 text-muted-foreground"
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-        {t("ai-command-center.newTask")}
-      </Button>
     </div>
   );
 }

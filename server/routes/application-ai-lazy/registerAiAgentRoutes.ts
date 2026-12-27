@@ -1,12 +1,18 @@
 // Extracted from ./aiAgentRoutes.ts to keep that module under the source-size cap.
-import type { Express, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import type { Express, Request, Response } from "express";
 import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
+import { apiError } from "@shared/i18n/serverMessages";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { assertTaskOwner, executeStep, type TaskPlan } from "./aiAgentRoutesGenerateTaskPlan";
-import { resolveChatAccess, type ChatAccess } from "../../chat/chatAccess";
+import { agentCaller, costsHiddenFrom, planForViewer } from "./aiAgentTaskAccess";
+import { resolveChatAccess } from "../../chat/chatAccess";
+import { assertTaskOwner } from "../../services/aiAgent/taskOwner";
+import { requireAIActionPermission } from "../../lib/aiActionPermission";
+import { HttpError } from "../../lib/httpError";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
+import { approvedRequest, carryOut } from "../../services/aiAgent/agentActions";
+import { claimTask, readPlan, recordAnswer, saveRun } from "../../services/aiAgent/agentRunner";
 import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
@@ -27,38 +33,31 @@ async function findCompanyApproval(approvalId: number, companyId: number) {
   return approval;
 }
 
-// Errors carrying a status answer with it and their message; anything else is a 500.
-function sendAgentRouteError(res: Response, err: unknown): void {
-  res
-    .status((err as { status?: number }).status ?? 500)
-    .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+/** The waiting approval with its task and step, or null after answering why it cannot be decided. */
+async function openDecision(req: Request, res: Response) {
+  const caller = await agentCaller(req, res);
+  if (!caller) return null;
+  const approvalId = parseInt(req.params.id);
+  if (isNaN(approvalId)) throw new HttpError(400, "Invalid approval id");
+  const approval = await findCompanyApproval(approvalId, caller.companyId);
+  if (!approval) throw new HttpError(404, "Approval not found");
+  if (approval.status !== "pending") throw new HttpError(409, `Approval is already ${approval.status}`);
+  const task = await assertTaskOwner(approval.taskId, caller.companyId);
+  const plan = readPlan(task);
+  const step = plan.steps.find((s) => s.approvalId === approvalId && s.status === "waiting_approval");
+  if (!step || task.status !== "waiting_for_approval") throw HttpError.coded(409, "AI_WORKER_NOT_WAITING");
+  return { approval, task, plan, step, userId: caller.userId, language: caller.language };
 }
 
-// Runs the plan's pending steps in order, stopping at the first one that
-// waits for approval or fails.
-async function runPendingSteps(
-  plan: TaskPlan,
-  companyId: number,
-  userId: string,
-  taskId: number,
-  access: ChatAccess
-): Promise<void> {
-  for (const step of plan.steps) {
-    if (step.status !== "pending") continue;
-
-    const { step: updatedStep } = await executeStep(step, companyId, userId, taskId, access);
-    // executeStep() updates `step` in place and returns that same object.
-
-    if (updatedStep.status === "waiting_approval") break;
-    if (updatedStep.status === "failed") break;
-  }
-}
-
-function planTaskStatus(plan: TaskPlan): "failed" | "waiting_for_approval" | "completed" | "running" {
-  const allDone = plan.steps.every((s) => ["completed", "failed", "skipped", "waiting_approval"].includes(s.status));
-  const hasFailed = plan.steps.some((s) => s.status === "failed");
-  const hasWaiting = plan.steps.some((s) => s.status === "waiting_approval");
-  return hasFailed ? "failed" : hasWaiting ? "waiting_for_approval" : allDone ? "completed" : "running";
+/** Records the decision once: of two clicks at the same moment, only one goes on. */
+async function decide(approvalId: number, taskId: number, status: "approved" | "rejected", userId: string) {
+  const decided = await db
+    .update(aiAgentApprovals)
+    .set({ status, approvedBy: userId, approvedAt: new Date() })
+    .where(and(eq(aiAgentApprovals.id, approvalId), eq(aiAgentApprovals.status, "pending")))
+    .returning({ id: aiAgentApprovals.id });
+  if (decided.length !== 1) throw HttpError.coded(409, "AI_WORKER_NOT_WAITING");
+  if (!(await claimTask(taskId, ["waiting_for_approval"]))) throw HttpError.coded(409, "AI_WORKER_NOT_WAITING");
 }
 
 // ── Route registration ────────────────────────────────────────────────────────
@@ -89,12 +88,12 @@ export function registerAiAgentRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
 
-  // ── POST /api/ai-agent/approvals/:id/approve ─────────────────────────────
+  // ── POST /api/ai-agent/approvals/:id/approve — carry out the action ───────
   app.post(
     "/api/ai-agent/approvals/:id/approve",
     requireAuth,
@@ -103,66 +102,39 @@ export function registerAiAgentRoutes(app: Express) {
     validateRequest(aiAgentIdActionInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        const userId = req.session.userId;
-        if (!companyId || !userId) return sendNoCompanySelected(res);
+        const decision = await openDecision(req, res);
+        if (!decision) return;
+        const denied = await requireAIActionPermission(req, "write");
+        if (denied) return res.status(denied.code).json({ message: denied.message });
+        const { approval, task, plan, step, userId, language } = decision;
+        const access = await resolveChatAccess(req);
+        if (costsHiddenFrom(approval, access)) return res.status(403).json(apiError("AI_WORKER_COSTS_HIDDEN"));
+        const request = approvedRequest(approval);
+        if (!request) return res.status(409).json(apiError("AI_WORKER_OLD_DRAFT"));
+        await decide(approval.id, task.id, "approved", userId);
 
-        const approvalId = parseInt(req.params.id);
-        if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });
-
-        const approval = await findCompanyApproval(approvalId, companyId);
-
-        if (!approval) return res.status(404).json({ message: "Approval not found" });
-        if (approval.status !== "pending")
-          return res.status(409).json({ message: `Approval is already ${approval.status}` });
-
-        // Mark approved
+        const answer = await carryOut(req, approval.actionType, request, { taskId: task.id, language });
+        const stopped = recordAnswer(step, answer);
         await db
           .update(aiAgentApprovals)
-          .set({
-            status: "approved",
-            approvedBy: userId,
-            approvedAt: new Date(),
-          })
-          .where(eq(aiAgentApprovals.id, approvalId));
-
-        // Mark the waiting step as completed and continue the task
-        const task = await assertTaskOwner(approval.taskId, companyId);
-        const plan = (task.planJson ?? { steps: [] }) as TaskPlan;
-
-        const waitingStep = plan.steps.find((s) => s.approvalId === approvalId);
-        if (waitingStep) {
-          waitingStep.status = "completed";
-          waitingStep.completedAt = new Date().toISOString();
-        }
-
-        // Check if there are more pending steps
-        const hasMore = plan.steps.some((s) => s.status === "pending");
-
-        // If more steps, run them now
-        if (hasMore) {
-          await runPendingSteps(plan, companyId, userId, approval.taskId, await resolveChatAccess(req));
-        }
-
-        const finalStatus = planTaskStatus(plan);
-
-        await db
-          .update(aiAgentTasks)
-          .set({
-            status: finalStatus,
-            planJson: plan,
-            updatedAt: new Date(),
-          })
-          .where(eq(aiAgentTasks.id, approval.taskId));
-
-        res.json({ success: true, taskStatus: finalStatus, plan });
+          .set(answer.ok ? { postedAt: new Date() } : { status: "failed" })
+          .where(eq(aiAgentApprovals.id, approval.id));
+        // "planned": the page asks the worker to go on, or to correct what was refused.
+        const status = stopped?.status ?? "planned";
+        await saveRun(task.id, { status, plan, errorMessage: stopped?.errorMessage });
+        res.json({
+          success: answer.ok,
+          message: answer.ok ? null : answer.error,
+          taskStatus: status,
+          plan: planForViewer(plan, access),
+        });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
 
-  // ── POST /api/ai-agent/approvals/:id/reject ───────────────────────────────
+  // ── POST /api/ai-agent/approvals/:id/reject — do nothing and stop ─────────
   app.post(
     "/api/ai-agent/approvals/:id/reject",
     requireAuth,
@@ -171,50 +143,16 @@ export function registerAiAgentRoutes(app: Express) {
     validateRequest(aiAgentIdActionInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId;
-        const userId = req.session.userId;
-        if (!companyId || !userId) return sendNoCompanySelected(res);
-
-        const approvalId = parseInt(req.params.id);
-        if (isNaN(approvalId)) return res.status(400).json({ message: "Invalid approval id" });
-
-        const approval = await findCompanyApproval(approvalId, companyId);
-
-        if (!approval) return res.status(404).json({ message: "Approval not found" });
-        if (approval.status !== "pending")
-          return res.status(409).json({ message: `Approval is already ${approval.status}` });
-
-        await db
-          .update(aiAgentApprovals)
-          .set({
-            status: "rejected",
-            approvedBy: userId,
-            approvedAt: new Date(),
-          })
-          .where(eq(aiAgentApprovals.id, approvalId));
-
-        // Mark the waiting step as skipped and fail the task gracefully
-        const task = await assertTaskOwner(approval.taskId, companyId);
-        const plan = (task.planJson ?? { steps: [] }) as TaskPlan;
-
-        const waitingStep = plan.steps.find((s) => s.approvalId === approvalId);
-        if (waitingStep) {
-          waitingStep.status = "skipped";
-          waitingStep.error = "Rejected by user";
-        }
-
-        await db
-          .update(aiAgentTasks)
-          .set({
-            status: "cancelled",
-            planJson: plan,
-            updatedAt: new Date(),
-          })
-          .where(eq(aiAgentTasks.id, approval.taskId));
-
+        const decision = await openDecision(req, res);
+        if (!decision) return;
+        const { approval, task, plan, step, userId } = decision;
+        await decide(approval.id, task.id, "rejected", userId);
+        step.status = "skipped";
+        step.error = "Rejected by user";
+        await saveRun(task.id, { status: "cancelled", plan });
         res.json({ success: true, taskStatus: "cancelled" });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
