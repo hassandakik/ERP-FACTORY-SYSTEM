@@ -22,8 +22,8 @@ Read-only production verification on 2026-12-21: company 13, account 861 (code T
 
 | Area | Name dependency | Safe next change |
 | --- | --- | --- |
-| Rental income and expense | `server/routes/rental/shared/ledger.ts`, `server/routes/balance-repair/_helpers.ts` | Introduce company/module-specific account-role bindings. A shared creation prefix does not uniquely identify separate shop/warehouse expense or income accounts. |
-| Payroll | `server/routes/payroll/core/_helpers.ts`, `server/routes/payroll/_payrollAccountingHelper.ts`, advance repayment, worker statistics and advance posting routes | Bind payroll payable, advances, salary groups and adjustment accounts by company-specific role IDs. Reconcile legacy numeric-code accounts before changing posting behavior. |
+| Rental income and expense | `server/routes/rental/shared/ledger.ts`, `server/services/balance-repair/_helpers.ts` | Introduce company/module-specific account-role bindings. A shared creation prefix does not uniquely identify separate shop/warehouse expense or income accounts. |
+| Payroll | `server/routes/payroll/core/_helpers.ts`, `server/services/payroll/_payrollAccountingHelper.ts`, advance repayment, worker statistics and advance posting routes | Bind payroll payable, advances, salary groups and adjustment accounts by company-specific role IDs. Reconcile legacy numeric-code accounts before changing posting behavior. |
 | Insurance | `server/routes/factory/insurance/factoryInsuranceRoutesHelpers.ts`, `registerInsuranceImportApplyRoutes.ts` | Persist stable policy/expense account bindings; verify historic import and deletion selections. |
 | Legacy prepaid repair | `server/services/rental/deriveLegacyPrepaidPlanBody.ts` and scripts | Resolve explicit account IDs from validated repair provenance or durable role bindings before running repairs. |
 

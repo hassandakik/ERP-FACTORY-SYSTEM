@@ -10,7 +10,7 @@ vi.mock("../../db", () => ({
   },
 }));
 
-import { getVoucherEntriesBySupplierBatched } from "../../services/performance/supplierVoucherEntryBatcher";
+import { getVoucherEntriesBySupplierBatched } from "./supplierVoucherEntryBatcher";
 
 describe("supplier voucher-entry batcher", () => {
   beforeEach(() => {

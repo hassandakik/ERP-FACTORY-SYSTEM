@@ -7,7 +7,7 @@ const { select, from, where } = vi.hoisted(() => ({
 }));
 vi.mock("../../db", () => ({ db: { select } }));
 
-import { attachUpdatedEmployeeBalances } from "../../services/erp-payroll/loadUpdatedEmployeeBalances";
+import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
 
 describe("Phase 5 — payroll batch balance projection", () => {
   beforeEach(() => {
