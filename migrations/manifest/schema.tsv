@@ -6226,6 +6226,9 @@ column	public.system_settings.id	{"type":"integer","notNull":true,"default":"nex
 column	public.system_settings.key	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.system_settings.updated_at	{"type":"timestamp without time zone","notNull":false,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.system_settings.value	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.temporary_server_data.expires_at	{"type":"timestamp with time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.temporary_server_data.id	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.temporary_server_data.payload	{"type":"bytea","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.transporter_entry_due_dates.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.transporter_entry_due_dates.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.transporter_entry_due_dates.due_date	{"type":"date","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -8709,6 +8712,7 @@ constraint	public.support_tickets.support_tickets_status_ck	{"type":"c","def":"C
 constraint	public.support_tickets.support_tickets_version_check	{"type":"c","def":"CHECK (version > 0)","validated":true}
 constraint	public.system_settings.system_settings_key_key	{"type":"u","def":"UNIQUE (key)","validated":true}
 constraint	public.system_settings.system_settings_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.temporary_server_data.temporary_server_data_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.transporter_entry_due_dates.transporter_entry_due_dates_entry_uniq	{"type":"u","def":"UNIQUE (voucher_entry_id)","validated":true}
 constraint	public.transporter_entry_due_dates.transporter_entry_due_dates_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.transporter_payment_allocations.transporter_payment_allocations_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -10713,6 +10717,8 @@ index	public.support_tickets_company_status_idx	{"table":"public.support_tickets
 index	public.support_tickets_pkey	{"table":"public.support_tickets","def":"CREATE UNIQUE INDEX support_tickets_pkey ON public.support_tickets USING btree (id)","valid":true,"constraint":true}
 index	public.system_settings_key_key	{"table":"public.system_settings","def":"CREATE UNIQUE INDEX system_settings_key_key ON public.system_settings USING btree (key)","valid":true,"constraint":true}
 index	public.system_settings_pkey	{"table":"public.system_settings","def":"CREATE UNIQUE INDEX system_settings_pkey ON public.system_settings USING btree (id)","valid":true,"constraint":true}
+index	public.temporary_server_data_expires_at_idx	{"table":"public.temporary_server_data","def":"CREATE INDEX temporary_server_data_expires_at_idx ON public.temporary_server_data USING btree (expires_at)","valid":true,"constraint":false}
+index	public.temporary_server_data_pkey	{"table":"public.temporary_server_data","def":"CREATE UNIQUE INDEX temporary_server_data_pkey ON public.temporary_server_data USING btree (id)","valid":true,"constraint":true}
 index	public.transporter_alloc_company_idx	{"table":"public.transporter_payment_allocations","def":"CREATE INDEX transporter_alloc_company_idx ON public.transporter_payment_allocations USING btree (company_id)","valid":true,"constraint":false}
 index	public.transporter_alloc_credit_idx	{"table":"public.transporter_payment_allocations","def":"CREATE INDEX transporter_alloc_credit_idx ON public.transporter_payment_allocations USING btree (credit_entry_id)","valid":true,"constraint":false}
 index	public.transporter_alloc_debit_idx	{"table":"public.transporter_payment_allocations","def":"CREATE INDEX transporter_alloc_debit_idx ON public.transporter_payment_allocations USING btree (debit_entry_id)","valid":true,"constraint":false}
@@ -12296,6 +12302,7 @@ table	public.support_ticket_participants	{"kind":"r","unlogged":false,"rls":true
 table	public.support_ticket_records	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.support_tickets	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.system_settings	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.temporary_server_data	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.transporter_entry_due_dates	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.transporter_payment_allocations	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.transporter_payment_settings	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T04:20:21.086Z",
+  "changes": [
+    "Long histories and container lists keep loading after a system update instead of stopping half-way, and a WhatsApp file sent by link still arrives if the system is updated before WhatsApp collects it."
+  ]
+}

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
+import { sharedListSnapshots } from "../services/temporaryServerData";
 import { continuousCursorScope, encodeContinuousCursor, decodeContinuousCursor } from "./continuousCursor";
 import type { ActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 
@@ -92,7 +93,7 @@ export async function serveCompleteHistory<T>(
     } catch {
       return res.status(409).json({ message: "History scope changed; reload from the first page." });
     }
-    const existing = decoded && typeof decoded.id === "string" ? entries.get(decoded.id) : undefined;
+    const existing = decoded && typeof decoded.id === "string" ? await findSnapshot(decoded.id) : undefined;
     if (!canResumeSnapshot(existing, scope))
       return res.status(409).json({ message: "History snapshot expired; reload from the first page." });
     entry = existing;
@@ -105,11 +106,15 @@ export async function serveCompleteHistory<T>(
     activeLoads++;
     try {
       const result = await load();
-      const { frozen, bytes } = freezeSnapshot(result);
+      const { frozen, bytes, encoded } = freezeSnapshot(result);
       const id = randomUUID();
       entry = { scope, companyId: context.companyId, ...frozen, bytes, expires: Date.now() + IDLE_MS };
       entries.set(id, entry);
       prune(Date.now());
+      if (entry.items.length > limit) {
+        const owner = JSON.stringify({ scope, companyId: entry.companyId, bytes });
+        await sharedListSnapshots.save(id, `[${owner},${encoded}]`, IDLE_MS);
+      }
       snapshotToken = encodeContinuousCursor(scope, { id } satisfies Token);
     } finally {
       activeLoads--;
@@ -149,6 +154,22 @@ export function sendHistoryCapacityError(res: Response, error: unknown): boolean
   return true;
 }
 
+/** The snapshot in this server's memory, or the copy of the server that loaded it. */
+async function findSnapshot(id: string): Promise<Entry | undefined> {
+  const local = entries.get(id);
+  if (local) {
+    if (local.expires > Date.now()) await sharedListSnapshots.extend(id, IDLE_MS);
+    return local;
+  }
+  const json = await sharedListSnapshots.load(id);
+  if (json === null) return undefined;
+  const [owner, frozen] = JSON.parse(json) as [
+    Pick<Entry, "scope" | "companyId" | "bytes">,
+    Pick<Entry, "items" | "metadata">,
+  ];
+  return { ...owner, ...frozen, expires: Date.now() + IDLE_MS };
+}
+
 function canResumeSnapshot(existing: Entry | undefined, scope: string): existing is Entry {
   return !!existing && existing.scope === scope && existing.expires > Date.now();
 }
@@ -165,5 +186,5 @@ function freezeSnapshot(result: { items: unknown[]; metadata?: unknown }) {
   const bytes = Buffer.byteLength(encoded, "utf8");
   if (bytes > MAX_BYTES) throw new HistoryCapacityError();
   const frozen = JSON.parse(encoded) as { items: unknown[]; metadata: unknown };
-  return { frozen, bytes };
+  return { frozen, bytes, encoded };
 }

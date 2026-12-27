@@ -6,9 +6,9 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { getPosWaSettings, getWaSettingsById, sendWhatsAppFileByUploadPos } from "../../services/whatsappService";
 import { userCompanyRoles } from "@shared/schema";
+import { readFastAttachment } from "../../services/fastAttachments";
 import { sendAccountStatementPdfExact } from "../../services/accountStatementWhatsAppDelivery";
 import {
-  fastAttachments,
   formatGreenApiFailure,
   isGreenApiQuotaFailure,
   resolvePublicBaseUrl,
@@ -113,10 +113,9 @@ export async function sendBufferFast(
   };
 }
 
-export function serveFastAttachment(req: Request, res: Response): void {
-  const entry = fastAttachments.get(req.params.token);
-  if (!entry || entry.expiresAt <= Date.now()) {
-    if (entry) fastAttachments.delete(req.params.token);
+export async function serveFastAttachment(req: Request, res: Response): Promise<void> {
+  const entry = await readFastAttachment(req.params.token);
+  if (!entry) {
     logger.warn("[WA fast send] Provider requested an expired or missing attachment", {
       method: req.method,
       tokenPrefix: req.params.token?.slice(0, 8),
