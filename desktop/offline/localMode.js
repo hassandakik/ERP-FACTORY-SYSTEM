@@ -126,6 +126,19 @@ function forkServer(databaseUrl, config) {
   });
 }
 
+/** True once the local server answers; false if it ends first. */
+async function answers(url, child) {
+  while (child.exitCode === null && child.signalCode === null) {
+    try {
+      await fetch(url);
+      return true;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  return false;
+}
+
 /** Resolves when the process has ended; one that ignores the request is ended after 5 seconds. */
 function ended(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
@@ -212,7 +225,11 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       server = null;
       ready = false;
     });
-    ready = true;
+    answers(localUrl, child).then((up) => {
+      if (!up || server !== child) return;
+      ready = true;
+      onStatus({ event: 'ready' });
+    });
   }
 
   return {
@@ -229,7 +246,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
         return false;
       }
     },
-    /** True once the copy is complete and the local server was started. */
+    /** True once the copy is complete and the local server answers. */
     ready: () => ready,
     status: () => lastStatus,
     /** The code of the last failure since a sync last succeeded, or null. */

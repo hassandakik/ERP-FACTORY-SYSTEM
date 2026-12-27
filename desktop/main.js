@@ -20,6 +20,7 @@ const localMode = createLocalMode({
       pendingConnect = null;
     }
     if (event.event === 'status') updateTitle();
+    if (event.event === 'ready') leaveOfflinePage();
     if (event.event === 'decision' && !event.ok && mainWindow) {
       dialog.showMessageBox(mainWindow, {
         type: 'warning',
@@ -33,6 +34,11 @@ const localMode = createLocalMode({
     }
   },
 });
+
+/** Opened without internet: leave the No Connection page once the copy is up. */
+function leaveOfflinePage() {
+  if (mainWindow && mainWindow.webContents.getURL().endsWith('/offline.html')) mainWindow.loadURL(localMode.localUrl);
+}
 
 function updateTitle() {
   if (!mainWindow) return;
