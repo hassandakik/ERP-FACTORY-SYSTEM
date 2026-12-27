@@ -39,6 +39,7 @@ import {
   resolveDetailLocationIds,
 } from "./stockInSalesFilters";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError } from "../../lib/httpHandlers";
 export {
   isoDateSchema,
   idListSchema,
@@ -107,7 +108,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         companyId,
         error,
       });
-      return res.status(500).json({ message: "Failed to generate stock in and sales report" });
+      return sendHttpError(res, error, { message: "Failed to generate stock in and sales report" });
     }
   });
 
@@ -142,7 +143,7 @@ function registerCombinedInventorySnapshotRoute(
           companyId,
           error,
         });
-        return res.status(500).json({ message: "Failed to load combined inventory" });
+        return sendHttpError(res, error, { message: "Failed to load combined inventory" });
       }
     }
   );
@@ -211,7 +212,7 @@ function registerStockInSalesDetailRoute(app: Express, reportPageAccess: ReturnT
         companyId,
         error,
       });
-      return res.status(500).json({ message: "Failed to load stock in and sales details" });
+      return sendHttpError(res, error, { message: "Failed to load stock in and sales details" });
     }
   });
 }

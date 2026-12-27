@@ -4,7 +4,7 @@ import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { pool } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import {
   previewHistoricalCostReplayWithExecutor,
@@ -124,10 +124,7 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
       });
     } catch (error: unknown) {
       logger.error("[historical-replay v8 readiness] error", { error });
-      return res.status(500).json({
-        message: getErrorMessage(error) || "Failed to inspect Historical Replay production readiness",
-        code: (error as { code?: string }).code,
-      });
+      return sendHttpError(res, error, { code: (error as { code?: string }).code });
     }
   });
 

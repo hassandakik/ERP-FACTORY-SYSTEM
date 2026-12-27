@@ -1,6 +1,6 @@
 // Extracted from ./chatbotPoImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
@@ -128,7 +128,7 @@ export function registerChatbotPoParseRoutes(app: Express) {
         return await respondFromSpreadsheet(req.file, fileExt, res, catalogue);
       } catch (error: unknown) {
         logger.error("PO file parse error:", { error: error });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

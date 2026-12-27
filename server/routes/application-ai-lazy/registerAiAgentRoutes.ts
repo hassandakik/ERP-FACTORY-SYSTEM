@@ -5,11 +5,12 @@ import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { agentCaller, costsHiddenFrom, planForViewer, sendAgentRouteError } from "./aiAgentTaskAccess";
+import { agentCaller, costsHiddenFrom, planForViewer } from "./aiAgentTaskAccess";
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { assertTaskOwner } from "../../services/aiAgent/taskOwner";
 import { requireAIActionPermission } from "../../lib/aiActionPermission";
 import { HttpError } from "../../lib/httpError";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { approvedRequest, carryOut } from "../../services/aiAgent/agentActions";
 import { claimTask, readPlan, recordAnswer, saveRun } from "../../services/aiAgent/agentRunner";
 import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
@@ -87,7 +88,7 @@ export function registerAiAgentRoutes(app: Express) {
 
         res.json({ success: true });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -128,7 +129,7 @@ export function registerAiAgentRoutes(app: Express) {
           plan: planForViewer(plan, access),
         });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -151,7 +152,7 @@ export function registerAiAgentRoutes(app: Express) {
         await saveRun(task.id, { status: "cancelled", plan });
         res.json({ success: true, taskStatus: "cancelled" });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

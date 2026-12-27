@@ -1,11 +1,12 @@
 // Extracted from ./registerAiAgentRoutes.ts
 import type { Express } from "express";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
 import { desc, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { agentCaller, approvalForViewer, planForViewer, sendAgentRouteError } from "./aiAgentTaskAccess";
+import { agentCaller, approvalForViewer, planForViewer } from "./aiAgentTaskAccess";
 import { getAvailableProviders } from "../../chat/aiProviders";
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { assertTaskOwner } from "../../services/aiAgent/taskOwner";
@@ -63,8 +64,8 @@ function registerAiAgentTaskReadRoutes(app: Express) {
 
         const access = await resolveChatAccess(req);
         res.json(tasks.map((task) => ({ ...task, planJson: planForViewer(task.planJson, access) })));
-      } catch {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -95,7 +96,7 @@ function registerAiAgentTaskReadRoutes(app: Express) {
         const shown = approvals.map((approval) => approvalForViewer(approval, access));
         res.json({ ...task, planJson: planForViewer(task.planJson, access), approvals: shown });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -136,7 +137,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
           .returning();
         res.status(201).json({ ...task, planJson: planForViewer(plan, await resolveChatAccess(req)) });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -180,7 +181,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
         const outcome = await runClaimedTask({ req, ...caller, access }, current);
         res.json({ status: outcome.status, plan: planForViewer(outcome.plan, access) });
       } catch (err: unknown) {
-        sendAgentRouteError(res, err);
+        sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

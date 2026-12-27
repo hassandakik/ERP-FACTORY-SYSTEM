@@ -3,7 +3,7 @@ import { respondToFailure, respondToConflict, isReplayConflict, summarizeScope }
 
 // Extracted from ./registerHistoricalReplayRoutesV4.ts
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { inspectPhase5ReplayScopeSafety } from "../../../services/factory/historical-replay/downstreamGate";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
@@ -259,10 +259,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
           return res.status(409).json(respondToConflict(error));
         }
         if (error instanceof RepairTokenConfigurationError) {
-          return res.status(500).json({
-            message: error.message,
-            code: "REPAIR_TOKEN_MISCONFIGURED",
-          });
+          return sendHttpError(res, error, { code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
         logger.error("[historical-replay v4 apply] error:", { error: error });
         return res.status(500).json(respondToFailure(error));

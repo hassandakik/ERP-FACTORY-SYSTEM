@@ -5,8 +5,6 @@ import type { AiAgentApproval } from "@shared/schema";
 import { isRecord } from "@shared/typeGuards";
 import type { ChatAccess } from "../../chat/chatAccess";
 import { redactCostFields } from "../../chat/chatRedaction";
-import { HttpError } from "../../lib/httpError";
-import { getErrorMessage } from "../../lib/httpHandlers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { ACTIONS_SHOWING_COSTS } from "../../services/aiAgent/actionParts";
 import { loadLanguagePreference } from "../auth/languagePreferenceRoutes";
@@ -41,13 +39,6 @@ export function approvalForViewer(approval: AiAgentApproval, access: ChatAccess)
   const { payloadJson: _payload, ...shown } = approval;
   if (!costsHiddenFrom(approval, access)) return shown;
   return { ...shown, actionLabel: approval.actionType, previewJson: apiError("AI_WORKER_COSTS_HIDDEN").message };
-}
-
-/** Errors carrying a status answer with it and their message; anything else is a 500. */
-export function sendAgentRouteError(res: Response, err: unknown): void {
-  const status = err instanceof HttpError ? err.statusCode : 500;
-  const message = err instanceof HttpError ? getErrorMessage(err) : "Internal server error";
-  res.status(status).json(err instanceof HttpError && err.code ? { code: err.code, message } : { message });
 }
 
 /** The signed-in user, company and language, or null after answering that no company is selected. */

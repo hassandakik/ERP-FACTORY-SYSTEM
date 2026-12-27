@@ -30,6 +30,31 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 
 export const SERVER_MESSAGES = {
   ...AI_WORKER_MESSAGES,
+  UNEXPECTED_FAILURE: {
+    en: "An unexpected error occurred. Please try again.",
+    ar: "حدث خطأ غير متوقع. حاول مرة أخرى.",
+    fr: "Une erreur inattendue s’est produite. Veuillez réessayer.",
+  },
+  REPORT_CALCULATION_FAILED: {
+    en: "The report could not be calculated. Try again.",
+    ar: "تعذّر حساب التقرير. حاول مرة أخرى.",
+    fr: "Le rapport n’a pas pu être calculé. Réessayez.",
+  },
+  TARGET_BONUS_WEEKLY_REVIEW_FAILED: {
+    en: "Could not process weekly Production Targets review",
+    ar: "تعذّرت معالجة المراجعة الأسبوعية لأهداف الإنتاج.",
+    fr: "Impossible de traiter la revue hebdomadaire des objectifs de production.",
+  },
+  TARGET_BONUS_REQUEST_FAILED: {
+    en: "Could not complete production bonus request",
+    ar: "تعذّر إكمال طلب مكافأة الإنتاج.",
+    fr: "Impossible de traiter la demande de prime de production.",
+  },
+  CONSOLIDATION_FAILED: {
+    en: "Could not calculate the intercompany report",
+    ar: "تعذّر حساب التقرير بين الشركات.",
+    fr: "Impossible de calculer le rapport intersociétés.",
+  },
   INVENTORY_BALANCE_CHANGED: {
     en: "A stock balance changed while the repair was running. No balance was corrected. Run it again.",
     ar: "تغيّر رصيد مخزون أثناء تنفيذ الإصلاح. لم يُصحَّح أي رصيد. شغّل الإصلاح مرة أخرى.",

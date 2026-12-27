@@ -67,12 +67,12 @@ describe("POST /api/chatbot/message", () => {
       expect(saved.map((r) => r.role)).toEqual(["user", "assistant"]);
     }));
 
-  it("reports a 500 when the conversation cannot be saved", () =>
+  it("reports a clear 500 when the conversation cannot be saved", () =>
     withFactoryWorld(async (w) => {
       await enableChat(w);
       const res = await w.agent.post("/api/chatbot/message").send({ message: "hello\u0000", sessionId: `${w.tag}NUL` });
       expect(res.status).toBe(500);
-      expect(res.body.message).toMatch(/^Chat error: /);
+      expect(res.body.message).toMatch(/^The database did not finish/);
     }));
 });
 

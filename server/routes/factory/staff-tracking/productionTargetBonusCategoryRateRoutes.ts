@@ -24,6 +24,7 @@ import {
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
+import { sendHttpError } from "../../../lib/httpHandlers";
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 const allowed = (req: Request) => ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));
@@ -161,7 +162,7 @@ function registerProductionBonusRates(app: Express) {
         if (sendHistoryCapacityError(res, error)) return;
         if (replyToPermissionContextError(res, error)) return;
         logger.error("Cannot load Production Targets category rates", { error });
-        return res.status(500).json({ message: "Cannot load category bonus rate settings" });
+        return sendHttpError(res, error, { message: "Cannot load category bonus rate settings" });
       }
     }
   );
@@ -260,7 +261,7 @@ async function saveCompanyCategoryRate(req: Request, res: Response, companyId: n
     });
   } catch (error) {
     logger.error("Cannot save Production Targets category rate", { error });
-    return res.status(500).json({ message: "Cannot save category bonus rate" });
+    return sendHttpError(res, error, { message: "Cannot save category bonus rate" });
   }
 }
 

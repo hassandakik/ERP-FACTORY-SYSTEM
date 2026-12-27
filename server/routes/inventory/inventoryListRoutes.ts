@@ -2,7 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { requireAuth } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getInventoryPage } from "./inventoryQueryService";
 import { getActiveInventoryCompanyId, parseInventoryListFilters } from "./inventoryRequestContext";
@@ -30,7 +30,7 @@ export function registerInventoryListRoutes(app: Express) {
         if (message === "OFFLINE_INVENTORY_SCOPE_INVALID") return res.status(400).json({ message });
         if (message === "OFFLINE_INVENTORY_SCOPE_TOO_LARGE") return res.status(413).json({ message });
         logger.error("Offline inventory projection failed", { module: "inventory", error });
-        return res.status(500).json({ message: "Failed to prepare inventory" });
+        return sendHttpError(res, error, { message: "Failed to prepare inventory" });
       }
     }
   );

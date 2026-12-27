@@ -12,6 +12,7 @@ import {
 import { buildRetailSackProfitabilityWorkbook } from "../services/retail/retailSackProfitabilityWorkbook";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { replyToPermissionContextError } from "../lib/permissionContextReply";
+import { sendHttpError } from "../lib/httpHandlers";
 
 const input = { query: sackProfitabilityQuerySchema } satisfies RequestSchemas;
 const filterLabels: Record<string, string> = {
@@ -67,7 +68,7 @@ function sendFailure(res: Response, error: unknown) {
     return;
   }
   if (replyToPermissionContextError(res, error)) return;
-  res.status(500).json({ message: "Unable to prepare the sack profitability report." });
+  sendHttpError(res, error, { message: "Unable to prepare the sack profitability report." });
 }
 
 export function registerRetailSackProfitabilityRoutes(app: Express) {

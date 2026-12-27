@@ -12,6 +12,7 @@ import { mergeActiveMatrixOrder } from "./monthly-production-order";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 // client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixState.tsx sends { productIds }.
 // The handler answers a missing or malformed list with its own message.
@@ -84,7 +85,7 @@ export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Monthly production matrix read failed", { error });
-      return res.status(500).json({ message: "Unable to load monthly production" });
+      return sendHttpError(res, error, { message: "Unable to load monthly production" });
     }
   });
 
@@ -152,7 +153,7 @@ export function registerFactoryMonthlyProductionMatrixRoutes(app: Express) {
         return res.json({ rowOrder });
       } catch (error: unknown) {
         logger.error("Monthly production matrix order save failed", { error });
-        return res.status(500).json({ message: "Unable to save shared item order" });
+        return sendHttpError(res, error, { message: "Unable to save shared item order" });
       }
     }
   );
