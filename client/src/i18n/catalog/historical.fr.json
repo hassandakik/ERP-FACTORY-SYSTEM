@@ -19,7 +19,7 @@
   "historical.closingDr": "Clôture D",
   "historical.count": "Nombre",
   "historical.currentlyVoided": "Actuellement annulée",
-  "historical.dateBlankMeansThe": "Une date vide signifie la date comptable de la société. La période commence par défaut au 1er janvier. Aucune date ne comptabilise, modifie ou contre-passe une pièce.",
+  "historical.dateBlankMeansThe": "Une date vide signifie la date comptable de la société. La période commence par défaut au 1er janvier. Aucune date ne comptabilise, modifie ou contrepasse une pièce.",
   "historical.effective": "Effet",
   "historical.enteredLaterEffectiveEarlier": "Saisie plus tard ; effet antérieur",
   "historical.erpInventoryAudit": "Audit du stock ERP",

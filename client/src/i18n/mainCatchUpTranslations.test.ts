@@ -60,6 +60,21 @@ describe("Main catch-up translations", () => {
     expect(translateMainCatchUpText("Payment voucher ID 4512", "fr")).toBe("ID de la pièce de paiement 4512");
   });
 
+  it("translates server refusals for payments, transfers and goods receipts with their accounting meaning", () => {
+    expect(
+      translateMainCatchUpText(
+        "FX transfer #42 has an inconsistent stored rate and USD settlement; review required",
+        "fr"
+      )
+    ).toBe(
+      "Le taux enregistré du transfert de change n° 42 ne concorde pas avec son règlement USD ; vérification requise"
+    );
+    expect(translateMainCatchUpText("Supplier return voucher is unbalanced", "ar")).toBe("سند مرتجع المورد غير متوازن");
+    expect(translateMainCatchUpText("POS users cannot change the location of an existing sale.", "ar")).toBe(
+      "لا يمكن لمستخدمي نقطة البيع تغيير موقع عملية بيع قائمة."
+    );
+  });
+
   it("translates rendered template messages with their captured values", () => {
     expect(isMainCatchUpText("Barcode image missing for BJR-123")).toBe(true);
     expect(translateMainCatchUpText("Barcode image missing for BJR-123", "fr")).toContain("BJR-123");
