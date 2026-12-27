@@ -1,6 +1,7 @@
 // Complete, searchable, paged history of Production Bonus category-rate versions.
 import { defined } from "@shared/defined";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,6 @@ export function useCategoryRateHistory(companyId: number | undefined, asOf: stri
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
   const history = useQuery({
     queryKey: [endpoint, "complete-history", companyId, asOf],
     enabled: historyOpen && !!companyId && isBonusCategoryDate(asOf),
@@ -47,18 +47,17 @@ export function useCategoryRateHistory(companyId: number | undefined, asOf: stri
     () => (history.isError ? [] : (history.data?.items ?? []).filter((row) => rateMatchesSearch(row, historySearch))),
     [history.data, history.isError, historySearch]
   );
-  const historyPages = Math.max(1, Math.ceil(matchingHistory.length / 100));
-  const activeHistoryPage = Math.min(historyPage, historyPages);
-  useEffect(() => setHistoryPage(1), [companyId, asOf, historySearch]);
+  const paging = useClientTablePagination(matchingHistory.length, 100, `${companyId}|${asOf}|${historySearch}`);
   return {
     history,
     historySearch,
     setHistorySearch,
     setHistoryOpen,
-    setHistoryPage,
+    setHistoryPage: paging.setPage,
     matchingHistory,
-    historyPages,
-    activeHistoryPage,
+    shownHistory: paging.paginate(matchingHistory),
+    historyPages: paging.totalPages,
+    activeHistoryPage: paging.page,
   };
 }
 
@@ -66,7 +65,7 @@ type CategoryRateHistoryState = ReturnType<typeof useCategoryRateHistory>;
 
 export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
-  const { history, historySearch, setHistorySearch, setHistoryOpen, matchingHistory, activeHistoryPage } = state;
+  const { history, historySearch, setHistorySearch, setHistoryOpen, matchingHistory, shownHistory } = state;
   return (
     <details className="text-xs" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer text-muted-foreground">
@@ -93,7 +92,7 @@ export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState
             className="mt-2"
           />
           <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
-            {matchingHistory.slice((activeHistoryPage - 1) * 100, activeHistoryPage * 100).map((version) => (
+            {shownHistory.map((version) => (
               <div key={version.id} className="flex flex-wrap justify-between gap-3 border-b py-1">
                 <span>
                   {version.categoryLabel} · {version.effectiveFrom}

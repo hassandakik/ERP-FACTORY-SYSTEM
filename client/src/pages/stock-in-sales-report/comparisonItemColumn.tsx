@@ -3,7 +3,7 @@ import { useStockInSalesReportComparisonState } from "./useStockInSalesReportCom
 import { stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 
 export function comparisonItemColumn(): DataTableColumn<
-  ReturnType<typeof useStockInSalesReportComparisonState>["pagedItemRows"][number]
+  ReturnType<typeof useStockInSalesReportComparisonState>["itemRules"]["filteredRows"][number]
 > {
   return {
     id: "item",

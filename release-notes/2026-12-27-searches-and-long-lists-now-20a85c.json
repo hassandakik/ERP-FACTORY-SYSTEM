@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T15:42:24.270Z",
+  "changes": [
+    "Searches and long lists now behave the same on every screen. Going back to Stock Items keeps the page you were on."
+  ]
+}

@@ -1,6 +1,7 @@
 // Extracted from ./StockEntryHistory.tsx: state, queries and handlers for StockEntryHistory.
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -57,7 +58,7 @@ export function useStockEntryHistoryModel({
   const isSingleDay = dateRangeValid && fromDate === toDate;
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
   const [includeUnassigned, setIncludeUnassigned] = useState(true);
   const [editingDateKey, setEditingDateKey] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"condensed" | "detailed">("condensed");
@@ -66,11 +67,6 @@ export function useStockEntryHistoryModel({
   useEffect(() => {
     onActiveDateChange?.(isSingleDay ? fromDate : null);
   }, [onActiveDateChange, isSingleDay, fromDate]);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => setDebouncedSearch(search), 400);
-    return () => clearTimeout(timeout);
-  }, [search]);
 
   const useLite = viewMode === "condensed";
   const params = new URLSearchParams();

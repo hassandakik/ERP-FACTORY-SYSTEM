@@ -60,14 +60,11 @@ export function StockInSalesReportComparisonSection({
   isFetching,
   isLoading,
   itemMetric,
-  itemPage,
+  itemPaging,
   itemRules,
-  itemTotalPages,
-  pagedItemRows,
   renderValue,
   selectedItemMetric,
   setItemMetric,
-  setItemPage,
   sideALabel,
   sideBLabel,
   summary,
@@ -79,14 +76,11 @@ export function StockInSalesReportComparisonSection({
   | "isFetching"
   | "isLoading"
   | "itemMetric"
-  | "itemPage"
+  | "itemPaging"
   | "itemRules"
-  | "itemTotalPages"
-  | "pagedItemRows"
   | "renderValue"
   | "selectedItemMetric"
   | "setItemMetric"
-  | "setItemPage"
   | "sideALabel"
   | "sideBLabel"
   | "summary"
@@ -207,25 +201,20 @@ export function StockInSalesReportComparisonSection({
             columns={[
               comparisonItemColumn(),
               GROUP_COLUMN,
-              sideColumn<(typeof pagedItemRows)[number]>("a", sideALabel, (row) =>
+              sideColumn<(typeof itemRules.filteredRows)[number]>("a", sideALabel, (row) =>
                 renderValue(itemMetric, selectedItemMetric.kind, row.sideA[itemMetric])
               ),
-              sideColumn<(typeof pagedItemRows)[number]>("b", sideBLabel, (row) =>
+              sideColumn<(typeof itemRules.filteredRows)[number]>("b", sideBLabel, (row) =>
                 renderValue(itemMetric, selectedItemMetric.kind, row.sideB[itemMetric])
               ),
-              differenceColumn<(typeof pagedItemRows)[number]>((row) =>
+              differenceColumn<(typeof itemRules.filteredRows)[number]>((row) =>
                 renderValue(itemMetric, selectedItemMetric.kind, row.difference[itemMetric], true)
               ),
             ]}
-            rows={pagedItemRows}
+            rows={itemPaging.paginate(itemRules.filteredRows)}
             rowKey={(row) => row.stockItemId}
           />
-          <ComparisonPagination
-            itemPage={itemPage}
-            itemTotalPages={itemTotalPages}
-            itemRules={itemRules}
-            setItemPage={setItemPage}
-          />
+          <ComparisonPagination itemPaging={itemPaging} itemRules={itemRules} />
         </div>
       </section>
     </>
@@ -239,24 +228,20 @@ type PeriodLine = {
 };
 
 function ComparisonPagination({
-  itemPage,
-  itemTotalPages,
+  itemPaging,
   itemRules,
-  setItemPage,
 }: {
-  itemPage: number;
-  itemTotalPages: number;
+  itemPaging: ReturnType<typeof useStockInSalesReportComparisonState>["itemPaging"];
   itemRules: { filteredRows: readonly unknown[] };
-  setItemPage: React.Dispatch<React.SetStateAction<number>>;
 }) {
   const { t } = useModuleTranslation(stockInSalesReportCatalog);
   return (
     <PaginationBar
-      page={itemPage}
-      totalPages={itemTotalPages}
+      page={itemPaging.page}
+      totalPages={itemPaging.totalPages}
       total={itemRules.filteredRows.length}
       pageSize={ITEM_PAGE_SIZE}
-      onPageChange={setItemPage}
+      onPageChange={itemPaging.setPage}
       noun={t("stock-in-sales-report.items")}
     />
   );

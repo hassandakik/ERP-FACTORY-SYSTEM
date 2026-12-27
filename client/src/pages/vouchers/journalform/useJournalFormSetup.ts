@@ -1,6 +1,7 @@
 // Extracted from ./useJournalFormState.ts
 import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import type { WhatsAppPromptState } from "@/lib/whatsapp-prompt";
@@ -74,12 +75,7 @@ export function useJournalFormSetup(props: JournalFormProps) {
   });
 
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
-  const [debouncedAccountSearch, setDebouncedAccountSearch] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedAccountSearch(liveAccountSearch), 300);
-    return () => clearTimeout(timer);
-  }, [liveAccountSearch]);
-
+  const debouncedAccountSearch = useDebounce(liveAccountSearch, 300);
   const { data: supplierSearchResults = [] } = useQuery<Supplier[]>({
     queryKey: [API.suppliers.list.path, "live-search", debouncedAccountSearch, selectedCompany?.id],
     enabled: debouncedAccountSearch.length >= 2 && !!selectedCompany,
