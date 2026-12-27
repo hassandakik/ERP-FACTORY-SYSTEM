@@ -514,6 +514,12 @@ column	public.canonical_stock_movements.source_id	{"type":"text","notNull":true,
 column	public.canonical_stock_movements.source_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.canonical_stock_movements.stock_item_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.canonical_stock_movements.unit_cost	{"type":"numeric(18,6)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.content	{"type":"bytea","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.file_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.id	{"type":"uuid","notNull":true,"default":"gen_random_uuid()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.mime_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.uploaded_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.chat_attachments.uploaded_by	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.chat_messages.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.chat_messages.content	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.chat_messages.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
@@ -6699,6 +6705,7 @@ constraint	public.canonical_stock_movements.canonical_stock_movements_quantity_n
 constraint	public.canonical_stock_movements.canonical_stock_movements_reversal_of_movement_id_fkey	{"type":"f","def":"FOREIGN KEY (reversal_of_movement_id) REFERENCES canonical_stock_movements(id) ON DELETE RESTRICT","validated":true}
 constraint	public.canonical_stock_movements.canonical_stock_movements_stock_item_id_fkey	{"type":"f","def":"FOREIGN KEY (stock_item_id) REFERENCES stock_items(id) ON DELETE RESTRICT","validated":true}
 constraint	public.canonical_stock_movements.canonical_stock_movements_unit_cost_nonnegative	{"type":"c","def":"CHECK (unit_cost >= 0::numeric)","validated":true}
+constraint	public.chat_attachments.chat_attachments_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.chat_messages.chat_messages_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.chat_messages.chat_messages_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.code_patch_history.code_patch_history_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9243,6 +9250,8 @@ index	public.cdbs_batch_idx	{"table":"public.customer_dispatch_bale_scans","def"
 index	public.cdbs_ride_idx	{"table":"public.customer_dispatch_bale_scans","def":"CREATE INDEX cdbs_ride_idx ON public.customer_dispatch_bale_scans USING btree (truck_ride_id)","valid":true,"constraint":false}
 index	public.cdtr_batch_idx	{"table":"public.customer_dispatch_truck_rides","def":"CREATE INDEX cdtr_batch_idx ON public.customer_dispatch_truck_rides USING btree (batch_id)","valid":true,"constraint":false}
 index	public.cdtr_company_idx	{"table":"public.customer_dispatch_truck_rides","def":"CREATE INDEX cdtr_company_idx ON public.customer_dispatch_truck_rides USING btree (company_id)","valid":true,"constraint":false}
+index	public.chat_attachments_pkey	{"table":"public.chat_attachments","def":"CREATE UNIQUE INDEX chat_attachments_pkey ON public.chat_attachments USING btree (id)","valid":true,"constraint":true}
+index	public.chat_attachments_uploaded_by_idx	{"table":"public.chat_attachments","def":"CREATE INDEX chat_attachments_uploaded_by_idx ON public.chat_attachments USING btree (uploaded_by)","valid":true,"constraint":false}
 index	public.chat_messages_company_idx	{"table":"public.chat_messages","def":"CREATE INDEX chat_messages_company_idx ON public.chat_messages USING btree (company_id)","valid":true,"constraint":false}
 index	public.chat_messages_pkey	{"table":"public.chat_messages","def":"CREATE UNIQUE INDEX chat_messages_pkey ON public.chat_messages USING btree (id)","valid":true,"constraint":true}
 index	public.chat_messages_session_idx	{"table":"public.chat_messages","def":"CREATE INDEX chat_messages_session_idx ON public.chat_messages USING btree (session_id)","valid":true,"constraint":false}
@@ -11803,6 +11812,7 @@ table	public.business_alerts	{"kind":"r","unlogged":false,"rls":true,"forceRls":
 table	public.canonical_stock_movement_audit	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.canonical_stock_movement_requests	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.canonical_stock_movements	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.chat_attachments	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.chat_messages	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.code_patch_history	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.companies	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}

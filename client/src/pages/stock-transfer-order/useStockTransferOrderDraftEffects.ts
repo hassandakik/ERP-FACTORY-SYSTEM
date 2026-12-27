@@ -4,7 +4,7 @@ import { orderShape } from "./stockTransferChargeActions";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 import { useEffect } from "react";
-import type { ExistingStockTransfer, ExistingStockTransferItem, OrderItem } from "../stocktransferorder/types";
+import type { ExistingStockTransfer, ExistingStockTransferItem, OrderItem } from "./types";
 import type { StockTransferCharge } from "./stockTransferCharges";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 

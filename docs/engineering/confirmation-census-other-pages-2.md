@@ -884,9 +884,9 @@ N 2dab60ae6d8acdfe7d908f42bf4db419a660ae6f client/src/pages/stockotw/useOtwConta
 N 84fa36b9546af6b6c2160d6bb09244b71ca33106 client/src/pages/stockotw/useOtwItems.ts
 N a8a434c6ee84ec90d785f63c2578b952bedce355 client/src/pages/stockotw/useStockOTWContentState.ts
 N c42efdc56b5556c11a2433d4a975ecd37f8f07f8 client/src/pages/StockQuery.tsx
-N 4ffb8b03802e74c997866ca6ab180897b2c70d5b client/src/pages/stocktransferorder/stockHistoryFilterScope.ts
-N b456205da01882d9bed2da3904a4e9d1517fd591 client/src/pages/stocktransferorder/types.ts
-N 060bfcead2feadc5fca0d1a2c42c0ec22274e561 client/src/pages/stocktransferorder/utils.ts
+N 4ffb8b03802e74c997866ca6ab180897b2c70d5b client/src/pages/stock-transfer-order/stockHistoryFilterScope.ts
+N b456205da01882d9bed2da3904a4e9d1517fd591 client/src/pages/stock-transfer-order/types.ts
+N 060bfcead2feadc5fca0d1a2c42c0ec22274e561 client/src/pages/stock-transfer-order/utils.ts
 N 7cbbcaf1bb9f131dc4382902b560e46fc76970a2 client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliation.tsx
 N 88b21e952d2bc2d05a3a78d45b74ea8394fa03e2 client/src/pages/supplier-profit-reconciliation/SupplierProfitReconciliationParts.tsx
 N ab4b698bb3346754d90a622a7abbe43f92f0276d client/src/pages/supplier-profit-reconciliation/useSupplierProfitReconciliationState.ts

@@ -1,4 +1,4 @@
-import type { Proforma } from "@/pages/factory/factoryproformas/types";
+import type { Proforma } from "@/pages/factory/factory-proformas/types";
 import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryProformas.tsx
 import { searchAny } from "@shared/searchNormalization";
@@ -6,8 +6,8 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Plus, Users } from "lucide-react";
-import { ProformaCard } from "../factoryproformas/ProformaCard";
-import { useProformaDirectoryColumnRules } from "../factoryproformas/proformaReadColumnRules";
+import { ProformaCard } from "./ProformaCard";
+import { useProformaDirectoryColumnRules } from "./proformaReadColumnRules";
 import { useFactoryProformasState } from "./useFactoryProformasState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";

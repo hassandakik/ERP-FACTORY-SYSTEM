@@ -65,7 +65,8 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining (accepted limit)**: bound to the socket's instance, so with two instances a controller can only reach a person connected to the same one. Two sessions were started in the 30 days before 2026-12-27, and a rewrite would touch every authorization check of remote control. Before relying on it with two instances, use sticky routing for its sockets or relay its commands over NOTIFY. |
 | Uploaded pictures (worker photos, bale photos, product images, customer logos) | **fixed**: stored in `uploaded_images` (migration 0120, `server/services/uploadedImageStore.ts`). A picture left on a kept disk (a factory LAN server) is still read. |
 | Uploaded documents (worker, container and shipping documents, shipping invoices) | **safe as is**: the database copy is the source; the disk is only a cache. |
-| Chat attachments written under `./uploads/chat` | **remaining**: on the disk of one instance and lost at every deploy; their links also have no route that serves them. |
+| Chat attachments | **fixed**: stored in `chat_attachments` (migration 0125, `server/services/chatAttachments.ts`) and opened through `/api/chat/attachments/:id` by the two people of the conversation only. |
+| Chat typing status (`typingStatus`) | **safe as is**: the app is told over the relayed WebSocket. The map only answers `GET /api/chat/typing/:userId`, which the app does not call. |
 | Report builder private report store (local volume) | **remaining, not in use**: the feature is off by default and had stored nothing in production on 2026-12-27. Before it is switched on with two instances, move its encrypted files to shared storage. |
 
 ## Connection cost
