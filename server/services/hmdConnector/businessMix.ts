@@ -3,7 +3,7 @@ import { SecurityFault, type Json } from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
-import { createMixTx } from "../../routes/factory/mix-batches/create";
+import { createMixTx } from "../factory/mix-batches/createMixBatch";
 import { mixMetadataPatch, updateMixMetadataTx } from "../factory/mix-batches/prepareMixBatchUpdate";
 import { getStableSupplierCost } from "../factory/rawStockStableCost";
 import { mixKilograms } from "../factory/mixLifecycle";

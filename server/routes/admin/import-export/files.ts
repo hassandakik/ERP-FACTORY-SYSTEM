@@ -1,12 +1,6 @@
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { utcToday } from "../../../lib/dateUtils";
 import { generalUpload } from "../../helpers/uploadHelpers";
-/**
- * importExportRoutes: File endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
@@ -24,31 +18,15 @@ import {
   phase9AttachmentFileRefTx,
 } from "../../../edge/attachmentOutbox";
 import { PHASE9_ATTACHMENT_MAX_BYTES } from "../../../edge/attachmentEnvelope.mjs";
-import { z } from "zod";
-import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { registerFileFolderRoutes, deleteByIdInput } from "./registerFileFolderRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sha256Hex } from "../../../lib/sha256";
-
-/** Multipart form fields (strings after multer); the file itself is req.file. */
-const uploadFileInput = {
-  query: emptyQuery,
-  body: z.strictObject({ description: z.string().optional(), folderId: z.string().optional() }).optional(),
-} satisfies RequestSchemas;
-
-const updateFileInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    displayName: z.string().nullable().optional(),
-    folderId: z.union([z.number(), z.string()]).nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-/** The folder recorded with an offline attachment capture: only a positive integer id. */
-function capturedFolderId(folderIdNum: number | null): number | null {
-  return folderIdNum !== null && Number.isSafeInteger(folderIdNum) && folderIdNum > 0 ? folderIdNum : null;
-}
+import {
+  uploadFileInput,
+  capturedFolderId,
+  updateFileInput,
+} from "../../../services/admin/import-export/storedFileInput";
 
 /** Rename a file or move it to another folder. */
 async function updateStoredFile(req: Request, res: Response) {

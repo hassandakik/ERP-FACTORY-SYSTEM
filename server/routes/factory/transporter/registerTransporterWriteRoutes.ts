@@ -4,14 +4,11 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryTransporters, factoryTransporterTransactions } from "@shared/schema";
+import { factoryTransporters } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import {
-  factorySessionActor,
-  postFactoryVoucherTx,
-} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { factorySessionActor } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { PostingValidationError } from "../../../services/accounting/postingValidationError";
 import {
   clientRequestId,
@@ -22,6 +19,8 @@ import {
   type RequestSchemas,
 } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { addTransporterPayment } from "../../../services/factory/transporter/addTransporterPayment";
+import { addTransporterCharge } from "../../../services/factory/transporter/addTransporterCharge";
 
 const updateTransporterInput = {
   params: idParams,
@@ -124,42 +123,15 @@ export function registerTransporterWriteRoutes(app: Express) {
         if (postedAmount.lessThanOrEqualTo(0))
           return res.status(400).json({ message: "Amount must be a positive number" });
 
-        const tx = await db.transaction(async (trx) => {
-          // Phase 22 (C): the transaction row first, then its voucher through the
-          // engine (engine-numbered — was TRANS-CHG-{Date.now()}, which the
-          // container offload readers could mistake for a TRANS- offload voucher —
-          // with the row's posting identity), then the link.
-          const [record] = await trx
-            .insert(factoryTransporterTransactions)
-            .values({
-              companyId,
-              transporterId,
-              txType: "charge",
-              amount: postedAmount.toFixed(2),
-              txDate: txDate,
-              description: narration,
-              expenseAccountId,
-            })
-            .returning();
-          const { voucher: v } = await postFactoryVoucherTx(trx, {
-            companyId,
-            voucherType: "Payment",
-            voucherDate: txDate,
-            description: narration,
-            sourceModule: "ERP",
-            source: { sourceType: "factory-transporter-charge", sourceId: record.id, phase: "voucher" },
-            actor: factorySessionActor(req),
-            lines: [
-              { ledgerAccountId: expenseAccountId, debit: postedAmount, narration },
-              { ledgerAccountId: transporter.ledgerAccountId, credit: postedAmount, narration },
-            ],
-          });
-          const [linked] = await trx
-            .update(factoryTransporterTransactions)
-            .set({ voucherId: v.id })
-            .where(eq(factoryTransporterTransactions.id, record.id))
-            .returning();
-          return linked;
+        const tx = await addTransporterCharge({
+          companyId,
+          transporterId,
+          postedAmount,
+          txDate,
+          narration,
+          expenseAccountId,
+          transporter,
+          postingActor: factorySessionActor(req),
         });
 
         res.json(tx);
@@ -194,42 +166,15 @@ export function registerTransporterWriteRoutes(app: Express) {
         if (postedAmount.lessThanOrEqualTo(0))
           return res.status(400).json({ message: "Amount must be a positive number" });
 
-        const tx = await db.transaction(async (trx) => {
-          // Phase 22 (C): the transaction row first, then its voucher through the
-          // engine (engine-numbered — was TRANS-PAY-{Date.now()}, which the
-          // container offload readers could mistake for a TRANS- offload voucher —
-          // with the row's posting identity), then the link.
-          const [record] = await trx
-            .insert(factoryTransporterTransactions)
-            .values({
-              companyId,
-              transporterId,
-              txType: "payment",
-              amount: postedAmount.toFixed(2),
-              txDate: txDate,
-              description: narration,
-              cashAccountId,
-            })
-            .returning();
-          const { voucher: v } = await postFactoryVoucherTx(trx, {
-            companyId,
-            voucherType: "Payment",
-            voucherDate: txDate,
-            description: narration,
-            sourceModule: "ERP",
-            source: { sourceType: "factory-transporter-payment", sourceId: record.id, phase: "voucher" },
-            actor: factorySessionActor(req),
-            lines: [
-              { ledgerAccountId: transporter.ledgerAccountId, debit: postedAmount, narration },
-              { ledgerAccountId: cashAccountId, credit: postedAmount, narration },
-            ],
-          });
-          const [linked] = await trx
-            .update(factoryTransporterTransactions)
-            .set({ voucherId: v.id })
-            .where(eq(factoryTransporterTransactions.id, record.id))
-            .returning();
-          return linked;
+        const tx = await addTransporterPayment({
+          companyId,
+          transporterId,
+          postedAmount,
+          txDate,
+          narration,
+          cashAccountId,
+          transporter,
+          postingActor: factorySessionActor(req),
         });
 
         res.json(tx);

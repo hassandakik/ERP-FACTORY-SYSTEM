@@ -6,18 +6,16 @@ import { requireAuth, requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
 import { ledgerAccounts, stockItems, vouchers } from "@shared/schema";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { auditActor, resetCompanyId, sendResetError } from "./registerCompanySoftResetRoutes";
 import {
   AUDIT_MAX_ROWS,
   ID_CHUNK_SIZE,
   RESET_AUDIT_TABLE,
   SOFT_RESET_IDENTIFIER,
-  auditActor,
   auditPages,
   chunk,
-  closedBooksResetRefusal,
-  resetCompanyId,
-  sendResetError,
-} from "./registerCompanySoftResetRoutes";
+} from "../../services/admin/companyResetAudit";
+import { closedBooksResetRefusal } from "./companyResetGuards";
 import { validateRequest } from "../../lib/validateRequest";
 import { companyDataResetInput } from "./companySettingsWriteSchemas";
 import { findPreservedVoucherScopeTx } from "../../services/admin/companyResetScope";

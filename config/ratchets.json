@@ -11858,7 +11858,7 @@
             "max": 160
           },
           "server/routes/factory/containers/create.ts": {
-            "count": 3,
+            "count": 2,
             "max": 184
           },
           "server/routes/factory/containers/delete.ts": {
@@ -12214,7 +12214,7 @@
             "max": 131
           },
           "server/routes/factory/docs-users/baleRelabelRoutes.ts": {
-            "count": 3,
+            "count": 2,
             "max": 219
           },
           "server/routes/factory/docs-users/chatRoutes.ts": {
@@ -15728,6 +15728,14 @@
           "shared/productionTargetBonusWeeklyCalculation.ts": {
             "count": 1,
             "max": 137
+          },
+          "server/services/factory/containers/createFactoryContainer.ts": {
+            "count": 1,
+            "max": 136
+          },
+          "server/services/factory/docs-users/applyBaleRelabel.ts": {
+            "count": 1,
+            "max": 145
           }
         },
         "complex-functions": {

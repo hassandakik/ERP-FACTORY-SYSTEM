@@ -1,23 +1,20 @@
 // Extracted from ./factoryInsuranceRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { findLedgerAccountByRoleName, ledgerRoleNameMatch } from "../../../services/accounting/ledgerRoleIdentity";
+
 import { logger } from "../../../lib/logger";
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { clearAllInput, importApplyInput } from "../shared/factoryInsuranceRouteSchemas";
-import { auditLog, insuranceMemberMonthlyAmounts, insuranceMembers, ledgerAccounts, vouchers } from "@shared/schema";
+import { auditLog, insuranceMemberMonthlyAmounts, insuranceMembers } from "@shared/schema";
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import {
   privilegedDestructiveRateLimit,
   privilegedMutationRateLimit,
 } from "../../../middleware/privilegedEndpointSecurity";
 import type { InsuranceImportRow } from "../../../services/factory/insuranceWorkbookImport";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import {
   CLEAR_CONFIRMATION,
@@ -25,22 +22,8 @@ import {
   insuranceImportApplySchema,
   normalizedMemberName,
 } from "../../../services/factory/insurance/factoryInsuranceHelpers";
-
-/** Groups the members by normalized name and refuses a company whose data has the same name twice. */
-function indexMembersByName(existingRows: (typeof insuranceMembers.$inferSelect)[]) {
-  const existingByName = new Map<string, typeof existingRows>();
-  for (const member of existingRows) {
-    const key = normalizedMemberName(member.name);
-    const resolveExistingNameKeyMember = () => existingByName.set(key, [...(existingByName.get(key) ?? []), member]);
-    resolveExistingNameKeyMember();
-  }
-  for (const [name, matches] of existingByName) {
-    if (matches.length > 1) {
-      throw new Error(`Existing Insurance data has duplicate member name "${name}". Resolve it before importing.`);
-    }
-  }
-  return existingByName;
-}
+import { indexMembersByName } from "../../../services/factory/insurance/insuranceMemberNames";
+import { clearInsuranceData } from "../../../services/factory/insurance/clearInsuranceData";
 
 export function registerInsuranceImportApplyRoutes(app: Express) {
   app.post(
@@ -191,80 +174,11 @@ export function registerInsuranceImportApplyRoutes(app: Express) {
           });
         }
 
-        const result = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"insurance-clear:" + companyId}))`);
-          const members = await tx
-            .select({ id: insuranceMembers.id, ledgerAccountId: insuranceMembers.ledgerAccountId })
-            .from(insuranceMembers)
-            .where(eq(insuranceMembers.companyId, companyId));
-          const expenseAccount = await findLedgerAccountByRoleName(tx, companyId, "Insurance Expense");
-          const insuranceAccounts = await tx
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(
-              and(
-                eq(ledgerAccounts.companyId, companyId),
-                or(ledgerRoleNameMatch("Insurance Expense"), ilike(ledgerAccounts.name, "Insurance - %"))
-              )
-            );
-          const insuranceVouchers = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, companyId),
-                ilike(vouchers.voucherNumber, "INS-%"),
-                or(eq(vouchers.sourceModule, "ERP"), isNull(vouchers.sourceModule))
-              )
-            );
-          const voucherIds = insuranceVouchers.map((voucher) => voucher.id);
-          const accountIds = Array.from(
-            new Set([
-              ...insuranceAccounts.map((account) => account.id),
-              ...(expenseAccount ? [expenseAccount.id] : []),
-              ...members.map((member) => member.ledgerAccountId).filter((id): id is number => typeof id === "number"),
-            ])
-          );
-
-          if (voucherIds.length > 0) {
-            // Wave 16 (A): retired (soft delete with lines, audited here, numbers
-            // and posting identities released), not hard-deleted.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds,
-              reason: "insurance-clear-all",
-              actor: sessionRetirementActor(req),
-            });
-          }
-          await tx.delete(insuranceMemberMonthlyAmounts).where(eq(insuranceMemberMonthlyAmounts.companyId, companyId));
-          await tx.delete(insuranceMembers).where(eq(insuranceMembers.companyId, companyId));
-          if (accountIds.length > 0) {
-            await tx
-              .update(ledgerAccounts)
-              .set({ deletedAt: new Date(), active: false })
-              .where(and(eq(ledgerAccounts.companyId, companyId), inArray(ledgerAccounts.id, accountIds)));
-          }
-
-          await tx.insert(auditLog).values({
-            userId: String(req.session.userId ?? "system"),
-            username: req.session.username ?? "unknown",
-            companyId,
-            action: "delete",
-            tableName: "insurance_reset",
-            recordIdentifier: CLEAR_CONFIRMATION,
-            changes: {
-              membersDeleted: { old: members.length, new: 0 },
-              vouchersDeleted: { old: voucherIds.length, new: 0 },
-              ledgerAccountsArchived: { old: accountIds.length, new: 0 },
-            },
-          });
-          return {
-            membersDeleted: members.length,
-            vouchersDeleted: voucherIds.length,
-            voucherEntriesDeleted: false,
-            monthlyAmountsDeleted: true,
-            ledgerAccountsArchived: accountIds.length,
-          };
+        const result = await clearInsuranceData({
+          companyId,
+          retirementActor: sessionRetirementActor(req),
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
 
         logger.warn("Insurance records cleared", {

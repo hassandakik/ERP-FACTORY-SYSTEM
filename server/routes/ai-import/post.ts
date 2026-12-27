@@ -15,8 +15,9 @@ import { aiImportJobs, aiImportRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
-import { assertJobOwnership, postRows } from "./_helpers";
+import { assertJobOwnership } from "./_helpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { claimAiImportJobForPosting } from "../../services/ai-import/claimAiImportJobForPosting";
 
 export function registerAiImportPostRoutes(app: Express) {
   // POST /api/ai-import/jobs/:id/post
@@ -49,23 +50,7 @@ export function registerAiImportPostRoutes(app: Express) {
       const rowsToPost = rows.map((r) => ({ id: r.id, mappedData: r.mappedData }));
 
       // Run everything in a single transaction
-      const created = await db.transaction(async (tx) => {
-        const results = await postRows(companyId, userId, username, job.importType, rowsToPost, tx);
-
-        // Update each row with the created record info
-        for (const r of results) {
-          await tx
-            .update(aiImportRows)
-            .set({
-              status: "posted",
-              createdRecordType: r.recordType,
-              createdRecordId: r.recordId,
-            })
-            .where(eq(aiImportRows.id, r.rowId));
-        }
-
-        return results;
-      });
+      const created = await claimAiImportJobForPosting({ companyId, userId, username, job, rowsToPost });
 
       // Mark job as posted outside the transaction (no rollback needed)
       await db

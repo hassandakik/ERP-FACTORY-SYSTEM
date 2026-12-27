@@ -1,17 +1,11 @@
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
-/**
- * factoryCustomerProformaRoutes: FactoryCustomerProformaCrud endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { deleteProformaInput, updateProformaInput } from "./customerProformaRouteSchemas";
@@ -25,11 +19,6 @@ import {
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { getProformaCapacitySnapshot } from "../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { normalizeProformaDestination } from "./destination";
-import {
-  saveProformaLineChanges,
-  type ProformaLineChanges,
-} from "../../../services/factory/customer-proformas/saveProformaLineChanges";
-import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { repriceOpenLoadings } from "./registerProformaLineUpdateRoute";
 import { registerProformaListRoute, type ProformaLineRow } from "./registerProformaListRoute";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -42,6 +31,7 @@ import {
 } from "./proformaReadModel";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { saveProforma } from "../../../services/factory/customer-proformas/saveCustomerProforma";
 
 export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
   // Authoritative capacity read contract. Keep the summary list compact; screens
@@ -268,30 +258,4 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       }
     }
   );
-}
-
-/** The header and its changed lines are saved together: all of it, or nothing. */
-async function saveProforma(
-  scope: { id: number; companyId: number },
-  header: Partial<typeof customerProformas.$inferInsert>,
-  lines: ProformaLineChanges | undefined
-) {
-  return db.transaction((tx) => saveProformaTx(tx, scope, header, lines));
-}
-export async function saveProformaTx(
-  tx: DbTransaction,
-  scope: { id: number; companyId: number },
-  header: Partial<typeof customerProformas.$inferInsert>,
-  lines: ProformaLineChanges | undefined
-) {
-  const [updated] = await tx
-    .update(customerProformas)
-    .set({ ...header, updatedAt: new Date() })
-    .where(and(eq(customerProformas.id, scope.id), eq(customerProformas.companyId, scope.companyId)))
-    .returning();
-  const repriced = lines
-    ? await saveProformaLineChanges(tx, scope, lines, await loadProformaPriceDefaults(tx, updated))
-    : [];
-  await syncProformaReservations(tx, scope.companyId, scope.id);
-  return { updated, repriced };
 }

@@ -15,14 +15,12 @@ import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { toMoney } from "../../lib/money";
-import {
-  postPaymentReceiptVoucherTx,
-  writePaymentReceiptDaybookEntry,
-} from "../../services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
-import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
+import { writePaymentReceiptDaybookEntry } from "../../services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
+
 import { createFxAgentSettlementHandlers } from "./fx-agent-wallet/createFxAgentSettlementHandlers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { getSessionUserId } from "../../lib/requestContext";
+import { revertFxPaymentToDraft } from "../../services/factory/revertFxPaymentToDraft";
 
 const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
@@ -183,32 +181,17 @@ export async function revertFxEurPaymentToDraft(req: Request, voucherId: number)
   const bookUsd = toMoney(String(op.bookUsd));
   if (eur.lte(0) || bookUsd.lte(0)) throw new Error("FX payment book value is unavailable");
   const description = String(op.narration || "") || `Payment (optional EUR FX draft)`;
-  const draft = await db.transaction(async (tx) => {
-    const cancelled = await cancelFxAgentSettlementVoucherTx({
-      tx,
-      companyId: cid,
-      voucherId,
-      actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
-      asOfDate: getClientDate(req),
-    });
-    if (!cancelled) throw new Error("FX payment link changed. Reload and try again");
-    const posted = await postPaymentReceiptVoucherTx(tx, {
-      companyId: cid,
-      voucherType: "Payment",
-      voucherDate: String(op.date),
-      paymentAccountType: "ledger",
-      paymentAccountId: Number(op.walletLedgerId),
-      entries: [{ accountType: "factorySupplier", accountId: Number(op.targetId), amount: eur.toFixed(2) }],
-      notes: description,
-      optional: true,
-      currency: "EUR",
-      exchangeRate: eur.div(bookUsd).toDecimalPlaces(10).toFixed(10),
-      effectiveDate: null,
-      sourceId: `${cid}:fx-optional-revert-${voucherId}`,
-      actor: { userId: req.session.userId, username: req.session.username },
-      reason: "FX EUR payment made Optional",
-    });
-    return posted.voucher;
+  const draft = await revertFxPaymentToDraft({
+    cid,
+    voucherId,
+    op,
+    eur,
+    description,
+    bookUsd,
+    userId: getSessionUserId(req),
+    sessionUsername: req.session.username,
+    clientDate: getClientDate(req),
+    sessionUserId: req.session.userId,
   });
   try {
     await writePaymentReceiptDaybookEntry(db, cid, draft);

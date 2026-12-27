@@ -1,7 +1,7 @@
 import type { Express } from "express";
-import { and, asc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { factoryBales, locations } from "@shared/schema";
+import { locations } from "@shared/schema";
 import { factoryBaleStockActionInput, factoryLostBaleConfirm, factoryLostBaleInput } from "@shared/factoryLostBales";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
@@ -12,6 +12,7 @@ import { applyFactoryBaleStockActionTx } from "../../../services/factory/factory
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { masterBaleRouteFailure } from "../master-bale/masterBaleRouteContext";
 import { factoryRefStockContext } from "./refStockTransferRoutes";
+import { loadLostBaleHistory } from "../../../services/factory/stock/loadLostBaleHistory";
 
 const LOST = "/api/factory/ref-stock-transfers/lost";
 const ACTION = "/api/factory/bales/lookup/stock-actions";
@@ -30,35 +31,7 @@ export function registerLostBaleRoutes(app: Express) {
     try {
       const { query } = validatedInput(req, lostQuery);
       const ctx = await factoryRefStockContext(req, query.expectedCompanyId);
-      const rows = await db.transaction(async (tx) => {
-        await assertTransactionCompanyScope(tx, ctx.companyId);
-        return tx
-          .select({
-            baleId: factoryBales.id,
-            reference: factoryBales.referenceNumber,
-            articleCode: factoryBales.articleCode,
-            productName: factoryBales.productName,
-            weightKg: factoryBales.weightKg,
-            status: factoryBales.status,
-            locationId: factoryBales.erpLocationId,
-            locationName: locations.name,
-          })
-          .from(factoryBales)
-          .leftJoin(
-            locations,
-            and(eq(locations.id, factoryBales.erpLocationId), eq(locations.companyId, ctx.companyId))
-          )
-          .where(
-            and(
-              eq(factoryBales.companyId, ctx.companyId),
-              eq(factoryBales.status, "LOST"),
-              isNull(factoryBales.deletedAt),
-              gt(factoryBales.id, query.afterId ?? 0)
-            )
-          )
-          .orderBy(asc(factoryBales.id))
-          .limit(201);
-      });
+      const rows = await loadLostBaleHistory({ ctx, query });
       res.set("Cache-Control", "private, no-store").json({
         rows: rows.slice(0, 200),
         nextAfterId: rows.length > 200 ? rows[199].baleId : null,

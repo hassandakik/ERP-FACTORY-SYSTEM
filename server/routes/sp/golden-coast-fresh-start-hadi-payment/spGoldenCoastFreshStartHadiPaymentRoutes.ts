@@ -32,7 +32,8 @@ import {
   type DatabaseTransaction,
   type PersistedPostingResult,
 } from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentResolvePair";
-import { balancesForPayment, handleReadiness } from "./spGoldenCoastFreshStartHadiPaymentRoutesHelpers";
+import { handleReadiness } from "./spGoldenCoastFreshStartHadiPaymentRoutesHelpers";
+import { balancesForPayment } from "../../../services/sp/golden-coast-fresh-start-hadi-payment/hadiPaymentBalances";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "../request-schemas/spRequestSchemas";

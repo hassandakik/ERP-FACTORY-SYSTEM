@@ -8,18 +8,13 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import {
-  customerOrders,
-  factoryShippingContainerRows,
-  factoryShippingContainerDocuments,
-  customerOrderBales,
-  factoryBales,
-} from "@shared/schema";
+import { factoryShippingContainerRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { getCompanyId } from "./_helpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import * as schemas from "./shippingContainerRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { deleteShippingContainerRow } from "../../../services/factory/shipping-containers/deleteShippingContainerRow";
 
 export function registerShippingContainerRowStatusRoutes(app: Express) {
   // ── POST mark as done ─────────────────────────────────────────────────────────
@@ -109,56 +104,7 @@ export function registerShippingContainerRowStatusRoutes(app: Express) {
 
         const { id } = validatedInput(req, schemas.shippingRowNoBodyInput).params;
 
-        await db.transaction(async (tx) => {
-          const [existing] = await tx
-            .select({
-              id: factoryShippingContainerRows.id,
-              customerOrderId: factoryShippingContainerRows.customerOrderId,
-            })
-            .from(factoryShippingContainerRows)
-            .where(and(eq(factoryShippingContainerRows.id, id), eq(factoryShippingContainerRows.companyId, companyId)));
-          if (!existing) throw new Error("Row not found");
-
-          // If the linked customer order is in LOADING state, restore bales to stock
-          // and move the order back to DRAFT so they are no longer counted as loading.
-          const [order] = await tx
-            .select({
-              id: customerOrders.id,
-              status: customerOrders.status,
-              proformaIdUsed: customerOrders.proformaIdUsed,
-            })
-            .from(customerOrders)
-            .where(eq(customerOrders.id, existing.customerOrderId));
-
-          if (order && order.status === "LOADING") {
-            const bales = await tx
-              .select({ baleId: customerOrderBales.baleId })
-              .from(customerOrderBales)
-              .where(eq(customerOrderBales.orderId, order.id));
-
-            // Legacy orders mark bales RESERVED_FOR_ORDER; V5 keeps them IN_STOCK already.
-            if (!order.proformaIdUsed && bales.length > 0) {
-              for (const b of bales) {
-                await tx
-                  .update(factoryBales)
-                  .set({ status: "IN_STOCK", updatedAt: new Date() })
-                  .where(and(eq(factoryBales.id, b.baleId), eq(factoryBales.status, "RESERVED_FOR_ORDER")));
-              }
-            }
-
-            // Move the order back to DRAFT so it no longer contributes to the
-            // "loading" deduction in stock availability calculations.
-            await tx
-              .update(customerOrders)
-              .set({ status: "DRAFT", updatedAt: new Date() })
-              .where(eq(customerOrders.id, order.id));
-          }
-
-          // Remove attached documents first (FK constraint), then the row itself.
-          await tx.delete(factoryShippingContainerDocuments).where(eq(factoryShippingContainerDocuments.scrId, id));
-
-          await tx.delete(factoryShippingContainerRows).where(eq(factoryShippingContainerRows.id, id));
-        });
+        await deleteShippingContainerRow({ id, companyId });
 
         res.json({ ok: true });
       } catch (error: unknown) {

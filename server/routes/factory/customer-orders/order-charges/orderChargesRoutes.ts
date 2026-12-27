@@ -1,72 +1,33 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
-import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { customerOrderCharges, customerOrders } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
-  preChargeVoucherNumber,
   setChargeVoucherAmountTx,
   syncOrderTotalsTx,
 } from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
+import { registerOrderChargeCreateRoutes, chargeErrorResponse } from "./registerOrderChargeCreateRoutes";
 import {
-  registerOrderChargeCreateRoutes,
   lockOrderForChargeEditTx,
   OrderChargeHttpError,
-  chargeErrorResponse,
-} from "./registerOrderChargeCreateRoutes";
+} from "../../../../services/factory/customer-orders/order-charges/orderChargeEditLock";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { deleteChargeInput, updateChargeInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-
-async function existingCustomerLedgerAccountId(customerId: number): Promise<number | null> {
-  const [customer] = await db
-    .select({ ledgerAccountId: customers.ledgerAccountId })
-    .from(customers)
-    .where(eq(customers.id, customerId));
-  return customer?.ledgerAccountId ?? null;
-}
+import { existingCustomerLedgerAccountId } from "../../../../services/factory/customer-orders/order-charges/unlinkedChargeVouchers";
+import { deleteOrderCharge } from "../../../../services/factory/customer-orders/order-charges/deleteOrderCharge";
 
 const editActor = (req: Request) => ({ userId: req.session.userId, username: req.session.username });
-
-/** Charges saved before the voucher link are found by their PRE- number or their invoice number. */
-async function findUnlinkedChargeVouchersTx(
-  tx: DbTransaction,
-  {
-    invoiceNumber,
-    orderId,
-    chargeId,
-    companyId,
-  }: { invoiceNumber: string | null; orderId: number; chargeId: number; companyId: number }
-) {
-  // Legacy fallback: PRE-voucher pattern + invoice-number pattern
-  const legacyPatterns: string[] = [preChargeVoucherNumber(orderId, chargeId)];
-  if (invoiceNumber) legacyPatterns.push(`CHARGE-${invoiceNumber}-${chargeId}-%`);
-  const legacyMatches = await tx
-    .select({ id: vouchers.id, voucherNumber: vouchers.voucherNumber })
-    .from(vouchers)
-    .where(
-      and(
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        sql`(${vouchers.voucherNumber} = ${legacyPatterns[0]}${
-          legacyPatterns.length > 1 ? sql` OR ${vouchers.voucherNumber} LIKE ${legacyPatterns[1]}` : sql``
-        })`
-      )
-    );
-  return legacyMatches.map((v) => v.id);
-}
 
 export function registerOrderChargesRoutes(app: Express) {
   registerOrderChargeCreateRoutes(app);
@@ -195,49 +156,7 @@ export function registerOrderChargesRoutes(app: Express) {
 
         const { id: orderId, chargeId } = validatedInput(req, deleteChargeInput).params;
 
-        await db.transaction(async (tx) => {
-          const order = await lockOrderForChargeEditTx(tx, companyId, orderId);
-
-          // Phase 6: read FK linkage BEFORE deleting the charge so we can drop the linked voucher precisely
-          const [chargeRow] = await tx
-            .select({ voucherId: customerOrderCharges.voucherId })
-            .from(customerOrderCharges)
-            .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
-          if (!chargeRow) throw new OrderChargeHttpError(404, "Charge not found");
-          const linkedVoucherId = chargeRow.voucherId ?? null;
-
-          await tx
-            .delete(customerOrderCharges)
-            .where(and(eq(customerOrderCharges.orderId, orderId), eq(customerOrderCharges.id, chargeId)));
-
-          if (order.status === "FINALIZED") await recalculateFinalizedOrderChargesTx(tx, order);
-          else await recalculateOrderTotals(tx, orderId);
-
-          // Phase 6: prefer FK-based delete; fall back to voucherNumber pattern for legacy unbacked rows
-          let chargeVoucherIdsToDelete: number[] = [];
-          if (linkedVoucherId) {
-            chargeVoucherIdsToDelete.push(linkedVoucherId);
-          } else {
-            chargeVoucherIdsToDelete = await findUnlinkedChargeVouchersTx(tx, {
-              invoiceNumber: order.invoiceNumber,
-              orderId,
-              chargeId,
-              companyId,
-            });
-          }
-
-          if (chargeVoucherIdsToDelete.length > 0) {
-            // Wave 16 (A): retired with their lines (they used to be stripped), audited.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds: chargeVoucherIdsToDelete,
-              reason: "customer-order-charge-delete",
-              actor: sessionRetirementActor(req),
-            });
-          }
-
-          await syncOrderTotalsTx(tx, companyId, orderId);
-        });
+        await deleteOrderCharge({ companyId, orderId, chargeId, retirementActor: sessionRetirementActor(req) });
 
         const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
         const updatedCharges = await db

@@ -1,13 +1,4 @@
 import { indexSelfScans, requireLoadedBale, validateOrder } from "./allocationChecks";
-
-/**
- * Phase 5: reserve article quantities and exact loaded bale references for
- * one truck trip. These are only dispatch planning records (Option A).
- *
- * The loading's Priority Scan config is order-wide; article display order
- * follows its linked proforma (then loading lines), never a fabricated
- * per-article Priority Scan rank.
- */
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
@@ -26,37 +17,12 @@ import {
 } from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 import { readSource } from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationReadSource";
 import { buildOverview } from "./loadingDispatchAllocationRoutesBuildOverview";
-import { z } from "zod";
-import { emptyQuery, positiveIntParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
-import { defined } from "@shared/defined";
+import { validateRequest } from "../../../../lib/validateRequest";
 import { sendHttpError } from "../../../../lib/httpHandlers";
-
-// No client sends this today. parsePlan keeps its own INVALID_* answers for
-// duplicate codes, negative or fractional quantities and bad bale ids.
-const saveAllocationsInput = {
-  params: z.strictObject({ id: positiveIntParam, dispatchId: positiveIntParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    lines: z
-      .array(
-        z.strictObject({
-          articleCode: z.union([z.string(), z.number()]).nullable().optional(),
-          expectedQty: z.number().optional(),
-        })
-      )
-      .optional(),
-    baleIds: z.array(z.number()).optional(),
-    autoAssignBales: z.boolean().optional(),
-  }),
-} satisfies RequestSchemas;
-
-/** The overview row of an article the plan already validated as loaded. */
-function validatedArticle(overview: ReturnType<typeof buildOverview>, articleCode: string) {
-  return defined(
-    overview.articles.find((a) => a.articleCode === articleCode),
-    "validated loading article"
-  );
-}
+import {
+  saveAllocationsInput,
+  validatedArticle,
+} from "../../../../services/factory/customer-orders/loading-dispatch-allocation/dispatchAllocationInput";
 
 export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
   app.get(

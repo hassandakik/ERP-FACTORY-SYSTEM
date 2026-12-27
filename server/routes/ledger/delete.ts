@@ -11,7 +11,7 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
-import { logAudit } from "../helpers/_helpers";
+
 import { toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
@@ -19,6 +19,8 @@ import { isSystemResolvedAccountCode } from "../../services/accounting/system-ac
 import { ledgerParentErrorResponse } from "./write";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { deleteLedgerAccounts } from "../../services/ledger/deleteLedgerAccounts";
+import { deleteLedgerAccount } from "../../services/ledger/deleteLedgerAccount";
 
 // Phase 19 (B), C6: the accounts the system resolves by code are never deleted
 // (the close would lose its retained-earnings account, postings their control
@@ -95,31 +97,12 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
 
         // Wave 16 (B): retired and audited in one transaction (the delete guard
         // refuses an account that still has a balance).
-        await db.transaction(async (tx) => {
-          await tx
-            .update(ledgerAccounts)
-            .set({ deletedAt: new Date(), active: false })
-            .where(eq(ledgerAccounts.id, accountId));
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "ledger_accounts",
-              recordId: existingAccount.id,
-              recordIdentifier: existingAccount.name,
-              changes: {
-                name: { old: existingAccount.name },
-                code: { old: existingAccount.code },
-                accountType: { old: existingAccount.accountType },
-                subType: { old: existingAccount.subType || null },
-                openingBalance: { old: existingAccount.openingBalance || "0" },
-                openingBalanceSide: { old: existingAccount.openingBalanceSide || null },
-              },
-            },
-            tx
-          );
+        await deleteLedgerAccount({
+          accountId,
+          companyId,
+          existingAccount,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.json({ message: "Ledger account deleted successfully" });
       } catch (error: unknown) {
@@ -192,29 +175,12 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
             continue;
           }
           // Wave 16 (B): each retirement is audited in its own transaction.
-          await db.transaction(async (tx) => {
-            await tx
-              .update(ledgerAccounts)
-              .set({ deletedAt: new Date(), active: false })
-              .where(and(eq(ledgerAccounts.id, id), eq(ledgerAccounts.companyId, companyId)));
-            await logAudit(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || "unknown",
-                companyId,
-                action: "delete",
-                tableName: "ledger_accounts",
-                recordId: id,
-                recordIdentifier: account.name,
-                changes: {
-                  name: { old: account.name },
-                  code: { old: account.code },
-                  accountType: { old: account.accountType },
-                  reason: { new: "bulk-delete of empty accounts" },
-                },
-              },
-              tx
-            );
+          await deleteLedgerAccounts({
+            id,
+            companyId,
+            account,
+            userId: getSessionUserId(req),
+            sessionUsername: req.session.username,
           });
           deleted.push(id);
         }

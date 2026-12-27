@@ -14,13 +14,16 @@ import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { propertyUnits, propertyContracts, insertPropertyUnitSchema } from "@shared/schema";
-import { logAudit } from "../../helpers/_helpers";
+
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { renameLocationGroupTx } from "../../../services/rental/renameLocationGroup";
+import { deleteRentalUnit } from "../../../services/rental/units-contracts/deleteRentalUnit";
+import { updateRentalUnit } from "../../../services/rental/units-contracts/updateRentalUnit";
+import { createRentalUnit } from "../../../services/rental/units-contracts/createRentalUnit";
 
 export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -36,25 +39,12 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
         if (!companyId) return sendNoCompanySelected(res);
         const data = insertPropertyUnitSchema.parse({ ...req.body, companyId });
         // Phase 21 (B): the write and its audit commit together.
-        const created = await db.transaction(async (tx) => {
-          const [written] = await tx
-            .insert(propertyUnits)
-            .values({ ...data, module })
-            .returning();
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "create",
-              tableName: "property_units",
-              recordId: written.id,
-              recordIdentifier: written.unitNumber || String(written.id),
-              changes: { unitNumber: { old: null, new: written.unitNumber } },
-            },
-            tx
-          );
-          return written;
+        const created = await createRentalUnit({
+          data,
+          module,
+          companyId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.json(created);
       } catch (e: unknown) {
@@ -175,36 +165,14 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
         if (!existing) return res.status(404).json({ message: "Unit not found" });
 
         // Phase 21 (B): the write and its audit commit together.
-        const updated = await db.transaction(async (tx) => {
-          const [written] = await tx
-            .update(propertyUnits)
-            .set(updates)
-            .where(
-              and(eq(propertyUnits.id, id), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module))
-            )
-            .returning();
-
-          const changes: Record<string, { old: unknown; new: unknown }> = {};
-          for (const k of Object.keys(updates)) {
-            changes[k] = {
-              old: (existing as Record<string, unknown>)[k] ?? null,
-              new: (updates as Record<string, unknown>)[k],
-            };
-          }
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "property_units",
-              recordId: id,
-              recordIdentifier: existing.unitNumber || String(id),
-              changes,
-            },
-            tx
-          );
-          return written;
+        const updated = await updateRentalUnit({
+          updates,
+          id,
+          companyId,
+          module,
+          existing,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
 
         res.json(updated);
@@ -246,27 +214,13 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
           );
 
         // Phase 21 (B): the write and its audit commit together.
-        await db.transaction(async (tx) => {
-          await tx
-            .update(propertyUnits)
-            .set({ active: false })
-            .where(
-              and(eq(propertyUnits.id, id), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module))
-            );
-
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "property_units",
-              recordId: id,
-              recordIdentifier: unitToDelete?.unitNumber || String(id),
-              changes: { active: { old: true, new: false } },
-            },
-            tx
-          );
+        await deleteRentalUnit({
+          id,
+          companyId,
+          module,
+          unitToDelete,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
 
         res.json({ ok: true });

@@ -8,9 +8,9 @@ import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { writeAuditEvent } from "../../services/audit/auditService";
-import { deletePhysicalFactoryBalesTx, PhysicalBaleDeletionError } from "../factory/stock/physicalBaleDeletion";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+
+import { PhysicalBaleDeletionError } from "../factory/stock/physicalBaleDeletion";
+
 import { auditLog, baleLabelPrints, factoryBales } from "@shared/schema";
 import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
 import { lookupBaleByReference } from "./lookupBaleByReference";
@@ -18,6 +18,7 @@ import { loadPurgedBaleInfo } from "../../services/bale-reprint-and-settings/pur
 import { hasLegacyMissingBale } from "../../services/bale-reprint-and-settings/legacyMissingBaleRecovery";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { deleteBaleReferenceEverywhere } from "../../services/bale-reprint-and-settings/deleteBaleReferenceEverywhere";
 
 // Both actions take only the reference number from the path; clients send {}.
 const referenceActionInput = {
@@ -198,29 +199,13 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
         // totals and Priority Scan state, and posts one ERP decrement, canonical
         // movement and daybook entry, all in one transaction.
         const baleId = bale.id;
-        await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-          await deletePhysicalFactoryBalesTx(tx, {
-            companyId,
-            baleIds: [baleId],
-            actorId: req.session.userId == null ? null : String(req.session.userId),
-            actorName: String(req.session.username || req.session.userId || "unknown"),
-            reason: "Bale deleted everywhere from Barcode Lookup",
-          });
-          // Audit in the deletion's transaction ("Deleted by" on the barcode lookup).
-          await writeAuditEvent(
-            {
-              userId: String(req.session.userId ?? "unknown"),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "factory_bales",
-              recordId: baleId,
-              recordIdentifier: referenceNumber,
-              changes: { status: { old: bale.status, new: "DELETED" } },
-            },
-            tx
-          );
+        await deleteBaleReferenceEverywhere({
+          companyId,
+          baleId,
+          referenceNumber,
+          bale,
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
 
         res.json({ message: "Bale deleted from linked records" });

@@ -1,29 +1,26 @@
 /** Phase 8 routes — ONE manually approved consolidated Factory customer invoice. */
 import type { Express, Request, Response } from "express";
-import { sql } from "drizzle-orm";
+
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { getFactoryAccessState, requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { parseId } from "../../../../lib/parseId";
-import { resultRows } from "../../../../lib/queryResult";
+
 import { logger } from "../../../../lib/logger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { dispatchNotification } from "../../../../lib/notificationService";
 import { OrderReconciliationError } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import { DispatchReleaseNotReadyError } from "../../../../services/factory/dispatchReleaseReadiness";
 import {
-  assertFactoryDispatchReleaseReadyTx,
-  DispatchReleaseNotReadyError,
-} from "../../../../services/factory/dispatchReleaseReadiness";
-import {
-  loadCombinedInvoicePlanTx,
   finalizeCombinedInvoiceTx,
   type CombinedInvoiceScope,
 } from "../../../../services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { finalizeCombinedInvoiceInput } from "../shared/loadingDispatchWriteSchemas";
 import { sendHttpError } from "../../../../lib/httpHandlers";
+import { loadCombinedInvoicePreview } from "../../../../services/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePreview";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/combined-invoice";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
@@ -70,35 +67,7 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
   app.get(base + "/preview", requireAuth, access, async (req, res) => {
     try {
       const s = await scope(req);
-      const result = await db.transaction(async (tx) => {
-        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-        await assertFactoryDispatchReleaseReadyTx(tx, "FINAL_INVOICE");
-        const [final] = resultRows(
-          await tx.execute(sql`
-          SELECT c.status,c.invoice_number AS "invoiceNumber",
-                 c.reconciliation_fingerprint AS "fingerprint",
-                 c.finalization_details AS "details",
-                 o.status AS "orderStatus",o.invoice_number AS "orderInvoiceNumber"
-            FROM factory_dispatch_order_consolidations c
-            JOIN customer_orders o ON o.id=c.order_id AND o.company_id=c.company_id
-           WHERE c.company_id=${s.companyId} AND c.order_id=${s.orderId} LIMIT 1
-        `)
-        );
-        if (final?.status === "FINALIZED") {
-          const detail = final.details && typeof final.details === "object" ? final.details : {};
-          return {
-            finalized: true,
-            ready: false,
-            blockingReasons: [],
-            fingerprint: String(final.fingerprint),
-            invoiceNumber: String(final.invoiceNumber),
-            finalization: detail,
-            orderConsistent: final.orderStatus === "FINALIZED" && final.orderInvoiceNumber === final.invoiceNumber,
-          };
-        }
-        const { plan } = await loadCombinedInvoicePlanTx(tx, s);
-        return { finalized: false, invoiceNumber: null, finalization: null, ...plan };
-      });
+      const result = await loadCombinedInvoicePreview(s);
       res.setHeader("Cache-Control", "private, no-store");
       return res.json(result);
     } catch (error) {

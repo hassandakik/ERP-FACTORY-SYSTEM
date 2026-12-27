@@ -1,12 +1,11 @@
 // Extracted from ./daybookEditRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { asRecord, toPositiveInteger } from "@shared/typeGuards";
+import { toPositiveInteger } from "@shared/typeGuards";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { z } from "zod";
-import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { recalculateContainerCosts } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
 import {
@@ -17,53 +16,16 @@ import {
   factoryRawStock,
 } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
-import type Decimal from "decimal.js";
 import { toMoney } from "../../../lib/money";
 import { parseDaybookCostEditRequest } from "./parseDaybookCostEditRequest";
 import { loadDaybookCostEditContainer } from "./loadDaybookCostEditContainer";
 import { applyDaybookCostEditTx } from "./applyDaybookCostEditTx";
-
-// The handler checks the reason, amount and rate itself (parseMoneyInput).
-const numeric = z.union([z.string(), z.number()]);
-const costEditInput = {
-  params: z.strictObject({ entryId: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    newAmount: numeric.optional(),
-    reason: z.string().optional(),
-    newCurrencyCode: z.string().nullable().optional(),
-    newFxRate: numeric.nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-function parseEntryMeta(metaJson: string | null): Record<string, unknown> {
-  let meta: Record<string, unknown> = {};
-  try {
-    meta = asRecord(JSON.parse(metaJson || "{}")) ?? {};
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-  return meta;
-}
-
-function isDirectContainerChargeType(txType: string): boolean {
-  return txType === "FREIGHT" || txType === "DUTY" || txType === "OTHER_CHARGE";
-}
-
-function resolveEntryFx(requestFx: Decimal | null, entryCcy: string, storedFx: string | null): Decimal {
-  let fx: Decimal;
-  if (requestFx) {
-    fx = requestFx; // fresh explicit request input — trust it even if it equals 1
-  } else {
-    // factory_daybook_entries has no fxRateConfirmed column yet, so this still relies on
-    // the legacy value-based heuristic (rate>0 && rate!==1) as a stopgap — a genuine
-    // confirmed 1.0 rate stored directly on a daybook entry would be misflagged here.
-    const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(entryCcy, storedFx);
-    if (!looksSet) throw new UnresolvedExchangeRateError(entryCcy);
-    fx = toMoney(resolvedFx);
-  }
-  return fx;
-}
+import {
+  costEditInput,
+  parseEntryMeta,
+  isDirectContainerChargeType,
+  resolveEntryFx,
+} from "../../../services/factory/docs-users/daybookCostFx";
 
 export function registerDaybookCostEditRoute(app: Express) {
   // PATCH /api/factory/daybook/:entryId/cost-edit — Edit a container cost entry and cascade changes

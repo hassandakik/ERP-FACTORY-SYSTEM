@@ -11,7 +11,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { customerProformas, customerProformaLines } from "@shared/schema";
+
 import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 
 import { getCompanyId } from "./_helpers";
@@ -19,6 +19,7 @@ import { buildLoadingSummary } from "../../../services/factory/invoice-loading/i
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { createRemainingProforma } from "../../../services/factory/invoice-loading/createRemainingProforma";
 
 // parseId() still checks the id.
 const createRemainingProformaInput = {
@@ -55,37 +56,7 @@ export function registerInvoiceRemainingProformaRoutes(app: Express) {
         const today = utcToday();
         const proformaName = `Remaining - ${invoiceLabel} - ${today}`;
 
-        const result = await db.transaction(async (tx) => {
-          const [proforma] = await tx
-            .insert(customerProformas)
-            .values({
-              companyId,
-              customerId: inv.customerId,
-              name: proformaName,
-              destination: inv.destination,
-              isActive: true,
-            })
-            .returning();
-
-          // Build lines from the original invoice order lines
-          const originalLines = summary.lines;
-          const lineValues = pendingLines.map((pl) => {
-            const orig = originalLines.find((l) => l.articleCode === pl.articleCode);
-            return {
-              proformaId: proforma.id,
-              articleCode: pl.articleCode,
-              productName: pl.productName,
-              quantity: pl.remaining,
-              pricePerBale: orig?.pricePerBale ?? "0",
-              productionPricePerBale: "0",
-              pricingMode: "per_bale" as const,
-              pricePerKg: null as string | null,
-            };
-          });
-
-          await tx.insert(customerProformaLines).values(lineValues);
-          return proforma;
-        });
+        const result = await createRemainingProforma({ companyId, inv, proformaName, summary, pendingLines });
 
         // Sync reservations outside transaction
         await syncProformaReservations(db, companyId, result.id).catch(() => {

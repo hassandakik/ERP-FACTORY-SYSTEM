@@ -13,7 +13,6 @@ import {
   ledgerAccounts,
   purchaseOrders,
   voucherEntries,
-  vouchers,
   propertiesPurchasingEnrollments,
 } from "@shared/schema";
 import { and, asc, eq, like, isNull } from "drizzle-orm";
@@ -26,20 +25,14 @@ import {
   purchasingEnrollment,
 } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
-import {
-  editPostedFactoryVoucherTx,
-  sendVoucherCorrectionRefusal,
-} from "../../services/factory/factoryVoucherCorrection";
+
+import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 import { parentFreightOptions } from "./accounting/costingParentFreight";
 import { poParentFreight } from "./purchaseOrderParentFreight";
 import { highestPoSequence } from "./purchaseOrderNumberSequence";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import {
-  deleteVoucherEntriesTx,
-  insertVoucherEntriesTx,
-  updateVoucherEntryTx,
-} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+
+import { syncParentFreightVoucher } from "../../services/containers/syncParentFreightVoucher";
 
 export function registerPurchaseOrderFreightRoutes(app: Express) {
   app.get("/api/purchase-orders/next-po-number", requireAuth, requireNonPOS, async (req, res) => {
@@ -195,43 +188,21 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
             existingEntries,
             freightParentAcctId
           );
-          await db.transaction((tx) =>
-            editPostedFactoryVoucherTx(
-              tx,
-              {
-                companyId: po.companyId,
-                voucherIds: [poVoucherId],
-                reason: "purchase-order-sync-parent-voucher",
-                actor: { userId: req.session.userId, username: req.session.username },
-              },
-              async () => {
-                if (toDeleteIds.length > 0) await deleteVoucherEntriesTx(tx, toDeleteIds);
-                if (purchasesEntryId !== null)
-                  await updateVoucherEntryTx(tx, purchasesEntryId, usdLineAmounts(poGrossTotal.toFixed(2), 0));
-                if (mainCrEntryId !== null)
-                  await updateVoucherEntryTx(tx, mainCrEntryId, usdLineAmounts(0, poSupplierTotal.toFixed(2)));
-                const _syncBtnFreightNarration = `Freight - ${po.poNumber}${poContainerRow?.containerNumber ? ` (${poContainerRow.containerNumber})` : ""}`;
-                if (freightCrEntryId !== null) {
-                  await updateVoucherEntryTx(tx, freightCrEntryId, {
-                    ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
-                    ledgerAccountId: freightParentAcctId,
-                    narration: _syncBtnFreightNarration,
-                  });
-                } else {
-                  await insertVoucherEntriesTx(tx, {
-                    voucherId: poVoucherId,
-                    ledgerAccountId: freightParentAcctId,
-                    ...usdLineAmounts(0, poFreightAmt.toFixed(2)),
-                    narration: _syncBtnFreightNarration,
-                  });
-                }
-                await tx
-                  .update(vouchers)
-                  .set({ totalAmount: poGrossTotal.toFixed(2) })
-                  .where(eq(vouchers.id, poVoucherId));
-              }
-            )
-          );
+          await syncParentFreightVoucher({
+            po,
+            poVoucherId,
+            toDeleteIds,
+            purchasesEntryId,
+            poGrossTotal,
+            mainCrEntryId,
+            poSupplierTotal,
+            poContainerRow,
+            freightCrEntryId,
+            poFreightAmt,
+            freightParentAcctId,
+            sessionUserId: req.session.userId,
+            sessionUsername: req.session.username,
+          });
           return res.json({
             message: `Freight posted to account — PO voucher updated (${poFreightAmt.toFixed(2)})`,
             found: true,

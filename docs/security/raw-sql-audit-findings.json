@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 10992,
+    "scannedFiles": 11166,
     "perRoot": {
-      "server": 5539,
+      "server": 5711,
       "shared": 379,
       "scripts": 429,
       "migrations": 222,
-      "tests": 4420
+      "tests": 4422
     },
     "totalSites": 1698,
     "byCategory": {
@@ -4287,7 +4287,7 @@
       "findingId": "RSQL-0182",
       "id": "6eadddacf9a8498fd564",
       "path": "server/routes/bale-reprint-and-settings/baleTransferRoutes.ts",
-      "line": 57,
+      "line": 58,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerBaleTransferRoutes.rows",
@@ -5260,7 +5260,7 @@
       "findingId": "RSQL-0228",
       "id": "1a4e71a23043a3556896",
       "path": "server/routes/factory/customer-orders/bale-scanning/registerOrderEmptyBalesRoute.ts",
-      "line": 162,
+      "line": 67,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerOrderEmptyBalesRoute",
@@ -6420,7 +6420,7 @@
       "findingId": "RSQL-0276",
       "id": "97428033045981dccb18",
       "path": "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts",
-      "line": 26,
+      "line": 27,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerPressingReportViewRoutes",
@@ -6438,7 +6438,7 @@
       "findingId": "RSQL-0277",
       "id": "d14ee2bad5f325ff73c4",
       "path": "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts",
-      "line": 45,
+      "line": 46,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerPressingReportViewRoutes",

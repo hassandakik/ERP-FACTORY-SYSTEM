@@ -1,4 +1,3 @@
-import { utcToday } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import {
   RentalAutoTransferScopeError,
@@ -10,7 +9,7 @@ import {
   isHadiProtectedRentMonth,
 } from "../../services/rental/hadiLinkedRentProtection";
 import { logger } from "../../lib/logger";
-import { getCompanyId, findOrCreateLedgerAccount, type RentalModule } from "./shared";
+import { getCompanyId, type RentalModule } from "./shared";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { eq, and, inArray, isNull } from "drizzle-orm";
@@ -23,13 +22,14 @@ import {
 } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { createAutoTransferConfigInput, reverseAccrualInput } from "./rentalWriteRouteSchemas";
-import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { toMoney } from "../../lib/money";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { createRentalLogTag } from "./correctedLedgerRowNarrations";
 import { registerRentalReaccrueRoutes } from "./registerRentalReaccrueRoutes";
 import { registerAutoTransferRuleDeleteRoutes } from "./rentalAccrualConfigRoutesHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { reverseRentAccrual } from "../../services/rental/reverseRentAccrual";
 
 export function registerRentalAccrualConfigRoutes(
   app: Express,
@@ -108,50 +108,15 @@ function registerRentalAccrualReversalRoutes(
         const amount = toMoney(row.expectedAmount).minus(toMoney(row.paidAmount));
         const accrualVoucherId = row.accrualVoucherId;
 
-        const reversalVoucherId = await db.transaction(async (tx) => {
-          const liabilityAccountId = await findOrCreateLedgerAccount(
-            tx,
-            companyId,
-            "Accrued Rent Payable",
-            "Liability",
-            "ACCR-RENT-PAY"
-          );
-          const expenseAccountId = await findOrCreateLedgerAccount(
-            tx,
-            companyId,
-            shopExpenseAccountName,
-            "Indirect Expense",
-            "SHOP-RENT-EXP"
-          );
-
-          const monthStr = `${String(row.month).padStart(2, "0")}/${row.year}`;
-          const unitLabel = `unit${row.unitId}${unit.unitNumber ? `-${unit.unitNumber}` : ""}`;
-          const narration = `Accrual reversal - ${unitLabel} - ${monthStr}`;
-
-          // Mirror image of the original accrual:
-          //   Original:  Dr Rent Expense  /  Cr Accrued Rent Payable
-          //   Reversal:  Dr Accrued Rent Payable  /  Cr Rent Expense
-          const { voucher: v } = await postErpVoucherTx(tx, {
-            companyId,
-            voucherType: "Journal",
-            voucherDate: utcToday(),
-            description: narration,
-            lines: [
-              { ledgerAccountId: liabilityAccountId, debit: amount, narration },
-              { ledgerAccountId: expenseAccountId, credit: amount, narration },
-            ],
-            // One reversal per accrual voucher of the row.
-            source: { type: "rental-accrual-reversal", id: `${rowId}:${accrualVoucherId}` },
-            actor: sessionPostingActor(req, "Accrual reversal"),
-          });
-
-          // Clear the stamp — month is now clean and eligible to be re-accrued
-          await tx
-            .update(propertyMonthlyLedger)
-            .set({ accrualVoucherId: null })
-            .where(eq(propertyMonthlyLedger.id, rowId));
-
-          return v.id;
+        const reversalVoucherId = await reverseRentAccrual({
+          companyId,
+          shopExpenseAccountName,
+          row,
+          unit,
+          amount,
+          rowId,
+          accrualVoucherId,
+          postingActor: sessionPostingActor(req, "Accrual reversal"),
         });
 
         res.json({ ok: true, reversalVoucherId });

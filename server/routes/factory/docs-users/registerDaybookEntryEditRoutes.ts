@@ -3,11 +3,10 @@ import type { Express, Request, Response } from "express";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { requireAuth } from "../../../auth";
-import { z } from "zod";
-import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { factoryDaybookEntries, factoryDaybookEntryEdits, vouchers } from "@shared/schema";
 import { and, desc, eq, getTableColumns } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
@@ -18,23 +17,13 @@ import {
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { voucherFxRate } from "./daybookEditPolicy";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-// entryId may be negative (a voucher-backed synthetic row); the handler parses it.
-// The handler checks the reason itself; amounts go through String().
-const numeric = z.union([z.string(), z.number()]);
-const editEntryInput = {
-  params: z.strictObject({ entryId: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    reason: z.string().optional(),
-    description: z.string().optional(),
-    amountCurrency: numeric.optional(),
-    amountUsd: numeric.optional(),
-    currencyCode: z.string().optional(),
-    fxRateToUsd: numeric.optional(),
-    txDate: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
+import {
+  editEntryInput,
+  type SavedEntry,
+  type DraftEntry,
+  editValues,
+  savedEntryTx,
+} from "../../../services/factory/docs-users/daybookEntryDrafts";
 
 function editAccess(req: Request, res: Response) {
   const rawEntryId = Number(req.params.entryId);
@@ -82,32 +71,6 @@ function editRefusal(
       .status(409)
       .json({ message: "Posted bonus Daybook entries cannot be edited. Reverse the payment instead." });
   }
-}
-function editValues({
-  description,
-  amountCurrency,
-  amountUsd,
-  currencyCode,
-  fxRateToUsd,
-  txDate,
-}: z.infer<typeof editEntryInput.body>) {
-  const updates: PgUpdateSetSource<typeof factoryDaybookEntries> = {};
-  if (description !== undefined) updates.description = description;
-  if (amountCurrency !== undefined) updates.amountCurrency = String(amountCurrency);
-  if (amountUsd !== undefined) updates.amountUsd = String(amountUsd);
-  if (currencyCode !== undefined) updates.currencyCode = currencyCode;
-  if (fxRateToUsd !== undefined) updates.fxRateToUsd = String(fxRateToUsd);
-  if (txDate !== undefined) updates.txDate = txDate;
-  return updates;
-}
-type SavedEntry = typeof factoryDaybookEntries.$inferSelect;
-type DraftEntry = Omit<typeof factoryDaybookEntries.$inferInsert, "id">;
-
-/** The entry being edited; a voucher without one gets its entry here, in the edit's own transaction. */
-async function savedEntryTx(tx: DbTransaction, target: SavedEntry | DraftEntry): Promise<SavedEntry> {
-  if ("id" in target) return target;
-  const [inserted] = await tx.insert(factoryDaybookEntries).values(target).returning();
-  return inserted;
 }
 
 export function registerDaybookEntryEditRoutes(app: Express) {

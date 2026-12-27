@@ -2,7 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { z } from "zod";
 import { db, pool, type DbTransaction } from "../../../db";
-import { factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
+import { factoryUserPageAccess, factoryUserProfiles, users } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { hashPassword } from "../../helpers/_helpers";
 import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
@@ -13,6 +13,7 @@ import {
 } from "../../../services/security/credentialVersionService";
 import { normalizeAssignableFactoryPageKeys, normalizeFactoryHiddenFields } from "@shared/factoryPermissionCatalog";
 import type { createFactoryUserInput, updateFactoryUserInput } from "./factoryUsersWriteSchemas";
+import { insertFactoryUser } from "../../../services/factory/docs-users/insertFactoryUser";
 
 type CreateFactoryUserBody = z.infer<typeof createFactoryUserInput.body>;
 type UpdateFactoryUserBody = z.infer<typeof updateFactoryUserInput.body>;
@@ -40,42 +41,14 @@ export async function createFactoryUser(
   normalizedPageAccess: string[]
 ) {
   const { username, password, displayName, hasErpAccess, hasFactoryAccess } = body;
-  return db.transaction(async (tx) => {
-    const [created] = await tx
-      .insert(users)
-      .values({
-        username,
-        password: await hashPassword(password),
-        active: true,
-      })
-      .returning();
-
-    // Factory users are governed by their page list; "Normal User" is the
-    // deny-by-default ERP role. The retired "User" role is not recognised.
-    await tx.insert(userCompanyRoles).values({
-      userId: created.id,
-      companyId,
-      role: "Normal User",
-    });
-
-    await tx.insert(factoryUserProfiles).values({
-      companyId,
-      userId: created.id,
-      displayName: displayName || username,
-      hasErpAccess: hasErpAccess ?? true,
-      hasFactoryAccess: hasFactoryAccess ?? true,
-    });
-
-    if (normalizedPageAccess.length > 0) {
-      await tx.insert(factoryUserPageAccess).values(
-        normalizedPageAccess.map((pageKey) => ({
-          companyId,
-          userId: created.id,
-          pageKey,
-        }))
-      );
-    }
-    return created;
+  return insertFactoryUser({
+    username,
+    password,
+    companyId,
+    displayName,
+    hasErpAccess,
+    hasFactoryAccess,
+    normalizedPageAccess,
   });
 }
 

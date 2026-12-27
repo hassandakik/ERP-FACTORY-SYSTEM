@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { anyBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
-import { applyRelabelTx } from "../../routes/factory/docs-users/baleRelabelRoutes";
+import { applyRelabelTx } from "../factory/docs-users/applyBaleRelabel";
 import { reverseOffloadForActor } from "../factory/raw-stock/createReverseOffload";
 import { isReversibleStatus, findConsumingMixBatchCodes } from "../factory/raw-stock/findConsumingMixBatchCodes";
 import { lockPriorityScanQueueTx } from "../factory/bales/baleStatusWriteGuards";

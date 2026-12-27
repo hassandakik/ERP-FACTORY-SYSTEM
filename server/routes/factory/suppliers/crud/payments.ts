@@ -12,19 +12,18 @@ import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
-import { removeDaybookEntriesForSource } from "../../../../services/factory/daybook-source-integrity/daybookSourceIntegrity";
+
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { getOrCreateLedgerAccount, writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factorySuppliers,
-  vouchers,
   factorySupplierPayments,
   insertFactorySupplierPaymentSchema,
   ledgerAccounts,
 } from "@shared/schema";
 import { toMoney } from "../../../../lib/money";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import {
   financialOperationErrorStatus,
   financialOperationRequestPayload,
@@ -36,13 +35,11 @@ import {
 } from "../../../../services/accounting/durableFinancialOperation";
 import { postFactoryVoucherTx } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../../services/factory/factoryDocumentFxRate";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { createSupplierPaymentInput, deleteSupplierPaymentInput } from "./paymentsHelpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
+import { deleteFactorySupplierPayment } from "../../../../services/factory/suppliers/crud/deleteFactorySupplierPayment";
 
 function supplierPaymentList(scope: SQL | undefined) {
   return {
@@ -239,40 +236,13 @@ export function registerFactorySupplierPaymentRoutes(app: Express) {
               .where(eq(factorySuppliers.id, payment.supplierId))
           : [null];
 
-        await db.transaction(async (tx) => {
-          // Hard-delete the auto-generated Payment voucher and its entries for this payment
-          const payVoucherPattern = `FACTORY-PAY-${id}-%`;
-          const payVouchers = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), sql`${vouchers.voucherNumber} LIKE ${payVoucherPattern}`));
-          if (payVouchers.length > 0) {
-            const vIds = payVouchers.map((v) => v.id);
-            // Wave 16 (A): retired (soft delete with lines, audited here), not hard-deleted.
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds: vIds,
-              reason: "factory-supplier-payment-delete",
-              actor: sessionRetirementActor(req),
-            });
-          }
-          // Remove the original SUPPLIER_PAYMENT daybook entry (including legacy rows
-          // written before referenceTable was populated).
-          await removeDaybookEntriesForSource(tx, {
-            companyId,
-            referenceTable: "factory_supplier_payments",
-            referenceId: id,
-            txTypes: ["SUPPLIER_PAYMENT"],
-          });
-          await tx
-            .delete(factorySupplierPayments)
-            .where(and(eq(factorySupplierPayments.id, id), eq(factorySupplierPayments.companyId, companyId)));
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: getClientDate(req),
-            txType: "SUPPLIER_PAYMENT_DELETE",
-            description: `Supplier payment deleted: ${spDelSupplier?.name || "Unknown"} – ${toMoney(payment.amount).toFixed(2)} ${payment.currencyCode} (dated ${payment.date})`,
-          });
+        await deleteFactorySupplierPayment({
+          id,
+          companyId,
+          spDelSupplier,
+          payment,
+          retirementActor: sessionRetirementActor(req),
+          clientDate: getClientDate(req),
         });
         res.json({ message: "Payment deleted" });
       } catch (error: unknown) {

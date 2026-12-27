@@ -11,7 +11,7 @@ import {
 } from "@shared/schema";
 import { logAudit } from "../../../services/helpers/auditHelpers";
 import type { ActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
-import { CorrectionError } from "./registerPressingConfirmationVoidRoute";
+import { CorrectionError } from "../../../services/factory/pressing-correction/pressingVoidInput";
 
 type PressingConfirmation = typeof factoryPressingConfirmations.$inferSelect;
 

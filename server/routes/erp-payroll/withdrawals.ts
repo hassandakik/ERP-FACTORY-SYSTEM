@@ -1,16 +1,6 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import {
-  payrollPaymentRate,
-  payrollPaymentLines,
-  payrollPaymentMeta,
-} from "../../services/payroll/payrollPaymentCurrency";
+import { payrollPaymentRate, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
-/**
- * payrollRoutes: PayrollWithdrawal endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
@@ -22,33 +12,11 @@ import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { bankAccounts, employees, ledgerAccounts } from "@shared/schema";
 import {
   erpRequestSourceId,
-  pairLines,
   postErpVoucherTx,
   sessionPostingActor,
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { parseMoneyInput } from "../../lib/money";
-
-/** Dr the employee / Cr the cash ledger or bank account, in the payment currency. */
-function withdrawalLines(input: {
-  employeeId: number;
-  accountType: string;
-  accountId: unknown;
-  withdrawalAmount: Parameters<typeof pairLines>[2];
-  fxRate: Parameters<typeof payrollPaymentLines>[1];
-}) {
-  const { employeeId, accountType, accountId, withdrawalAmount, fxRate } = input;
-  const narration = "Salary withdrawal";
-  return payrollPaymentLines(
-    pairLines(
-      { employeeId },
-      accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
-      withdrawalAmount,
-      narration
-    ),
-    fxRate,
-    "native"
-  );
-}
+import { withdrawalLines } from "../../services/erp-payroll/withdrawalLines";
 
 export function registerPayrollWithdrawalRoutes(app: Express) {
   // Payroll - Employee Withdrawal

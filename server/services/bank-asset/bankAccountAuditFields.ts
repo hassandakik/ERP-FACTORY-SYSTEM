@@ -1,0 +1,15 @@
+export const BANK_ACCOUNT_AUDIT_FIELDS = [
+  "name",
+  "code",
+  "companyId",
+  "bankName",
+  "accountNumber",
+  "linkedLedgerId",
+  "openingBalance",
+  "openingBalanceSide",
+  "openingBalanceNativeAmount",
+  "openingBalanceCurrency",
+  "openingBalanceHistoricalRate",
+  "openingBalanceBaseAmount",
+  "active",
+] as const;
