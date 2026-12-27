@@ -20,7 +20,7 @@
   "containerverification.exportFailed": "فشل التصدير",
   "containerverification.exportsRequireAConnection": "التصدير يتطلب اتصالاً",
   "containerverification.failedToFetchLoaded": "تعذر جلب الأصناف المحمّلة",
-  "containerverification.failedToFetchProformas": "تعذر جلب الفواتير الأولية",
+  "containerverification.failedToFetchProformas": "تعذر جلب البروفرمات",
   "containerverification.failedToFetchSuppliers": "تعذر جلب الموردين",
   "containerverification.generateComparison": "إنشاء المقارنة",
   "containerverification.hideSummary": "إخفاء الملخص",

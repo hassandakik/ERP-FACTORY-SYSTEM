@@ -771,7 +771,7 @@
   },
   {
     "en": "${unmappablePosUsers.length} POS user(s) have no safe target location/cash-account mapping.",
-    "ar": "لا يوجد ربط آمن للموقع/الحساب النقدي المستهدف لعدد {0} من مستخدمي نقطة البيع.",
+    "ar": "لا يوجد ربط آمن للموقع/الحساب النقدية المستهدف لعدد {0} من مستخدمي نقطة البيع.",
     "fr": "{0} utilisateur(s) du point de vente n’ont pas de correspondance sûre d’emplacement/compte de caisse cible."
   },
   {
@@ -891,7 +891,7 @@
   },
   {
     "en": "POS user ${sourceRole.user_id} has no safe target location/cash-account mapping.",
-    "ar": "لا يوجد لمستخدم نقطة البيع {0} ربط آمن للموقع/الحساب النقدي المستهدف.",
+    "ar": "لا يوجد لمستخدم نقطة البيع {0} ربط آمن للموقع/الحساب النقدية المستهدف.",
     "fr": "L’utilisateur du point de vente {0} n’a pas de correspondance sûre d’emplacement/compte de caisse cible."
   },
   {

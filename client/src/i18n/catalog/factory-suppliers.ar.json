@@ -314,7 +314,7 @@
   "factory-suppliers.results_one": "{sfTxCount} نتيجة",
   "factory-suppliers.results_other": "{sfTxCount} نتائج",
   "factory-suppliers.returnHistoryColumnFilters": "مرشحات أعمدة سجل المرتجعات",
-  "factory-suppliers.reviewTheBreakdownBelow": "راجع التفصيل أدناه. سيُخصم من حساب كل مورد المبلغ المبين.",
+  "factory-suppliers.reviewTheBreakdownBelow": "راجع التفصيل أدناه. سيُقيَّد المبلغ المبيّن في الجانب المدين من حساب كل مورد.",
   "factory-suppliers.role": "الدور",
   "factory-suppliers.rowTotalOwed": "«إجمالي المستحق» في الصف",
   "factory-suppliers.save": "حفظ",

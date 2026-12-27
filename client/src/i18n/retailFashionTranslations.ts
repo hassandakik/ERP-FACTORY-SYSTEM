@@ -23,7 +23,7 @@ export const retailFashionTranslations: readonly Phase3SharedUiEntry[] = [
     ar: "تغيّر المخزون أثناء التعديل (الموقع {{0}}: الآن {{1}}، المتوقع {{2}}). أعد تحميل المنتج وحاول مجددًا.",
     fr: "Le stock a changé pendant la modification (emplacement {{0}} : maintenant {{1}}, attendu {{2}}). Rechargez le produit et réessayez.",
   },
-  { en: "Inventory", ar: "الجرد", fr: "Inventaire" },
+  { en: "Inventory", ar: "المخزون", fr: "Inventaire" },
   { en: "Quick add", ar: "إضافة سريعة", fr: "Ajout rapide" },
   { en: "Stock operations", ar: "عمليات المخزون", fr: "Opérations de stock" },
   { en: "Retail POS", ar: "نقطة بيع التجزئة", fr: "Caisse détail" },

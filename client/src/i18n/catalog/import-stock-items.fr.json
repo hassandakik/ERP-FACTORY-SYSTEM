@@ -54,7 +54,7 @@
   "import-stock-items.itemCodeSNot": "{notFound} code(s) article introuvable(s) : {notFoundCodes}",
   "import-stock-items.itemCodeSNot2": ", {notFound} code(s) article introuvable(s)",
   "import-stock-items.itemCodesNotFoundHeading": "{notFound} code(s) article introuvable(s) :",
-  "import-stock-items.itemsUpdatedSuccessfully": "{updated} items mis(e) à jour avec succès",
+  "import-stock-items.itemsUpdatedSuccessfully": "{updated} articles mis à jour avec succès",
   "import-stock-items.itemsUpdated_one": "{count} article mis à jour",
   "import-stock-items.itemsUpdated_other": "{count} articles mis à jour",
   "import-stock-items.matchBarcodesToExisting": "Associez des codes-barres aux articles existants par leur code article. Chaque ligne affecte un code-barres à un article — plusieurs lignes possibles pour un même article.",
