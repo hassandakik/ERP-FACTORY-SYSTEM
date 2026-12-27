@@ -210,6 +210,19 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
   );
 }
 
+function ChooseLocation({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <PageState
+      icon={MapPin}
+      title={t("pos.priceListTable.selectALocation")}
+      description={t("pos.priceListTable.chooseALocationToView")}
+      actionLabel={model.posUser ? undefined : t("pos.priceListLocations.allLocations")}
+      onAction={() => model.selectLocation(ALL_LOCATIONS_ID)}
+    />
+  );
+}
+
 export function PriceListBody({ model }: { model: PosPriceListModel }) {
   const { t } = useModuleTranslation(posCatalog);
 
@@ -218,15 +231,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
   const noMasters = isAllMode && masters.length === 0;
   return (
     <div className="flex-1 overflow-hidden p-4">
-      {!selectedLocationId && !locationsLoading && (
-        <PageState
-          icon={MapPin}
-          title={t("pos.priceListTable.selectALocation")}
-          description={t("pos.priceListTable.chooseALocationToView")}
-          actionLabel={model.posUser ? undefined : t("pos.priceListLocations.allLocations")}
-          onAction={() => model.selectLocation(ALL_LOCATIONS_ID)}
-        />
-      )}
+      {!selectedLocationId && !locationsLoading && <ChooseLocation model={model} />}
 
       {isError && (
         <Alert variant="destructive">
@@ -247,7 +252,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
         <>
           {/* No-masters notice in All mode */}
           {noMasters && (
-            <Alert>
+            <Alert className="mb-4">
               <Layers className="w-4 h-4" />
               <AlertDescription>{t("pos.priceListTable.noPriceGroupsConfiguredGoTo")}</AlertDescription>
             </Alert>

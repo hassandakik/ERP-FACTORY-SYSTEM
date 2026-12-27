@@ -30,7 +30,7 @@ export function MixBatchCostExport({
   const { t } = useModuleTranslation(factoryRawCatalog);
   return (
     <div className="flex w-full flex-col gap-1.5 sm:w-auto">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Select value={exportPeriod} onValueChange={(v) => setExportPeriod(v as "month" | "all-time")}>
           <SelectTrigger
             aria-label={t("factory-raw.excelCostReportPeriod")}
@@ -51,6 +51,7 @@ export function MixBatchCostExport({
             scopeKey="mix-batch-export"
             unit="month"
             primary={false}
+            className="shrink-0"
           >
             <input
               type="month"

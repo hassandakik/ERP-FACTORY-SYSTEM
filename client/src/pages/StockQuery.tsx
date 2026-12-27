@@ -1,5 +1,5 @@
 import { searchAny } from "@shared/searchNormalization";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ComponentProps } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -193,23 +193,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         }
       />
       {!isFactory && (
-        <div
-          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
-          role="toolbar"
-          aria-label={t("stock-query.stockQueryColumnControls")}
-        >
-          {stockQueryDirectoryFields.map((field) => (
-            <StockQueryHeaderFilter
-              key={field}
-              field={field}
-              encoded={headerFilters}
-              setEncoded={setHeaderFilters}
-              companyId={selectedCompany?.id}
-              search={debouncedSearch}
-              surface="toolbar"
-            />
-          ))}
-        </div>
+        <StockQueryColumnToolbar
+          encoded={headerFilters}
+          setEncoded={setHeaderFilters}
+          companyId={selectedCompany?.id}
+          search={debouncedSearch}
+        />
       )}
 
       {!isFactory && headerFilters && (
@@ -220,6 +209,22 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
 
       {/* ── Table ── */}
       {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
+    </div>
+  );
+}
+
+/** Phones have no table header, so the column filters sit in a bar above the cards. */
+function StockQueryColumnToolbar(filter: Omit<ComponentProps<typeof StockQueryHeaderFilter>, "field" | "surface">) {
+  const { t } = useModuleTranslation(stockQueryCatalog);
+  return (
+    <div
+      className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+      role="toolbar"
+      aria-label={t("stock-query.stockQueryColumnControls")}
+    >
+      {stockQueryDirectoryFields.map((field) => (
+        <StockQueryHeaderFilter key={field} {...filter} field={field} surface="toolbar" />
+      ))}
     </div>
   );
 }

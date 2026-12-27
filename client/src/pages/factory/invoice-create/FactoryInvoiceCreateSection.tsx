@@ -5,11 +5,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calculator, FileText, MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
+import { FileText, MapPin, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
+import { InvoiceSummaryCard } from "./InvoiceSummaryCard";
 import { InvoiceSectionTitle } from "./InvoiceSectionTitle";
 import { FactoryInvoiceCreateSectionCard } from "./FactoryInvoiceCreateSectionCard";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
@@ -228,32 +228,13 @@ export function FactoryInvoiceCreateSection({
         setChargeType={setChargeType}
       />
 
-      <Card className="p-4 space-y-2">
-        <InvoiceSectionTitle icon={Calculator}>{t("factory-sales.invoiceSummary")}</InvoiceSectionTitle>
-        <SubtotalSection subtotal={subtotal} />
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span>{t("factory-sales.freight")}</span>
-          <span className="font-mono" data-testid="text-summary-freight">
-            {formatNumber(freightCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span>{t("factory-sales.otherCharges")}</span>
-          <span className="font-mono" data-testid="text-summary-other">
-            {formatNumber(otherCharges, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </span>
-        </div>
-        <div className="border-t pt-2 flex items-center justify-between gap-2">
-          <span className="font-semibold">{t("factory-sales.grandTotal")}</span>
-          <span className="text-xl font-bold tabular-nums text-primary" data-testid="text-grand-total">
-            {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-          <span>{t("factory-sales.totalBales")}</span>
-          <span data-testid="text-total-bales">{bales.length}</span>
-        </div>
-      </Card>
+      <InvoiceSummaryCard
+        subtotal={subtotal}
+        freight={freightCharges}
+        otherCharges={otherCharges}
+        grandTotal={grandTotal}
+        baleCount={bales.length}
+      />
 
       {orderId && bales.length > 0 && (
         <Button
@@ -278,18 +259,6 @@ export function FactoryInvoiceCreateSection({
         <PackageCheck className="me-2 h-5 w-5" />
         {t("factory-sales.finalizeInvoice2")}
       </Button>
-    </div>
-  );
-}
-
-function SubtotalSection({ subtotal }: { subtotal: number }) {
-  const { t } = useModuleTranslation(factorySalesCatalog);
-  return (
-    <div className="flex items-center justify-between gap-2 text-sm">
-      <span>{t("factory-sales.subtotal")}</span>
-      <span className="font-mono" data-testid="text-summary-subtotal">
-        {formatNumber(subtotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-      </span>
     </div>
   );
 }

@@ -84,20 +84,11 @@ export function MixBatchListHeader({
               {...labelled(t("factory-raw.reportDate"), "input-mix-batch-date")}
             />
           </BrowseDateNavigation>
-          <Button
-            variant="outline"
-            onClick={onSendWhatsApp}
+          <SendMixBatchButton
+            onSend={onSendWhatsApp}
+            sending={isSendingWhatsApp}
             disabled={isSendingWhatsApp || reportLoading || reportAllocations === null || mixBatchesByDate.length === 0}
-            data-testid="button-send-mix-batch-whatsapp"
-            className="w-full gap-2 sm:w-auto"
-          >
-            {isSendingWhatsApp ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <MessageCircle className="h-3.5 w-3.5" />
-            )}
-            {t("factory-raw.sendWhatsapp")}
-          </Button>
+          />
         </div>
 
         <MixBatchCostExport
@@ -121,5 +112,29 @@ export function MixBatchListHeader({
         allocations={reportAllocations}
       />
     </CardHeader>
+  );
+}
+
+function SendMixBatchButton({
+  onSend,
+  sending,
+  disabled,
+}: {
+  onSend: () => void;
+  sending: boolean;
+  disabled: boolean;
+}) {
+  const { t } = useModuleTranslation(factoryRawCatalog);
+  return (
+    <Button
+      variant="outline"
+      onClick={onSend}
+      disabled={disabled}
+      data-testid="button-send-mix-batch-whatsapp"
+      className="w-full gap-2 sm:w-auto"
+    >
+      {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
+      {t("factory-raw.sendWhatsapp")}
+    </Button>
   );
 }

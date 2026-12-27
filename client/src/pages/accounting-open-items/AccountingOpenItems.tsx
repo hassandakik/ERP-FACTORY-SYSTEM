@@ -200,21 +200,7 @@ export default function AccountingOpenItems() {
           <RefreshOpenItems ready={ready} query={query} />
         </CardContent>
       </Card>
-      {query.isLoading && ready && (
-        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
-      )}
-      {query.isError && (
-        <ErrorText className="text-sm text-destructive" role="alert">
-          {(query.error as Error).message}
-        </ErrorText>
-      )}
-      {!ready && (
-        <EmptyState
-          icon={Scale}
-          title={t("accounting-open-items.openItemReconciliation")}
-          description={t("accounting-open-items.selectAnAreaAnd")}
-        />
-      )}
+      <OpenItemsStatus ready={ready} query={query} />
       {rent && (
         <RentalScheduleCard
           rent={rent}
@@ -240,6 +226,30 @@ export default function AccountingOpenItems() {
         />
       )}
     </div>
+  );
+}
+
+/** What the page says while there is nothing to list yet. */
+function OpenItemsStatus({ ready, query }: { ready: boolean; query: UseQueryResult<Result, Error> }) {
+  const { t } = useModuleTranslation(accountingOpenItemsCatalog);
+  return (
+    <>
+      {query.isLoading && ready && (
+        <p className="text-sm text-muted-foreground">{t("accounting-open-items.loadingEntries")}</p>
+      )}
+      {query.isError && (
+        <ErrorText className="text-sm text-destructive" role="alert">
+          {query.error.message}
+        </ErrorText>
+      )}
+      {!ready && (
+        <EmptyState
+          icon={Scale}
+          title={t("accounting-open-items.openItemReconciliation")}
+          description={t("accounting-open-items.selectAnAreaAnd")}
+        />
+      )}
+    </>
   );
 }
 

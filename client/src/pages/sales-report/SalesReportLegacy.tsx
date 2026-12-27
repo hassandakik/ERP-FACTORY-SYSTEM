@@ -70,8 +70,15 @@ export default function SalesReport({ relatedReports }: { relatedReports?: React
         fromDate={sr.periodFilter.fromDate}
         toDate={sr.periodFilter.toDate}
       />
-      {/* Print Styles */}
-      <style>{`
+      <SalesReportPrintStyles />
+    </div>
+  );
+}
+
+/** Prints the report alone, without the app around it. */
+function SalesReportPrintStyles() {
+  return (
+    <style>{`
         @media print {
           body * {
             visibility: hidden;
@@ -90,23 +97,44 @@ export default function SalesReport({ relatedReports }: { relatedReports?: React
           }
         }
       `}</style>
-    </div>
   );
 }
 
-function signedProfit(value: number, format: (amount: number) => string) {
-  return (value < 0 ? "-" : "") + format(Math.abs(value));
-}
-
-function profitTone(value: number) {
-  return value >= 0 ? "success" : "destructive";
+function ProfitCard({
+  title,
+  testId,
+  amount,
+  formula,
+  sr,
+}: {
+  title: string;
+  testId: string;
+  amount: number;
+  formula?: string;
+  sr: SalesReportLegacyModel;
+}) {
+  const gain = amount >= 0;
+  const tone = gain ? "success" : "destructive";
+  return (
+    <StatCard
+      compact
+      loading={sr.isLoading}
+      title={title}
+      value={
+        <span data-testid={testId} title={formula}>
+          {(gain ? "" : "-") + sr.formatAmount(Math.abs(amount))}
+        </span>
+      }
+      icon={gain ? TrendingUp : TrendingDown}
+      tone={tone}
+      valueTone={tone}
+    />
+  );
 }
 
 function SalesReportTotals({ sr }: { sr: SalesReportLegacyModel }) {
   const { t } = useModuleTranslation(salesReportCatalog);
   const { totals, displayedCostProfit, formatAmount, isLoading } = sr;
-  const costFormula = sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined;
-  const profitIcon = (value: number) => (value >= 0 ? TrendingUp : TrendingDown);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       <StatCard
@@ -124,18 +152,12 @@ function SalesReportTotals({ sr }: { sr: SalesReportLegacyModel }) {
         icon={Package}
         tone="default"
       />
-      <StatCard
-        compact
-        loading={isLoading}
+      <ProfitCard
         title={t("sales-report.costProfit")}
-        value={
-          <span data-testid="text-cost-profit" title={costFormula}>
-            {signedProfit(displayedCostProfit, formatAmount)}
-          </span>
-        }
-        icon={profitIcon(displayedCostProfit)}
-        tone={profitTone(displayedCostProfit)}
-        valueTone={profitTone(displayedCostProfit)}
+        testId="text-cost-profit"
+        amount={displayedCostProfit}
+        formula={sr.isAllTimeReconciliationView ? sr.cogsReconciliation?.formula : undefined}
+        sr={sr}
       />
       <StatCard
         compact
@@ -145,14 +167,11 @@ function SalesReportTotals({ sr }: { sr: SalesReportLegacyModel }) {
         icon={Tag}
         tone="default"
       />
-      <StatCard
-        compact
-        loading={isLoading}
+      <ProfitCard
         title={t("sales-report.hassanSProfit")}
-        value={<span data-testid="text-configured-profit">{signedProfit(totals.configuredProfit, formatAmount)}</span>}
-        icon={profitIcon(totals.configuredProfit)}
-        tone={profitTone(totals.configuredProfit)}
-        valueTone={profitTone(totals.configuredProfit)}
+        testId="text-configured-profit"
+        amount={totals.configuredProfit}
+        sr={sr}
       />
     </div>
   );

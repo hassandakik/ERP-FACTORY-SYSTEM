@@ -127,50 +127,6 @@ export function PageHeader({
   // when at least one action is actually visible.
   const hasActions = Children.toArray(children).length > 0;
 
-  const navContent = hasNav ? (
-    <>
-      {hasBack && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="gap-1 text-muted-foreground hover:text-foreground"
-          data-testid={backButtonTestId}
-          data-page-back-owner="shared"
-          aria-label={t("shell.back")}
-        >
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("shell.back")}</span>
-        </Button>
-      )}
-
-      {hasCursorNav && (
-        <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onUp}
-            disabled={!config.canNavigateUp}
-            aria-label={t("shell.previousRecord")}
-            data-testid="button-cursor-up"
-          >
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={config.onDown}
-            disabled={!config.canNavigateDown}
-            aria-label={t("shell.nextRecord")}
-            data-testid="button-cursor-down"
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </>
-      )}
-    </>
-  ) : null;
-
   // Phone header contract, shared by ERP, Factory, Properties and POS. One grid serves every width:
   //  - phones: a lone Back control sits inline before the title (no separate
   //    navigation row) and actions wrap into shared, evenly filled rows below;
@@ -197,7 +153,12 @@ export function PageHeader({
           )}
           aria-label={t("shell.pageNavigation")}
         >
-          {navContent}
+          <PageHeaderNav
+            showBack={hasBack}
+            onBack={handleBack}
+            backButtonTestId={backButtonTestId}
+            showCursor={showCursorNavButtons}
+          />
         </nav>
       )}
       <div
@@ -227,6 +188,66 @@ export function PageHeader({
         </div>
       )}
     </header>
+  );
+}
+
+/** The shared Back control and the previous/next record arrows. */
+function PageHeaderNav({
+  showBack,
+  onBack,
+  backButtonTestId,
+  showCursor,
+}: {
+  showBack: boolean;
+  onBack: () => void;
+  backButtonTestId: string;
+  showCursor: boolean;
+}) {
+  const { config } = useCursorNav();
+  const cursor = showCursor ? config : null;
+  const { t } = useModuleTranslation(shellCatalog);
+  return (
+    <>
+      {showBack && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="gap-1 text-muted-foreground hover:text-foreground"
+          data-testid={backButtonTestId}
+          data-page-back-owner="shared"
+          aria-label={t("shell.back")}
+        >
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+          <span className="hidden sm:inline">{t("shell.back")}</span>
+        </Button>
+      )}
+
+      {cursor && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={cursor.onUp}
+            disabled={!cursor.canNavigateUp}
+            aria-label={t("shell.previousRecord")}
+            data-testid="button-cursor-up"
+          >
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={cursor.onDown}
+            disabled={!cursor.canNavigateDown}
+            aria-label={t("shell.nextRecord")}
+            data-testid="button-cursor-down"
+          >
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </>
+      )}
+    </>
   );
 }
 

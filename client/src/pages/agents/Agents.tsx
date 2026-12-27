@@ -9,7 +9,7 @@ import { searchAny } from "@shared/searchNormalization";
  * math in pages/agents/agentStatementMath.ts, and Excel export in
  * pages/agents/agentStatementExcel.ts.
  */
-import { useState, useCallback, useMemo, Suspense } from "react";
+import { useState, useCallback, useMemo, Suspense, type ComponentProps } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -41,6 +41,16 @@ const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
 const AddAgentDialog = lazy(() => import("./AddAgentDialog").then((m) => ({ default: m.AddAgentDialog })));
+
+/** Loads the dialog the first time it is opened. */
+function AddAgentDialogOnDemand(props: ComponentProps<typeof AddAgentDialog>) {
+  if (!props.open) return null;
+  return (
+    <Suspense fallback={null}>
+      <AddAgentDialog {...props} />
+    </Suspense>
+  );
+}
 
 export default function Agents() {
   const { t } = useModuleTranslation(agentsCatalog);
@@ -160,6 +170,7 @@ export default function Agents() {
     setAddSearch("");
     setAddDialogOpen(true);
   };
+  const listLoading = agentsLoading || accountsLoading;
   const resolveListPanel = () => (
     <div
       className={
@@ -185,7 +196,7 @@ export default function Agents() {
         }
         agentAccounts={agentAccounts}
         hasAnyAgents={agentIds.size > 0}
-        loading={agentsLoading || accountsLoading}
+        loading={listLoading}
         search={agentSearch}
         onSearchChange={setAgentSearch}
         selectedAccountId={selectedAccount?.id ?? null}
@@ -221,20 +232,18 @@ export default function Agents() {
       />
     </Suspense>
   ) : null;
-  const addDialog = addDialogOpen ? (
-    <Suspense fallback={null}>
-      <AddAgentDialog
-        open={addDialogOpen}
-        onOpenChange={setAddDialogOpen}
-        search={addSearch}
-        onSearchChange={setAddSearch}
-        availableAccounts={availableAccounts}
-        loading={accountsLoading}
-        formatAmount={formatAmount}
-        onAdd={handleAddAgent}
-      />
-    </Suspense>
-  ) : null;
+  const addDialog = (
+    <AddAgentDialogOnDemand
+      open={addDialogOpen}
+      onOpenChange={setAddDialogOpen}
+      search={addSearch}
+      onSearchChange={setAddSearch}
+      availableAccounts={availableAccounts}
+      loading={accountsLoading}
+      formatAmount={formatAmount}
+      onAdd={handleAddAgent}
+    />
+  );
 
   // Phones show one screen at a time: the agent list, then the selected agent's statement.
   if (isPhone) {
@@ -259,7 +268,7 @@ export default function Agents() {
           {!selectedAccount ? (
             <AgentLedgerOverview
               accounts={agentAccounts}
-              loading={agentsLoading || accountsLoading}
+              loading={listLoading}
               formatAmount={formatAmount}
               onSelect={setSelectedAccount}
             />

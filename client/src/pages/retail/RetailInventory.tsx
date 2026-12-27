@@ -96,14 +96,7 @@ export default function RetailInventory() {
             failed={state.overviewFailed}
           />
           <RetailInventoryFilters state={state} view={view} onView={setView} />
-          {canViewSacks && state.receiptFilters?.sack && (
-            <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
-              <Button variant="outline" onClick={openSackView}>
-                {t("retail.retailInventory.openExactSackStock")}
-              </Button>
-            </div>
-          )}
+          {canViewSacks && state.receiptFilters?.sack && <ExactSackStockNote onOpen={openSackView} />}
           <RetailInventoryCatalog state={state} view={view} />
         </>
       )}
@@ -117,6 +110,18 @@ export default function RetailInventory() {
       <RetailSupplierImportDialog open={supplierImportOpen} onOpenChange={setSupplierImportOpen} />
       {bulkBar}
       {actionDialogs}
+    </div>
+  );
+}
+
+function ExactSackStockNote({ onOpen }: { onOpen: () => void }) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>{t("retail.retailInventory.forExactRemainingQuantitiesFromThis")}</span>
+      <Button variant="outline" onClick={onOpen}>
+        {t("retail.retailInventory.openExactSackStock")}
+      </Button>
     </div>
   );
 }

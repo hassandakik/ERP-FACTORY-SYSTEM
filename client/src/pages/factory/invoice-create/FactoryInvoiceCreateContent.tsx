@@ -13,6 +13,21 @@ import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 
+function ScannedBalesHeader({ count }: { count: number }) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  return (
+    <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-3">
+      <h2 className="flex items-center gap-2 text-base font-semibold" data-testid="text-bales-header">
+        <ScanLine className="h-4 w-4 text-primary" aria-hidden="true" />
+        {t("factory-sales.scannedBales")}
+      </h2>
+      <Badge variant="secondary" data-testid="badge-bale-count">
+        {tNode("factory-sales.bales4", { count })}
+      </Badge>
+    </div>
+  );
+}
+
 export function FactoryInvoiceCreateContent({
   activeProforma,
   bales,
@@ -27,15 +42,7 @@ export function FactoryInvoiceCreateContent({
   return (
     <div className="lg:w-[60%] flex flex-col min-h-0">
       <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold" data-testid="text-bales-header">
-            <ScanLine className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t("factory-sales.scannedBales")}
-          </h2>
-          <Badge variant="secondary" data-testid="badge-bale-count">
-            {tNode("factory-sales.bales4", { count: bales.length })}
-          </Badge>
-        </div>
+        <ScannedBalesHeader count={bales.length} />
 
         <div className="flex-1 overflow-y-auto p-4">
           {Object.keys(groupedBales).length === 0 ? (

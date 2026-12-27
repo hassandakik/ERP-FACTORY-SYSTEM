@@ -2,7 +2,7 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Ticket } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -193,37 +193,60 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
               </SelectContent>
             </Select>
           </div>
-          {listing.isLoading && <LoadingState title={mt("tickets.loadingTickets")} />}
-          {listing.isError && (
-            <ErrorState
-              title={mt("tickets.unableToLoadTickets")}
-              actionLabel={mt("tickets.tryAgain")}
-              onAction={() => void listing.refetch()}
-            />
-          )}
-          {listing.data && (
-            <TicketList
-              tickets={listing.data.tickets}
-              names={names}
-              filtered={Boolean(q.trim() || status)}
-              onOpen={(id) => {
-                setTicketId(id);
-                navigate(`${listPath}?ticketId=${id}`);
-              }}
-            />
-          )}
-          {(page > 1 || listing.data?.hasMore) && (
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-                {mt("tickets.previous")}
-              </Button>
-              <Button variant="outline" disabled={!listing.data?.hasMore} onClick={() => setPage((p) => p + 1)}>
-                {mt("tickets.next")}
-              </Button>
-            </div>
-          )}
+          <TicketListResults
+            listing={listing}
+            names={names}
+            filtered={Boolean(q.trim() || status)}
+            page={page}
+            setPage={setPage}
+            onOpen={(id) => {
+              setTicketId(id);
+              navigate(`${listPath}?ticketId=${id}`);
+            }}
+          />
         </>
       )}
     </main>
+  );
+}
+
+function TicketListResults({
+  listing,
+  names,
+  filtered,
+  page,
+  setPage,
+  onOpen,
+}: {
+  listing: UseQueryResult<{ tickets: TicketRecord[]; hasMore: boolean }>;
+  names: Map<string, string>;
+  filtered: boolean;
+  page: number;
+  setPage: (page: number) => void;
+  onOpen: (id: number) => void;
+}) {
+  const { t: mt } = useModuleTranslation(ticketsCatalog);
+  return (
+    <>
+      {listing.isLoading && <LoadingState title={mt("tickets.loadingTickets")} />}
+      {listing.isError && (
+        <ErrorState
+          title={mt("tickets.unableToLoadTickets")}
+          actionLabel={mt("tickets.tryAgain")}
+          onAction={() => void listing.refetch()}
+        />
+      )}
+      {listing.data && <TicketList tickets={listing.data.tickets} names={names} filtered={filtered} onOpen={onOpen} />}
+      {(page > 1 || listing.data?.hasMore) && (
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
+            {mt("tickets.previous")}
+          </Button>
+          <Button variant="outline" disabled={!listing.data?.hasMore} onClick={() => setPage(page + 1)}>
+            {mt("tickets.next")}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
