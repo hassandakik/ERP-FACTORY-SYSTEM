@@ -58,7 +58,7 @@
   "offload.goodsOtwClearing": "Compensation des marchandises en route",
   "offload.goodsOtwReversedAnd": "Marchandises en route contrepassées et stock créé.",
   "offload.iConfirmActualLocal": "Je confirme la correction réelle des frais locaux (ou l’absence de frais locaux) ; ne contrepasser aucun paiement fournisseur ou lié.",
-  "offload.invoiceFreightCostClearing": "Fret facturé (compte de passage)",
+  "offload.invoiceFreightCostClearing": "Fret facturé (compensation des coûts)",
   "offload.landedCharges": "Frais de débarquement",
   "offload.ledgerAccount": "Compte du grand livre",
   "offload.linesAndUnits_one": "{count} ligne · {quantity} unités",

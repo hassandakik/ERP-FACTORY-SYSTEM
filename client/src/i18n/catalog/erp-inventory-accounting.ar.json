@@ -43,7 +43,7 @@
   "erp-inventory-accounting.source": "المصدر",
   "erp-inventory-accounting.sourceLinkedAccountingJournals": "قيود محاسبية مرتبطة بالمصدر",
   "erp-inventory-accounting.status": "الحالة",
-  "erp-inventory-accounting.stockTransfer": "نقل مخزون",
+  "erp-inventory-accounting.stockTransfer": "تحويل مخزون",
   "erp-inventory-accounting.targetDate": "{value} · التاريخ المستهدف {effectiveFrom}",
   "erp-inventory-accounting.theExistingPerpetualInventory": "تبقى بوابة تفعيل الجرد المستمر معطلة. غياب قيود تكلفة المبيعات والبضاعة في الطريق قبل التحول متوقع وليس سببًا لإنشاء سندات تاريخية.",
   "erp-inventory-accounting.theSourceAuditIs": "يقتصر تدقيق المصدر على أحدث 250 مستندًا لكل نوع، بما في ذلك الإشعارات الدائنة/المدينة والتحويلات. لا تعتمد هذه المعاينة المستندات الأقدم.",

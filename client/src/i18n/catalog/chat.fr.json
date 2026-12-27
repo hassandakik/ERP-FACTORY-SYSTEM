@@ -167,7 +167,7 @@
   "chat.production": "Production",
   "chat.proforma": "Proforma : {reference}",
   "chat.qty": "QTÉ",
-  "chat.rate": "Taux",
+  "chat.rate": "Prix unit.",
   "chat.read": "Lu",
   "chat.receipt": "Encaissement",
   "chat.recordAdjustment": "Enregistrer l’ajustement",

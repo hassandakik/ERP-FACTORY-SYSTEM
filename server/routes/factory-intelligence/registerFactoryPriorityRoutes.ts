@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { cache } from "../../lib/simpleCache";
+import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
@@ -221,7 +221,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
       return res.status(400).json({ message: "A selected label color was not found for this company" });
     }
     if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
-    cache.del(`factory_settings:${companyId}`);
+    clearCompanySettingsCacheEverywhere(companyId);
     res.set("Cache-Control", "private, no-store");
     return res.json(
       doubleStickerIds === undefined
@@ -289,7 +289,7 @@ async function saveAutomaticPriorityMode(req: Request, res: Response, db: AppDb)
       );
       return { changed: true };
     });
-    cache.del(`factory_settings:${companyId}`);
+    clearCompanySettingsCacheEverywhere(companyId);
     res.set("Cache-Control", "private, no-store");
     return res.json({ enabled, changed });
   } catch (error) {

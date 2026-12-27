@@ -26,7 +26,7 @@
   "company-data-reset.restoring": "Restauration...",
   "company-data-reset.selectAccountsClear": "Sélectionnez les comptes à remettre à zéro",
   "company-data-reset.selectAll": "Tout sélectionner",
-  "company-data-reset.selectCompany": "Sélectionner une entreprise",
+  "company-data-reset.selectCompany": "Sélectionner une société",
   "company-data-reset.selectedDataCleared": "Les données sélectionnées ont été effacées avec succès",
   "company-data-reset.supplierBalances": "Les soldes fournisseurs sont stockés à part et ne seront PAS affectés.",
   "company-data-reset.thisWill": "Ceci va :",
