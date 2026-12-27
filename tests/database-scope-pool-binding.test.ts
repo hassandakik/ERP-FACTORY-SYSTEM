@@ -46,6 +46,13 @@ describeDatabase("database pool scope binding", () => {
     });
   });
 
+  it("names the active company beside the authorized ones, for a transaction pinned to another of them", async () => {
+    const scope = createTenantDatabaseScope(101, [202, 99], "authorized-companies");
+    const snapshot = await runWithDatabaseScopeRuntimeContext(scope, readScope);
+
+    expect(snapshot).toEqual({ maintenance: "off", company_id: "101", authorized_company_ids: "99,101,202" });
+  });
+
   it("marks process-owned maintenance work explicitly", async () => {
     const snapshot = await runWithDatabaseMaintenanceScope("phase-3-test", readScope);
 
