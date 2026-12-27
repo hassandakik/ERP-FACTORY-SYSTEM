@@ -13,7 +13,12 @@ interface StoredFilterState {
 
 export interface UsePaginatedFilterStateOptions<T extends Record<string, unknown>> {
   createInitialFilters: () => T;
+  /** Remember the filters for the browser session under this key. */
   storageKey?: string;
+  /** Without a `storageKey`: names this list, so Back returns to the same filters and page. */
+  viewKey?: string;
+  /** Back to the first page when this changes, the company for example. Undefined means not known yet. */
+  resetPageKey?: string | number;
   initialPage?: number;
 }
 
@@ -67,9 +72,23 @@ export function persistFilters<T extends Record<string, unknown>>(storageKey: st
   }
 }
 
+/** Calls `reset` when the key moves from one known value to another, but not while it is still loading. */
+function useResetOnChange(key: string | number | undefined, reset: () => void) {
+  const [seen, setSeen] = useState(key);
+  if (key === undefined || key === seen) return;
+  setSeen(key);
+  if (seen !== undefined) reset();
+}
+
+/** Replaces a value, or works the next one out from the current one. */
+const nextValue = <V>(next: FilterStateAction<V>, current: V): V =>
+  typeof next === "function" ? (next as (value: V) => V)(current) : next;
+
 export function usePaginatedFilterState<T extends Record<string, unknown>>({
   createInitialFilters,
   storageKey,
+  viewKey = storageKey ?? "default",
+  resetPageKey,
   initialPage = 1,
 }: UsePaginatedFilterStateOptions<T>) {
   const defaultsRef = useRef<T | null>(null);
@@ -77,10 +96,11 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
   const defaults = defaultsRef.current;
 
   const [activeStorageKey, setActiveStorageKey] = useState(storageKey);
-  const [filters, setFiltersState] = useHistoryViewState<T>(`paginated:${storageKey ?? "default"}:filters`, () =>
+  const [filters, setFiltersState] = useHistoryViewState<T>(`paginated:${viewKey}:filters`, () =>
     readPersistedFilters(storageKey, defaults)
   );
-  const [page, setPage] = useHistoryViewState(`paginated:${storageKey ?? "default"}:page`, initialPage);
+  const [page, setPage] = useHistoryViewState(`paginated:${viewKey}:page`, initialPage);
+  useResetOnChange(resetPageKey, () => setPage(initialPage));
 
   useEffect(() => {
     if (storageKey === activeStorageKey) return;
@@ -96,7 +116,7 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
 
   const setFilters = useCallback(
     (next: FilterStateAction<T>) => {
-      setFiltersState((current) => (typeof next === "function" ? (next as (value: T) => T)(current) : next));
+      setFiltersState((current) => nextValue(next, current));
       setPage(initialPage);
     },
     [initialPage, setFiltersState, setPage]
@@ -115,10 +135,7 @@ export function usePaginatedFilterState<T extends Record<string, unknown>>({
 
   const setFilter = useCallback(
     <K extends keyof T>(key: K, next: FilterStateAction<T[K]>) => {
-      setFiltersState((current) => ({
-        ...current,
-        [key]: typeof next === "function" ? (next as (value: T[K]) => T[K])(current[key]) : next,
-      }));
+      setFiltersState((current) => ({ ...current, [key]: nextValue(next, current[key]) }));
       setPage(initialPage);
     },
     [initialPage, setFiltersState, setPage]
