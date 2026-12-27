@@ -32,6 +32,10 @@ for (const item of [
   "server/fonts/loading-report",
   "server/lib/databaseSsl.mjs",
   "server/schema",
+  // Imported by scripts/pc-sync/local/outbox.mjs; without them the sync agent cannot start.
+  "server/edge/customerCreateEnvelope.mjs",
+  "server/edge/ensureCloudEventSchema.mjs",
+  "server/edge/pcRecordMap.mjs",
   "server/offline/pcSync/tablePolicy.mjs",
   "config/pc-sync-table-policy.json",
   "package.json",
@@ -43,5 +47,5 @@ for (const item of [
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const run = (args) => execFileSync(npm, args, { cwd: out, stdio: "inherit", shell: process.platform === "win32" });
 run(["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"]);
-run(["install", "--no-save", "--no-audit", "--no-fund", EMBEDDED_POSTGRES]);
+run(["install", "--omit=dev", "--no-save", "--no-audit", "--no-fund", EMBEDDED_POSTGRES]);
 console.log(`Staged ${out}`);

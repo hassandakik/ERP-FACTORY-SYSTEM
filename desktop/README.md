@@ -199,9 +199,10 @@ No files in the existing web app (`client/`, `server/`, `shared/`) were changed.
 ## Offline copy (full offline mode, off by default)
 
 The app can keep a read-only copy of your companies on the PC and open it when
-the internet is down. It is off unless `offline-pc.json` in the app's user-data
-folder contains `{ "enabled": true }`, and the build must include the staged
-server:
+the internet is down. It is off until someone chooses **Offline copy → Use this
+PC offline**, and the menu appears only in a build that includes the staged
+server. The `build-msix` job uploads such an installer (`.exe`, unsigned) next to
+the online-only Store package. To build it yourself:
 
 ```
 npm run build                # repository root
@@ -210,5 +211,6 @@ npm run stage:offline        # on the same operating system as the build
 npm run build:all            # Windows, or: npm run build:mac
 ```
 
-Then use **Offline copy → Connect this PC…** once. Details and limits are in
+Then use **Offline copy → Connect this PC…** once. **Offline copy → Status…**
+shows the last sync and any failure (details in `offline-pc.log`). Details and limits are in
 `docs/operations/factory-offline-operations-runbook.md` (Full offline mode).

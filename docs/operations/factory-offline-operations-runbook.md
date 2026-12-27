@@ -260,13 +260,15 @@ migrations as the PC).
 
 **Desktop app (Phase A3b, off unless enabled on the PC).** The desktop app
 (`desktop/`, Windows and Mac) reads `<userData>/offline-pc.json`; with
-`"enabled": true` it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
+`"enabled": true` (set by **Offline copy → Use this PC offline**, which restarts
+the app) it starts, all on 127.0.0.1 only: an embedded PostgreSQL in
 `<userData>/pc-database`, the sync process (`scripts/pc-sync/local/run-agent.mjs`,
 which builds the schema from `migrations/` and syncs every minute), and, once
 the first copy is complete, the ERP server in read-only local mode (it binds to
 127.0.0.1 in that mode). The window keeps using the cloud; when the cloud cannot
 be reached it opens the local copy instead of the offline page. The **Offline
-copy** menu has *Connect this PC…* (sign in once; the password is never written
+copy** menu has *Status…* (last sync and any failure code; the sync process's own
+messages are in `<userData>/offline-pc.log`), *Connect this PC…* (sign in once; the password is never written
 anywhere except as the local bcrypt hash), *Sync now*, *Open offline copy* and
 *Back to the cloud*. The title shows how old the copy is when it is over 24
 hours or when the local copy is open. The database password, session secret and
@@ -277,7 +279,11 @@ Building it: `npm run build` in the repository root, then in `desktop/`
 `build/erp-server` and installs their packages and the embedded PostgreSQL
 for the operating system it runs on), then `npm run build:all` on Windows or
 `npm run build:mac` on a Mac. Without the staging step the build is the
-cloud-only app, exactly as before.
+cloud-only app, exactly as before. The `build-msix` job in `native-builds.yml`
+builds the Store package without the local server and an unsigned `.exe`
+installer with it. The PC database is always UTF-8 with the built-in `C.UTF-8`
+locale, so it does not depend on the PC's language; lists the database sorts can
+be ordered differently from the cloud.
 
 **Offline entries on a PC (Phase B1, off unless enabled per PC).** With
 `"entries": true` in `offline-pc.json` the local server runs in
@@ -703,9 +709,10 @@ change lands between the check and the replay's write.
 Phase E is complete.
 
 **Not installed anywhere and not verified on real Windows or Mac PCs.** The
-sync process and the staged server were exercised on Linux only; the Electron
-wiring, the embedded PostgreSQL on Windows/Mac and the packaged installers need
-a test on one PC of each kind before any rollout.
+packaged app was started, closed and restarted with its database, sync process
+and read-only server on Linux only, without a cloud to sync with; the embedded
+PostgreSQL on Windows/Mac and the packaged installers need a test on one PC of
+each kind before any rollout.
 
 ### Entries left in the old browser queues
 

@@ -228,8 +228,13 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-app.on('before-quit', () => {
-  localMode.stop();
+let localModeStopped = false;
+app.on('before-quit', (event) => {
+  if (!localMode.enabled || localModeStopped) return;
+  // Wait for the local server and database to close, then quit.
+  event.preventDefault();
+  localModeStopped = true;
+  localMode.stop().finally(() => app.quit());
 });
 
 app.on('activate', () => {

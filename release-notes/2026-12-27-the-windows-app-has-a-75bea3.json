@@ -1,0 +1,8 @@
+{
+  "bump": "minor",
+  "created": "2026-12-27T21:40:17.016Z",
+  "changes": [
+    "The Windows app has a new menu option, Use this PC offline, that keeps a copy of your companies on the PC while the cloud stays the main copy.",
+    "The installer now includes everything the offline copy needs, and Offline copy, Status shows the last sync and any problem."
+  ]
+}

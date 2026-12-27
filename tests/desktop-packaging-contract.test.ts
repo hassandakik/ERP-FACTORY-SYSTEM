@@ -7,7 +7,7 @@
  * preload bridge, or a blank window instead of the offline page.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildSync } from "esbuild";
 import { createRequire } from "node:module";
@@ -67,6 +67,94 @@ describe("desktop installer contents", () => {
   });
 });
 
+/** The paths stage-local-server.mjs copies into the desktop app. */
+function stagedPaths(): string[] {
+  const source = readFileSync(path.join(desktopDir, "scripts/stage-local-server.mjs"), "utf8");
+  const list = /for \(const item of \[([\s\S]*?)\]\)/.exec(source)?.[1] ?? "";
+  return [...list.matchAll(/^\s*"([^"]+)",/gm)].map((match) => String(match[1]));
+}
+
+/** Every repository file the entry files reach through relative imports. */
+function importedFiles(entries: string[]): string[] {
+  const repo = path.resolve(desktopDir, "..");
+  const seen = new Set<string>();
+  const queue = [...entries];
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const source = readFileSync(path.join(repo, file), "utf8");
+    for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g)) {
+      queue.push(path.posix.join(path.posix.dirname(file), String(match[1])));
+    }
+  }
+  return [...seen];
+}
+
+describe("desktop offline copy", () => {
+  it("stages every file the sync agent and the migration runner import", () => {
+    const staged = stagedPaths();
+    expect(staged).toContain("dist");
+    const files = importedFiles(["scripts/pc-sync/local/run-agent.mjs", "scripts/db/migrate.mjs"]);
+    expect(files.length).toBeGreaterThan(10);
+    expect(files.filter((file) => !staged.some((item) => file === item || file.startsWith(`${item}/`)))).toEqual([]);
+  });
+
+  it("packages the staged server's node_modules, which electron-builder otherwise leaves out", () => {
+    const source = readFileSync(path.join(desktopDir, "electron-builder.config.js"), "utf8");
+    expect(source).toContain('{ from: "build/erp-server/node_modules", to: "erp-server/node_modules" }');
+  });
+
+  it("creates the PC database as UTF-8 whatever the PC's language settings are", () => {
+    const source = readFileSync(path.join(desktopDir, "offline/localMode.js"), "utf8");
+    expect(source).toContain("'--encoding=UTF8'");
+    expect(source).toContain("initdbFlags: INITDB_FLAGS");
+  });
+});
+
+describe("turning the offline copy on and off", () => {
+  const { toggleOfflineUse, statusText } = require(path.join(desktopDir, "offline/toggle.js")) as {
+    toggleOfflineUse: (deps: unknown) => Promise<boolean>;
+    statusText: (localMode: unknown) => string;
+  };
+
+  function run(mode: Record<string, unknown>, response: number) {
+    const calls: string[] = [];
+    const localMode = {
+      enabled: false,
+      entries: false,
+      status: () => null,
+      setEnabled: (on: boolean) => calls.push(`save ${on}`),
+      stop: async () => calls.push("stop"),
+      ...mode,
+    };
+    const app = { relaunch: () => calls.push("relaunch"), exit: () => calls.push("exit") };
+    const dialog = { showMessageBox: async () => ({ response }) };
+    return toggleOfflineUse({ app, dialog, localMode, getMainWindow: () => null }).then(() => calls);
+  }
+
+  it("saves the choice and stops the local database before restarting", async () => {
+    expect(await run({}, 0)).toEqual(["save true", "stop", "relaunch", "exit"]);
+    expect(await run({ enabled: true }, 0)).toEqual(["save false", "stop", "relaunch", "exit"]);
+  });
+
+  it("changes nothing when cancelled", async () => {
+    expect(await run({}, 1)).toEqual([]);
+  });
+
+  it("stays on while entries may not have reached the cloud", async () => {
+    const waiting = { outbox: [{ status: "pending", count: 2 }], conflicts: [] };
+    expect(await run({ enabled: true, entries: true, status: () => waiting }, 0)).toEqual([]);
+    expect(await run({ enabled: true, entries: true }, 0)).toEqual([]);
+  });
+
+  it("reports a problem before anything else", () => {
+    expect(statusText({ problem: () => "PC_AGENT_STOPPED", status: () => ({ copyComplete: true }) })).toContain(
+      "problem"
+    );
+    expect(statusText({ problem: () => null, status: () => ({ copyComplete: true }) })).toContain("ready");
+  });
+});
+
 describe("desktop local server staged assets", () => {
   it("renders a loading report from the staged working directory with packaged fonts", () => {
     const repo = path.resolve(desktopDir, "..");
@@ -82,13 +170,24 @@ describe("desktop local server staged assets", () => {
         mkdirSync(path.dirname(path.join(fixture, item)), { recursive: true });
         cpSync(path.join(repo, item), path.join(fixture, item), { recursive: true });
       }
-      for (const item of ["migrations", "scripts/db", "scripts/pc-sync", "server/schema", "dist", "bin"]) {
+      for (const item of [
+        "migrations",
+        "scripts/db",
+        "scripts/pc-sync",
+        "server/schema",
+        "server/edge",
+        "dist",
+        "bin",
+      ]) {
         mkdirSync(path.join(fixture, item), { recursive: true });
       }
       for (const item of [
         "server/lib/databaseSsl.mjs",
         "server/offline/pcSync/tablePolicy.mjs",
         "config/pc-sync-table-policy.json",
+        "server/edge/customerCreateEnvelope.mjs",
+        "server/edge/ensureCloudEventSchema.mjs",
+        "server/edge/pcRecordMap.mjs",
       ]) {
         mkdirSync(path.dirname(path.join(fixture, item)), { recursive: true });
         writeFileSync(path.join(fixture, item), "");

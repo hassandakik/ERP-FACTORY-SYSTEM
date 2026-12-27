@@ -1,6 +1,7 @@
 // Full offline mode (Phase A3b): the PC's local copy inside the desktop app.
 //
-// Off unless <userData>/offline-pc.json has "enabled": true. When on, the app
+// Off unless turned on with Offline copy → Use this PC offline, which sets
+// "enabled": true in <userData>/offline-pc.json. When on, the app
 // starts, all bound to 127.0.0.1 only:
 //   1. an embedded PostgreSQL in <userData>/pc-database,
 //   2. the sync agent (scripts/pc-sync/local/run-agent.mjs), which builds the
@@ -22,7 +23,7 @@ const { pathToFileURL } = require('url');
 
 const DEFAULTS = { enabled: false, entries: false, databasePort: 55439, serverPort: 5179 };
 
-const USER_FILE = /^[a-z0-9][a-z0-9-]{0,40}\.(json|bin)$|^pc-database$/;
+const USER_FILE = /^[a-z0-9][a-z0-9-]{0,40}\.(json|bin)$|^pc-database$|^offline-pc\.log$/;
 
 /** One of this app's own files (fixed names only) in the user-data folder. */
 function userFile(name) {
@@ -44,6 +45,21 @@ function readConfig() {
     return { ...DEFAULTS };
   }
 }
+
+/** Turn the local copy on or off for the next start, keeping the other settings. */
+function writeEnabled(enabled) {
+  let saved = {};
+  try {
+    saved = JSON.parse(fs.readFileSync(userFile('offline-pc.json'), 'utf8'));
+  } catch {
+    // No settings yet.
+  }
+  fs.writeFileSync(userFile('offline-pc.json'), JSON.stringify({ ...saved, enabled }, null, 2));
+}
+
+// The same text rules on every PC. Without these the database takes the Windows
+// or Mac language settings, and one that is not UTF-8 cannot hold Arabic names.
+const INITDB_FLAGS = ['--encoding=UTF8', '--locale=C', '--locale-provider=builtin', '--builtin-locale=C.UTF-8'];
 
 /** A secret kept encrypted on disk; created on first use. */
 function secret(name, create = () => crypto.randomBytes(32).toString('hex')) {
@@ -68,6 +84,18 @@ function serverRoot() {
     : path.join(__dirname, '..', 'build', 'erp-server');
 }
 
+/** Resolves when the process has ended; one that ignores the request is ended after 5 seconds. */
+function ended(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    const force = setTimeout(() => child.kill('SIGKILL'), 5_000);
+    child.once('exit', () => {
+      clearTimeout(force);
+      resolve();
+    });
+  });
+}
+
 function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   const config = readConfig();
   let database = null;
@@ -75,6 +103,8 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   let server = null;
   let ready = false;
   let lastStatus = null;
+  let problem = null;
+  let stopping = false;
 
   const localUrl = `http://127.0.0.1:${config.serverPort}`;
 
@@ -89,6 +119,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       password,
       port: config.databasePort,
       persistent: true,
+      initdbFlags: INITDB_FLAGS,
       postgresFlags: ['-c', 'listen_addresses=127.0.0.1'],
     });
     if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) await database.initialise();
@@ -106,6 +137,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
 
   function startAgent(databaseUrl) {
     const root = serverRoot();
+    const log = fs.openSync(userFile('offline-pc.log'), 'w');
     agent = fork(path.join(root, 'scripts', 'pc-sync', 'local', 'run-agent.mjs'), [], {
       cwd: root,
       execPath: process.execPath,
@@ -116,8 +148,9 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
         PC_SYNC_CLOUD_URL: cloudUrl,
         PC_SYNC_COOKIE: secret('cloud-cookie', () => '') || '',
       },
-      stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
+      stdio: ['pipe', 'pipe', log, 'ipc'],
     });
+    fs.closeSync(log);
     readline.createInterface({ input: agent.stdout }).on('line', (line) => {
       let event;
       try {
@@ -126,7 +159,9 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
         return;
       }
       if (event.event === 'cookie' && typeof event.cookie === 'string') saveSecret('cloud-cookie', event.cookie);
+      if (event.event === 'error') problem = event.code || 'PC_AGENT_SYNC_FAILED';
       if (event.event === 'status') {
+        if (event.report) problem = null;
         lastStatus = event;
         if (event.copyComplete && !server) startServer(databaseUrl);
       }
@@ -134,6 +169,7 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     });
     agent.on('exit', () => {
       agent = null;
+      if (!stopping) problem = problem || 'PC_AGENT_STOPPED';
     });
   }
 
@@ -156,7 +192,12 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       },
       stdio: 'ignore',
     });
+    // Ended by a signal, the app exits without stop(): do not leave the server running.
+    const child = server;
+    const endServer = () => child.kill('SIGKILL');
+    process.once('exit', endServer);
     server.on('exit', () => {
+      process.removeListener('exit', endServer);
       server = null;
       ready = false;
     });
@@ -164,8 +205,11 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
   }
 
   return {
+    /** Whether this build contains the local server at all. */
+    available: fs.existsSync(path.join(serverRoot(), 'dist', 'index.js')),
     enabled: config.enabled,
     entries: config.entries,
+    setEnabled: writeEnabled,
     localUrl,
     isLocalUrl(url) {
       try {
@@ -177,10 +221,17 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
     /** True once the copy is complete and the local server was started. */
     ready: () => ready,
     status: () => lastStatus,
+    /** The code of the last failure since a sync last succeeded, or null. */
+    problem: () => problem,
+    logFile: () => userFile('offline-pc.log'),
     async start() {
       if (!config.enabled) return;
-      const databaseUrl = await startDatabase(secret('database-password'));
-      startAgent(databaseUrl);
+      try {
+        startAgent(await startDatabase(secret('database-password')));
+      } catch (error) {
+        problem = 'PC_DATABASE_START_FAILED';
+        throw error;
+      }
     },
     connect(username, password) {
       if (!agent) return false;
@@ -196,8 +247,11 @@ function createLocalMode({ cloudUrl, onStatus = () => {} }) {
       if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'sync' })}\n`);
     },
     async stop() {
+      stopping = true;
       if (agent) agent.stdin.write(`${JSON.stringify({ cmd: 'stop' })}\n`);
       if (server) server.kill();
+      // Both use the database and the server holds a port the next start needs.
+      await Promise.all([ended(agent), ended(server)]);
       if (database) await database.stop().catch(() => undefined);
     },
   };

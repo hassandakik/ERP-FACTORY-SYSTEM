@@ -178,6 +178,8 @@ async function main() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((error) => {
+    // The desktop app keeps stderr in offline-pc.log; a failed schema build explains itself there.
+    process.stderr.write(`${String(error?.stderr || error?.message || error).slice(-4000)}\n`);
     send({ event: "error", code: error?.code || "PC_AGENT_START_FAILED" });
     process.exit(1);
   });

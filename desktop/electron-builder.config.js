@@ -30,7 +30,11 @@ module.exports = {
   // for this operating system by `npm run stage:offline` (build/erp-server).
   // Missing folder = a cloud-only build, exactly as before.
   extraResources: require("fs").existsSync(require("path").join(__dirname, "build", "erp-server"))
-    ? [{ from: "build/erp-server", to: "erp-server" }]
+    ? [
+        { from: "build/erp-server", to: "erp-server" },
+        // electron-builder leaves a copied folder's node_modules out unless it is named itself.
+        { from: "build/erp-server/node_modules", to: "erp-server/node_modules" },
+      ]
     : [],
 
   mac: {

@@ -2,6 +2,8 @@
 // The application menu. main.js passes in the Electron modules it loaded and a
 // getter for its current window, so this module keeps no state of its own and
 // every click reads the window that is open at that moment.
+const { showOfflineStatus, toggleOfflineUse } = require('./offline/toggle');
+
 function buildApplicationMenu({
   app,
   Menu,
@@ -14,6 +16,18 @@ function buildApplicationMenu({
   APP_URL,
   ICON_PATH,
 }) {
+  const offlineCopyItems = () => [
+    { type: 'separator' },
+    { label: 'Connect this PC…', click: openConnectWindow },
+    { label: 'Sync now', click: () => localMode.syncNow() },
+    { label: 'Status…', click: () => showOfflineStatus({ dialog, localMode, getMainWindow }) },
+    { label: 'Held entries…', click: reviewHeldEntries },
+    {
+      label: localMode.entries ? 'Open offline copy' : 'Open offline copy (read-only)',
+      click: () => getMainWindow() && localMode.ready() && getMainWindow().loadURL(localMode.localUrl),
+    },
+    { label: 'Back to the cloud', click: () => getMainWindow() && getMainWindow().loadURL(APP_URL) },
+  ];
   const template = [
     {
       label: 'File',
@@ -72,19 +86,22 @@ function buildApplicationMenu({
         },
       ],
     },
-    ...(localMode.enabled
+    ...(localMode.available || localMode.enabled
       ? [
           {
             label: 'Offline copy',
             submenu: [
-              { label: 'Connect this PC…', click: openConnectWindow },
-              { label: 'Sync now', click: () => localMode.syncNow() },
-              { label: 'Held entries…', click: reviewHeldEntries },
               {
-                label: 'Open offline copy (read-only)',
-                click: () => getMainWindow() && localMode.ready() && getMainWindow().loadURL(localMode.localUrl),
+                label: 'Use this PC offline',
+                type: 'checkbox',
+                checked: localMode.enabled,
+                click: async (item) => {
+                  // The box follows the saved setting, not the click.
+                  item.checked = localMode.enabled;
+                  await toggleOfflineUse({ app, dialog, localMode, getMainWindow });
+                },
               },
-              { label: 'Back to the cloud', click: () => getMainWindow() && getMainWindow().loadURL(APP_URL) },
+              ...(localMode.enabled ? offlineCopyItems() : []),
             ],
           },
         ]
