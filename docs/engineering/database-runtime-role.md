@@ -19,6 +19,9 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
   - `app.authorized_company_ids` holds verified secondary companies
     ("authorized-companies" scope: intercompany flows, consolidated reports,
     scheduled reports, parent-company postings).
+    The active company is named there too, so a transaction pinned to the other company still sees its own rows.
+    A route opts in through `crossCompany` in the access manifest: `authorized-companies` for the user's own companies,
+    `company-family` for the active company's parent and direct subsidiaries.
   - `app.company_scope_maintenance = on` is process-owned system work
     (`runWithDatabaseMaintenanceScope`: scheduler ticks, workers, provisioning).
   - With no scope at all, any access raises SQLSTATE 22023
@@ -54,6 +57,9 @@ and [`0069_runtime_app_role.sql`](../../migrations/0069_runtime_app_role.sql).
     primary-key lookup per line (about 0.5 s instead of 0.1 s for 200,000 of 800,000 sales lines on a test machine).
 - **0120** creates `uploaded_images` (worker and bale photos, product images, customer logos) with the same ENABLE'd policy as 0068.
 - **0121** creates `import_undo_snapshots` (undo of the container tracking imports) with the same policy.
+- **0122** lets a company read the rows of another company that its own records name: the container it bought through an
+  active linked trade (it may also save tracking on it), the supplier on its order, proforma or container, the shop in
+  its bonus rates, and the unit, months and payments of a lease shared with it. The policies only add to those of 0068.
 - **0069** creates `erp_app`: `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS`, with `SELECT, INSERT, UPDATE, DELETE` on every table,
   `USAGE, SELECT, UPDATE` on every sequence, the same as default privileges for
@@ -109,6 +115,8 @@ release the startup log shows a WARN that the runtime role is not restricted.
    work. Also check that multi-company screens (Developer views, group reports)
    still list every company they should: a read that filters `company_id IN (...)`
    under an "active-company" scope now returns only the active company.
+   Rehearsed locally in December 2026 on synthetic rows: the server start, all 18 timed jobs and the test suites that
+   drive the pages. A restored backup has not been rehearsed.
 5. **Switch production.** In the Render service environment:
    - add `MIGRATION_DATABASE_URL` with the current owner connection string (the value
      `DATABASE_URL` has today; in render.yaml that is
@@ -178,6 +186,8 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   customer_order_bales_history, factory_daybook_entry_edits, factory_production_plan_entries,
   intercompany_link_recipients, intercompany_payment_allocations, intercompany_reconciliation_findings,
   intercompany_shared_charge_allocations and intercompany_trade_line_links.
+- **AI connector readers** (not rolled out): `retailSaleBindings.ts` and `retailStockCountBindings.ts` read without a
+  scope, so `erp_app` refuses them. Give them the caller's tenant scope before the connector is enabled.
 - **No tenant link** (global tables, sessions, users, settings, migration
   bookkeeping, edge cursors and counters): left as they are.
 
@@ -197,6 +207,8 @@ from 0069 do not apply to its objects: re-run the grants in step 2.
   not.
 - `tests/child-tables-runtime-role-routes.database.test.ts`: pages of the 0119 tables, over HTTP, as `erp_app`, and a
   shared freight invoice confirmed by the seller and read by one of its buying companies.
+- `tests/cross-company-runtime-role-routes.database.test.ts`: the pages and transfers that span companies, and a start-up
+  repair, as `erp_app`; a company outside the family stays hidden.
 - `tests/runtime-role-posture.test.ts`: the startup posture check.
 - `tests/db/migration-runner.node.test.mjs`: fresh install equals the manifest,
   `verify` passes, and `deploy` migrates through `MIGRATION_DATABASE_URL`.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyFactoryIntelligenceDelta, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
+import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyCompanyReach, verifyFactoryIntelligenceDelta, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals } from "./lib/hmd-connector-contract.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -25,7 +25,9 @@ const twoFactorReview = read(connector,"audit/account-two-factor-exclusions.json
 const printSettingsReview = read(connector,"audit/print-settings-authorization-exclusion.json");
 const tighteningReview = read(connector,"audit/route-guard-tightening.json");
 const beforeTightening = [printSettingsReview,twoFactorReview,signInReview,intelligenceReview,attendance];
-const shopTill = verifyShopTillRefusals(read(connector,"audit/shop-till-refusals.json"),[tighteningReview,...beforeTightening],file=>readFileSync(path.join(erp,file),"utf8"));
+const shopTillReview = read(connector,"audit/shop-till-refusals.json");
+const companyReach = verifyCompanyReach(read(connector,"audit/company-reach.json"),[shopTillReview,tighteningReview,...beforeTightening],file=>readFileSync(path.join(erp,file),"utf8"));
+const shopTill = verifyShopTillRefusals(shopTillReview,[tighteningReview,...beforeTightening],companyReach.read);
 const tightening = verifyRouteGuardTightening(tighteningReview,beforeTightening,shopTill.read);
 const printSettings = verifyPrintSettingsAuthorizationDelta(printSettingsReview,[twoFactorReview,signInReview,intelligenceReview,attendance],tightening.read);
 const accountTwoFactor = verifyAccountTwoFactorDelta(twoFactorReview,[signInReview,intelligenceReview,attendance],printSettings.read);
@@ -38,6 +40,7 @@ accountTwoFactor.apply(sourceLock,reconciliation);
 printSettings.apply(sourceLock,reconciliation);
 tightening.apply(sourceLock,reconciliation);
 shopTill.apply(sourceLock,reconciliation);
+companyReach.apply(sourceLock,reconciliation);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

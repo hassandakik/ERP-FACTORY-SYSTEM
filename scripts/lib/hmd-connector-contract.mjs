@@ -160,8 +160,27 @@ export function verifyShopTillRefusals(review,earlier,read){
   return ruleChangeEvidence(review,undone,review.changes.length,read);
 }
 
+// Routes that show or post across companies say so: a reviewed record chained
+// after the one above. Each row only gains its crossCompany value; guards, roles,
+// permission and the active company stay as they were.
+const COMPANY_REACH={"authorized-companies":32,"company-family":18};
+
+export function verifyCompanyReach(review,earlier,read){
+  const counts={};
+  const undone=undoRuleChanges(review,earlier,read,50,({id,previous,current})=>{
+    assert.equal(previous.crossCompany,undefined,id);
+    assert.equal(current.crossCompany?.length,1,id);
+    assert.deepEqual([current.guards,current.roles],[previous.guards,previous.roles],id);
+    const [reach]=current.crossCompany;
+    counts[reach]=(counts[reach]??0)+1;
+  },({crossCompany:_reach,...row})=>row);
+  assert.deepEqual(counts,COMPANY_REACH);
+  // No guard changed, so no guard replacement is added.
+  return ruleChangeEvidence(review,undone,0,read);
+}
+
 // Checks every reviewed row change and undoes them; the result must be the bytes of the newest earlier review.
-function undoRuleChanges(review,earlier,read,count,inspect){
+function undoRuleChanges(review,earlier,read,count,inspect,comparable=row=>row){
   assert.equal(review.enabled,false);
   assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
   assert.equal(review.changes.length,count);
@@ -174,7 +193,7 @@ function undoRuleChanges(review,earlier,read,count,inspect){
     const {id,previous,current}=change;
     assert.equal(current.id,id);
     inspect(change);
-    assert.deepEqual({...current,guards:previous.guards,roles:previous.roles},previous,id);
+    assert.deepEqual(comparable({...current,guards:previous.guards,roles:previous.roles}),previous,id);
     const row=JSON.stringify(current);
     assert.equal(prior.split(row).length,2,"Reviewed rule change not found once: "+id);
     prior=prior.replace(row,()=>JSON.stringify(previous));

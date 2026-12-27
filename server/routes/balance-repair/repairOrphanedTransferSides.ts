@@ -3,7 +3,7 @@ import { guaranteeVoucherAmounts } from "./guaranteeVoucherAmounts";
 import type { Request } from "express";
 import { propertyContracts, vouchers, voucherEntries, interCompanyTransfers } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { ApplySnapshot } from "./_helpers";
+import { ApplySnapshot, bothTransferVouchersReadable } from "./_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
@@ -213,7 +213,8 @@ function findTransferVoucher(tx: DbTransaction, companyId: number) {
             FROM inter_company_transfers ict
             LEFT JOIN vouchers fv ON fv.id = ict.from_voucher_id
             LEFT JOIN vouchers tv ON tv.id = ict.to_voucher_id
-            WHERE ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId}
+            WHERE (ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId})
+            AND ${bothTransferVouchersReadable}
           `);
 }
 
