@@ -3,7 +3,7 @@ import {
   useStockReportColumnMenus,
   type StockReportColumn,
 } from "@/pages/stock-ledger/stockReportColumnMenus";
-import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
+import { permittedStockHistoryFilterColumns } from "../stockHistoryFilterScope";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,12 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import type {
-  Location,
-  StockItemData,
-  StockMovementDetailData,
-  StockMovementTransaction,
-} from "../../stocktransferorder/types";
+import type { Location, StockItemData, StockMovementDetailData, StockMovementTransaction } from "../types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

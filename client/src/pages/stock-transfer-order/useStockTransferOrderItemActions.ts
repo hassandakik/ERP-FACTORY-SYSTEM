@@ -1,6 +1,6 @@
 // Extracted from ./useStockTransferOrderProcessing.ts
 import { formatQuantity } from "@/lib/format";
-import type { OrderItem } from "../stocktransferorder/types";
+import type { OrderItem } from "./types";
 import { exportStockTransferOrderWorkbook } from "./exportStockTransferOrderWorkbook";
 import { useMobileOrderItemAdder } from "./useMobileOrderItemAdder";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";

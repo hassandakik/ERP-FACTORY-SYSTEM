@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatQuantity } from "@/lib/format";
-import type { QuantityPickerState } from "../../stocktransferorder/types";
+import type { QuantityPickerState } from "../types";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";

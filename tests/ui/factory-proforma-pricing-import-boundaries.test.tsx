@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
-import { useFactoryProformasPricingImport } from "@/pages/factory/factoryproformas/useFactoryProformasPricingImport";
+import { useFactoryProformasPricingImport } from "@/pages/factory/factory-proformas/useFactoryProformasPricingImport";
 import * as excel from "@/lib/excelHelper";
 
 type Input = Parameters<typeof useFactoryProformasPricingImport>[0];

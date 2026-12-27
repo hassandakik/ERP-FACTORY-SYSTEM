@@ -3,7 +3,7 @@ import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { saveStockTransferEdit } from "@/lib/stockTransferEdit";
-import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "../stocktransferorder/types";
+import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "./types";
 import {
   newTransferChargeRequest,
   transferChargeLifecycleRequest,

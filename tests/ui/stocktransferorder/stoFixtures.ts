@@ -9,7 +9,7 @@ import type {
   OrderItem,
   StockItemOption,
   StockTransferRevision,
-} from "@/pages/stocktransferorder/types";
+} from "@/pages/stock-transfer-order/types";
 
 export const YARD: Location = { id: 1, name: "Yard", code: "YRD" };
 export const WAREHOUSE: Location = { id: 2, name: "Warehouse", code: "WH" };
