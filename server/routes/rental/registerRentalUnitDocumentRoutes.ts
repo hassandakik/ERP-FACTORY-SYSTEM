@@ -1,11 +1,8 @@
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { propertyUnitDocuments, propertyUnits } from "@shared/schema";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
-import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
 import { emptyQuery, idParams, positiveIntParam, validateRequest, validatedInput } from "../../lib/validateRequest";
@@ -16,7 +13,15 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
 import { mayDeleteRentalRecords } from "./rentalRoutePermissions";
-import { logAudit } from "../helpers/_helpers";
+import {
+  createRentalUnitDocument,
+  deleteRentalUnitDocument,
+  listRentalUnitDocuments,
+  ownedUnit,
+  readRentalUnitDocumentFile,
+  replaceRentalUnitDocument,
+  type RentalDocumentActor,
+} from "../../services/rental/rentalUnitDocuments";
 import type { RentalModule } from "./shared";
 import {
   isRentalDocumentPreviewable,
@@ -25,16 +30,6 @@ import {
   RENTAL_DOCUMENT_MAX_BYTES,
 } from "./rentalDocumentFiles";
 
-const docs = propertyUnitDocuments;
-const metadata = {
-  id: docs.id,
-  displayName: docs.displayName,
-  originalName: docs.originalName,
-  fileType: docs.fileType,
-  sizeBytes: docs.sizeBytes,
-  createdAt: docs.createdAt,
-  updatedAt: docs.updatedAt,
-};
 const documentParams = z.strictObject({ id: positiveIntParam, docId: positiveIntParam });
 const uploadBody = z.strictObject({
   displayName: z.string().trim().max(200).optional(),
@@ -52,23 +47,6 @@ const fileInput = {
   params: documentParams,
   query: z.strictObject({ download: z.literal("1").optional() }),
 };
-
-function documentScope(companyId: number, module: RentalModule, unitId: number, docId?: number) {
-  return and(
-    eq(docs.companyId, companyId),
-    eq(docs.module, module),
-    eq(docs.unitId, unitId),
-    docId === undefined ? undefined : eq(docs.id, docId)
-  );
-}
-
-async function ownedUnit(companyId: number, module: RentalModule, id: number) {
-  const [unit] = await db
-    .select({ id: propertyUnits.id })
-    .from(propertyUnits)
-    .where(and(eq(propertyUnits.id, id), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module)));
-  return unit;
-}
 
 function mayEdit(role: string) {
   return !isExistingRecordReadOnlyRole(role) && !hasRolePermission(role, "pos.terminal");
@@ -105,6 +83,13 @@ function fail(res: Response, error: unknown) {
   return res.status(500).json({ message: "Document operation failed. Please try again." });
 }
 
+function actorOf(
+  req: Request,
+  context: Awaited<ReturnType<typeof getActiveCompanyPermissionContext>>
+): RentalDocumentActor {
+  return { userId: context.userId, companyId: context.companyId, username: req.session.username || "unknown" };
+}
+
 function uploadedFile(req: Request) {
   if (!req.file) return null;
   const originalName = rentalDocumentFileName(req.file.originalname);
@@ -128,11 +113,7 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
         params: { id },
       } = validatedInput(req, listInput);
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
-      const documents = await db
-        .select(metadata)
-        .from(docs)
-        .where(documentScope(context.companyId, module, id))
-        .orderBy(desc(docs.createdAt), desc(docs.id));
+      const documents = await listRentalUnitDocuments(context.companyId, module, id);
       res.setHeader("Cache-Control", "private, no-store");
       return res.json({
         documents,
@@ -155,32 +136,7 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
       const file = uploadedFile(req);
       if (!file) return res.status(400).json({ message: "Unsupported, empty, invalid, or oversized file." });
       const displayName = body.displayName || file.originalName.slice(0, 200);
-      const saved = await db.transaction(async (tx) => {
-        const [row] = await tx
-          .insert(docs)
-          .values({
-            ...file,
-            displayName,
-            companyId: context.companyId,
-            module,
-            unitId: id,
-          })
-          .returning(metadata);
-        await logAudit(
-          {
-            userId: context.userId,
-            username: req.session.username || "unknown",
-            companyId: context.companyId,
-            action: "create",
-            tableName: "property_unit_documents",
-            recordId: row.id,
-            recordIdentifier: displayName,
-            changes: { unitId: { old: null, new: id } },
-          },
-          tx
-        );
-        return row;
-      });
+      const saved = await createRentalUnitDocument(actorOf(req, context), module, id, file, displayName);
       return res.status(201).json(saved);
     } catch (error) {
       return fail(res, error);
@@ -198,32 +154,13 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
       const file = uploadedFile(req);
       if (!file) return res.status(400).json({ message: "Unsupported, empty, invalid, or oversized file." });
-      const saved = await db.transaction(async (tx) => {
-        const [row] = await tx
-          .update(docs)
-          .set({
-            ...file,
-            ...(body.displayName ? { displayName: body.displayName } : {}),
-            updatedAt: new Date(),
-          })
-          .where(documentScope(context.companyId, module, id, docId))
-          .returning(metadata);
-        if (!row) return null;
-        await logAudit(
-          {
-            userId: context.userId,
-            username: req.session.username || "unknown",
-            companyId: context.companyId,
-            action: "update",
-            tableName: "property_unit_documents",
-            recordId: row.id,
-            recordIdentifier: row.displayName,
-            changes: { replacement: { old: null, new: file.originalName } },
-          },
-          tx
-        );
-        return row;
-      });
+      const saved = await replaceRentalUnitDocument(
+        actorOf(req, context),
+        module,
+        { id, docId },
+        file,
+        body.displayName
+      );
       if (!saved) return res.status(404).json({ message: "Document not found" });
       return res.json(saved);
     } catch (error) {
@@ -240,27 +177,7 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
         params: { id, docId },
       } = validatedInput(req, deleteInput);
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
-      const removed = await db.transaction(async (tx) => {
-        const [row] = await tx
-          .delete(docs)
-          .where(documentScope(context.companyId, module, id, docId))
-          .returning(metadata);
-        if (!row) return null;
-        await logAudit(
-          {
-            userId: context.userId,
-            username: req.session.username || "unknown",
-            companyId: context.companyId,
-            action: "delete",
-            tableName: "property_unit_documents",
-            recordId: row.id,
-            recordIdentifier: row.displayName,
-            changes: { unitId: { old: id, new: null } },
-          },
-          tx
-        );
-        return row.id;
-      });
+      const removed = await deleteRentalUnitDocument(actorOf(req, context), module, id, docId);
       if (!removed) return res.status(404).json({ message: "Document not found" });
       return res.json({ ok: true });
     } catch (error) {
@@ -276,15 +193,7 @@ export function registerRentalUnitDocumentRoutes(app: Express, module: RentalMod
         query,
       } = validatedInput(req, fileInput);
       if (!(await ownedUnit(context.companyId, module, id))) return res.status(404).json({ message: "Unit not found" });
-      const [row] = await db
-        .select({
-          originalName: docs.originalName,
-          fileType: docs.fileType,
-          fileData: docs.fileData,
-          sizeBytes: docs.sizeBytes,
-        })
-        .from(docs)
-        .where(documentScope(context.companyId, module, id, docId));
+      const row = await readRentalUnitDocumentFile(context.companyId, module, id, docId);
       if (!row) return res.status(404).json({ message: "Document not found" });
       const file = Buffer.from(row.fileData, "base64");
       if (file.length !== row.sizeBytes || !file.length) {

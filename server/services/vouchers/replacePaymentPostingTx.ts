@@ -5,7 +5,7 @@ import { applyEmployeeBalanceDeltasTx } from "../accounting/employeeBalancePosti
 import { syncContainerChargeVoucherEditTx } from "../containers/offload-lifecycle/charge-voucher-sync";
 import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
 import { replaceVoucherEntriesTx } from "../accounting/replaceVoucherEntriesTx";
-import { type CentralPaymentReceiptBody } from "../../routes/vouchers/buildLegacyPaymentReceiptEditTarget";
+import { type CentralPaymentReceiptBody } from "./buildLegacyPaymentReceiptEditTarget";
 import { buildPaymentReceiptEditRequest } from "./buildPaymentReceiptEditRequest";
 import type { DbTransaction } from "../../db";
 export async function replacePaymentPostingTx(

@@ -21,7 +21,7 @@ import * as schema from "@shared/schema";
 import { pool } from "../server/db";
 import { phase9PurchaseEditEnvelope, type Phase9PurchaseEditItem } from "../server/edge/purchaseEditEnvelope.mjs";
 import { phase9PurchaseSnapshotTx } from "../server/edge/purchaseSnapshot";
-import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "../server/routes/vouchers/purchasePcCapture";
+import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "../server/services/vouchers/purchasePcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

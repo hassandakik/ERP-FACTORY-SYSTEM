@@ -2,7 +2,8 @@ import { useAuditScans } from "./useAuditScans";
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useState } from "react";
@@ -12,9 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { AuditScan, BatchDetail, InvoicePreview } from "./types";
 import { fmt } from "./utils";
@@ -24,7 +24,6 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const TRUCK_PLATE_FIELD = {
   get placeholder() {
@@ -57,7 +56,6 @@ export function useFactoryDispatchBatchDetailState() {
   const [, navigate] = useLocation();
   const [, params] = useRoute("/factory/dispatch-batches/:id");
   const batchId = params?.id ? parseInt(params.id) : null;
-  const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
 
   const [addRideOpen, setAddRideOpen] = useState(false);
@@ -100,73 +98,71 @@ export function useFactoryDispatchBatchDetailState() {
 
   const { data: auditScans = NO_SCANS } = useAuditScans(batchId, selectedCompany, me, showBales, isDeveloper);
 
-  const addRideMutation = useMutation({
+  const addRideMutation = useSaveAction({
     mutationFn: createAddRideRequest({ batchId, rideForm }),
-    onSuccess: (d) => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({
-        title: t("factory-loading.truckRideAdded"),
-        description: t("factory-loading.rideAdded", { rideNumber: String(d.rideNumber) }),
-      });
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}`]],
+    success: (d) => ({
+      title: t("factory-loading.truckRideAdded"),
+      description: t("factory-loading.rideAdded", { rideNumber: String(d.rideNumber) }),
+    }),
+    onSaved: (d) => {
       setAddRideOpen(false);
       setRideForm({ truckPlate: "", driverName: "", destination: "", notes: "" });
       if (d.id) navigate(`/factory/dispatch-batches/${batchId}/rides/${d.id}/scan`);
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.saveFailed") }),
+    errorTitle: t("factory-loading.saveFailed"),
   });
 
-  const cancelMutation = useMutation({
+  const cancelMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("DELETE", `/api/factory/dispatch-batches/${batchId}`, {});
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: t("factory-loading.batchCancelled"), description: t("factory-loading.allBalesHaveBeen") });
+    invalidate: [["/api/factory/dispatch-batches"], [`/api/factory/dispatch-batches/${batchId}`]],
+    success: { title: t("factory-loading.batchCancelled"), description: t("factory-loading.allBalesHaveBeen") },
+    onSaved: () => {
       setCancelOpen(false);
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.cancelFailed") }),
+    errorTitle: t("factory-loading.cancelFailed"),
   });
 
-  const generateMutation = useMutation({
+  const generateMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/factory/dispatch-batches/${batchId}/generate-invoice`, {
         invoiceDate,
       });
       return res.json();
     },
-    onSuccess: (d) => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/dispatch-batches"] });
-      toast({
-        title: t("factory-loading.invoiceGenerated"),
-        description: t("factory-loading.invoiceBales", {
-          invoiceNumber: String(d.invoiceNumber),
-          totalBales: String(d.totalBales),
-          currency: String(data?.batch.currency),
-          fmt: String(fmt(d.grandTotal)),
-        }),
-      });
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}`], ["/api/factory/dispatch-batches"]],
+    success: (d) => ({
+      title: t("factory-loading.invoiceGenerated"),
+      description: t("factory-loading.invoiceBales", {
+        invoiceNumber: String(d.invoiceNumber),
+        totalBales: String(d.totalBales),
+        currency: String(data?.batch.currency),
+        fmt: String(fmt(d.grandTotal)),
+      }),
+    }),
+    onSaved: () => {
       setGenerateOpen(false);
       setPreviewOpen(false);
       void refetch();
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.generationFailed") }),
+    errorTitle: t("factory-loading.generationFailed"),
   });
 
-  const reopenRideMutation = useMutation({
+  const reopenRideMutation = useSaveAction({
     mutationFn: async ({ rideId, reason }: { rideId: number; reason: string }) => {
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/reopen`, { reason });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      toast({ title: t("factory-loading.rideReopened"), description: t("factory-loading.theTruckRideIs") });
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}`]],
+    success: { title: t("factory-loading.rideReopened"), description: t("factory-loading.theTruckRideIs") },
+    onSaved: () => {
       setReopenRideId(null);
       setReopenReason("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.updateFailed") }),
+    errorTitle: t("factory-loading.updateFailed"),
   });
   return {
     addRideMutation,

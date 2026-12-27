@@ -246,22 +246,22 @@ export function useFactoryInvoicesData() {
     placeholderData: () => undefined,
   });
 
-  const changeCustomerMutation = useMutation({
+  const changeCustomerMutation = useSaveAction({
     mutationFn: async ({ orderId, customerId }: { orderId: number; customerId: number }) => {
       const response = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/change-customer`, {
         customerId,
       });
       return response.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-sales.customerChanged"), description: t("factory-sales.loadingAndBalesPreserved") });
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: { title: t("factory-sales.customerChanged"), description: t("factory-sales.loadingAndBalesPreserved") },
+    onSaved: () => {
       setChangingCustomerOrderId(null);
       setNewCustomerId("");
       setCustomerFilter("all");
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.cannotChangeCustomer") }),
+    errorTitle: t("factory-sales.cannotChangeCustomer"),
   });
 
   // Update the canonical order record, not a display-only copy. All linked

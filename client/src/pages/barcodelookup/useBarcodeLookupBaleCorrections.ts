@@ -1,6 +1,7 @@
 // Extracted from ./useBarcodeLookupModel.tsx
 import { lookupReferenceNumber } from "./lookupReferenceNumber";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import type { ReferenceLookupResult, ReturnToStockOrderInfo, LegacyMissingBaleReconstruction } from "./types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
@@ -23,7 +24,6 @@ export function useBarcodeLookupBaleCorrections(
     setShowChangeProductDialog,
     setSelectedNewProductId,
     setChangeProductSearch,
-    toast,
     setShowRestoreDeletedDialog,
     setRestoreReason,
     referenceResult,
@@ -35,7 +35,6 @@ export function useBarcodeLookupBaleCorrections(
     | "setShowChangeProductDialog"
     | "setSelectedNewProductId"
     | "setChangeProductSearch"
-    | "toast"
     | "setShowRestoreDeletedDialog"
     | "setRestoreReason"
     | "referenceResult"
@@ -45,7 +44,7 @@ export function useBarcodeLookupBaleCorrections(
   referenceLookup: UseMutationResult<ReferenceLookupResult, unknown, string, unknown>
 ) {
   const queryClient = useQueryClient();
-  const changeProductMutation = useMutation({
+  const changeProductMutation = useSaveAction({
     mutationFn: async ({ refNum, newProductId }: { refNum: string; newProductId: number }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest(
@@ -56,24 +55,19 @@ export function useBarcodeLookupBaleCorrections(
       if (!response.ok) throw await readError(response, barcodelookupText("barcodelookup.failedToChangeProduct"));
       return response.json();
     },
-    onSuccess: (_data, { refNum }) => {
+    success: { title: t("barcodelookup.updated"), description: t("barcodelookup.baleProductChanged") },
+    onSaved: (_data, { refNum }) => {
       invalidateBaleCorrectionQueries(queryClient);
       setShowChangeProductDialog(false);
       setSelectedNewProductId(null);
       setChangeProductSearch("");
       referenceLookup.mutate(refNum);
-      toast({ title: t("barcodelookup.updated"), description: t("barcodelookup.baleProductChanged") });
     },
-    onError: (error: Error) => {
-      toast({
-        title: t("barcodelookup.updateFailed"),
-        description: error instanceof Error ? error.message : t("barcodelookup.requestFailed"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("barcodelookup.updateFailed"),
+    errorFallback: t("barcodelookup.requestFailed"),
   });
 
-  const restoreDeletedMutation = useMutation({
+  const restoreDeletedMutation = useSaveAction({
     mutationFn: async ({ baleId, reason, recoverRecordOnly, legacyReconstruction }: RestoreRequest) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const response = await modeApiRequest("POST", `/api/factory/bales/${baleId}/restore-to-stock`, {
@@ -85,28 +79,23 @@ export function useBarcodeLookupBaleCorrections(
       const result = (await response.json()) as { legacy?: boolean; outcome?: string };
       return { legacy: result.legacy === true, recovered: result.outcome === "recovered" };
     },
-    onSuccess: (result) => {
+    success: (result) => ({
+      title: result.recovered ? t("barcodelookup.deletedRecordRecovered") : t("barcodelookup.restoredStock"),
+      description: result.recovered
+        ? t("barcodelookup.deletedBaleRecord")
+        : result.legacy
+          ? t("barcodelookup.legacyDeletedBaleRestored")
+          : t("barcodelookup.baleOriginalErpStock"),
+    }),
+    onSaved: () => {
       invalidateBaleCorrectionQueries(queryClient);
       setShowRestoreDeletedDialog(false);
       setRestoreReason("");
       const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
-      toast({
-        title: result.recovered ? t("barcodelookup.deletedRecordRecovered") : t("barcodelookup.restoredStock"),
-        description: result.recovered
-          ? t("barcodelookup.deletedBaleRecord")
-          : result.legacy
-            ? t("barcodelookup.legacyDeletedBaleRestored")
-            : t("barcodelookup.baleOriginalErpStock"),
-      });
     },
-    onError: (error: Error) => {
-      toast({
-        title: t("barcodelookup.restoreFailed"),
-        description: error instanceof Error ? error.message : t("barcodelookup.requestFailed"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("barcodelookup.restoreFailed"),
+    errorFallback: t("barcodelookup.requestFailed"),
   });
 
   const isOpenLoading = ["DRAFT", "LOADING"].includes(referenceResult?.loadedOnOrder?.status ?? "");

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import type { StockGrade } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
+import type { ClientErrorLike } from "@/lib/clientError";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -34,12 +35,12 @@ export function ManageGradesDialog({
   editingGradeId: number | null;
   editingGradeName: string;
   setEditingGradeName: React.Dispatch<React.SetStateAction<string>>;
-  updateGradeMutation: UseMutationResult<Response, Error, { id: number; name: string }, unknown>;
+  updateGradeMutation: UseMutationResult<Response, ClientErrorLike, { id: number; name: string }, unknown>;
   setEditingGradeId: React.Dispatch<React.SetStateAction<number | null>>;
-  deleteGradeMutation: UseMutationResult<Response, Error, number, unknown>;
+  deleteGradeMutation: UseMutationResult<Response, ClientErrorLike, number, unknown>;
   newGradeName: string;
   setNewGradeName: React.Dispatch<React.SetStateAction<string>>;
-  createGradeMutation: UseMutationResult<Response, Error, string, unknown>;
+  createGradeMutation: UseMutationResult<Response, ClientErrorLike, string, unknown>;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
   const rename = (id: number) => {
@@ -152,7 +153,7 @@ function AddGradeButton({
   createGradeMutation,
   newGradeName,
 }: {
-  createGradeMutation: UseMutationResult<Response, Error, string, unknown>;
+  createGradeMutation: UseMutationResult<Response, ClientErrorLike, string, unknown>;
   newGradeName: string;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);

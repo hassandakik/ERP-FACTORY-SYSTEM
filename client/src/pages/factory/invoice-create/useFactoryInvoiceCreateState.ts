@@ -1,5 +1,6 @@
 // Extracted from ./FactoryInvoiceCreate.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useCallback, useEffect } from "react";
 import type { OrderBale } from "./FactoryInvoiceCreateTypes";
@@ -11,23 +12,20 @@ import { saveErrorToast } from "@/lib/saveErrorToast";
 
 function useRelinkVouchers({
   orderId,
-  toast,
   modeApiRequest,
-}: Pick<ReturnType<typeof useFactoryInvoiceCreateData>, "orderId" | "toast" | "modeApiRequest">) {
+}: Pick<ReturnType<typeof useFactoryInvoiceCreateData>, "orderId" | "modeApiRequest">) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges/relink-vouchers`, {});
       return await res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      toast({
-        title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
-        description: data.message,
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.linkingFailed") }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => ({
+      title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
+      description: data.message,
+    }),
+    errorTitle: t("factory-sales.linkingFailed"),
   });
 }
 
@@ -88,7 +86,7 @@ export function useFactoryInvoiceCreateState() {
     removeChargeMutation,
   } = factoryInvoiceCreateData;
 
-  const relinkVouchersMutation = useRelinkVouchers({ orderId, toast, modeApiRequest });
+  const relinkVouchersMutation = useRelinkVouchers({ orderId, modeApiRequest });
 
   const finalizeMutation = useMutation({
     mutationFn: async () => {
@@ -128,19 +126,17 @@ export function useFactoryInvoiceCreateState() {
     [orderId, updateDateMutation, setOrderDate]
   );
 
-  const repriceMutation = useMutation({
+  const repriceMutation = useSaveAction({
     mutationFn: async () => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`);
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      toast({
-        title: t("factory-sales.pricesUpdated"),
-        description: t("factory-sales.appliedCurrentPricesTo", { repriced: String(data.repriced) }),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => ({
+      title: t("factory-sales.pricesUpdated"),
+      description: t("factory-sales.appliedCurrentPricesTo", { repriced: String(data.repriced) }),
+    }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const handleCustomerChange = useCallback(

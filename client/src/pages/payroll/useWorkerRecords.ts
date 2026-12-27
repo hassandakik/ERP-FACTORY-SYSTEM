@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { queryClient } from "@/lib/queryClient";
@@ -9,7 +8,9 @@ import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
 import type { WorkerFormData } from "./payrollSchemas";
 import type { EmployeeDeleteConflict } from "./payrollTypes";
-import { confirmAndDeleteEmployee, forceDeleteEmployee, salaryRateFields } from "./useEmployeeRecords";
+import { salaryRateFields } from "./salaryRateFields";
+import { confirmAndDeleteEmployee, forceDeleteEmployee } from "./useEmployeeRecords";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText as t, payrollText } from "@/i18n/catalog/payroll";
 
 /** Edit-worker form values; the rate is the live rate when the edit opens. */
@@ -67,7 +68,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
   const [editWorkerDialogOpen, setEditWorkerDialogOpen] = useState(false);
   const [selectedWorkerForEdit, setSelectedWorkerForEdit] = useState<Employee | null>(null);
   const [deleteWorkerConflict, setDeleteWorkerConflict] = useState<EmployeeDeleteConflict | null>(null);
-  const newWorkerForm = useForm<WorkerFormData>();
+  const newWorkerForm = useForm<WorkerFormData>({ defaultValues: { active: true } });
   const editWorkerForm = useForm<WorkerFormData>();
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
   const invalidateEmployees = () =>
     queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
 
-  const createWorkerMutation = useMutation({
+  const createWorkerMutation = usePayrollSaveAction({
     mutationFn: async (data: WorkerFormData & { joinDate?: string }) =>
       env.apiRequest("POST", API.employees.list.path, {
         ...data,
@@ -88,16 +89,16 @@ export function useWorkerRecords(env: PayrollActionEnv): {
         employeeType: "Worker",
         joinDate: data.joinDate || toIsoLocalDate(new Date()),
       }),
-    onSuccess: () => {
-      env.toast({ title: t("payroll.workerCreated") });
+    success: t("payroll.workerCreated"),
+    onSaved: () => {
       void invalidateEmployees();
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
-  const updateWorkerMutation = useMutation({
+  const updateWorkerMutation = usePayrollSaveAction({
     mutationFn: async (data: WorkerFormData) => {
       env.assertCanChangeRecords();
       if (!selectedWorkerForEdit) throw new Error(payrollText("payroll.noWorkerSelected"));
@@ -106,14 +107,14 @@ export function useWorkerRecords(env: PayrollActionEnv): {
         ...salaryRateFields(data.salaryCurrency, exchangeRate),
       });
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.workerUpdated") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", env.companyId] });
-      void invalidateEmployees();
-      setEditWorkerDialogOpen(false);
-    },
-    onError: env.showError(payrollText("payroll.updateFailed")),
+    invalidate: [
+      ["/api/worker-groups/with-members", env.companyId],
+      ["/api/payroll/employees-with-balances", env.companyId],
+      [API.employees.list.path, env.companyId],
+    ],
+    success: t("payroll.workerUpdated"),
+    onSaved: () => setEditWorkerDialogOpen(false),
+    errorTitle: payrollText("payroll.updateFailed"),
   });
 
   const deleteWorker = (worker: Employee) =>

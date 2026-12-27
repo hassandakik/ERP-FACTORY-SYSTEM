@@ -1,6 +1,7 @@
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import type {
   HistoricalReplayApplyResponse,
@@ -48,31 +49,24 @@ export function useRawStockRecalculateApply({
   | "wrapAdminAction"
 >) {
   const { t } = useModuleTranslation(factoryRawCatalog);
-  const replayApplyMutation = useMutation({
+  const replayApplyMutation = useSaveAction({
     mutationFn: createReplayApplyRequest({ modeApiRequest }),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({
-        title: t("factory-raw.historicalReplayApplied"),
-        description: factoryRawText("factory-raw.updatedSupplierSSourceS", {
-          suppliers: data.suppliersApplied,
-          sources: data.sourcesUpdated,
-          batches: data.batchesUpdated,
-          bales: data.balesUpdated,
-        }),
-      });
+    invalidate: [[API.factory.rawStock.path], ["/api/factory/raw-stock/recalc"], [API.factory.mixBatches.path]],
+    success: (data) => ({
+      title: t("factory-raw.historicalReplayApplied"),
+      description: factoryRawText("factory-raw.updatedSupplierSSourceS", {
+        suppliers: data.suppliersApplied,
+        sources: data.sourcesUpdated,
+        batches: data.batchesUpdated,
+        bales: data.balesUpdated,
+      }),
+    }),
+    onSaved: () => {
       setPreparedReplayToken(null);
       void refetchReplay();
     },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.historicalReplayFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-raw.historicalReplayFailed"),
+    errorFallback: t("factory-raw.anUnexpectedErrorOccurred"),
   });
 
   const autoApplyFxMutation = useMutation({
@@ -99,29 +93,28 @@ export function useRawStockRecalculateApply({
     },
   });
 
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: async (undoLogId: number) => {
       const res = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/undo", { undoLogId });
       return res.json() as Promise<UndoApplyResponse>;
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/undo-log"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({
-        title: t("factory-raw.undoApplied"),
-        description: factoryRawText("factory-raw.restoredContainerSMixBatch", {
-          containers: data.containersRestored,
-          batches: data.mixBatchesRestored,
-          bales: data.balesRestored,
-        }),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({ title: t("factory-raw.undoFailed"), description: getRawStockErrorMessage(err), variant: "destructive" });
-    },
+    invalidate: [
+      [API.factory.rawStock.path],
+      ["/api/factory/raw-stock/recalc/preview"],
+      ["/api/factory/raw-stock/recalc/full-audit"],
+      ["/api/factory/raw-stock/recalc/undo-log"],
+      [API.factory.mixBatches.path],
+    ],
+    success: (data) => ({
+      title: t("factory-raw.undoApplied"),
+      description: factoryRawText("factory-raw.restoredContainerSMixBatch", {
+        containers: data.containersRestored,
+        batches: data.mixBatchesRestored,
+        bales: data.balesRestored,
+      }),
+    }),
+    errorTitle: t("factory-raw.undoFailed"),
+    errorFallback: t("factory-raw.anUnexpectedErrorOccurred"),
   });
 
   const handleUndo = (row: UndoLogRow) => {

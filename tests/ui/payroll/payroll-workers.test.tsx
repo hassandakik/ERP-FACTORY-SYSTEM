@@ -163,7 +163,7 @@ describe("worker records", () => {
     fill("input-new-worker-code", "NIA");
     fill("input-new-worker-salary", "70");
     fill("input-new-worker-department", "Yard");
-    await page.user.click(screen.getByTestId("checkbox-new-worker-active"));
+    expect(screen.getByTestId("checkbox-new-worker-active")).toBeChecked();
     await page.user.click(screen.getByTestId("button-submit-new-worker"));
     expect(await screen.findByText("Worker created")).toBeInTheDocument();
     expect(page.sent("POST", "/api/employees")).toEqual([

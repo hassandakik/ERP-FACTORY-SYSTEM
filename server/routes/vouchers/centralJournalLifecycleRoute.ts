@@ -28,7 +28,7 @@ import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 export {
   INTERCOMPANY_COUNTERPART_MIXED_CURRENCY_MESSAGE,
   INTERCOMPANY_COUNTERPART_ZERO_TOTAL_MESSAGE,
-} from "./intercompanyCounterpartRescale";
+} from "../../services/vouchers/intercompanyCounterpartRescale";
 
 async function deleteActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   const voucherId = Number(req.params.id);

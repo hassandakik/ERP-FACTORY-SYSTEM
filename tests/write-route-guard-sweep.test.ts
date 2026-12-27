@@ -175,7 +175,6 @@ const SENSITIVE_WRITE_ROUTES = [
   "PATCH /api/vouchers/:id",
   "PATCH /api/vouchers/:id/journal",
   "PATCH /api/vouchers/:id/optional",
-  "PATCH /api/vouchers/:id/payment-receipt",
   "PATCH /api/vouchers/:id/transfer",
   "POST /api/accounting/account-types/normalize",
   "POST /api/accounting/factory-fx-repair/apply",
@@ -409,7 +408,6 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/voucher-entries",
   "POST /api/voucher-entries/transfer-account",
   "POST /api/vouchers/:id/finalize",
-  "POST /api/vouchers/bulk-delete",
   "POST /api/vouchers/journal",
   "PUT /api/factory/daybook/:entryId",
   "PUT /api/factory/pos/sales/:id",
@@ -492,6 +490,9 @@ afterAll(() => {
  * a table the coverage audit does not list as sensitive, so it is swept here.
  */
 const DELEGATED_WRITE_ROUTES = [
+  // The voucher edit logic these two call lives in server/services/vouchers; they still write what they wrote before.
+  "PATCH /api/vouchers/:id/payment-receipt",
+  "POST /api/vouchers/bulk-delete",
   // Order CRUD and loading-agent routes delegate stock writes to the factory service.
   "DELETE /api/factory/customer-orders/:id",
   "PATCH /api/factory/customer-orders/:id/change-customer",

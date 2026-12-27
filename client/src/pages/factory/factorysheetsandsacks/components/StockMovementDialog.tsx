@@ -2,8 +2,7 @@
  * Add or deduct pieces of a sheets-and-sacks item (by packs or by pieces), on
  * FormDialog. RestockDialog and DeductDialog are this dialog in each mode.
  */
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -11,8 +10,7 @@ import { FormNumberField, FormTextareaField } from "@/components/form-dialog/For
 import { numberText, optionalText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { formatCount } from "@/lib/format/numbers";
 
 import type { SheetsAndSacksItem } from "../types";
@@ -99,7 +97,6 @@ export function StockMovementDialog({
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   const text = MODES[mode];
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const hasPacks = item.pcsPerPack != null && item.pcsPerPack > 0;
   const form = useFormDialogForm(movementSchema, { packs: "", pieces: "", notes: "" });
@@ -110,19 +107,18 @@ export function StockMovementDialog({
   const after = mode === "restock" ? currentQty + pcs : Math.max(0, currentQty - pcs);
   const emptied = mode === "deduct" && after === 0 && pcs > 0;
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (body: { pieces: number; packs: number | null; notes: string | null }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/factory/sheets-sacks/${item.id}/${text.route}`, body);
       return res.json();
     },
-    onSuccess: (_result, body) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks/log"] });
-      toast({ title: text.done, description: text.doneText(body.pieces, item.name) });
+    invalidate: [["/api/factory/sheets-sacks"], ["/api/factory/sheets-sacks/log"]],
+    success: (_result, body) => ({ title: text.done, description: text.doneText(body.pieces, item.name) }),
+    onSaved: () => {
       onClose();
     },
-    onError: saveErrorToast(toast, { title: text.failed }),
+    errorTitle: text.failed,
   });
   const renderFormTextareaField = () => (
     <FormDialog

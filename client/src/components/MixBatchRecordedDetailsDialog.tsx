@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
@@ -47,20 +47,7 @@ export function MixBatchRecordedDetailsDialog({
     ) : !currentSources?.length ? (
       <EmptyState title={t("mixbatches.noRecordedSource")} className="py-4" />
     ) : (
-      <div className="overflow-x-auto rounded-md border">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("mixbatches.type")}</TableHead>
-              <TableHead>{t("mixbatches.sourceContainer")}</TableHead>
-              <TableHead className="text-end">{t("mixbatches.weightKg")}</TableHead>
-              {!hideCosts && <TableHead className="text-end">{t("mixbatches.costPerKg")}</TableHead>}
-              {!hideCosts && <TableHead className="text-end">{t("mixbatches.totalCost")}</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <BatchSection currentSources={currentSources} hideCosts={hideCosts} />
-        </Table>
-      </div>
+      <RecordedSourcesTable currentSources={currentSources} hideCosts={hideCosts} />
     );
   const renderRecordedBlendedCost = () => (
     <div className={`grid gap-3 rounded-md bg-muted p-4 ${hideCosts ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-3"}`}>
@@ -131,7 +118,7 @@ export function MixBatchRecordedDetailsDialog({
   );
 }
 
-function BatchSection({
+function RecordedSourcesTable({
   currentSources,
   hideCosts,
 }: {
@@ -140,44 +127,65 @@ function BatchSection({
 }) {
   const { t, tNode } = useModuleTranslation(mixbatchesCatalog);
   return (
-    <TableBody>
-      {currentSources.map((source) => (
-        <TableRow key={source.id} data-testid={`mix-batch-source-${source.id}`}>
-          <TableCell>
+    <DataTable
+      rows={currentSources}
+      rowKey={(source) => source.id}
+      rowProps={(source) => ({ "data-testid": `mix-batch-source-${source.id}` })}
+      wrapperClassName="rounded-md border"
+      columns={[
+        {
+          id: "type",
+          header: t("mixbatches.type"),
+          cell: (source) => (
             <Badge variant={source.sourceBatchId ? "secondary" : "outline"}>
               {source.sourceBatchId ? t("mixbatches.batch") : t("mixbatches.supplier")}
             </Badge>
-          </TableCell>
-          <TableCell>
-            <div className="font-medium">
-              {source.sourceBatchId
-                ? source.sourceBatchCode || t("mixbatches.batchText", { sourceBatchId: String(source.sourceBatchId) })
-                : source.supplierName ||
-                  (source.supplierId
-                    ? t("mixbatches.supplierLabel", { supplierId: String(source.supplierId) })
-                    : t("mixbatches.rawMaterial"))}
-            </div>
-            {source.containerNumber && (
-              <div className="text-xs text-muted-foreground">
-                {tNode("mixbatches.container", { containerNumber: source.containerNumber })}
+          ),
+        },
+        {
+          id: "source",
+          header: t("mixbatches.sourceContainer"),
+          phone: "title",
+          cell: (source) => (
+            <>
+              <div className="font-medium">
+                {source.sourceBatchId
+                  ? source.sourceBatchCode || t("mixbatches.batchText", { sourceBatchId: String(source.sourceBatchId) })
+                  : source.supplierName ||
+                    (source.supplierId
+                      ? t("mixbatches.supplierLabel", { supplierId: String(source.supplierId) })
+                      : t("mixbatches.rawMaterial"))}
               </div>
-            )}
-          </TableCell>
-          <TableCell className="text-end font-mono text-sm">
-            {formatNumber(parseFloat(source.weightKg) || 0, 3)}
-          </TableCell>
-          {!hideCosts && (
-            <TableCell className="text-end font-mono text-sm">
-              ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
-            </TableCell>
-          )}
-          {!hideCosts && (
-            <TableCell className="text-end font-mono text-sm">
-              ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
-            </TableCell>
-          )}
-        </TableRow>
-      ))}
-    </TableBody>
+              {source.containerNumber && (
+                <div className="text-xs text-muted-foreground">
+                  {tNode("mixbatches.container", { containerNumber: source.containerNumber })}
+                </div>
+              )}
+            </>
+          ),
+        },
+        {
+          id: "weight",
+          header: t("mixbatches.weightKg"),
+          numeric: true,
+          className: "font-mono text-sm",
+          cell: (source) => formatNumber(parseFloat(source.weightKg) || 0, 3),
+        },
+        !hideCosts && {
+          id: "costPerKg",
+          header: t("mixbatches.costPerKg"),
+          numeric: true,
+          className: "font-mono text-sm",
+          cell: (source) => `$${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}`,
+        },
+        !hideCosts && {
+          id: "totalCost",
+          header: t("mixbatches.totalCost"),
+          numeric: true,
+          className: "font-mono text-sm",
+          cell: (source) => `$${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}`,
+        },
+      ]}
+    />
   );
 }

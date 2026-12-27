@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T20:47:37.810Z",
+  "changes": [
+    "Tidied up long and complicated code in payroll advances, bale lookup, stock exports, rental documents, supplier and production screens so it is safer to change. Nothing you see or do is different."
+  ]
+}

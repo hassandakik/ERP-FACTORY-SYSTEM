@@ -28,7 +28,11 @@ import { vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
 import { assertPosOptionalSettlementSafeTx } from "../../../services/pos/posOptionalSafety";
-import { postOptionalToggleResidualTx, toggleVoucherStockTx, voucherInventoryLedgerTx } from "./optionalStockToggle";
+import {
+  postOptionalToggleResidualTx,
+  toggleVoucherStockTx,
+  voucherInventoryLedgerTx,
+} from "../../../services/vouchers/sales-update/optionalStockToggle";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
 import { replacementErrorStatus } from "../../../services/accounting/voucher/voucherEntryReplacement";

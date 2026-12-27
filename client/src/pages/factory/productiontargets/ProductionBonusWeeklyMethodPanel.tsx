@@ -2,13 +2,12 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import { WeeklyBonusMethodDialog, type WeeklyBonusMethodValues } from "./WeeklyBonusMethodDialog";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { CalendarDays, Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import {
   mondayOfProductionBonusWeek,
   parseTypedProductionBonusDate,
@@ -17,7 +16,6 @@ import {
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface MethodVersion {
   id: number | null;
@@ -45,7 +43,6 @@ async function api<T>(method: "GET" | "POST", url: string, body?: unknown): Prom
 /** Phase 12 method selection is settings-only; no weekly payment is enabled here. */
 export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate: string }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [asOf, setAsOf] = useState(initialDate);
   const [editing, setEditing] = useState(false);
@@ -68,7 +65,7 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
     setRequestKey(crypto.randomUUID());
     setEditing(true);
   }
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: ({ effectiveWeek, method, flatBonusUsd, note }: WeeklyBonusMethodValues) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api("POST", endpoint, {
@@ -79,16 +76,15 @@ export function ProductionBonusWeeklyMethodPanel({ initialDate }: { initialDate:
         requestKey,
       });
     },
-    onSuccess: () => {
-      setEditing(false);
-      toast({
-        title: t("factory-production.weeklyBonusMethodSaved"),
-        description: t("factory-production.newEffectiveWeekVersion"),
-      });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-preview"] });
+    invalidate: [[endpoint], ["/api/factory/production-target-bonuses/weekly-preview"]],
+    success: {
+      title: t("factory-production.weeklyBonusMethodSaved"),
+      description: t("factory-production.newEffectiveWeekVersion"),
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.weeklyMethodNotSaved") }),
+    onSaved: () => {
+      setEditing(false);
+    },
+    errorTitle: t("factory-production.weeklyMethodNotSaved"),
   });
   const resolveClassNameFlexWrap = () =>
     data && (

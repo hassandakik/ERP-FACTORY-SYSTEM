@@ -1,6 +1,7 @@
 // Extracted from ./IntercompanyRequests.tsx
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type ICRequest } from "./IntercompanyRequestActions";
@@ -84,18 +85,17 @@ export function useIntercompanyRequestsData() {
     onError: saveErrorToast(toast, { title: text("intercompany.approvalFailed") }),
   });
 
-  const dismissMutation = useMutation({
+  const dismissMutation = useSaveAction({
     mutationFn: async ({ id, note }: { id: number; note: string }) => {
       return apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, { note });
     },
-    onSuccess: () => {
-      toast({ title: text("intercompany.dismissed") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
+    invalidate: [["/api/intercompany-requests"], ["/api/intercompany-requests/pending-count"]],
+    success: text("intercompany.dismissed"),
+    onSaved: () => {
       setDismissDialogRequest(null);
       setDismissNote("");
     },
-    onError: saveErrorToast(toast, { title: text("intercompany.dismissFailed") }),
+    errorTitle: text("intercompany.dismissFailed"),
   });
 
   function handleApprove() {
