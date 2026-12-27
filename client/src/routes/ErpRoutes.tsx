@@ -4,7 +4,6 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useErpRouteGuards, type ErpRouteUser } from "./useErpRouteGuards";
 import {
   AICommandCenter,
-  AccountingCreate,
   AccountingToolbox,
   AccountingOpenItems,
   CashBankReconciliation,
@@ -72,6 +71,15 @@ interface ErpRoutesProps {
 
 function LegacyIntercompanyPaymentRedirect() {
   return <Redirect replace to={legacyErpIntercompanyPaymentDestination()} />;
+}
+
+/** Each master record is created on its own page now; old bookmarks open Accounts. */
+function retiredCreateRoute() {
+  return (
+    <Route path="/create">
+      <Redirect replace to="/accounts" />
+    </Route>
+  );
 }
 
 export function ErpRoutes({ user }: ErpRoutesProps) {
@@ -275,7 +283,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {R("/transaction-journal", canAccess("daybook"), TransactionJournal)}
       {G("/payroll", "payroll", Payroll)}
-      {G("/create", "create", AccountingCreate)}
+      {retiredCreateRoute()}
 
       {G("/import-stock-items", "stock_items", ImportStockItems)}
       {canAccess("stock_query") ? (
