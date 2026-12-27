@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { loadFileDates } from "../../../lib/fileDates";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -154,19 +155,13 @@ export function registerWorkerStatementReadRoutes(app: Express) {
   // ── Factory Worker Statement PDF ──────────────────────────────────────────
   app.get("/api/factory/workers/:id/statement-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const { companyId, startDate, endDate, workerName, advances, payrolls, receipts } = await loadWorkerStatementData(
-        statementQuery(req)
+      const { startDate, endDate, workerName, ...entries } = await loadWorkerStatementData(statementQuery(req));
+      const { rowsWithBalance, co } = await buildWorkerStatementEntries(entries);
+      const fileDates = await loadFileDates(req.session.userId);
+      const { sym, fmtAmt, fmtDate, doc, wRenderText } = await renderWorkerStatementPdf(
+        { co, startDate, endDate, workerName, fileDates },
+        res
       );
-
-      const workerStatementEntriesResult = await buildWorkerStatementEntries({
-        advances,
-        payrolls,
-        receipts,
-        companyId,
-      });
-      const { rowsWithBalance, co } = workerStatementEntriesResult;
-      const workerStatementPdfResult = await renderWorkerStatementPdf({ co, startDate, endDate, workerName }, res);
-      const { sym, fmtAmt, fmtDate, doc, wRenderText } = workerStatementPdfResult;
 
       const PAGE_H = 841.89;
       const MARGIN_BOTTOM = 60;

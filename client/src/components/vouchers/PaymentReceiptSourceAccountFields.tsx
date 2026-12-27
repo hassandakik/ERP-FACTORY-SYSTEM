@@ -23,7 +23,7 @@ function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; t
           "text-2xl font-bold font-mono tabular-nums leading-tight mt-0.5",
           total === 0 && "text-muted-foreground"
         )}
-        style={total > 0 ? { color: m.accentColor } : undefined}
+        style={total > 0 ? { color: `hsl(${m.accentHsl})` } : undefined}
         data-testid="text-hero-total"
       >
         {total > 0 ? m.money.format(total) : "—"}
@@ -63,7 +63,7 @@ export function PaymentReceiptSourceAccountFields({
         <VoucherSourceCard
           label={m.accountLabel}
           accountName={paymentAccountName}
-          accentColor={m.accentColor}
+          accentHsl={m.accentHsl}
           balance={accountBalance}
           projected={m.projected}
           total={total}

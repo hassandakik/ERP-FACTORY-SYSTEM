@@ -160,6 +160,13 @@ export const SHARED_HELPER_RULES = [
     use: "client/src/lib/format (formatNumber, formatFixed, formatQuantity, formatKg, formatMoney, formatDate); US dollars: formatUsd or formatUsdOrZero from client/src/lib/moneyDisplay.ts",
   },
   {
+    id: "file-dates",
+    roots: ["server"],
+    homes: ["server/lib/fileDates.ts"],
+    pattern: /\.toLocaleDateString\(/g,
+    use: "loadFileDates(req.session.userId) from server/lib/fileDates.ts",
+  },
+  {
     id: "stat-card",
     roots: ["client/src"],
     homes: ["client/src/components/StatCard.tsx"],

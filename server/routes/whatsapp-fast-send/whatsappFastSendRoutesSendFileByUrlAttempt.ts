@@ -1,22 +1,13 @@
 // Extracted from ./whatsappFastSendRoutes.ts to keep that module under the source-size cap.
-import { randomBytes } from "crypto";
 import type { Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { deleteFastAttachment, storeFastAttachment } from "../../services/fastAttachments";
 import { getGreenApiHost } from "../../services/whatsappService";
 
 const FAST_ATTACHMENT_TTL_MS = 60 * 60 * 1000;
 
 const FAST_SEND_TIMEOUT_MS = 12_000;
-
-const MAX_FAST_ATTACHMENTS = 100;
-
-type FastAttachment = {
-  buffer: Buffer;
-  contentType: string;
-  fileName: string;
-  expiresAt: number;
-};
 
 type GreenApiCredentials = {
   instanceId: string;
@@ -24,10 +15,7 @@ type GreenApiCredentials = {
 };
 
 type FastUrlAttempt =
-  | { success: true }
-  | { success: false; status?: number; body?: string; error: string; uncertain?: boolean };
-
-export const fastAttachments = new Map<string, FastAttachment>();
+  { success: true } | { success: false; status?: number; body?: string; error: string; uncertain?: boolean };
 
 function trimBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
@@ -53,36 +41,6 @@ export function resolvePublicBaseUrl(req: Request): string | null {
   }
 
   return `${protocol}://${host}`;
-}
-
-function evictExpiredFastAttachments(): void {
-  const now = Date.now();
-  for (const [token, entry] of fastAttachments) {
-    if (entry.expiresAt <= now) fastAttachments.delete(token);
-  }
-  while (fastAttachments.size >= MAX_FAST_ATTACHMENTS) {
-    const oldest = fastAttachments.keys().next().value as string | undefined;
-    if (!oldest) break;
-    fastAttachments.delete(oldest);
-  }
-}
-
-function storeFastAttachment(buffer: Buffer, fileName: string, contentType: string): string {
-  evictExpiredFastAttachments();
-  const token = randomBytes(32).toString("hex");
-  fastAttachments.set(token, {
-    buffer,
-    fileName,
-    contentType,
-    expiresAt: Date.now() + FAST_ATTACHMENT_TTL_MS,
-  });
-  const timer = setTimeout(() => fastAttachments.delete(token), FAST_ATTACHMENT_TTL_MS);
-  timer.unref?.();
-  return token;
-}
-
-function deleteFastAttachment(token: string): void {
-  fastAttachments.delete(token);
 }
 
 export function isGreenApiQuotaFailure(status: number | undefined, body: string | undefined): boolean {
@@ -119,7 +77,7 @@ export async function sendFileByUrlAttempt({
   caption: string;
   contentType: string;
 }): Promise<FastUrlAttempt> {
-  const token = storeFastAttachment(buffer, fileName, contentType);
+  const token = await storeFastAttachment({ buffer, fileName, contentType }, FAST_ATTACHMENT_TTL_MS);
   const fileUrl = `${publicBaseUrl}/api/whatsapp/fast-file/${token}`;
   const apiUrl = `${getGreenApiHost(settings.instanceId)}/waInstance${settings.instanceId}/sendFileByUrl/${settings.apiToken}`;
   const startedAt = Date.now();
@@ -135,7 +93,7 @@ export async function sendFileByUrlAttempt({
     if (!response.ok) {
       const body = await response.text();
       const uncertain = response.status >= 500 || response.status === 408 || response.status === 429;
-      if (!uncertain) deleteFastAttachment(token);
+      if (!uncertain) await deleteFastAttachment(token);
       return {
         success: false,
         status: response.status,
