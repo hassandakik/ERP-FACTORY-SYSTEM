@@ -17,7 +17,6 @@ import { requireAuth, requireRole } from "../../../../auth";
 import { factorySuppliers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
-
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
