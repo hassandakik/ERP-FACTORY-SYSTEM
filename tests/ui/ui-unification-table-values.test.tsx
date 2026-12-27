@@ -76,13 +76,19 @@ it("keeps REF SAC kilogram scales and signed USD amounts exact when grouping lar
     </>
   );
 
-  expect(screen.getAllByRole("cell", { name: "12,345,678,901,234,567.890" })).toHaveLength(2);
-  expect(screen.getAllByRole("cell", { name: "0.000" })).toHaveLength(2);
+  // The total bars repeat some of these figures, so only the listed rows count here.
+  const listedCells = (cell: { name: string }) =>
+    screen.getAllByRole("cell", cell).filter((element) => !element.closest("tfoot"));
+  expect(listedCells({ name: "12,345,678,901,234,567.890" })).toHaveLength(2);
+  expect(listedCells({ name: "0.000" })).toHaveLength(2);
   expect(screen.getByRole("cell", { name: "1,234.005" })).toBeInTheDocument();
-  expect(screen.getAllByRole("cell", { name: "$-12,345,678,901,234,567.89" })).toHaveLength(2);
-  expect(screen.getAllByRole("cell", { name: "$0.00" })).toHaveLength(2);
+  expect(listedCells({ name: "$-12,345,678,901,234,567.89" })).toHaveLength(2);
+  expect(listedCells({ name: "$0.00" })).toHaveLength(2);
   expect(screen.getByRole("cell", { name: "Reversed" })).toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "Reversed / cleared" })).toBeInTheDocument();
+  // A reversed sale stays listed but adds nothing to the sales totals.
+  const salesTotals = [...document.querySelectorAll("tfoot")][1];
+  expect(salesTotals).toHaveTextContent(/^Total00\.000\$0\.00/);
 });
 
 it("filters REF SAC stock and sales before paging, without USD pickers", async () => {

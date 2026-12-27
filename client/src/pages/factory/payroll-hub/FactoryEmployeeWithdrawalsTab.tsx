@@ -1,6 +1,5 @@
 import { labelSet } from "@/i18n/labelSet";
 import { formatFixed } from "@/lib/format";
-import { renderTableBody } from "./renderTableBody";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -21,13 +20,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 import { FactoryEmployeeWithdrawalsTabDialog } from "./FactoryEmployeeWithdrawalsTabDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { EmployeeBalances } from "./EmployeeBalances";
 
 type EmployeeRow = ReturnType<typeof useFactoryEmployeeWithdrawalsTabState>["employees"][number];
 const employeeColumns = defineLoadedTableColumns(
@@ -126,45 +125,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="hidden sm:block">
-              <Table mobileLayout="cards">
-                <EmployeeBalancesHeader />
-                {renderTableBody(shown, recordChanges, setSingleForm, setSingleOpen)}
-              </Table>
-            </div>
-            <div className="sm:hidden space-y-2 p-3">
-              {shown.map((emp) => {
-                const bal = parseFloat(emp.currentBalance || "0");
-                return (
-                  <Card key={emp.id} data-testid={`card-employee-${emp.id}`}>
-                    <CardContent className="p-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-medium text-sm">
-                          {emp.firstName} {emp.lastName}
-                        </p>
-                        <p
-                          className={`text-sm font-mono ${bal < 0 ? "text-destructive-soft-foreground" : "text-muted-foreground"}`}
-                        >
-                          {formatFixed(emp.currentBalance)}
-                        </p>
-                      </div>
-                      {recordChanges.allowed && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSingleForm((f) => ({ ...f, employeeId: String(emp.id) }));
-                            setSingleOpen(true);
-                          }}
-                        >
-                          <ArrowDownCircle className="h-3 w-3 me-1" /> {t("factory-payroll.withdraw")}
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+            <EmployeeBalances {...{ employees: shown, listComplete, recordChanges, setSingleForm, setSingleOpen }} />
           </CardContent>
         </Card>
       )}
@@ -266,21 +227,5 @@ export default function FactoryEmployeeWithdrawalsTab() {
       </Dialog>
       {AdminDialog}
     </div>
-  );
-}
-
-function EmployeeBalancesHeader() {
-  const { t } = useModuleTranslation(factoryPayrollCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{t("factory-payroll.employee")}</TableHead>
-        <TableHead>{t("factory-payroll.code")}</TableHead>
-        <TableHead className="text-end">{t("factory-payroll.balance")}</TableHead>
-        <TableHead>
-          <span className="sr-only">{t("factory-payroll.actions")}</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }

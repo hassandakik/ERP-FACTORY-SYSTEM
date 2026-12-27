@@ -1,5 +1,4 @@
 import { labelSet } from "@/i18n/labelSet";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatFixed } from "@/lib/format";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useState } from "react";
@@ -28,42 +27,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { FactoryKpiCard } from "@/components/FactoryKpiCard";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
-import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { DashboardData, KpiData, Container } from "./FactoryDashboardTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import {
-  factoryProductionCatalog,
-  factoryProductionText,
-  FactoryProductionMessage,
-} from "@/i18n/catalog/factory-production";
-
-type DashboardRow = {
-  id: number;
-  baleCode: string;
-  productName: string;
-  category: string;
-  weightKg: string;
-  pressedAt: string;
-  status: string;
-  quantity: number;
-};
+import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { FACTORY_DASHBOARD_DASHBOARD_COLUMNS, DASHBOARD_COLUMNS } from "./factoryDashboardColumns";
 
 const STATUS_ORDER = ["PENDING", "IN_TRANSIT", "ARRIVED", "OFFLOADED", "PARTIALLY_RECEIVED", "RECEIVED"];
-const STATUS_LABEL: Record<string, string> = labelSet(
-  {
-    PENDING: "factory-production.pending",
-    IN_TRANSIT: "factory-production.pending",
-    ARRIVED: "factory-production.pending",
-    OFFLOADED: "factory-production.offloaded",
-    PARTIALLY_RECEIVED: "factory-production.pending",
-    RECEIVED: "factory-production.pending",
-  },
-  factoryProductionText
-);
 const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED", "RECEIVED"]);
 
 const WASTE_TYPE_LABEL: Record<string, string> = labelSet(
@@ -82,76 +55,6 @@ function CollapsiblePane({ open, children }: { open: boolean; children: React.Re
     </div>
   );
 }
-
-const FACTORY_DASHBOARD_DASHBOARD_COLUMNS: DataTableColumn<Container>[] = [
-  {
-    id: "container",
-    header: <FactoryProductionMessage k="factory-production.container3" />,
-    className: "font-mono text-sm font-medium",
-    cell: (c) => c.containerNumber,
-  },
-  {
-    id: "supplier",
-    header: <FactoryProductionMessage k="factory-production.supplier" />,
-    className: "text-sm",
-    cell: (c) => c.supplierName || "—",
-  },
-  {
-    id: "status",
-    header: <FactoryProductionMessage k="factory-production.status" />,
-    cell: (c) => <StatusBadge status={c.status.toLowerCase()} label={STATUS_LABEL[c.status] || c.status} />,
-  },
-  {
-    id: "origin",
-    header: <FactoryProductionMessage k="factory-production.origin" />,
-    className: "text-sm text-muted-foreground",
-    cell: (c) => c.origin || "—",
-  },
-  {
-    id: "kg",
-    header: "KG",
-    numeric: true,
-    className: "font-mono text-sm",
-    cell: (c) => formatFixed(c.totalKg, 0),
-  },
-  {
-    id: "arrival",
-    header: <FactoryProductionMessage k="factory-production.arrival" />,
-    className: "text-sm text-muted-foreground",
-    cell: (c) => c.arrivalDate || "—",
-  },
-];
-
-const DASHBOARD_COLUMNS: DataTableColumn<DashboardRow>[] = [
-  {
-    id: "category",
-    header: <FactoryProductionMessage k="factory-production.category" />,
-    className: "text-sm text-muted-foreground",
-    phone: "field",
-    cell: (b) => b.category || "—",
-  },
-  {
-    id: "product",
-    header: <FactoryProductionMessage k="factory-production.product" />,
-    className: "text-sm",
-    phone: "title",
-    cell: (b) => b.productName || "—",
-  },
-  {
-    id: "bales",
-    header: <FactoryProductionMessage k="factory-production.bales8" />,
-    numeric: true,
-    className: "font-mono text-sm",
-    cell: (b) => b.quantity ?? 1,
-  },
-  {
-    id: "kg",
-    header: "KG",
-    numeric: true,
-    className: "font-mono text-sm",
-    cell: (b) => formatFixed(b.weightKg, 2),
-  },
-];
 
 export default function FactoryDashboard() {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);

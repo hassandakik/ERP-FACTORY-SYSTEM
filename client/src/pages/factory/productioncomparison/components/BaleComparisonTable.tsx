@@ -8,6 +8,8 @@ import { WorkerSummaryHover } from "./WorkerSummaryHover";
 import { useProductionArticleColumnRules } from "../productionComparisonColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+import { TableTotals } from "@/components/ui/table-totals";
+import { sumRows } from "@/lib/sumRows";
 
 const PERIOD_A_CELL = "px-4 py-2.5 text-end tabular-nums font-semibold text-foreground";
 const PERIOD_B_CELL = "px-4 py-2.5 text-end tabular-nums text-muted-foreground";
@@ -83,27 +85,7 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                       {t("factory-production.weightKg2")}
                     </th>
                   </tr>
-                  {/* Sub-header row */}
-                  <tr className="border-b border-border bg-violet-500/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
-                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">
-                      {m.labelA}
-                    </th>
-                    <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
-                      {m.labelB}
-                    </th>
-                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">
-                      {t("factory-production.diff")}
-                    </th>
-                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">
-                      {m.labelA}
-                    </th>
-                    <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">
-                      {m.labelB}
-                    </th>
-                    <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">
-                      {t("factory-production.diff")}
-                    </th>
-                  </tr>
+                  <PeriodHeaderRow m={m} />
                 </thead>
                 <tbody>
                   {rules.filteredRows.map((row, idx) => {
@@ -156,12 +138,34 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                     );
                   })}
                 </tbody>
+                <BaleComparisonTotals rows={rules.filteredRows} />
               </table>
             </div>
           </div>
         </div>
       )}
     </>
+  );
+}
+
+function BaleComparisonTotals({ rows }: { rows: ProductionComparisonModel["mergedAll"] }) {
+  const aQty = sumRows(rows, (row) => row.aQty);
+  const bQty = sumRows(rows, (row) => row.bQty);
+  const aKg = sumRows(rows, (row) => row.aKg);
+  const bKg = sumRows(rows, (row) => row.bKg);
+  return (
+    <TableTotals
+      labelSpan={5}
+      totals={[
+        formatNumber(aQty),
+        formatNumber(bQty),
+        <DiffCell key="qty" value={aQty - bQty} fmt={(n) => (n > 0 ? "+" : "") + formatNumber(n)} />,
+        formatQuantity(aKg, 1),
+        formatQuantity(bKg, 1),
+        <DiffCell key="kg" value={aKg - bKg} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1)} />,
+      ]}
+      cellClassName="px-4 py-2.5"
+    />
   );
 }
 
@@ -192,5 +196,22 @@ function renderComparisonViewButton(m: ProductionComparisonModel) {
         <FactoryProductionMessage k="factory-production.tableView" />
       )}
     </Button>
+  );
+}
+
+/** Names the two periods and their difference under each group heading. */
+function PeriodHeaderRow({ m }: { m: ProductionComparisonModel }) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <tr className="border-b border-border bg-violet-500/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
+      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">{m.labelA}</th>
+      <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">{m.labelB}</th>
+      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">
+        {t("factory-production.diff")}
+      </th>
+      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">{m.labelA}</th>
+      <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">{m.labelB}</th>
+      <th className="px-4 py-2 text-end text-xs font-semibold text-foreground">{t("factory-production.diff")}</th>
+    </tr>
   );
 }

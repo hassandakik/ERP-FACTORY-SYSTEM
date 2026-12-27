@@ -149,7 +149,10 @@ describe("Factory in-stock bale list", () => {
         api.get(URL, [...BALES, { ...BALES[0], id: 4, referenceNumber: " ", baleCode: "", weightKg: "unknown" }]),
     });
     await screen.findByTestId("row-bale-R-1");
-    expect(screen.getAllByRole("row")).toHaveLength(5);
+    // Heading, four bales and the total bar, which counts an unreadable weight as nothing.
+    expect(screen.getAllByRole("row")).toHaveLength(6);
+    const listed = BALES.reduce((sum, bale) => sum + Number(bale.weightKg), 0);
+    expect(document.querySelector("tfoot")).toHaveTextContent(`Total${listed.toFixed(2)}`);
     await page.user.click(screen.getByTestId("factory-stock-bales-desktop-status"));
     const filter = within(await screen.findByRole("dialog", { name: "Status column filter" }));
     await page.user.click(filter.getByRole("button", { name: "Deselect all" }));

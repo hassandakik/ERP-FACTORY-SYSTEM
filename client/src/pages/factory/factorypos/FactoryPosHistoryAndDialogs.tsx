@@ -35,6 +35,7 @@ import { FactoryPosPrintTemplate } from "./FactoryPosPrintTemplate";
 import type { FactoryPosModel } from "./useFactoryPosModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+import { sumRowsByCurrency } from "@/lib/sumRows";
 
 type PosHistoryAndDialogsRow = { sale: PosSale; pfx: string };
 
@@ -75,6 +76,14 @@ const SALE_NUMBER_TO_STATUS_COLUMNS: DataTableColumn<PosHistoryAndDialogsRow>[] 
         {formatNum(sale.totalAmount)}
       </>
     ),
+    total: (rows) =>
+      sumRowsByCurrency(
+        rows.filter(({ sale }) => sale.status !== "VOIDED"),
+        ({ sale }) => sale.totalAmount,
+        ({ pfx }) => pfx
+      )
+        .map(({ currency, total }) => currency + formatNum(total))
+        .join(" · "),
   },
   {
     id: "status",
@@ -119,6 +128,7 @@ function FactoryPosHistoryCard({ model }: { model: FactoryPosModel }) {
               </p>
             ) : (
               <DataTable
+                totalRows={model.salesComplete ? undefined : null}
                 columns={[
                   ...SALE_NUMBER_TO_STATUS_COLUMNS,
                   {

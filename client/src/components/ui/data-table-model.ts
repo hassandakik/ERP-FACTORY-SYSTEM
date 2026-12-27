@@ -51,6 +51,11 @@ export interface DataTableColumn<Row> {
   sortValue?: (row: Row) => string | number | Date | null | undefined;
   /** Footer cell (totals). */
   footer?: React.ReactNode;
+  /**
+   * Puts the column in the total bar: works the total out from the listed rows, so it follows the
+   * filters. Pair with `sumRows`. A list split into pages also passes `totalRows` to the table.
+   */
+  total?: (rows: readonly Row[]) => React.ReactNode;
   footerClassName?: string;
   phone?: DataTablePhoneRole;
   /**
@@ -71,6 +76,28 @@ export function visibleColumns<Row>(columns: ReadonlyArray<DataTableColumnInput<
 
 export function columnAlign<Row>(column: DataTableColumn<Row>): DataTableAlign {
   return column.align ?? (column.numeric ? "end" : "start");
+}
+
+/** Whether any column asks the table to work out its total. */
+export function hasComputedTotals<Row>(columns: readonly DataTableColumn<Row>[]): boolean {
+  return columns.some((column) => column.total);
+}
+
+/** Turns each column's `total` into its footer, and names the bar in the first free column before the totals. */
+export function withComputedTotals<Row>(
+  columns: DataTableColumn<Row>[],
+  rows: readonly Row[],
+  label: React.ReactNode
+): DataTableColumn<Row>[] {
+  const firstTotal = columns.findIndex((column) => column.total || column.footer != null);
+  const labelIndex = columns.findIndex(
+    (column, index) =>
+      index < firstTotal && column.header !== "" && column.phone !== "hidden" && column.phone !== "actions"
+  );
+  return columns.map((column, index) => {
+    if (column.total) return { ...column, footer: column.total(rows) };
+    return label != null && index === labelIndex ? { ...column, footer: label } : column;
+  });
 }
 
 export const ALIGN_CLASS: Record<DataTableAlign, string> = {

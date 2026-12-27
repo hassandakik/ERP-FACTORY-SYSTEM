@@ -1,5 +1,3 @@
-import type { CustomerOrder } from "@/pages/factory/pending-invoices/useFactoryPendingInvoicesState";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
@@ -15,73 +13,10 @@ import { ErrorState } from "@/components/ui/page-state";
 import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
 import { StopRowActivation } from "@/components/StopRowActivation";
-import { formatNumber } from "@/lib/format/numbers";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
-
-const ORDER_NUMBER_TO_NOTES_COLUMNS: DataTableColumn<CustomerOrder>[] = [
-  {
-    id: "orderNumber",
-    header: <FactorySalesMessage k="factory-sales.order2" />,
-    className: "font-mono",
-    cellProps: (order) => ({ "data-testid": `text-order-number-${order.id}` }),
-    cell: (order) => order.invoiceNumber || `#${order.id}`,
-  },
-  {
-    id: "customer",
-    header: uiLabel("customer"),
-    cellProps: (order) => ({ "data-testid": `text-customer-name-${order.id}` }),
-    cell: (order) => order.customerName,
-  },
-  {
-    id: "proforma",
-    header: <FactorySalesMessage k="factory-sales.proforma" />,
-    className: "text-sm text-muted-foreground",
-    cellProps: (order) => ({ "data-testid": `text-proforma-${order.id}` }),
-    cell: (order) => order.proformaName || <span className="text-muted-foreground/50">—</span>,
-  },
-  {
-    id: "container",
-    header: uiLabel("container"),
-    className: "font-mono text-sm",
-    cellProps: (order) => ({ "data-testid": `text-container-${order.id}` }),
-    cell: (order) => order.containerNumber || <span className="text-muted-foreground/50">—</span>,
-  },
-  {
-    id: "notes",
-    header: uiLabel("notes"),
-    className: "text-sm max-w-[200px] truncate",
-    cellProps: (order) => ({
-      "data-testid": `text-notes-${order.id}`,
-      title: order.containerNotes ?? undefined,
-    }),
-    cell: (order) => order.containerNotes || <span className="text-muted-foreground/50">—</span>,
-  },
-];
-
-const BALES_TO_TOTAL_COLUMNS: DataTableColumn<CustomerOrder>[] = [
-  {
-    id: "bales",
-    header: uiLabel("bales"),
-    numeric: true,
-    className: "font-mono",
-    cellProps: (order) => ({ "data-testid": `text-total-bales-${order.id}` }),
-    cell: (order) => order.totalQtyBales ?? "-",
-  },
-  {
-    id: "total",
-    header: uiLabel("total"),
-    numeric: true,
-    className: "font-mono font-semibold",
-    cellProps: (order) => ({ "data-testid": `text-grand-total-${order.id}` }),
-    cell: (order) =>
-      formatNumber(parseFloat(order.grandTotal || "0"), {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }),
-  },
-];
+import { ORDER_NUMBER_TO_NOTES_COLUMNS, BALES_TO_TOTAL_COLUMNS, orderDateColumn } from "./pendingInvoiceTableColumns";
 
 export default function FactoryPendingInvoices() {
   const { t } = useModuleTranslation(factorySalesCatalog);
@@ -152,13 +87,7 @@ export default function FactoryPendingInvoices() {
           <DataTable
             columns={[
               ...ORDER_NUMBER_TO_NOTES_COLUMNS,
-              {
-                id: "date",
-                header: uiLabel("date"),
-                className: "font-mono text-sm",
-                cellProps: (order) => ({ "data-testid": `text-order-date-${order.id}` }),
-                cell: (order) => (order.orderDate ? formatDisplayDate(order.orderDate) : "-"),
-              },
+              orderDateColumn(formatDisplayDate),
               ...BALES_TO_TOTAL_COLUMNS,
               {
                 id: "status",
@@ -248,6 +177,7 @@ export default function FactoryPendingInvoices() {
               },
             ]}
             rows={filteredOrders}
+            totalRows={listComplete ? undefined : null}
             rowKey={(order) => order.id}
             emptyMessage={
               <span data-testid="text-no-orders">

@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, PayrollMessage } from "@/i18n/catalog/payroll";
+import { sumRows } from "@/lib/sumRows";
 export { ERPRunPayrollViewDialogSection } from "./ERPRunPayrollViewDialogSection";
 
 const DATE_TO_WORKERS_COLUMNS: DataTableColumn<PayrollRun>[] = [
@@ -65,6 +66,25 @@ const STATUS_COLUMN: DataTableColumn<PayrollRun> = {
     ),
 };
 
+const amountColumns = (formatAmount: (value: number) => string): DataTableColumn<PayrollRun>[] => [
+  {
+    id: "totalBase",
+    header: <PayrollMessage k="payroll.totalBaseLabel" />,
+    align: "end",
+    className: "text-sm",
+    cell: (run) => formatAmount(parseFloat(run.totalBase)),
+    total: (rows) => formatAmount(sumRows(rows, (run) => run.totalBase)),
+  },
+  {
+    id: "netPayable",
+    header: <PayrollMessage k="payroll.netPayableLabel" />,
+    align: "end",
+    className: "font-semibold text-sm",
+    cell: (run) => formatAmount(parseFloat(run.totalNet)),
+    total: (rows) => formatAmount(sumRows(rows, (run) => run.totalNet)),
+  },
+];
+
 export function ERPRunPayrollViewTabsContentSection({
   canChangeExistingRecords,
   cashAccounts,
@@ -107,20 +127,7 @@ export function ERPRunPayrollViewTabsContentSection({
           <DataTable
             columns={[
               ...DATE_TO_WORKERS_COLUMNS,
-              {
-                id: "totalBase",
-                header: t("payroll.totalBaseLabel"),
-                align: "end",
-                className: "text-sm",
-                cell: (run) => formatAmount(parseFloat(run.totalBase)),
-              },
-              {
-                id: "netPayable",
-                header: t("payroll.netPayableLabel"),
-                align: "end",
-                className: "font-semibold text-sm",
-                cell: (run) => formatAmount(parseFloat(run.totalNet)),
-              },
+              ...amountColumns(formatAmount),
               STATUS_COLUMN,
               {
                 id: "actions",

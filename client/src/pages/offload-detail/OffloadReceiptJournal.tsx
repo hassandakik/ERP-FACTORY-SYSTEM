@@ -8,6 +8,7 @@ import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchite
 import { DataTable } from "@/components/ui/data-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
+import { sumRows } from "@/lib/sumRows";
 
 type JournalEntry = {
   id: number;
@@ -51,12 +52,14 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
               header: t("offload-detail.debit"),
               numeric: true,
               cell: (entry) => formatUsd(Number(entry.debitAmount ?? 0)),
+              total: (rows) => formatUsd(sumRows(rows, (entry) => entry.debitAmount)),
             },
             {
               id: "credit",
               header: t("offload-detail.credit"),
               numeric: true,
               cell: (entry) => formatUsd(Number(entry.creditAmount ?? 0)),
+              total: (rows) => formatUsd(sumRows(rows, (entry) => entry.creditAmount)),
             },
           ]}
         />

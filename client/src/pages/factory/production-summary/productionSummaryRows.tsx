@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/format";
 import { type RawStockRow } from "./ProductionSummaryHelpers";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
+import { sumRows } from "@/lib/sumRows";
 
 const kilograms = (value: string | null | undefined) => parseFloat(value || "0");
 
@@ -26,6 +27,7 @@ export function rawStockColumns(): DataTableColumn<RawStockRow>[] {
       numeric: true,
       className: "font-mono",
       cell: (row) => formatNumber(kilograms(row.receivedKg)),
+      total: (rows) => formatNumber(sumRows(rows, (row) => row.receivedKg)),
     },
     {
       id: "used",
@@ -33,6 +35,7 @@ export function rawStockColumns(): DataTableColumn<RawStockRow>[] {
       numeric: true,
       className: "font-mono",
       cell: (row) => formatNumber(kilograms(row.usedKg)),
+      total: (rows) => formatNumber(sumRows(rows, (row) => row.usedKg)),
     },
     {
       id: "remaining",
@@ -43,6 +46,7 @@ export function rawStockColumns(): DataTableColumn<RawStockRow>[] {
         const remaining = kilograms(row.remainingKg);
         return <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>;
       },
+      total: (rows) => formatNumber(sumRows(rows, (row) => row.remainingKg)),
     },
     {
       id: "cost",
@@ -71,6 +75,7 @@ export function batchUtilizationColumns(): DataTableColumn<FactoryMixBatch>[] {
       numeric: true,
       className: "font-mono",
       cell: (batch) => formatNumber(total(batch)),
+      total: (rows) => formatNumber(sumRows(rows, (batch) => batch.totalWeightKg)),
     },
     {
       id: "used",
@@ -78,6 +83,7 @@ export function batchUtilizationColumns(): DataTableColumn<FactoryMixBatch>[] {
       numeric: true,
       className: "font-mono",
       cell: (batch) => formatNumber(used(batch)),
+      total: (rows) => formatNumber(sumRows(rows, (batch) => batch.usedKg)),
     },
     {
       id: "remaining",
@@ -85,6 +91,7 @@ export function batchUtilizationColumns(): DataTableColumn<FactoryMixBatch>[] {
       numeric: true,
       className: "font-mono",
       cell: (batch) => formatNumber(total(batch) - used(batch)),
+      total: (rows) => formatNumber(sumRows(rows, (batch) => total(batch) - used(batch))),
     },
     {
       id: "utilization",

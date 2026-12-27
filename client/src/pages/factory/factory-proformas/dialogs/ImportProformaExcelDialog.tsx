@@ -22,6 +22,8 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
+import { formatNumber } from "@/lib/format";
+import { sumRows } from "@/lib/sumRows";
 
 type ImportProformaExcelRow = {
   articleCode: string;
@@ -49,6 +51,7 @@ const IMPORT_PROFORMA_EXCEL_DIALOG_COLUMNS: DataTableColumn<ImportProformaExcelR
     numeric: true,
     className: "font-mono text-xs py-1.5",
     cell: (row) => row.quantity,
+    total: (rows) => formatNumber(sumRows(rows, (row) => row.quantity)),
   },
   {
     id: "priceBale",

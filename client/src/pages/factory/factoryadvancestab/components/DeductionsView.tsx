@@ -28,6 +28,7 @@ import { useDeductionsViewState } from "./useDeductionsViewState";
 import { type DeductionState, AddDeductionDialog } from "./DeductionFormFields";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, FactoryPayrollMessage, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { sumRows } from "@/lib/sumRows";
 
 const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   id: "worker",
@@ -36,6 +37,13 @@ const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   cellProps: (d) => ({ "data-testid": `text-deduction-worker-${d.id}` }),
   cell: (d) => d.workerName || "\u2014",
 };
+
+const dateColumn = (formatDate: (value: string) => string): DataTableColumn<DeductionRecord> => ({
+  id: "date",
+  header: uiLabel("date"),
+  cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),
+  cell: (d) => formatDate(d.deductionDate),
+});
 
 const REASON_TO_STATUS_COLUMNS: DataTableColumn<DeductionRecord>[] = [
   {
@@ -52,6 +60,7 @@ const REASON_TO_STATUS_COLUMNS: DataTableColumn<DeductionRecord>[] = [
     className: "font-mono text-destructive",
     cellProps: (d) => ({ "data-testid": `text-deduction-amount-${d.id}` }),
     cell: (d) => <ViewUsd value={d.amount} />,
+    total: (rows) => <ViewUsd value={sumRows(rows, (d) => d.amount)} />,
   },
   {
     id: "status",
@@ -184,12 +193,7 @@ export function DeductionsView() {
             <DataTable
               columns={[
                 WORKER_COLUMN,
-                {
-                  id: "date",
-                  header: uiLabel("date"),
-                  cellProps: (d) => ({ "data-testid": `text-deduction-date-${d.id}` }),
-                  cell: (d) => formatDate(d.deductionDate),
-                },
+                dateColumn(formatDate),
                 ...REASON_TO_STATUS_COLUMNS,
                 {
                   id: "actions",
@@ -210,6 +214,7 @@ export function DeductionsView() {
                 },
               ]}
               rows={paging.paginate(filtered)}
+              totalRows={filtered}
               rowKey={(d) => d.id}
               loading={isLoading}
               loadingMessage={factoryPayrollText("factory-payroll.loading2")}

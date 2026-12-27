@@ -4,12 +4,13 @@ import { memo } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatNumber, formatDate } from "@/lib/format";
 import type { ScannedBale } from "../types";
 import { StatusBadge } from "./StatusBadge";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { factoryStockCatalog, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+import { sumRows } from "@/lib/sumRows";
 
 function formatProducedDate(value: string | null) {
   if (!value) return <span className="text-muted-foreground">—</span>;
@@ -21,6 +22,16 @@ interface GroundScanTableProps {
   onRemove: (refCode: string) => void;
   removeDisabled: boolean;
 }
+
+const WEIGHT_COLUMN: DataTableColumn<ScannedBale> = {
+  id: "weight",
+  header: <FactoryStockMessage k="factory-stock.weightKg" />,
+  numeric: true,
+  className: "font-mono",
+  cellProps: (bale) => ({ "data-testid": `text-ground-scan-weight-${bale.refCode}` }),
+  cell: (bale) => formatNumber(bale.weightKg),
+  total: (rows) => formatNumber(sumRows(rows, (bale) => bale.weightKg)),
+};
 
 export const GroundScanTable = memo(function GroundScanTable({
   scannedBales,
@@ -70,14 +81,7 @@ export const GroundScanTable = memo(function GroundScanTable({
           cellProps: (bale) => ({ "data-testid": `text-ground-scan-product-${bale.refCode}` }),
           cell: (bale) => bale.productName,
         },
-        {
-          id: "weight",
-          header: t("factory-stock.weightKg"),
-          numeric: true,
-          className: "font-mono",
-          cellProps: (bale) => ({ "data-testid": `text-ground-scan-weight-${bale.refCode}` }),
-          cell: (bale) => formatNumber(bale.weightKg),
-        },
+        WEIGHT_COLUMN,
         {
           id: "status",
           header: t("factory-stock.status"),

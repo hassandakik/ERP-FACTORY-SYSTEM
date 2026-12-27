@@ -1502,7 +1502,6 @@
           "client/src/pages/factory/invoice-create/FactoryInvoiceCreateContent.tsx": 1,
           "client/src/pages/factory/invoice-detail-bilingual/FactoryInvoiceLinesTable.tsx": 1,
           "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": 1,
-          "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
           "client/src/pages/factory/price-list/FactoryPriceListTable.tsx": 1,
           "client/src/pages/factory/production-raw-stock/FixedProductionPlannerImage.tsx": 1,
           "client/src/pages/factory/production-raw-stock/MixBatchListMixBatchList.tsx": 1,

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-27T22:07:39.723Z",
+  "changes": [
+    "Tables of money, weights and quantities across ERP, Factory, Properties and POS now have a total bar. It follows your search and filters, covers every page of a long list, and shows as a totals card on phones."
+  ]
+}
