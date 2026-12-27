@@ -4,6 +4,7 @@ import { REALTIME_INVALIDATION_TOPICS, type RealtimeInvalidationTopic } from "..
 import { pool } from "../../db";
 import { logger } from "../../lib/logger";
 import { isRecord } from "@shared/typeGuards";
+import { parseId } from "../../lib/parseId";
 
 const INVALIDATION_CHANNEL = "erp_read_microcache_invalidate";
 const RECONNECT_DELAY_MS = 5_000;
@@ -28,16 +29,11 @@ export interface ReadMicrocacheCoordinator {
   stop: () => Promise<void>;
 }
 
-function positiveInteger(value: unknown): number | null {
-  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 function normalizeIds(value: unknown): number[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const ids = new Set<number>();
   for (const candidate of value) {
-    const id = positiveInteger(candidate);
+    const id = parseId(candidate);
     if (id !== null) ids.add(id);
   }
   return ids.size > 0 ? [...ids] : undefined;
