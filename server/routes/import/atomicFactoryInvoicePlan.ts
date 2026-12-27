@@ -1,10 +1,11 @@
+import { HttpError } from "../../lib/httpError";
 import type { VerifiedFactoryImportManifest } from "../../services/import/verifiedFactoryImportManifest";
 
 /** Exact signed charge rows and cent validation independent of JS floats. */
 export function planAtomicFactoryInvoice(manifest: VerifiedFactoryImportManifest) {
   const cents = (s: string, signed = false) => {
     if (typeof s !== "string" || !(signed ? /^-?\d+\.\d{2}$/ : /^\d+\.\d{2}$/).test(s))
-      throw new Error("Factory invoice money must be exact cents");
+      throw new HttpError(409, "Factory invoice money must be exact cents");
     return BigInt(s.replace(".", ""));
   };
   const text = (n: bigint) =>
@@ -18,7 +19,7 @@ export function planAtomicFactoryInvoice(manifest: VerifiedFactoryImportManifest
   const ids = new Set<number>(),
     codes = new Set<string>();
   let lineSum = 0n;
-  if (manifest.version !== 1 || !manifest.lines.length) throw new Error("Factory invoice lines missing");
+  if (manifest.version !== 1 || !manifest.lines.length) throw new HttpError(409, "Factory invoice lines missing");
   for (const line of manifest.lines) {
     if (
       !Number.isSafeInteger(line.stockItemId) ||
@@ -30,12 +31,13 @@ export function planAtomicFactoryInvoice(manifest: VerifiedFactoryImportManifest
       !Number.isSafeInteger(line.quantity) ||
       line.quantity <= 0
     )
-      throw new Error("Factory invoice line identity invalid");
+      throw new HttpError(409, "Factory invoice line identity invalid");
     ids.add(line.stockItemId);
     codes.add(line.articleCode);
     const rate = cents(line.rate),
       amount = cents(line.lineTotal);
-    if (rate <= 0n || amount !== rate * BigInt(line.quantity)) throw new Error("Factory invoice line amount mismatch");
+    if (rate <= 0n || amount !== rate * BigInt(line.quantity))
+      throw new HttpError(409, "Factory invoice line amount mismatch");
     lineSum += amount;
   }
   const chargeRows = [
@@ -51,7 +53,7 @@ export function planAtomicFactoryInvoice(manifest: VerifiedFactoryImportManifest
     invoice !== goods + charges ||
     invoice <= 0n
   )
-    throw new Error("Factory invoice totals do not reconcile");
+    throw new HttpError(409, "Factory invoice totals do not reconcile");
   return {
     goodsTotal: text(goods),
     chargesTotal: text(charges),
@@ -69,6 +71,6 @@ export function validateVerifiedFactoryPostingDate(date: string, effectiveDate: 
     !Number.isNaN(Date.parse(value + "T00:00:00.000Z")) &&
     new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value;
   if (!valid(date) || !valid(effectiveDate) || date < effectiveDate)
-    throw new Error("Factory import date must be on or after the Properties enrollment date");
+    throw new HttpError(409, "Factory import date must be on or after the Properties enrollment date");
   return date;
 }

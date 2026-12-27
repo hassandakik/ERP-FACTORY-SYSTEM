@@ -56,11 +56,6 @@ export function normalize(value: unknown): string {
     .toLowerCase();
 }
 
-export function positiveInteger(value: unknown): number | undefined {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
-
 export function numberValue(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;

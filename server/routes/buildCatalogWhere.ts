@@ -5,11 +5,12 @@ import { companies } from "@shared/schema";
 import { db } from "../db";
 import { parseRetailReceiptFilters } from "../services/retail/retailReceiptFilters";
 import { sendNoCompanySelected } from "../lib/noCompanySelected";
-import { type CatalogQuery, positiveInteger, normalize } from "../services/retail-fashion/retailCatalogFilters";
+import { type CatalogQuery, normalize } from "../services/retail-fashion/retailCatalogFilters";
+import { parseId } from "../lib/parseId";
 
 export function parseCatalogQuery(req: Request): CatalogQuery {
-  const page = positiveInteger(req.query.page) ?? 1;
-  const pageSize = Math.min(positiveInteger(req.query.pageSize) ?? 60, 100);
+  const page = parseId(req.query.page) ?? 1;
+  const pageSize = Math.min(parseId(req.query.pageSize) ?? 60, 100);
   const stockStatusRaw = String(req.query.stockStatus ?? "all");
   const stockStatus = (["all", "in", "low", "out"] as const).includes(stockStatusRaw as CatalogQuery["stockStatus"])
     ? (stockStatusRaw as CatalogQuery["stockStatus"])
@@ -18,12 +19,12 @@ export function parseCatalogQuery(req: Request): CatalogQuery {
   return {
     ...parseRetailReceiptFilters(req.query),
     search: normalize(req.query.search),
-    brandId: positiveInteger(req.query.brandId),
+    brandId: parseId(req.query.brandId) ?? undefined,
     noBrand: req.query.brandId === "none",
     color: normalize(req.query.color),
     size: normalize(req.query.size),
     category: normalize(req.query.category),
-    locationId: positiveInteger(req.query.locationId),
+    locationId: parseId(req.query.locationId) ?? undefined,
     archived: req.query.archived === "include" || req.query.archived === "only" ? req.query.archived : "exclude",
     stockStatus,
     photoStatus:

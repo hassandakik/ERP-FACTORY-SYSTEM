@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { auditLog, ledgerAccounts } from "@shared/schema";
 import type { AccountMigrationControlSnapshot } from "./accountMigrationControlReferences";
+import { parseId } from "../../lib/parseId";
 
 const EXECUTE_ACTION = "ACCOUNT_MIGRATION_EXECUTE_SAFE";
 
@@ -43,14 +44,9 @@ export class AccountMigrationRoundTripConflict extends Error {
   }
 }
 
-export function positiveInt(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 export function idArray(value: unknown, allowEmpty = false): number[] | null {
   if (!Array.isArray(value) || (!allowEmpty && value.length === 0) || value.length > MAX_BATCH) return null;
-  const parsed = value.map(positiveInt);
+  const parsed = value.map(parseId);
   if (parsed.some((id) => id === null)) return null;
   return [...new Set(parsed as number[])];
 }

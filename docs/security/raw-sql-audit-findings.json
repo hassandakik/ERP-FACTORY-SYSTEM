@@ -7305,7 +7305,7 @@
       "findingId": "RSQL-0318",
       "id": "de1c3dcb693e2f9cb82f",
       "path": "server/routes/retailCatalogRoutes.ts",
-      "line": 125,
+      "line": 126,
       "category": "query-text",
       "sink": "pool.query",
       "context": "readCatalogNavigation",
@@ -7329,7 +7329,7 @@
       "findingId": "RSQL-0319",
       "id": "5ee8925ed452d525c85b",
       "path": "server/routes/retailCatalogRoutes.ts",
-      "line": 188,
+      "line": 189,
       "category": "query-text",
       "sink": "pool.query",
       "context": "readCatalogFacets",
@@ -7347,7 +7347,7 @@
       "findingId": "RSQL-0320",
       "id": "bbaa65b134bb6344874e",
       "path": "server/routes/retailCatalogRoutes.ts",
-      "line": 195,
+      "line": 196,
       "category": "query-text",
       "sink": "pool.query",
       "context": "readCatalogFacets",
@@ -7365,7 +7365,7 @@
       "findingId": "RSQL-0321",
       "id": "4f1f99f6272a03c55489",
       "path": "server/routes/retailCatalogRoutes.ts",
-      "line": 202,
+      "line": 203,
       "category": "query-text",
       "sink": "pool.query",
       "context": "readCatalogFacets",
@@ -7383,7 +7383,7 @@
       "findingId": "RSQL-0322",
       "id": "1004a0317e4714e66614",
       "path": "server/routes/retailCatalogRoutes.ts",
-      "line": 255,
+      "line": 256,
       "category": "query-text",
       "sink": "pool.query",
       "context": "serveProductPage",
@@ -9846,7 +9846,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(companyId)",
-          "source": "request filter value pushed into the bound-parameter array by bind in genericFilteredCte (server/services/account-transaction-pagination/voucherEntryStatement.ts:54)",
+          "source": "request filter value pushed into the bound-parameter array by bind in genericFilteredCte (server/routes/account-transaction-pagination/voucherEntryStatement.ts:54)",
           "validation": "the helper returns only `$${array.length}` (or the new length); the filter value itself travels as a bound parameter"
         }
       ],
@@ -9870,7 +9870,7 @@
       "dynamicInputs": [
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "conditions (server/services/account-transaction-pagination/voucherEntryStatement.ts:51-60): consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (hadiRentExpenseConsolidation.ts:19-43), literal clauses, higherPriorityTargetsAbsent('ve','supplier_id'), bind() placeholders",
+          "source": "conditions (server/routes/account-transaction-pagination/voucherEntryStatement.ts:51-60): consolidatedHadiRentLedgerPredicate(`ve.${column}`,'$1',...) (hadiRentExpenseConsolidation.ts:19-43), literal clauses, higherPriorityTargetsAbsent('ve','supplier_id'), bind() placeholders",
           "validation": "column = columnByKind[kind] literal map (:38-45); kind is a literal at every caller (index.ts:81-221: 'ledger','bank','fixed-asset','supplier','employee'); Hadi predicate interpolates only numeric constants; dates/companyId bound"
         }
       ],
@@ -15303,7 +15303,7 @@
       "dynamicInputs": [
         {
           "expression": "q",
-          "source": "server/services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
+          "source": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts:35 non-exported helper arr(tx,q: ReturnType<typeof sql>); every caller in the file passes a drizzle sql`...` tagged template",
           "validation": "Typed as drizzle SQL object; no sql.raw in the file, interpolations are bound params or sql.join of sql`${n}` (:256,:434)"
         }
       ],
@@ -15351,7 +15351,7 @@
       "dynamicInputs": [
         {
           "expression": "template",
-          "source": "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
+          "source": "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts:33 non-exported query(tx,template: ReturnType<typeof sql>); all callers pass sql`...`",
           "validation": "Drizzle SQL type; only sql.join(vouchers.map(v=>sql`${v}`)) at :147,:186 which binds each value"
         }
       ],
@@ -16678,12 +16678,12 @@
       "dynamicInputs": [
         {
           "expression": "PRESSING_LOCAL_DATE_SQL",
-          "source": "Pressing report date projection and shared pressingTimeZone in server/services/factory/pressing-report/factoryPressingReportReport.ts (buildDetail)",
+          "source": "Pressing report date projection and shared pressingTimeZone in server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts (buildDetail)",
           "validation": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
         },
         {
           "expression": "PRESSING_TIME_ZONE",
-          "source": "Pressing report date projection and shared pressingTimeZone in server/services/factory/pressing-report/factoryPressingReportReport.ts (buildDetail)",
+          "source": "Pressing report date projection and shared pressingTimeZone in server/routes/factory/pressing-report/factoryPressingReportRoutesReport.ts (buildDetail)",
           "validation": "The projection uses PRESSING_LOCAL_DATE_SQL and a fixed PRESSING_TIME_ZONE from the shared module. Neither column SQL nor the zone literal is selected by a report filter."
         }
       ],
@@ -18021,7 +18021,7 @@
       "findingId": "RSQL-0818",
       "id": "9580a9cb1b2a80884aac",
       "path": "server/services/performance/readMicrocacheCoordinator.ts",
-      "line": 147,
+      "line": 143,
       "category": "query-text",
       "sink": "connectedClient.query",
       "context": "startReadMicrocacheCoordinator.connect",
@@ -18994,7 +18994,7 @@
       "findingId": "RSQL-0860",
       "id": "d282d36c8ad0e7a99d9e",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 102,
+      "line": 97,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate",
@@ -19018,7 +19018,7 @@
       "findingId": "RSQL-0861",
       "id": "623ec294f77d6762e819",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 107,
+      "line": 102,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate.inventoryLocationClause",
@@ -19047,7 +19047,7 @@
       "findingId": "RSQL-0862",
       "id": "ba8c8ab99ea2f9cc6014",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 109,
+      "line": 104,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate.inventoryLocationClause",
@@ -19076,7 +19076,7 @@
       "findingId": "RSQL-0863",
       "id": "519e149cccf4dafef45a",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 113,
+      "line": 108,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate",
@@ -19100,7 +19100,7 @@
       "findingId": "RSQL-0864",
       "id": "b3c0a8270f5ba52123ae",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 122,
+      "line": 117,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate",
@@ -19124,7 +19124,7 @@
       "findingId": "RSQL-0865",
       "id": "2877d1d40db3fc953058",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 132,
+      "line": 127,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogVariantPredicate",
@@ -19148,7 +19148,7 @@
       "findingId": "RSQL-0866",
       "id": "5f3f1700e3bd0ca9c89a",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 153,
+      "line": 148,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogWhere",
@@ -19172,7 +19172,7 @@
       "findingId": "RSQL-0867",
       "id": "eb76e9a88c4961fee0a9",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 166,
+      "line": 161,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogWhere",
@@ -19196,7 +19196,7 @@
       "findingId": "RSQL-0868",
       "id": "8251a06e896c8e07b504",
       "path": "server/services/retail-fashion/retailCatalogFilters.ts",
-      "line": 193,
+      "line": 188,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCatalogWhere",
@@ -21630,7 +21630,7 @@
       "dynamicInputs": [
         {
           "expression": "SUPPLIER_OWNED_LINE",
-          "source": "module constant SUPPLIER_OWNED_LINE, server/services/vouchers/unifiedSupplierLedger.ts:61",
+          "source": "module constant SUPPLIER_OWNED_LINE, server/routes/vouchers/unifiedSupplierLedger.ts:61",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
         }
       ],
