@@ -105,6 +105,11 @@ describe("Monthly production by worker", () => {
     expect(await screen.findByTestId("worker-production-bales-7")).toBeInTheDocument();
   });
 
+  it("shows the standard message when the server gives no reason", async () => {
+    openWorkers({ workers: respond(500, {}) });
+    expect(await screen.findByText("Unable to load production details")).toBeInTheDocument();
+  });
+
   it("refuses an invalid month selection without asking the server", async () => {
     const page = openWorkers({ route: "/factory/monthly-production-matrix/1/workers?months=2026-13" });
     expect(await screen.findByText("Invalid item or month selection.")).toBeInTheDocument();
@@ -151,6 +156,15 @@ describe("Produced bales for one worker", () => {
       )
     );
     expect(within(screen.getByTestId("monthly-production-bales-mobile")).getByText("REF-0101")).toBeInTheDocument();
+  });
+
+  it("shows a dash for a bale with no stock entry or finalized date", async () => {
+    const undated = { ...BALES.bales[0], stockEntryDate: null, finalizedAt: null };
+    const page = openBales({ bales: { ...BALES, bales: [undated] } });
+    await screen.findByTestId("bales-condensed-table");
+    await page.user.click(screen.getByTestId("bales-view-detailed"));
+    await screen.findByTestId("bales-detailed-table");
+    expect(tableRows("[data-testid=bales-detailed-table] tbody tr")[0][2]).toBe("—");
   });
 
   it("requests server facets and filters detailed bales before pagination", async () => {
