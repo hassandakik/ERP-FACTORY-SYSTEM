@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import type { Express, Request, Response, RequestHandler } from "express";
@@ -34,6 +35,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           fullComparison,
         } = verificationSummaryExportDataResult;
 
+        const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
         const wb = new ExcelJS.Workbook();
         wb.creator = "ERP POS System";
         wb.created = new Date();
@@ -84,7 +86,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
             ["Supplier", supplier?.legalName || `ID ${supplierId}`],
             ["Container", container?.containerNumber || `ID ${containerId}`],
             ["Proforma", proforma.reference],
-            ["Date", new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })],
+            ["Date", printedOn],
             ["Total Items", String(data.length)],
           ];
           for (const [label, value] of infoData) {
@@ -118,8 +120,7 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
           } else {
             for (let i = 0; i < data.length; i++) {
               const item = data[i];
-              const values = columns.map((c) => item[c.key]);
-              const dataRow = sheet.addRow(values);
+              const dataRow = sheet.addRow(columns.map((c) => item[c.key]));
               const resolveScSummaryBg = () => (i % 2 !== 0 ? sc.summaryBg : null);
               const rowBg = statusColorFn ? statusColorFn(item) : resolveScSummaryBg();
               dataRow.eachCell((cell: ExcelJS.Cell) => {

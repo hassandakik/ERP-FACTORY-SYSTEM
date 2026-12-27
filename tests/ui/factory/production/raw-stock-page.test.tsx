@@ -218,7 +218,7 @@ describe("Raw Production stock", () => {
     expect(dialog).toHaveTextContent("Out (used/deducted): 250.5 kg");
     expect(cells(within(dialog).getByTestId("row-raw-stock-history-adjustment-3"))).toEqual([
       "ADJ-3Waste",
-      "23 Nov 2026",
+      "23/11/2026",
       "-24.5",
       "$0.200000",
       "Deduct from Received",

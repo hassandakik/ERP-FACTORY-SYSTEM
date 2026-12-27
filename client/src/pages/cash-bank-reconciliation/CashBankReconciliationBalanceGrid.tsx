@@ -1,5 +1,5 @@
+import { cashBankReconciliationText } from "@/i18n/catalog/cash-bank-reconciliation";
 // Statement and book balances grid of the cash/bank reconciliation page.
-import { fmt } from "./CashBankReconciliationTypes";
 import type { useCashBankReconciliationState } from "./useCashBankReconciliationState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { cashBankReconciliationCatalog } from "@/i18n/catalog/cash-bank-reconciliation";
@@ -24,7 +24,9 @@ export function CashBankReconciliationBalanceGrid({ balances }: { balances: Reco
       ).map(([label, value]) => (
         <div key={label}>
           <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="font-semibold tabular-nums">{fmt(value)}</p>
+          <p className="font-semibold tabular-nums">
+            {value ?? cashBankReconciliationText("cash-bank-reconciliation.unverified")}
+          </p>
         </div>
       ))}
     </div>

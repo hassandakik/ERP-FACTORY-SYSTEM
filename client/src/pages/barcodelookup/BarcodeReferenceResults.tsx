@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ArchiveRestore, ArrowLeftRight, Hash, History, Layers, Pencil, Trash2, Undo2, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
         )}
       </section>
 
-      {result.auditHistory.length > 0 && <BaleHistory model={model} result={result} />}
+      {result.auditHistory.length > 0 && <BaleHistory result={result} />}
 
       {result.loadedOnOrder && <LoadedOrderCard model={model} />}
       {result.containers_used.length > 0 && <SourceContainersCard model={model} />}
@@ -168,7 +169,7 @@ function RecoveryAction({ model, result }: ReferenceProps) {
   );
 }
 
-function BaleHistory({ model, result }: ReferenceProps) {
+function BaleHistory({ result }: Pick<ReferenceProps, "result">) {
   const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
@@ -203,7 +204,7 @@ function BaleHistory({ model, result }: ReferenceProps) {
                     <User className="h-3 w-3 text-muted-foreground" />
                     {entry.username}
                   </span>
-                  <span className="text-xs text-muted-foreground">{model.formatDate(entry.createdAt)}</span>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
                 </div>
                 {changedFields.length > 0 && (
                   <p className="text-xs text-muted-foreground mt-1 truncate">

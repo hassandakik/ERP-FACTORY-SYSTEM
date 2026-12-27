@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../../lib/fileDates";
 import { streamPdf } from "../../../lib/pdfDocument";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
@@ -130,6 +131,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const totalBales = groups.reduce((s: number, g) => s + (g.baleCount || 0), 0);
       const totalWeight = groups.reduce((s: number, g) => s + Number(g.totalWeight || 0), 0);
 
+      const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
       const PDFDocument = (await import("pdfkit")).default;
       const doc = new PDFDocument({ margin: 40, size: "A4" });
       streamPdf(res, doc, `stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf`);
@@ -138,7 +140,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const NAVY = "#1F3864";
       const STRIPE = "#F8F8F8";
       const GROUP_BG = "#E8ECF4";
-      const { pageW, subY } = pageLayout(doc, NAVY, search, effectiveStart, effectiveEnd);
+      const { pageW, subY } = pageLayout(doc, NAVY, search, `${effectiveStart}  →  ${effectiveEnd}`, printedOn);
       doc
         .font("Helvetica-Bold")
         .text(
@@ -192,8 +194,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
           }
           // indent indicator stripe on left
           doc.rect(40, y, 3, 12).fill("#9CB2D8");
-          doc.font("Helvetica").fontSize(7);
-          doc.fillColor("#333333");
+          doc.font("Helvetica").fontSize(7).fillColor("#333333");
           // Reference number in mono-style slot (Date col)
           const resolveDocReferenceColWidth = () =>
             doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });

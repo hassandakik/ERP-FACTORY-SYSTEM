@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 // Extracted from ./FactoryPendingInvoiceVerify.tsx
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { LoadingState } from "@/components/ui/page-state";
 import { DataTable } from "@/components/ui/data-table";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { fmtNum } from "./utils";
+
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -43,7 +44,7 @@ const PENDING_INVOICE_PROFORMA_DIALOG_COLUMNS: DataTableColumn<PendingInvoicePro
     header: <FactorySalesMessage k="factory-sales.priceBale" />,
     align: "end",
     className: "text-sm font-medium",
-    cell: (line) => <>${fmtNum(parseFloat(line.pricePerBale) || 0)}</>,
+    cell: (line) => formatUsd(parseFloat(line.pricePerBale) || 0, 0, 2),
   },
 ];
 

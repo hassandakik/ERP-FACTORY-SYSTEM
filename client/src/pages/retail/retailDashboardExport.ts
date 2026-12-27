@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { RowsExportSheet } from "@/components/export/RowsExportMenu";
 import type { DashboardRow } from "./RetailDashboardRankingTable";
 import { retailText } from "@/i18n/catalog/retail";
@@ -60,7 +61,7 @@ export function stockSheet(
             {
               header: retailText("retail.lastSale"),
               value: (row: DashboardRow) =>
-                row.last_sale_at ? new Date(row.last_sale_at).toLocaleDateString() : retailText("retail.never"),
+                row.last_sale_at ? formatDate(row.last_sale_at) : retailText("retail.never"),
             },
           ]
         : []),

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sharedListSnapshots } from "../../services/temporaryServerData";
 import { ContinuousCursorError, decodeContinuousCursor, encodeContinuousCursor } from "../../lib/continuousCursor";
 
 const DEFAULT_TTL_MS = 2 * 60_000;
@@ -85,7 +86,7 @@ function chunkFromSnapshot<T, TFacets, TSummary>(
   };
 }
 
-export function createGitContinuousSnapshot<T, TFacets, TSummary>(input: {
+export async function createGitContinuousSnapshot<T, TFacets, TSummary>(input: {
   scope: string;
   rows: T[];
   facets: TFacets;
@@ -106,11 +107,30 @@ export function createGitContinuousSnapshot<T, TFacets, TSummary>(input: {
   if (snapshot.rows.length > input.limit) {
     snapshots.set(snapshot.id, snapshot as Snapshot<unknown, unknown, unknown>);
     prune();
+    await sharedListSnapshots.save(snapshot.id, JSON.stringify(snapshot), snapshotTtlMs());
   }
   return chunkFromSnapshot(snapshot, input.scope, 0, input.limit);
 }
 
-export function readGitContinuousSnapshot<T, TFacets, TSummary>(input: {
+/** The snapshot in this server's memory, or the copy of the server that made it. */
+async function findSnapshot(id: string): Promise<Snapshot<unknown, unknown, unknown> | undefined> {
+  const local = snapshots.get(id);
+  if (local) {
+    await sharedListSnapshots.extend(id, snapshotTtlMs());
+    return local;
+  }
+  const json = await sharedListSnapshots.load(id);
+  if (json === null) return undefined;
+  const shared = {
+    ...(JSON.parse(json) as Snapshot<unknown, unknown, unknown>),
+    expiresAt: Date.now() + snapshotTtlMs(),
+  };
+  snapshots.set(id, shared);
+  prune();
+  return shared;
+}
+
+export async function readGitContinuousSnapshot<T, TFacets, TSummary>(input: {
   scope: string;
   cursor: string;
   limit: number;
@@ -125,7 +145,7 @@ export function readGitContinuousSnapshot<T, TFacets, TSummary>(input: {
     throw new GitContinuousSnapshotError();
   }
   if (!isSnapshotCursor(decoded)) throw new ContinuousCursorError();
-  const snapshot = snapshots.get(decoded.snapshotId) as Snapshot<T, TFacets, TSummary> | undefined;
+  const snapshot = (await findSnapshot(decoded.snapshotId)) as Snapshot<T, TFacets, TSummary> | undefined;
   if (!snapshot || snapshot.scope !== input.scope || snapshot.expiresAt <= now) {
     if (snapshot) snapshots.delete(snapshot.id);
     throw new GitContinuousSnapshotError();

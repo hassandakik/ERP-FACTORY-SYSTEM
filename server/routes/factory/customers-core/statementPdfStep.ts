@@ -1,4 +1,5 @@
 // Extracted from ./statement-pdf.ts: a stage of statement-pdf.
+import { loadFileDates } from "../../../lib/fileDates";
 import { COMPANY_LOGO_PATH } from "../../../lib/companyLogo";
 import { registerArabicFont, streamPdf } from "../../../lib/pdfDocument";
 import { get as httpGet, type IncomingMessage } from "node:http";
@@ -155,12 +156,7 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
         : `$${rounded.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     return `${numStr} ${side}`;
   };
-  const fmtDate = (d: string) => {
-    if (!d) return "";
-    const [y, m, day] = d.split("-");
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return `${parseInt(day, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
-  };
+  const { day: fmtDate } = await loadFileDates(req.session.userId);
   const txLabel = (type: string) => {
     const map: Record<string, string> = {
       SALE: "Sale",

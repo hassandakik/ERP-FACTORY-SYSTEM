@@ -7,6 +7,8 @@ export interface NumberFormatOptions extends FormatSettingsOverride {
   maximumFractionDigits?: number;
   /** Text for a blank or non-numeric value (default "0"). */
   placeholder?: string;
+  /** Text for exactly zero, such as "" or "—" (default: the formatted zero). */
+  zero?: string;
   signDisplay?: Intl.NumberFormatOptions["signDisplay"];
   useGrouping?: boolean;
 }
@@ -47,6 +49,7 @@ export function formatNumber(value: NumericInput, options: NumberFormatOptions =
   const minimumFractionDigits = Math.min(clampDigits(options.minimumFractionDigits, 0), maximumFractionDigits);
   const numeric = numericValue(value);
   if (numeric === null) return options.placeholder ?? "0";
+  if (options.zero !== undefined && Number(numeric) === 0) return options.zero;
   const { language } = resolveFormatSettings(options);
   const intlOptions: Intl.NumberFormatOptions = { minimumFractionDigits, maximumFractionDigits };
   if (options.signDisplay) intlOptions.signDisplay = options.signDisplay;
@@ -54,10 +57,25 @@ export function formatNumber(value: NumericInput, options: NumberFormatOptions =
   return numberFormatter(numberLocale(language), intlOptions).format(numeric);
 }
 
-/** A whole count rounded to an integer: `formatCount(1234.6)` → "1,235". */
-export function formatCount(value: NumericInput, options: FormatSettingsOverride = {}): string {
-  const numeric = Number(value ?? 0);
-  return formatNumber(Number.isFinite(numeric) ? Math.round(numeric) : 0, { ...options, maximumFractionDigits: 0 });
+/**
+ * A whole count rounded to an integer: `formatCount(1234.6)` → "1,235". A blank value counts as zero
+ * unless there is a `placeholder` for it.
+ */
+export function formatCount(
+  value: NumericInput,
+  options: FormatSettingsOverride & Pick<NumberFormatOptions, "placeholder" | "zero"> = {}
+): string {
+  const numeric = numericValue(value);
+  if (numeric === null && options.placeholder !== undefined) return options.placeholder;
+  const count = Number(numeric ?? 0);
+  if (count === 0 && options.zero !== undefined) return options.zero;
+  return formatNumber(Math.round(count), { ...options, zero: undefined, maximumFractionDigits: 0 });
+}
+
+/** An amount that shows cents only when it has some: `formatTrimmed(5)` → "5", `formatTrimmed(5.5)` → "5.50". */
+export function formatTrimmed(value: NumericInput): string {
+  const cents = Math.round(Number(numericValue(value) ?? 0) * 100);
+  return formatFixed(cents / 100, cents % 100 === 0 ? 0 : 2);
 }
 
 /**
@@ -90,6 +108,11 @@ export function formatQuantity(value: number | string | null | undefined, maxDec
   const numeric =
     exact && (exact[1]?.length ?? 0) <= maxDecimals ? (exact[0] as Intl.StringNumericLiteral) : Number.parseFloat(text);
   return formatNumber(numeric, digits);
+}
+
+/** A number, or a dash when it is not known: `formatOrDash(12.5)` → "12.5", blank → "—". */
+export function formatOrDash(value: NumericInput, maxDecimals = 3): string {
+  return formatNumber(value, { maximumFractionDigits: maxDecimals, placeholder: "—" });
 }
 
 /** A stock balance with its unit, blank at zero: `formatStockBalance(1250.5)` → "1,250.50 BL". */

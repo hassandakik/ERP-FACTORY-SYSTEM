@@ -1,4 +1,5 @@
 // Extracted from ./transporterStatementRoutes.ts to keep that module under the source-size cap.
+import { loadFileDates } from "../../lib/fileDates";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -104,7 +105,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
           `*Outstanding:  ${fmt(runningBalance)}*`,
           overdueCount > 0 ? `⚠️ ${overdueCount} entry/entries overdue` : `All entries current`,
           ``,
-          `Sent on ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`,
+          `Sent on ${(await loadFileDates(req.session.userId)).day(new Date())}`,
         ].join("\n");
 
         const recipients = await getActiveRecipients();

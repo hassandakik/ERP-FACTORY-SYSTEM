@@ -88,11 +88,6 @@ async function importSmartPreview(payload: SmartPreviewImport, draftKey: string 
  * validation, editing, exporting and optional-voucher creation remain in one
  * place.
  */
-// Phones show it as a plain button after the order: floating, it sat on the order's action bar
-// and partly off-screen (round-3 audit).
-const smartGenerateClasses =
-  "fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground max-sm:static max-sm:mt-3 max-sm:mb-28 max-sm:w-full";
-
 export default function SmartStockTransferOrderPage() {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const [generatorOpen, setGeneratorOpen] = useState(false);
@@ -127,18 +122,20 @@ export default function SmartStockTransferOrderPage() {
 
       {!isEditingExistingVoucher && (
         <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={smartGenerateClasses}
-            onClick={() => setGeneratorOpen(true)}
-            disabled={!draftKey}
-            data-testid="button-open-smart-transfer-generator"
-          >
-            <Sparkles className="me-1.5 h-3.5 w-3.5" />
-            {t("stock-transfer-order.smartGenerate")}
-          </Button>
+          {/* In the page flow, not floating: a fixed button sat on the order's action bar. */}
+          <div className="mt-3 flex justify-end max-sm:mb-28">
+            <Button
+              type="button"
+              variant="outline"
+              className="max-sm:w-full"
+              onClick={() => setGeneratorOpen(true)}
+              disabled={!draftKey}
+              data-testid="button-open-smart-transfer-generator"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t("stock-transfer-order.smartGenerate")}
+            </Button>
+          </div>
           <SmartTransferGeneratorDialog
             open={generatorOpen}
             onOpenChange={setGeneratorOpen}

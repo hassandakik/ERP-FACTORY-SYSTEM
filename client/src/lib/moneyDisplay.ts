@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatNumber, numberFormatter } from "@/lib/format/numbers";
+import { formatNumber, formatTrimmed, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -78,6 +78,11 @@ export function formatUsdOrZero(amount: number | string | null | undefined, frac
     maximumFractionDigits: fractionDigits,
     placeholder: formatUsd(0, fractionDigits),
   });
+}
+
+/** US dollars that show cents only when there are some: "$5", "$5.50"; blank → "$0". */
+export function formatUsdTrimmed(amount: number | string | null | undefined): string {
+  return `$${formatTrimmed(amount)}`;
 }
 
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW

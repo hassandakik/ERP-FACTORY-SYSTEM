@@ -1,6 +1,6 @@
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
-import { format } from "date-fns";
+import { formatDate, toIsoLocalDate } from "@/lib/format";
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { Location, OrderItem } from "../stocktransferorder/types";
 
@@ -28,7 +28,7 @@ export async function exportStockTransferOrderWorkbook({
 }: ExportStockTransferOrderWorkbookInput): Promise<ExportStockTransferOrderWorkbookResult> {
   const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
   const destLocation = locations.find((location) => location.id === destinationLocationId);
-  const exportDate = format(transferDate, "M/d/yy");
+  const exportDate = formatDate(transferDate);
   const resolveDestName = () => destLocation?.name || "";
   const destName = resolveDestName();
   const locationGroupMap = new Map<number, { locationName: string; items: OrderItem[] }>();
@@ -67,13 +67,8 @@ export async function exportStockTransferOrderWorkbook({
     },
   } as ExcelJS.PageSetup;
 
-  const resolveIncludeCostWidth14 = () => includeCost ? [{ width: 14 }, { width: 16 }] : [];
-  worksheet.columns = [
-    { width: 46 },
-    { width: 20 },
-    { width: 14 },
-    ...(resolveIncludeCostWidth14()),
-  ];
+  const resolveIncludeCostWidth14 = () => (includeCost ? [{ width: 14 }, { width: 16 }] : []);
+  worksheet.columns = [{ width: 46 }, { width: 20 }, { width: 14 }, ...resolveIncludeCostWidth14()];
   const OLIVE_BG = "FF6B7A2C";
   const COL_HDR_BG = "FFD4E89E";
   const SUB_BG = "FFC6EFCE";
@@ -107,7 +102,12 @@ export async function exportStockTransferOrderWorkbook({
   };
   row1Cell1.alignment = { horizontal: "center", vertical: "middle" };
   row1Cell1.border = thinBorder;
-  const resolveTruckTripDestinationDest = () => ["TRUCK TRIP", "DESTINATION:", destName, ...(includeCost ? ["", ""] : [])];
+  const resolveTruckTripDestinationDest = () => [
+    "TRUCK TRIP",
+    "DESTINATION:",
+    destName,
+    ...(includeCost ? ["", ""] : []),
+  ];
   const row2 = worksheet.addRow(resolveTruckTripDestinationDest());
   row2.height = 26;
   if (numCols > 3) worksheet.mergeCells("A2:A3");
@@ -132,8 +132,8 @@ export async function exportStockTransferOrderWorkbook({
   row3.height = 22;
   if (numCols === 3) row3.getCell(1).border = thinBorder;
   styleSubheading(row3, thinBorder, includeCost, numCols, worksheet);
-  const resolveIncludeCostRateAmount = () => includeCost ? ["Rate", "Amount"] : [];
-  const columnHeaders = ["ITEM  NAME", "LOCATION", "Quantity", ...(resolveIncludeCostRateAmount())];
+  const resolveIncludeCostRateAmount = () => (includeCost ? ["Rate", "Amount"] : []);
+  const columnHeaders = ["ITEM  NAME", "LOCATION", "Quantity", ...resolveIncludeCostRateAmount()];
   const row4 = worksheet.addRow(columnHeaders);
   styleColumnHeaders(row4, numCols, COL_HDR_BG, BLACK, thinBorder);
 
@@ -141,12 +141,12 @@ export async function exportStockTransferOrderWorkbook({
     writeGroupRows(group, includeCost, worksheet, applyBorder, numCols);
     const groupQuantity = group.items.reduce((sum, item) => sum + item.quantity, 0);
     const groupAmount = group.items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-    const resolveIncludeCostGroupAmount = () => includeCost ? ["", groupAmount] : [];
+    const resolveIncludeCostGroupAmount = () => (includeCost ? ["", groupAmount] : []);
     const subtotalValues: (string | number)[] = [
       `TOTAL ${group.locationName.toUpperCase()}`,
       "",
       groupQuantity,
-      ...(resolveIncludeCostGroupAmount()),
+      ...resolveIncludeCostGroupAmount(),
     ];
     const subtotalRow = worksheet.addRow(subtotalValues);
     subtotalRow.height = 24;
@@ -179,8 +179,8 @@ export async function exportStockTransferOrderWorkbook({
   }
   const grandQuantity = orderItems.reduce((sum, item) => sum + item.quantity, 0);
   const grandAmount = orderItems.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-  const resolveIncludeCostGrandAmount = () => includeCost ? ["", grandAmount] : [];
-  const grandValues: (string | number)[] = ["TOTAL", "", grandQuantity, ...(resolveIncludeCostGrandAmount())];
+  const resolveIncludeCostGrandAmount = () => (includeCost ? ["", grandAmount] : []);
+  const grandValues: (string | number)[] = ["TOTAL", "", grandQuantity, ...resolveIncludeCostGrandAmount()];
   const grandRow = worksheet.addRow(grandValues);
   grandRow.height = 26;
   worksheet.mergeCells(`A${grandRow.number}:B${grandRow.number}`);
@@ -200,7 +200,7 @@ export async function exportStockTransferOrderWorkbook({
   }
 
   const safeDestinationName = destName.replace(/[/\\?%*:|"<>]/g, "_");
-  const fileName = `Truck_Trip_${safeDestinationName}_${format(transferDate, "yyyy-MM-dd")}.xlsx`;
+  const fileName = `Truck_Trip_${safeDestinationName}_${toIsoLocalDate(transferDate)}.xlsx`;
   styleSpecializedWorkbook(workbook, {
     appearance: await optionalSpecializedExcelAppearance(),
     expectedSheetNames: ["Truck Trip"],

@@ -1,3 +1,4 @@
+import { formatQuantity, formatCount, formatNumber } from "@/lib/format";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMoney, formatNumber } from "../shared/customerLoadingFormat";
 import type { SelectedLine, SelectedTotals } from "./customerLoadingTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -104,19 +104,19 @@ export function CustomerLoadingProformaDialog({
                       </div>
                     </td>
                     <td className="px-3 py-2 text-end tabular-nums">{line.quantity}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(line.totalKg, 1)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatMoney(line.pricePerBale)}</td>
-                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatMoney(line.lineTotal)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatQuantity(line.totalKg, 1)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(line.pricePerBale)}</td>
+                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatNumber(line.lineTotal)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t bg-muted/40 font-semibold">
                   <td className="px-3 py-2">{t("factory-stock.grandTotal")}</td>
-                  <td className="px-3 py-2 text-end">{formatNumber(totals.quantity)}</td>
-                  <td className="px-3 py-2 text-end">{formatNumber(totals.kg, 1)}</td>
+                  <td className="px-3 py-2 text-end">{formatCount(totals.quantity)}</td>
+                  <td className="px-3 py-2 text-end">{formatQuantity(totals.kg, 1)}</td>
                   <td></td>
-                  <td className="px-3 py-2 text-end">{formatMoney(totals.amount)}</td>
+                  <td className="px-3 py-2 text-end">{formatNumber(totals.amount)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>

@@ -1,6 +1,7 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
+import { loadFileDates } from "../../../lib/fileDates";
 import {
   containsArabic,
   createArabicLayout,
@@ -55,6 +56,7 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           .from(companies)
           .where(eq(companies.id, companyId));
 
+        const printedOn = (await loadFileDates(req.session.userId)).day(new Date());
         const PDFDocument = (await import("pdfkit")).default;
         const doc = new PDFDocument({ margin: 40, size: "A4" });
         const hasArabicFont = registerArabicFont(doc);
@@ -79,9 +81,8 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
           .fontSize(11)
           .font("Helvetica")
           .text(companyRow?.name || "Company", { align: "center" });
-        doc.fontSize(10).text("Payroll Payment Summary", { align: "center" });
-        doc.moveDown(0.3);
-        doc.fontSize(8).fillColor("#666666").text(`Generated: ${new Date().toLocaleDateString()}`, { align: "center" });
+        doc.fontSize(10).text("Payroll Payment Summary", { align: "center" }).moveDown(0.3);
+        doc.fontSize(8).fillColor("#666666").text(`Generated: ${printedOn}`, { align: "center" });
         doc.moveDown(0.8);
 
         const periods = [...new Set(payrollRows.map((payroll) => `${payroll.periodStart} – ${payroll.periodEnd}`))];

@@ -72,11 +72,7 @@ interface Report {
 
 export type DisplayColumn = "category" | "bales" | "kg" | "soldBales" | "salesValue";
 
-const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
 const moneyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
-export const fmt = (n: number) => numberFormat.format(n || 0);
 
 export const money = (n: number) => moneyFormat.format(n || 0);
 

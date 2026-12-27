@@ -1,4 +1,5 @@
 // Extracted from ./PressingCorrectionReview.tsx
+import { formatScanClock } from "@/lib/format";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 
 export const ROOT = "/api/factory/pressing-machines";
@@ -16,14 +17,5 @@ export type CorrectionEvent = {
 };
 
 export function dateTime(raw: string): string {
-  return new Date(raw).toLocaleString("en-GB", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZone: PRESSING_TIME_ZONE,
-  });
+  return formatScanClock(new Date(raw), PRESSING_TIME_ZONE, true);
 }

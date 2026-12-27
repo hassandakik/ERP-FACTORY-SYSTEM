@@ -154,11 +154,9 @@ export function useSalesReportComparisonModel() {
   );
   const tableData = enabled && !isLoading ? columnRules.filteredRows : toolbarRows;
 
-  const fmt = (n: number) => formatAmount(n);
-
   const fmtQty = (n: number) => (n % 1 === 0 ? n.toFixed(0) : n.toFixed(2));
 
-  const { fmtAvgPrice, profitCell } = buildProfitCell(fmt);
+  const { fmtAvgPrice, profitCell } = buildProfitCell(formatAmount);
 
   const aiResultCell = (row: ItemRow) => {
     const verdict = getAiResult(row, displayCompanies);
@@ -197,7 +195,7 @@ export function useSalesReportComparisonModel() {
     displayCompanies,
     tableData,
     columnRules,
-    fmt,
+    fmt: formatAmount,
     fmtQty,
     fmtAvgPrice,
     profitCell,

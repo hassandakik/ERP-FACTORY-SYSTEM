@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { useRef, useState, type RefObject } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { exportFileName } from "@/lib/exportFile";
@@ -239,7 +240,7 @@ async function exportSilentPreviewPdf(preview: SilentImportRow[], locationName: 
   document.setFontSize(14);
   document.text("Silent Adjustment Preview", 14, 18);
   document.setFontSize(10);
-  document.text(`Location: ${locationName}   Date: ${new Date().toLocaleDateString()}`, 14, 25);
+  document.text(`Location: ${locationName}   Date: ${formatDate(new Date())}`, 14, 25);
   const rows = preview
     .filter((row) => row.status !== "not_found")
     .map((row, index) => [index + 1, row.stockItemName, row.newQty]);

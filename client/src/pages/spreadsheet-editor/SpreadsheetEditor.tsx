@@ -1,3 +1,4 @@
+import { formatDayMonth } from "@/lib/format";
 import { Workbook } from "@fortune-sheet/react";
 import { PageHeader } from "@/components/PageHeader";
 import "@fortune-sheet/react/dist/index.css";
@@ -21,10 +22,7 @@ function formatRelativeTime(ts: string | Date): string {
   if (diff < 60) return spreadsheetEditorText("spreadsheet-editor.justNow");
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return new Date(ts).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return formatDayMonth(ts);
 }
 
 function SaveStatusIndicator({

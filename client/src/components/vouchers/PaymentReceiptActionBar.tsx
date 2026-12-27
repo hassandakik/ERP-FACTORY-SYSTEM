@@ -32,7 +32,7 @@ export function PaymentReceiptActionBar({ m, tab }: { m: PaymentReceiptTabModel;
                 "text-xl font-bold font-mono tabular-nums leading-tight",
                 total === 0 && "text-muted-foreground"
               )}
-              style={total > 0 ? { color: m.accentColor } : undefined}
+              style={total > 0 ? { color: `hsl(${m.accentHsl})` } : undefined}
               data-testid="text-total-amount"
             >
               {m.totalLabel}

@@ -55,14 +55,6 @@ export function yearStart() {
   return `${new Date().getFullYear()}-01-01`;
 }
 
-export function fmtMoney(n: number | null | undefined) {
-  if (n == null || isNaN(n)) return "$0";
-  if (n === 0) return "$0";
-  const r = Math.round(n * 100) / 100;
-  if (Math.abs(r - Math.round(r)) < 0.005) return formatUsd(Math.round(r), 0);
-  return formatUsd(r, 2);
-}
-
 export function fmtRate(n: number | null | undefined) {
   if (n == null || isNaN(n)) return "$0.000";
   // Backend keeps up to 10 decimal places for calculations; the UI intentionally
