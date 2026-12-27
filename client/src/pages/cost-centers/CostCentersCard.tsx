@@ -1,5 +1,5 @@
 // Extracted from ./CostCenters.tsx
-import { Button } from "@/components/ui/button";
+import { PaginationBar } from "@/components/PaginationBar";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useCostCentersState } from "./useCostCentersState";
@@ -10,31 +10,31 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 export function CostCentersCard({
   activity,
   activityFrom,
-  activityOffset,
+  activityPager,
   activityTo,
   balance,
+  hasMoreActivity,
   isFactory,
   loadingActivity,
   loadingBalance,
   navigate,
   selected,
   setActivityFrom,
-  setActivityOffset,
   setActivityTo,
 }: Pick<
   ReturnType<typeof useCostCentersState>,
   | "activity"
   | "activityFrom"
-  | "activityOffset"
+  | "activityPager"
   | "activityTo"
   | "balance"
+  | "hasMoreActivity"
   | "isFactory"
   | "loadingActivity"
   | "loadingBalance"
   | "navigate"
   | "selected"
   | "setActivityFrom"
-  | "setActivityOffset"
   | "setActivityTo"
 >) {
   const { t, tNode } = useModuleTranslation(costCentersCatalog);
@@ -68,7 +68,6 @@ export function CostCentersCard({
                 onChange={(v) => {
                   setActivityFrom(v.fromDate);
                   setActivityTo(v.toDate);
-                  setActivityOffset(0);
                 }}
                 data-testid="cost-center-activity-period"
               />
@@ -119,24 +118,7 @@ export function CostCentersCard({
                 <p className="text-sm text-muted-foreground">{t("cost-centers.noAllocatedTransactionsIn")}</p>
               )}
             </div>
-            <div className="flex justify-between gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!activityOffset || loadingActivity}
-                onClick={() => setActivityOffset((v) => Math.max(0, v - 50))}
-              >
-                {t("cost-centers.previous")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={loadingActivity || (activity?.activity?.length || 0) < 50}
-                onClick={() => setActivityOffset((v) => v + 50)}
-              >
-                {t("cost-centers.next")}
-              </Button>
-            </div>
+            <PaginationBar {...activityPager} loadedCount={activity?.activity.length ?? 0} hasMore={hasMoreActivity} />
           </>
         )}
       </CardContent>

@@ -178,7 +178,7 @@ describe("REF SAC list", () => {
     expect(button("Print selected (0)")).toBeDisabled();
   });
 
-  it("pages, refreshes and goes back; a viewer sees no controls", async () => {
+  it("adds older sacks, refreshes and goes back; a viewer sees no controls", async () => {
     let answer: object = respond(500, {});
     const page = open({ api: (api) => api.get(URL, () => answer) });
     expect(await screen.findByText(/Unable to load REF SACs/, undefined, { timeout: 5000 })).toBeInTheDocument();
@@ -187,11 +187,9 @@ describe("REF SAC list", () => {
     expect(await screen.findByText("Generated sacks")).toBeInTheDocument();
     expect(screen.queryByTestId("ref-sac-generation-form")).toBeNull();
     answer = list({ canManage: false, rows: [], hasMore: false });
-    await page.user.click(button("Next"));
-    expect(await screen.findByText("No REF SACs generated yet.")).toBeInTheDocument();
+    await page.user.click(button("Load more"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
     expect(page.api.callsTo("GET", URL).at(-1)?.query.get("page")).toBe("2");
-    await page.user.click(button("Previous"));
-    expect(await screen.findByText("Page 1")).toBeInTheDocument();
     await waitFor(() => expect(button("Back to master bales")).toBeEnabled());
     await page.user.click(button("Back to master bales"));
     expect(onClose).toHaveBeenCalled();

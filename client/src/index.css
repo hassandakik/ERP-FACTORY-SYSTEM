@@ -5,3 +5,4 @@
 @import "./styles/foundation/index-color-variables.css";
 @import "./styles/foundation/index-base-and-print.css";
 @import "./styles/foundation/index-mobile-responsive.css";
+@import "./styles/frozen-table-headers.css";

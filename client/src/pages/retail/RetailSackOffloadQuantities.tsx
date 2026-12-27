@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -75,17 +76,8 @@ type PartialProps = {
   paging: ReturnType<typeof useClientTablePagination>;
   matches: Variant[];
 };
-function PartialQuantities({
-  sack,
-  choice,
-  setChoice,
-  disabled,
-  search,
-  setSearch,
-  paging: { page, setPage, totalPages, paginate },
-  matches,
-}: PartialProps) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+function PartialQuantities({ sack, choice, setChoice, disabled, search, setSearch, paging, matches }: PartialProps) {
+  const { t } = useModuleTranslation(retailCatalog);
 
   return (
     <>
@@ -118,16 +110,15 @@ function PartialQuantities({
           {t("retail.retailSackOffloadQuantities.clearQuantities")}
         </Button>
       </div>
-      <QuantityTable choice={choice} setChoice={setChoice} disabled={disabled} rows={paginate(matches)} />
-      <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          {t("retail.retailSackOffloadQuantities.previous")}
-        </Button>
-        <span>{tNode("retail.retailSackOffloadQuantities.pageOf", { value: page, value2: totalPages })}</span>
-        <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-          {t("retail.retailSackOffloadQuantities.next")}
-        </Button>
-      </div>
+      <QuantityTable choice={choice} setChoice={setChoice} disabled={disabled} rows={paging.paginate(matches)} />
+      <PaginationBar
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={matches.length}
+        pageSize={paging.pageSize}
+        onPageChange={paging.setPage}
+        noun={t("retail.items")}
+      />
     </>
   );
 }

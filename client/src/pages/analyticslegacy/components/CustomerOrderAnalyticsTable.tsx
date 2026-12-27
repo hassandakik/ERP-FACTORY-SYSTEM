@@ -1,13 +1,11 @@
 // Extracted from ./SalesSectionPanelCardSection.tsx
+import { PaginationBar, type ListPager } from "@/components/PaginationBar";
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import type { FactoryCustomerOrderAnalytics } from "@/pages/analyticslegacy/types";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
@@ -21,8 +19,7 @@ export function CustomerOrderAnalyticsTable({
   toggleOrderCustomer,
   formatDisplayDate,
   navigate,
-  setFactoryOrderPage,
-  factoryOrderPage,
+  factoryOrderPager,
 }: {
   factoryCustomerOrderAnalytics: FactoryCustomerOrderAnalytics;
   factoryOrderIncludeCharges: boolean;
@@ -33,7 +30,7 @@ export function CustomerOrderAnalyticsTable({
     | "factoryCustomerOrderAnalyticsError"
     | "factoryOrderDestination"
     | "factoryOrderIncludeCharges"
-    | "factoryOrderPage"
+    | "factoryOrderPager"
     | "factoryOrderStatus"
     | "formatAmount"
     | "formatDisplayDate"
@@ -55,7 +52,7 @@ export function CustomerOrderAnalyticsTable({
     | "factoryCustomerOrderAnalyticsError"
     | "factoryOrderDestination"
     | "factoryOrderIncludeCharges"
-    | "factoryOrderPage"
+    | "factoryOrderPager"
     | "factoryOrderStatus"
     | "formatAmount"
     | "formatDisplayDate"
@@ -67,8 +64,7 @@ export function CustomerOrderAnalyticsTable({
     | "setFactoryOrderStatus"
     | "toggleOrderCustomer"
   >["navigate"];
-  setFactoryOrderPage: Dispatch<SetStateAction<number>>;
-  factoryOrderPage: number;
+  factoryOrderPager: ListPager;
 }) {
   const { t, tNode } = useModuleTranslation(analyticsCatalog);
   return (
@@ -235,13 +231,13 @@ export function CustomerOrderAnalyticsTable({
         </div>
       )}
 
-      {factoryCustomerOrderAnalytics.pagination.totalPages > 1 && (
-        <PageCustomersSection
-          factoryCustomerOrderAnalytics={factoryCustomerOrderAnalytics}
-          setFactoryOrderPage={setFactoryOrderPage}
-          factoryOrderPage={factoryOrderPage}
-        />
-      )}
+      <PaginationBar
+        {...factoryOrderPager}
+        pageSize={factoryCustomerOrderAnalytics.pagination.pageSize}
+        totalPages={factoryCustomerOrderAnalytics.pagination.totalPages}
+        total={factoryCustomerOrderAnalytics.pagination.totalRows}
+        noun={t("analytics.customers")}
+      />
     </>
   );
 }
@@ -257,49 +253,6 @@ function TotalWeightSection({
       <div className="text-xs text-muted-foreground">{t("analytics.totalWeight")}</div>
       <div className="font-semibold font-mono">
         {tNode("analytics.kg", { totalWeightKg: formatWeight(factoryCustomerOrderAnalytics.summary.totalWeightKg) })}
-      </div>
-    </div>
-  );
-}
-
-function PageCustomersSection({
-  factoryCustomerOrderAnalytics,
-  setFactoryOrderPage,
-  factoryOrderPage,
-}: {
-  factoryCustomerOrderAnalytics: FactoryCustomerOrderAnalytics;
-  setFactoryOrderPage: Dispatch<SetStateAction<number>>;
-  factoryOrderPage: number;
-}) {
-  const { t, tNode } = useModuleTranslation(analyticsCatalog);
-  return (
-    <div className="flex items-center justify-between gap-3 pt-4">
-      <div className="text-sm text-muted-foreground">
-        {tNode("analytics.pageCustomers", {
-          page: factoryCustomerOrderAnalytics.pagination.page,
-          totalPages: factoryCustomerOrderAnalytics.pagination.totalPages,
-          totalRows: formatNumber(factoryCustomerOrderAnalytics.pagination.totalRows),
-        })}
-      </div>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={factoryCustomerOrderAnalytics.pagination.page <= 1}
-          onClick={() => setFactoryOrderPage(Math.max(1, factoryOrderPage - 1))}
-        >
-          {t("analytics.previous")}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={
-            factoryCustomerOrderAnalytics.pagination.page >= factoryCustomerOrderAnalytics.pagination.totalPages
-          }
-          onClick={() => setFactoryOrderPage(factoryOrderPage + 1)}
-        >
-          {t("analytics.next")}
-        </Button>
       </div>
     </div>
   );

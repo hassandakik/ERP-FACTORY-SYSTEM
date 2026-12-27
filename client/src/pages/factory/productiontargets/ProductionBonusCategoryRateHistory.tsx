@@ -1,6 +1,7 @@
 // Complete, searchable, paged history of Production Bonus category-rate versions.
 import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
+import { PaginationBar } from "@/components/PaginationBar";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -53,11 +54,9 @@ export function useCategoryRateHistory(companyId: number | undefined, asOf: stri
     historySearch,
     setHistorySearch,
     setHistoryOpen,
-    setHistoryPage: paging.setPage,
     matchingHistory,
     shownHistory: paging.paginate(matchingHistory),
-    historyPages: paging.totalPages,
-    activeHistoryPage: paging.page,
+    paging,
   };
 }
 
@@ -65,7 +64,7 @@ type CategoryRateHistoryState = ReturnType<typeof useCategoryRateHistory>;
 
 export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
-  const { history, historySearch, setHistorySearch, setHistoryOpen, matchingHistory, shownHistory } = state;
+  const { history, historySearch, setHistorySearch, setHistoryOpen, matchingHistory, shownHistory, paging } = state;
   return (
     <details className="text-xs" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer text-muted-foreground">
@@ -104,40 +103,16 @@ export function CategoryRateHistory({ state }: { state: CategoryRateHistoryState
               </div>
             ))}
             {!matchingHistory.length && <p>{t("factory-production.noMatchingRateVersions")}</p>}
+            <PaginationBar
+              page={paging.page}
+              totalPages={paging.totalPages}
+              total={matchingHistory.length}
+              pageSize={paging.pageSize}
+              onPageChange={paging.setPage}
+            />
           </div>
-          <CategoryRateHistoryPager state={state} />
         </>
       )}
     </details>
-  );
-}
-
-function CategoryRateHistoryPager({ state }: { state: CategoryRateHistoryState }) {
-  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
-  const { matchingHistory, activeHistoryPage, historyPages, setHistoryPage } = state;
-  return (
-    <div className="flex items-center justify-between gap-2 py-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={activeHistoryPage <= 1}
-        onClick={() => setHistoryPage(activeHistoryPage - 1)}
-      >
-        {t("factory-production.previous")}
-      </Button>
-      <span>
-        {tNode("factory-production.matchesPage", { count: matchingHistory.length, activeHistoryPage, historyPages })}
-      </span>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={activeHistoryPage >= historyPages}
-        onClick={() => setHistoryPage(activeHistoryPage + 1)}
-      >
-        {t("factory-production.next")}
-      </Button>
-    </div>
   );
 }

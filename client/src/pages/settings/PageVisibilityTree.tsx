@@ -295,7 +295,7 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
       tabIndex={0}
     >
       <MobileCardsTable className="w-full text-sm">
-        <thead className="bg-muted/40">
+        <thead className="bg-muted">
           <tr className="border-b">
             <th scope="col" className="text-start py-2.5 px-4 font-medium text-muted-foreground">
               {mt("settings-users.pageFeature")}

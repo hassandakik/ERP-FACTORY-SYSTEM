@@ -215,7 +215,7 @@ function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatche
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
       <MobileCardsTable className="w-full min-w-[560px] text-start text-sm">
-        <thead className="bg-muted/40 text-xs text-muted-foreground">
+        <thead className="bg-muted text-xs text-muted-foreground">
           <tr>
             <th className="p-3">{t("factory-loading.charge")}</th>
             <th className="p-3">{t("factory-loading.appliesTo")}</th>

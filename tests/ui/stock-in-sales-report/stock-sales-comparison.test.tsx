@@ -95,7 +95,7 @@ it("shows the chosen metric for every item, fifty at a time", async () => {
   await choose(page, "select-item-comparison-metric", "Stock In Qty");
   expect(screen.getByText("Item 1").closest("tr")).toHaveTextContent(/Item 1SI-1Tops94\+5/);
   expect(screen.queryByText("Item 51")).toBeNull();
-  await page.user.click(screen.getByRole("button", { name: "Next page" }));
+  await page.user.click(screen.getByRole("button", { name: "Load more" }));
   expect(await screen.findByText("Item 51")).toBeInTheDocument();
   await choose(page, "select-stock-in-sales-comparison-grouping", "Daily");
   await waitFor(() => expect(page.api.callsTo("GET", COMPARE).at(-1)?.query.get("grouping")).toBe("daily"));

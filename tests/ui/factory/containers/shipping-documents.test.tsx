@@ -171,7 +171,7 @@ describe("Shipping documents", () => {
 });
 
 describe("Done / hidden shipping containers", () => {
-  it("pages through done rows, restores one and opens its documents", async () => {
+  it("adds older done rows, restores one and opens its documents", async () => {
     const page = openShipping({
       doneHeaders: { "X-Total-Count": "150", "X-Total-Pages": "2" },
       api: (api) => {
@@ -183,9 +183,9 @@ describe("Done / hidden shipping containers", () => {
     await page.user.click(screen.getByTestId("button-toggle-done"));
     const done = await screen.findByTestId("row-done-9");
     expect(done).toHaveTextContent("INV-090Chipata StoresOOLU-090Chipata15/11/2614/11/26tester");
-    expect(screen.getByText("Page 1 of 2 · 150 completed containers")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1–100 of 150 items")).toBeInTheDocument();
 
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() =>
       expect(page.api.callsTo("GET", LIST).some((call) => call.query.get("page") === "2")).toBe(true)
     );

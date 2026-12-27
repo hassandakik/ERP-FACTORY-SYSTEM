@@ -20,7 +20,6 @@ export function useFactoryShippingContainersFilters() {
   const [dateTo, setDateTo] = useView("dateTo", "");
   const [quickMode, setQuickMode] = useView<ShippingQuickMode>("quickMode", "all");
   const [page, setPage] = useView("page", 1);
-  const [pageSize, setPageSize] = useView("pageSize", 10);
   const [showFilters, setShowFilters] = useView("showFilters", false);
   const [docsRowId, setDocsRowId] = useState<number | null>(null);
   const [waRowId, setWaRowId] = useState<number | null>(null);
@@ -51,8 +50,6 @@ export function useFactoryShippingContainersFilters() {
     setQuickMode,
     page,
     setPage,
-    pageSize,
-    setPageSize,
     showFilters,
     setShowFilters,
     docsRowId,

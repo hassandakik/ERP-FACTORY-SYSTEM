@@ -137,11 +137,10 @@ export function RetailStockCountCardSection({
         />
         {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && (
           <PaginationBar
-            page={state.reportPage}
+            {...state.reportQuery.pager}
             totalPages={state.reportQuery.data.totalPages}
             total={state.reportQuery.data.total}
             pageSize={state.reportQuery.data.pageSize}
-            onPageChange={state.setReportPage}
             noun={t("retail.sessions")}
           />
         )}
@@ -247,11 +246,10 @@ export function RetailStockCountCardSection2({
         )}
         {sessionsQuery.data && sessionsQuery.data.totalPages > 1 && (
           <PaginationBar
-            page={state.sessionPage}
+            {...sessionsQuery.pager}
             totalPages={sessionsQuery.data.totalPages}
             total={sessionsQuery.data.total}
             pageSize={sessionsQuery.data.pageSize}
-            onPageChange={state.setSessionPage}
             noun={t("retail.sessions")}
           />
         )}

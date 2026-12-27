@@ -11,23 +11,13 @@ import { Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
-import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
+import { useStockDirectoryPages } from "./stock-query/useStockDirectoryPages";
 import { StockQueryResults } from "./stock-query/StockQueryResults";
 import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
-import { apiRequest } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockQueryCatalog, stockQueryText } from "@/i18n/catalog/stock-query";
-
-interface StockItem {
-  id: number;
-  code: string;
-  name: string;
-  uom: string;
-  stockGroupId: number | null;
-  active: boolean;
-}
 
 interface FactoryBaleProduct {
   id: number;
@@ -35,14 +25,6 @@ interface FactoryBaleProduct {
   name: string;
   articleCode: string | null;
   active: boolean;
-}
-
-interface PagedStockItems {
-  data: StockItem[];
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
 }
 
 export default function StockQuery({ directoryOnly = false }: { directoryOnly?: boolean } = {}) {
@@ -72,26 +54,20 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   const [, navigate] = useLocation();
 
   useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
-  const buildStockQueryParams = () => ({
-    page: currentPage,
-    pageSize,
-    search: debouncedSearch.trim() || undefined,
-    headerFilters: headerFilters || undefined,
-  });
-  const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", buildStockQueryParams());
-
   const {
     data: pagedStockItems,
     isLoading: erpLoading,
     isError: erpError,
     refetch: refetchErp,
-  } = useQuery<PagedStockItems>({
-    queryKey: erpCompanyDataKey(stockQueryUrl, selectedCompany?.id),
-    queryFn: async () => {
-      const res = await apiRequest("GET", stockQueryUrl);
-      return res.json();
-    },
-    enabled: !isFactory && selectedCompany?.id != null,
+    loadMore,
+  } = useStockDirectoryPages({
+    companyId: selectedCompany?.id,
+    enabled: !isFactory,
+    search: debouncedSearch.trim(),
+    headerFilters,
+    page: currentPage,
+    pageSize,
+    onPageChange: setCurrentPage,
   });
 
   const {
@@ -161,6 +137,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
             totalItems={pagedStockItems.total}
             pageSize={pageSize}
             onPageChange={setCurrentPage}
+            loadMore={loadMore}
           />
         ) : null}
       </>

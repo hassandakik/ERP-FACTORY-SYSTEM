@@ -1,8 +1,9 @@
 // Extracted from ./useAnalyticsLegacyProfitAndLoss.ts
+import { useFactoryCustomerOrders } from "./useFactoryCustomerOrders";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { ContainerData, FactoryCustomerOrderAnalytics, FactoryPosSummary } from "./types";
+import type { ContainerData, FactoryPosSummary } from "./types";
 import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 
 export function useAnalyticsLegacyStockAndContainers({
@@ -88,41 +89,21 @@ export function useAnalyticsLegacyStockAndContainers({
     return qs ? `${base}?${qs}` : base;
   };
 
-  const buildFactoryOrderAnalyticsUrl = () => {
-    const params = new URLSearchParams();
-    if (periodFilter.fromDate) params.append("startDate", periodFilter.fromDate);
-    if (periodFilter.toDate) params.append("endDate", periodFilter.toDate);
-    params.append("status", factoryOrderStatus);
-    if (factoryOrderDestination !== "all") params.append("destinationExact", factoryOrderDestination);
-    params.append("includeCharges", String(factoryOrderIncludeCharges));
-    params.append("page", String(factoryOrderPage));
-    params.append("pageSize", "50");
-    return `/api/factory/analytics/customer-orders?${params.toString()}`;
-  };
-
   const {
     data: factoryCustomerOrderAnalytics,
     isLoading: loadingFactoryCustomerOrders,
     isError: factoryCustomerOrderAnalyticsError,
-  } = useQuery<FactoryCustomerOrderAnalytics>({
-    queryKey: [
-      "/api/factory/analytics/customer-orders",
-      selectedCompany?.id,
-      periodFilter.fromDate,
-      periodFilter.toDate,
-      factoryOrderStatus,
-      factoryOrderDestination,
-      factoryOrderIncludeCharges,
-      factoryOrderPage,
-    ],
-    queryFn: async () => {
-      const res = await apiRequest("GET", buildFactoryOrderAnalyticsUrl());
-      return res.json();
-    },
+    pager: factoryOrderPager,
+  } = useFactoryCustomerOrders({
+    companyId: selectedCompany?.id,
     enabled: !!selectedCompany && appMode === "factory" && activeSection === "sales",
-    retry: 1,
-    refetchOnWindowFocus: false,
-    staleTime: 30_000,
+    fromDate: periodFilter.fromDate,
+    toDate: periodFilter.toDate,
+    status: factoryOrderStatus,
+    destination: factoryOrderDestination,
+    includeCharges: factoryOrderIncludeCharges,
+    page: factoryOrderPage,
+    setPage: setFactoryOrderPage,
   });
 
   const { data: factoryPosSummary, isLoading: loadingFactoryPos } = useQuery<FactoryPosSummary>({
@@ -142,7 +123,7 @@ export function useAnalyticsLegacyStockAndContainers({
     containerData,
     loadingContainers,
     refetchContainers,
-    factoryOrderPage,
+    factoryOrderPager,
     setFactoryOrderPage,
     factoryOrderStatus,
     setFactoryOrderStatus,

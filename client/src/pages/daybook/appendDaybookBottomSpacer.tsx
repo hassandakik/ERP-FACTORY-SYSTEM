@@ -10,7 +10,7 @@ export function appendDaybookBottomSpacer(
   daybookDesktopWindow: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -38,7 +38,7 @@ export function appendDaybookBottomSpacer(
   hideAmounts: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];

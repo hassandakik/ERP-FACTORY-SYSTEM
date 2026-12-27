@@ -8,7 +8,7 @@ export function createDaybookTableRows(
   daybookDesktopWindow: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];
@@ -36,7 +36,7 @@ export function createDaybookTableRows(
   hideAmounts: {
     daybookDesktopWindow: ReturnType<typeof useBoundedTableRows>;
     hideAmounts: DaybookTableProps["hideAmounts"];
-    desktopRows: DaybookTableProps["displayedRows"];
+    desktopRows: DaybookTableProps["visibleRows"];
     offloadAlphabetical: Exclude<DaybookTableProps["offloadAlphabetical"], undefined>;
     visibleRows: DaybookTableProps["visibleRows"];
     formatDisplayDate: DaybookTableProps["formatDisplayDate"];

@@ -136,7 +136,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
 function CategorySection() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <thead className="bg-muted/40 text-start">
+    <thead className="bg-muted text-start">
       <tr>
         <th className="px-3 py-2">{t("factory-production.category")}</th>
         <th className="px-3 py-2">{t("factory-production.rateExtraBale")}</th>

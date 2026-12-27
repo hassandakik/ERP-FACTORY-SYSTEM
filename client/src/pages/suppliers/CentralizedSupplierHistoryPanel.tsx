@@ -1,3 +1,5 @@
+import { PaginationBar } from "@/components/PaginationBar";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import type { Dispatch, SetStateAction } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
@@ -97,6 +99,13 @@ function HistoryToggleButton({ open, setOpen }: { open: boolean; setOpen: Dispat
   );
 }
 
+/** The first hundred lines of the combined statement, and more as the reader goes down. */
+function useStatementRows(response: Response | undefined, scope: string) {
+  const all = response?.continuity?.rows ?? [];
+  const { page, pageSize, totalPages, setPage, paginate } = useClientTablePagination(all.length, 100, scope);
+  return { rows: paginate(all), bar: { page, pageSize, totalPages, total: all.length, onPageChange: setPage } };
+}
+
 export function CentralizedSupplierHistoryPanel({
   supplierId,
   hideBalances = false,
@@ -107,7 +116,6 @@ export function CentralizedSupplierHistoryPanel({
   const { t, tNode } = useModuleTranslation(suppliersCatalog);
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
-  const [page, setPage] = useState(0);
   const asOf = getAppDate();
   const companyId = selectedCompany?.id ?? 0;
   const enabled =
@@ -134,6 +142,7 @@ export function CentralizedSupplierHistoryPanel({
     },
     retry: false,
   });
+  const statement = useStatementRows(history.data, `${companyId}|${supplierId}`);
   if (!enabled || hideBalances) return null;
   return (
     <section
@@ -200,22 +209,12 @@ export function CentralizedSupplierHistoryPanel({
                       className: "font-semibold",
                     },
                   ]}
-                  rows={history.data.continuity.rows.slice(page * 100, (page + 1) * 100)}
+                  rows={statement.rows}
                   rowKey={(row) => row.entryId}
                 />
               </div>
+              <PaginationBar {...statement.bar} />
               <div className="flex min-w-0 flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  {t("suppliers.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={(page + 1) * 100 >= history.data.continuity.rows.length}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  {t("suppliers.next")}
-                </Button>
                 <Button
                   variant="outline"
                   size="sm"

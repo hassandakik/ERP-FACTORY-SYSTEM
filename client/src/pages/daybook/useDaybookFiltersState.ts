@@ -80,9 +80,7 @@ export function useDaybookFiltersState(
   const [selectedRowId, setSelectedRowId] = useView<string | null>("selectedRowId", null);
   const [hiddenRowIds, setHiddenRowIds] = useView("hiddenRowIds", new Set<string>());
   const [showHidden, setShowHidden] = useView("showHidden", false);
-  const DAYBOOK_PAGE_SIZE = 200;
   const VOUCHER_PAGE_SIZE = 100;
-  const [daybookRowLimit, setDaybookRowLimit] = useView("daybookRowLimit", DAYBOOK_PAGE_SIZE);
   const [viewMode, setViewMode] = useView("viewMode", () => loadDaybookState()?.viewMode ?? "detailed");
   const [expandedVoucherId, setExpandedVoucherId] = useView<number | null>("expandedVoucherId", null);
   const [expandedCondensedGroups, setExpandedCondensedGroups] = useView("expandedCondensedGroups", new Set<string>());
@@ -155,10 +153,7 @@ export function useDaybookFiltersState(
     setHiddenRowIds,
     showHidden,
     setShowHidden,
-    DAYBOOK_PAGE_SIZE,
     VOUCHER_PAGE_SIZE,
-    daybookRowLimit,
-    setDaybookRowLimit,
     viewMode,
     setViewMode,
     expandedVoucherId,

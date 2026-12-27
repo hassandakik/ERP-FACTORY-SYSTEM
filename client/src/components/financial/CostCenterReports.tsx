@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { formatFixed } from "@/lib/format";
 import { type CostCenter } from "@/api/costCentersApi";
@@ -45,7 +46,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
     isError,
     isLoading,
     navigateTo,
-    offset,
+    activityPager,
     queryActive,
     refetch,
     setAccountFilter,
@@ -57,7 +58,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
     setCenterFilter,
     setConsolidated,
     setFrom,
-    setOffset,
+    setActivityPage,
     setTo,
     setTreatment,
     setView,
@@ -93,7 +94,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
           setCenterFilter={setCenterFilter}
           setConsolidated={setConsolidated}
           setFrom={setFrom}
-          setOffset={setOffset}
+          setActivityPage={setActivityPage}
           setTo={setTo}
           setTreatment={setTreatment}
           to={to}
@@ -156,7 +157,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
             <CostCenterReportsToolbar
               download={download}
               exporting={exporting}
-              setOffset={setOffset}
+              setActivityPage={setActivityPage}
               setView={setView}
               view={view}
             />
@@ -169,26 +170,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
               activityLoading={activityLoading}
               navigateTo={navigateTo}
             />
-            {view === "activity" && (
-              <div className="flex gap-2 justify-between">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={offset === 0 || activityLoading}
-                  onClick={() => setOffset((v) => Math.max(0, v - 50))}
-                >
-                  {t("financial.previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={activityLoading || (activity?.activity.length || 0) < 50}
-                  onClick={() => setOffset((v) => v + 50)}
-                >
-                  {t("financial.next")}
-                </Button>
-              </div>
-            )}
+            {view === "activity" && <PaginationBar {...activityPager} />}
           </div>
         )}
         {!consolidated && isEditor && (

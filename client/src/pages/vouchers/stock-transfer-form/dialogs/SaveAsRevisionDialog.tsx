@@ -108,7 +108,7 @@ function RevisionChangesTable({ items }: { items: RevisionChange[] }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
     <MobileCardsTable className="w-full">
-      <thead className="bg-muted/50">
+      <thead className="bg-muted">
         <tr>
           <th className="text-start p-2 font-medium">{t("vouchers.item")}</th>
           <th className="text-end p-2 font-medium">{t("vouchers.was")}</th>

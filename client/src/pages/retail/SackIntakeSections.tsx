@@ -1,3 +1,4 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { CodeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { SackProductionCost } from "./SackProductionCost";
@@ -143,7 +144,7 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
 export function SavedSacksSection({ model }: { model: SackManagementModel }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { setSelected, offset, setOffset, contentsBusy, offloadSack, list, supplierName, locationName } = model;
+  const { setSelected, page, setPage, contentsBusy, offloadSack, list, supplierName, locationName } = model;
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
@@ -196,18 +197,13 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
           emptyMessage={t("retail.noSackIntakesYet")}
         />
       )}
-      <div className="flex gap-2">
-        <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
-          {t("retail.sackIntakeSections.previous")}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={list.data?.nextOffset == null}
-          onClick={() => setOffset(list.data?.nextOffset ?? 0)}
-        >
-          {t("retail.sackIntakeSections.next")}
-        </Button>
-      </div>
+      <PaginationBar
+        page={page}
+        loadedCount={list.data?.rows.length ?? 0}
+        hasMore={list.data?.nextOffset != null}
+        onPageChange={setPage}
+        loadMore={list.loadMore}
+      />
     </section>
   );
 }

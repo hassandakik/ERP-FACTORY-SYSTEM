@@ -162,7 +162,7 @@ describe("Production bonus category rates", () => {
     expect(await screen.findByText("Rates unavailable")).toBeInTheDocument();
   });
 
-  it("searches the complete rate history and pages through it a hundred versions at a time", async () => {
+  it("searches the complete rate history and adds a hundred versions at a time", async () => {
     const versions = Array.from({ length: 150 }, (_, index) => ({
       ...bags,
       id: index + 1,
@@ -175,18 +175,14 @@ describe("Production bonus category rates", () => {
     });
     await screen.findByText("Bags", { selector: "td" });
     await page.user.click(screen.getByText("Rate change history"));
-    expect(await screen.findByText("150 matches · Page 1 / 2")).toBeInTheDocument();
-    const previous = screen.getByRole("button", { name: "Previous" });
-    expect(previous).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("150 matches · Page 2 / 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(previous);
-    expect(screen.getByText("150 matches · Page 1 / 2")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 1–100 of 150 items")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(screen.getByText("Showing 1–150 of 150 items")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 
     await page.user.type(screen.getByLabelText("Search rate history"), "spring");
-    expect(await screen.findByText("3 matches · Page 1 / 1")).toBeInTheDocument();
-    expect(screen.getAllByText(/· Spring promotion$/)).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByText(/· Spring promotion$/)).toHaveLength(3));
+    expect(screen.queryByText(/^Showing/)).toBeNull();
     await page.user.clear(screen.getByLabelText("Search rate history"));
     await page.user.type(screen.getByLabelText("Search rate history"), "no such rate");
     expect(await screen.findByText("No matching rate versions.")).toBeInTheDocument();
@@ -211,7 +207,7 @@ describe("Production bonus category rates", () => {
     failHistory = false;
     await page.user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Rate change history (3)")).toBeInTheDocument();
-    expect(screen.getByText("3 matches · Page 1 / 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search rate history")).toBeInTheDocument();
   });
 
   it("closes the rate editor with Escape without saving", async () => {

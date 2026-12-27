@@ -183,26 +183,35 @@ it("disables dates after the custom calendar limit and keeps its final day selec
   expect(onChange).toHaveBeenCalledWith({ fromDate: "", toDate: "2026-07-15", preset: "custom" });
 });
 
-it("uses returned rows and hasMore for an unknown-total page while preserving the known-total summary", async () => {
+it("uses the loaded count and hasMore for an unknown total while preserving the known-total summary", async () => {
   const user = userEvent.setup();
   const onPageChange = vi.fn();
+  const idle = { isPending: false, isError: false, retry: vi.fn() };
   const { rerender } = render(
-    <PaginationBar page={2} pageSize={50} pageItemCount={2} hasMore={false} noun="bales" onPageChange={onPageChange} />
+    <PaginationBar page={2} loadedCount={100} hasMore noun="bales" loadMore={idle} onPageChange={onPageChange} />
   );
 
-  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 51–52 bales");
-  expect(screen.getByRole("navigation")).toHaveTextContent("Page 2");
-  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Previous page" }));
-  expect(onPageChange).toHaveBeenCalledWith(1);
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–100 bales");
+  await user.click(screen.getByRole("button", { name: "Load more" }));
+  expect(onPageChange).toHaveBeenCalledWith(3);
 
-  rerender(<PaginationBar page={2} pageSize={50} pageItemCount={50} hasMore isPending onPageChange={onPageChange} />);
-  expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  rerender(
+    <PaginationBar
+      page={2}
+      loadedCount={100}
+      hasMore
+      loadMore={{ ...idle, isPending: true }}
+      onPageChange={onPageChange}
+    />
+  );
+  expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+
+  rerender(<PaginationBar page={2} loadedCount={102} hasMore={false} noun="bales" onPageChange={onPageChange} />);
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–102 bales");
+  expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
 
   rerender(<PaginationBar page={2} pageSize={50} total={52} totalPages={2} noun="bales" onPageChange={onPageChange} />);
-  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 51–52 of 52 bales");
-  expect(screen.getByRole("navigation")).toHaveTextContent("Page 2 of 2");
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–52 of 52 bales");
 });
 
 const masterOptions: MasterBaleOptions = {
@@ -243,7 +252,7 @@ it("resets Master Bale filters and fetches page one whenever the results can shr
     });
   mount(<FactoryMasterBales companyId={4} />);
 
-  await user.click(await screen.findByRole("button", { name: "Next page" }));
+  await user.click(await screen.findByRole("button", { name: "Load more" }));
   await waitFor(() => expect(api.callsTo("GET", endpoint).at(-1)?.query.get("page")).toBe("2"));
   fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "  Cotton  " } });
   await waitFor(() => expect(api.callsTo("GET", endpoint).at(-1)?.query.toString()).toContain("page=1&search=Cotton"));
@@ -265,7 +274,7 @@ it("resets Master Bale filters and fetches page one whenever the results can shr
   expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
   expect(screen.getByRole("combobox", { name: "Product" })).toHaveTextContent("All products");
   expect(screen.getByTestId("period-filter-dropdown")).toHaveTextContent("All Time");
-  expect(await screen.findByRole("button", { name: "Next page" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Load more" })).toBeEnabled();
 });
 
 const sales: RefSacSaleRow[] = Array.from({ length: 51 }, (_, index) => ({
@@ -300,15 +309,15 @@ function refSacSalesReport(rows: RefSacSaleRow[], priceVisible: boolean): RefSac
   };
 }
 
-it("returns to the first 50 REF SAC sales after filtering from page two", async () => {
+it("returns to the first 50 REF SAC sales after filtering a longer list", async () => {
   const user = userEvent.setup();
   const report = refSacSalesReport(sales, true);
   const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–50 of 51 sales");
-  await user.click(screen.getByRole("button", { name: "Next page" }));
+  await user.click(screen.getByRole("button", { name: "Load more" }));
   expect(screen.getByText("Sale #51")).toBeInTheDocument();
-  expect(screen.queryByText("Sale #1")).not.toBeInTheDocument();
+  expect(screen.getByText("Sale #1")).toBeInTheDocument();
 
   await user.click(screen.getByRole("combobox", { name: "Status" }));
   await user.click(screen.getByRole("option", { name: "Needs review" }));
@@ -318,7 +327,7 @@ it("returns to the first 50 REF SAC sales after filtering from page two", async 
 
   await user.click(screen.getByRole("combobox", { name: "Status" }));
   await user.click(screen.getByRole("option", { name: "All sales" }));
-  expect(screen.getByRole("navigation")).toHaveTextContent("Page 1 of 2");
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–50 of 51 sales");
 
   rerender(<RefSacSalesReportTable report={{ ...report, priceVisible: false }} />);
   await user.click(screen.getByRole("combobox", { name: "Status" }));
@@ -335,8 +344,8 @@ it("returns to all REF SAC sales on page one when a refresh hides reconciliation
   const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   await selectOption(user, "Status", "Needs review");
-  await user.click(screen.getByRole("button", { name: "Next page" }));
-  expect(screen.getByRole("navigation")).toHaveTextContent("Page 2 of 2");
+  await user.click(screen.getByRole("button", { name: "Load more" }));
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–51 of 51 sales");
 
   const masked = reviewed.map<RefSacSaleRow>((sale) => ({
     ...sale,
@@ -351,7 +360,7 @@ it("returns to all REF SAC sales on page one when a refresh hides reconciliation
   rerender(<RefSacSalesReportTable report={refSacSalesReport(masked, false)} />);
 
   expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("All sales");
-  expect(screen.getByRole("navigation")).toHaveTextContent("Page 1 of 2");
+  expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–50 of 51 sales");
   expect(screen.getByText("Sale #1")).toBeInTheDocument();
   expect(screen.queryByText("Sale #51")).not.toBeInTheDocument();
   expect(screen.queryByRole("columnheader", { name: "Reconciliation" })).not.toBeInTheDocument();

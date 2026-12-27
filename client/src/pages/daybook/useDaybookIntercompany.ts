@@ -3,7 +3,7 @@ import { gcChargeIdFromView } from "@shared/goldenCoastDaybookIds";
 import { defined } from "@shared/defined";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
 import { isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
@@ -15,36 +15,42 @@ import { API } from "@/lib/api/endpoints";
 import { daybookText, daybookText as t, daybookCatalog } from "@/i18n/catalog/daybook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 
-/** Ids of the displayed Daybook vouchers that belong to an intercompany container trade. */
-export function useDaybookLinkedVoucherIds(companyId: number | undefined, displayedRows: DaybookRow[]) {
+const LINKED_IDS_PER_REQUEST = 100;
+type LinkedVouchersResponse = { linked: Record<number, { tradeId: number; version: number }> };
+const linkedVoucherIdsOf = (results: UseQueryResult<LinkedVouchersResponse>[]) =>
+  results.flatMap((result) => Object.keys(result.data?.linked ?? {}).map(Number));
+
+/** Ids of the loaded Daybook vouchers that belong to an intercompany container trade. */
+export function useDaybookLinkedVoucherIds(companyId: number | undefined, loadedRows: DaybookRow[]) {
   const { t: mt } = useModuleTranslation(daybookCatalog);
-  const daybookVoucherIds = useMemo(
-    () =>
-      displayedRows
-        .filter((r) => r._type === "voucher" && r.data.id > 0 && gcChargeIdFromView(r.data.id) === null)
-        .map((r) => r.data.id)
-        .slice(0, 100),
-    [displayedRows]
-  );
-  const { data: linkedDaybookVouchers } = useQuery<{
-    linked: Record<number, { tradeId: number; version: number }>;
-  }>({
-    queryKey: ["/api/intercompany-container-trading/daybook-linked-vouchers", companyId, daybookVoucherIds.join(",")],
-    enabled: !!companyId && daybookVoucherIds.length > 0,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/intercompany-container-trading/daybook-linked-vouchers?ids=" + daybookVoucherIds.join(","),
-        { credentials: "include" }
-      );
-      if (!response.ok) {
-        const issue = await response.json().catch(() => ({}));
-        throw new Error(issue.message || mt("daybook.cannotVerifyIntercompanyVouche"));
-      }
-      return response.json();
-    },
-    staleTime: 0,
+  // The endpoint takes 100 ids. Rows only join at the end while scrolling, so earlier batches stay cached.
+  const batches = useMemo(() => {
+    const ids = loadedRows
+      .filter((r) => r._type === "voucher" && r.data.id > 0 && gcChargeIdFromView(r.data.id) === null)
+      .map((r) => r.data.id);
+    return Array.from({ length: Math.ceil(ids.length / LINKED_IDS_PER_REQUEST) }, (_, index) =>
+      ids.slice(index * LINKED_IDS_PER_REQUEST, (index + 1) * LINKED_IDS_PER_REQUEST).join(",")
+    );
+  }, [loadedRows]);
+  const linked = useQueries({
+    queries: batches.map((ids) => ({
+      queryKey: ["/api/intercompany-container-trading/daybook-linked-vouchers", companyId, ids],
+      enabled: !!companyId,
+      queryFn: async (): Promise<LinkedVouchersResponse> => {
+        const response = await fetch(`/api/intercompany-container-trading/daybook-linked-vouchers?ids=${ids}`, {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          const issue = await response.json().catch(() => ({}));
+          throw new Error(issue.message || mt("daybook.cannotVerifyIntercompanyVouche"));
+        }
+        return response.json();
+      },
+      staleTime: 0,
+    })),
+    combine: linkedVoucherIdsOf,
   });
-  return useMemo(() => new Set(Object.keys(linkedDaybookVouchers?.linked ?? {}).map(Number)), [linkedDaybookVouchers]);
+  return useMemo(() => new Set(linked), [linked]);
 }
 
 /** Retail stock lists a deleted transfer changes. */

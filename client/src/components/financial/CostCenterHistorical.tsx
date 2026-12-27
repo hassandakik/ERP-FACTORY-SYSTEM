@@ -116,7 +116,7 @@ export function CostCenterHistorical(props: { baseUrl: string; centers: CostCent
             </p>
             <div className="max-h-64 overflow-auto rounded border">
               <MobileCardsTable className="text-xs w-full min-w-[560px]">
-                <thead className="bg-muted/40 sticky top-0">
+                <thead className="bg-muted">
                   <tr>
                     <th className="text-start p-2">{t("financial.dateSource")}</th>
                     <th className="text-start p-2">{t("financial.account")}</th>

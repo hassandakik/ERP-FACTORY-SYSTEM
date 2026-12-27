@@ -98,7 +98,7 @@ export function manualLine(form: Form): Item {
     sellingPrice: Number(form.sellingPrice),
   };
 }
-export function savedContents(record: SackContentsRecord, search: string, page: number) {
+export function savedContents(record: SackContentsRecord, search: string) {
   const rows = record.contents ?? [];
   const quantity = rows.reduce((sum, r) => sum + r.quantity, 0);
   const base = Number(
@@ -110,6 +110,5 @@ export function savedContents(record: SackContentsRecord, search: string, page: 
       v.toLowerCase().includes(search.trim().toLowerCase())
     )
   );
-  const pageIndex = Math.min(page, Math.max(0, Math.ceil(filtered.length / 50) - 1));
-  return { rows, quantity, average, filtered, pageIndex };
+  return { rows, quantity, average, filtered };
 }

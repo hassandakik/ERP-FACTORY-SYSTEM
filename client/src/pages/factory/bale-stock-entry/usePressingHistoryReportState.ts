@@ -120,7 +120,7 @@ export function usePressingHistoryReportState({
           ? {
               ...fullReport,
               page: actualPage,
-              rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit),
+              rows: fullReport.rows.slice(0, actualPage * filters.limit),
             }
           : undefined,
       }

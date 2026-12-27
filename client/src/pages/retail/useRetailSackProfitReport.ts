@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SackProfitReport } from "@shared/retailSackProfitability";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
@@ -26,23 +27,46 @@ export type ProfitReportScope = {
   navigate: (href: string) => void;
 };
 
-function useProfitData(scope: ProfitReportScope, queryKey: string, offset: number) {
-  return useQuery({
-    queryKey: ["retail-sack-profitability", scope.companyId, queryKey, offset],
-    queryFn: async ({ signal }): Promise<SackProfitReport> => {
-      const request = new URLSearchParams(queryKey);
-      request.set("offset", String(scope.sackId ? 0 : offset));
-      request.set("limit", String(profitPageSize));
-      request.set("itemOffset", String(scope.sackId ? offset : 0));
-      request.set("itemLimit", String(profitPageSize));
-      const companySnapshot = captureCompanyReadSnapshot();
-      assertCompanyReadSnapshot(companySnapshot);
-      const result = await getJson<SackProfitReport>(profitEndpoint + "?" + request, signal);
-      assertCompanyReadSnapshot(companySnapshot);
-      return result;
+type ProfitLine = SackProfitReport["rows"][number] | SackProfitReport["items"][number];
+const profitLines = (report: SackProfitReport) => [...report.rows, ...report.items];
+const isProfitItem = (line: ProfitLine): line is SackProfitReport["items"][number] => "rowNumber" in line;
+const profitLineKey = (line: ProfitLine) =>
+  isProfitItem(line) ? `item-${line.sackId}-${line.rowNumber}-${line.locationId}` : `sack-${line.sackId}`;
+/** Totals and groups cover the whole result on every page, so only the listed lines grow. */
+const mergeProfitLines = (first: SackProfitReport, lines: ProfitLine[]): SackProfitReport => ({
+  ...first,
+  rows: lines.filter((line): line is SackProfitReport["rows"][number] => !isProfitItem(line)),
+  items: lines.filter(isProfitItem),
+});
+
+function useProfitData(scope: ProfitReportScope, queryKey: string, page: number, setPage: (page: number) => void) {
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: `${scope.companyId}|${queryKey}`,
+    rowsOf: profitLines,
+    rowKey: profitLineKey,
+    merge: mergeProfitLines,
+    pageQuery: (requestedPage) => {
+      const offset = (requestedPage - 1) * profitPageSize;
+      return {
+        queryKey: ["retail-sack-profitability", scope.companyId, queryKey, offset],
+        queryFn: async ({ signal }): Promise<SackProfitReport> => {
+          const request = new URLSearchParams(queryKey);
+          request.set("offset", String(scope.sackId ? 0 : offset));
+          request.set("limit", String(profitPageSize));
+          request.set("itemOffset", String(scope.sackId ? offset : 0));
+          request.set("itemLimit", String(profitPageSize));
+          const companySnapshot = captureCompanyReadSnapshot();
+          assertCompanyReadSnapshot(companySnapshot);
+          const result = await getJson<SackProfitReport>(profitEndpoint + "?" + request, signal);
+          assertCompanyReadSnapshot(companySnapshot);
+          return result;
+        },
+        staleTime: 0,
+        retry: false,
+      };
     },
-    staleTime: 0,
-    retry: false,
   });
 }
 
@@ -72,11 +96,10 @@ export function useRetailSackProfitReport(scope: ProfitReportScope) {
   const filterQuery = profitQuery(applied, sackId, scope.compared);
   filterQuery.set("companyId", String(companyId));
   const queryKey = filterQuery.toString();
-  const [page, setPage] = useState({ key: queryKey, offset: 0 });
-  const offset = page.key === queryKey ? page.offset : 0;
+  const [page, setPage] = useState(1);
   const [group, setGroup] = useState<ProfitGroup>("Sacks");
   const selection = useSackSelection(queryKey);
-  const report = useProfitData(scope, queryKey, offset);
+  const report = useProfitData(scope, queryKey, page, setPage);
   const locations = useQuery({
     queryKey: ["retail-locations", companyId],
     queryFn: ({ signal }) => getJson<Location[]>(API.locations.list.path, signal),
@@ -86,25 +109,19 @@ export function useRetailSackProfitReport(scope: ProfitReportScope) {
   });
   const data = report.isError ? undefined : report.data;
   const detail = sackId ? data?.rows[0] : undefined;
-  const rowCount = sackId ? data?.itemTotal : data?.total;
-  useEffect(() => {
-    if (rowCount !== undefined && offset > 0 && offset >= rowCount) {
-      setPage({ key: queryKey, offset: Math.max(0, Math.floor((rowCount - 1) / profitPageSize) * profitPageSize) });
-    }
-  }, [rowCount, offset, queryKey]);
   function open(filters: ProfitFilters, id?: number, comparison: number[] = []) {
     const query = profitQuery(filters, id, comparison);
     // Keep the original selection in the browser URL when opening a single sack.
     if (id && comparison.length) query.set("sackIds", comparison.join(","));
     selection.clear();
-    setPage({ key: "", offset: 0 });
+    setPage(1);
     scope.navigate(profitHref(scope.basePath, companyId, query));
   }
   return {
     scope,
     applied,
     queryKey,
-    offset,
+    page,
     group,
     setGroup,
     selection,
@@ -113,7 +130,7 @@ export function useRetailSackProfitReport(scope: ProfitReportScope) {
     data,
     detail,
     open,
-    onPage: (nextOffset: number) => setPage({ key: queryKey, offset: nextOffset }),
+    setPage,
   };
 }
 

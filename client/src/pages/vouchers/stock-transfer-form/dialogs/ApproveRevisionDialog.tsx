@@ -91,7 +91,7 @@ export function ApproveRevisionDialog({
             )}
             <div className="table-responsive rounded-md border">
               <MobileCardsTable className="w-full text-sm">
-                <thead className="bg-muted/40">
+                <thead className="bg-muted">
                   <tr>
                     <th className="text-start p-2 font-medium">{t("vouchers.item")}</th>
                     <th className="text-end p-2 font-medium">{t("vouchers.was")}</th>

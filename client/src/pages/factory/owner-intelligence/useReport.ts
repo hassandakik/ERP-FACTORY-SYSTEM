@@ -1,9 +1,10 @@
+import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { IntelligenceFeatureKey } from "@shared/factoryIntelligence/features";
 import type { NamedPeriod } from "@shared/factoryIntelligence/calendar";
-import type { DetailPage, IntelligenceReport } from "@shared/factoryIntelligence/report";
+import type { DetailPage, IntelligenceReport, ReportRow } from "@shared/factoryIntelligence/report";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -87,15 +88,34 @@ export function useReport<Report extends IntelligenceReport>(
   };
 }
 
-export function useDetails(feature: IntelligenceFeatureKey, params: QueryParams, enabled: boolean) {
+const detailRows = (response: DetailPage) => response.rows;
+const mergeDetailRows = (first: DetailPage, rows: ReportRow[]): DetailPage => ({ ...first, rows });
+
+export function useDetails(
+  feature: IntelligenceFeatureKey,
+  params: QueryParams,
+  { page, setPage, pageSize }: { page: number; setPage: (page: number) => void; pageSize: number }
+) {
   const { companyId } = useSuiteCompany();
-  return useQuery<DetailPage>({
-    queryKey: companyQueryKey(suiteUrl(feature, "details", params), companyId),
-    enabled: enabled && !!companyId,
-    staleTime: 20_000,
-    refetchOnWindowFocus: false,
-    retry: false,
-    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === companyId ? previous : undefined),
+  const pageKey = (requestedPage: number) =>
+    companyQueryKey(
+      suiteUrl(feature, "details", { ...params, page: String(requestedPage), pageSize: String(pageSize) }),
+      companyId
+    );
+  return useLoadedPages({
+    page,
+    onPageChange: setPage,
+    scope: JSON.stringify(pageKey(1)),
+    rowsOf: detailRows,
+    merge: mergeDetailRows,
+    pageQuery: (requestedPage): UseQueryOptions<DetailPage, Error, DetailPage, readonly unknown[]> => ({
+      queryKey: pageKey(requestedPage),
+      enabled: !!companyId,
+      staleTime: 20_000,
+      refetchOnWindowFocus: false,
+      retry: false,
+      placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === companyId ? previous : undefined),
+    }),
   });
 }
 

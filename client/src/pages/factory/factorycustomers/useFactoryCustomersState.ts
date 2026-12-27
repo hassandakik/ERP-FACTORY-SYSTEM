@@ -34,7 +34,7 @@ export function useFactoryCustomersState() {
   const recordChanges = useExistingRecordChangeAccess();
   const { prefs, setPrefs } = useTablePrefs("factory-customers", { companyId: selectedCompany?.id });
 
-  const pageSize = prefs.pageSize ?? 25;
+  const pageSize = 50;
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);

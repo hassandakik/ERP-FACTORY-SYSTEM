@@ -31,11 +31,10 @@ describe("Retail stock count — session list filters", () => {
         .filter((query) => query.get("pageSize") === "20" && !query.get("headerField"));
 
     expect(await screen.findByText("SC-0077")).toBeInTheDocument();
-    await page.user.click(
-      within(screen.getByRole("navigation", { name: "Pagination for sessions" })).getByLabelText("Next page")
-    );
+    await page.user.click(within(screen.getByRole("navigation", { name: "Load more sessions" })).getByRole("button"));
     await waitFor(() => expect(sessionCalls().at(-1)?.get("page")).toBe("2"));
     expect(await screen.findByText("SC-0070")).toBeInTheDocument();
+    expect(screen.getByText("SC-0077")).toBeInTheDocument();
 
     const toolbar = screen.getByRole("toolbar", { name: "Stock count session column controls" });
     await page.user.click(within(toolbar).getByTestId("stock-count-sessions-session"));
@@ -52,7 +51,7 @@ describe("Retail stock count — session list filters", () => {
     ).toBeTruthy();
     const listed = await screen.findAllByTestId("stock-count-session");
     expect(listed.map((entry) => within(entry).getByText(/^SC-/).textContent)).toEqual(["SC-0070"]);
-    expect(screen.queryByRole("navigation", { name: "Pagination for sessions" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Load more sessions" })).toBeNull();
   });
 
   it("names the state of every session in the list", async () => {

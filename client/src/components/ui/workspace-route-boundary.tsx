@@ -1,4 +1,4 @@
-import { bindWorkspaceHeaders } from "./workspace-table-scroll";
+import { bindCappedTableScrollers } from "./workspace-table-scroll";
 import { RetainedWorkspace } from "./retained-workspace";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -50,7 +50,7 @@ export function WorkspaceConsistencyBoundary({
 }: WorkspaceConsistencyBoundaryProps) {
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!fill && page.current) return bindWorkspaceHeaders(page.current);
+    if (!fill && page.current) return bindCappedTableScrollers(page.current);
   }, [fill, routeKey]);
 
   return (

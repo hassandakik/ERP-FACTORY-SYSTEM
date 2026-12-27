@@ -87,7 +87,7 @@ function open(api?: RenderPageOptions["api"]) {
 const lastQuery = (page: ReturnType<typeof open>) => page.api.callsTo("GET", ROOT).at(-1)?.query;
 
 describe("Pressing history — scanned items", () => {
-  it("shows the detailed scans and pages through them", async () => {
+  it("shows the detailed scans and adds the older ones", async () => {
     const page = open();
     const toggle = await screen.findByRole("button", { name: /Scanned Items/ });
     await page.user.click(toggle);
@@ -109,18 +109,15 @@ describe("Pressing history — scanned items", () => {
         .slice(1, 3)
         .map((c) => c.textContent)
     ).toEqual(["—", "—"]);
-    expect(screen.getByText(/scans · Page 1 \/ 3/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–50 of \d+ scans/)).toBeInTheDocument();
 
-    const previous = screen.getByRole("button", { name: "Previous" });
-    expect(previous).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("REF-61")).toBeInTheDocument();
     expect(lastQuery(page)?.get("page")).toBe("1");
-    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("REF-111")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText("REF-61")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.getByText("REF-61")).toBeInTheDocument();
 
     await page.user.click(screen.getByRole("button", { name: "Condensed" }));
     await waitFor(() => expect(lastQuery(page)?.get("mode")).toBe("condensed"));

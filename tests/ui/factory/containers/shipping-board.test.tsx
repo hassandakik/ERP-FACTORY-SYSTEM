@@ -44,7 +44,6 @@ describe("Shipping containers board", () => {
     expect(within(final).getByTitle("Auto from tracking")).toHaveTextContent("01/02/99");
     expect(within(final).queryByTestId("cell-eta-3")).not.toBeInTheDocument();
     expect(within(final).getByText("30/11/26")).toBeInTheDocument();
-    expect(screen.getByText("Showing 1–3 of 3 orders")).toBeInTheDocument();
     expect(page.sent("POST", `${LIST}/sync`)).toHaveLength(1);
   });
 
@@ -93,21 +92,18 @@ describe("Shipping containers board", () => {
     expect(visibleInvoices()).toEqual(["INV-101", "INV-103"]);
   });
 
-  it("pages through more than ten orders", async () => {
-    const many = Array.from({ length: 12 }, (_, i) =>
-      shippingRow({ id: 100 + i, invoiceNumber: `INV-${200 + i}`, orderDate: `2026-11-${String(10 + i)}` })
+  it("shows fifty orders, then the rest as the reader goes down", async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      shippingRow({ id: 100 + i, invoiceNumber: `INV-${200 + i}`, orderDate: "2026-11-10" })
     );
     const page = openShipping({ rows: many });
-    await screen.findByTestId("row-record-111");
-    expect(screen.getByText("Showing 1–10 of 12 orders")).toBeInTheDocument();
-    expect(screen.getByLabelText("Previous shipping page")).toBeDisabled();
-    await page.user.click(screen.getByLabelText("Next shipping page"));
-    expect(screen.getByText("Showing 11–12 of 12 orders")).toBeInTheDocument();
-    expect(visibleInvoices()).toEqual(["INV-201", "INV-200"]);
-    await page.user.click(screen.getByLabelText("Previous shipping page"));
-    await page.user.click(screen.getByRole("combobox", { name: "Shipping rows per page" }));
-    await page.user.click(await screen.findByRole("option", { name: "20 / page" }));
-    expect(screen.getByText("Showing 1–12 of 12 orders")).toBeInTheDocument();
+    await screen.findByText("Showing 1–50 of 60 items");
+    const first = visibleInvoices();
+    expect(first).toHaveLength(50);
+    await page.user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(visibleInvoices()).toHaveLength(60);
+    expect(visibleInvoices().slice(0, 50)).toEqual(first);
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("saves inline edits with one PATCH per field", async () => {
@@ -199,7 +195,6 @@ describe("Shipping containers board", () => {
     openShipping({ rows: [], role: "View Only", user: { role: "View Only" } });
     expect(await screen.findByText("No active records.")).toBeInTheDocument();
     expect(screen.queryByTestId("button-shipping-open-invoicing")).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 0–0 of 0 orders")).toBeInTheDocument();
   });
 
   it("hides and restores columns, and sends Add Order to invoicing", async () => {

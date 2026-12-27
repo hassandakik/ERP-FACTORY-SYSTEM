@@ -1,5 +1,5 @@
+import { PaginationBar } from "@/components/PaginationBar";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { DocumentsModal } from "../factoryshippingcontainers/components/DocumentsModal";
 import { WhatsAppModal } from "../factoryshippingcontainers/components/WhatsAppModal";
@@ -12,7 +12,6 @@ import { DoneContainersSection } from "../factoryshippingcontainers/components/D
 import { ShippingConfirmDialogs } from "../factoryshippingcontainers/components/ShippingConfirmDialogs";
 import { ShippingDashboardOverview } from "../factoryshippingcontainers/components/ShippingDashboardOverview";
 import { ShippingStatusChips } from "../factoryshippingcontainers/components/ShippingStatusChips";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { useFactoryShippingContainersModel } from "./FactoryShippingContainersModel";
 import { FactoryShippingContainersTable } from "./FactoryShippingContainersTable";
@@ -27,7 +26,7 @@ const INVOICE_FILE_INPUT = {
 } as const;
 
 export default function FactoryShippingContainers() {
-  const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  const { t } = useModuleTranslation(factoryProductionCatalog);
   const m = useFactoryShippingContainersModel();
 
   return (
@@ -78,51 +77,13 @@ export default function FactoryShippingContainers() {
         {/* ── Main Table ── */}
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-card">
           <FactoryShippingContainersTable m={m} />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-3 py-2 text-xs text-muted-foreground">
-            <span>
-              {tNode("factory-production.showingOfOrders", {
-                value: m.tableRowCount === 0 ? 0 : (m.currentPage - 1) * m.pageSize + 1,
-                min: Math.min(m.currentPage * m.pageSize, m.tableRowCount),
-                tableRowCount: m.tableRowCount,
-              })}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="icon"
-                variant="outline"
-                className="h-8 w-8"
-                disabled={m.currentPage <= 1}
-                onClick={() => m.setPage((value) => Math.max(1, value - 1))}
-                aria-label={t("factory-production.previousShippingPage")}
-                data-testid="shipping-prev-page"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
-              </Button>
-              <span className="min-w-14 text-center tabular-nums">
-                {m.currentPage} / {m.pageCount}
-              </span>
-              <Button
-                size="icon"
-                variant="outline"
-                className="h-8 w-8"
-                disabled={m.currentPage >= m.pageCount}
-                onClick={() => m.setPage((value) => Math.min(m.pageCount, value + 1))}
-                aria-label={t("factory-production.nextShippingPage")}
-                data-testid="shipping-next-page"
-              >
-                <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-              </Button>
-              <Select value={String(m.pageSize)} onValueChange={(value) => m.setPageSize(Number(value))}>
-                {renderShippingPageSize()}
-                <SelectContent>
-                  <SelectItem value="10">{t("factory-production.t10Page")}</SelectItem>
-                  <SelectItem value="20">{t("factory-production.t20Page")}</SelectItem>
-                  <SelectItem value="50">{t("factory-production.t50Page")}</SelectItem>
-                  <SelectItem value="100">{t("factory-production.t100Page")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <PaginationBar
+            page={m.currentPage}
+            pageSize={m.pageSize}
+            totalPages={m.pageCount}
+            total={m.tableRowCount}
+            onPageChange={m.setPage}
+          />
         </div>
 
         {/* ── Scheduled Containers and Container Availability ── */}
@@ -141,6 +102,7 @@ export default function FactoryShippingContainers() {
           doneTotalPages={m.doneTotalPages}
           donePage={m.donePage}
           onDonePage={m.setDonePage}
+          loadMoreDone={m.loadMoreDone}
           restorePending={m.restoreMutation.isPending}
           onView={m.setDocsRowId}
           onRestore={(id) => m.restoreMutation.mutate(id)}
@@ -200,18 +162,6 @@ function TheFullActiveShippingSection({ m }: { m: ReturnType<typeof useFactorySh
         {t("factory-production.retry")}
       </Button>
     </div>
-  );
-}
-
-function renderShippingPageSize() {
-  return (
-    <SelectTrigger
-      className="h-8 w-[98px] rounded-lg text-xs"
-      aria-label={factoryProductionText("factory-production.shippingRowsPerPage")}
-      data-testid="shipping-page-size"
-    >
-      <SelectValue />
-    </SelectTrigger>
   );
 }
 
