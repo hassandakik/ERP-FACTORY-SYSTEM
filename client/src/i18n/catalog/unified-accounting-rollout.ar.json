@@ -60,7 +60,7 @@
   "unified-accounting-rollout.releaseMode": "وضع الإصدار: {selectedModeLabel}",
   "unified-accounting-rollout.releasePolicyUnavailableFor": "سياسة الإصدار غير متاحة لهذه الشركة",
   "unified-accounting-rollout.releaseReviewRevokedPilot": "أُلغيت مراجعة الإصدار؛ أُعيد تقييم تفويض التجربة",
-  "unified-accounting-rollout.retry": "إعادة المحاولة",
+  "unified-accounting-rollout.retry": "حاول مرة أخرى",
   "unified-accounting-rollout.reviewCapacity": "صفة المراجع",
   "unified-accounting-rollout.reviewEvidence": "مراجعة الأدلة",
   "unified-accounting-rollout.revoked": "ملغى",

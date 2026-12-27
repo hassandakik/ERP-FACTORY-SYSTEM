@@ -33,10 +33,9 @@ export default function TransactionJournal({ defaultCompanyId }: { defaultCompan
       >
         <Button
           variant="outline"
-          size="sm"
           onClick={voidAsync(() => model.refetch())}
           disabled={model.isFetching}
-          className="h-9 gap-2 rounded-xl border-violet-200/80 bg-white/75 shadow-sm hover:bg-violet-50 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10"
+          className="gap-2"
           data-testid="button-refresh-journal"
         >
           <RefreshCw

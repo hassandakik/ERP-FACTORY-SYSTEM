@@ -65,7 +65,6 @@ export function CreateProformaV5DrawerFooter({
           onClick={handleSubmit}
           disabled={createMutation.isPending}
           data-testid="button-v5-create-proforma-submit"
-          className="bg-violet-600 text-white hover:bg-violet-700"
         >
           {createMutation.isPending ? (
             <>

@@ -205,7 +205,7 @@ describe("Unified accounting rollout", () => {
     );
     expect(await screen.findByText("Policy store offline")).toBeInTheDocument();
     failing = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Owner-governed company rollout")).toBeInTheDocument();
     page.unmount();
     open("readiness", (api) => api.get(`${ROOT}/readiness`, respond(503, { message: "Readiness offline" })));

@@ -93,7 +93,6 @@ export default function Accounts() {
         {showAccountActions && (
           <Button
             data-testid="button-create-account"
-            className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 dark:shadow-blue-900/40"
             disabled={!model.selectedCompany}
             onClick={() => model.navigate(`${model.modePrefix}/create`)}
           >
@@ -166,7 +165,6 @@ function AccountGroupsButton({ model }: { model: ReturnType<typeof useAccountsSt
     <Button
       variant="outline"
       data-testid="button-account-groups"
-      className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
       onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
     >
       <Layers className="w-4 h-4 me-2" /> {t("accounts.accountGroups")}

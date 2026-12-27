@@ -89,7 +89,7 @@ describe("receiving", () => {
       inventoryAccountId: null,
       inventoryAccountStatus: "missing",
     });
-    await page.user.click(button("Retry"));
+    await page.user.click(button("Try again"));
     expect(await screen.findByText(/^No unique active ERP INVENTORY asset account/)).toBeInTheDocument();
     await choose(page, await screen.findByLabelText(/^Actual receiving warehouse/), "Main warehouse");
     expect(button(RECEIVE)).toBeDisabled();
@@ -210,7 +210,7 @@ describe("finding the linked trade", () => {
     });
     expect(await screen.findByText("Not your company")).toBeInTheDocument();
     failing.api.get(API, { trades: [trade()] });
-    await failing.user.click(button("Retry"));
+    await failing.user.click(button("Try again"));
     expect(await screen.findByText("MSCU1 — verified company pair")).toBeInTheDocument();
   });
 

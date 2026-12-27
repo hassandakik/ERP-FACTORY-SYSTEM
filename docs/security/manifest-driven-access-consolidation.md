@@ -85,7 +85,7 @@ One line per registration, in registration order:
 | `guards` | The registered handler chain. A changed chain fails the gate until the rule is reviewed. |
 | `auth` | `session`, `public`, `service-token`, `signed-token`, or `inherited` (a prerequisite that always continues to a later, authenticated registration of the same route). |
 | `companyScope` | `active-company`, `pinned-company` (Factory/Properties), `request-resolved` (decided from the URL: ERP container aliases under `/api/factory`, Factory training media), `context-optional` (sign-in, company picker, health), `none` (never reaches the session boundary). |
-| `crossCompany` | Optional reviewed allowances: `authorized-companies`, `developer-role-administration`, `developer-user-location`, `account-migration-source`. Without one, a company ID in the query, body or URL must equal the bound company. |
+| `crossCompany` | Optional reviewed allowances: `authorized-companies`, `company-family` (the bound company's own parent and direct subsidiaries, for reading; it authorizes no posting there), `developer-role-administration`, `developer-user-location`, `account-migration-source`. Without one, a company ID in the query, body or URL must equal the bound company. |
 | `roles` | `"any"`, or `session` and/or `company` rules. `session` is enforced by the route's own `requireRole`/`requireNonPOS` guards against the session role; the gate proves the declaration equals the chain. `company` is enforced by the boundary against the caller's database role in the bound company. |
 | `permission` | `"none"`, or permission keys from `shared/permissionConfig.ts`. `{ "key": …, "bypassRoles": [...] }` lets the listed roles pass that one key. |
 | `policies` | Optional named resolvers, listed in evaluation order. |

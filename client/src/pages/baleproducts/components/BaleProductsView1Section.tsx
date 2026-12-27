@@ -180,12 +180,7 @@ export function BaleProductsView1Section({
           const renderDropdownMenuTrigger = () => (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant={activeFilterCount > 0 ? "default" : "outline"}
-                  className="h-9 rounded-xl shadow-sm"
-                  data-testid="button-filters-dropdown"
-                >
+                <Button variant={activeFilterCount > 0 ? "default" : "outline"} data-testid="button-filters-dropdown">
                   <AlertCircle className="h-3.5 w-3.5 me-1.5" />
                   {t("baleproducts.filters")}
                   {activeFilterCount > 0 && (

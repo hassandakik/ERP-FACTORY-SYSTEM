@@ -47,13 +47,13 @@ export function FactoryPendingLoadingsToolbar({
         onValueChange={setSearchTerm}
         placeholder={t("factory-loading.searchCustomerLoadingProforma")}
         wrapperClassName="min-w-44 flex-1 sm:max-w-xl"
-        className="h-10 rounded-xl border-border/80 bg-background"
+        className="bg-background"
         aria-label={t("factory-loading.searchPendingLoadings")}
         data-testid="input-pending-loadings-search"
       />
       <Select value={sortOrder} onValueChange={(value) => setSortOrder(value as "newest" | "oldest" | "bales")}>
         <SelectTrigger
-          className="h-10 w-full rounded-xl sm:w-52"
+          className="w-full sm:w-52"
           aria-label={t("factory-loading.sortPendingLoadings")}
           data-testid="select-pending-loadings-sort"
         >
@@ -67,7 +67,7 @@ export function FactoryPendingLoadingsToolbar({
       </Select>
       <Select value={customerFilter} onValueChange={setCustomerFilter}>
         <SelectTrigger
-          className="h-10 w-full rounded-xl sm:w-48"
+          className="w-full sm:w-48"
           aria-label={t("factory-loading.filterByCustomer")}
           data-testid="select-pending-loadings-customer"
         >
@@ -88,7 +88,7 @@ export function FactoryPendingLoadingsToolbar({
       <Button
         variant="outline"
         size="icon"
-        className="h-10 w-10 shrink-0 rounded-xl"
+        className="shrink-0"
         title={t("factory-loading.refreshPendingLoadings")}
         aria-label={t("factory-loading.refreshPendingLoadings")}
         onClick={voidAsync(() =>

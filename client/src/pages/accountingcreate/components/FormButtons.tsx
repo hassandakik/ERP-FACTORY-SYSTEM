@@ -15,17 +15,10 @@ export function FormButtons({
   const { t } = useModuleTranslation(accountingcreateCatalog);
   return (
     <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-5">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onCancel}
-        disabled={isPending}
-        data-testid="button-cancel"
-        className="rounded-lg"
-      >
+      <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} data-testid="button-cancel">
         {t("accountingcreate.clearFields")}
       </Button>
-      <Button type="submit" disabled={isPending} data-testid="button-save" className="gap-2 rounded-lg px-5">
+      <Button type="submit" disabled={isPending} data-testid="button-save" className="gap-2">
         {isPending ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (

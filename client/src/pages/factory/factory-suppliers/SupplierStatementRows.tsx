@@ -109,7 +109,6 @@ export function SupplierStatementRows({
             key={f}
             variant={statDateFilter === f ? "default" : "outline"}
             size="sm"
-            className="text-xs"
             onClick={() => setStatDateFilter(f)}
             data-testid={`button-stat-date-filter-${f}`}
           >

@@ -27,7 +27,7 @@ export function CurrencyToggle() {
         variant="outline"
         size="sm"
         onClick={toggleCurrency}
-        className="font-mono text-xs"
+        className="font-mono"
         data-testid="button-currency-toggle"
         title={rateDescription}
         aria-label={t("currency.currencySwitch", {
@@ -44,7 +44,7 @@ export function CurrencyToggle() {
           variant="outline"
           size="sm"
           onClick={openDailyRateEditor}
-          className="font-mono text-xs"
+          className="font-mono"
           data-testid="button-change-daily-rate"
           title={t("currency.changeTodaysRate", {
             baseCurrency,

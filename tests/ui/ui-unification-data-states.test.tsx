@@ -114,7 +114,7 @@ it.each(listCases)(
     if (endpoint === "/api/factory/sheets-sacks") expect(screen.queryByText("Total Sheets")).toBeNull();
 
     reply = respond(200, []);
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText(empty)).toBeInTheDocument();
     expect(screen.queryByText(error)).toBeNull();
@@ -196,7 +196,7 @@ it("withholds ledger balances when transactions load but the opening balance fai
   expect(screen.getByTestId("button-print")).toBeDisabled();
 
   openingReply = respond(200, { balance: 25 });
-  fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Try again" }));
   expect(await screen.findByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
   expect(screen.getByTestId("row-voucher-91")).toHaveTextContent(/\$\s*55\b/);
   expect(api.callsTo("GET", "/api/accounts/customer/101/transactions").length).toBeGreaterThanOrEqual(2);
@@ -216,7 +216,7 @@ it("separates failed ledger transactions from a successful empty period", async 
   expect(screen.queryByText("No transactions")).toBeNull();
 
   reply = respond(200, []);
-  fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No transactions")).toBeInTheDocument();
   expect(screen.getByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
 });
@@ -270,7 +270,7 @@ it("withholds cached ledger totals when the replacement complete snapshot fails"
   expect(screen.queryByTestId("row-voucher-91")).toBeNull();
   expect(screen.getByTestId("button-print")).toBeDisabled();
   failed = false;
-  fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(error.closest('[role="alert"]') as HTMLElement).getByRole("button", { name: "Try again" }));
   expect(await screen.findByTestId("row-opening-balance")).toHaveTextContent(/\$\s*25\b/);
 });
 
@@ -309,7 +309,7 @@ it("reserves Customer not found for a 404 and offers retry for a service error",
   expect(screen.queryByText("Customer not found")).toBeNull();
 
   reply = respond(404, { message: "Customer not found" });
-  fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Customer not found")).toBeInTheDocument();
 });
 
@@ -381,7 +381,7 @@ it("withholds stock-on-the-way empty copy and partial totals when item loading f
   expect(screen.queryByTestId("text-total-items")).toBeNull();
 
   reply = respond(200, { c: [], i: [] });
-  fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No stock on the way")).toBeInTheDocument();
 });
 
@@ -398,6 +398,6 @@ it("distinguishes the stock detail endpoint's 404 from a failed details request"
   expect(screen.queryByText("Stock item not found")).toBeNull();
 
   reply = respond(404);
-  fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+  fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Stock item not found")).toBeInTheDocument();
 });

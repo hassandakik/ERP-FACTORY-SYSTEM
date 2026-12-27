@@ -89,8 +89,7 @@ export function StockEntryTabSection({
               {showHistory && onOpenHistory && (
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="stock-entry-toolbar-button h-9 gap-1.5 rounded-xl px-3 text-xs font-semibold"
+                  className="stock-entry-toolbar-button gap-1.5"
                   onClick={onOpenHistory}
                   data-testid="button-stock-entry-history"
                 >
@@ -100,8 +99,7 @@ export function StockEntryTabSection({
               )}
               <Button
                 variant="ghost"
-                size="sm"
-                className="stock-entry-toolbar-button h-9 gap-1.5 rounded-xl border px-3 text-xs font-semibold"
+                className="stock-entry-toolbar-button gap-1.5"
                 onClick={() => {
                   setAdminAuthOpen(true);
                   setPendingCreateName("");

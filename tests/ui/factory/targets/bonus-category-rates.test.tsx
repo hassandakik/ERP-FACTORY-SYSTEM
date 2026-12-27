@@ -209,7 +209,7 @@ describe("Production bonus category rates", () => {
     expect(alert).toHaveTextContent("History unavailable");
     expect(screen.queryByLabelText("Search rate history")).not.toBeInTheDocument();
     failHistory = false;
-    await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Rate change history (3)")).toBeInTheDocument();
     expect(screen.getByText("3 matches · Page 1 / 1")).toBeInTheDocument();
   });

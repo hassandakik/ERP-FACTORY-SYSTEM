@@ -52,7 +52,7 @@
   "chat.couldNotParseFile": "Impossible d'analyser le fichier",
   "chat.couldNotVerifyThe": "Impossible de vérifier le taux USD/ZMW approuvé.",
   "chat.cr": "Ct",
-  "chat.createItem": "Créer l’article",
+  "chat.createItem": "Ajouter l’article",
   "chat.createOptionalTransfer": "Créer un transfert optionnel",
   "chat.createStockItem": "Créer un article de stock ?",
   "chat.createVoucher": "Créer une pièce {type} ?",

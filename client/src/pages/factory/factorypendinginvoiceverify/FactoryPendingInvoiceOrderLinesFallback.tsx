@@ -39,7 +39,6 @@ export function FactoryPendingInvoiceOrderLinesFallback({
           variant="outline"
           size="sm"
           onClick={() => setShowRecoverDialog(true)}
-          className="border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200"
           data-testid="button-recover-bales-from-notice"
         >
           <RefreshCw className="me-2 h-4 w-4" />

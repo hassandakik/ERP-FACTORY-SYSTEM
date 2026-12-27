@@ -11,7 +11,7 @@
   "barcodelookup.baleHasBeenDeleted": "Bale has been deleted from all linked records.",
   "barcodelookup.baleLookup": "Bale Lookup",
   "barcodelookup.baleNotFound": "Bale not found",
-  "barcodelookup.baleNotStockOnly": "This bale is not IN_STOCK. Only in-stock bales can be used as replacements.",
+  "barcodelookup.baleNotStockOnly": "This bale is not in stock. Only in-stock bales can be used as replacements.",
   "barcodelookup.baleOriginalErpStock": "Bale and original ERP stock quantity restored. The original removal remains in the audit history.",
   "barcodelookup.baleProductChanged": "Bale product changed successfully.",
   "barcodelookup.baleReferenceDetails": "Bale Reference Details",

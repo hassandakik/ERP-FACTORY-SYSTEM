@@ -94,8 +94,7 @@ export function StockGroupItemsView({
           {!posUser && canChangeExistingRecords && (
             <Button
               variant="outline"
-              size="sm"
-              className="ms-auto h-9 gap-1.5 rounded-xl border-destructive-soft-border bg-background/70 text-destructive-soft-foreground shadow-sm hover:bg-destructive-soft dark:bg-rose-950/20"
+              className="ms-auto gap-1.5 border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
               onClick={() => setArchiveDialogOpen(true)}
               data-testid="button-archive-group"
             >

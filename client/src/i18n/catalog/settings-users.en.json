@@ -88,7 +88,7 @@
   "settings-users.couldNotUpdateReport": "Could not update Report Builder access",
   "settings-users.createALoginAccount": "Create a login account. You can configure permissions after creation.",
   "settings-users.createAndEditVouchers": "Create and edit vouchers",
-  "settings-users.createUser": "Create User",
+  "settings-users.createUser": "Add User",
   "settings-users.createVoucher": "Create Voucher",
   "settings-users.creating": "Creating…",
   "settings-users.custom": "Custom · {customCount} {value}",

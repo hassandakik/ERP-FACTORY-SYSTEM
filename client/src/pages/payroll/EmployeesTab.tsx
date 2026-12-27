@@ -85,7 +85,7 @@ export function EmployeesTab({
             value={empSearch}
             onValueChange={setEmpSearch}
             wrapperClassName="min-w-0 flex-1 lg:max-w-xl"
-            className="h-10 bg-background"
+            className="h-9 bg-background"
             data-testid="input-employee-search"
           />
 
@@ -95,10 +95,8 @@ export function EmployeesTab({
                 <Button
                   key={status}
                   size="sm"
-                  variant="ghost"
-                  className={`h-8 rounded-md px-3 ${
-                    empStatusFilter === status ? "bg-background shadow-xs hover:bg-background" : "text-muted-foreground"
-                  }`}
+                  variant={empStatusFilter === status ? "secondary" : "ghost"}
+                  aria-pressed={empStatusFilter === status}
                   onClick={() => setEmpStatusFilter(status)}
                   data-testid={`button-emp-filter-${status.toLowerCase()}`}
                 >
@@ -109,7 +107,7 @@ export function EmployeesTab({
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10" data-testid="button-employee-groups">
+                <Button variant="outline" data-testid="button-employee-groups">
                   <Users className="me-2 h-4 w-4" />
                   {t("payroll.groups")}
                   <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
@@ -139,7 +137,7 @@ export function EmployeesTab({
             {canChangeExistingRecords && employeeStaff.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-10" data-testid="button-open-payroll-actions">
+                  <Button variant="outline" data-testid="button-open-payroll-actions">
                     {t("payroll.payrollActions")}
                     {pendingBonusCount > 0 && (
                       <Badge className="ms-2" variant="default">
@@ -169,7 +167,7 @@ export function EmployeesTab({
             )}
 
             {canCreateEmployee && (
-              <Button className="h-10" onClick={actions.openCreateEmployee} data-testid="button-create-employee">
+              <Button onClick={actions.openCreateEmployee} data-testid="button-create-employee">
                 <Plus className="me-2 h-4 w-4" />
                 {t("payroll.newEmployee")}
               </Button>

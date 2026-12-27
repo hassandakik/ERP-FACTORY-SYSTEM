@@ -124,7 +124,7 @@ describe("Insurance members", () => {
       company: { companyType: "factory", role: "View Only" },
       api: (api) => api.get(MEMBERS, () => answer),
     });
-    const retry = await screen.findByRole("button", { name: "Retry" }, { timeout: 5000 });
+    const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 });
     expect(screen.getByText("Members offline")).toBeInTheDocument();
     answer = [];
     await page.user.click(retry);

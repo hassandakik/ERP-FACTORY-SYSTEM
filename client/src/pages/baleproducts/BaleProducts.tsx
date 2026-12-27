@@ -81,11 +81,7 @@ export function BaleProductsContent({
       {isAdmin && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="border-border bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-card/80"
-              data-testid="button-actions-menu"
-            >
+            <Button variant="outline" data-testid="button-actions-menu">
               {t("baleproducts.actions")}
               <ChevronDown className="h-3 w-3 ms-2" />
             </Button>
@@ -122,7 +118,6 @@ export function BaleProductsContent({
             }
           }}
           data-testid="button-create-product"
-          className="bg-blue-600 text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           <Plus className="h-4 w-4 me-2" />
           {t("baleproducts.createProduct")}

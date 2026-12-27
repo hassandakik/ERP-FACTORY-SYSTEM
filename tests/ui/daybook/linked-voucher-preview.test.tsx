@@ -64,7 +64,7 @@ describe("a linked voucher", () => {
     const page = open({ api: (api) => api.get("/api/vouchers/5", respond(400, { message: "no" })) });
     expect(await screen.findByText("Could not load voucher details.")).toBeInTheDocument();
     page.api.get("/api/vouchers/5", { ...voucher(5, "Journal", "300"), companyId: 30 });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Fuel")).toBeInTheDocument();
   });
 

@@ -37,7 +37,7 @@
   "cost-centers.loadingTotals": "جارٍ تحميل الإجماليات…",
   "cost-centers.manual": "يدوي",
   "cost-centers.name": "الاسم",
-  "cost-centers.newCostCenter": "مركز تكلفة جديد",
+  "cost-centers.newCostCenter": "إضافة مركز تكلفة",
   "cost-centers.next": "التالي",
   "cost-centers.noAllocatedTransactionsIn": "لا توجد معاملات موزعة في هذا النطاق الزمني.",
   "cost-centers.noMatchingCenters": "لا توجد مراكز مطابقة. أنشئ مركزاً لبدء تتبع التكاليف.",

@@ -1,3 +1,4 @@
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./useAccountsLegacyStatementModel.ts
 import { searchAny } from "@shared/searchNormalization";
@@ -93,7 +94,7 @@ export function useAccountsLegacyStatementSharing() {
         sendOnReceipt,
         sendOnJournal,
       });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     invalidate: [waRuleKey],

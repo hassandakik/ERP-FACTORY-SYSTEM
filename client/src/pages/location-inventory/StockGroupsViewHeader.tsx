@@ -157,8 +157,7 @@ export function StockGroupsActionsBar({
 
       <Button
         variant="outline"
-        size="sm"
-        className="h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
+        className="gap-2"
         onClick={() => {
           setViewAllItems(true);
           setItemSearchTerm("");
@@ -170,8 +169,7 @@ export function StockGroupsActionsBar({
 
       <Button
         variant="outline"
-        size="sm"
-        className={`h-10 gap-2 rounded-xl px-4 shadow-sm ${showZeroStock ? "border-violet-400/60 bg-violet-500/10 text-violet-700 dark:text-violet-200" : "border-violet-200/80 bg-background/80 dark:border-violet-500/25"}`}
+        className="gap-2"
         aria-pressed={showZeroStock}
         onClick={() => setShowZeroStock(!showZeroStock)}
         data-testid="button-show-zero"
@@ -190,12 +188,7 @@ export function StockGroupsActionsBar({
       {canManageLocation && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="ms-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
-              data-testid="button-location-menu"
-            >
+            <Button variant="outline" className="ms-auto gap-2" data-testid="button-location-menu">
               {t("location-inventory.location2")} <ChevronDown className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
@@ -234,9 +227,9 @@ function InventoryExportOptions({
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
     <ReportExportMenu
-      size="sm"
+      size="default"
       align="start"
-      className="h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
+      className="gap-2"
       data-testid="button-export-dropdown"
       options={[
         {

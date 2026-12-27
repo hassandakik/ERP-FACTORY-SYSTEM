@@ -123,12 +123,7 @@ export function CustomerLoadingProductToolbar({
             </div>
           </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => setColumnsOpen(true)}
-          className="border-border bg-white shadow-sm dark:bg-slate-800/60"
-          data-testid="customer-loading-columns-button"
-        >
+        <Button variant="outline" onClick={() => setColumnsOpen(true)} data-testid="customer-loading-columns-button">
           <Columns3 className="me-2 h-4 w-4" />
           {t("factory-stock.columns")}
         </Button>

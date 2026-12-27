@@ -75,7 +75,7 @@
   "stockotw.quantity": "Quantity",
   "stockotw.rate": "Rate",
   "stockotw.refresh": "Refresh",
-  "stockotw.retry": "Retry",
+  "stockotw.retry": "Try again",
   "stockotw.search": "Search",
   "stockotw.searchByNameContainer": "Search by name, container, supplier, grade or category...",
   "stockotw.searchItemsInThis": "Search items in this group...",

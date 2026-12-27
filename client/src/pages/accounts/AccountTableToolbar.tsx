@@ -39,7 +39,6 @@ export function AccountTableToolbar({
       <Button
         variant={showZeroBalances ? "default" : "outline"}
         size="sm"
-        className="h-8 text-xs"
         onClick={() => setShowZeroBalances((visible) => !visible)}
         data-testid="button-show-zero-balances"
         aria-pressed={showZeroBalances}

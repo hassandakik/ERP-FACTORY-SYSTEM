@@ -83,7 +83,7 @@ export function POSContainerTrackingContent({
         />
 
         {hasActiveFilters ? (
-          <Button variant="ghost" size="sm" className="h-9 shrink-0 gap-2" onClick={clearFilters}>
+          <Button variant="ghost" className="shrink-0 gap-2" onClick={clearFilters}>
             <FilterX className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">{t("pos.pOSContainerTrackingContent.clear")}</span>
           </Button>
@@ -129,7 +129,7 @@ export function POSContainerTrackingContent({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-9 w-full gap-2" data-testid="button-pos-container-columns">
+            <Button variant="outline" className="w-full gap-2" data-testid="button-pos-container-columns">
               <Columns3 className="h-4 w-4" aria-hidden="true" />
               {t("pos.pOSContainerTrackingContent.columns")}
             </Button>
