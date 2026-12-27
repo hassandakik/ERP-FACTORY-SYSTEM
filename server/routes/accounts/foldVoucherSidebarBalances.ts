@@ -20,7 +20,6 @@ export function foldVoucherSidebarBalances({
   const assetBalances = new Map<number, Movement>();
   const supplierBalances = new Map<number, Decimal>();
   const employeeBalances = new Map<number, Movement>();
-  const factorySupplierBalances = new Map<number, Decimal>();
 
   const addMovement = (
     target: Map<number, Movement>,
@@ -53,11 +52,6 @@ export function foldVoucherSidebarBalances({
       const existing = supplierBalances.get(row.supplierId) || ZERO;
       supplierBalances.set(row.supplierId, existing.plus(toMoney(row.supplierNet)));
     }
-
-    if (row.factorySupplierId) {
-      const existing = factorySupplierBalances.get(row.factorySupplierId) || ZERO;
-      factorySupplierBalances.set(row.factorySupplierId, existing.plus(toMoney(row.factorySupplierVoucherPaidUsd)));
-    }
   }
 
   // Opening balance only applies in the parent company's context (see
@@ -89,7 +83,6 @@ export function foldVoucherSidebarBalances({
     assetBalances,
     supplierBalances,
     employeeBalances,
-    factorySupplierBalances,
     calculateSignedBalance,
   };
 }

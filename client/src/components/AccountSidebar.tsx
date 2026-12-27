@@ -23,6 +23,7 @@ export default function AccountSidebar({
   paymentAccountId = 0,
   paymentAccountType = "",
   voucherTotal = 0,
+  postedEffect,
   onCreateAccount,
   isFactoryCompany = false,
   onAutoCreateAccount,
@@ -52,6 +53,7 @@ export default function AccountSidebar({
     paymentAccountId,
     paymentAccountType,
     voucherTotal,
+    postedEffect,
     isFactoryCompany,
     onAutoCreateAccount,
   });

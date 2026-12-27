@@ -1,6 +1,7 @@
 // Extracted from ./AccountSidebar.tsx
 import { useEffect, useRef, KeyboardEvent } from "react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { nothingPosted, type PostedEffect } from "@/pages/vouchers/postedVoucherEffect";
 
 export interface Account {
   id: number;
@@ -32,6 +33,8 @@ export interface AccountSidebarProps {
   paymentAccountId?: number;
   paymentAccountType?: string;
   voucherTotal?: number;
+  /** What the voucher being edited has already posted to each account; its balances include it. */
+  postedEffect?: PostedEffect;
   onCreateAccount?: () => void;
   isFactoryCompany?: boolean;
   onAutoCreateAccount?: (name: string) => Promise<Account | null>;
@@ -50,6 +53,7 @@ export function useAccountSidebarState({
   paymentAccountId = 0,
   paymentAccountType = "",
   voucherTotal = 0,
+  postedEffect = nothingPosted,
   isFactoryCompany = false,
   onAutoCreateAccount,
 }: Pick<
@@ -64,6 +68,7 @@ export function useAccountSidebarState({
   | "paymentAccountId"
   | "paymentAccountType"
   | "voucherTotal"
+  | "postedEffect"
   | "isFactoryCompany"
   | "onAutoCreateAccount"
 >) {
@@ -102,7 +107,8 @@ export function useAccountSidebarState({
       const matchesFactoryCompanyAutoCreate = () => isFactoryCompany && onAutoCreateAccount && searchValue.trim();
       if (filteredAccounts.length > 0) {
         // Accounts exist — select highlighted (or first) just like ERP
-        const resolveIdx = () => highlightedIndex >= 0 && highlightedIndex < filteredAccounts.length ? highlightedIndex : 0;
+        const resolveIdx = () =>
+          highlightedIndex >= 0 && highlightedIndex < filteredAccounts.length ? highlightedIndex : 0;
         const idx = resolveIdx();
         onSelectAccount(filteredAccounts[idx]);
       } else if (matchesFactoryCompanyAutoCreate()) {
@@ -113,7 +119,7 @@ export function useAccountSidebarState({
   };
   // Calculate projected balances based on voucher entries
   const getProjectedBalance = (account: Account): number => {
-    const currentBalance = Number(account.balance ?? 0);
+    const currentBalance = Number(account.balance ?? 0) - postedEffect(account.type, account.id);
     let adjustment = 0;
     const isPaymentAccount = account.id === paymentAccountId && account.type === paymentAccountType;
 

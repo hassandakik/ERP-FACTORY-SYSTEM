@@ -44,8 +44,4 @@ export function registerAccountLedgerListRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
-
-  // 30-second TTL cache for voucher-sidebar results (keyed by companyId).
-  // The sidebar shows aggregate balances; stale data for 30 s is acceptable because
-  // TanStack Query on the client invalidates this query after every voucher mutation.
 }

@@ -1,5 +1,5 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
-import { balanceAfterLine } from "../voucherMoney";
+import { JournalBalance } from "./JournalBalance";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
@@ -19,7 +19,6 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
     money,
     filteredJournalAccounts,
     formatAmount,
-    getAccountBalance,
     handleJournalAccountSelect,
     handleJournalKeyDown,
     handleJournalTypeChange,
@@ -43,8 +42,7 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
         <tbody>
           {journalFields.map((field, index) => {
             const entry = journalEntries[index];
-            const currentBalance = entry?.accountId > 0 ? getAccountBalance(entry.accountType, entry.accountId) : 0;
-            const displayBalance = balanceAfterLine(currentBalance, entry, money);
+            const newBalance = model.getNewBalance(entry);
             return (
               <tr key={field.id} className="border-t hover:bg-muted/20 transition-colors">
                 <JournalEntryRowInputs
@@ -122,22 +120,10 @@ export function JournalEntriesEditorSection({ model, scheduleAccountBlur }: Jour
                                 applyEventKeyArrowRight();
                               }}
                             />
-                            {entry?.accountId > 0 && Number.isFinite(displayBalance) && (
+                            {newBalance !== undefined && (
                               <div className="text-xs text-muted-foreground ps-1">
                                 {tNode("vouchers.newBal", {
-                                  abs: (
-                                    <span
-                                      className={cn(
-                                        "font-mono",
-                                        displayBalance >= 0
-                                          ? "text-success-soft-foreground"
-                                          : "text-destructive-soft-foreground"
-                                      )}
-                                    >
-                                      {formatAmount(Math.abs(displayBalance))}{" "}
-                                      {displayBalance >= 0 ? t("vouchers.dr") : t("vouchers.cr")}
-                                    </span>
-                                  ),
+                                  abs: <JournalBalance balance={newBalance} formatAmount={formatAmount} />,
                                 })}
                               </div>
                             )}

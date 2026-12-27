@@ -25,9 +25,9 @@ function usdText(money: VoucherMoney, amount: string): string {
   return Number.isFinite(usd) ? String(usd) : "";
 }
 
-/** The source account's balance after save: an edit first takes back what the voucher had posted. */
-function projectedBalance(balance: number, total: number, original: number, isPayment: boolean): number {
-  return isPayment ? balance + original - total : balance - original + total;
+/** The source account's balance after save: an edit first takes back what the voucher had posted to it. */
+function projectedBalance(balance: number, total: number, posted: number, isPayment: boolean): number {
+  return isPayment ? balance - posted - total : balance - posted + total;
 }
 
 function shareOfBalance(balance: number, total: number): number {
@@ -60,7 +60,7 @@ export function usePaymentReceiptTabModel({
   onAutoCreateAccount,
   isAutoCreating,
   isEditMode,
-  originalTotal,
+  postedEffect,
   fxWallet,
   fxWalletsLoading,
   fxPaymentRate,
@@ -183,7 +183,8 @@ export function usePaymentReceiptTabModel({
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
   const saveDisabled = resolveSaveDisabled();
   const totalLabel = total > 0 ? money.format(total) : "—";
-  const projected = projectedBalance(accountBalance, usdTotal, originalTotal, isPayment);
+  const sourcePosted = postedEffect(paymentAccountType, paymentAccountId);
+  const projected = projectedBalance(accountBalance, usdTotal, sourcePosted, isPayment);
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
@@ -217,6 +218,7 @@ export function usePaymentReceiptTabModel({
     paymentAccountId,
     paymentAccountType,
     voucherTotal: usdTotal,
+    postedEffect,
     onCreateAccount: isFactoryCompany ? undefined : onCreateAccount,
     isFactoryCompany,
     onAutoCreateAccount,

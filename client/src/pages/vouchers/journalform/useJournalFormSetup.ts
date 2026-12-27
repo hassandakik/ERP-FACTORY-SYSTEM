@@ -72,6 +72,9 @@ export function useJournalFormSetup(props: JournalFormProps) {
   });
   const { data: sidebarAccounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts/voucher-sidebar", selectedCompany?.id],
+    // Opening a new or saved journal reads the balances again.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
 
   const [liveAccountSearch, setLiveAccountSearch] = useState("");

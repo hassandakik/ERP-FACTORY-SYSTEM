@@ -1,3 +1,4 @@
+import { JournalBalance } from "./JournalBalance";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -98,19 +99,8 @@ export function JournalAccountSidebar({ model }: { model: Model }) {
                   <div className="flex-1 truncate">
                     <div className="font-medium truncate">{account.name}</div>
                   </div>
-                  <div
-                    className={cn(
-                      "text-xs font-mono",
-                      account.type === "employee" || account.type === "supplier"
-                        ? balance >= 0
-                          ? "text-destructive-soft-foreground"
-                          : "text-success-soft-foreground"
-                        : balance >= 0
-                          ? "text-success-soft-foreground"
-                          : "text-destructive-soft-foreground"
-                    )}
-                  >
-                    {formatAmount(Math.abs(balance))}
+                  <div className="text-xs">
+                    <JournalBalance balance={balance} formatAmount={formatAmount} />
                   </div>
                 </button>
               );

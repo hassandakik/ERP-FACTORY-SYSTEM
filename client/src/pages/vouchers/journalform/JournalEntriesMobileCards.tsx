@@ -1,5 +1,5 @@
 // Extracted from ./JournalEntriesEditor.tsx to keep that module under the source-size cap.
-import { balanceAfterLine } from "../voucherMoney";
+import { JournalBalance } from "./JournalBalance";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -18,7 +18,6 @@ export function JournalEntriesMobileCards({ model, scheduleAccountBlur }: Journa
     money,
     filteredJournalAccounts,
     formatAmount,
-    getAccountBalance,
     handleJournalAccountSelect,
     handleJournalTypeChange,
     journalAccountSearchTerm,
@@ -39,8 +38,7 @@ export function JournalEntriesMobileCards({ model, scheduleAccountBlur }: Journa
     <div className="sm:hidden space-y-2">
       {journalFields.map((field, index) => {
         const entry = journalEntries[index];
-        const currentBalance = entry?.accountId > 0 ? getAccountBalance(entry.accountType, entry.accountId) : 0;
-        const projectedBalance = balanceAfterLine(currentBalance, entry, money);
+        const newBalance = model.getNewBalance(entry);
         return (
           <div
             key={field.id}
@@ -117,20 +115,10 @@ export function JournalEntriesMobileCards({ model, scheduleAccountBlur }: Journa
                     ))}
                   </div>
                 )}
-                {entry?.accountId > 0 && Number.isFinite(projectedBalance) && (
+                {newBalance !== undefined && (
                   <div className="text-xs text-muted-foreground ps-1 mt-0.5">
                     {tNode("vouchers.newBal", {
-                      abs: (
-                        <span
-                          className={cn(
-                            "font-mono",
-                            projectedBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                          )}
-                        >
-                          {formatAmount(Math.abs(projectedBalance))}{" "}
-                          {projectedBalance >= 0 ? t("vouchers.dr") : t("vouchers.cr")}
-                        </span>
-                      ),
+                      abs: <JournalBalance balance={newBalance} formatAmount={formatAmount} />,
                     })}
                   </div>
                 )}

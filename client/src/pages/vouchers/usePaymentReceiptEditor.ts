@@ -42,7 +42,7 @@ export function usePaymentReceiptEditor(shell: VoucherWorkspaceShell): PaymentRe
     entries: f.entries,
     total: f.total,
     money: voucherMoney(f.postingCurrency, f.postingRate),
-    originalTotal: f.originalTotal,
+    postedEffect: f.postedEffect,
     editVoucherId: base.editVoucherId,
     voucherNumber: queries.voucherToEdit?.voucherNumber,
     accounts: {
