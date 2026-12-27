@@ -7,7 +7,7 @@
 //   npm run build            (repository root: builds dist/)
 //   cd desktop && npm run stage:offline && npm run build:all   (or build:mac)
 
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,4 +48,27 @@ const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const run = (args) => execFileSync(npm, args, { cwd: out, stdio: "inherit", shell: process.platform === "win32" });
 run(["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"]);
 run(["install", "--omit=dev", "--no-save", "--no-audit", "--no-fund", EMBEDDED_POSTGRES]);
+
+// npm links the patched deepmerge (package.json overrides) to a path on this
+// build machine; the user's PC needs the files themselves.
+for (const holder of ["", "node_modules/puppeteer-extra-plugin-user-preferences"]) {
+  const target = path.join(out, holder, "node_modules", "deepmerge");
+  rmSync(target, { recursive: true, force: true });
+  cpSync(path.join(repo, "vendor", "secure-deepmerge"), target, { recursive: true });
+}
+
+/** Links that lead nowhere or outside the staged folder: they would be broken on the user's PC. */
+function brokenLinks(directory, root = realpathSync(directory)) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(directory, entry.name);
+    if (!lstatSync(file).isSymbolicLink()) return entry.isDirectory() ? brokenLinks(file, root) : [];
+    return existsSync(file) && realpathSync(file).startsWith(root + path.sep) ? [] : [file];
+  });
+}
+
+const broken = brokenLinks(out);
+if (broken.length) {
+  console.error(`These links would be broken on the user's PC:\n${broken.join("\n")}`);
+  process.exit(1);
+}
 console.log(`Staged ${out}`);

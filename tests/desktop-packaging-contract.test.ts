@@ -179,6 +179,7 @@ describe("desktop local server staged assets", () => {
         "package.json",
         "package-lock.json",
         "server/fonts/loading-report",
+        "vendor/secure-deepmerge",
       ];
       for (const item of paths) {
         mkdirSync(path.dirname(path.join(fixture, item)), { recursive: true });
@@ -242,6 +243,10 @@ describe("desktop local server staged assets", () => {
         stdio: "pipe",
       });
       const staged = path.join(fixture, "desktop", "build", "erp-server");
+      // The patched deepmerge must be files on the user's PC, not npm's link to this machine.
+      const patched = path.join(staged, "node_modules/deepmerge/package.json");
+      expect(readFileSync(patched, "utf8")).toContain("@hmd-internal/secure-deepmerge");
+      rmSync(path.join(staged, "node_modules"), { recursive: true });
       symlinkSync(path.join(repo, "node_modules"), path.join(staged, "node_modules"), "junction");
       const pdf = execFileSync(process.execPath, ["dist/index.js"], { cwd: staged, stdio: "pipe" });
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
