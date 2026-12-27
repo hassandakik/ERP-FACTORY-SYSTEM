@@ -1,16 +1,14 @@
-import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { Express } from "express";
-import { purchaseOrders } from "@shared/schema";
-import { eq } from "drizzle-orm";
 
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { poImportBackfillInput } from "./purchaseOrderRouteSchemas";
-import { db } from "../../db";
+
 import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { backfillPoImport } from "../../services/containers/backfillPoImport";
 
 /** The company's "PURCHASES" expense ledger account, created when it does not exist yet. */
 async function purchasesLedgerAccount(companyId: number) {
@@ -72,30 +70,7 @@ export function registerPoImportBackfillRoute(app: Express) {
         const backfillSupplier = po.supplierId ? await storage.getSupplierById(po.supplierId) : null;
 
         // Create voucher for this PO with double-entry bookkeeping
-        await db.transaction(async (tx) => {
-          // Phase 22 (C): through the engine, engine-numbered (was
-          // PO-{po}-BACKFILL-{Date.now()}, read nowhere), same posting identity.
-          // Dr Purchases (expense) / Cr the supplier (payable).
-          const narration = `PO ${po.poNumber} - Container ${container.containerNumber} (Backfilled)`;
-          const { voucher: created } = await postFactoryVoucherTx(tx, {
-            companyId,
-            voucherType: "Purchase",
-            voucherDate: container.importDate,
-            description: `${container.containerNumber} ${backfillSupplier?.legalName || "Unknown Supplier"}`,
-            sourceModule: "ERP",
-            source: {
-              sourceType: "po-import-backfill",
-              sourceId: `${companyId}:${po.id}`,
-              phase: "purchase",
-            },
-            lines: [
-              { ledgerAccountId: purchasesAccount.id, debit: po.itemsTotal || "0", narration },
-              { supplierId: po.supplierId, credit: po.itemsTotal || "0", narration },
-            ],
-          });
-          // The PO's voucher link commits with the voucher (wave 7).
-          await tx.update(purchaseOrders).set({ voucherId: created.id }).where(eq(purchaseOrders.id, po.id));
-        });
+        await backfillPoImport({ po, container, companyId, backfillSupplier, purchasesAccount });
 
         backfilledCount++;
       }

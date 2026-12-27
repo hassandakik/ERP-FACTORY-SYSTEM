@@ -12,6 +12,7 @@ import { parseSupplierStockGroupId, parseUpdateSupplierInput } from "./supplierV
 import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "../../services/suppliers/supplierPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 import { createSupplierTx, updateSupplierTx } from "./supplierServiceHelpers";
+import { linkSupplierToStockGroup } from "../../services/suppliers/linkSupplierToStockGroup";
 export { createSupplierTx, updateSupplierTx, type SupplierPatch } from "./supplierServiceHelpers";
 
 async function requireSupplier(supplierId: number, companyId: number) {
@@ -202,23 +203,7 @@ export const supplierService = {
     }
 
     // Phase 21 (B): the change and its audit commit together.
-    const updated = await db.transaction(async (tx) => {
-      const row = await supplierRepository.updateStockGroup(supplierId, companyId, stockGroupId, tx);
-      if (!row) throw new SupplierRouteError(404, "Supplier not found");
-      await logAudit(
-        {
-          ...actor,
-          companyId,
-          action: "update",
-          tableName: "suppliers",
-          recordId: supplierId,
-          recordIdentifier: supplier.legalName,
-          changes: { stockGroupId: { old: supplier.stockGroupId ?? null, new: stockGroupId } },
-        },
-        tx
-      );
-      return row;
-    });
+    const updated = await linkSupplierToStockGroup({ supplierId, companyId, stockGroupId, actor, supplier });
 
     return updated;
   },

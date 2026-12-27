@@ -30,6 +30,7 @@ import { registerPriorityPrintPreflightRoutes } from "./registerPriorityPrintPre
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { effectivePriorityScanPosition, priorityScanColor } from "./priorityScanConfigChoice";
+import { deletePriorityScanConfig } from "../../../../services/factory/customer-orders/priority-scan-config/deletePriorityScanConfig";
 
 // The Priority Scan control sends { color?, enabled: true, priority? }. The
 // handler keeps its approved-colour, priority-range and admin-only checks.
@@ -268,29 +269,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
         const actorId = req.session.userId == null ? null : String(req.session.userId);
         const actorName = String(req.session.username ?? req.session.userId ?? "unknown");
 
-        const cleared = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-
-          const activeRows = await loadActivePriorityRows(tx, companyId);
-          const targetWasActive = activeRows.some((row) => row.orderId === orderId);
-
-          const deleted = await tx
-            .delete(customerOrderPriorityScanConfigs)
-            .where(
-              and(
-                eq(customerOrderPriorityScanConfigs.companyId, companyId),
-                eq(customerOrderPriorityScanConfigs.orderId, orderId)
-              )
-            )
-            .returning({ id: customerOrderPriorityScanConfigs.id });
-
-          if (targetWasActive) {
-            const remainingIds = activeRows.filter((row) => row.orderId !== orderId).map((row) => row.id);
-            await rewriteActivePriorityQueue(tx, companyId, remainingIds, actorId, actorName);
-          }
-
-          return deleted.length > 0;
-        });
+        const cleared = await deletePriorityScanConfig({ companyId, orderId, actorId, actorName });
 
         return res.json({ success: true, cleared });
       } catch (error: unknown) {

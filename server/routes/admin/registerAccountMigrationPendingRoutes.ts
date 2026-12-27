@@ -1,7 +1,7 @@
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../../db";
+import { eq, sql } from "drizzle-orm";
+
 import { requireAuth, requireRole } from "../../auth";
 import { logger } from "../../lib/logger";
 import {
@@ -10,7 +10,7 @@ import {
   getAccessibleCompanyIds,
   getCompanyAccessContext,
 } from "../../security/companyAccessBoundary";
-import { auditLog, ledgerAccounts } from "@shared/schema";
+import { ledgerAccounts } from "@shared/schema";
 import {
   EXECUTE_ACTION,
   UNDO_ACTION,
@@ -34,6 +34,7 @@ const MAX_CODE_LENGTH = 50;
 
 export { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
 import { AccountMigrationConflict } from "../../services/accounting/accountMigration/accountMigrationConflict";
+import { loadPendingAccountMigrations } from "../../services/admin/loadPendingAccountMigrations";
 
 export function positiveInt(value: unknown): number | null {
   const parsed = Number(value);
@@ -240,20 +241,7 @@ export function registerAccountMigrationPendingRoutes(app: Express) {
         const companyIds = [...accessible].sort((left, right) => left - right);
         if (companyIds.length === 0) return res.json([]);
 
-        const rows = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT
-            set_config('app.company_scope_maintenance', 'off', true),
-            set_config('app.current_company_id', ${String(context.activeCompanyId)}, true),
-            set_config('app.authorized_company_ids', ${companyIds.join(",")}, true)`);
-          return tx
-            .select()
-            .from(auditLog)
-            .where(
-              and(inArray(auditLog.companyId, companyIds), inArray(auditLog.action, [EXECUTE_ACTION, UNDO_ACTION]))
-            )
-            .orderBy(desc(auditLog.createdAt))
-            .limit(500);
-        });
+        const rows = await loadPendingAccountMigrations({ context, companyIds });
 
         const undone = new Set(rows.filter((row) => row.action === UNDO_ACTION).map((row) => row.recordIdentifier));
         const pending = rows

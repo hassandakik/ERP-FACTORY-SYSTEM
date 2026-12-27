@@ -16,9 +16,10 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { noBodyByIdInput, updateTransferInput } from "./baleTransferRoutesSchemas";
 import { strictIds } from "../../services/helpers/companyOwnership";
-import { baleTransfers, baleTransferItems, productionBales } from "@shared/schema";
+import { baleTransfers, baleTransferItems } from "@shared/schema";
 import { registerBaleTransferCreateRoutes, allBalesOwned } from "./registerBaleTransferCreateRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { deleteBaleTransfer } from "../../services/bale-reprint-and-settings/deleteBaleTransfer";
 
 /** The transfer when it belongs to `companyId`; every route by id goes through this. */
 async function ownTransfer(transferId: number, companyId: number) {
@@ -125,22 +126,7 @@ export function registerBaleTransferRoutes(app: Express) {
           return res.status(400).json({ message: "Only PENDING transfers can be deleted" });
         }
 
-        await db.transaction(async (tx) => {
-          const items = await tx.select().from(baleTransferItems).where(eq(baleTransferItems.transferId, transferId));
-
-          for (const item of items) {
-            await tx
-              .update(productionBales)
-              .set({
-                locationId: transfer.sourceLocationId,
-                updatedAt: sql`now()`,
-              })
-              .where(and(eq(productionBales.id, item.productionBaleId), eq(productionBales.companyId, companyId)));
-          }
-
-          await tx.delete(baleTransferItems).where(eq(baleTransferItems.transferId, transferId));
-          await tx.delete(baleTransfers).where(eq(baleTransfers.id, transferId));
-        });
+        await deleteBaleTransfer({ transferId, transfer, companyId });
 
         res.json({ success: true });
       } catch (error: unknown) {

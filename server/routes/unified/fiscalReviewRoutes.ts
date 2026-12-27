@@ -24,6 +24,7 @@ import {
   UNIFIED_FINANCIAL_POSTING_RELEASED,
 } from "../../middleware/unifiedAccountingRolloutBoundary";
 import { scopeFields, allowedSignoff, failure } from "./fiscalReviewRoutesHelpers";
+import { loadFiscalReviewAudit } from "../../services/unified/loadFiscalReviewAudit";
 const iso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
 const reviewScope = z.object({
@@ -150,20 +151,7 @@ export function registerFiscalReviewRoutes(app: Express) {
   app.get("/api/accounting/fiscal-review/audit", ...gate, async (req: Request, res: Response) => {
     try {
       const companyId = company(req);
-      const rows = await db.transaction(async (tx) => {
-        await assertTransactionCompanyScope(tx, companyId);
-        return resultRows<Record<string, unknown>>(
-          await tx.execute(sql`
-     SELECT id,action,table_name,record_id,record_identifier,
-      user_id,username,created_at::text AS recorded_at,changes
-     FROM audit_log WHERE company_id=${companyId}
-      AND table_name IN(
-       'fiscal_period_closures','accounting_fiscal_review_signoffs',
-       'accounting_fiscal_reviewed_closures','accounting_fiscal_review_policy')
-     ORDER BY id DESC LIMIT 250
-    `)
-        );
-      });
+      const rows = await loadFiscalReviewAudit(companyId);
       res.setHeader("Cache-Control", "no-store");
       return res.json({ companyId, events: rows, limit: 250, provisional: false });
     } catch (e) {

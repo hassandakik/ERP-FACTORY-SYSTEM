@@ -14,14 +14,14 @@ import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sqlArray } from "../../../lib/sqlArray";
 import { vouchers, voucherEntries, locations } from "@shared/schema";
-import { eq, and, or, inArray, sql, isNull, isNotNull } from "drizzle-orm";
+import { eq, and, or, sql, isNull, isNotNull } from "drizzle-orm";
 import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
-import { writeAuditEvent } from "../../../services/audit";
-import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
+
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { reassignOrphanedRecords } from "../../../services/admin/deleted-items/reassignOrphanedRecords";
 
 const reassignInput = {
   query: emptyQuery,
@@ -133,48 +133,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
         }
 
         const actor = sessionRetirementActor(req);
-        const outcome = await db.transaction(async (tx) => {
-          const vouchersToUpdate = await tx
-            .select()
-            .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)))
-            .orderBy(vouchers.id)
-            .for("update");
-          if (vouchersToUpdate.length !== ids.length) return { missing: true as const };
-
-          const closedThrough = await companyClosedThrough(companyId, tx);
-          const closed = vouchersToUpdate.filter(
-            (v) =>
-              isDateInClosedPeriod(closedThrough, String(v.voucherDate)) ||
-              isDateInClosedPeriod(closedThrough, String(v.effectiveDate ?? v.voucherDate))
-          );
-          if (closed.length) return { closed: closed.map((v) => v.voucherNumber), closedThrough };
-
-          await tx
-            .update(vouchers)
-            .set({ locationId: newLocation.id, locationName: newLocation.name })
-            .where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)));
-          for (const voucher of vouchersToUpdate) {
-            await writeAuditEvent(
-              {
-                userId: actor.userId,
-                username: actor.username,
-                companyId,
-                action: "update",
-                tableName: "vouchers",
-                recordId: voucher.id,
-                recordIdentifier: voucher.voucherNumber,
-                changes: {
-                  locationId: { old: voucher.locationId, new: newLocation.id },
-                  locationName: { old: voucher.locationName, new: newLocation.name },
-                  reason: { new: "orphaned-records-reassign" },
-                },
-              },
-              tx
-            );
-          }
-          return { updated: vouchersToUpdate.length };
-        });
+        const outcome = await reassignOrphanedRecords({ companyId, ids, newLocation, actor });
 
         if ("missing" in outcome) {
           return res.status(400).json({ message: "Some vouchers not found or belong to different company" });

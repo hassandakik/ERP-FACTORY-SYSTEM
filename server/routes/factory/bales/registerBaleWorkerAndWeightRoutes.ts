@@ -15,12 +15,13 @@ import {
   factoryWorkers,
   factoryV3LoadBales,
   factoryInvoiceLoadingBales,
-  factoryBaleProductionAttributions,
 } from "@shared/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { assignWorkerToBales } from "../../../services/factory/bales/assignWorkerToBales";
+import { assignBaleWorker } from "../../../services/factory/bales/assignBaleWorker";
 
 export function registerBaleWorkerAndWeightRoutes(app: Express) {
   app.patch(
@@ -52,28 +53,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
           .limit(1);
         if (!worker) return res.status(400).json({ message: "Worker is inactive or belongs to another company" });
 
-        const updated = await db.transaction(async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
-          const [updatedBale] = await tx
-            .update(factoryBales)
-            .set({ finalizedBy: numericWorkerId, workerName: worker.fullName, updatedAt: new Date() })
-            .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
-            .returning();
-          if (!updatedBale) return null;
-
-          // A worker-only correction must not silently move production between
-          // teams. Preserve the position snapshot, but keep the worker snapshot
-          // synchronized for Stock Entry bales that have attribution records.
-          await tx
-            .update(factoryBaleProductionAttributions)
-            .set({ workerId: numericWorkerId, workerNameSnapshot: worker.fullName })
-            .where(
-              and(
-                eq(factoryBaleProductionAttributions.companyId, companyId),
-                eq(factoryBaleProductionAttributions.baleId, id)
-              )
-            );
-          return updatedBale;
-        });
+        const updated = await assignBaleWorker({ numericWorkerId, worker, id, companyId });
 
         if (!updated) return res.status(404).json({ message: "Bale not found" });
         res.json(updated);
@@ -116,26 +96,7 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
           .limit(1);
         if (!worker) return res.status(400).json({ message: "Worker is inactive or belongs to another company" });
 
-        const updatedIds = await db.transaction(async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
-          const updatedBales = await tx
-            .update(factoryBales)
-            .set({ finalizedBy: numericWorkerId, workerName: worker.fullName, updatedAt: new Date() })
-            .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, numericIds)))
-            .returning({ id: factoryBales.id });
-          const ids = updatedBales.map((bale) => bale.id);
-          if (ids.length > 0) {
-            await tx
-              .update(factoryBaleProductionAttributions)
-              .set({ workerId: numericWorkerId, workerNameSnapshot: worker.fullName })
-              .where(
-                and(
-                  eq(factoryBaleProductionAttributions.companyId, companyId),
-                  inArray(factoryBaleProductionAttributions.baleId, ids)
-                )
-              );
-          }
-          return ids;
-        });
+        const updatedIds = await assignWorkerToBales({ numericWorkerId, worker, companyId, numericIds });
 
         res.json({ updated: updatedIds.length, workerId: numericWorkerId });
       } catch (error: unknown) {

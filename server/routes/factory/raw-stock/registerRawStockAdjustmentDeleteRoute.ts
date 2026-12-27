@@ -2,7 +2,7 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
-import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
+
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -17,14 +17,15 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
-import { toMoney } from "../../../lib/money";
+
 import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
-import { ZERO } from "./registerRawStockAdjustmentReadRoutes";
+
 import { registerRawStockAdjustmentCreateRoute } from "./registerRawStockAdjustmentCreateRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { deleteRawStockAdjustment } from "../../../services/factory/raw-stock/deleteRawStockAdjustment";
 
 export function registerRawStockAdjustmentDeleteRoute(app: Express) {
   registerRawStockAdjustmentCreateRoute(app);
@@ -74,36 +75,7 @@ export function registerRawStockAdjustmentDeleteRoute(app: Express) {
 
           // Wave 11: restoring a deduction reverses its write-off (WASTE) in the
           // daily factory stock journal.
-          await db.transaction((tx) =>
-            withFactoryValuationEventTx(
-              tx,
-              companyId,
-              "WASTE",
-              { sourceType: "factory-raw-deduct-restore", sourceId: id },
-              async () => {
-                let remaining = toMoney(adj.kg);
-                for (const row of stockRows) {
-                  if (remaining.lte("0.001")) break;
-                  const received = toMoney(row.receivedKg);
-                  // Add back all remaining to this row (newest first)
-                  await tx
-                    .update(factoryRawStock)
-                    .set({ receivedKg: received.plus(remaining).toFixed(3) })
-                    .where(eq(factoryRawStock.id, row.id));
-                  remaining = ZERO;
-                }
-                // Hard-delete the DEDUCT record
-                await tx
-                  .delete(factoryRawMaterialAdjustments)
-                  .where(
-                    and(
-                      eq(factoryRawMaterialAdjustments.id, id),
-                      eq(factoryRawMaterialAdjustments.companyId, companyId)
-                    )
-                  );
-              }
-            )
-          );
+          await deleteRawStockAdjustment({ companyId, id, adj, stockRows });
         } else {
           // For ADD / REMOVE: soft-delete + clean up linked daybook entries and vouchers
           await db.transaction(async (tx) => {

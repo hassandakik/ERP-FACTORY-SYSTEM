@@ -19,11 +19,7 @@ import { writeWorkbook } from "../../../../excelHelper";
 import { buildSafeFilename, contentDisposition } from "../../../../lib/contentDisposition";
 import {
   buildTripPoExport,
-  groupFrozenTripArticles,
   type PostedTripPoSource,
-  suggestedErpPoCharges,
-  tripErpContainerNumber,
-  tripErpPoNumber,
   type TripPoExportResult,
   type TripPoExportChoice,
 } from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
@@ -42,6 +38,8 @@ import {
   assertExportMigration,
   ensureExistingIsSame,
 } from "./loadingDispatchPoExportRoutesHelpers";
+import { prepareTripPoDownload } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/prepareTripPoDownload";
+import { loadTripPoExportSetup } from "../../../../services/factory/customer-orders/loading-dispatch-po-export/loadTripPoExportSetup";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
@@ -70,24 +68,7 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
   app.get(base + "/po-export/setup", requireAuth, access, async (req, res) => {
     try {
       const scope = await reqScope(req);
-      const setup = await db.transaction(async (tx) => {
-        const source = await loadPostedTripPoSourceTx(tx, scope);
-        const prior = await findTripPoExportTx(tx, scope, source.financialId);
-        return {
-          status: source.status,
-          revision: source.revision,
-          sourceFingerprint: source.sourceFingerprint,
-          factoryCustomerTotal: source.customerTotal,
-          factoryGoodsSubtotal: source.goodsSubtotal,
-          poNumber: tripErpPoNumber(scope.companyId, scope.orderId, scope.dispatchId),
-          containerNumber: tripErpContainerNumber(scope.companyId, scope.orderId, scope.dispatchId),
-          articles: groupFrozenTripArticles(source),
-          suggested: suggestedErpPoCharges(source),
-          previousExport: prior,
-          importInstructions:
-            "Download the PO Import .xlsx file, then open Normal ERP → PO Import, upload, validate, select the ERP supplier, and manually import. Downloading does not create an ERP supplier balance.",
-        };
-      });
+      const setup = await loadTripPoExportSetup(scope);
       res.set("Cache-Control", "private, no-store");
       return res.json(setup);
     } catch (error) {
@@ -151,22 +132,7 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
           fail("PO_PREVIEW_REQUIRED", "Preview this exact ERP PO file before downloading", 400);
         }
         const choice = choiceFrom(data.choice);
-        const initial = await db.transaction(async (tx) => {
-          const source = await loadPostedTripPoSourceTx(tx, scope);
-          if (
-            source.sourceFingerprint !== data.expectedSourceFingerprint ||
-            source.revision !== data.expectedRevision
-          ) {
-            fail("TRIP_PO_SOURCE_CHANGED", "Trip was updated since the workbook preview", 409);
-          }
-          const exportData = buildTripPoExport(source, choice);
-          if (exportData.exportFingerprint !== data.expectedExportFingerprint) {
-            fail("PO_PREVIEW_CHANGED", "ERP rates, charges or supplier changed; preview the file again", 409);
-          }
-          const prior = await findTripPoExportTx(tx, scope, source.financialId);
-          await ensureExistingIsSame(prior, source, exportData);
-          return { source, exportData };
-        });
+        const initial = await prepareTripPoDownload({ scope, data, choice });
         // Generate the real .xlsx before recording a successful generation.
         // No long-running buffered workbook writer while holding order locks.
         const workbook = buildTripPoImportWorkbook(initial.exportData);

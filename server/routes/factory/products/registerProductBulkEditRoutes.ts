@@ -7,11 +7,8 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../helpers/_helpers";
-import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import {
-  editableProductBalesScope,
-  syncLinkedBaleProductName,
-} from "../../../services/factory/products/syncLinkedBaleProductName";
+import { factoryBaleProducts } from "@shared/schema";
+
 import { eq, and, or, inArray, ilike } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
@@ -20,27 +17,11 @@ import {
   bulkToggleActiveInput,
   deleteFactoryByIdInput,
 } from "../../../services/factory/products/factoryProductSchemas";
+import { renameProductAndItsBales } from "../../../services/factory/products/renameProductAndItsBales";
 
 /** Renames one product with its bales and linked names; undefined when the company has no such product. */
 function renameProductAndBales(companyId: number, item: { id: number; newName: string }) {
-  return db.transaction(async (tx) => {
-    const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
-    const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
-    if (!existing) return undefined;
-    const [product] = await tx
-      .update(factoryBaleProducts)
-      .set({ name: item.newName, updatedAt: new Date() })
-      .where(scope)
-      .returning();
-    if (product && product.name !== existing.name) {
-      await tx
-        .update(factoryBales)
-        .set({ productName: product.name, updatedAt: new Date() })
-        .where(editableProductBalesScope(product.id, companyId));
-      await syncLinkedBaleProductName(tx, product, product.name);
-    }
-    return product;
-  });
+  return renameProductAndItsBales({ item, companyId });
 }
 
 export function registerProductBulkEditRoutes(app: Express) {

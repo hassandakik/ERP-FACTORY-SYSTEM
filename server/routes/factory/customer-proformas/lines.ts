@@ -21,11 +21,10 @@ import { eq, and, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createProformaLineInput, deleteProformaLineInput } from "./customerProformaRouteSchemas";
 import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
-import { loadProformaPriceDefaults } from "../../../services/factory/customer-proformas/proformaPriceDefaults";
-import { addLineToOpenLoadingPlans } from "../../../services/factory/customer-proformas/openLoadingPlanLines";
-import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
+
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { addCustomerProformaLine } from "../../../services/factory/customer-proformas/addCustomerProformaLine";
 
 const DUPLICATE_LINE = "Article code already exists in this proforma";
 
@@ -71,23 +70,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         // unfinished linked loadings. The snapshot previously stayed frozen,
         // so verification showed a scanned new article as "Not Requested".
         // Preserve all existing per-loading quantities and finalized history.
-        const [line] = await db.transaction(async (tx) => {
-          const defaults = await loadProformaPriceDefaults(tx, {
-            companyId,
-            customerId: proforma.customerId,
-            destination: proforma.destination,
-          });
-          const pricing = resolveFactoryProformaPricing(
-            parsed,
-            defaults.get(normalizeFactoryPriceCode(parsed.articleCode)) ?? {}
-          );
-          const [inserted] = await tx
-            .insert(customerProformaLines)
-            .values({ ...parsed, ...pricing })
-            .returning();
-          await addLineToOpenLoadingPlans(tx, companyId, inserted);
-          return [inserted];
-        });
+        const [line] = await addCustomerProformaLine({ companyId, proforma, parsed });
         // Sync — new line changes reservedNotYetLoaded for this proforma
         await syncProformaReservations(db, companyId, parsed.proformaId);
 

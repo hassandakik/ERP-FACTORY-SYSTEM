@@ -25,6 +25,8 @@ import { buildPostedTripInvoiceWorkbook } from "./postedTripInvoiceWorkbook";
 import { OverviewError } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewError";
 import { loadPostedTripInvoiceData } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData";
 import { sendHttpError } from "../../../../lib/httpHandlers";
+import { loadTripInvoiceLines } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadTripInvoiceLines";
+import { loadOrderOverviewReport } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadOrderOverviewReport";
 const prefix = "/api/factory/customer-orders/:id/loading-dispatches/order-overview";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 async function scope(req: Request): Promise<{ companyId: number; orderId: number }> {
@@ -130,29 +132,7 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
   app.get(prefix + "/report.xlsx", requireAuth, access, async (req, res) => {
     try {
       const s = await scope(req);
-      const payload = await db.transaction(async (tx) => {
-        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-        const overview = await loadFactoryDispatchOrderOverviewTx(tx, s.companyId, s.orderId);
-        if (!overview) throw new OverviewError(404, "FACTORY_ORDER_NOT_FOUND", "Loading order not found");
-        const history = [];
-        let cursor: string | null = null;
-        let hasMore = false;
-        // Cap Excel audit at 1,000 events to prevent large memory exports.
-        // The in-app activity timeline remains unlimited and cursor-paginated.
-        for (let page = 0; page < 10; page++) {
-          const result = await loadDispatchOrderHistoryPageTx(tx, {
-            ...s,
-            source: "ALL",
-            cursor,
-            limit: 100,
-          });
-          history.push(...result.entries);
-          hasMore = result.hasMore;
-          cursor = result.nextCursor;
-          if (!hasMore || !cursor) break;
-        }
-        return { overview, history, hasMore };
-      });
+      const payload = await loadOrderOverviewReport(s);
       const filename = buildSafeFilename(
         [
           "Factory_Dispatch_Overview",
@@ -183,39 +163,7 @@ function registerPostedTripInvoiceRoutes(app: Express) {
       const context = await scope(req);
       const dispatchId = parseId(req.params.dispatchId);
       if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
-      const lines = await db.transaction(async (tx) => {
-        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-        const [financial] = resultRows(
-          await tx.execute(sql`
-          SELECT id,snapshot_revision,goods_subtotal::text AS "goodsSubtotal"
-          FROM factory_dispatch_trip_financials
-          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
-            AND dispatch_id=${dispatchId} AND status IN ('POSTED','CONSOLIDATED')
-          LIMIT 1
-        `)
-        );
-        if (!financial)
-          throw new OverviewError(
-            409,
-            "DISPATCH_TRIP_NOT_POSTED",
-            "Trip must be financially posted before invoice export"
-          );
-        const records = resultRows(
-          await tx.execute(sql`
-          SELECT article_code AS "articleCode",product_name AS "productName",
-            pricing_mode AS "pricingMode",unit_price::text AS "unitPrice",
-            weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
-          FROM factory_dispatch_trip_financial_bales
-          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
-            AND dispatch_id=${dispatchId} AND financial_id=${Number(financial.id)}
-            AND snapshot_revision=${Number(financial.snapshot_revision)}
-          ORDER BY article_code,product_name,bale_id
-        `)
-        );
-        if (!records.length)
-          throw new OverviewError(409, "DISPATCH_TRIP_LINES_MISSING", "Posted trip has no frozen bale pricing");
-        return { goodsSubtotal: String(financial.goodsSubtotal), lines: records };
-      });
+      const lines = await loadTripInvoiceLines({ context, dispatchId });
       res.setHeader("Cache-Control", "private, no-store");
       return res.json(lines);
     } catch (error) {

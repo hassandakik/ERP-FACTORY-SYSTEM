@@ -5,17 +5,7 @@ import {
   customerOrderLines,
   customerOrderBales,
   customerOrderCharges,
-  customerProformas,
-  customerProformaLines,
-  proformaStockReservations,
   factoryRawMaterialAdjustments,
-  factoryContainers,
-  factoryRawStock,
-  factoryMixBatchSources,
-  factoryContainerCommissions,
-  factoryDutyAuditLog,
-  factoryFxAllocations,
-  factoryWasteEntries,
   vouchers,
   voucherEntries,
   salesItems,
@@ -29,6 +19,8 @@ import {
 import type { permanentDeleteStep } from "./permanentDeleteStep";
 import type { Request, Response } from "express";
 import { writeAuditEvent } from "../../../services/audit";
+import { purgeFactoryContainer } from "../../../services/admin/deleted-items/purgeFactoryContainer";
+import { purgeCustomerProforma } from "../../../services/admin/deleted-items/purgeCustomerProforma";
 
 type PermanentDeleteStepResult = Awaited<ReturnType<typeof permanentDeleteStep>>;
 
@@ -55,22 +47,7 @@ export async function permanentDeleteCustomerProforma({
   pd1: { pd1: Extract<PermanentDeleteStepResult, { done: false }>; req: Request; res: Response }["pd1"];
 }) {
   const { itemId, companyId, audit } = pd1;
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT 1 FROM ${customerProformas} t WHERE t.id = ${itemId} FOR UPDATE`);
-    const row = await snapshotRow(tx, customerProformas, itemId);
-    const lines = await tx
-      .delete(customerProformaLines)
-      .where(eq(customerProformaLines.proformaId, itemId))
-      .returning();
-    const reservations = await tx
-      .delete(proformaStockReservations)
-      .where(eq(proformaStockReservations.proformaId, itemId))
-      .returning();
-    await tx
-      .delete(customerProformas)
-      .where(and(eq(customerProformas.id, itemId), eq(customerProformas.companyId, companyId)));
-    await audit(tx, "customer_proformas", row, { lines, reservations });
-  });
+  await purgeCustomerProforma({ itemId, companyId, audit });
 }
 
 export async function permanentDeleteFactoryRawMaterialAdjustment({
@@ -96,54 +73,7 @@ export async function permanentDeleteFactoryContainer({
   // RESTRICT tables must be cleared manually; CASCADE tables
   // (factory_offload_additional_charges, factory_container_other_charges,
   //  factory_container_profit_snapshots) are handled automatically.
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT 1 FROM ${factoryContainers} t WHERE t.id = ${itemId} FOR UPDATE`);
-    const row = await snapshotRow(tx, factoryContainers, itemId);
-    const ids = (rows: { id: number }[]) => rows.map((r) => r.id);
-    const dependents = {
-      wasteEntryIds: ids(
-        await tx
-          .delete(factoryWasteEntries)
-          .where(eq(factoryWasteEntries.containerId, itemId))
-          .returning({ id: factoryWasteEntries.id })
-      ),
-      dutyAuditLogIds: ids(
-        await tx
-          .delete(factoryDutyAuditLog)
-          .where(eq(factoryDutyAuditLog.containerId, itemId))
-          .returning({ id: factoryDutyAuditLog.id })
-      ),
-      fxAllocationIds: ids(
-        await tx
-          .delete(factoryFxAllocations)
-          .where(eq(factoryFxAllocations.containerId, itemId))
-          .returning({ id: factoryFxAllocations.id })
-      ),
-      commissionIds: ids(
-        await tx
-          .delete(factoryContainerCommissions)
-          .where(eq(factoryContainerCommissions.containerId, itemId))
-          .returning({ id: factoryContainerCommissions.id })
-      ),
-      // mix_batch_sources refs both container and raw_stock — delete before raw_stock
-      mixBatchSourceIds: ids(
-        await tx
-          .delete(factoryMixBatchSources)
-          .where(eq(factoryMixBatchSources.containerId, itemId))
-          .returning({ id: factoryMixBatchSources.id })
-      ),
-      rawStockIds: ids(
-        await tx
-          .delete(factoryRawStock)
-          .where(eq(factoryRawStock.containerId, itemId))
-          .returning({ id: factoryRawStock.id })
-      ),
-    };
-    await tx
-      .delete(factoryContainers)
-      .where(and(eq(factoryContainers.id, itemId), eq(factoryContainers.companyId, companyId)));
-    await audit(tx, "factory_containers", row, dependents);
-  });
+  await purgeFactoryContainer({ itemId, companyId, audit });
 }
 
 export async function permanentDeleteOrphanedPosSale({

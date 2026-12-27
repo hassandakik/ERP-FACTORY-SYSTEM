@@ -9,10 +9,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
 import { resultRows } from "../../../../lib/queryResult";
-import {
-  DispatchFinancialSourceError,
-  loadDispatchTripFinancialSource,
-} from "../../../../services/factory/dispatchTripFinancialSource";
+import { loadDispatchTripFinancialSource } from "../../../../services/factory/dispatchTripFinancialSource";
 import {
   accountAcceptsCharge,
   accountAcceptsOffset,
@@ -32,7 +29,6 @@ import {
   fail,
   safeId,
   text,
-  loadFinancial,
   relevantRevision,
   loadCharges,
   loadAccounts,
@@ -41,6 +37,7 @@ import {
   logChange,
   type Account,
 } from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeHelpers";
+import { loadDispatchFinancialPreview } from "../../../../services/factory/customer-orders/loading-dispatch-financial-charge/loadDispatchFinancialPreview";
 
 const loadingsAccess = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 const BASE = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
@@ -82,38 +79,7 @@ export function registerFactoryLoadingDispatchFinancialRoutes(app: Express): voi
   app.get(BASE + "/financial-preview", requireAuth, loadingsAccess, async (req, res) => {
     try {
       const scope = await requestScope(req);
-      const preview = await db.transaction(async (tx) => {
-        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-        // The financial table may not exist until the owner runs the final SQL.
-        const financial = await loadFinancial(tx, scope);
-        const [charges, accounts] = await Promise.all([
-          loadCharges(tx, scope, financial),
-          loadAccounts(tx, scope.companyId),
-        ]);
-        let source: Awaited<ReturnType<typeof loadDispatchTripFinancialSource>> | null = null;
-        let sourceError: { code: string; message: string } | null = null;
-        try {
-          source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, scope.dispatchId);
-        } catch (error) {
-          if (!(error instanceof DispatchFinancialSourceError)) throw error;
-          sourceError = { code: error.code, message: error.message };
-        }
-        const totals = source ? buildTripChargePreview(source.goodsSubtotal, charges) : null;
-        return {
-          status: financial?.status ?? "DRAFT",
-          currency: financial?.currency ?? "USD",
-          revision: relevantRevision(financial),
-          source,
-          sourceError,
-          totals,
-          charges,
-          chargeFingerprint: tripChargeFingerprint(charges),
-          accounts,
-          canEdit: Boolean(source && (!financial || ["DRAFT", "REVERSED"].includes(financial.status))),
-          postingEnabled: false,
-          postingNotice: "Financial finalization and account posting will be enabled in Phase 4.",
-        };
-      });
+      const preview = await loadDispatchFinancialPreview(scope);
       res.set("Cache-Control", "private, no-store");
       return res.json(preview);
     } catch (error) {

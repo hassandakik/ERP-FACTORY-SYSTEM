@@ -11,6 +11,7 @@ import { createApprovalInput, reviewApprovalInput, approvalActionInput } from ".
 import { getSessionUserId } from "../../lib/requestContext";
 import { listMyApprovals, listCompanyApprovals } from "./approvalListHandlers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { markApprovalExecuted } from "../../services/approval/markApprovalExecuted";
 
 const requireApprover = requireRole("Admin");
 
@@ -244,27 +245,7 @@ export function registerApprovalRoutes(app: Express) {
           return res.status(400).json({ message: "Request must be approved before it can be executed" });
         }
         // Phase 21 (B): the write and its audit commit together.
-        const updated = await db.transaction(async (tx) => {
-          const [written] = await tx
-            .update(approvalRequests)
-            .set({ status: "executed", executedAt: new Date() })
-            .where(eq(approvalRequests.id, id))
-            .returning();
-          await logAudit(
-            {
-              userId,
-              username,
-              companyId,
-              action: "update",
-              tableName: "approval_requests",
-              recordId: id,
-              recordIdentifier: `Executed: ${existing.actionType}`,
-              changes: { status: { old: "approved", new: "executed" } },
-            },
-            tx
-          );
-          return written;
-        });
+        const updated = await markApprovalExecuted({ id, userId, username, companyId, existing });
         res.json(updated);
       } catch (e: unknown) {
         sendHttpError(res, e);

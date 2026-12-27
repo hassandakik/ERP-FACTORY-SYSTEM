@@ -11,18 +11,16 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBales, customerOrders, customerOrderBales, customers, customerOrderBaleRemovals } from "@shared/schema";
-import { eq, and, sql, ilike, inArray } from "drizzle-orm";
+
+import { factoryBales, customerOrders, customerOrderBales, customers } from "@shared/schema";
+import { eq, and, sql, ilike } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-import {
-  lockCustomerOrderTx,
-  syncOrderTotalsTx,
-} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
+
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { swapOrderBales } from "../../../../services/factory/customer-orders/bale-scanning/swapOrderBales";
 
 // The barcode lookup screen sends both reference numbers; the handler keeps its
 // own required and same-bale checks.
@@ -135,73 +133,7 @@ export function registerOrderBaleSwapRoutes(app: Express) {
         .where(and(eq(customerOrders.id, orderBale.orderId), eq(customerOrders.companyId, companyId)));
       if (!order) return res.status(404).json({ message: "Associated order not found" });
 
-      await db.transaction(async (tx) => {
-        // Phase 22 (C), DI7: the order row is locked before the order changes,
-        // and both bales are re-read locked so a concurrent swap or scan of the
-        // same bale cannot slip in between the checks above and the writes.
-        await lockCustomerOrderTx(tx, companyId, order.id);
-        const lockedBales = await tx
-          .select({ id: factoryBales.id, status: factoryBales.status })
-          .from(factoryBales)
-          .where(
-            and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, [currentBale.id, replacementBale.id]))
-          )
-          .for("update");
-        const lockedStatus = new Map(lockedBales.map((row) => [row.id, row.status]));
-        if (
-          lockedStatus.get(currentBale.id) !== currentBale.status ||
-          lockedStatus.get(replacementBale.id) !== "IN_STOCK"
-        ) {
-          throw new Error("The bales changed while the swap was being prepared; reload and try again");
-        }
-
-        // 5. Update customerOrderBales to point to the replacement bale (keep priceUsed unchanged)
-        await tx
-          .update(customerOrderBales)
-          .set({
-            baleId: replacementBale.id,
-            baleReference: replacementBale.referenceNumber,
-            weight: replacementBale.weightKg,
-            articleCode: replacementBale.articleCode || null,
-            baleName: replacementBale.productName || null,
-          })
-          .where(eq(customerOrderBales.id, orderBale.id));
-
-        // 6. Return current bale to IN_STOCK
-        await tx
-          .update(factoryBales)
-          .set({ status: "IN_STOCK", updatedAt: new Date() })
-          .where(eq(factoryBales.id, currentBale.id));
-
-        // 7. Set replacement bale to the same status as the current bale
-        await tx
-          .update(factoryBales)
-          .set({ status: currentBale.status, updatedAt: new Date() })
-          .where(eq(factoryBales.id, replacementBale.id));
-
-        // 8. Audit log
-        await tx.insert(customerOrderBaleRemovals).values({
-          orderId: order.id,
-          baleId: currentBale.id,
-          referenceNumber: currentBale.referenceNumber,
-          articleCode: currentBale.articleCode || null,
-          productName: currentBale.productName || null,
-          weightKg: currentBale.weightKg,
-          removedByUserId: userId,
-          removedByUsername: username
-            ? `${username} (swapped → ${replacementBale.referenceNumber})`
-            : `swap → ${replacementBale.referenceNumber}`,
-        });
-
-        // 9. Recalculate order totals
-        await recalculateOrderTotals(tx, order.id);
-
-        // 10. The invoice's customer balance (FINALIZED, row locked), the INVOICE /
-        // ORDER_VERIFIED daybook row and the invoice journal follow the new total
-        // in this transaction (phase 22 C; the balance was read and rewritten
-        // with no lock, as a float).
-        await syncOrderTotalsTx(tx, companyId, order.id);
-      });
+      await swapOrderBales({ companyId, order, currentBale, replacementBale, orderBale, userId, username });
 
       const [finalOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, order.id));
       res.json({

@@ -11,16 +11,11 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
-import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
-import { factoryBales, customerOrders, customerOrderBales, customerOrderBaleRemovals } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+
+import { factoryBales, customerOrders, customerOrderBales } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-import {
-  lockCustomerOrderTx,
-  syncOrderTotalsTx,
-} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
+
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { registerOrderEmptyBalesRoute } from "./registerOrderEmptyBalesRoute";
 import { registerOrderBaleDeleteRoute } from "./registerOrderBaleDeleteRoute";
@@ -33,6 +28,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { returnOrderBaleToStock } from "../../../../services/factory/customer-orders/bale-scanning/returnOrderBaleToStock";
 
 // Takes only the bale id (parseId in the handler); the Bale Explorer and
 // Bales History screens post {}.
@@ -111,47 +107,7 @@ function registerBaleReturnToStockRoutes(app: Express) {
           });
         }
 
-        await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-          // Phase 22 (C), DI7: the order row is locked before it changes.
-          await lockCustomerOrderTx(tx, companyId, orderId);
-          // 5. Remove from customer_order_bales
-          await tx.delete(customerOrderBales).where(eq(customerOrderBales.id, orderBale.id));
-
-          // 6. Return bale to IN_STOCK
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(eq(factoryBales.id, baleId));
-
-          // 7. Audit log
-          await tx.insert(customerOrderBaleRemovals).values({
-            orderId,
-            baleId,
-            referenceNumber: bale.referenceNumber,
-            articleCode: bale.articleCode || null,
-            productName: bale.productName || null,
-            weightKg: bale.weightKg,
-            removedByUserId: userId,
-            removedByUsername: username,
-          });
-
-          // 8. Recalculate order totals (regenerates order lines + grand total)
-          await recalculateOrderTotals(tx, orderId);
-          await reversePriorityAllocationForDeletedBaleTx(tx, {
-            companyId,
-            baleId,
-            detachedOrderId: orderId,
-            actor: String(username || userId || "unknown"),
-            actorId: userId,
-            reason: "Bale returned to stock",
-          });
-
-          // 9. The invoice's customer balance (FINALIZED, row locked), the INVOICE /
-          // ORDER_VERIFIED daybook row and the invoice journal follow the new total
-          // in this transaction (phase 22 C; was an unlocked float rewrite).
-          await syncOrderTotalsTx(tx, companyId, orderId);
-        });
+        await returnOrderBaleToStock({ companyId, orderId, orderBale, baleId, bale, userId, username });
 
         // Return updated order info for the frontend to display
         const [finalOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));

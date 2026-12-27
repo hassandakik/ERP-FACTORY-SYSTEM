@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T08:50:26.073Z",
+  "changes": [
+    "The database steps behind 50 more actions, such as swapping bales, repricing orders and undoing payroll, now live in their own named business functions. Nothing changes in how the screens work."
+  ]
+}
