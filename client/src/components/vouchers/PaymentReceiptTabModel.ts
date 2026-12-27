@@ -16,10 +16,10 @@ import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
-/** A typed amount in USD for the account list, blank while there is no rate to convert it. */
 /** Tab accents as HSL channels, so callers can add their own opacity. */
 const ACCENT_HSL = { payment: "var(--primary)", receipt: "160 84% 39%" };
 
+/** A typed amount in USD for the account list, blank while there is no rate to convert it. */
 function usdText(money: VoucherMoney, amount: string): string {
   const usd = money.toUsd(parseFloat(amount));
   return Number.isFinite(usd) ? String(usd) : "";
