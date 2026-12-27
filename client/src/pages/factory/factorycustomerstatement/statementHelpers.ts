@@ -1,6 +1,5 @@
 import * as XLSX from "xlsx-js-style";
 import { type LedgerSplitFields, type NotInLedgerRowFields } from "./NotInLedgerParts";
-import { formatNumber } from "@/lib/format/numbers";
 import { factorySalesText } from "@/i18n/catalog/factory-sales";
 
 export interface CustomerInfo {
@@ -70,15 +69,6 @@ export function normalizePriceDestination(value: string): string {
   if (["LUBUMBASHI", "LSHI", "L'SHI", "L SHI"].includes(normalized)) return "L'SHI";
   if (normalized === "MALI 53") return "MALI";
   return normalized;
-}
-
-export function fmtMoney(value: number | null | undefined): string {
-  if (value == null || isNaN(value)) return "$0";
-  const abs = Math.abs(value);
-  if (abs % 1 === 0) {
-    return `$${Math.round(abs).toLocaleString()}`;
-  }
-  return `$${formatNumber(abs, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export interface PriceListLine {

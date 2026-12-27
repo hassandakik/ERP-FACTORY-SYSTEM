@@ -11,7 +11,6 @@ import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { parseDispatchClosureTarget, type DispatchClosureTarget } from "./dispatchCloseManifestWorkbook";
-import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
@@ -103,10 +102,6 @@ export interface Props {
   status: string;
   role: string;
   onChanged: () => void;
-}
-
-export function fmt(n: number | null | undefined, precision = 0) {
-  return n === null || n === undefined ? "—" : formatNumber(Number(n), { maximumFractionDigits: precision });
 }
 
 export function errorMessage(error: unknown) {

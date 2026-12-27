@@ -3,7 +3,6 @@
  *
  * Extracted from TransactionJournal.tsx during the Phase 4 god-file split.
  */
-import { formatDate } from "@/lib/format";
 import { formatNumber } from "@/lib/format/numbers";
 
 export function formatAmount(val: string | null | undefined) {
@@ -11,14 +10,6 @@ export function formatAmount(val: string | null | undefined) {
   const n = parseFloat(val);
   if (isNaN(n) || n === 0) return "—";
   return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-export function fmtDate(d: string) {
-  try {
-    return formatDate(d);
-  } catch {
-    return d;
-  }
 }
 
 export const COMPANY_COLORS = [

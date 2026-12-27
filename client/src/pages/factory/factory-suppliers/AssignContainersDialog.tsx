@@ -9,7 +9,7 @@ import { Package } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatNumber, formatKg } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
 
@@ -32,12 +32,6 @@ interface AssignContainersDialogProps {
   containers: DirectContainer[];
   onAssign: (containerIds: number[]) => void;
   isPending: boolean;
-}
-
-function fmtKg(v: string | null) {
-  if (!v) return null;
-  const n = parseFloat(v);
-  return isNaN(n) ? null : `${formatNumber(n, { maximumFractionDigits: 0 })} kg`;
 }
 
 function fmtAmt(v: string | null, cc: string) {
@@ -185,7 +179,7 @@ function AssignableContainerRow({
         </div>
         <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
           {c.origin && <span>{c.origin}</span>}
-          {fmtKg(c.totalKg) && <span>{fmtKg(c.totalKg)}</span>}
+          {c.totalKg && <span>{formatKg(c.totalKg, 0)}</span>}
           {fmtAmt(c.finalPayableAmount, c.currencyCode) && (
             <span className="font-medium text-foreground">
               {c.currencyCode === "USD"

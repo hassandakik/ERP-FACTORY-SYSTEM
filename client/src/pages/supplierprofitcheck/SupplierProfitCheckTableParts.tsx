@@ -1,10 +1,10 @@
+import { formatFixed } from "@/lib/format";
 // Extracted from ./SupplierProfitCheckTable.tsx
 import { useEffect, useRef, useState } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { ProfitCell } from "./components/ProfitCell";
 import { StatusBadge } from "./components/StatusBadge";
-import { fmt } from "./utils";
 import { QuantityInput } from "./SupplierProfitCheckTableQuantity";
 import type { ComputedRow } from "./types";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
@@ -105,7 +105,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
         onCommit={(value) => model.handleManualAvgChange(row.stockItemId, value)}
         model={model}
         navigationAttr="data-avg-input"
-        placeholder={row.avgSellingPrice != null ? fmt(row.avgSellingPrice) : "—"}
+        placeholder={row.avgSellingPrice != null ? formatFixed(row.avgSellingPrice) : "—"}
         className="h-7 w-20 text-end text-xs px-1.5 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         testId={`input-manual-avg-price-${row.stockItemId}`}
       />
@@ -143,7 +143,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
           onCommit={(value) => model.handleManualPoChange(row.stockItemId, value)}
           model={model}
           navigationAttr="data-po-input"
-          placeholder={row.poPrice != null ? fmt(row.poPrice) : "—"}
+          placeholder={row.poPrice != null ? formatFixed(row.poPrice) : "—"}
           className="h-7 w-20 text-end text-xs px-1.5 font-mono border-warning-soft-border focus-visible:ring-amber-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           testId={`input-manual-po-price-${row.stockItemId}`}
         />

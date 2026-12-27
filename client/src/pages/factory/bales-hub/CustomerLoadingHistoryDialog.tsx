@@ -1,9 +1,9 @@
+import { formatDateTime, formatCount, formatQuantity } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link } from "wouter";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatDateTime, formatNumber } from "../shared/customerLoadingFormat";
 import type { CustomerLoadingProduct, HistoryResponse } from "./customerLoadingTypes";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -55,7 +55,7 @@ export function CustomerLoadingHistoryDialog({
                 {data.history.map((row) => (
                   <tr key={`${row.sessionId}-${row.invoiceId}`} className="border-b">
                     <td className="px-3 py-2 whitespace-nowrap">
-                      {formatDateTime(row.lastScanAt || row.completedAt || row.startedAt)}
+                      {formatDateTime(row.lastScanAt || row.completedAt || row.startedAt, { placeholder: "—" })}
                     </td>
                     <td className="px-3 py-2">
                       <Link
@@ -70,8 +70,8 @@ export function CustomerLoadingHistoryDialog({
                       <div>{row.truckNo || "—"}</div>
                       <div className="text-xs text-muted-foreground">{row.driverName || ""}</div>
                     </td>
-                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatNumber(row.balesLoaded)}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{formatNumber(row.kgLoaded, 1)}</td>
+                    <td className="px-3 py-2 text-end font-medium tabular-nums">{formatCount(row.balesLoaded)}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{formatQuantity(row.kgLoaded, 1)}</td>
                     <td className="px-3 py-2">
                       <Badge variant="outline">{row.status}</Badge>
                     </td>

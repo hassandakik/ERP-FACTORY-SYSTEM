@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 /**
  * The All Daybook voucher list: header controls (hide amounts, hidden rows),
  * the desktop table, the mobile card list and the shared PaginationBar.
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { companyColor, fmtDate, formatAmount } from "../utils";
+import { companyColor, formatAmount } from "../utils";
 import { VoucherTypeBadge } from "./VoucherTypeBadge";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import {
@@ -94,7 +95,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       className={`border-b border-border transition-colors hover:bg-violet-50/60 dark:border-white/[0.06] dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
                     >
                       <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-muted-foreground">
-                        {fmtDate(v.voucherDate)}
+                        {formatDate(v.voucherDate)}
                       </TableCell>
                       <TableCell>
                         <span

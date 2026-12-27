@@ -26,6 +26,8 @@ export {
   formatNumber,
   formatPercent,
   formatQuantity,
+  formatOrDash,
+  formatTrimmed,
   formatStockBalance,
   type NumberFormatOptions,
 } from "./numbers";

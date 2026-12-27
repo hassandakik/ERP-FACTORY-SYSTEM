@@ -1,3 +1,4 @@
+import { formatCount, formatQuantity } from "@/lib/format";
 import { Package, PackageCheck, PackageX, PieChart, Truck } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
@@ -13,13 +14,12 @@ interface CustomerLoadingSummary {
 
 interface CustomerLoadingSummaryCardsProps {
   summary?: CustomerLoadingSummary;
-  formatNumber: (value: number, maximumFractionDigits?: number) => string;
 }
 
 const cardBase =
   "relative min-w-0 overflow-hidden rounded-2xl border px-5 py-5 shadow-sm transition-shadow hover:shadow-md";
 
-export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerLoadingSummaryCardsProps) {
+export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryCardsProps) {
   const { t, tNode } = useModuleTranslation(factoryStockCatalog);
   const coverage = Math.max(0, Math.min(100, summary?.productCoveragePct ?? 0));
 
@@ -40,14 +40,14 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
           </div>
         </div>
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
-          {formatNumber(summary?.totalProducts ?? 0)}
+          {formatCount(summary?.totalProducts ?? 0)}
         </div>
         <div className="relative mt-1 text-xs text-blue-800/75 dark:text-blue-100/70">
           {t("factory-stock.productsInCatalog")}
         </div>
       </div>
 
-      <LoadedProductsSection formatNumber={formatNumber} summary={summary} />
+      <LoadedProductsSection summary={summary} />
 
       <div className={`${cardBase} border-warning-soft-border bg-amber-50 dark:bg-card  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
@@ -60,7 +60,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
           </div>
         </div>
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
-          {formatNumber(summary?.neverLoadedProducts ?? 0)}
+          {formatCount(summary?.neverLoadedProducts ?? 0)}
         </div>
         <div className="relative mt-1 text-xs text-amber-900/70 dark:text-amber-100/70">
           {t("factory-stock.notYetLoaded")}
@@ -79,7 +79,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
           </div>
         </div>
         <div className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
-          {formatNumber(summary?.productCoveragePct ?? 0, 1)}%
+          {formatQuantity(summary?.productCoveragePct ?? 0, 1)}%
         </div>
         <div
           className="mt-3 h-2 overflow-hidden rounded-full bg-violet-200/80 dark:bg-violet-100/20"
@@ -108,23 +108,17 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
           </div>
         </div>
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
-          {formatNumber(summary?.totalBalesLoaded ?? 0)}
+          {formatCount(summary?.totalBalesLoaded ?? 0)}
         </div>
         <div className="relative mt-1 text-xs font-medium tabular-nums text-cyan-900/75 dark:text-cyan-100/80">
-          {tNode("factory-stock.kg4", { totalKgLoaded: formatNumber(summary?.totalKgLoaded ?? 0, 1) })}
+          {tNode("factory-stock.kg4", { totalKgLoaded: formatQuantity(summary?.totalKgLoaded ?? 0, 1) })}
         </div>
       </div>
     </div>
   );
 }
 
-function LoadedProductsSection({
-  formatNumber,
-  summary,
-}: {
-  formatNumber: CustomerLoadingSummaryCardsProps["formatNumber"];
-  summary: CustomerLoadingSummaryCardsProps["summary"];
-}) {
+function LoadedProductsSection({ summary }: { summary: CustomerLoadingSummaryCardsProps["summary"] }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <div className={`${cardBase} border-success-soft-border bg-emerald-50 dark:bg-card  `}>
@@ -138,7 +132,7 @@ function LoadedProductsSection({
         </div>
       </div>
       <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
-        {formatNumber(summary?.loadedProducts ?? 0)}
+        {formatCount(summary?.loadedProducts ?? 0)}
       </div>
       <div className="relative mt-1 text-xs text-emerald-800/75 dark:text-emerald-100/70">
         {t("factory-stock.previouslyLoaded")}

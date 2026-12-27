@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { formatWeekdayDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useState } from "react";
@@ -70,10 +69,6 @@ export function generateDateRange(start: string, end: string): string[] {
     cur.setDate(cur.getDate() + 1);
   }
   return dates;
-}
-
-export function formatDate(d: string) {
-  return formatWeekdayDate(d);
 }
 
 export function SummaryCard({

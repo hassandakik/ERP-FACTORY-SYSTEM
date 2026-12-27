@@ -1,5 +1,5 @@
 // Extracted from ./ProductComparisonCharts.tsx to keep that module under the source-size cap.
-import { formatDate } from "@/lib/format";
+import { formatKg, formatDate, formatQuantity, formatNumber } from "@/lib/format";
 import { type ComponentProps, memo, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Layers3, Package, TrendingDown, TrendingUp } from "lucide-react";
@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveChartPanel, ResponsiveChartViewport } from "@/components/ui/responsive-report";
 import type { ProductRow } from "@/pages/factory/productioncomparison/types";
-import { fmtKg, fmtNum, pctChange } from "@/pages/factory/productioncomparison/utils";
+import { pctChange } from "@/pages/factory/productioncomparison/utils";
 import { type ComparisonRange, isValidComparisonRange, parseLocalIsoDate, type ProductComparisonPeriod } from "./utils";
 import {
   normalizeArticle,
@@ -38,7 +38,7 @@ export function reportMap(rows: ProductRow[] | undefined): Map<string, ProductRo
 }
 
 export function formatMetric(value: number, metric: Metric): string {
-  return metric === "bales" ? fmtNum(value) : `${fmtKg(value)} kg`;
+  return metric === "bales" ? formatNumber(value) : formatKg(value);
 }
 
 export function metricValue(row: ProductRow | undefined, metric: Metric): number {
@@ -211,7 +211,7 @@ const ProductChartCard = memo(function ProductChartCard({
               <YAxis
                 allowDecimals={metric === "weight"}
                 tick={{ fontSize: 11, fill: "var(--pc-chart-label)" }}
-                tickFormatter={(value) => (metric === "bales" ? fmtNum(Number(value)) : fmtKg(Number(value)))}
+                tickFormatter={(value) => formatQuantity(value, 1)}
               />
               <Tooltip
                 contentStyle={{

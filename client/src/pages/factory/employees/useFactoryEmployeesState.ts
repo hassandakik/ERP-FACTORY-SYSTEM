@@ -9,7 +9,6 @@ import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { formatUsd } from "@/lib/moneyDisplay";
 
 import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "./readEmployeeDirectory";
@@ -40,12 +39,6 @@ export const emptyForm = {
   monthlySalary: "",
   joinDate: "",
 };
-
-export function fmt(val: string | number | null | undefined) {
-  const n = parseFloat(String(val || 0));
-  if (Number.isNaN(n)) return formatUsd(0, 0);
-  return n % 1 === 0 ? formatUsd(n, 0) : formatUsd(n, 2);
-}
 
 function invalidateEmployeeList(companyId: number | undefined) {
   void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, companyId) });

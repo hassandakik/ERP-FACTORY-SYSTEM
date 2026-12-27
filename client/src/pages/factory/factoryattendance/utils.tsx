@@ -28,7 +28,6 @@ export {
   buildRangeSheet,
   buildWeeklySheet,
   exportWeeklyExcel,
-  formatDate,
   generateDateRange,
   getWeekDays,
   localDateStr,
