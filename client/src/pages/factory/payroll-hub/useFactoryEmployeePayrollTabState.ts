@@ -83,6 +83,8 @@ export function useFactoryEmployeePayrollTabState() {
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
     queryFn: createQueryFn({ startDate, endDate, t }),
     enabled: false,
+    // loadPreview says why it failed; the general notice would replace that message.
+    meta: { silent: true },
   });
 
   useEffect(() => {
