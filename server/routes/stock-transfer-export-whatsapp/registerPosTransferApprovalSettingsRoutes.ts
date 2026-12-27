@@ -9,6 +9,7 @@ import { z } from "zod";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { fetchGreenApiChats, getGreenInstanceState, getWaSettings } from "../../services/whatsappService";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 type NoCostItem = { stockItemName: string; sourceLocationName: string; quantity: number };
 
@@ -39,7 +40,7 @@ export function errorResponse(res: Response, error: unknown) {
   ) {
     return res.status(409).json({ message: (error as Error).message, code });
   }
-  return res.status(500).json({ message: "Stock transfer approval could not be completed." });
+  return sendHttpError(res, error, { message: "Stock transfer approval could not be completed." });
 }
 
 // Both fields are required: null clears the delegate or the group. The handler

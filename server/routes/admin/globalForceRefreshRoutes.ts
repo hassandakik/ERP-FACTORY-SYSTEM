@@ -5,6 +5,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { issueGlobalForceRefresh, type ForceRefreshTarget } from "../../services/globalForceRefresh";
 import { broadcast } from "../../wsServer";
 import { BUILD_INFO_CHECK_MESSAGE_TYPE } from "../../../shared/realtimeInvalidation";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const ROUTES: ReadonlyArray<{ path: string; target: ForceRefreshTarget }> = [
   // The regular audience includes Developer; Admin and Owner have a separate signal.
@@ -45,7 +46,7 @@ export function registerGlobalForceRefreshRoutes(app: Express): void {
           return res.json({ ok: true, target, token: issued.token, issuedAt: issued.issuedAt });
         } catch (error) {
           logger.error("[GlobalForceRefresh] Could not issue reload", { error, target });
-          return res.status(500).json({ message: "Could not request user refresh" });
+          return sendHttpError(res, error, { message: "Could not request user refresh" });
         }
       }
     );

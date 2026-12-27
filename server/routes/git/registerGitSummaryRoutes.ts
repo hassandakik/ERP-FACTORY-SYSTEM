@@ -11,6 +11,7 @@ import {
   buildSummary,
 } from "../../lib/gitHelpers";
 import type { GitFilterQuery, EnrichedContainer } from "../../lib/gitHelpers";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 export function registerGitSummaryRoutes(
   app: Express,
@@ -92,7 +93,7 @@ export function registerGitSummaryRoutes(
         });
       } catch (err) {
         logger.error("[gitRoutes] summary error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );

@@ -9,6 +9,7 @@ import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRou
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 import { sha256Hex } from "../../lib/sha256";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export type SourceKind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
 
@@ -116,7 +117,7 @@ export function errorResponse(res: Response, e: unknown) {
       return res.status(409).json({ message: "Historical allocation conflicts with a changed or protected source" });
   }
   logger.error("Cost center historical request failed", { module: "cost-centers", error: e });
-  return res.status(500).json({ message: "Historical cost center operation failed" });
+  return sendHttpError(res, e, { message: "Historical cost center operation failed" });
 }
 
 function validDate(value: string): boolean {

@@ -78,7 +78,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
         if (/Bale not found|Print reference does not match|Invalid|requires|must contain/i.test(message)) {
           return res.status(400).json({ message });
         }
-        return res.status(500).json({ message: "Failed to prepare priority labels" });
+        return sendHttpError(res, error, { message: "Failed to prepare priority labels" });
       }
     }
   );
@@ -163,7 +163,7 @@ export function registerPriorityPrintPreflightRoutes(app: Express) {
       return res.json(rows);
     } catch (error: unknown) {
       logger.error("Error listing Priority Scan configs", { error: getErrorMessage(error) });
-      return res.status(500).json({ message: "Failed to load Priority Scan configuration." });
+      return sendHttpError(res, error, { message: "Failed to load Priority Scan configuration." });
     }
   });
 }

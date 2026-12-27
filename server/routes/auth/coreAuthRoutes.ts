@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from "crypto";
 
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
 import { logger } from "../../lib/logger";
@@ -104,7 +104,7 @@ export function registerCoreAuthRoutes(app: Express) {
       await continuePasswordSignIn(req, res, user, personal);
     } catch (error: unknown) {
       logger.error("[Auth] Login error:", { error });
-      res.status(500).json({ message: "Internal server error" });
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 

@@ -22,7 +22,7 @@ import {
   parseInsuranceWorkbook,
 } from "../../../services/factory/insuranceWorkbookImport";
 import { toMoney } from "../../../lib/money";
-import { errorMessage, insuranceExtraChargeSchema, sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { insuranceExtraChargeSchema, sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import { registerInsuranceMemberRoutes } from "./registerInsuranceMemberRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendBoundedList } from "../../../lib/sqlListPage";
@@ -125,7 +125,7 @@ export function registerInsuranceChargesAndImportPreviewRoutes(app: Express) {
             code: error.code,
           });
         }
-        return res.status(500).json({ message: errorMessage(error, "Failed to post insurance extra charge") });
+        return sendRouteError(res, error, "Failed to post insurance extra charge");
       }
     }
   );

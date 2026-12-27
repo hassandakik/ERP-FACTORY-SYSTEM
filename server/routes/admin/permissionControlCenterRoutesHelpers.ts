@@ -6,6 +6,7 @@ import { getActiveCompanyPermissionContext } from "../../services/security/activ
 import { V2PolicyError } from "../../services/security/accessControlV2Store";
 import { recordPermissionSignal } from "../../services/security/permissionMonitor";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 type CompanyAdmin = { companyId: number; userId: string };
 
@@ -58,7 +59,7 @@ function handleV2Error(error: unknown, res: Response, req?: Request): void {
     method: req?.method,
     path: req?.path,
   });
-  res.status(500).json({ code: "ACCESS_POLICY_UNAVAILABLE", message: "ACCESS_POLICY_UNAVAILABLE" });
+  sendHttpError(res, error, { code: "ACCESS_POLICY_UNAVAILABLE", message: "ACCESS_POLICY_UNAVAILABLE" });
 }
 
 export function handle(fn: (req: Request, res: Response) => Promise<void>) {

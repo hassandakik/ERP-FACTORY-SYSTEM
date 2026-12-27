@@ -6,7 +6,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
@@ -246,7 +246,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
         const constraint = uniqueConstraint(error);
         if (constraint) return sendPriorityConflict(res, constraint);
         logger.error("Error saving Priority Scan config", { error: getErrorMessage(error) });
-        return res.status(500).json({ message: "Failed to save Priority Scan configuration." });
+        return sendHttpError(res, error, { message: "Failed to save Priority Scan configuration." });
       }
     }
   );
@@ -296,7 +296,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
         return res.json({ success: true, cleared });
       } catch (error: unknown) {
         logger.error("Error clearing Priority Scan config", { error: getErrorMessage(error) });
-        return res.status(500).json({ message: "Failed to clear Priority Scan configuration." });
+        return sendHttpError(res, error, { message: "Failed to clear Priority Scan configuration." });
       }
     }
   );

@@ -8,6 +8,7 @@ import { readManagementLockState } from "../../services/accounting/managementPer
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** POST /api/fiscal-period/close with a managementAction: preview, lock or reopen the management lock. */
 export async function changeManagementPeriodForRequest(req: Request, companyId: number) {
@@ -80,9 +81,9 @@ export async function handleFiscalPeriodClosures(req: Request, res: Response) {
         code: "FISCAL_PERIOD_SCHEMA_OUTDATED",
       });
     }
-    return res.status(500).json({
-      message: "Fiscal-period closures could not be loaded. Please contact an administrator.",
+    return sendHttpError(res, error, {
       code: "FISCAL_PERIOD_READ_FAILED",
+      message: "Fiscal-period closures could not be loaded. Please contact an administrator.",
     });
   }
 }

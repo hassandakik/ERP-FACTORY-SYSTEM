@@ -3,6 +3,7 @@ import type { Response } from "express";
 import { z } from "zod";
 import { logger } from "../../lib/logger";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export function fail(res: Response, error: unknown, operation: "lifecycle" | "delete-linked" = "lifecycle") {
   if (error instanceof IntercompanyEditError) {
@@ -28,7 +29,7 @@ export function fail(res: Response, error: unknown, operation: "lifecycle" | "de
         "The database refused the linked PO deletion; both companies and their vouchers remain unchanged. Ask a developer to inspect the IC_DELETE_DATABASE_REFUSED server log.",
     });
   }
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "IC_PHASE5_INTERNAL",
     message: "No partial stock receipt or trade cancellation was saved. Refresh and reconcile the evidence.",
   });

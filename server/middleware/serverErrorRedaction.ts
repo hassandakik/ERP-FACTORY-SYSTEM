@@ -30,6 +30,8 @@ const INTERNAL_KEYS = ["message", "error", "details", "detail", "stack", "sql", 
 
 type Body = Record<string, unknown>;
 
+const withRequestId = (body: Body, requestId: string | undefined): Body => (requestId ? { ...body, requestId } : body);
+
 export function redactServerErrorBody(
   body: unknown,
   requestId: string | undefined
@@ -43,7 +45,7 @@ export function redactServerErrorBody(
       delete safe[key];
     }
   }
-  return { body: { ...safe, message: SERVER_ERROR_MESSAGE, ...(requestId ? { requestId } : {}) }, leaked };
+  return { body: withRequestId({ ...safe, message: SERVER_ERROR_MESSAGE }, requestId), leaked };
 }
 
 const holdsSqlText = (body: unknown): boolean =>
@@ -53,19 +55,14 @@ const holdsSqlText = (body: unknown): boolean =>
 function safeErrorBody(req: RequestWithId, status: number, body: unknown): unknown {
   if (status !== 500 && !holdsSqlText(body)) return body;
   const { requestId } = req;
-  if (isRecord(body) && isExplainedText(body.message ?? body.error))
-    return { ...body, ...(requestId ? { requestId } : {}) };
+  const context = { module: "server", action: "serverErrorRedaction", requestId, method: req.method, path: req.path };
+  if (isRecord(body) && isExplainedText(body.message ?? body.error)) {
+    logger.error("Explained error response", { ...context, status, error: body.message ?? body.error });
+    return withRequestId(body, requestId);
+  }
   const { body: safe, leaked } = redactServerErrorBody(body, requestId);
   if (leaked && Object.keys(leaked).length && leaked.message !== SERVER_ERROR_MESSAGE) {
-    logger.error("Redacted error response", {
-      module: "server",
-      action: "serverErrorRedaction",
-      requestId,
-      method: req.method,
-      path: req.path,
-      status,
-      error: leaked,
-    });
+    logger.error("Redacted error response", { ...context, status, error: leaked });
   }
   return safe;
 }

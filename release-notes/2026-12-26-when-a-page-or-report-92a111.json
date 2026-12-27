@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-26T20:31:23.193Z",
+  "changes": [
+    "When a page or report cannot load, users see what failed instead of \"An unexpected error occurred\"."
+  ]
+}

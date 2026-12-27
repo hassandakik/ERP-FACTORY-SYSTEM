@@ -24,6 +24,7 @@ import {
 } from "../../services/importUndoSnapshots";
 import { SP_IMPORT_COLUMNS, applySpTrackingRow, revertSpTrackingRow } from "../../services/spTrackingImportRows";
 import { updateContainerTrackingSchema, type ImportUndoChange } from "@shared/schema";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const aliases: Record<string, keyof typeof SP_IMPORT_COLUMNS | "containerNumber"> = {
   container: "containerNumber",
@@ -167,7 +168,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       } catch (error) {
         if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
         logger.error("SP tracking Excel import failed", { companyId, error });
-        return res.status(500).json({ message: "Unable to import Supplier Partner tracking Excel" });
+        return sendHttpError(res, error, { message: "Unable to import Supplier Partner tracking Excel" });
       }
     }
   );
@@ -196,7 +197,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         return res.json({ reverted });
       } catch (error) {
         logger.error("SP tracking Excel undo failed", { companyId, error });
-        return res.status(500).json({ message: "Unable to undo Supplier Partner tracking import" });
+        return sendHttpError(res, error, { message: "Unable to undo Supplier Partner tracking import" });
       }
     }
   );
