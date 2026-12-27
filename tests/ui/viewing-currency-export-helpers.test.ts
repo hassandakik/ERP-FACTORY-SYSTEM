@@ -220,7 +220,7 @@ describe("Shipping container helpers", () => {
     const { statusLabel, shippingStatusKind } =
       await import("../../client/src/pages/factory/factoryshippingcontainers/utils");
     const { formatTrackingDay } = await import("../../client/src/lib/format/dates");
-    expect(formatTrackingDay("2026-12-03T10:00:00Z")).toBe("03/12/26");
+    expect(formatTrackingDay("2026-12-03T10:00:00Z")).toBe("12/03/26");
     expect(formatTrackingDay("")).toBe("—");
     expect(formatTrackingDay("2026/12/03")).toBe("—");
     expect(statusLabel("PENDING_VERIFICATION")).toBe("Verified");

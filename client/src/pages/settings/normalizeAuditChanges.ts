@@ -1,14 +1,9 @@
+import { formatDateTime } from "@/lib/format";
 import { settingsEditLogText, type SettingsEditLogMessageKey } from "@/i18n/catalog/settings-edit-log";
 // Extracted from ./AuditLogUtils.tsx to keep that module under the source-size cap.
 
 export function fmtDate(d: string | number | Date) {
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return "—";
-  return (
-    dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) +
-    " " +
-    dt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-  );
+  return formatDateTime(new Date(d), { placeholder: "—" });
 }
 
 // ── Field label helpers ──────────────────────────────────────────────────────

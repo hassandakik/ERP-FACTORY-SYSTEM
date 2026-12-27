@@ -110,10 +110,10 @@ describe("Day and range labels", () => {
     expect([formatDayShort("2026-06-15"), formatDayShort("2026-06-14"), formatDayShort("2026-06-01")]).toEqual([
       "Today",
       "Yesterday",
-      "Jun 1",
+      "1 Jun",
     ]);
-    expect(formatRange("2026-06-01", "2026-06-01")).toBe("Jun 1, 2026");
-    expect(formatRange("2026-06-01", "2026-06-07")).toBe("Jun 1 – Jun 7, 2026");
-    expect(formatRange("2025-12-30", "2026-01-02")).toBe("Dec 30, 2025 – Jan 2, 2026");
+    expect(formatRange("2026-06-01", "2026-06-01")).toBe("01/06/2026");
+    expect(formatRange("2026-06-01", "2026-06-07")).toBe("01/06/2026 – 07/06/2026");
+    expect(formatRange("2025-12-30", "2026-01-02")).toBe("30/12/2025 – 02/01/2026");
   });
 });

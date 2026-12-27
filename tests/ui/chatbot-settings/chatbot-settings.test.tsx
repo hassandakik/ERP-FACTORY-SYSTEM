@@ -174,8 +174,8 @@ describe("conversations", () => {
     await screen.findByTestId("button-session-s-9");
     const shown = screen.getAllByTestId(/^button-session-/);
     expect(shown.map((button) => button.textContent)).toEqual([
-      expect.stringMatching(/^Unknown1Mar 5/),
-      expect.stringMatching(/^mary3Mar 3/),
+      expect.stringMatching(/^Unknown15 Mar/),
+      expect.stringMatching(/^mary33 Mar/),
     ]);
     await page.user.click(screen.getByRole("button", { name: "My Chats" }));
     expect(await screen.findByText("Stock of shirts")).toBeInTheDocument();

@@ -41,8 +41,8 @@ describe("conversation list", () => {
     expect(await row("daudi")).toHaveTextContent(/Last seen today at 0?9:00/);
     expect(await row("esther")).toHaveTextContent(/Last seen yesterday at/);
     // 47 hours before noon is the day before yesterday, not yesterday.
-    expect(await row("farida")).toHaveTextContent("Last seen Mar 8");
-    expect(await row("gomez")).toHaveTextContent("Last seen Mar 5");
+    expect(await row("farida")).toHaveTextContent("Last seen 8 Mar");
+    expect(await row("gomez")).toHaveTextContent("Last seen 5 Mar");
     expect(await row("hassan")).toHaveTextContent("Offline");
     expect(screen.queryByText("never-spoken")).toBeNull();
     expect(screen.getByText("Select a conversation")).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe("reading a thread", () => {
       ]
     );
     await openConversation(page, "amina");
-    expect(await screen.findByTestId("message-1")).toHaveTextContent(/HelloFeb 3 0?8:05/);
+    expect(await screen.findByTestId("message-1")).toHaveTextContent(/Hello3 Feb, 0?8:05/);
     expect(within(screen.getByTestId("message-1")).queryByTitle("Delivered")).toBeNull();
     expect(within(screen.getByTestId("message-2")).getByTitle("Read")).toBeInTheDocument();
     expect(within(screen.getByTestId("message-3")).getByTitle("Delivered")).toBeInTheDocument();

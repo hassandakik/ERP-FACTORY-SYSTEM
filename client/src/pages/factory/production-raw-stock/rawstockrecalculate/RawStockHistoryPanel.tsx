@@ -1,5 +1,5 @@
-import type { SupplierRateAuditRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
-import type { UndoLogRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
+import { formatDate, formatDateTime } from "@/lib/format";
+import type { SupplierRateAuditRow, UndoLogRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { RefreshCw, RotateCcw, Undo2 } from "lucide-react";
 
@@ -21,7 +21,7 @@ const APPLIED_AT_TO_STATUS_COLUMNS: DataTableColumn<UndoLogRow>[] = [
     id: "appliedAt",
     header: <FactoryRawMessage k="factory-raw.appliedAt" />,
     className: "text-xs text-muted-foreground whitespace-nowrap",
-    cell: (row) => new Date(row.appliedAt).toLocaleString(),
+    cell: (row) => formatDateTime(row.appliedAt),
   },
   {
     id: "by",
@@ -55,7 +55,7 @@ const APPLIED_AT_TO_STATUS_COLUMNS: DataTableColumn<UndoLogRow>[] = [
           <FactoryRawMessage
             k="factory-raw.undone"
             params={{
-              toLocaleDateString: new Date(row.undoneAt).toLocaleDateString(),
+              toLocaleDateString: formatDate(row.undoneAt),
               value: row.undoneByUsername
                 ? ` ${factoryRawText("factory-raw.by2", { undoneByUsername: String(row.undoneByUsername) })}`
                 : "",
@@ -106,7 +106,7 @@ const SUPPLIER_TO_STATUS_COLUMNS: DataTableColumn<SupplierRateAuditRow>[] = [
     className: "text-xs text-muted-foreground whitespace-nowrap",
     cell: (row) => (
       <>
-        {new Date(row.overwroteAt).toLocaleString()}
+        {formatDateTime(row.overwroteAt)}
         {row.changedBy && (
           <span className="ms-1">
             <FactoryRawMessage k="factory-raw.by3" params={{ changedBy: row.changedBy }} />

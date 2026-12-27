@@ -5,7 +5,7 @@
  */
 import type { BaleRemoval } from "@/pages/factory/factorycontainerloadingscan/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatDateTime } from "@/lib/format";
 import { useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -55,7 +55,7 @@ function removalLogColumns2({ model }: { model: FactoryContainerLoadingScanModel
       id: "time",
       header: model.tr("time"),
       className: "whitespace-nowrap",
-      cell: (r) => new Date(r.removedAt).toLocaleString(),
+      cell: (r) => formatDateTime(r.removedAt),
     },
   ];
 }

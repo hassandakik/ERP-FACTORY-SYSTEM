@@ -3,22 +3,14 @@
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
-import {format, parseISO} from "date-fns";
+import { formatDate as formatUserDate, formatDateTime as formatUserDateTime } from "@/lib/format/dates";
 
 export function formatDate(dateStr: string) {
-  try {
-    return format(parseISO(dateStr), "MM/dd/yyyy");
-  } catch {
-    return dateStr;
-  }
+  return formatUserDate(dateStr);
 }
 
 export function formatDateTime(dateStr: string) {
-  try {
-    return format(parseISO(dateStr), "MM/dd/yyyy HH:mm");
-  } catch {
-    return dateStr;
-  }
+  return formatUserDateTime(dateStr);
 }
 
 export function fmtQty(val: string | number): string {

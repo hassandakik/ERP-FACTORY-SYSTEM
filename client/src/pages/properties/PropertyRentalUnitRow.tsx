@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format";
+import { formatDate, formatDayMonth } from "@/lib/format";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -131,10 +131,10 @@ function ContractDateCells({ u }: { u: RentalUnit }) {
   return (
     <>
       <TableCell className="whitespace-nowrap text-muted-foreground">
-        {u.nextBillingDate ? formatDatePattern(u.nextBillingDate, "dd MMM") : "—"}
+        {u.nextBillingDate ? formatDayMonth(u.nextBillingDate) : "—"}
       </TableCell>
       <TableCell className="whitespace-nowrap text-muted-foreground">
-        {u.contract ? formatDatePattern(u.contract.startDate, "dd MMM yyyy") : "—"}
+        {u.contract ? formatDate(u.contract.startDate) : "—"}
       </TableCell>
     </>
   );

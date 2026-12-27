@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./MixIntegrityAuditResults.tsx
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export function MixIntegrityMonitorStatus({
             .{" "}
             {phase7Monitor.initialized
               ? t("factory-raw.lastSuccessfulCheck", {
-                  value: String(new Date(phase7Monitor.lastSuccessAt ?? 0).toLocaleString()),
+                  value: formatDateTime(phase7Monitor.lastSuccessAt ?? 0),
                 })
               : t("factory-raw.awaitingTheFirstSuccessful")}
           </p>
