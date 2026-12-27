@@ -4,6 +4,7 @@ import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
 import { exportFileName } from "@/lib/exportFile";
 import { useEffect, useMemo, useState } from "react";
+import { useDebouncedState } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { parseISO, differenceInCalendarDays } from "date-fns";
 import { erpReportFileName, exportErpReportCsv } from "@/erp-core";
@@ -43,13 +44,8 @@ export function useStockInSalesReportSummaryModel() {
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [selectedStockGroups, setSelectedStockGroups] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useDebouncedState(searchTerm.trim(), 300);
   const [isExporting, setIsExporting] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [searchTerm]);
 
   useEffect(() => {
     setSelectedLocations([]);

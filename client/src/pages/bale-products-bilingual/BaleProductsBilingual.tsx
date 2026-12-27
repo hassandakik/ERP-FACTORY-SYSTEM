@@ -1,6 +1,7 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { SearchField } from "@/components/ui/search-field";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -28,7 +29,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     readFactoryCatalogLanguagePreference(typeof window === "undefined" ? null : window.localStorage)
   );
   const [catalogSearch, setCatalogSearch] = useState("");
-  const [requestSearch, setRequestSearch] = useState("");
+  const requestSearch = useDebounce(catalogSearch.trim(), 250);
   const [translationFilter, setTranslationFilter] = useState<TranslationFilter>("all");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [categoryNameEn, setCategoryNameEn] = useState("");
@@ -50,11 +51,6 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     window.addEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, handleLanguageChange);
     return () => window.removeEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, handleLanguageChange);
   }, []);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setRequestSearch(catalogSearch.trim()), 250);
-    return () => window.clearTimeout(timeout);
-  }, [catalogSearch]);
 
   const createCategoryMutation = useSaveAction({
     mutationFn: async () => {

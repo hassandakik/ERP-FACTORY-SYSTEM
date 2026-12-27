@@ -3,6 +3,7 @@ import { formatFixed, formatDateTime } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
 import { useMemo, useRef, useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ export default function FactoryFinalizedSaleReturns() {
   const confirmingReturn = useRef(false);
   const { detail } = model;
 
-  const { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage } =
-    useReturnHistory(model);
+  const { historySearch, setHistorySearch, filteredHistory, paging } = useReturnHistory(model);
+  const { page: currentHistoryPage, setPage: setHistoryPage, totalPages: historyPages } = paging;
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -187,7 +188,7 @@ export default function FactoryFinalizedSaleReturns() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {filteredHistory.slice((currentHistoryPage - 1) * 100, currentHistoryPage * 100).map((row, index) => (
+              {paging.paginate(filteredHistory).map((row, index) => (
                 <tr key={row.returnBatch + row.articleCode + index}>
                   <td className="p-2">
                     {formatDateTime(row.returnedAt)}
@@ -259,7 +260,6 @@ function renderSaleReturnsHistory(
 
 function useReturnHistory(model: ReturnType<typeof useFactoryFinalizedSaleReturnsState>) {
   const [historySearch, setHistorySearch] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
   const filteredHistory = useMemo(
     () =>
       model.history.filter((row) =>
@@ -281,7 +281,6 @@ function useReturnHistory(model: ReturnType<typeof useFactoryFinalizedSaleReturn
       ),
     [model.history, historySearch]
   );
-  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
-  const currentHistoryPage = Math.min(historyPage, historyPages);
-  return { historySearch, setHistorySearch, setHistoryPage, filteredHistory, historyPages, currentHistoryPage };
+  const paging = useClientTablePagination(filteredHistory.length, 100);
+  return { historySearch, setHistorySearch, filteredHistory, paging };
 }

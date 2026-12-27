@@ -1,6 +1,7 @@
 // Extracted from ./itemMarketAnalysisModel.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { itemMarketColumns } from "./itemMarketAnalysisColumns";
@@ -29,7 +30,7 @@ export function useItemMarketAnalysisData() {
   const [isExporting, setIsExporting] = useState(false);
   const [period, setPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebounce(search.trim(), 300);
   const [selectedStockGroupNames, setSelectedStockGroupNames] = useState<string[]>([]);
   const [stockGroupPopoverOpen, setStockGroupPopoverOpen] = useState(false);
   const [profitDirection, setProfitDirection] = useState<ProfitDirectionFilter>("all");
@@ -39,11 +40,6 @@ export function useItemMarketAnalysisData() {
   const [expandedSalePriceKey, setExpandedSalePriceKey] = useState<string | null>(null);
   const [visibleRowCount, setVisibleRowCount] = useState(250);
   const [includeOffloadingCost, setIncludeOffloadingCost] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   useEffect(() => {
     setSelectedStockGroupNames([]);

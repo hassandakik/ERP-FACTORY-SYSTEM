@@ -1,6 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { defined } from "@shared/defined";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import {
   type QueryObserverRefetchErrorResult,
   type QueryObserverLoadingErrorResult,
@@ -52,15 +53,10 @@ export function RetailCustomerPicker({
   const customerPickerId = useId();
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
-  const [search, setSearch] = useState("");
+  const search = useDebounce(term.trim(), 250);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(term.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [term]);
 
   const customersQuery = useQuery({
     queryKey: ["retail-pos-customers", selectedCompany?.id, search],

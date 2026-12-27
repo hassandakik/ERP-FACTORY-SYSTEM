@@ -89,10 +89,8 @@ export default function StockInSalesReportComparison() {
     isFetching,
     isLoading,
     itemMetric,
-    itemPage,
+    itemPaging,
     itemRules,
-    itemTotalPages,
-    pagedItemRows,
     period,
     refetch,
     renderValue,
@@ -101,7 +99,6 @@ export default function StockInSalesReportComparison() {
     selectedItemMetric,
     setGrouping,
     setItemMetric,
-    setItemPage,
     setPeriod,
     setSearch,
     setSideAGroupIds,
@@ -120,7 +117,6 @@ export default function StockInSalesReportComparison() {
     swapSides,
   } = useStockInSalesReportComparisonState();
 
-  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return (
     <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
@@ -217,7 +213,7 @@ export default function StockInSalesReportComparison() {
           isFetching={isFetching}
           isLoading={isLoading}
           itemMetric={itemMetric}
-          {...itemPagination}
+          itemPaging={itemPaging}
           itemRules={itemRules}
           renderValue={renderValue}
           selectedItemMetric={selectedItemMetric}

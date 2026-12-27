@@ -1,5 +1,5 @@
 import { SettledBadge } from "./SettledBadge";
-import { useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 // Extracted from ./AdvancesTabDialogSection.tsx
 import { confirmAction } from "@/components/ConfirmHost";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -30,9 +30,7 @@ export function AdvancesTabTabsContentSection({
   | "workerDeductions"
 >) {
   const { t } = useModuleTranslation(payrollCatalog);
-  const [deductionPage, setDeductionPage] = useState(1);
-  const deductionPages = Math.max(1, Math.ceil(workerDeductions.length / 100));
-  const activeDeductionPage = Math.min(deductionPage, deductionPages);
+  const paging = useClientTablePagination(workerDeductions.length, 100);
   return (
     <TabsContent value="worker-deductions" className="pt-4 space-y-4">
       {recordChanges.allowed && (
@@ -56,7 +54,7 @@ export function AdvancesTabTabsContentSection({
               formatDisplayDate,
               recordChanges,
             })}
-            rows={workerDeductions.slice((activeDeductionPage - 1) * 100, activeDeductionPage * 100)}
+            rows={paging.paginate(workerDeductions)}
             rowKey={(deduction) => deduction.id}
             emptyMessage={t("payroll.noWorkerDeductions")}
           />
@@ -65,9 +63,9 @@ export function AdvancesTabTabsContentSection({
       {!deductionsLoading && (
         <DeductionPager
           total={workerDeductions.length}
-          activeDeductionPage={activeDeductionPage}
-          deductionPages={deductionPages}
-          setDeductionPage={setDeductionPage}
+          activeDeductionPage={paging.page}
+          deductionPages={paging.totalPages}
+          setDeductionPage={paging.setPage}
         />
       )}
     </TabsContent>

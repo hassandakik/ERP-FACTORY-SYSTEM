@@ -24,7 +24,6 @@ export function useRetailPOSSetup({
   orderDiscount: { reset: resetOrderDiscount },
   setAdjustLine,
   setApprovalToken,
-  scanText,
 }: Pick<
   ReturnType<typeof useRetailPOSLocalState>,
   | "selectedCompany"
@@ -42,7 +41,6 @@ export function useRetailPOSSetup({
   | "orderDiscount"
   | "setAdjustLine"
   | "setApprovalToken"
-  | "scanText"
 >) {
   const scanInputRef = useRef<HTMLInputElement | null>(null);
   const saleAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -102,12 +100,6 @@ export function useRetailPOSSetup({
     setAdjustLine,
     setApprovalToken,
   ]);
-
-  // Typing filters the item grid; debounce so a hardware scan does not fire a query per character.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(scanText.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [scanText, setSearch]);
 
   // Keep the scan field ready whenever the cashier comes back to the window.
   useEffect(() => {

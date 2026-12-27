@@ -1,5 +1,6 @@
 // Extracted from ./useRetailPOSState.ts
 import { useState } from "react";
+import { useDebouncedState } from "@/hooks/use-debounce";
 import { useRetailCartState } from "./useRetailCartState";
 import { useRetailOrderDiscount } from "./useRetailOrderDiscount";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -13,7 +14,8 @@ export function useRetailPOSLocalState() {
   const { selectedLocation, setSelectedLocation } = useLocationContext();
   const { toast } = useToast();
   const [scanText, setScanText] = useState("");
-  const [search, setSearch] = useState("");
+  // Typing filters the item grid; the delay keeps a hardware scan from firing a query per character.
+  const [search, setSearch] = useDebouncedState(scanText.trim(), 300);
   const { cart, setCart, addCartItem } = useRetailCartState();
   const [notes, setNotes] = useState("");
   const [lastScan, setLastScan] = useState<ScanOutcome | null>(null);

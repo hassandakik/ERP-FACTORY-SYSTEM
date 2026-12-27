@@ -1,5 +1,6 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -199,7 +200,6 @@ export function useStockInSalesReportComparisonState() {
     (params.get("sideBStockGroupIds") || "").split(",").filter(Boolean)
   );
   const [itemMetric, setItemMetric] = useState<MetricKey>("costProfit");
-  const [itemPage, setItemPage] = useState(1);
 
   const { data: locations = [] } = useQuery<LocationOption[]>({
     queryKey: [API.locations.list.path, selectedCompany?.id],
@@ -233,8 +233,6 @@ export function useStockInSalesReportComparisonState() {
     return `/api/reports/stock-in-sales/comparison?${query.toString()}`;
   }, [period, grouping, search, sideALocationId, sideBLocationId, sideAGroupIds, sideBGroupIds]);
 
-  useEffect(() => setItemPage(1), [queryUrl, itemMetric]);
-
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery<ComparisonResponse, Error>({
     queryKey: [queryUrl, selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id && !!queryUrl,
@@ -257,13 +255,16 @@ export function useStockInSalesReportComparisonState() {
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl, itemRowsComplete]),
     "stock-in-sales-comparison-items",
     t("stock-in-sales-report.itemComparisonColumnFilters"),
-    () => setItemPage(1)
+    () => itemPaging.resetPage()
   );
   const itemRules = itemRowsComplete
     ? loadedItemRules
     : { ...loadedItemRules, filteredRows: isError ? [] : (data?.itemRows ?? []) };
-  const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
-  const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
+  const itemPaging = useClientTablePagination(
+    itemRules.filteredRows.length,
+    ITEM_PAGE_SIZE,
+    `${queryUrl}|${itemMetric}`
+  );
 
   const formatMetric = createComparisonMetricFormatter(formatAmount, projection);
 
@@ -306,7 +307,6 @@ export function useStockInSalesReportComparisonState() {
   };
 
   const renderValue = buildRenderValue(differenceClass, formatMetric);
-  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return {
     filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl]),
     itemRowsComplete,
@@ -320,7 +320,7 @@ export function useStockInSalesReportComparisonState() {
     isFetching,
     isLoading,
     itemMetric,
-    ...itemPagination,
+    itemPaging,
     itemRules,
     period,
     refetch,

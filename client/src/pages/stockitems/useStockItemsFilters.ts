@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { usePaginatedFilterState, type FilterStateAction } from "@/hooks/use-paginated-filter-state";
 import type { StockCategoryFilter, StockItemsFilterState } from "./stockItemsFeatureTypes";
 
@@ -27,20 +27,7 @@ export function useStockItemsFilters(companyId: number | undefined): StockItemsF
   });
   const { searchTerm, selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter, headerFilterQuery } =
     state.filters;
-  const { setPage } = state;
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchTerm, setPage]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [selectedGroupFilter, selectedGradeFilter, selectedCategoryFilter, setPage]);
+  const debouncedSearch = useDebounce(searchTerm, 300);
 
   return {
     searchTerm,
@@ -58,6 +45,6 @@ export function useStockItemsFilters(companyId: number | undefined): StockItemsF
     resetFilters: state.resetFilters,
     hasActiveFilters: state.hasActiveFilters,
     currentPage: state.page,
-    setCurrentPage: setPage,
+    setCurrentPage: state.setPage,
   };
 }
