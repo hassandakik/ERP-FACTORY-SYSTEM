@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth, requireRole } from "../../../auth";
 import { pool } from "../../../db";
 import {
@@ -94,10 +94,7 @@ export function registerHistoricalReplayFullCompanyScopeRoutes(app: Express): vo
       req.body.includeFinalizedBales = false;
       return next();
     } catch (error: unknown) {
-      return res.status(500).json({
-        message: getErrorMessage(error) || "Failed to prepare the full-company Historical Replay scope",
-        code: (error as { code?: string }).code,
-      });
+      return sendHttpError(res, error, { code: (error as { code?: string }).code });
     }
   });
 }

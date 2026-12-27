@@ -100,7 +100,7 @@ export function registerUserPresenceRoutes(app: Express) {
         return res.json(rows);
       } catch (error: unknown) {
         logger.error("[Presence] Error fetching global active-user summary:", { error: getErrorMessage(error) });
-        return res.status(500).json({ message: "Unable to load active users." });
+        return sendHttpError(res, error, { message: "Unable to load active users." });
       }
     }
 

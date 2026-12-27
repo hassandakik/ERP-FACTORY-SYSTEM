@@ -11,6 +11,7 @@ import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 type Row = Record<string, unknown>;
 const PAGE_SIZE = 1500;
@@ -107,7 +108,7 @@ export function registerFactoryMonthlyProductionExcelDetailRoutes(app: Express):
       return res.json({ page, hasMore, bales });
     } catch (error: unknown) {
       logger.error("Monthly production workbook details failed", { error });
-      return res.status(500).json({ message: "Unable to load production details for Excel" });
+      return sendHttpError(res, error, { message: "Unable to load production details for Excel" });
     }
   });
 }

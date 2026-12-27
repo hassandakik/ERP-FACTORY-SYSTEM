@@ -2,7 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { FiscalPeriodCloseError } from "../../storage/accounting/fiscal-periods";
 import { FiscalReviewError } from "../../services/accounting/fiscal-review/fiscalReviewService";
 import { knownError, knownErrorReply } from "../../lib/knownErrorReply";
@@ -48,7 +48,7 @@ export function failure(res: Response, error: unknown) {
   const message = getErrorMessage(error);
   if (/DATE_INVALID|PERIOD_INVALID|FUTURE_DATE/i.test(message))
     return res.status(400).json({ code: "FISCAL_REVIEW_DATE_INVALID", message });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "FISCAL_REVIEW_OPERATION_FAILED",
     message: "Fiscal review could not be completed; no closing journal was posted by this request",
   });

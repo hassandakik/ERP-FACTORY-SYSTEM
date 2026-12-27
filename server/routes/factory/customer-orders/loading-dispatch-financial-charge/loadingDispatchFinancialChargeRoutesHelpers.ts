@@ -15,6 +15,7 @@ import {
   type ErpChargeType,
 } from "../loadingDispatchFinancialChargeModel";
 import { knownError, knownErrorReply } from "../../../../lib/knownErrorReply";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 class FinancialChargeHttpError extends Error {
   constructor(
@@ -255,7 +256,8 @@ export function sendFailure(res: Response, error: unknown) {
     });
   }
   logger.error("Factory trip financial charge request failed", { error });
-  return res
-    .status(500)
-    .json({ code: "TRIP_CHARGE_ERROR", message: "Unable to process Factory trip financial charges" });
+  return sendHttpError(res, error, {
+    code: "TRIP_CHARGE_ERROR",
+    message: "Unable to process Factory trip financial charges",
+  });
 }

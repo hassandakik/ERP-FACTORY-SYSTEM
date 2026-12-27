@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { invalidateCompanyFxRateCachesEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { datedMonetaryRateTx, fxDay, MonetaryFxError } from "../../services/accounting/monetary-fx/monetaryFxRates";
@@ -20,7 +20,11 @@ import {
 } from "../../services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
 import { verifyManualFxCorrection } from "../../services/accounting/manual-fx-correction-verification/manualFxCorrectionVerification";
 import { getZambiaSalesNetPositionReconciliation } from "../../services/accounting/zambia-sales-net-position-reconciliation/zambiaSalesNetPositionReconciliation";
-import { previewRealizedFxTx, listRealizedFxTx, recognizeRealizedFxTx } from "../../services/accounting/realized-fx/realizedFxService";
+import {
+  previewRealizedFxTx,
+  listRealizedFxTx,
+  recognizeRealizedFxTx,
+} from "../../services/accounting/realized-fx/realizedFxService";
 import {
   UNIFIED_FINANCIAL_POSTING_LOCKED,
   UNIFIED_FINANCIAL_POSTING_RELEASED,
@@ -90,7 +94,7 @@ function fail(res: Response, e: unknown) {
     return res.status(400).json({ code: "FX_REQUEST_INVALID", message: e.issues.map((x) => x.message).join("; ") });
   if (e instanceof MonetaryFxError) return res.status(e.status).json({ code: e.code, message: e.message });
   if (e instanceof FxCorrectionError) return res.status(e.status).json({ code: e.code, message: e.message });
-  return res.status(500).json({ code: "FX_INTERNAL_ERROR", message: getErrorMessage(e) });
+  return sendHttpError(res, e, { code: "FX_INTERNAL_ERROR" });
 }
 export function registerMonetaryFxRoutes(app: Express): void {
   // Owner/Admin only. Preview has no side effects; commit verifies the preview

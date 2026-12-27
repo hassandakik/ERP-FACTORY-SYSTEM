@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
@@ -44,7 +44,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
         return res.status(error.status).json({ code: error.code, message: error.message });
       }
       logger.error("Historical company FX rate preview failed", { companyId, error });
-      return res.status(500).json({ code: "FX_AS_OF_PREVIEW_FAILED", message: getErrorMessage(error) });
+      return sendHttpError(res, error, { code: "FX_AS_OF_PREVIEW_FAILED" });
     }
   });
 
@@ -58,10 +58,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       return res.json(await getMonetaryFxValuation(companyId));
     } catch (error: unknown) {
       logger.error("Unable to calculate read-only monetary FX valuation", { companyId, error });
-      return res.status(500).json({
-        code: "MONETARY_FX_VALUATION_FAILED",
-        message: getErrorMessage(error),
-      });
+      return sendHttpError(res, error, { code: "MONETARY_FX_VALUATION_FAILED" });
     }
   });
 

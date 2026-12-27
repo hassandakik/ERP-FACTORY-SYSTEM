@@ -18,6 +18,7 @@ import { logger } from "../../lib/logger";
 import { SP_GIT_STATUSES } from "../../lib/spGitTracking";
 import { gitUpload, importUndoStore, pruneImportUndoStore } from "./_helpers";
 import { updateContainerTrackingSchema } from "@shared/schema";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 export const SP_IMPORT_COLUMNS = {
   status: "status",
@@ -117,10 +118,9 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       if (!req.file) return res.status(400).json({ message: "No Excel file uploaded" });
       try {
         const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
-        const resolveWorkbookSheetNamesFind = () => workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0];
-        const sheet = workbook.sheets.get(
-          resolveWorkbookSheetNamesFind()
-        );
+        const resolveWorkbookSheetNamesFind = () =>
+          workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0];
+        const sheet = workbook.sheets.get(resolveWorkbookSheetNamesFind());
         if (!sheet) return res.status(400).json({ message: "No worksheet found" });
         const source = sheetRowsAsObjects(sheet, { defval: "" });
         const result = await db.execute(sql`SELECT id, container_number FROM sp_containers
@@ -168,11 +168,12 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
               SELECT * FROM sp_container_git_tracking WHERE container_id = ${id} AND company_id = ${companyId} LIMIT 1
             `)
             );
-            const resolveBefore = () => prior
-              ? Object.fromEntries(
-                  fields.map((field) => [SP_IMPORT_COLUMNS[field], prior[SP_IMPORT_COLUMNS[field]] ?? null])
-                )
-              : { __spTrackingNotExisting: true };
+            const resolveBefore = () =>
+              prior
+                ? Object.fromEntries(
+                    fields.map((field) => [SP_IMPORT_COLUMNS[field], prior[SP_IMPORT_COLUMNS[field]] ?? null])
+                  )
+                : { __spTrackingNotExisting: true };
             const before: Record<string, unknown> = resolveBefore();
             const assignments = fields.map(
               (field) => sql`${sql.identifier(SP_IMPORT_COLUMNS[field])} = ${patch[field] as string | boolean | null}`
@@ -187,13 +188,12 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
             updated++;
           } catch (error) {
             skipped++;
-            const resolveInstanceofMessageInvalidTracking = () => error instanceof Error ? error.message : "Invalid tracking data";
-            errors.push(
-              `Row ${index + 2} (${number}): ${resolveInstanceofMessageInvalidTracking()}`
-            );
+            const resolveInstanceofMessageInvalidTracking = () =>
+              error instanceof Error ? error.message : "Invalid tracking data";
+            errors.push(`Row ${index + 2} (${number}): ${resolveInstanceofMessageInvalidTracking()}`);
           }
         }
-        const resolveImportId = () => undoChanges.length ? randomUUID() : null;
+        const resolveImportId = () => (undoChanges.length ? randomUUID() : null);
         const importId = resolveImportId();
         const updateImportUndoStore = () => {
           if (importId) {
@@ -206,7 +206,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       } catch (error) {
         if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
         logger.error("SP tracking Excel import failed", { companyId, error });
-        return res.status(500).json({ message: "Unable to import Supplier Partner tracking Excel" });
+        return sendHttpError(res, error, { message: "Unable to import Supplier Partner tracking Excel" });
       }
     }
   );
@@ -251,7 +251,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
         return res.json({ reverted });
       } catch (error) {
         logger.error("SP tracking Excel undo failed", { companyId, error });
-        return res.status(500).json({ message: "Unable to undo Supplier Partner tracking import" });
+        return sendHttpError(res, error, { message: "Unable to undo Supplier Partner tracking import" });
       }
     }
   );

@@ -169,7 +169,8 @@ describe("copying a factory company", () => {
   it("keeps nothing of a file that fails part way, and refuses a second file", () =>
     withFactoryWorld(async (w) => {
       const broken = await upload(w, { ...exported(w.tag), factory_alerts: [{ id: 1, title: "No type" }] });
-      expect(broken.status).toBe(500);
+      expect(broken.status).toBe(400);
+      expect(broken.body.message).toBe("A required value is missing: type.");
       expect(await w.q(`SELECT 1 FROM factory_containers WHERE company_id = $1`, [w.companyId])).toEqual([]);
       const two = await w.agent
         .post("/api/factory/import-company-data")

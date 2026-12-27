@@ -9,6 +9,7 @@ import { toMoney } from "../../lib/money";
 import { reversalPairSql } from "../cost-center-reporting/costCenterReportingRoutes";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const EDIT_ROLES = new Set<string>(PRIVILEGED_ROLES);
 
@@ -131,7 +132,7 @@ export function sendError(res: Response, error: unknown) {
     }
   }
   logger.error("Cost center allocation request failed", { module: "cost-centers", error });
-  return res.status(500).json({ message: "Cost center operation failed" });
+  return sendHttpError(res, error, { message: "Cost center operation failed" });
 }
 
 export async function transaction<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {

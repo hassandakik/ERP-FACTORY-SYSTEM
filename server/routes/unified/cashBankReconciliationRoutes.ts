@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { spreadsheetUpload } from "../helpers/_helpers";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import {
   CashBankError,
@@ -99,7 +99,7 @@ function fail(res: Response, error: unknown) {
       .status(400)
       .json({ code: "CASH_BANK_REQUEST_INVALID", message: error.issues.map((x) => x.message).join("; ") });
   if (replyToKnownError(res, error)) return;
-  return res.status(500).json({ code: "CASH_BANK_INTERNAL_ERROR", message: getErrorMessage(error) });
+  return sendHttpError(res, error, { code: "CASH_BANK_INTERNAL_ERROR" });
 }
 function requiredStatementFile(file: Request["file"]): NonNullable<Request["file"]> {
   if (!file) throw new CashBankError("CASH_BANK_FILE_REQUIRED", "Select a CSV or XLSX file", 400);

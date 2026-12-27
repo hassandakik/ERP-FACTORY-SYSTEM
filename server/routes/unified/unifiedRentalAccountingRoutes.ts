@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import {
@@ -61,7 +61,7 @@ function fail(res: Response, error: unknown) {
     });
   if (error instanceof RentalAccountingError)
     return res.status(error.status).json({ code: error.code, message: error.message });
-  return res.status(500).json({ code: "RENTAL_ACCOUNTING_ERROR", message: getErrorMessage(error) });
+  return sendHttpError(res, error, { code: "RENTAL_ACCOUNTING_ERROR" });
 }
 export function registerUnifiedRentalAccountingRoutes(app: Express): void {
   const gate = [requireAuth, requireRole("Admin", "Owner", "Developer")] as const;
