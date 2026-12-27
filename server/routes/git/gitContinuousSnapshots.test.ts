@@ -28,8 +28,8 @@ describe("gitContinuousSnapshots", () => {
     else process.env.GIT_CONTINUOUS_SNAPSHOT_TTL_MS = previousTtl;
   });
 
-  it("serves later chunks from the same bounded snapshot", () => {
-    const first = createGitContinuousSnapshot({
+  it("serves later chunks from the same bounded snapshot", async () => {
+    const first = await createGitContinuousSnapshot({
       scope: "git:test-scope",
       rows: [{ id: 1 }, { id: 2 }, { id: 3 }],
       facets: { statuses: ["Sea"] },
@@ -45,7 +45,7 @@ describe("gitContinuousSnapshots", () => {
     });
     expect(first.nextCursor).toEqual(expect.any(String));
 
-    const second = readGitContinuousSnapshot<{ id: number }, { statuses: string[] }, { totalCost: number }>({
+    const second = await readGitContinuousSnapshot<{ id: number }, { statuses: string[] }, { totalCost: number }>({
       scope: "git:test-scope",
       cursor: defined(first.nextCursor, "first page cursor"),
       limit: 2,
@@ -62,13 +62,13 @@ describe("gitContinuousSnapshots", () => {
     });
   });
 
-  it("extends the inactivity timeout while a large cursor chain is actively advancing", () => {
+  it("extends the inactivity timeout while a large cursor chain is actively advancing", async () => {
     process.env.GIT_CONTINUOUS_SNAPSHOT_TTL_MS = "100";
     let now = 1_000;
     const realNow = Date.now;
     Date.now = () => now;
     try {
-      const first = createGitContinuousSnapshot({
+      const first = await createGitContinuousSnapshot({
         scope: "git:slow-active-chain",
         rows: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }],
         facets: {},
@@ -78,7 +78,7 @@ describe("gitContinuousSnapshots", () => {
       });
 
       now = 1_060;
-      const second = readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
+      const second = await readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
         scope: "git:slow-active-chain",
         cursor: defined(first.nextCursor, "first page cursor"),
         limit: 1,
@@ -88,7 +88,7 @@ describe("gitContinuousSnapshots", () => {
       // 1,120 is beyond the original 1,100 expiry, but still within the
       // refreshed 1,160 inactivity deadline established by the valid read.
       now = 1_120;
-      const third = readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
+      const third = await readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
         scope: "git:slow-active-chain",
         cursor: defined(second.nextCursor, "second page cursor"),
         limit: 1,
@@ -100,9 +100,9 @@ describe("gitContinuousSnapshots", () => {
     }
   });
 
-  it("fails closed when a process-local snapshot expires from inactivity", () => {
+  it("fails closed when a process-local snapshot expires from inactivity", async () => {
     process.env.GIT_CONTINUOUS_SNAPSHOT_TTL_MS = "1";
-    const first = createGitContinuousSnapshot({
+    const first = await createGitContinuousSnapshot({
       scope: "git:short-lived",
       rows: [{ id: 1 }, { id: 2 }],
       facets: {},
@@ -111,16 +111,18 @@ describe("gitContinuousSnapshots", () => {
       limit: 1,
     });
 
+    // The copy other servers read expires by the database clock.
+    await new Promise((resolve) => setTimeout(resolve, 20));
     const realNow = Date.now;
     Date.now = () => realNow() + 10;
     try {
-      expect(() =>
+      await expect(
         readGitContinuousSnapshot({
           scope: "git:short-lived",
           cursor: defined(first.nextCursor, "first page cursor"),
           limit: 1,
         })
-      ).toThrow(GitContinuousSnapshotError);
+      ).rejects.toThrow(GitContinuousSnapshotError);
     } finally {
       Date.now = realNow;
     }
