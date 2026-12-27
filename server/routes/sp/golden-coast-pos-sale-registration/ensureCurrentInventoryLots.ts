@@ -24,7 +24,7 @@ import {
   type DatabaseTransaction,
   type DbLike,
   type Phase6ResolvedAccounts,
-} from "./ensureCurrentInventoryLotsLockFifoLots";
+} from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLotsLockFifoLots";
 export {
   PHASE6_MAX_SALE_LINES,
   PHASE6_READINESS_PATH,
@@ -33,7 +33,7 @@ export {
   type DatabaseTransaction,
   type PersistedPostingResult,
   type Phase6ResolvedAccounts,
-} from "./ensureCurrentInventoryLotsLockFifoLots";
+} from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLotsLockFifoLots";
 
 export const postingDependencies = createDatabasePostingDependencies();
 

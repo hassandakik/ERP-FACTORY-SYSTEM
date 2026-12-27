@@ -21,7 +21,7 @@ import { executeContainerOffloadLifecycle } from "../server/services/containers/
 import {
   offlineReceivingCapture,
   offlineReceivingInputs,
-} from "../server/routes/containers/containerOffloadOfflinePolicy";
+} from "../server/services/containers/containerOffloadOfflinePolicy";
 import { hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
 import { validatePhase9Event } from "../server/edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../server/edge/cloudEventStore.mjs";

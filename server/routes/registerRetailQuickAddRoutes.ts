@@ -10,8 +10,12 @@ import {
   RetailQuickAddConflictError,
   retailQuickAddSchema,
   validateQuickAddVariants,
-} from "./validateQuickAddVariants";
-import { quickAddLabelVariants, runRetailQuickAdd, type RetailQuickAddContext } from "./retailQuickAddIntake";
+} from "../services/retail/validateQuickAddVariants";
+import {
+  quickAddLabelVariants,
+  runRetailQuickAdd,
+  type RetailQuickAddContext,
+} from "../services/retail/retailQuickAddIntake";
 
 export function registerRetailQuickAddRoutes(app: Express) {
   /**

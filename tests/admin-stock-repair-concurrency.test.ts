@@ -8,7 +8,7 @@ import type { PoolClient } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
-import { compareInventoryWithDocuments } from "../server/routes/admin/repair/rebuild-inventoryHelpers";
+import { compareInventoryWithDocuments } from "../server/services/admin/repair/rebuild-inventoryHelpers";
 import { applyRebuiltInventory } from "../server/services/inventory/admin-stock-repair/applyRebuiltInventory";
 import { repairCorruptedInventory } from "../server/services/inventory/admin-stock-repair/repairCorruptedInventory";
 import { resetOrphanedNegativeStock } from "../server/services/inventory/admin-stock-repair/resetOrphanedNegativeStock";

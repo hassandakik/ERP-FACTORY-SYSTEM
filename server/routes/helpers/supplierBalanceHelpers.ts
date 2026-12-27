@@ -9,13 +9,13 @@
 
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
-import { partyOpeningSide, type OpeningSide } from "./partyOpeningSide";
+import { partyOpeningSide, type OpeningSide } from "../../services/helpers/partyOpeningSide";
 import { storage } from "../../storage";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import {
   getSupplierEngineBalanceBatched,
   getVoucherEntriesBySupplierBatched,
-} from "../performance/supplierVoucherEntryBatcher";
+} from "../../services/performance/supplierVoucherEntryBatcher";
 
 let parentCompanyResolution: Promise<number> | null = null;
 

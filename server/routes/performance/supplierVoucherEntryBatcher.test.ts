@@ -10,7 +10,7 @@ vi.mock("../../db", () => ({
   },
 }));
 
-import { getVoucherEntriesBySupplierBatched } from "./supplierVoucherEntryBatcher";
+import { getVoucherEntriesBySupplierBatched } from "../../services/performance/supplierVoucherEntryBatcher";
 
 describe("supplier voucher-entry batcher", () => {
   beforeEach(() => {
@@ -54,10 +54,7 @@ describe("supplier voucher-entry batcher", () => {
   it("keeps batches isolated by company", async () => {
     mocks.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] });
 
-    await Promise.all([
-      getVoucherEntriesBySupplierBatched(11, 7),
-      getVoucherEntriesBySupplierBatched(11, 8),
-    ]);
+    await Promise.all([getVoucherEntriesBySupplierBatched(11, 7), getVoucherEntriesBySupplierBatched(11, 8)]);
 
     expect(mocks.query).toHaveBeenCalledTimes(2);
     expect(mocks.query.mock.calls.map((call) => call[1])).toEqual(

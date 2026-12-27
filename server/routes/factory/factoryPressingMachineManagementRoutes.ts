@@ -13,7 +13,7 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { factoryPressingMachines, factoryPressingAssignments, factoryPressingSessions, users } from "@shared/schema";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";

@@ -16,7 +16,7 @@ import {
   zambiaTransferVoucherNumber,
 } from "../../services/accounting/zambia/zambiaIntercompanyTransfer";
 import { TransferRouteError } from "./transferErrors";
-import { transferRepository } from "./transferRepository";
+import { transferRepository } from "../../services/transfers/transferRepository";
 import { parseSimpleTransferInput } from "./transferValidation";
 import { usdTransferVoucherNumber } from "./usdTransferVoucherNumber";
 
@@ -168,7 +168,17 @@ export const simpleCompanyTransferService = {
 
   listCompanyAccounts(companyId: number) {
     // Posting choices include inactive legacy leaf accounts, never group headings.
-    return db.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), ledgerPostingLeafCondition(companyId))).orderBy(asc(ledgerAccounts.code));
+    return db
+      .select()
+      .from(ledgerAccounts)
+      .where(
+        and(
+          eq(ledgerAccounts.companyId, companyId),
+          isNull(ledgerAccounts.deletedAt),
+          ledgerPostingLeafCondition(companyId)
+        )
+      )
+      .orderBy(asc(ledgerAccounts.code));
   },
 
   async create(userId: string, input: unknown, actor?: PostingActor) {

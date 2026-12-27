@@ -6,7 +6,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db, pool } from "../server/db";
-import { startReadMicrocacheCoordinator } from "../server/routes/performance/readMicrocacheCoordinator";
+import { startReadMicrocacheCoordinator } from "../server/services/performance/readMicrocacheCoordinator";
 import {
   createReadMicrocacheAuthGate,
   handleReadMicrocacheWrite,

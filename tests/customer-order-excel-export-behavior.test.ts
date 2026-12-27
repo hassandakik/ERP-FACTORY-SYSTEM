@@ -21,7 +21,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: harness.logAudit }));
+vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/helpers/exportVisibility", () => ({
   getExportPriceVisibility: harness.getExportPriceVisibility,
 }));

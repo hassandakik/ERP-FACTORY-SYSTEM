@@ -16,13 +16,13 @@ import type {
   DatabaseTransaction,
   DbLike,
   CompanyPair,
-} from "./spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers";
+} from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers";
 export {
   debitBalance,
   type DatabaseTransaction,
   type PersistedPostingResult,
   type CompanyPair,
-} from "./spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers";
+} from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentRoutesResolvePairHelpers";
 
 export const postingDependencies = createDatabasePostingDependencies();
 

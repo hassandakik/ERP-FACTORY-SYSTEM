@@ -152,7 +152,7 @@ vi.mock("../server/routes/rental/shared/ledger", () => ({
   RentalModule: {},
   findOrCreateLedgerAccount: harness.findOrCreateLedgerAccount,
 }));
-vi.mock("../server/routes/rental/shared/monthly-rows", () => ({
+vi.mock("../server/services/rental/shared/monthly-rows", () => ({
   ensureMonthlyLedgerRows: harness.ensureMonthlyLedgerRows,
 }));
 vi.mock("@shared/schema", () => harness.tables);
@@ -178,7 +178,7 @@ import {
   postRentAccrualForCompany,
   postRentAccrualForContract,
 } from "../server/routes/rental/shared/accrual";
-import { postAccrualPassTx } from "../server/routes/rental/shared/accrual-posting";
+import { postAccrualPassTx } from "../server/services/rental/shared/accrual-posting";
 import { db } from "../server/db";
 
 describe("rental accrual positive paths", () => {

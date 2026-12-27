@@ -4,7 +4,7 @@ import { salesItems, stockItems, vouchers } from "@shared/schema";
 import { toInventoryDecimal } from "../../lib/inventoryMath";
 import { applyPosSaleUpdateTx } from "./edit/updateSaleService";
 import { fetchSpEditAccountingContext } from "./edit/posEditSaleHelpers";
-import { logAudit } from "../../routes/helpers/auditHelpers";
+import { logAudit } from "../helpers/auditHelpers";
 import { buildPosReplacementSaleItems, type PosItemReplacementInput } from "./itemReplacementPlan";
 import { defined } from "@shared/defined";
 import { PosReplacementAbort, groupValidatedReplacements } from "./itemReplacementValidation";

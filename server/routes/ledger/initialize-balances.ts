@@ -29,7 +29,10 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { ledgerAccounts } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { initializeBalancesStep } from "./initializeBalancesStep";
-import { type InitializeBalancesResult, loadCompanyStockAndPayrollBalances } from "./initialize-balancesTotals";
+import {
+  type InitializeBalancesResult,
+  loadCompanyStockAndPayrollBalances,
+} from "../../services/ledger/initialize-balancesTotals";
 
 const initializeBalancesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 

@@ -14,8 +14,8 @@ import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-or
 import { auditLog, baleLabelPrints, factoryBales } from "@shared/schema";
 import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
 import { lookupBaleByReference } from "./lookupBaleByReference";
-import { loadPurgedBaleInfo } from "./purgedBaleRecordRecovery";
-import { hasLegacyMissingBale } from "./legacyMissingBaleRecovery";
+import { loadPurgedBaleInfo } from "../../services/bale-reprint-and-settings/purgedBaleRecordRecovery";
+import { hasLegacyMissingBale } from "../../services/bale-reprint-and-settings/legacyMissingBaleRecovery";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

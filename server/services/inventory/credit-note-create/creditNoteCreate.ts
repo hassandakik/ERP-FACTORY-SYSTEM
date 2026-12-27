@@ -28,7 +28,7 @@ import { noteCashEntry, noteClosingEntriesTx, noteInventoryEntry, type NoteEntry
 import { postStockMovementTx } from "../stockMovementIntegrityService";
 import { allocateVoucherNumberTx } from "../../accounting/voucher/voucherNumbering";
 import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesTx";
-import { canonicalStockMovementAdapter } from "../../../routes/credit-note/getOrCreateSalesReturnsAccount";
+import { canonicalStockMovementAdapter } from "../../credit-note/getOrCreateSalesReturnsAccount";
 import type { CreditNoteBody } from "./creditNoteCreateTypes";
 export type { CreditNoteLineBody, CreditNoteBody } from "./creditNoteCreateTypes";
 

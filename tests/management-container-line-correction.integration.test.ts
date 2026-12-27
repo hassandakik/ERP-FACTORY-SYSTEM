@@ -11,7 +11,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { correctClosedContainerLineTx } from "../server/services/containers/closedContainerLineCorrection";
 import { correctClosedOffloadCostTx } from "../server/services/containers/closedOffloadCostCorrection";
-import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
+import { readErpNetPositionReconciliation } from "../server/services/stats/erpNetPositionReconciliation";
 import { companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
 import { defined } from "@shared/defined";
 

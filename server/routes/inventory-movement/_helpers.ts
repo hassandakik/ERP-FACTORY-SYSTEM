@@ -1,4 +1,4 @@
-import { readPostedStockMovements } from "./readPostedStockMovements";
+import { readPostedStockMovements } from "../../services/inventory-movement/readPostedStockMovements";
 
 export function fetchStockMovements(
   companyId: number,
@@ -9,7 +9,7 @@ export function fetchStockMovements(
 ) {
   return readPostedStockMovements({ companyId, stockItemId, locationId, fromDate, toDate, toDateExclusive: false });
 }
-export type { StockMovementTx } from "./fetchStockMovementRows";
+export type { StockMovementTx } from "../../services/inventory-movement/fetchStockMovementRows";
 
 /**
  * Month labels and calendar helpers used by the movement report.

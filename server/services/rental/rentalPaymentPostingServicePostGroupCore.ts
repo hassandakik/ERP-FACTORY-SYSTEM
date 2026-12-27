@@ -7,7 +7,7 @@ import { toMoney } from "../../lib/money";
 import { findOrCreateLedgerAccount, type RentalModule } from "../../routes/rental/shared";
 import { shouldSettleAccruedRentPayable } from "./rentalPaymentClassification";
 import { isRentRecognitionHeld } from "./rentRecognitionHold";
-import { postAccrualPassTx } from "../../routes/rental/shared/accrual-posting";
+import { postAccrualPassTx } from "./shared/accrual-posting";
 import type { RentalContractRef, RentalUnitRef } from "./rentalPaymentPostingServiceTypes";
 import { loadRentalPaymentGroupForPosting } from "./loadRentalPaymentGroupForPosting";
 import { postShopRentPaymentGroup } from "./shopRentPaymentGroupPosting";

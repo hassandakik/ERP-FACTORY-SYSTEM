@@ -32,7 +32,7 @@ import {
   transferListRow,
   transferLocationIds,
   type TransferListContext,
-} from "./stockTransferListRows";
+} from "../../services/fiscal-transfers/stockTransferListRows";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 

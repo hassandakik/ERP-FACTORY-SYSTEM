@@ -7,7 +7,7 @@ import { db } from "../../../../db";
 import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { factoryBaleProducts, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../../services/helpers/companyOwnership";
 import type { Request, Response } from "express";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 

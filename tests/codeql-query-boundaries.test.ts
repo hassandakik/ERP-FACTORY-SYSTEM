@@ -43,7 +43,7 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn() } }));
-vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
+vi.mock("../server/services/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
 }));
 vi.mock("../server/routes/inventory-movement/_helpers", () => ({

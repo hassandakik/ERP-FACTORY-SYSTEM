@@ -9,7 +9,7 @@ import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUni
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToRentInput } from "../rentalWriteRouteSchemas";
 import { parseMoneyInput } from "../../../lib/money";
-import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../../../services/rental/shared/guarantee-number";
 import {
   erpRequestSourceId,
   postErpVoucherTx,

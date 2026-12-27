@@ -3,7 +3,7 @@ import type { Request } from "express";
 import { and, eq } from "drizzle-orm";
 import { factoryContainers, factoryMixBatchSources, factoryOffloadAdditionalCharges } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";

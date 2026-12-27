@@ -16,7 +16,7 @@
  */
 import type Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
-import { resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { resolveBarcode } from "../../services/helpers/proformaBarcodeHelpers";
 import { diff, times } from "./reportsTimes";
 
 export interface ComparisonSourceRow {

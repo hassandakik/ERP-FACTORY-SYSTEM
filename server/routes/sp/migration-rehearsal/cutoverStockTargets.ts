@@ -1,6 +1,10 @@
 import { pn } from "./spMigrationRehearsalCommon";
-import { exactInventoryValue, numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
-import { type InventoryPlanEntry } from "./spMigrationFinalCutoverInventoryHelpers";
+import {
+  exactInventoryValue,
+  numbersDiffer,
+  type VerificationIssue,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { type InventoryPlanEntry } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventoryHelpers";
 
 export function indexCutoverTargets(
   targetRows: Record<string, unknown>[],

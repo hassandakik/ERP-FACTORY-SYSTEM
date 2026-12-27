@@ -7,7 +7,7 @@ vi.hoisted(() => {
 
 import { db } from "../server/db";
 import { logger } from "../server/lib/logger";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/calculateHistoricalLocationInventory";
+import { calculateHistoricalLocationInventory } from "../server/services/helpers/calculateHistoricalLocationInventory";
 import { rowInserter } from "./helpers/insertRow";
 import { voucherOf } from "./helpers/money99aVoucher";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";

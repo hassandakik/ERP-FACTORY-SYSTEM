@@ -7,7 +7,7 @@ import { db, pool } from "../db";
 import { sendHttpError } from "../lib/httpHandlers";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { buildCatalogWhere, parseCatalogQuery, positiveInteger, requireRetailCompany } from "./buildCatalogWhere";
-import { readRetailCatalogOverview } from "./retailCatalogOverview";
+import { readRetailCatalogOverview } from "../services/retail/retailCatalogOverview";
 import { readInventoryFilterFacets } from "./stock/retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
 import { retailMediaEtag, retailMediaNotModified } from "../services/retail/retailMediaResponse";

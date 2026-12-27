@@ -13,7 +13,7 @@ import { acquireProformaCapacityTransactionLock } from "../../../../services/fac
 import { guardProformaOrderCreation } from "../../../../services/factory/customer-orders/proformaCapacityWriteGuards";
 import { customerOrders, customers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../../services/helpers/companyOwnership";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 import { orderAnswer } from "../bookingInfo";

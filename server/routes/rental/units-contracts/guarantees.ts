@@ -24,7 +24,7 @@ import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
-import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../../../services/rental/shared/guarantee-number";
 import { shouldRunRentalAutoTransfer } from "../../../services/rental/rentalCashboxPolicy";
 import {
   erpRequestSourceId,

@@ -6,11 +6,11 @@ import { sql } from "drizzle-orm";
 import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { productionBonusDecisionInput } from "./factoryPayrollWriteSchemas";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId } from "../../lib/parseId";
-import { rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
+import { rebuildPayrollGenVoucher } from "../../services/payroll/_payrollAccountingHelper";
 
 import {
   getProductionBonusDetailsForPayroll,

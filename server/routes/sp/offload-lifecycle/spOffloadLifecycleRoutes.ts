@@ -25,7 +25,7 @@ import {
   lifecycleDate,
   loadSpOffloadMovementsForReversal,
   loadSpLifecycleIntegrityReport,
-} from "./spOffloadLifecycleRoutesHelpers";
+} from "../../../services/sp/offload-lifecycle/spOffloadLifecycleRoutesHelpers";
 
 /**
  * Raw rows read by the Supplier Partner offload lifecycle.

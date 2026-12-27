@@ -27,7 +27,7 @@ vi.mock("../server/lib/logger", () => ({
 vi.mock("../server/services/pos/createSaleService", () => ({
   createPosSale: harness.createPosSale,
 }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: harness.logAudit }));
+vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("@shared/schema", () => ({
   companies: { id: "companies.id", companyType: "companies.companyType" },
 }));

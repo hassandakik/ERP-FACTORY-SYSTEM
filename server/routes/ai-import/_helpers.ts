@@ -15,14 +15,14 @@ import {
   type MappedSupplier,
   type MappedVoucher,
   type RawImportRow,
-} from "./_helpersValidateStockItemRows";
+} from "../../services/ai-import/_helpersValidateStockItemRows";
 export { postRows, postStockItemRows, postCustomerRows, postSupplierRows } from "./_helpersHelpers";
 export {
   assertJobOwnership,
   upsertCorrection,
   validateCustomerRows,
   validateStockItemRows,
-} from "./_helpersValidateStockItemRows";
+} from "../../services/ai-import/_helpersValidateStockItemRows";
 
 // ─── Per-type validators ──────────────────────────────────────────────────────
 

@@ -21,7 +21,7 @@ import { requireSessionUserId } from "../../../lib/sessionUser";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import {
   planFxResolutionRepair,
   applyFxResolutionRepair,

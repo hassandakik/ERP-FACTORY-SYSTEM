@@ -3,7 +3,7 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { and, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { reportFilters, summarizeStockInSalesRows, toMetrics } from "./stockInSalesReportServiceMetrics";
 import { db } from "../../db";
-import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalInventoryByLocation } from "../helpers/inventoryHistoryHelpers";
 import { creditNoteItems, locations, salesItems, stockGroups, stockItems, vouchers } from "@shared/schema";
 import {
   ZERO,

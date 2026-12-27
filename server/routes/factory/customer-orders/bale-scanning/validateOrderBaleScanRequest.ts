@@ -10,7 +10,7 @@ import { storage } from "../../../../storage";
 import type { ScannedArticleTotalsPatch } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
-import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../../services/helpers/companyOwnership";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 

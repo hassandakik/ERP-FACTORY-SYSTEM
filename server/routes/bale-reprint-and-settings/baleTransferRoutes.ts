@@ -15,7 +15,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { noBodyByIdInput, updateTransferInput } from "./baleTransferRoutesSchemas";
-import { strictIds } from "../helpers/companyOwnership";
+import { strictIds } from "../../services/helpers/companyOwnership";
 import { baleTransfers, baleTransferItems, productionBales } from "@shared/schema";
 import { registerBaleTransferCreateRoutes, allBalesOwned } from "./registerBaleTransferCreateRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";

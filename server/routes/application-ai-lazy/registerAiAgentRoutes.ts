@@ -5,7 +5,11 @@ import { db } from "../../db";
 import { aiAgentApprovals, aiAgentTasks } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { assertTaskOwner, executeStep, type TaskPlan } from "./aiAgentRoutesGenerateTaskPlan";
+import {
+  assertTaskOwner,
+  executeStep,
+  type TaskPlan,
+} from "../../services/application-ai-lazy/aiAgentRoutesGenerateTaskPlan";
 import { resolveChatAccess, type ChatAccess } from "../../chat/chatAccess";
 import { registerAiAgentTaskRoutes } from "./registerAiAgentTaskRoutes";
 import { z } from "zod";

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { ensureMonthlyLedgerRows } from "../server/routes/rental/shared/monthly-rows";
+import { ensureMonthlyLedgerRows } from "../server/services/rental/shared/monthly-rows";
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 

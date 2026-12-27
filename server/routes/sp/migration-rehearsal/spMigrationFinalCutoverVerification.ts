@@ -7,7 +7,10 @@ import {
 } from "./spMigrationCutoverReadiness";
 import { pn } from "./spMigrationRehearsalCommon";
 import { buildExactInventoryPlan } from "./spMigrationFinalCutoverInventory";
-import { classifyFinalVerification, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
+import {
+  classifyFinalVerification,
+  type VerificationIssue,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { resultRows } from "../../../lib/queryResult";
 import {
   addUnique,
@@ -206,9 +209,7 @@ async function checkAdditionalAssignments(
     const location = await resolveTargetLocation(sourceId, targetId, pn(row.location_id));
     const account = await resolveTargetLedgerAccount(pn(row.cash_account_id), targetId);
     if (!location || !account) {
-      mismatches.push(
-        `User ${userId}: location/cash mapping ${row.location_id}/${row.cash_account_id} is unmapped.`
-      );
+      mismatches.push(`User ${userId}: location/cash mapping ${row.location_id}/${row.cash_account_id} is unmapped.`);
     }
   }
   return { locationsChecked, cashMappingsChecked };

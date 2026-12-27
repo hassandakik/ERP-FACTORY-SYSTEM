@@ -2,7 +2,7 @@
 import type { Response as AgentResponse } from "superagent";
 import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
-import { syncEmployeeBalancesFromEntries } from "../server/routes/helpers/employeeHelpers";
+import { syncEmployeeBalancesFromEntries } from "../server/services/helpers/employeeHelpers";
 import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { ledger } from "./helpers/voucherReadFixture";

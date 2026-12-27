@@ -23,7 +23,7 @@ const validator = read("scripts/validate-program6d-query-classifications.mjs");
 const runner = read("scripts/run-program6d-query-review.mjs");
 const documentation = read("docs/archive/program-6d-database-query-optimization.md");
 const netProfitRoute = read("server/routes/stats/statsNetProfitRoutes.ts");
-const netProfitDataLoad = read("server/routes/stats/netProfitDataLoad.ts");
+const netProfitDataLoad = read("server/services/stats/netProfitDataLoad.ts");
 
 assert(audit.includes("possible-n-plus-one"), "6D audit must continue detecting looped database awaits.");
 assert(audit.includes("possibly-unbounded-read"), "6D audit must continue detecting potentially unbounded reads.");

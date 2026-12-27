@@ -20,8 +20,12 @@ import type { DatabaseOrTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { sanitizeAuditChanges, writeAuditEvent } from "../../services/audit";
 import type { AuditChanges } from "../../services/audit/auditService";
-import type { ApplySnapshot } from "./_helpers";
-import { REPAIR_RUN_TABLE, snapshotFingerprint, type StoredTransferRow } from "./repairRunHelpers";
+import type { ApplySnapshot } from "../../services/balance-repair/_helpers";
+import {
+  REPAIR_RUN_TABLE,
+  snapshotFingerprint,
+  type StoredTransferRow,
+} from "../../services/balance-repair/repairRunHelpers";
 export {
   REPAIR_RUN_TABLE,
   RepairRunRefusal,
@@ -30,7 +34,7 @@ export {
   type StoredTransferRow,
   type StoredRepairRun,
   type RepairRunRefusalCode,
-} from "./repairRunHelpers";
+} from "../../services/balance-repair/repairRunHelpers";
 
 type RunItem =
   | { kind: "ledger"; id: number; oldPaid: number }

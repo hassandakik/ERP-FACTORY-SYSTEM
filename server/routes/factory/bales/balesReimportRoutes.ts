@@ -2,7 +2,7 @@ import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";

@@ -9,7 +9,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { createTransferInput } from "./baleTransferRoutesSchemas";
 import { sumMoney } from "../../lib/money";
-import { ownLocationIds, positiveIds } from "../helpers/companyOwnership";
+import { ownLocationIds, positiveIds } from "../../services/helpers/companyOwnership";
 import { withOptionalDurableFinancialOperation } from "../../services/accounting/durableFinancialOperation";
 import {
   financialOperationErrorStatus,

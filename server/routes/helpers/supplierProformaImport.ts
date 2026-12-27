@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { logger } from "../../lib/logger";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
-import { buildAliasMap, resolveBarcode } from "./proformaBarcodeHelpers";
+import { buildAliasMap, resolveBarcode } from "../../services/helpers/proformaBarcodeHelpers";
 import { normalizeProformaImportLines, type NormalizedProformaImportLine } from "./proformaImportValidation";
 import { apiError } from "@shared/i18n/serverMessages";
 

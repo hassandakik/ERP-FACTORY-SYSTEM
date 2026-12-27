@@ -6,11 +6,14 @@ import { getUtcTodayString } from "../../../services/rental/rentalPeriodService"
 import { propertyContracts, propertyMonthlyLedger, propertyUnits } from "@shared/schema";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { findOrCreateLedgerAccount, RentalModule } from "./ledger";
-import { ensureMonthlyLedgerRows } from "./monthly-rows";
+import { ensureMonthlyLedgerRows } from "../../../services/rental/shared/monthly-rows";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { contractBillingTermColumns, contractPeriodDueDates } from "./contractPeriodDueDates";
-import { dominantContractCurrency } from "./accrualContext";
-import { postAccrualPassTx, type RentAccrualPostingOptions } from "./accrual-posting";
+import {
+  contractBillingTermColumns,
+  contractPeriodDueDates,
+} from "../../../services/rental/shared/contractPeriodDueDates";
+import { dominantContractCurrency } from "../../../services/rental/shared/accrualContext";
+import { postAccrualPassTx, type RentAccrualPostingOptions } from "../../../services/rental/shared/accrual-posting";
 
 export async function ensureMonthlyForCompany(companyId: number, module: RentalModule, asOfDate?: string) {
   const active = await db

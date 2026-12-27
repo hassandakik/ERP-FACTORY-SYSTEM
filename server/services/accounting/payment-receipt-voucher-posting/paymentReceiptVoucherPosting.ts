@@ -11,7 +11,7 @@ import { factorySettings as fSettings, factoryDaybookEntries as fde } from "@sha
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { syncEmployeeBalancesFromEntries } from "../../../routes/helpers/_helpers";
-import { writeVoucherAuditTx } from "../../../routes/helpers/voucherAuditTrail";
+import { writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import { erpRateToDaybookFxRateToUsd } from "../currencyAmounts";
 import { postManualVoucherTx } from "../erp-voucher-posting/erpVoucherPosting";
 import { computePaymentReceiptVoucherTotals, type PaymentReceiptInput } from "./computePaymentReceiptVoucherTotals";

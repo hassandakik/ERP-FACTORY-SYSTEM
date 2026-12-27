@@ -18,7 +18,7 @@ import { resultRows } from "../server/lib/queryResult";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 import { companyClosedThroughTx } from "../server/services/accounting/voucherCorrection";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../server/routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../server/services/helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../server/services/audit";
 
 const COMPANY = 9, ORIGINAL = "JV-9-2026-000009", OLD = "2026-11-20", TARGET = "2026-11-19";

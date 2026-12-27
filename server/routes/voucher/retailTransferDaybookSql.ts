@@ -1,4 +1,4 @@
-import { isRetailManagerRole } from "../pos/retailCheckoutPolicy";
+import { isRetailManagerRole } from "../../services/pos/retailCheckoutPolicy";
 /**
  * Retail stock transfers are source documents, not accounting journals.
  * A transfer between two locations sharing an inventory asset has no GL

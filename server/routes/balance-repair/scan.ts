@@ -12,7 +12,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 
-import { DepositFlagMismatch, OrphanedTransfer, ScanResult, parseNum } from "./_helpers";
+import { DepositFlagMismatch, OrphanedTransfer, ScanResult, parseNum } from "../../services/balance-repair/_helpers";
 import { resultRows } from "../../lib/queryResult";
 import { collectBalanceRepairFindings } from "./collectBalanceRepairFindings";
 

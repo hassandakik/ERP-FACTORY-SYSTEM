@@ -263,7 +263,7 @@ export default tseslint.config(
     // it repeats the dangerouslySetInnerHTML entry.
     files: [
       "server/routes/factory/bale-exports/daily-report.ts",
-      "server/routes/stats/netProfitRentalSection.ts",
+      "server/services/stats/netProfitRentalSection.ts",
       "server/routes/stats/netProfitStockSection.ts",
       "server/routes/stats/statsDataRoutes.ts",
       "server/routes/stats/statsReportsRoutes.ts",

@@ -96,7 +96,7 @@ vi.mock("../server/services/payroll/productionBonusPayrollService", () => ({
   attachProductionBonusesToPayroll: harness.attachProductionBonusesToPayroll,
 }));
 
-vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
+vi.mock("../server/services/payroll/_payrollAccountingHelper", () => ({
   rebuildPayrollGenVoucher: harness.rebuildPayrollGenVoucher,
 }));
 

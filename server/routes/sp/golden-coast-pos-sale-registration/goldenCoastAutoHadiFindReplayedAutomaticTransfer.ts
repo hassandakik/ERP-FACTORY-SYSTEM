@@ -7,8 +7,11 @@ import {
   type GoldenCoastPhase7PostingRole,
 } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
-import * as core from "./goldenCoastAutoHadiCore";
-import { findPostedVoucher, type DatabaseTransaction } from "./resolveAutomaticHadiCashAccount";
+import * as core from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiCore";
+import {
+  findPostedVoucher,
+  type DatabaseTransaction,
+} from "../../../services/sp/golden-coast-pos-sale-registration/resolveAutomaticHadiCashAccount";
 import { defined } from "@shared/defined";
 
 export async function findReplayedAutomaticTransfer(

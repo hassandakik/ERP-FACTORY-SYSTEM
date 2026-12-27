@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { factoryPressingConfirmations } from "@shared/schema";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { capturePhase9PressingTx } from "../../edge/pressingOutbox";
 import {
   ConfirmationError,

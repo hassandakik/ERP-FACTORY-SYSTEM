@@ -9,7 +9,7 @@ import { retailPosSales } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { retailReturnRefusal } from "./retailCheckoutPolicy";
+import { retailReturnRefusal } from "../../services/pos/retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   createRetailReturnInTx,

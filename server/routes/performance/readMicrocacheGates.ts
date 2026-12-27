@@ -2,7 +2,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { checkPOSLocation, requireAuth } from "../../auth";
 import { isRealtimeTelemetryWrite } from "../../../shared/realtimeInvalidation";
-import type { ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
+import type { ReadMicrocacheInvalidation } from "../../services/performance/readMicrocacheCoordinator";
 import { POS_LOCATION_READ_PATH, isCacheableRead, isNonInvalidatingWrite } from "./readMicrocacheReadLocationIds";
 import { buildWriteInvalidation } from "./buildReadMicrocacheKey";
 

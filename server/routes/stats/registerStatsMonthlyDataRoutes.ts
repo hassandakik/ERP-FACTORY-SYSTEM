@@ -10,8 +10,8 @@ import {
   toInventoryDecimal,
 } from "../../lib/inventoryMath";
 import { db } from "../../db";
-import { loadRetailSalesReportRows } from "./retailSalesReportSource";
-import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
+import { loadRetailSalesReportRows } from "../../services/stats/retailSalesReportSource";
+import { attachSalesReportZmwAmounts } from "../../services/stats/salesReportZmwAmounts";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { restrictReportLocation } from "../../services/security/filterReportReadPolicy";

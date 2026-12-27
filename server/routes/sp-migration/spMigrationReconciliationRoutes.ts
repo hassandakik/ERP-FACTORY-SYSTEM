@@ -9,7 +9,7 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
-import { pn } from "./_helpers";
+import { pn } from "../../services/sp-migration/_helpers";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // The cutover guard below refuses every request and reads no input. GET and POST
@@ -46,15 +46,16 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
           ORDER BY si.code LIMIT 50
         `)
         ).rows;
-        const resolveAreasAreaStockMaster = () => areas.push({
-          area: "Stock master",
-          status: unlinkedItemRows.length === 0 ? "PASS" : "FAIL",
-          detail:
-            unlinkedItemRows.length === 0
-              ? "All source stock items are linked to target."
-              : `${unlinkedItemRows.length} source item(s) have no target stock item link (showing up to 50).`,
-          mismatches: unlinkedItemRows.map((r) => `${r.code} — ${r.name}`),
-        });
+        const resolveAreasAreaStockMaster = () =>
+          areas.push({
+            area: "Stock master",
+            status: unlinkedItemRows.length === 0 ? "PASS" : "FAIL",
+            detail:
+              unlinkedItemRows.length === 0
+                ? "All source stock items are linked to target."
+                : `${unlinkedItemRows.length} source item(s) have no target stock item link (showing up to 50).`,
+            mismatches: unlinkedItemRows.map((r) => `${r.code} — ${r.name}`),
+          });
         resolveAreasAreaStockMaster();
         // 2. Stock in hand: per-item qty comparison via source links (source vs mapped target item),
         // not just a global sum, so items that offset each other don't hide real mismatches.

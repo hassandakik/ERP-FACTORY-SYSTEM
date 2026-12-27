@@ -13,7 +13,7 @@ import {
   assertDestinationControlReferencesAreClear,
   type detachAccountMigrationControlReferences,
   restoreAccountMigrationControlReferences,
-} from "./accountMigrationControlReferences";
+} from "../../services/admin/accountMigrationControlReferences";
 import { buildMigrationVoucherPlan, type MigrationEntryLike } from "./accountMigrationBalancePlan";
 import { restoreMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import {

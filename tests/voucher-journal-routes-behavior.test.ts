@@ -102,7 +102,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   buildVoucherChangesForUpdate: harness.buildVoucherChangesForUpdate,
 }));
 // Wave 12: voucher audit rows are written in the route's transaction by voucherAuditTrail.
-vi.mock("../server/routes/helpers/voucherAuditTrail", () => ({
+vi.mock("../server/services/helpers/voucherAuditTrail", () => ({
   writeVoucherAuditTx: harness.writeVoucherAuditTx,
   readVoucherAuditState: harness.readVoucherAuditState,
 }));

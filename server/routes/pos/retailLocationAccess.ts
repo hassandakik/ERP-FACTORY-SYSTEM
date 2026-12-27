@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { userLocations } from "@shared/schema";
 import { db } from "../../db";
-import { isRetailManagerRole } from "./retailCheckoutPolicy";
+import { isRetailManagerRole } from "../../services/pos/retailCheckoutPolicy";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 
 /** A specific company-role assignment takes precedence over the legacy transfer scope.

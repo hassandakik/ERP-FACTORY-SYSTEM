@@ -18,7 +18,7 @@ import {
   GoldenCoastPhase16HadiError,
   type CompanyPair,
   type DatabaseTransaction,
-} from "./goldenCoastLegacyHadiRetiredPayload";
+} from "../../services/sp/goldenCoastLegacyHadiRetiredPayload";
 
 /**
  * Sale-time HADI collections use the Phase 7 source type. Phase 16 remittance

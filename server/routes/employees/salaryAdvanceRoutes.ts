@@ -11,7 +11,7 @@ import { storage } from "../../storage";
 import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
-import { reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { reconcileSalaryAdvanceBalances } from "../../services/employees/salaryAdvanceReconcile";
 import { recordManualAdvanceDeductionTx } from "../../services/payroll/salaryAdvanceManualDeduction";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import {

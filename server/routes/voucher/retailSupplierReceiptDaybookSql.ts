@@ -1,4 +1,4 @@
-import { isRetailManagerRole } from "../pos/retailCheckoutPolicy";
+import { isRetailManagerRole } from "../../services/pos/retailCheckoutPolicy";
 
 /** Zero-value supplier receipts are stock documents, not zero debit/credit journals.
  * Their original operation remains the source of truth, including after a posting
@@ -8,9 +8,11 @@ export function retailSupplierReceiptDaybookCteForUser(
   user: { role: string; userId: string | number },
   bind: (value: unknown) => string
 ): string {
-  const locationCondition = isRetailManagerRole(user.role) ? "TRUE" :
-    "EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id AND ul.user_id = " +
-    bind(user.userId) + " AND ul.location_id = l.id)";
+  const locationCondition = isRetailManagerRole(user.role)
+    ? "TRUE"
+    : "EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id AND ul.user_id = " +
+      bind(user.userId) +
+      " AND ul.location_id = l.id)";
   return `
     retail_receipt_rows AS (
       SELECT 'voucher'::text AS row_type, v.voucher_date AS sort_date, 11 AS type_rank, -v.id AS sort_id,
@@ -54,7 +56,7 @@ export function retailSupplierReceiptDaybookCteForUser(
             WHERE apr.company_id = o.company_id AND apr.source_type = 'retail-supplier-purchase'
               AND apr.source_id = o.id::text AND live.deleted_at IS NULL)
       ) v
-      WHERE ${conditions.filter(condition => condition !== "v.deleted_at IS NULL").join(" AND ")}
+      WHERE ${conditions.filter((condition) => condition !== "v.deleted_at IS NULL").join(" AND ")}
     )
   `;
 }

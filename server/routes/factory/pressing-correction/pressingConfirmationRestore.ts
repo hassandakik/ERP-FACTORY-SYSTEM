@@ -9,7 +9,7 @@ import {
   factoryPressingConfirmations,
   factoryPressingCorrections,
 } from "@shared/schema";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import type { ActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { CorrectionError } from "./registerPressingConfirmationVoidRoute";
 

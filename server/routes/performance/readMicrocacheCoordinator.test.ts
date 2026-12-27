@@ -21,7 +21,7 @@ vi.mock("../../lib/logger", () => ({
   },
 }));
 
-import { startReadMicrocacheCoordinator } from "./readMicrocacheCoordinator";
+import { startReadMicrocacheCoordinator } from "../../services/performance/readMicrocacheCoordinator";
 
 const CHANNEL = "erp_read_microcache_invalidate";
 

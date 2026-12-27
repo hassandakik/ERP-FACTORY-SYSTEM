@@ -4,7 +4,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { toMoney } from "../../lib/money";
-import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState } from "../helpers/voucherAuditTrail";
 import { recordVoucherEditAuditTx } from "../accounting/voucherCorrectionHelpers";
 import { expectedVoucherVersion, readVoucherEditVersion } from "../accounting/voucher/voucherEditVersion";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -89,8 +89,7 @@ async function loadReceipt(tx: DbTransaction, companyId: number, voucherId: numb
   return rows[0];
 }
 export function planTransportEdit(r: Receipt, companyId: number, amount: string, agent: number) {
-  if (!Array.isArray(r.localCharges) || !Array.isArray(r.stockEvidence))
-    refuse("Missing original receipt evidence.");
+  if (!Array.isArray(r.localCharges) || !Array.isArray(r.stockEvidence)) refuse("Missing original receipt evidence.");
   const localCharges = r.localCharges.map((c) => ({ ...c }));
   const charge = localCharges[r.position];
   if (

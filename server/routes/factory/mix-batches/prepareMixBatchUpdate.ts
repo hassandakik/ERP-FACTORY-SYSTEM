@@ -1,6 +1,6 @@
 // Extracted from ./update.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { parseId } from "../../../lib/parseId";
 import { db, type DbTransaction } from "../../../db";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";

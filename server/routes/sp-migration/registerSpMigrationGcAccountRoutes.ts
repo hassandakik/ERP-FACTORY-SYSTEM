@@ -15,7 +15,7 @@ import {
   ensureSpAccounts,
   ensureGcProfitAccounts,
   buildGcMigrationPreview,
-} from "./_helpers";
+} from "../../services/sp-migration/_helpers";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Disabled (410); reads no input.

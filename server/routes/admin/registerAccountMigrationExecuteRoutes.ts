@@ -18,7 +18,7 @@ import {
   insertInfrastructureVoucherTx,
 } from "../../services/accounting/infrastructureVoucherIdentity";
 import { ledgerAccounts } from "@shared/schema";
-import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
+import { detachAccountMigrationControlReferences } from "../../services/admin/accountMigrationControlReferences";
 import { detachMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
 import {

@@ -9,7 +9,7 @@ import type { PoolClient, QueryResult } from "pg";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import type { DatabaseTransaction } from "../server/routes/sp/goldenCoastLegacyHadiRetiredPayload";
+import type { DatabaseTransaction } from "../server/services/sp/goldenCoastLegacyHadiRetiredPayload";
 import { findReplay, trackedHadiSalesCash } from "../server/routes/sp/spGoldenCoastHadiTransferGuardFindReplay";
 import { GOLDEN_COAST_FRESH_START_HADI_PAYMENT_SOURCE_TYPE } from "../server/services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import {

@@ -7,5 +7,5 @@
  */
 export * from "./ledger";
 export * from "./auto-transfer";
-export * from "./monthly-rows";
+export * from "../../../services/rental/shared/monthly-rows";
 export * from "./accrual";

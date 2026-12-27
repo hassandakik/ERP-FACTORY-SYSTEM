@@ -7,8 +7,12 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeDaybookEntry } from "../factoryDaybookWriter";
-import { logAudit } from "../../../routes/helpers/auditHelpers";
-import { payingAccountTx, expenseAccountTx, type TargetBonusPaymentActor } from "../target-bonus-payment/targetBonusPaymentService";
+import { logAudit } from "../../helpers/auditHelpers";
+import {
+  payingAccountTx,
+  expenseAccountTx,
+  type TargetBonusPaymentActor,
+} from "../target-bonus-payment/targetBonusPaymentService";
 import { isRealBonusDate } from "../targetBonusPaymentPolicy";
 import { loadProductionTargetsRosterIds } from "../productionTargetsRoster";
 import {

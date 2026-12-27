@@ -2,7 +2,7 @@
 import { createHash } from "crypto";
 import type { Request } from "express";
 import { classifyRealtimeWrite, type RealtimeInvalidationTopic } from "../../../shared/realtimeInvalidation";
-import type { ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
+import type { ReadMicrocacheInvalidation } from "../../services/performance/readMicrocacheCoordinator";
 import { isFxRateDependentPath } from "../../../shared/fxRateQueryInvalidation";
 import {
   factoryCatalogLanguageKey,

@@ -2,7 +2,7 @@
 import type { Request, RequestHandler } from "express";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import type { RealtimeInvalidationTopic } from "../../../shared/realtimeInvalidation";
-import type { ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
+import type { ReadMicrocacheInvalidation } from "../../services/performance/readMicrocacheCoordinator";
 
 export const READ_MICROCACHE_TTL_MS = new Map<string, number>([
   ["/api/sales-report", 120_000],

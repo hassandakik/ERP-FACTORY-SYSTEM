@@ -50,7 +50,7 @@ import { PHASE9_STOCK_ITEM_EDIT_KIND } from "./stockItemEditEnvelope.mjs";
 import { phase9PosSaleApplyHandler } from "./posSaleApply";
 import { PHASE9_POS_SALE_CANCEL_KIND, PHASE9_POS_SALE_EDIT_KIND, PHASE9_POS_SALE_KIND } from "./posSaleEnvelope.mjs";
 import { phase9PosSaleCancelApplyHandler } from "./posSaleCancelApply";
-import { recalculateIntercompanyForDate } from "../routes/helpers/intercompanyHelpers";
+import { recalculateIntercompanyForDate } from "../services/helpers/intercompanyHelpers";
 import { phase9PosSaleEditApplyHandler } from "./posSaleEditApply";
 import { phase9ReceivingApplyHandler } from "./receivingApply";
 import { PHASE9_RECEIVING_KIND } from "./receivingEnvelope.mjs";

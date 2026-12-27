@@ -22,7 +22,7 @@ import { registerProductionRawStockRoutes } from "../productionRawStockRoutes";
 import { registerBaleLookupRoutes } from "../bale-reprint-and-settings/baleLookupRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { allLedgerAccountsOwned } from "../helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../../services/helpers/companyOwnership";
 import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";

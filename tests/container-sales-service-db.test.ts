@@ -1,5 +1,5 @@
 /**
- * Container sales (server/routes/containers/containerSalesService.ts) through
+ * Container sales (server/services/containers/containerSalesService.ts) through
  * POST /api/container-sales and the service itself, against PostgreSQL in one
  * rolled-back transaction per test.
  *
@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { containerSalesService } from "../server/routes/containers/containerSalesService";
+import { containerSalesService } from "../server/services/containers/containerSalesService";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { ledger, nextSeq, otherCompany } from "./helpers/voucherReadFixture";
 

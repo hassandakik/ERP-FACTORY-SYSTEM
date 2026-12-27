@@ -14,7 +14,7 @@ import {
   getActiveCompanyPermissionContext,
   type ActiveCompanyPermissionContext,
 } from "../../../services/security/activeCompanyPermissionContext";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";

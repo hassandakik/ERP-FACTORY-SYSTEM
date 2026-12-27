@@ -3,9 +3,12 @@ import { sql } from "drizzle-orm";
 import { loadLinkedContainerRows } from "./spMigrationFinalCutoverVerificationContainerRows";
 import { db } from "../../../db";
 import { getSourceContainerLines } from "./spMigrationRehearsalCharges";
-import { getSpSupplierVoucherLinkGapCount } from "./spSupplierVoucherSync";
+import { getSpSupplierVoucherLinkGapCount } from "../../../services/sp/migration-rehearsal/spSupplierVoucherSync";
 import { pn } from "./spMigrationRehearsalCommon";
-import { numbersDiffer, type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
+import {
+  numbersDiffer,
+  type VerificationIssue,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { resultRows } from "../../../lib/queryResult";
 import {
   completedPairLinks,

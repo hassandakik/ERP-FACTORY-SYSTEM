@@ -27,7 +27,7 @@ vi.mock("../server/storage", () => ({
       new Map(ids.flatMap((id) => (id ? [[id, `Location ${id}`] as const] : []))),
   },
 }));
-vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
+vi.mock("../server/services/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: async () => [],
 }));
 vi.mock("../server/db", async () => {

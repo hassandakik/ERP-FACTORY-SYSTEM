@@ -5,7 +5,7 @@ import { customers, insertCustomerSchema, ledgerAccounts, type Customer, type In
 import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { logAudit } from "../helpers/_helpers";
-import { getCustomersWithBalances } from "./customerBalanceQuery";
+import { getCustomersWithBalances } from "../../services/customers/customerBalanceQuery";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
 import { CustomerRouteError } from "./customerErrors";
 import {

@@ -4,7 +4,7 @@ import { classifyErpNetPosition } from "../../services/accounting/erpNetPosition
 import { db } from "../../db";
 import { latestQuote } from "../../services/fx/exchangeRateService";
 import { _getCached } from "../../services/shared/ttlCache";
-import { loadNetProfitData } from "./netProfitDataLoad";
+import { loadNetProfitData } from "../../services/stats/netProfitDataLoad";
 import { getNetPositionCurrencySummary } from "../../services/accounting/netPositionCurrency";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { storage } from "../../storage";

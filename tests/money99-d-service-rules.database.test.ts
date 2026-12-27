@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../server/db";
 import { toMoney } from "../server/lib/money";
 import { storage } from "../server/storage";
-import { syncContainerCharges } from "../server/routes/containers/containerChargeSync";
+import { syncContainerCharges } from "../server/services/containers/containerChargeSync";
 import { linkedPoCharges } from "../server/routes/containers/purchaseOrderDetailCharges";
 import {
   assertZmwPurchaseEditAllowed,
@@ -18,7 +18,7 @@ import {
   capturePcLedgerAccountUpdateTx,
   pcLedgerAccountBeforeTx,
 } from "../server/routes/ledger/ledgerAccountPcCapture";
-import { getVoucherEntriesBySupplierBatched } from "../server/routes/performance/supplierVoucherEntryBatcher";
+import { getVoucherEntriesBySupplierBatched } from "../server/services/performance/supplierVoucherEntryBatcher";
 import { capturePcJournalEditTx } from "../server/services/vouchers/journalPcCapture";
 import { journalWhatsAppPrompt } from "../server/routes/vouchers/journalWhatsAppPrompt";
 import { paymentReceiptWhatsAppPrompt } from "../server/routes/vouchers/paymentReceiptWhatsAppPrompt";

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { pn } from "./spMigrationRehearsalCommon";
-import { type VerificationIssue } from "./spMigrationFinalCutoverPolicy";
+import { type VerificationIssue } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 
 export type VerificationArea = {

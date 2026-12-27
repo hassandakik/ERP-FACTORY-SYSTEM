@@ -8,7 +8,7 @@ import { z } from "zod";
 import { emptyBody, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { parseNum } from "./_helpers";
+import { parseNum } from "../../services/balance-repair/_helpers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

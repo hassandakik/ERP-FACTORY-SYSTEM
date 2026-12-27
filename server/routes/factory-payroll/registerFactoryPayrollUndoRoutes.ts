@@ -4,13 +4,13 @@ import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollActionInput } from "./factoryPayrollWriteSchemas";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { eq, and, sql } from "drizzle-orm";
-import { rebuildPayrollGenVoucher } from "../payroll/_payrollAccountingHelper";
+import { rebuildPayrollGenVoucher } from "../../services/payroll/_payrollAccountingHelper";
 import { removeFactoryPayrollPaymentVouchersTx } from "../../services/payroll/factoryPayrollPaymentVoucher";
 import {
   factoryPayrolls,

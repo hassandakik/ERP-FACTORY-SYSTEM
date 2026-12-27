@@ -3,7 +3,7 @@
  * auto-populated from a PO line that names no item, or scanned without one.
  * They are shown, and newly saved, with their stock item's name instead.
  */
-import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
+import { buildAliasMap } from "../../services/helpers/proformaBarcodeHelpers";
 
 /** The typed name, else the stock item's name for the code, else null. */
 export function nameOrStockName(

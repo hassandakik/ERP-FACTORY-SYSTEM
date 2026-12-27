@@ -4,8 +4,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { subtractInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
 import { db } from "../../db";
-import { loadRetailSalesReportRows } from "./retailSalesReportSource";
-import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
+import { loadRetailSalesReportRows } from "../../services/stats/retailSalesReportSource";
+import { attachSalesReportZmwAmounts } from "../../services/stats/salesReportZmwAmounts";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

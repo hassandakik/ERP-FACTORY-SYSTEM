@@ -34,7 +34,7 @@ import {
   resolvePair,
   validateCashAccount,
   type PersistedPostingResult,
-} from "./goldenCoastLegacyHadiRetiredPayload";
+} from "../../services/sp/goldenCoastLegacyHadiRetiredPayload";
 import { findReplay, trackedHadiSalesCash } from "./spGoldenCoastHadiTransferGuardFindReplay";
 import { validateRequest } from "../../lib/validateRequest";
 import { phase7TransferInput } from "./request-schemas/spGoldenCoastTransferSchemas";
@@ -42,7 +42,7 @@ export {
   GOLDEN_COAST_PHASE16_LEGACY_HADI_PATH,
   GOLDEN_COAST_PHASE16_LEGACY_HADI_RETIRED_CODE,
   goldenCoastPhase16LegacyHadiRetiredPayload,
-} from "./goldenCoastLegacyHadiRetiredPayload";
+} from "../../services/sp/goldenCoastLegacyHadiRetiredPayload";
 
 const respondKnownError = knownErrorReply([
   knownError(GoldenCoastPhase16HadiError),

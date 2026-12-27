@@ -16,7 +16,7 @@ import {
   buildVoucherChangesForUpdate,
   logAudit,
   snapshotVoucherEntries,
-} from "../server/routes/helpers/auditHelpers";
+} from "../server/services/helpers/auditHelpers";
 import { runWithAuditActor } from "../server/services/audit/auditActorContext";
 import type { DatabaseOrTransaction } from "../server/db";
 

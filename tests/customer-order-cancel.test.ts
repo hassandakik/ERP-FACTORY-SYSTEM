@@ -28,7 +28,7 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   recalculateOrderTotals: harness.recalculateOrderTotals,
 }));
 
-vi.mock("../server/routes/helpers/auditHelpers", () => ({
+vi.mock("../server/services/helpers/auditHelpers", () => ({
   logAudit: harness.logAudit,
 }));
 

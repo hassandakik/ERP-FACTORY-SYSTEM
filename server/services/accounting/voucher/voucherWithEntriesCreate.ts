@@ -16,8 +16,8 @@ import { captureEdgeVoucherTx } from "../../../edge/edgeVoucherOutbox";
 // Upward imports kept from the original route step; relocating server/routes/helpers
 // into services is a separate audit item (A6).
 import { logAudit } from "../../../routes/helpers/auditWriteAdapter";
-import { buildVoucherChangesForCreate, snapshotVoucherEntries } from "../../../routes/helpers/auditHelpers";
-import { syncEmployeeBalancesFromEntries } from "../../../routes/helpers/employeeHelpers";
+import { buildVoucherChangesForCreate, snapshotVoucherEntries } from "../../helpers/auditHelpers";
+import { syncEmployeeBalancesFromEntries } from "../../helpers/employeeHelpers";
 import { getCurrentExchangeRate } from "../../../routes/helpers/exchangeRateHelpers";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import { type PostingActor } from "../centralPostingEngine";

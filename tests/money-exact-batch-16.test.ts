@@ -9,7 +9,7 @@ import { describe, it, expect, afterAll } from "vitest";
 
 import { closeTestServer } from "./setup";
 import { lineTotal } from "../server/storage/stock-ops/cost-prices";
-import { buildAllocations } from "../server/routes/rental/shared/monthly-rows";
+import { buildAllocations } from "../server/services/rental/shared/monthly-rows";
 
 afterAll(() => {
   closeTestServer();

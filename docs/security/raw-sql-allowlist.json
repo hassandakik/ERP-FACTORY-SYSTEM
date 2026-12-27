@@ -34,8 +34,8 @@
       "reason": "Extra predicate is a literal at each call site; ids bound. Test file run only by vitest against the disposable test database (server/db.ts:31 NODE_ENV=test); no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "00e85bde23b6702b4f2a",
-      "path": "server/routes/stats/salesReportBandwidthRoutesHelpers.ts",
+      "id": "e1e4efbe3680cb4fa05f",
+      "path": "server/services/stats/salesReportBandwidthRoutesHelpers.ts",
       "kind": "indirect-query-text",
       "context": "buildSalesSummary",
       "classification": "trusted-sql-fragment",
@@ -703,8 +703,8 @@
       "reason": "Test double that records the rows returned by the capacity query the service builds, then forwards the same drizzle SQL object to db.execute unchanged. Test-only code; it adds no SQL text of its own."
     },
     {
-      "id": "0dacc213f255cde3a05d",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "03ea60e57d89c71cda84",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -712,7 +712,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.endDate)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -735,8 +735,8 @@
       "reason": "NOT SQL: scanner false positive (key=value text). This is a browser document.cookie string in an E2E test, built from three literal language codes."
     },
     {
-      "id": "26dcfda9cee7b5618e0c",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "2e8dd2f92ec803bb9c41",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "query-text",
       "context": "loadRetailLocationSales",
       "classification": "trusted-sql-fragment",
@@ -1462,8 +1462,8 @@
       "reason": "Re-reads a row from a table the test named literally; the id is a bound parameter. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "1c4b49be5b8cc99cf755",
-      "path": "server/routes/stock/merge/repointDocumentLines.ts",
+      "id": "ae72294ebf48821b457f",
+      "path": "server/services/stock/merge/repointDocumentLines.ts",
       "kind": "dynamic-identifier",
       "context": "repointMergedItemLinesTx",
       "classification": "allowlisted-identifier",
@@ -1472,7 +1472,7 @@
         {
           "expression": "table",
           "source": "loop over DOCUMENT_LINE_TABLES = STOCK_ITEM_DOCUMENT_LINE_TABLES, server/services/inventory/stockItemHistory.ts:15-24 (as const)",
-          "validation": "fixed tuple of 8 table names; additionally quoted by sql.identifier (server/routes/stock/merge/repointDocumentLines.ts:49)"
+          "validation": "fixed tuple of 8 table names; additionally quoted by sql.identifier (server/services/stock/merge/repointDocumentLines.ts:49)"
         }
       ],
       "reason": "table iterates a code-owned constant list and is double-quoted by sql.identifier; ids are bound parameters."
@@ -1595,8 +1595,8 @@
       "reason": "INSERT into a fixed table with column names taken from the keys of object literals written in the test; values are bound parameters. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "1e35f56082c5b1daad65",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "d6ee2900939eac664b46",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "query-text",
       "context": "loadRetailSalesReportRows",
       "classification": "trusted-sql-fragment",
@@ -1887,8 +1887,8 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "id": "23ffb20019a1d31ac5e5",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "12ce9511974eea4fb9f3",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -1896,7 +1896,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.stockGroupId)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -3582,8 +3582,8 @@
       "reason": "Runs only inside the PC's own local database: table and column identifiers are checked against the local catalog and quoted with format('%I'), and every value is bound, so nothing from the cloud reaches the SQL text unquoted."
     },
     {
-      "id": "42281699642ee1f70bb0",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "448ab2be26860df123d5",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -3591,7 +3591,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.stockGroupName)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -4708,8 +4708,8 @@
       "reason": "kind (request query) only selects between two literal column names; alias is literal and regex-checked; the output is assembled from a const column list."
     },
     {
-      "id": "5b40e91fdac71bea7c2b",
-      "path": "server/routes/performance/supplierVoucherEntryBatcher.ts",
+      "id": "17fcf0140add47013643",
+      "path": "server/services/performance/supplierVoucherEntryBatcher.ts",
       "kind": "query-text",
       "context": "<module>",
       "classification": "trusted-sql-fragment",
@@ -4717,7 +4717,7 @@
       "dynamicInputs": [
         {
           "expression": "SUPPLIER_OWNED_LINE",
-          "source": "module constant SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\"), server/routes/performance/supplierVoucherEntryBatcher.ts:87",
+          "source": "module constant SUPPLIER_OWNED_LINE = higherPriorityTargetsAbsent(\"ve\", \"supplier_id\"), server/services/performance/supplierVoucherEntryBatcher.ts:87",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
         }
       ],
@@ -4931,8 +4931,8 @@
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "6007ae4dfe2a1ceaeebc",
-      "path": "server/routes/suppliers/supplierRepository.ts",
+      "id": "27093f48fb2136f8fc03",
+      "path": "server/services/suppliers/supplierRepository.ts",
       "kind": "sql.raw",
       "context": "listPostedFromOtherCompanies",
       "classification": "trusted-sql-fragment",
@@ -4940,7 +4940,7 @@
       "dynamicInputs": [
         {
           "expression": "higherPriorityTargetsAbsent(\"ve\", \"supplier_id\")",
-          "source": "literal call higherPriorityTargetsAbsent(\"ve\", \"supplier_id\"), server/routes/suppliers/supplierRepository.ts:26",
+          "source": "literal call higherPriorityTargetsAbsent(\"ve\", \"supplier_id\"), server/services/suppliers/supplierRepository.ts:26",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$|^\"[a-z_]+\"$/ at server/services/accounting/balances/partyLineRules.ts:133; output only uses NON_CUSTOMER_TARGET_COLUMNS constants (:32-39, :134-136)"
         }
       ],
@@ -6053,8 +6053,8 @@
       "reason": "The interpolated text is generated purely from loop indices as $n placeholders; proposal data (including any stored text) is passed as bound values."
     },
     {
-      "id": "7764ada7b66f18f59c93",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "7ddb55e82ea6e730d3f8",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -6062,7 +6062,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.locationId)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -6902,8 +6902,8 @@
       "reason": "Column name comes from the database catalog for factory_containers, filtered to tracking_% text columns; values are bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "82ef45d3ab3a24b4528c",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "daef7f500a21f109f960",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -6911,7 +6911,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.isCreditSale)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -7910,8 +7910,8 @@
       "reason": "The only interpolation is the join of a code-owned \"as const\" status list of uppercase literals; the boolean parameter merely chooses between two constant strings, so no external data enters the text."
     },
     {
-      "id": "99f8bc59019c67b90b9e",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "80e607c41badcaa2f9c2",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -7919,7 +7919,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.stockItemId)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -8170,8 +8170,8 @@
       "reason": "DROP POLICY interpolates only the manifest policy's quoted name and table; the replacement is policySql() of the same committed entry. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "9f6e5bb94a73f81a9281",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "e084cdc3de968bd5d087",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "placeholder-text",
@@ -8179,7 +8179,7 @@
       "dynamicInputs": [
         {
           "expression": "bind(filters.startDate)",
-          "source": "retailReportQuery bind() (server/routes/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
+          "source": "retailReportQuery bind() (server/services/stats/retailSalesReportSource.ts:75-78) pushes the value into values[] and returns only `$n`",
           "validation": "only `$n` reaches the text; each condition also casts the bound value (::date, ::int, ::boolean, ::text)"
         }
       ],
@@ -10573,8 +10573,8 @@
       "reason": "Table names come from a hard-coded literal list in test teardown. Test-only. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "d3283e442fa4a8d0ba09",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "29aa69682c367f2c8fb6",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "trusted-sql-fragment",
@@ -10828,8 +10828,8 @@
       "reason": "Query text at :56 is the content of repo-committed migration files whose names are hard-coded in the test; applying those migrations to the probe schema is the purpose of the test. Test file run only by vitest against the disposable test database inside a transaction that is rolled back; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "b3e22960a331c84722ed",
-      "path": "server/routes/helpers/calculateHistoricalLocationInventory.ts",
+      "id": "a6d0902a02af1ebf415c",
+      "path": "server/services/helpers/calculateHistoricalLocationInventory.ts",
       "kind": "assembled-sql-text",
       "context": "replayInventory",
       "classification": "not-sql-text",
@@ -10837,25 +10837,25 @@
       "dynamicInputs": [
         {
           "expression": "currentQty",
-          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "source": "toMoney(currentSample?.quantity).toString() of a DB numeric, server/services/helpers/calculateHistoricalLocationInventory.ts replayInventory",
           "validation": "Decimal.toString() yields only a numeric literal; the string is passed to logger.info, never to a query"
         },
         {
           "expression": "reversedQty",
-          "source": "MoneyDecimal sum of adjustment quantities, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "source": "MoneyDecimal sum of adjustment quantities, server/services/helpers/calculateHistoricalLocationInventory.ts replayInventory",
           "validation": "Decimal value; logger.info sink only"
         },
         {
           "expression": "historicalQty",
-          "source": "MoneyDecimal from the reconstructed stock map, server/routes/helpers/calculateHistoricalLocationInventory.ts replayInventory",
+          "source": "MoneyDecimal from the reconstructed stock map, server/services/helpers/calculateHistoricalLocationInventory.ts replayInventory",
           "validation": "Decimal value; logger.info sink only"
         }
       ],
       "reason": "False positive: the template is a DEBUG log line (inventoryHistoryHelpers.ts:322-325, guarded by DEBUG_HISTORICAL_INVENTORY) and is never passed to a query executor; the values are Decimal numerics anyway."
     },
     {
-      "id": "da0946256b6db048cd69",
-      "path": "server/routes/stats/netProfitDataLoad.ts",
+      "id": "8e145f9add06e856e3d0",
+      "path": "server/services/stats/netProfitDataLoad.ts",
       "kind": "query-text",
       "context": "loadNetProfitData",
       "classification": "trusted-sql-fragment",
@@ -10863,12 +10863,12 @@
       "dynamicInputs": [
         {
           "expression": "notFiscalClosingVoucherText(\"v\")",
-          "source": "notFiscalClosingVoucherText(\"v\") literal call, server/routes/stats/netProfitDataLoad.ts:188-194/220-226",
+          "source": "notFiscalClosingVoucherText(\"v\") literal call, server/services/stats/netProfitDataLoad.ts:188-194/220-226",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$/ at server/services/accounting/balances/periodReportRules.ts:35"
         },
         {
           "expression": "_futurePnlFilter",
-          "source": "futurePnlPolicy.futurePnlFilter, server/routes/stats/netProfitFuturePnlPolicy.ts:19 (via netProfitDataLoad.ts:78)",
+          "source": "futurePnlPolicy.futurePnlFilter, server/services/stats/netProfitFuturePnlPolicy.ts:19 (via netProfitDataLoad.ts:78)",
           "validation": "one of two literal strings (\"AND ... > $2\" / \"AND FALSE\"); liveBusinessDate itself is bound as $2 and regex-checked at :14"
         },
         {
@@ -11055,8 +11055,8 @@
       "reason": "The continuous first-page summary aggregates against the same filtered posting join. Its count expression selects COUNT(DISTINCT ve.voucher_id) for a ledger and COUNT(*) for other route kinds; values are separately bound."
     },
     {
-      "id": "ddd26847994b84298aad",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "1e2a81e00795a8333581",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "query-text",
       "context": "loadRetailSalesTransactions",
       "classification": "trusted-sql-fragment",
@@ -11294,8 +11294,8 @@
       "reason": "Applies a literal concurrent change from the test's it.each table while the restore waits on its advisory lock. Test-only code run by vitest against the disposable test database inside a rolled-back transaction; no HTTP request, cookie, import file or external data reaches this text."
     },
     {
-      "id": "e14ff42b64f9e03df0a5",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "3e4d23dc4e7eaa401f53",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportQuery",
       "classification": "trusted-sql-fragment",
@@ -11491,8 +11491,8 @@
       "reason": "The only dynamic part is RECEIPT_COLUMNS, a literal column list owned by the edge event store module and shared between its split modules; every value in the query (site id, stream, sequence, payload) is a bound parameter, so no untrusted SQL syntax can reach the text."
     },
     {
-      "id": "e5a2b5a333438175517a",
-      "path": "server/routes/stats/netProfitDataLoad.ts",
+      "id": "de5c9f6595a5e770010f",
+      "path": "server/services/stats/netProfitDataLoad.ts",
       "kind": "query-text",
       "context": "loadNetProfitData",
       "classification": "trusted-sql-fragment",
@@ -11500,12 +11500,12 @@
       "dynamicInputs": [
         {
           "expression": "notFiscalClosingVoucherText(\"v\")",
-          "source": "notFiscalClosingVoucherText(\"v\") literal call, server/routes/stats/netProfitDataLoad.ts:188-194/220-226",
+          "source": "notFiscalClosingVoucherText(\"v\") literal call, server/services/stats/netProfitDataLoad.ts:188-194/220-226",
           "validation": "alias regex /^[a-z_][a-z0-9_]*$/ at server/services/accounting/balances/periodReportRules.ts:35"
         },
         {
           "expression": "_futurePnlFilter",
-          "source": "futurePnlPolicy.futurePnlFilter, server/routes/stats/netProfitFuturePnlPolicy.ts:19 (via netProfitDataLoad.ts:78)",
+          "source": "futurePnlPolicy.futurePnlFilter, server/services/stats/netProfitFuturePnlPolicy.ts:19 (via netProfitDataLoad.ts:78)",
           "validation": "one of two literal strings (\"AND ... > $2\" / \"AND FALSE\"); liveBusinessDate itself is bound as $2 and regex-checked at :14"
         },
         {
@@ -12367,8 +12367,8 @@
       "reason": "The comparison-page test checks the selected report period against recorded fake GET requests; the interpolated dates are test constants."
     },
     {
-      "id": "f932a504eb2569a45e22",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "id": "16196502753d1ea0c07b",
+      "path": "server/services/stats/retailSalesReportSource.ts",
       "kind": "assembled-sql-text",
       "context": "retailReportLinesSql",
       "classification": "trusted-sql-fragment",
@@ -12521,8 +12521,8 @@
       "reason": "Test adapter that runs the guard's own constant statements against the disposable PC database."
     },
     {
-      "id": "fd22d9535ad39e4479e1",
-      "path": "server/routes/stock/merge/repointDocumentLines.ts",
+      "id": "b9c8d6c019bd4d4e97d1",
+      "path": "server/services/stock/merge/repointDocumentLines.ts",
       "kind": "dynamic-identifier",
       "context": "restoreRepointedLinesTx",
       "classification": "allowlisted-identifier",

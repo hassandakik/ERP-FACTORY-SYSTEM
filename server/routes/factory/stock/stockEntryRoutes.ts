@@ -11,7 +11,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { requireAuth } from "../../../auth";
 import { adjustInventory } from "../../../inventoryHelper";
 import { writeDaybookEntry } from "../helpers/_helpers";

@@ -9,7 +9,7 @@ import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
-import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
+import { recalculateIntercompanyForDate } from "../../services/helpers/intercompanyHelpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";

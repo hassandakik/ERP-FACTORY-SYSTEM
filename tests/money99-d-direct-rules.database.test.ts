@@ -9,7 +9,7 @@ import { lockOrderForChargeEditTx } from "../server/routes/factory/customer-orde
 import { syncProformaReservations } from "../server/services/factory/stock-allocation-v2/_stockReservationHelper";
 import { prepareBalesForPhysicalDeletionTx } from "../server/routes/factory/stock/prepareBalesForPhysicalDeletionTx";
 import { gitUpload } from "../server/routes/git/_helpersFifoAllocate";
-import { reconcileSalaryAdvanceBalances } from "../server/routes/employees/salaryAdvanceReconcile";
+import { reconcileSalaryAdvanceBalances } from "../server/services/employees/salaryAdvanceReconcile";
 import { syncJournalToOrderChargeTx } from "../server/routes/vouchers/syncJournalToOrderChargeTx";
 import { updateActiveJournalTx } from "../server/routes/vouchers/updateActiveJournalTx";
 import { buildManualJournalPostingRequest } from "../server/services/accounting/manualJournalPosting";

@@ -12,7 +12,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { retailExchangeInput } from "./retailStockOpsRoutesSchemas";
 import { MoneyDecimal, moneyString, toMoney } from "../../lib/money";
-import { isRetailManagerRole } from "./retailCheckoutPolicy";
+import { isRetailManagerRole } from "../../services/pos/retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   createRetailReturnInTx,

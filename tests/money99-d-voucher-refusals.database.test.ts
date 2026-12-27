@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { restoreRepointedLinesTx } from "../server/routes/stock/merge/repointDocumentLines";
+import { restoreRepointedLinesTx } from "../server/services/stock/merge/repointDocumentLines";
 import { registerCentralStockTransferDeleteRoutes } from "../server/routes/vouchers/centralStockTransferDeleteRoute";
 import { registerExactStockAdjustmentLifecycleRoutes } from "../server/routes/vouchers/exactStockAdjustmentLifecycleRoute";
 import { registerExactStockTransferEditRoute } from "../server/routes/vouchers/exactStockTransferEditRoute";

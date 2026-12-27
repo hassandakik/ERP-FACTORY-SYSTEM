@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { pool } from "../server/db";
-import { buildAliasMap, resolveBarcode } from "../server/routes/helpers/proformaBarcodeHelpers";
+import { buildAliasMap, resolveBarcode } from "../server/services/helpers/proformaBarcodeHelpers";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
 

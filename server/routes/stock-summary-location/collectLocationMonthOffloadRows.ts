@@ -2,7 +2,7 @@
 import { activeOffloadsOf } from "../stock-summary/postedStock";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../../services/helpers/inventoryHistoryHelpers";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { containerOffloads, containers, poLineItems, purchaseOrders } from "@shared/schema";
 import { computeLocationMonthOpeningBalance } from "./computeLocationMonthOpeningBalance";

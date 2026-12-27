@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db, pool } from "../server/db";
 import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from "./setup";
-import { getSupplierPartnerPosProfit } from "../server/routes/stats/realizedProfit";
+import { getSupplierPartnerPosProfit } from "../server/services/stats/realizedProfit";
 import { companies } from "../shared/schema";
 
 const TEST_PREFIX = "spbaseline";

@@ -11,7 +11,7 @@ import {
   generateTaskPlan,
   planForViewer,
   type TaskPlan,
-} from "./aiAgentRoutesGenerateTaskPlan";
+} from "../../services/application-ai-lazy/aiAgentRoutesGenerateTaskPlan";
 import { resolveChatAccess } from "../../chat/chatAccess";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
