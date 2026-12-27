@@ -41,6 +41,7 @@
   "factory-raw.alreadyReceived": "مستلم سابقًا: {strong}",
   "factory-raw.alsoRewriteCompletedMix": "إعادة كتابة دفعات الخلط المكتملة أيضًا",
   "factory-raw.amount": "المبلغ",
+  "factory-raw.anUnexpectedErrorOccurred": "حدث خطأ غير متوقع",
   "factory-raw.anUnexpectedErrorOccurredCheck": "حدث خطأ غير متوقع. راجع سجلات الخادم.",
   "factory-raw.andClickFixAll": "واضغط «إصلاح الكل» لتصحيح تكاليف كل دفعات الخلط المتأثرة.",
   "factory-raw.applied": "مُطبّق",

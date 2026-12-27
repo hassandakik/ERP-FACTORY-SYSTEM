@@ -1,7 +1,7 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactoryWorkerDetailModel.tsx to keep that module under the source-size cap.
 import { useWorkerAdvanceRepayment } from "../factoryadvancestab/useWorkerAdvanceRepayment";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
@@ -10,7 +10,6 @@ import { useFactoryWorkerDetailState } from "./useFactoryWorkerDetailState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryWorkerDetailMutations({
   docInputRef,
@@ -65,7 +64,7 @@ export function useFactoryWorkerDetailMutations({
   | "workerId"
 >) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const createAdvanceMutation = useMutation({
+  const createAdvanceMutation = useSaveAction({
     mutationFn: async (data: {
       advanceDate: string;
       amount: string;
@@ -77,16 +76,16 @@ export function useFactoryWorkerDetailMutations({
       const res = await apiRequest("POST", `/api/factory/workers/${workerId}/advances`, data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: t("factory-staff.advanceRecorded") });
+    invalidate: [[API.factory.workers.path]],
+    success: t("factory-staff.advanceRecorded"),
+    onSaved: () => {
       setAdvanceAmount("");
       setAdvanceNotes("");
       setAdvanceRepaymentType("salary_deduction");
       setAdvanceCashAccountId("");
       setShowAdvanceForm(false);
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   const repaymentMutation = useWorkerAdvanceRepayment(() => {
@@ -96,7 +95,7 @@ export function useFactoryWorkerDetailMutations({
     setRepayCashAccountId("");
   });
 
-  const bulkRepayMutation = useMutation({
+  const bulkRepayMutation = useSaveAction({
     mutationFn: async (data: {
       advances: { id: number; repaymentDate: string }[];
       cashAccountId?: number;
@@ -106,39 +105,35 @@ export function useFactoryWorkerDetailMutations({
       const res = await apiRequest("POST", `/api/factory/workers/${workerId}/bulk-repay-advances`, data);
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({
-        title: t("factory-staff.advancesRepaid", { count: Number(data.count), count2: String(data.count) }),
-        description: t("factory-staff.total2", { totalRepaid: String(data.totalRepaid.toFixed(2)) }),
-      });
+    invalidate: [[API.factory.workers.path]],
+    success: (data) => ({
+      title: t("factory-staff.advancesRepaid", { count: Number(data.count), count2: String(data.count) }),
+      description: t("factory-staff.total2", { totalRepaid: String(data.totalRepaid.toFixed(2)) }),
+    }),
+    onSaved: () => {
       setBulkRepayOpen(false);
       setBulkRepayCashAccountId("");
       setBulkRepayDates({});
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
-  const deleteAdvanceMutation = useMutation({
+  const deleteAdvanceMutation = useSaveAction({
     mutationFn: createDeleteAdvanceRequest({ recordChanges }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: t("factory-staff.advanceDeleted") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-staff.deleteFailed") }),
+    invalidate: [[API.factory.workers.path]],
+    success: t("factory-staff.advanceDeleted"),
+    errorTitle: t("factory-staff.deleteFailed"),
   });
 
-  const deleteDocMutation = useMutation({
+  const deleteDocMutation = useSaveAction({
     mutationFn: async (docId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("DELETE", `/api/factory/workers/${workerId}/documents/${docId}`);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: t("factory-staff.documentDeleted") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-staff.deleteFailed") }),
+    invalidate: [[API.factory.workers.path]],
+    success: t("factory-staff.documentDeleted"),
+    errorTitle: t("factory-staff.deleteFailed"),
   });
 
   const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,7 +162,7 @@ export function useFactoryWorkerDetailMutations({
     }
   };
 
-  const markPaidMutation = useMutation({
+  const markPaidMutation = useSaveAction({
     mutationFn: async ({ id, cashId }: { id: number; cashId: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/factory/payrolls/${id}/mark-paid`, {
@@ -178,19 +173,17 @@ export function useFactoryWorkerDetailMutations({
       if (!res.ok) throw new Error(data.message || t("factory-staff.failed"));
       return data;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: t("factory-staff.markedAsPaid") });
+    invalidate: [[API.factory.workers.path], [API.factory.workers.path], [API.factory.workers.path]],
+    success: t("factory-staff.markedAsPaid"),
+    onSaved: () => {
       setPayOpen(false);
       setPayTargetId(null);
       setPayCashAccountId("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.updateFailed") }),
+    errorTitle: t("factory-staff.updateFailed"),
   });
 
-  const fixAcctMutation = useMutation({
+  const fixAcctMutation = useSaveAction({
     mutationFn: async ({ id, cashId }: { id: number; cashId: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("PATCH", `/api/factory/payrolls/${id}/fix-accounting`, {
@@ -201,31 +194,28 @@ export function useFactoryWorkerDetailMutations({
       if (!res.ok) throw new Error(data.message || t("factory-staff.failed"));
       return data;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({ title: t("factory-staff.accountingEntryGenerated") });
+    invalidate: [[API.factory.workers.path]],
+    success: t("factory-staff.accountingEntryGenerated"),
+    onSaved: () => {
       setFixAcctOpen(false);
       setFixAcctTargetId(null);
       setFixAcctCashId("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.fixFailed") }),
+    errorTitle: t("factory-staff.fixFailed"),
   });
 
-  const reactivateMutation = useMutation({
+  const reactivateMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("POST", `/api/factory/workers/${workerId}/reactivate`, {});
       return res.json();
     },
-    onSuccess: (data: FactoryWorker) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      toast({
-        title: t("factory-staff.workerReactivated"),
-        description: t("factory-staff.isNowActiveAgain", { fullName: String(data.fullName) }),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-staff.updateFailed") }),
+    invalidate: [[API.factory.workers.path], [API.factory.workers.path]],
+    success: (data: FactoryWorker) => ({
+      title: t("factory-staff.workerReactivated"),
+      description: t("factory-staff.isNowActiveAgain", { fullName: String(data.fullName) }),
+    }),
+    errorTitle: t("factory-staff.updateFailed"),
   });
   return {
     bulkRepayMutation,

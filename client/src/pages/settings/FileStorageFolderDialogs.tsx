@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,21 +52,19 @@ export function FileStorageFolderDialogs({ request, onFolderDeleted }: FileStora
 
 function NewFolderDialog({ request }: { request: FolderRequest }) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
-  const onError = useFailureToast();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   if (useArrivingDialogRequest(request)?.kind === "new") setOpen(true);
 
-  const createFolderMutation = useMutation({
+  const createFolderMutation = useSaveAction({
     mutationFn: async (folderName: string) => apiRequest("POST", "/api/file-folders", { name: folderName }),
-    onSuccess: () => {
-      toast({ title: t("settings-exports.folderCreated") });
+    invalidate: [["/api/file-folders"]],
+    success: t("settings-exports.folderCreated"),
+    onSaved: () => {
       setName("");
       setOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
-    onError: onError(t("settings-exports.failed")),
+    errorTitle: t("settings-exports.failed"),
   });
 
   return (
@@ -86,8 +85,6 @@ function NewFolderDialog({ request }: { request: FolderRequest }) {
 
 function RenameFolderDialog({ request }: { request: FolderRequest }) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
-  const onError = useFailureToast();
   const [open, setOpen] = useState(false);
   const [folderId, setFolderId] = useState<number | null>(null);
   const [name, setName] = useState("");
@@ -98,15 +95,15 @@ function RenameFolderDialog({ request }: { request: FolderRequest }) {
     setOpen(true);
   }
 
-  const renameFolderMutation = useMutation({
+  const renameFolderMutation = useSaveAction({
     mutationFn: async ({ id, name: folderName }: { id: number; name: string }) =>
       apiRequest("PATCH", `/api/file-folders/${id}`, { name: folderName }),
-    onSuccess: () => {
-      toast({ title: t("settings-exports.folderRenamed") });
+    invalidate: [["/api/file-folders"]],
+    success: t("settings-exports.folderRenamed"),
+    onSaved: () => {
       setOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ["/api/file-folders"] });
     },
-    onError: onError(t("settings-exports.failed")),
+    errorTitle: t("settings-exports.failed"),
   });
 
   return (

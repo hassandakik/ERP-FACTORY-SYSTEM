@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryInvoiceCreateState.ts
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -14,7 +15,6 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 // The draft's own record (bales and charges): the list URL in the cache key would load every order.
 async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
@@ -130,17 +130,17 @@ export function useFactoryInvoiceCreateData() {
     enabled: Boolean(selectedCompany?.id) && !!activeProformaSummary?.id,
   });
 
-  const createOrderMutation = useMutation({
+  const createOrderMutation = useSaveAction({
     mutationFn: async (data: { companyId: number; customerId: number; orderDate: string; proformaIdUsed: number }) => {
       const res = await modeApiRequest("POST", API.factory.customerOrders.path, data);
       return await res.json();
     },
-    onSuccess: (data) => {
+    success: { title: t("factory-sales.draftOrderCreated"), description: t("factory-sales.youCanNowStart") },
+    onSaved: (data) => {
       setOrderId(data.id);
-      toast({ title: t("factory-sales.draftOrderCreated"), description: t("factory-sales.youCanNowStart") });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
+    errorTitle: t("factory-sales.saveFailed"),
   });
 
   const addBaleMutation = useMutation({
@@ -166,24 +166,22 @@ export function useFactoryInvoiceCreateData() {
     },
   });
 
-  const removeBaleMutation = useMutation({
+  const removeBaleMutation = useSaveAction({
     mutationFn: async (baleId: number) => {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
-      toast({ title: t("factory-sales.baleRemoved") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.removeFailed") }),
+    invalidate: [orderQueryKey],
+    success: t("factory-sales.baleRemoved"),
+    errorTitle: t("factory-sales.removeFailed"),
   });
 
-  const addChargeMutation = useMutation({
+  const addChargeMutation = useSaveAction({
     mutationFn: async (data: { name: string; amount: number; chargeType: string; ledgerAccountId?: number }) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges`, data);
       return await res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
+    invalidate: [orderQueryKey],
+    onSaved: (data) => {
       setChargeName("");
       setChargeAmount("");
       setChargeLedgerAccountId("");
@@ -193,18 +191,16 @@ export function useFactoryInvoiceCreateData() {
         toast({ title: t("factory-sales.chargeAdded") });
       }
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
+    errorTitle: t("factory-sales.saveFailed"),
   });
 
-  const removeChargeMutation = useMutation({
+  const removeChargeMutation = useSaveAction({
     mutationFn: async (chargeId: number) => {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
-      toast({ title: t("factory-sales.chargeRemoved") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
+    invalidate: [orderQueryKey],
+    success: t("factory-sales.chargeRemoved"),
+    errorTitle: t("factory-sales.deleteFailed"),
   });
   return {
     toast,

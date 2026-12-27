@@ -1,5 +1,5 @@
 // Extracted from ./ContainerDialogs.tsx
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,15 +10,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import type { ContainerWithSupplier } from "./otwHelpers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export interface BulkDeleteDialogProps {
   open: boolean;
@@ -34,20 +31,19 @@ interface SingleDeleteDialogProps {
 
 export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogProps) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
-  const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/containers/${id}`);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      toast({ title: t("factory-containers.deleted"), description: t("factory-containers.containerRemoved") });
+    invalidate: [[API.factory.containers.path]],
+    success: { title: t("factory-containers.deleted"), description: t("factory-containers.containerRemoved") },
+    onSaved: () => {
       onClose();
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.deleteFailed2") }),
+    errorTitle: t("factory-containers.deleteFailed2"),
   });
 
   return (

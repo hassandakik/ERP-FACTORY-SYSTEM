@@ -2,12 +2,11 @@
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import type { Domain, Result } from "./accountingOpenItemsTypes";
 import { accountingOpenItemsText as t, accountingOpenItemsText } from "@/i18n/catalog/accounting-open-items";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 async function fetchView(url: string): Promise<Result> {
   const response = await fetch(url, { credentials: "include" });
@@ -34,7 +33,6 @@ export function useAccountingOpenItemsData() {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const requestRef = useRef<{ payload: string; key: string } | null>(null);
-  const { toast } = useToast();
   const client = useQueryClient();
   const rentalModule = isProperties ? "PROPERTIES" : isFactory ? "FACTORY" : "ERP";
   const id = Number(partyId);
@@ -58,7 +56,7 @@ export function useAccountingOpenItemsData() {
     enabled: !!url,
     retry: false,
   });
-  const apply = useMutation({
+  const apply = useSaveAction({
     mutationFn: async () => {
       const payload = {
         domain,
@@ -77,25 +75,25 @@ export function useAccountingOpenItemsData() {
       });
       return response.json();
     },
-    onSuccess: () => {
+    success: t("accounting-open-items.entriesMatched"),
+    onSaved: () => {
       requestRef.current = null;
-      toast({ title: t("accounting-open-items.entriesMatched") });
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: saveErrorToast(toast, { title: t("accounting-open-items.matchingRefused") }),
+    errorTitle: t("accounting-open-items.matchingRefused"),
   });
-  const unmatch = useMutation({
+  const unmatch = useSaveAction({
     mutationFn: async (matchId: number) => {
       const response = await apiRequest("POST", `/api/accounting/open-items/matches/${matchId}/void`, {
         reason: `Unmatch open item allocation #${matchId}`,
       });
       return response.json();
     },
-    onSuccess: () => {
-      toast({ title: t("accounting-open-items.matchCancelled") });
+    success: t("accounting-open-items.matchCancelled"),
+    onSaved: () => {
       void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
-    onError: saveErrorToast(toast, { title: t("accounting-open-items.cancellationRefused") }),
+    errorTitle: t("accounting-open-items.cancellationRefused"),
   });
   return {
     isFactory,

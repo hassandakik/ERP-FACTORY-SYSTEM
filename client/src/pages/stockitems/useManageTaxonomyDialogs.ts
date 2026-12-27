@@ -1,23 +1,13 @@
 // State and requests for the Manage Grades and Manage Categories dialogs. Each hook returns
 // `open` for the Manage menu and the props its dialog renders from.
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StockCategory, StockGrade } from "./types";
 import { stockItemsText, stockItemsCatalog } from "@/i18n/catalog/stock-items";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-
-type Toast = ReturnType<typeof useToast>["toast"];
-
-function errorToast(toast: Toast, title: string) {
-  return (error: Error) => {
-    if (error._handledGlobally) return;
-    toast({ title, description: error.message, variant: "destructive" });
-  };
-}
 
 function invalidate(key: string, withItemLists = false) {
   void queryClient.invalidateQueries({ queryKey: [key] });
@@ -28,39 +18,38 @@ function invalidate(key: string, withItemLists = false) {
 
 export function useManageGradesDialog(stockGrades: StockGrade[]) {
   const { t } = useModuleTranslation(stockItemsCatalog);
-  const { toast } = useToast();
   const [manageGradesOpen, setManageGradesOpen] = useState(false);
   const [newGradeName, setNewGradeName] = useState("");
   const [editingGradeId, setEditingGradeId] = useState<number | null>(null);
   const [editingGradeName, setEditingGradeName] = useState("");
 
-  const createGradeMutation = useMutation({
+  const createGradeMutation = useSaveAction({
     mutationFn: async (name: string) => apiRequest("POST", STOCK_ITEMS_PATHS.stockGrades, { name }),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.gradeCreated"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockGrades);
       setNewGradeName("");
-      toast({ title: stockItemsText("stock-items.gradeCreated") });
     },
-    onError: errorToast(toast, t("stock-items.saveFailed")),
+    errorTitle: t("stock-items.saveFailed"),
   });
-  const updateGradeMutation = useMutation({
+  const updateGradeMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) =>
       apiRequest("PATCH", STOCK_ITEMS_PATHS.stockGrade(id), { name }),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.gradeUpdated"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockGrades);
       setEditingGradeId(null);
       setEditingGradeName("");
-      toast({ title: stockItemsText("stock-items.gradeUpdated") });
     },
-    onError: errorToast(toast, t("stock-items.updateFailed2")),
+    errorTitle: t("stock-items.updateFailed2"),
   });
-  const deleteGradeMutation = useMutation({
+  const deleteGradeMutation = useSaveAction({
     mutationFn: async (id: number) => apiRequest("DELETE", STOCK_ITEMS_PATHS.stockGrade(id)),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.gradeDeleted"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockGrades, true);
-      toast({ title: stockItemsText("stock-items.gradeDeleted") });
     },
-    onError: errorToast(toast, t("stock-items.deleteFailed2")),
+    errorTitle: t("stock-items.deleteFailed2"),
   });
 
   return {
@@ -88,39 +77,38 @@ export function useManageGradesDialog(stockGrades: StockGrade[]) {
 
 export function useManageCategoriesDialog(stockCategories: StockCategory[]) {
   const { t } = useModuleTranslation(stockItemsCatalog);
-  const { toast } = useToast();
   const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
   const [editingCategoryName, setEditingCategoryName] = useState("");
 
-  const createCategoryMutation = useMutation({
+  const createCategoryMutation = useSaveAction({
     mutationFn: async (name: string) => apiRequest("POST", STOCK_ITEMS_PATHS.stockCategories, { name }),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.categoryCreated"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockCategories);
       setNewCategoryName("");
-      toast({ title: stockItemsText("stock-items.categoryCreated") });
     },
-    onError: errorToast(toast, t("stock-items.saveFailed")),
+    errorTitle: t("stock-items.saveFailed"),
   });
-  const updateCategoryMutation = useMutation({
+  const updateCategoryMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) =>
       apiRequest("PATCH", STOCK_ITEMS_PATHS.stockCategory(id), { name }),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.categoryUpdated"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockCategories);
       setEditingCategoryId(null);
       setEditingCategoryName("");
-      toast({ title: stockItemsText("stock-items.categoryUpdated") });
     },
-    onError: errorToast(toast, t("stock-items.updateFailed2")),
+    errorTitle: t("stock-items.updateFailed2"),
   });
-  const deleteCategoryMutation = useMutation({
+  const deleteCategoryMutation = useSaveAction({
     mutationFn: async (id: number) => apiRequest("DELETE", STOCK_ITEMS_PATHS.stockCategory(id)),
-    onSuccess: () => {
+    success: stockItemsText("stock-items.categoryDeleted"),
+    onSaved: () => {
       invalidate(STOCK_ITEMS_PATHS.stockCategories, true);
-      toast({ title: stockItemsText("stock-items.categoryDeleted") });
     },
-    onError: errorToast(toast, t("stock-items.deleteFailed2")),
+    errorTitle: t("stock-items.deleteFailed2"),
   });
 
   return {

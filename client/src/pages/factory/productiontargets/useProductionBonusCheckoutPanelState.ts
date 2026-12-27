@@ -1,9 +1,9 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { bonusText, type ProductionBonusTranslationKey } from "@/i18n/factoryProductionBonusCheckoutTranslations";
@@ -183,7 +183,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
       void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
   });
-  const saveRate = useMutation({
+  const saveRate = useSaveAction({
     mutationFn: (rate?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request("POST", "/api/factory/staff-tracking/production-bonuses/rate", {
@@ -192,14 +192,14 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
         ratePerBale: rate ?? newRate,
       });
     },
-    onSuccess: () => {
+    invalidate: [[endpoint]],
+    success: t("rateSaved"),
+    onSaved: () => {
       setEditingRate(null);
-      toast({ title: t("rateSaved") });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: saveErrorToast(toast, { title: t("rateFailed") }),
+    errorTitle: t("rateFailed"),
   });
-  const reverseMutation = useMutation({
+  const reverseMutation = useSaveAction({
     mutationFn: (reason?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request(
@@ -214,14 +214,13 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
         }
       );
     },
-    onSuccess: () => {
+    invalidate: [[endpoint], ["/api/factory/staff-tracking/production-bonuses/payments"]],
+    success: t("reversedToast"),
+    onSaved: () => {
       setReverse(null);
       setReverseReason("");
-      toast({ title: t("reversedToast") });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
     },
-    onError: saveErrorToast(toast, { title: t("reverseFailed") }),
+    errorTitle: t("reverseFailed"),
   });
   return {
     accountId,

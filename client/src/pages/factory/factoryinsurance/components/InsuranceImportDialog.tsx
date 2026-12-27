@@ -3,7 +3,6 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import type { InsuranceImportPreview } from "../types";
+import { useInsuranceImportApply } from "../useInsuranceImportApply";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
 import { saveErrorToast } from "@/lib/saveErrorToast";
@@ -61,22 +61,9 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
     onError: saveErrorToast(toast, { title: t("factory-staff.workbookPreviewFailed") }),
   });
 
-  const applyMutation = useMutation({
-    mutationFn: createApplyRequest({ preview, t, recordChanges }),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
-      toast({
-        title: t("factory-staff.insuranceWorkbookImported"),
-        description: t("factory-staff.memberSCreatedUpdated", {
-          createdMembers: String(result.createdMembers),
-          updatedMembers: String(result.updatedMembers),
-          monthlyAmountsUpserted: String(result.monthlyAmountsUpserted),
-        }),
-      });
-      reset();
-      onClose();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-staff.importFailed") }),
+  const applyMutation = useInsuranceImportApply(preview, () => {
+    reset();
+    onClose();
   });
 
   return (
@@ -290,23 +277,4 @@ function AlertSection({ preview }: { preview: NonNullable<InsuranceImportPreview
       </AlertDescription>
     </Alert>
   );
-}
-
-function createApplyRequest({
-  preview,
-  t,
-  recordChanges,
-}: {
-  preview: InsuranceImportPreview | null;
-  t: typeof factoryStaffText;
-  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
-}) {
-  return async () => {
-    if (!preview || preview.errors.length > 0 || preview.rows.length === 0) {
-      throw new Error(t("factory-staff.fixWorkbookErrorsBefore"));
-    }
-    if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-    const response = await apiRequest("POST", "/api/insurance/import/apply", { rows: preview.rows });
-    return response.json();
-  };
 }

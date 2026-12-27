@@ -4,30 +4,27 @@
  * Extracted from FactorySettings.tsx during the Phase 4 god-file split.
  */
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Wrench } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function RecalculateBaleCostsCard() {
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
-  const { toast } = useToast();
   const [result, setResult] = useState<{ balesUpdated: number } | null>(null);
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async () => {
       const res = await factoryApiRequest("POST", "/api/factory/raw-stock/recalculate-bale-costs");
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({ title: t("factory-setup.done"), description: data.message }),
+    onSaved: (data) => {
       setResult(data);
-      toast({ title: t("factory-setup.done"), description: data.message });
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.failed") }),
+    errorTitle: t("factory-setup.failed"),
   });
 
   return (

@@ -5,7 +5,7 @@ import { recalculateOrderTotals } from "../factory/helpers/_helpers";
 import { customerBalances, customerOrderCharges, customerOrders } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
-import { journalCustomerLedgerCredits } from "./journalCustomerLedgerCredits";
+import { journalCustomerLedgerCredits } from "../../services/vouchers/journalCustomerLedgerCredits";
 
 /**
  * Transaction-currency debit and credit totals of a journal request. Amounts

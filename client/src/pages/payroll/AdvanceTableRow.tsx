@@ -1,7 +1,8 @@
 // Extracted from ./AdvancesTab.tsx
+import { SettledBadge } from "./SettledBadge";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { confirmAction } from "@/components/ConfirmHost";
-import { TableCell, TableRow } from "@/components/ui/table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, ArrowDownCircle } from "lucide-react";
@@ -13,21 +14,9 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { UseMutationResult } from "@tanstack/react-query";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { payrollCatalog } from "@/i18n/catalog/payroll";
+import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
-export function AdvanceTableRow({
-  advance,
-  formatDisplayDate,
-  formatAmount,
-  canReassignAdvance,
-  setReassignTarget,
-  recordChanges,
-  setSelectedAdvance,
-  deductionForm,
-  setDeductionDialogOpen,
-  deleteAdvanceMutation,
-}: {
-  advance: SalaryAdvance;
+export interface AdvanceTableContext {
   formatDisplayDate: (date: Date | string) => string;
   formatAmount: ReturnType<typeof useAdvancesTabState>["formatAmount"];
   canReassignAdvance: boolean;
@@ -37,71 +26,109 @@ export function AdvanceTableRow({
   deductionForm: ReturnType<typeof useAdvancesTabState>["deductionForm"];
   setDeductionDialogOpen: Dispatch<SetStateAction<boolean>>;
   deleteAdvanceMutation: UseMutationResult<Response, ClientErrorLike, number, unknown>;
-}) {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <TableRow>
-      <TableCell>
-        <span className="font-medium">{advance.employeeName}</span>
-      </TableCell>
-      <TableCell>{formatDisplayDate(advance.advanceDate)}</TableCell>
-      <TableCell className="text-end font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
-      <TableCell className="text-end font-mono font-bold text-warning-soft-foreground">
-        {formatAmount(parseFloat(advance.remainingBalance))}
-      </TableCell>
-      <TableCell>
+}
+
+/** Columns shared by the outstanding and the fully paid advances. */
+export function advanceTableColumns(ctx: AdvanceTableContext): DataTableColumn<SalaryAdvance>[] {
+  const { formatAmount, formatDisplayDate } = ctx;
+  return [
+    {
+      id: "worker",
+      header: payrollText("payroll.worker"),
+      phone: "title",
+      cell: (advance) => <span className="font-medium">{advance.employeeName}</span>,
+    },
+    { id: "date", header: payrollText("payroll.date"), cell: (advance) => formatDisplayDate(advance.advanceDate) },
+    {
+      id: "amount",
+      header: payrollText("payroll.amount"),
+      numeric: true,
+      className: "font-mono",
+      cell: (advance) => formatAmount(parseFloat(advance.amount)),
+    },
+    {
+      id: "remaining",
+      header: payrollText("payroll.remaining"),
+      numeric: true,
+      className: "font-mono font-bold text-warning-soft-foreground",
+      cell: (advance) => formatAmount(parseFloat(advance.remainingBalance)),
+    },
+    {
+      id: "type",
+      header: payrollText("payroll.type"),
+      cell: (advance) => (
         <Badge variant="outline" className="text-[11px]">
-          {advance.isOpeningBalance ? t("payroll.openingBalance") : t("payroll.advanceLabel")}
+          {advance.isOpeningBalance ? payrollText("payroll.openingBalance") : payrollText("payroll.advanceLabel")}
         </Badge>
-      </TableCell>
-      <TableCell>
-        {advance.fullyPaid ? (
-          <Badge variant="success">{t("payroll.fullyPaid")}</Badge>
-        ) : (
-          <Badge variant="outline" className="border-warning text-warning-soft-foreground">
-            {t("payroll.outstanding")}
-          </Badge>
-        )}
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
-      <TableCell className="text-end">
-        <div className="flex justify-end gap-1">
-          {canReassignAdvance && <ChangeWorkerForThisButton setReassignTarget={setReassignTarget} advance={advance} />}
-          {recordChanges.allowed && !advance.fullyPaid && (
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => {
-                setSelectedAdvance(advance);
-                deductionForm.setValue("deductionAmount", advance.remainingBalance);
-                setDeductionDialogOpen(true);
-              }}
-              title={t("payroll.recordRepayment")}
-              data-testid={`button-repay-advance-${advance.id}`}
-            >
-              <ArrowDownCircle className="h-4 w-4 text-success-soft-foreground" />
-            </Button>
-          )}
-          {recordChanges.allowed && (
-            <Button
-              aria-label={t("payroll.delete")}
-              size="icon"
-              variant="ghost"
-              className="text-destructive"
-              onClick={voidAsync(async () => {
-                if (await confirmAction({ title: t("payroll.areYouSureYou2"), tone: "destructive" })) {
-                  deleteAdvanceMutation.mutate(advance.id);
-                }
-              })}
-              disabled={deleteAdvanceMutation.isPending}
-              data-testid={`button-delete-advance-${advance.id}`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </TableCell>
-    </TableRow>
+      ),
+    },
+    {
+      id: "status",
+      header: payrollText("payroll.status"),
+      cell: (advance) => (
+        <SettledBadge
+          settled={Boolean(advance.fullyPaid)}
+          done={payrollText("payroll.fullyPaid")}
+          open={payrollText("payroll.outstanding")}
+        />
+      ),
+    },
+    {
+      id: "notes",
+      header: payrollText("payroll.notes"),
+      className: "text-sm text-muted-foreground max-w-[180px] truncate",
+      cell: (advance) => advance.notes || "—",
+    },
+    {
+      id: "actions",
+      header: payrollText("payroll.actions"),
+      align: "end",
+      phone: "actions",
+      cell: (advance) => <AdvanceActions advance={advance} ctx={ctx} />,
+    },
+  ];
+}
+
+function AdvanceActions({ advance, ctx }: { advance: SalaryAdvance; ctx: AdvanceTableContext }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  const { canReassignAdvance, setReassignTarget, recordChanges, setSelectedAdvance } = ctx;
+  const { deductionForm, setDeductionDialogOpen, deleteAdvanceMutation } = ctx;
+  return (
+    <div className="flex justify-end gap-1">
+      {canReassignAdvance && <ChangeWorkerForThisButton setReassignTarget={setReassignTarget} advance={advance} />}
+      {recordChanges.allowed && !advance.fullyPaid && (
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => {
+            setSelectedAdvance(advance);
+            deductionForm.setValue("deductionAmount", advance.remainingBalance);
+            setDeductionDialogOpen(true);
+          }}
+          title={t("payroll.recordRepayment")}
+          data-testid={`button-repay-advance-${advance.id}`}
+        >
+          <ArrowDownCircle className="h-4 w-4 text-success-soft-foreground" />
+        </Button>
+      )}
+      {recordChanges.allowed && (
+        <Button
+          aria-label={t("payroll.delete")}
+          size="icon"
+          variant="ghost"
+          className="text-destructive"
+          onClick={voidAsync(async () => {
+            if (await confirmAction({ title: t("payroll.areYouSureYou2"), tone: "destructive" })) {
+              deleteAdvanceMutation.mutate(advance.id);
+            }
+          })}
+          disabled={deleteAdvanceMutation.isPending}
+          data-testid={`button-delete-advance-${advance.id}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
   );
 }
 

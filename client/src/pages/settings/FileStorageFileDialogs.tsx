@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { visibleName } from "./FileStorageSections";
 import type { FileFolder, StoredFile } from "./FileStorageTabTypes";
 import { useArrivingDialogRequest, type DialogRequest } from "./useDialogRequest";
@@ -40,18 +38,14 @@ function useFileMutation<Variables>(
   onDone: () => void
 ) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
-  const { toast } = useToast();
-  return useMutation({
+  return useSaveAction({
     mutationFn,
-    onSuccess: () => {
-      toast({ title: successTitle });
+    invalidate: [["/api/files"]],
+    success: successTitle,
+    onSaved: () => {
       onDone();
-      void queryClient.invalidateQueries({ queryKey: ["/api/files"] });
     },
-    onError: (e: ClientErrorLike) => {
-      if (!e?._handledGlobally)
-        toast({ title: t("settings-exports.failed"), description: e.message, variant: "destructive" });
-    },
+    errorTitle: t("settings-exports.failed"),
   });
 }
 

@@ -21,7 +21,7 @@ import {
   isSameManualCashLifecycle,
   parseSettlementSourceId,
   postingRevisionRank,
-} from "../server/routes/vouchers/loadGoldenCoastSettlementForDelete";
+} from "../server/services/vouchers/loadGoldenCoastSettlementForDelete";
 
 afterEach(() => vi.unstubAllEnvs());
 

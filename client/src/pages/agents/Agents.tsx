@@ -74,7 +74,7 @@ export default function Agents() {
     openingBalanceQuery,
     addMutation,
     removeMutation,
-  } = useAgentLedger(selectedCompany, selectedAccount, periodFilter, setSelectedAccount, toast);
+  } = useAgentLedger(selectedCompany, selectedAccount, periodFilter, setSelectedAccount);
 
   // Native FX-agent wallet is an independent denomination view; never
   // reinterpret historical USD journal columns as native EUR.

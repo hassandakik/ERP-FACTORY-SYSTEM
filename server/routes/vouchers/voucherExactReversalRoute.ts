@@ -11,7 +11,7 @@ import { createDatabasePostingDependencies } from "../../services/accounting/dat
 import { createDatabaseVoucherReversalLoader } from "../../services/accounting/databaseVoucherReversalLoader";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertExactReversalAllowedTx, reverseVoucherExactlyTx } from "../../services/accounting/voucherReversal";
-import { capturePcReversalTx, pcReversalSnapshotTx } from "./reversalPcCapture";
+import { capturePcReversalTx, pcReversalSnapshotTx } from "../../services/vouchers/reversalPcCapture";
 
 const postingDependencies = createDatabasePostingDependencies();
 const reversalLoader = createDatabaseVoucherReversalLoader();

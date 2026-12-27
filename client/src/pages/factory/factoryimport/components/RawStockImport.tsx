@@ -4,7 +4,7 @@
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
 import { useState, useCallback } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { DataTable } from "@/components/ui/data-table";
 import { TableCell } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 
@@ -23,7 +22,6 @@ import { ManualEntryCard } from "./ManualEntryCard";
 import { ImportResult } from "./ImportResult";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const entryColumns = () => [
   factoryContainersText("factory-containers.container3"),
@@ -40,21 +38,20 @@ export function RawStockImport() {
   const [rows, setRows] = useState<RawStockRow[]>([{ ...EMPTY_RAW_STOCK }]);
   const [csvData, setCsvData] = useState<RawStockRow[]>([]);
   const [result, setResult] = useState<{ imported: number; errors: string[] } | null>(null);
-  const { toast } = useToast();
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (items: RawStockRow[]) => {
       const res = await factoryApiRequest("POST", "/api/factory/import/raw-stock", { items });
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: t("factory-containers.importComplete"),
+      description: t("factory-containers.rawStockRecordsImported", { imported: String(data.imported) }),
+    }),
+    onSaved: (data) => {
       setResult(data);
-      toast({
-        title: t("factory-containers.importComplete"),
-        description: t("factory-containers.rawStockRecordsImported", { imported: String(data.imported) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-containers.importFailed") }),
+    errorTitle: t("factory-containers.importFailed"),
   });
 
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

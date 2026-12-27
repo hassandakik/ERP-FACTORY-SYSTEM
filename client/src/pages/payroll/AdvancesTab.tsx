@@ -1,8 +1,7 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Loader2, ChevronDown, ChevronUp, Banknote, TrendingDown, Activity } from "lucide-react";
-import { type SalaryAdvance } from "./payrollSchemas";
 import { AdvanceReassignDialog } from "./AdvanceReassignDialog";
 import { AddWorkerDeductionDialog } from "./AddWorkerDeductionDialog";
 import { AdvancesTabSection, useAdvancesTabState, type AdvancesTabProps } from "./useAdvancesTabState";
@@ -12,7 +11,7 @@ import {
   AdvancesTabTabsContentSection2,
 } from "./AdvancesTabDialogSection";
 import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
-import { AdvanceTableRow } from "./AdvanceTableRow";
+import { advanceTableColumns } from "./AdvanceTableRow";
 import { RecordRepaymentDialog } from "./RecordRepaymentDialog";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -75,35 +74,17 @@ export function AdvancesTab(props: AdvancesTabProps) {
     );
   }
 
-  const renderAdvanceRows = (rows: SalaryAdvance[]) =>
-    rows.map((advance) => (
-      <AdvanceTableRow
-        key={advance.id}
-        advance={advance}
-        formatDisplayDate={formatDisplayDate}
-        formatAmount={formatAmount}
-        canReassignAdvance={canReassignAdvance}
-        setReassignTarget={setReassignTarget}
-        recordChanges={recordChanges}
-        setSelectedAdvance={setSelectedAdvance}
-        deductionForm={deductionForm}
-        setDeductionDialogOpen={setDeductionDialogOpen}
-        deleteAdvanceMutation={deleteAdvanceMutation}
-      />
-    ));
-
-  const advanceTableHeaders = (
-    <TableRow>
-      <TableHead>{t("payroll.worker")}</TableHead>
-      <TableHead>{t("payroll.date")}</TableHead>
-      <TableHead className="text-end">{t("payroll.amount")}</TableHead>
-      <TableHead className="text-end">{t("payroll.remaining")}</TableHead>
-      <TableHead>{t("payroll.type")}</TableHead>
-      <TableHead>{t("payroll.status")}</TableHead>
-      <TableHead>{t("payroll.notes")}</TableHead>
-      <TableHead className="text-end">{t("payroll.actions")}</TableHead>
-    </TableRow>
-  );
+  const advanceColumns = advanceTableColumns({
+    formatDisplayDate,
+    formatAmount,
+    canReassignAdvance,
+    setReassignTarget,
+    recordChanges,
+    setSelectedAdvance,
+    deductionForm,
+    setDeductionDialogOpen,
+    deleteAdvanceMutation,
+  });
 
   return (
     <div className="space-y-4">
@@ -139,20 +120,12 @@ export function AdvancesTab(props: AdvancesTabProps) {
 
           {/* Outstanding table */}
           <div className="border rounded-md">
-            <Table mobileLayout="cards">
-              <TableHeader>{advanceTableHeaders}</TableHeader>
-              <TableBody>
-                {outstanding.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      {t("payroll.noOutstanding")}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  renderAdvanceRows(outstanding)
-                )}
-              </TableBody>
-            </Table>
+            <DataTable
+              columns={advanceColumns}
+              rows={outstanding}
+              rowKey={(advance) => advance.id}
+              emptyMessage={t("payroll.noOutstanding")}
+            />
           </div>
 
           {/* Collapsible fully-paid section */}
@@ -175,12 +148,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 )}
               </button>
-              {showPaid && (
-                <Table mobileLayout="cards">
-                  <TableHeader>{advanceTableHeaders}</TableHeader>
-                  <TableBody>{renderAdvanceRows(paid)}</TableBody>
-                </Table>
-              )}
+              {showPaid && <DataTable columns={advanceColumns} rows={paid} rowKey={(advance) => advance.id} />}
             </div>
           )}
         </TabsContent>

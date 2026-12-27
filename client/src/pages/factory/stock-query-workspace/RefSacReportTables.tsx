@@ -1,18 +1,18 @@
 import { labelSet } from "@/i18n/labelSet";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { PaginationBar } from "@/components/PaginationBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn, type DataTableColumnInput } from "@/components/ui/data-table";
 import { formatCount, formatQuantity } from "@/lib/formatNumber";
-import { ViewUsd, ViewUsdCell } from "@/components/ViewUsd";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import type { RefSacSaleRow, RefSacStockRow } from "@shared/factoryRefSacReportMath";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
+import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const num = (value: number | string) => (Number.isFinite(Number(value)) ? String(Number(value)) : null);
@@ -84,6 +84,129 @@ const refSacSaleColumns = defineLoadedTableColumns(
 
 const PAGE = 50;
 
+/** A right-aligned figure column. */
+function figureColumn<Row>(
+  id: string,
+  header: string,
+  cell: (row: Row) => ReactNode,
+  className?: string
+): DataTableColumn<Row> {
+  return { id, header, cell, className, numeric: true };
+}
+
+function stockReportColumns(priceVisible: boolean): DataTableColumnInput<RefSacStockRow>[] {
+  return [
+    { id: "location", header: factoryStockText("factory-stock.location"), cell: (row) => row.locationName },
+    {
+      id: "product",
+      header: factoryStockText("factory-stock.product"),
+      className: "font-medium",
+      phone: "title",
+      cell: (row) => (
+        <>
+          {row.productName}
+          <span className="block text-xs text-muted-foreground">{row.articleCode}</span>
+        </>
+      ),
+    },
+    figureColumn("openMasters", factoryStockText("factory-stock.openMasters"), (row) =>
+      formatCount(row.openMasterCount)
+    ),
+    figureColumn("remainingKg", factoryStockText("factory-stock.remainingMasterKg"), (row) =>
+      formatQuantity(row.remainingKg, 3, 3)
+    ),
+    figureColumn("available", factoryStockText("factory-stock.availableSacks"), (row) =>
+      formatCount(row.availableCount)
+    ),
+    figureColumn("availableKg", factoryStockText("factory-stock.availableSackKg"), (row) =>
+      formatQuantity(row.availableKg, 3, 3)
+    ),
+    figureColumn(
+      "physicalKg",
+      factoryStockText("factory-stock.physicalKg"),
+      (row) => formatQuantity(row.physicalKg, 3, 3),
+      "font-semibold"
+    ),
+    figureColumn("sold", factoryStockText("factory-stock.soldSacks"), (row) => formatCount(row.soldCount)),
+    figureColumn("soldKg", factoryStockText("factory-stock.soldKg"), (row) => formatQuantity(row.soldKg, 3, 3)),
+    priceVisible &&
+      figureColumn("sellingValue", factoryStockText("factory-stock.sellingValue"), (row) => (
+        <ViewUsd value={row.availableSellingUsd} />
+      )),
+  ];
+}
+
+function SaleStatusBadge({ row }: { row: RefSacSaleRow }) {
+  if (row.status === "VOIDED") {
+    return <StatusBadge status="cancelled" label={factoryStockText("factory-stock.reversed")} />;
+  }
+  if (row.status === "COMPLETED") return <StatusBadge status="completed" />;
+  return <StatusBadge status="neutral" label={row.status} />;
+}
+
+function ReconciliationBadge({ row }: { row: RefSacSaleRow }) {
+  if (row.reconciliation === "review") {
+    return <StatusBadge status="error" label={factoryStockText("factory-stock.needsReview")} />;
+  }
+  if (row.reconciliation === "reversed") {
+    return <StatusBadge status="cancelled" label={factoryStockText("factory-stock.reversedCleared")} />;
+  }
+  if (row.reconciliation === "matched") {
+    return <StatusBadge status="verified" label={factoryStockText("factory-stock.matched")} />;
+  }
+  return null;
+}
+
+/** Money columns, only when the report shows prices. */
+function salePriceColumns(): DataTableColumn<RefSacSaleRow>[] {
+  return [
+    figureColumn("revenue", factoryStockText("factory-stock.refSacRevenue"), (row) => (
+      <ViewUsd value={row.refSacRevenueUsd} />
+    )),
+    figureColumn("wholeSale", factoryStockText("factory-stock.wholeSale"), (row) => (
+      <ViewUsd value={row.wholeSaleUsd} />
+    )),
+    figureColumn("allLines", factoryStockText("factory-stock.allSaleLines"), (row) => (
+      <ViewUsd value={row.wholeLineTotalUsd} />
+    )),
+    figureColumn("daybook", factoryStockText("factory-stock.daybook"), (row) => <ViewUsd value={row.daybookUsd} />),
+    figureColumn("receipt", factoryStockText("factory-stock.receiptRevenue"), (row) => (
+      <>
+        <ViewUsd value={row.voucherRevenueUsd} />
+        {row.receiptNumber && <span className="block text-xs text-muted-foreground">{row.receiptNumber}</span>}
+      </>
+    )),
+    {
+      id: "reconciliation",
+      header: factoryStockText("factory-stock.reconciliation"),
+      cell: (row) => <ReconciliationBadge row={row} />,
+    },
+  ];
+}
+
+function salesReportColumns(priceVisible: boolean): DataTableColumn<RefSacSaleRow>[] {
+  return [
+    {
+      id: "sale",
+      header: factoryStockText("factory-stock.saleDate"),
+      className: "font-medium",
+      cell: (row) => (
+        <>
+          {row.saleNumber}
+          <span className="block text-xs text-muted-foreground">{row.date}</span>
+        </>
+      ),
+    },
+    { id: "location", header: factoryStockText("factory-stock.location"), cell: (row) => row.locationName },
+    { id: "customer", header: factoryStockText("factory-stock.customer"), cell: (row) => row.customerName },
+    { id: "payment", header: factoryStockText("factory-stock.payment"), cell: (row) => row.paymentType },
+    { id: "status", header: factoryStockText("factory-stock.status"), cell: (row) => <SaleStatusBadge row={row} /> },
+    figureColumn("sacks", factoryStockText("factory-stock.sacks"), (row) => formatCount(row.sackCount)),
+    figureColumn("kg", "KG", (row) => formatQuantity(row.kg, 3, 3)),
+    ...(priceVisible ? salePriceColumns() : []),
+  ];
+}
+
 export function RefSacStockReportTable({ report }: { report: RefSacStockReport }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   const [page, setPage] = useState(0);
@@ -98,60 +221,18 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
   const rows = rules.filteredRows;
   const totalPages = Math.ceil(rows.length / PAGE);
   const current = Math.min(page, Math.max(0, totalPages - 1));
-  const numericHeadings = [
-    factoryStockText("factory-stock.openMasters"),
-    factoryStockText("factory-stock.remainingMasterKg"),
-    factoryStockText("factory-stock.availableSacks"),
-    factoryStockText("factory-stock.availableSackKg"),
-    factoryStockText("factory-stock.physicalKg"),
-    factoryStockText("factory-stock.soldSacks"),
-    factoryStockText("factory-stock.soldKg"),
-    ...(report.priceVisible ? [factoryStockText("factory-stock.sellingValue")] : []),
-  ];
   return (
     <div className="space-y-2">
       {rules.controls}
-      <Table mobileLayout="cards" scrollLabel={t("factory-stock.independentMasterBaleAnd")}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("factory-stock.location")}</TableHead>
-            <TableHead>{t("factory-stock.product")}</TableHead>
-            {numericHeadings.map((heading) => (
-              <TableHead key={heading} className="text-end">
-                {heading}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.slice(current * PAGE, (current + 1) * PAGE).map((row) => (
-            <TableRow key={row.locationId + ":" + row.productId}>
-              <TableCell>{row.locationName}</TableCell>
-              <TableCell className="font-medium">
-                {row.productName}
-                <span className="block text-xs text-muted-foreground">{row.articleCode}</span>
-              </TableCell>
-              <TableCell className="text-end tabular-nums">{formatCount(row.openMasterCount)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatQuantity(row.remainingKg, 3, 3)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatCount(row.availableCount)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatQuantity(row.availableKg, 3, 3)}</TableCell>
-              <TableCell className="text-end tabular-nums font-semibold">
-                {formatQuantity(row.physicalKg, 3, 3)}
-              </TableCell>
-              <TableCell className="text-end tabular-nums">{formatCount(row.soldCount)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
-              {report.priceVisible && <ViewUsdCell className="text-end tabular-nums" value={row.availableSellingUsd} />}
-            </TableRow>
-          ))}
-          {!rows.length && (
-            <TableRow>
-              <TableCell colSpan={2 + numericHeadings.length} className="py-6 text-center text-muted-foreground">
-                {rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noIndependentStockMatches")}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+      <DataTable
+        scrollLabel={t("factory-stock.independentMasterBaleAnd")}
+        columns={stockReportColumns(report.priceVisible)}
+        rows={rows.slice(current * PAGE, (current + 1) * PAGE)}
+        rowKey={(row) => row.locationId + ":" + row.productId}
+        emptyMessage={
+          rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noIndependentStockMatches")
+        }
+      />
       <PaginationBar
         page={current + 1}
         totalPages={totalPages}
@@ -162,22 +243,6 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
       />
     </div>
   );
-}
-
-function salesHeadings(priceVisible: boolean) {
-  return [
-    factoryStockText("factory-stock.sacks"),
-    "KG",
-    ...(priceVisible
-      ? [
-          factoryStockText("factory-stock.refSacRevenue"),
-          factoryStockText("factory-stock.wholeSale"),
-          factoryStockText("factory-stock.allSaleLines"),
-          factoryStockText("factory-stock.daybook"),
-          factoryStockText("factory-stock.receiptRevenue"),
-        ]
-      : []),
-  ];
 }
 
 export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }) {
@@ -202,7 +267,6 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
   const filtered = rules.filteredRows;
   const totalPages = Math.ceil(filtered.length / PAGE);
   const current = Math.min(page, Math.max(0, totalPages - 1));
-  const numericHeadings = salesHeadings(report.priceVisible);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -229,104 +293,15 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
         </div>
       </div>
       {rules.controls}
-      <Table mobileLayout="cards" scrollLabel={t("factory-stock.refSacPosSale")}>
-        {renderTableHeader(numericHeadings, report)}
-        <TableBody>
-          {filtered.slice(current * PAGE, (current + 1) * PAGE).map((row) => (
-            <TableRow key={row.saleId}>
-              <TableCell className="font-medium">
-                {row.saleNumber}
-                <span className="block text-xs text-muted-foreground">{row.date}</span>
-              </TableCell>
-              <TableCell>{row.locationName}</TableCell>
-              <TableCell>{row.customerName}</TableCell>
-              <TableCell>{row.paymentType}</TableCell>
-              <TableCell>
-                {row.status === "VOIDED" ? (
-                  <StatusBadge status="cancelled" label={t("factory-stock.reversed")} />
-                ) : row.status === "COMPLETED" ? (
-                  <StatusBadge status="completed" />
-                ) : (
-                  <StatusBadge status="neutral" label={row.status} />
-                )}
-              </TableCell>
-              <TableCell className="text-end tabular-nums">{formatCount(row.sackCount)}</TableCell>
-              <TableCell className="text-end tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
-              {report.priceVisible && (
-                <>
-                  <ViewUsdCell className="text-end tabular-nums" value={row.refSacRevenueUsd} />
-                  <ViewUsdCell className="text-end tabular-nums" value={row.wholeSaleUsd} />
-                  <ViewUsdCell className="text-end tabular-nums" value={row.wholeLineTotalUsd} />
-                  <ViewUsdCell className="text-end tabular-nums" value={row.daybookUsd} />
-                  <TableCell className="text-end tabular-nums">
-                    <ViewUsd value={row.voucherRevenueUsd} />
-                    {row.receiptNumber && (
-                      <span className="block text-xs text-muted-foreground">{row.receiptNumber}</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {row.reconciliation === "review" && (
-                      <StatusBadge status="error" label={t("factory-stock.needsReview")} />
-                    )}
-                    {row.reconciliation === "reversed" && (
-                      <StatusBadge status="cancelled" label={t("factory-stock.reversedCleared")} />
-                    )}
-                    {row.reconciliation === "matched" && (
-                      <StatusBadge status="verified" label={t("factory-stock.matched")} />
-                    )}
-                  </TableCell>
-                </>
-              )}
-            </TableRow>
-          ))}
-          {!filtered.length && (
-            <TableRow>
-              <TableCell
-                colSpan={5 + numericHeadings.length + (report.priceVisible ? 1 : 0)}
-                className="py-6 text-center text-muted-foreground"
-              >
-                {rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noRefSacPos")}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+      <DataTable
+        scrollLabel={t("factory-stock.refSacPosSale")}
+        columns={salesReportColumns(report.priceVisible)}
+        rows={filtered.slice(current * PAGE, (current + 1) * PAGE)}
+        rowKey={(row) => row.saleId}
+        emptyMessage={rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noRefSacPos")}
+      />
       <SalesSection current={current} totalPages={totalPages} filtered={filtered} setPage={setPage} />
     </div>
-  );
-}
-
-function renderTableHeader(numericHeadings: string[], report: RefSacStockReport) {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>
-          <FactoryStockMessage k="factory-stock.saleDate" />
-        </TableHead>
-        <TableHead>
-          <FactoryStockMessage k="factory-stock.location" />
-        </TableHead>
-        <TableHead>
-          <FactoryStockMessage k="factory-stock.customer" />
-        </TableHead>
-        <TableHead>
-          <FactoryStockMessage k="factory-stock.payment" />
-        </TableHead>
-        <TableHead>
-          <FactoryStockMessage k="factory-stock.status" />
-        </TableHead>
-        {numericHeadings.map((heading) => (
-          <TableHead key={heading} className="text-end">
-            {heading}
-          </TableHead>
-        ))}
-        {report.priceVisible && (
-          <TableHead>
-            <FactoryStockMessage k="factory-stock.reconciliation" />
-          </TableHead>
-        )}
-      </TableRow>
-    </TableHeader>
   );
 }
 

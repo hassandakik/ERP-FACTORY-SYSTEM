@@ -1,15 +1,13 @@
 // Extracted from ./MergeBaleProducts.tsx
 import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface BaleProduct {
   id: number;
@@ -26,7 +24,6 @@ type Step = "select" | "confirm" | "done";
 
 export function useMergeBaleProductsState() {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const { toast } = useToast();
   const [, navigate] = useLocation();
 
   const [step, setStep] = useState<Step>("select");
@@ -47,18 +44,17 @@ export function useMergeBaleProductsState() {
     retry: 1,
   });
 
-  const mergeMutation = useMutation({
+  const mergeMutation = useSaveAction({
     mutationFn: async ({ targetId, sourceIds }: { targetId: number; sourceIds: number[] }) => {
       const res = await factoryApiRequest("POST", "/api/factory/bale-products/merge", { targetId, sourceIds });
       return res.json();
     },
-    onSuccess: (data) => {
+    invalidate: [[API.factory.baleProducts.path], ["/api/factory/bale-products/merge-stats"]],
+    onSaved: (data) => {
       setResult(data);
       setStep("done");
-      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.mergeFailed") }),
+    errorTitle: t("factory-stock.mergeFailed"),
   });
 
   const reset = () => {

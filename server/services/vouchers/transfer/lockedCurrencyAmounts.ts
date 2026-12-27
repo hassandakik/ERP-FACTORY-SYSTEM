@@ -1,5 +1,5 @@
 // Extracted from ./with-entries-parts.ts
-import { normalizeVoucherEntryAmounts } from "../../../services/accounting/currencyAmounts";
+import { normalizeVoucherEntryAmounts } from "../../accounting/currencyAmounts";
 
 export function lockedCurrencyAmounts(norm: ReturnType<typeof normalizeVoucherEntryAmounts>) {
   return {

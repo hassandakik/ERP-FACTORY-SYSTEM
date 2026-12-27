@@ -2,6 +2,7 @@
 import { apiGet } from "@/lib/api/request";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -197,13 +198,13 @@ export function useAICommandCenterState() {
     onSuccess: refreshTasks,
   });
 
-  const approveAction = useMutation({
+  const approveAction = useSaveAction({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/approve`, {}),
-    onSuccess: () => {
+    success: doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionApprovedAndContinuing")),
+    onSaved: () => {
       refreshTasks();
-      toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionApprovedAndContinuing")));
     },
-    onError: saveErrorToast(toast, { title: mt("ai-command-center.approvalFailed") }),
+    errorTitle: mt("ai-command-center.approvalFailed"),
   });
 
   const rejectAction = useMutation({

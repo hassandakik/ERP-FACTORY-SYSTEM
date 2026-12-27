@@ -1,18 +1,18 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { searchAny } from "@shared/searchNormalization";
 import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { WaChat } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 type Props = {
   title: string;
@@ -34,7 +34,6 @@ const isGroup = (chat: WaChat) => chat.id.endsWith("@g.us") || Boolean(chat.type
 export function WhatsAppGroupCard({ title, description, name, savedGroupId, savedMessage, save, ...source }: Props) {
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { companyId, chatsPath, groupsOnly = false } = source;
-  const { toast } = useToast();
   /** The group picked while the picker is open; null when it is closed. */
   const [picked, setPicked] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -49,13 +48,13 @@ export function WhatsAppGroupCard({ title, description, name, savedGroupId, save
     setPicked(null);
     setSearch("");
   };
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: save,
-    onSuccess: () => {
+    success: { title: t("factory-setup.saved"), description: savedMessage },
+    onSaved: () => {
       close();
-      toast({ title: t("factory-setup.saved"), description: savedMessage });
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.saveFailed") }),
+    errorTitle: t("factory-setup.saveFailed"),
   });
   const nameOf = (id: string) => chats.data?.find((chat) => chat.id === id)?.name || id;
   const shown = (chats.data ?? []).filter(
@@ -172,7 +171,7 @@ function SaveGroupButton({
   picked,
   name,
 }: {
-  mutation: UseMutationResult<unknown, Error, string>;
+  mutation: UseMutationResult<unknown, ClientErrorLike, string>;
   picked: string | null;
   name: string;
 }) {

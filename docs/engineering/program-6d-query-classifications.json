@@ -7797,6 +7797,79 @@
       "status": "false-positive",
       "rationale": "suspendChargeJournals asserts each accounting date open once, for the distinct voucher dates of a single transfer's charge journals (the original posting and its corrections), before archiving them.",
       "falsePositiveReason": "The loop iterates the distinct dates of one transfer's charge journals, already locked by the preceding SELECT ... FOR UPDATE, not an unbounded row set. Each iteration calls the erp_assert_accounting_date_open guard, which must raise for a closed date; it is not a read whose results could be preloaded, and its count is bounded by that transfer's posting cycle."
+    },
+    {
+      "id": "P6D-abfc52b48974",
+      "reviewedAt": "2026-12-26",
+      "rationale": "The rollback needs the owning company of each voucher it is about to edit, because every voucher gets its own audited edit in that company.",
+      "status": "intentional-full-read",
+      "maximumRows": 1,
+      "boundingEvidence": "A primary key lookup returns at most one row. The loop runs once per distinct voucher that holds a line this tool inserted, and only when an Admin applies the rollback."
+    },
+    {
+      "id": "P6D-fc82b2b5bf82",
+      "reviewedAt": "2026-12-26",
+      "rationale": "The Admin reconciliation reads the supplier credits of each purchase order as it reaches it, for that order's own vouchers, supplier and company.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Earlier purchase orders in the same run may already have corrected credits on a shared voucher. Reading all credits before the loop would classify a later order from amounts this run has since changed."
+    },
+    {
+      "id": "P6D-6748560fa57a",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A repair locks the one canonical voucher it will edit before it relies on that voucher's lines.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The FOR UPDATE lock must be taken before the credits are read again, one voucher at a time and only for an order that is not matched. It serializes two apply requests on the same voucher."
+    },
+    {
+      "id": "P6D-cb2f01f558a0",
+      "reviewedAt": "2026-12-26",
+      "rationale": "The supplier credits are read again once the voucher is locked, so the repair is decided from current lines.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "This read must follow the voucher lock. Credits read before the lock could miss a correction another apply request committed, and the repair would then be wrong or repeated."
+    },
+    {
+      "id": "P6D-44931b99cd91",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A supplier credit is corrected only when the voucher still balances afterwards, which needs that voucher's current totals.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The totals must be read under the voucher lock and before its edit. They decide whether the edit is allowed, so they cannot be loaded before the loop."
+    },
+    {
+      "id": "P6D-2071153e1761",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A repaired purchase order is classified again from the lines that were actually written.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "This read must follow the edit of the same voucher in this iteration. Any earlier result would describe the lines before the repair."
+    },
+    {
+      "id": "P6D-b7d4e5738690",
+      "reviewedAt": "2026-12-26",
+      "rationale": "The Inventory line is written on one voucher at a time and that voucher must balance before the next one is touched.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The balance check must follow the insert for the same voucher, inside the transaction that holds the plan's voucher locks. A voucher that does not balance rolls back the whole plan."
+    },
+    {
+      "id": "P6D-3b0f94487b3e",
+      "reviewedAt": "2026-12-26",
+      "rationale": "The first receipt of an item at a location takes its company from the location row. The location is the same for every line, so later reads are redundant but small.",
+      "status": "intentional-full-read",
+      "maximumRows": 1,
+      "boundingEvidence": "A primary key lookup returns at most one row. It runs only for an offloaded item that has no inventory row at the location yet, so it is bounded by the distinct items of one container."
+    },
+    {
+      "id": "P6D-d0dd9d4475df",
+      "reviewedAt": "2026-12-26",
+      "rationale": "Both sides of a locked linked voucher must be checked against the active company before any replacement. The query is unchanged; its file moved to services.",
+      "status": "intentional-full-read",
+      "maximumRows": 2,
+      "boundingEvidence": "changes filters a literal pair of cash and contra lines. Each primary key lookup applies limit(1), so at most two account rows can be returned across the loop."
+    },
+    {
+      "id": "P6D-64f583cf5723",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A sale leaving optional status requires an inventory availability check under lock for each distinct item. The query is unchanged; its file moved to services.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Aggregate the required quantities and take FOR UPDATE locks in sorted stock item order for this company and location. Validate the locked quantity before applying the toggle."
     }
   ]
 }
