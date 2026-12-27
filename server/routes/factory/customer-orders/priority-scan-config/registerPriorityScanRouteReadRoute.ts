@@ -5,7 +5,7 @@ import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
 import { storage } from "../../../../storage";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { firstRow, resultRows } from "../../../../lib/queryResult";
 import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
@@ -212,7 +212,7 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
       return resolveCodeCandidates();
     } catch (error: unknown) {
       logger.error("Error resolving Priority Scan route", { error: getErrorMessage(error) });
-      return res.status(500).json({ message: "Failed to resolve Priority Scan destination." });
+      return sendHttpError(res, error, { message: "Failed to resolve Priority Scan destination." });
     }
   });
 }

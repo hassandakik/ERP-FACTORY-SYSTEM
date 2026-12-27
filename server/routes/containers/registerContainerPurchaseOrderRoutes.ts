@@ -9,6 +9,7 @@ import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { stockItems, poLineItems, stockItemMergeLogs } from "@shared/schema";
 import { inArray } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** Line items grouped by their purchase order, in their original order. */
 function groupLineItemsByPo<T extends { poId: number }>(allLineItems: T[]): Map<number, T[]> {
@@ -169,7 +170,7 @@ export function registerContainerPurchaseOrderRoutes(app: Express) {
       });
     } catch (error) {
       logger.error("Error fetching container POs:", { error: error });
-      res.status(500).json({ message: "Failed to fetch purchase orders" });
+      sendHttpError(res, error, { message: "Failed to fetch purchase orders" });
     }
   });
 }

@@ -35,14 +35,18 @@ export function isExplainedError(error: unknown): error is Error {
 const explainedTexts = new Set<string>();
 const REMEMBERED = 500;
 
+/** Marks a text written in this repository for the user, so the reply guard will let it through. */
+export function writtenForUser(text: string): string {
+  explainedTexts.delete(text);
+  explainedTexts.add(text);
+  const [oldest] = explainedTexts;
+  if (explainedTexts.size > REMEMBERED && oldest !== undefined) explainedTexts.delete(oldest);
+  return text;
+}
+
 /** The error's message; when it was written for the user, the reply guard will let it through. */
 export function explainedMessage(error: Error): string {
-  if (isExplainedError(error)) {
-    explainedTexts.delete(error.message);
-    explainedTexts.add(error.message);
-    const [oldest] = explainedTexts;
-    if (explainedTexts.size > REMEMBERED && oldest !== undefined) explainedTexts.delete(oldest);
-  }
+  if (isExplainedError(error)) writtenForUser(error.message);
   return error.message;
 }
 

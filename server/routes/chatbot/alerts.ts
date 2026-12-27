@@ -22,6 +22,7 @@ import { getPartyBalances } from "../../services/accounting/balances/ledgerBalan
 import { eq, and } from "drizzle-orm";
 import { requireAIActionPermission } from "../../lib/aiActionPermission";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 const toggleChatbotInput = {
   params: z.strictObject({ userId: stringParam }),
@@ -186,8 +187,8 @@ export function registerChatbotAlertRoutes(app: Express) {
         receivablesNotInLedger,
         pendingPayrolls,
       });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -232,8 +233,8 @@ export function registerChatbotAlertRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "User not found" });
 
         res.json({ message: `Chatbot ${enabled ? "enabled" : "disabled"} for user` });
-      } catch (_error: unknown) {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -258,8 +259,8 @@ export function registerChatbotAlertRoutes(app: Express) {
         .where(eq(users.active, true));
 
       res.json(allUsers);
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -285,8 +286,8 @@ export function registerChatbotAlertRoutes(app: Express) {
           aiActionLogRow(companyId, userId, tier, { sessionId, prompt, draftJson, actionName, createdRecordId, status })
         );
       res.json({ success: true });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 }

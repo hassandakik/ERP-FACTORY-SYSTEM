@@ -1,7 +1,7 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -61,10 +61,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
       return res.json(preview);
     } catch (error: unknown) {
       logger.error("[historical-replay v7 preview] error:", { error: error });
-      return res.status(500).json({
-        message: getErrorMessage(error) || "Failed to compute Historical Replay preview",
-        code: (error as { code?: string }).code,
-      });
+      return sendHttpError(res, error, { code: (error as { code?: string }).code });
     }
   });
   app.patch(
@@ -266,10 +263,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
       req.body.includeFinalizedBales = false;
       return next();
     } catch (error: unknown) {
-      return res.status(500).json({
-        message: getErrorMessage(error) || "Failed to validate Historical Replay prepare request",
-        code: (error as { code?: string }).code,
-      });
+      return sendHttpError(res, error, { code: (error as { code?: string }).code });
     }
   });
 }

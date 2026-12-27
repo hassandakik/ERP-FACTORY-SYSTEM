@@ -13,6 +13,7 @@ import {
   changeAttendanceDevice,
   loadAttendanceDevices,
 } from "../../services/factory-attendance/deviceManagement";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const listInput = {
   query: z.strictObject({
@@ -40,7 +41,7 @@ export async function factoryAdmin(db: AttendanceDatabase, req: Request, expecte
 
 function sendError(res: Response, error: unknown) {
   if (error instanceof AttendanceDeviceError) return res.status(error.status).json({ message: error.message });
-  return res.status(500).json({ message: "Attendance device request failed. No unconfirmed changes were saved." });
+  return sendHttpError(res, error, { message: "Attendance device request failed. No unconfirmed changes were saved." });
 }
 
 export function registerAttendanceDeviceManagement(app: Express, requireAuth: RequestHandler, db: AttendanceDatabase) {

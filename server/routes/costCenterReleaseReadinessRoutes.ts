@@ -9,6 +9,7 @@ import { requireAuth } from "../auth";
 import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../lib/permissionContextReply";
+import { sendHttpError } from "../lib/httpHandlers";
 
 const TABLES = [
   "cost_centers",
@@ -116,7 +117,7 @@ function register(app: Express, prefix: string): void {
       });
     } catch (error) {
       if (replyToPermissionContextError(res, error)) return;
-      return res.status(500).json({ message: "Cost center readiness inspection failed" });
+      return sendHttpError(res, error, { message: "Cost center readiness inspection failed" });
     }
   });
 }

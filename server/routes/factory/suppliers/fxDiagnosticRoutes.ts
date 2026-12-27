@@ -246,6 +246,6 @@ function handleReviewError(error: unknown, res: Response) {
     logger.error("Repair token configuration error (SESSION_SECRET missing/fallback in production):", {
       error: error.message,
     });
-    return res.status(500).json({ message: error.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
+    return sendHttpError(res, error, { code: "REPAIR_TOKEN_MISCONFIGURED" });
   }
 }

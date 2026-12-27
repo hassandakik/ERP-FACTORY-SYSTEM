@@ -6,6 +6,7 @@ import { stockItems, vouchers, voucherEntries, suppliers, customers, ledgerAccou
 import { eq, and, or, desc, isNull, ilike } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 export function registerChatbotTransactionSearchRoutes(app: Express) {
   // ── Last Transaction Lookup ──────────────────────────────────────────
@@ -52,8 +53,8 @@ export function registerChatbotTransactionSearchRoutes(app: Express) {
         .where(eq(voucherEntries.voucherId, v.id));
 
       res.json({ found: true, voucher: v, entries });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -174,8 +175,8 @@ export function registerChatbotTransactionSearchRoutes(app: Express) {
       });
 
       res.json({ results });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 }

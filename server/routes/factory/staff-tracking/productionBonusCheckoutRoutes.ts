@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { logger } from "../../../lib/logger";
-import { errorStatus, translateDatabaseError } from "../../../lib/httpHandlers";
+import { errorStatus, translateDatabaseError, sendHttpError } from "../../../lib/httpHandlers";
 import { targetBonusValidRange } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import {
@@ -138,7 +138,7 @@ export function registerProductionBonusCheckoutRoutes(app: Express): void {
         return res.json({ payments: rows(result) });
       } catch (error) {
         logger.error("Manual production bonuses history unavailable", { error });
-        return res.status(500).json({ message: "Could not load manual bonus payments" });
+        return sendHttpError(res, error, { message: "Could not load manual bonus payments" });
       }
     }
   );

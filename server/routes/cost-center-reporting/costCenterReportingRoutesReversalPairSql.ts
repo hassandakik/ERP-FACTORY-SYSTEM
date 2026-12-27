@@ -11,6 +11,7 @@ import { toMoney } from "../../lib/money";
 import { assertSqlAlias } from "../../lib/sqlTextGuards";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 import { replyToPermissionContextError } from "../../lib/permissionContextReply";
+import { sendHttpError } from "../../lib/httpHandlers";
 const READ = new Set(["Developer", "Owner", "Admin", "Manager"]);
 
 const WRITE = new Set<string>(PRIVILEGED_ROLES);
@@ -142,7 +143,7 @@ export function fail(res: Response, e: unknown) {
   if (e && typeof e === "object" && String((e as { code?: string }).code) === "42P01")
     return res.status(503).json({ message: "Cost centers are not installed yet", code: "COST_CENTERS_NOT_INSTALLED" });
   logger.error("Cost center reporting request failed", { module: "cost-centers", error: e });
-  return res.status(500).json({ message: "Cost center report unavailable" });
+  return sendHttpError(res, e, { message: "Cost center report unavailable" });
 }
 
 export async function transactional<T>(handler: (c: PoolClient) => Promise<T>): Promise<T> {

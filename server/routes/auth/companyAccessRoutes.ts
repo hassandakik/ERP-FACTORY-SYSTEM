@@ -113,7 +113,7 @@ function registerCompanySelectionRoutes(app: Express) {
         await saveSession(req);
       } catch (error: unknown) {
         logger.error("Error saving session:", { error });
-        return res.status(500).json({ message: "Failed to save session" });
+        return sendHttpError(res, error, { message: "Failed to save session" });
       }
 
       res.json({

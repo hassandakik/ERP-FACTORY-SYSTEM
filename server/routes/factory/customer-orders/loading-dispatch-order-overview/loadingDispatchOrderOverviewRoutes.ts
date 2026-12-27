@@ -24,6 +24,7 @@ import { buildFactoryDispatchOrderDashboardWorkbook } from "./loadingDispatchOrd
 import { buildPostedTripInvoiceWorkbook } from "./postedTripInvoiceWorkbook";
 import { OverviewError } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewError";
 import { loadPostedTripInvoiceData } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 const prefix = "/api/factory/customer-orders/:id/loading-dispatches/order-overview";
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 async function scope(req: Request): Promise<{ companyId: number; orderId: number }> {
@@ -84,9 +85,10 @@ function fail(res: Response, error: unknown) {
     });
   }
   logger.error("Factory dispatch order reporting failed", { error });
-  return res
-    .status(500)
-    .json({ code: "DISPATCH_ORDER_REPORT_ERROR", message: "The dispatch report could not be generated" });
+  return sendHttpError(res, error, {
+    code: "DISPATCH_ORDER_REPORT_ERROR",
+    message: "The dispatch report could not be generated",
+  });
 }
 export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
   app.get(prefix, requireAuth, access, async (req, res) => {

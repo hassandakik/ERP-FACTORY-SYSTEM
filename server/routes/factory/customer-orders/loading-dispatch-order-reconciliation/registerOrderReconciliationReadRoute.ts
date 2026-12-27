@@ -13,6 +13,7 @@ import {
   loadOrderDispatchReconciliationTx,
   type OrderReconciliationScope,
 } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 // prettier-ignore
 export const path="/api/factory/customer-orders/:id/loading-dispatches/order-reconciliation";
@@ -46,7 +47,7 @@ export function handle(res:Response,error:unknown) {
     });
   }
   logger.error("Factory all-truck reconciliation failed",{error});
-  return res.status(500).json({code:"RECONCILIATION_ERROR",message:"Unable to process this all-truck reconciliation"});
+  return sendHttpError(res, error, { code: "RECONCILIATION_ERROR", message: "Unable to process this all-truck reconciliation" });
 }
 // prettier-ignore
 export function registerOrderReconciliationReadRoute(app: Express): void {

@@ -28,6 +28,7 @@ import {
 import { positive, cents, date, requestKey, reason, alloc, edit, confirm } from "./intercompany-linked-edits-helpers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { historicalEdit } from "./historicalEdit";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const numberId = z.coerce.number().int().positive();
 const preview = z
@@ -90,9 +91,10 @@ function failure(res: Response, error: unknown) {
     return res.status(422).json({ code: "IC_EDIT_INPUT", message: error.issues.map((i) => i.message).join("; ") });
   }
   logger.error("Intercompany Phase 3 edit failed", { error });
-  return res
-    .status(500)
-    .json({ code: "IC_EDIT_INTERNAL", message: "Linked edit was not committed. Review and retry." });
+  return sendHttpError(res, error, {
+    code: "IC_EDIT_INTERNAL",
+    message: "Linked edit was not committed. Review and retry.",
+  });
 }
 function idParam(value: unknown) {
   return numberId.parse(value);

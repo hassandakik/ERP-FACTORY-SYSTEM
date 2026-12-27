@@ -18,6 +18,7 @@ import {
 } from "../../services/factory-attendance/machineAttendanceApproval";
 import { requireAttendanceEditApproval } from "../factory/attendanceEditPolicy";
 import { factoryAdmin } from "./attendanceDeviceManagementRoutes";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const listInput = {
   query: z.strictObject({ companyId: z.coerce.number().int().positive(), from: machineDate, to: machineDate }),
@@ -36,7 +37,7 @@ function limitMachineReview(req: Request, res: Response, next: NextFunction) {
 }
 function sendMachineError(res: Response, error: unknown) {
   if (error instanceof AttendanceDeviceError) return res.status(error.status).json({ message: error.message });
-  return res.status(500).json({ message: "Machine attendance request failed; refresh before retrying." });
+  return sendHttpError(res, error, { message: "Machine attendance request failed; refresh before retrying." });
 }
 
 export function registerMachineAttendanceRoutes(app: Express, requireAuth: RequestHandler, db: AttendanceDatabase) {

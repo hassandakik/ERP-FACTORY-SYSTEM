@@ -20,6 +20,7 @@ import {
 import { TripChargeValidationError } from "./loadingDispatchFinancialChargeModel";
 import { validateRequest } from "../../../lib/validateRequest";
 import { finalizeTripFinancialInput, reverseTripFinancialInput } from "./shared/loadingDispatchWriteSchemas";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 const base = "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId";
 const loadings = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
@@ -68,7 +69,7 @@ function errorResponse(res: Response, error: unknown) {
     });
   }
   logger.error("Factory dispatch financial posting failed", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "TRIP_POSTING_ERROR",
     message: "Unable to post Factory dispatch trip; no partial journal was saved",
   });
