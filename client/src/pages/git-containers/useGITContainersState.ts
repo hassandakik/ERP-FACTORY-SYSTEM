@@ -1,5 +1,6 @@
 // Extracted from ./GITContainers.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
+import type { GitContainerCard } from "@shared/gitContainerCards";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const [freightFilter, setFreightFilter] = useState("ALL");
   const [etaFilter, setEtaFilter] = useState<EtaFilterValue>("ALL");
   const [notesFilter, setNotesFilter] = useState("ALL");
+  const [cardFilter, setCardFilter] = useState<GitContainerCard | null>(null);
   const [sortOrder, setSortOrder] = useState("DEFAULT");
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -91,6 +93,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       notesFilter,
       sortOrder,
       search,
+      cardFilter,
       headerFilters: headerFilterQuery || undefined,
       enabled: !!isAllowed && !!selectedCompany,
     });
@@ -132,6 +135,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     allCompanies,
     allContainers,
     headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl: queryUrl },
+    cardFilter,
     canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
 
     colVis,
@@ -174,6 +178,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     search,
     setAgentFilters,
     setAllCompanies,
+    setCardFilter,
     setCompanyFilter,
     setContainerFilters,
     setDelayedFilter,

@@ -5,6 +5,7 @@
  * Express resolves first-match, so that order is behaviour.
  */
 import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
+import { rowsForGitCard } from "@shared/gitContainerCards";
 import { trackingColumnContract, trackingColumnKinds, trackingColumnValues } from "@shared/trackingColumnHeaders";
 import type { Express, Request, Response } from "express";
 import { logger } from "../../lib/logger";
@@ -32,6 +33,7 @@ import {
   GitContinuousSnapshotError,
   readGitContinuousSnapshot,
 } from "./gitContinuousSnapshots";
+import { continuousChunkSize, continuousMode, continuousQueryIdentity } from "./gitContinuousRequest";
 import { registerGitAgentDutySummaryRoutes } from "./registerGitAgentDutySummaryRoutes";
 import { registerGitContainerRoutes } from "./registerGitContainerRoutes";
 import { registerGitSummaryRoutes } from "./registerGitSummaryRoutes";
@@ -42,24 +44,6 @@ const replyToKnownError = knownErrorReply([
   knownError(GitContinuousSnapshotError),
   knownError(ContinuousCursorError, { status: 400 }),
 ]);
-
-function continuousChunkSize(req: Request): number {
-  const parsed = Number.parseInt(String(req.query.limit ?? req.query.pageSize ?? "50"), 10);
-  return Math.min(100, Number.isFinite(parsed) && parsed > 0 ? parsed : 50);
-}
-
-function continuousQueryIdentity(req: Request): Array<[string, string | string[]]> {
-  const ignored = new Set(["continuous", "cursor", "page", "offset"]);
-  return Object.entries(req.query)
-    .filter(([key, value]) => !ignored.has(key) && value !== undefined)
-    .map(([key, value]) => {
-      const normalized = Array.isArray(value)
-        ? value.map(String).sort((left, right) => left.localeCompare(right))
-        : String(value);
-      return [key, normalized] as [string, string | string[]];
-    })
-    .sort(([left], [right]) => left.localeCompare(right));
-}
 
 /** A linked container keeps its source company's id while it shows in the destination scope, so both names are resolved. */
 async function loadContainersWithOwners(
@@ -165,7 +149,7 @@ export function registerGitReportRoutes(app: Express) {
       const existingMatches = sortGitRows(applyGitTableFilters(enriched, listingQuery), listingQuery.sort);
       if (trackingColumnContract.isField(headerField)) {
         const values = loadedColumnFacet(
-          existingMatches,
+          rowsForGitCard(existingMatches, listingQuery.card),
           headers,
           trackingColumnValues,
           headerField,
@@ -175,11 +159,13 @@ export function registerGitReportRoutes(app: Express) {
         res.json(searchLoadedColumnFacet(values, String(headerSearch), Number(headerOffset)));
         return;
       }
-      const filtered =
+      const matching =
         req.query.headerFilters === undefined
           ? existingMatches
           : applyLoadedColumnHeaders(existingMatches, headers, trackingColumnValues, trackingColumnKinds);
-      const summary = buildGitTableSummary(filtered);
+      // The cards keep counting every matching container, so one card can be swapped for another.
+      const summary = buildGitTableSummary(matching);
+      const filtered = rowsForGitCard(matching, listingQuery.card);
       const asOf = new Date().toISOString();
 
       if (continuous) {
@@ -292,8 +278,4 @@ function trackingHeader(
 
 function userRole(req: Request) {
   return String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
-}
-
-function continuousMode(req: Request) {
-  return req.query.continuous === "1" || typeof req.query.cursor === "string";
 }

@@ -43,6 +43,27 @@ describe("the supplier list", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
   });
 
+  it("lists only the suppliers behind the We Owe or Owed to Us card", async () => {
+    const page = openSuppliers();
+    await screen.findByTestId("row-supplier-1");
+    const weOwe = screen.getByRole("button", { name: /^We Owe/i });
+    const owedToUs = screen.getByRole("button", { name: /^Owed to Us/i });
+    await page.user.click(weOwe);
+    expect(rows()).toEqual(["row-supplier-1"]);
+    expect(weOwe).toHaveAttribute("aria-pressed", "true");
+    await page.user.click(owedToUs);
+    expect(rows()).toEqual(["row-supplier-2"]);
+    expect(weOwe).toHaveAttribute("aria-pressed", "false");
+    // The totals stay whole while the list is narrowed.
+    expect(screen.getByTestId("text-we-owe")).toHaveTextContent("375");
+    await page.user.click(owedToUs);
+    expect(rows()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Net Outstanding/i })).toBeNull();
+    await page.user.click(weOwe);
+    await page.user.click(screen.getByTestId("button-reset-filters"));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+  });
+
   it("finds a zero-balance supplier by name, and shows them all from the notice", async () => {
     const page = openSuppliers();
     await screen.findByTestId("row-supplier-1");

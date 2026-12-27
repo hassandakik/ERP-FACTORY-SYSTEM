@@ -46,7 +46,7 @@ export function useSuppliersState() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const {
-    filters: { companyFilter, hideZeroBalance, searchTerm, dateFilter, hidePayments },
+    filters: { companyFilter, hideZeroBalance, searchTerm, dateFilter, hidePayments, balanceSide },
     setFilter,
     resetFilters,
     hasActiveFilters,
@@ -122,6 +122,7 @@ export function useSuppliersState() {
   const { rows: sortedSuppliers, hiddenZeroCount } = visibleSuppliers(suppliers, {
     search: debouncedSearch,
     hideZero: hideZeroBalance,
+    side: balanceSide,
   });
 
   const handleSupplierClick = (supplier: SupplierWithStats) => {
@@ -156,6 +157,7 @@ export function useSuppliersState() {
   };
 
   return {
+    balanceSide,
     refetch,
     isError,
     summary: { activeSuppliers, totalContainers, balanceSides },
@@ -201,9 +203,19 @@ export function useSuppliersState() {
 }
 
 export function SuppliersSection({
+  balanceSide,
   formatAmount,
   isLoading,
+  setFilter,
   summary,
-}: Pick<ReturnType<typeof useSuppliersState>, "formatAmount" | "isLoading" | "summary">) {
-  return <SuppliersSummaryStats isLoading={isLoading} formatAmount={formatAmount} {...summary} />;
+}: Pick<ReturnType<typeof useSuppliersState>, "balanceSide" | "formatAmount" | "isLoading" | "setFilter" | "summary">) {
+  return (
+    <SuppliersSummaryStats
+      isLoading={isLoading}
+      formatAmount={formatAmount}
+      side={balanceSide}
+      onSideChange={(side) => setFilter("balanceSide", side)}
+      {...summary}
+    />
+  );
 }

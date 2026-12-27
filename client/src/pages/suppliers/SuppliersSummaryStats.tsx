@@ -2,7 +2,7 @@
 import { StatCard } from "@/components/StatCard";
 import { ArrowDownLeft, ArrowUpRight, Container, DollarSign, Users } from "lucide-react";
 import type { SupplierWithStats } from "./supplierDisplay";
-import type { supplierBalanceSides } from "./supplierDirectoryRows";
+import type { SupplierBalanceSide, supplierBalanceSides } from "./supplierDirectoryRows";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { suppliersCatalog } from "@/i18n/catalog/suppliers";
 
@@ -16,13 +16,22 @@ export function SuppliersSummaryStats({
   totalContainers,
   formatAmount,
   balanceSides,
+  side,
+  onSideChange,
 }: {
   isLoading: boolean;
   activeSuppliers: SupplierWithStats[];
   totalContainers: number;
   formatAmount: (amount: number | string | null | undefined) => string;
   balanceSides: ReturnType<typeof supplierBalanceSides>;
+  /** The side the list is narrowed to; clicking its card again shows every supplier. */
+  side: SupplierBalanceSide;
+  onSideChange: (side: SupplierBalanceSide) => void;
 }) {
+  const sideCard = (card: SupplierBalanceSide) => ({
+    selected: side === card,
+    onClick: () => onSideChange(side === card ? "all" : card),
+  });
   const { t } = useModuleTranslation(suppliersCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-6 2xl:grid-cols-5">
@@ -54,6 +63,7 @@ export function SuppliersSummaryStats({
         tone="destructive"
         className={AMOUNT_CARD}
         data-testid="text-we-owe"
+        {...sideCard("weOwe")}
       />
       <StatCard
         compact
@@ -64,6 +74,7 @@ export function SuppliersSummaryStats({
         tone="success"
         className={AMOUNT_CARD}
         data-testid="text-owed-to-us"
+        {...sideCard("owedToUs")}
       />
       <StatCard
         compact

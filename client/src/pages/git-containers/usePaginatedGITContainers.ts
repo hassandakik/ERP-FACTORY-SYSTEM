@@ -31,6 +31,7 @@ interface PaginatedContainerFilters {
   notesFilter: string;
   sortOrder: string;
   search: string;
+  cardFilter: string | null;
   headerFilters?: string;
   enabled: boolean;
 }
@@ -110,6 +111,7 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
       notes: filters.notesFilter !== "ALL" ? filters.notesFilter : undefined,
       sort: filters.sortOrder !== "DEFAULT" ? filters.sortOrder : undefined,
       search: debouncedSearch.trim() || undefined,
+      card: filters.cardFilter ?? undefined,
       headerFilters: filters.headerFilters,
       etaDates,
       includeNoEta: filters.etaFilter !== "ALL" && filters.etaFilter.includeNoEta ? true : undefined,
@@ -130,6 +132,7 @@ export function usePaginatedGITContainers(filters: PaginatedContainerFilters) {
     filters.freightFilter,
     filters.notesFilter,
     filters.sortOrder,
+    filters.cardFilter,
     filters.headerFilters,
     debouncedSearch,
   ]);

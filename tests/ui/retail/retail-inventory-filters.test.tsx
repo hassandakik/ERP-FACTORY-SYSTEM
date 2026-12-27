@@ -28,6 +28,15 @@ async function expectQuery(page: RenderedPage, expected: Record<string, string>)
 }
 
 describe("Retail inventory filters", () => {
+  it("opens narrowed by a dashboard link, and Clear all drops it", async () => {
+    window.history.replaceState(null, "", "/retail/inventory?stock=low&location=2");
+    const page = openInventory();
+    await expectQuery(page, { stockStatus: "low", locationId: "2" });
+    expect(window.location.search).toBe("");
+    await page.user.click(screen.getByRole("button", { name: "Clear all" }));
+    await expectQuery(page, {});
+  });
+
   it("offers the facet choices and sends each filter to the catalog query", async () => {
     const page = openInventory();
     await findCard("Linen Jacket");

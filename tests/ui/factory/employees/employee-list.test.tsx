@@ -45,6 +45,17 @@ const open = (options: RenderPageOptions = {}) =>
 const rows = () => screen.queryAllByTestId(/^row-employee-/).map((row) => row.dataset.testid);
 
 describe("Factory employees", () => {
+  it("lists the employees behind the status card that was clicked", async () => {
+    const page = open();
+    await screen.findByTestId("row-employee-2");
+    await page.user.click(screen.getByTestId("people-kpi-inactive"));
+    await waitFor(() => expect(rows()).toEqual(["row-employee-4"]));
+    await page.user.click(screen.getByTestId("people-kpi-total"));
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    await page.user.click(screen.getByTestId("people-kpi-active"));
+    await waitFor(() => expect(rows()).toHaveLength(3));
+  });
+
   it("adds an employee who joins today by default", async () => {
     let answer: object = respond(409, { message: "Code already used" });
     const page = open({ api: (api) => api.post(PATH, () => answer) });

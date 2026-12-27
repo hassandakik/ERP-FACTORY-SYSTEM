@@ -10,22 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Trash2,
-  Package,
-  Users,
-  ChevronDown,
-  ChevronUp,
-  Ship,
-  TrendingUp,
-  TrendingDown,
-  Boxes,
-  CalendarCheck,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Ship, TrendingUp, TrendingDown, Boxes } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 
 import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
+import { FactoryDashboardKpiGrid } from "./FactoryDashboardKpiGrid";
 import { FactoryKpiCard } from "@/components/FactoryKpiCard";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -65,15 +55,6 @@ const STATUS_LABEL: Record<string, string> = labelSet(
   factoryProductionText
 );
 const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED", "RECEIVED"]);
-
-const WASTE_TYPE_LABEL: Record<string, string> = labelSet(
-  {
-    GARBAGE: "factory-production.garbage",
-    WIPERS: "factory-production.wipers",
-    OTHER: "factory-production.other",
-  },
-  factoryProductionText
-);
 
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -182,10 +163,6 @@ export default function FactoryDashboard() {
 
   const containersOtw = getContainersOtw(containers);
 
-  const wasteHint = (data?.waste?.breakdown ?? [])
-    .map((b) => `${WASTE_TYPE_LABEL[b.wasteType] ?? b.wasteType}: ${formatFixed(b.kg, 1)} kg`)
-    .join(" · ");
-
   const renderCollapsiblePane = () => (
     <SectionCard
       icon={Boxes}
@@ -234,9 +211,12 @@ export default function FactoryDashboard() {
         subtitle={t("factory-production.productionOverviewAndOperation")}
       >
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">{t("factory-production.date")}</Label>
+          <Label htmlFor="factory-dashboard-date" className="text-xs text-muted-foreground">
+            {t("factory-production.date")}
+          </Label>
           <BrowseDateNavigation value={date} onChange={setDate} scopeKey="factory-dashboard">
             <Input
+              id="factory-dashboard-date"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -254,39 +234,7 @@ export default function FactoryDashboard() {
       ) : (
         <div className="space-y-6">
           {/* KPI grid — unified factory grammar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <FactoryKpiCard
-              metric="scrap"
-              icon={Trash2}
-              title={t("factory-production.waste3")}
-              value={`${formatFixed(data?.waste?.totalKg ?? 0, 1)} kg`}
-              hint={wasteHint || undefined}
-              data-testid="card-stat-waste"
-            />
-            <FactoryKpiCard
-              metric="output"
-              icon={Package}
-              title={t("factory-production.loadedContainers")}
-              value={data?.containers?.loaded ?? 0}
-              hint={t("factory-production.customerContainersFinalized")}
-              data-testid="card-stat-loaded-containers"
-            />
-            <FactoryKpiCard
-              metric="neutral"
-              icon={Users}
-              title={t("factory-production.activeWorkers")}
-              value={data?.workers?.active ?? 0}
-              data-testid="card-stat-active-workers"
-            />
-            <FactoryKpiCard
-              metric="input"
-              icon={CalendarCheck}
-              title={t("factory-production.attendanceToday")}
-              value={data?.workers?.attendanceToday ?? 0}
-              hint={t("factory-production.workersPresent")}
-              data-testid="card-stat-attendance"
-            />
-          </div>
+          <FactoryDashboardKpiGrid data={data} date={date} />
 
           {/* Container OTW */}
           <SectionCard

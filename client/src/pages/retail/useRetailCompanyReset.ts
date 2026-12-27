@@ -1,5 +1,5 @@
 // Extracted from ./useRetailInventoryState.tsx to keep that module under the source-size cap.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { EMPTY_RECEIPT_FILTERS } from "./RetailReceiptFilterFields";
 import { DEFAULT_RETAIL_STOCK_STATUS } from "./retailInventoryTypes";
 import type { RetailInventoryFilters, RetailInventorySelection } from "./useRetailInventoryFilterState";
@@ -31,7 +31,14 @@ export function useRetailCompanyReset(
     setExpandedBrandKey,
     setHeaderFilters,
   } = f;
+  // 0 means the company is still loading, not a different company.
+  const lastCompany = useRef(companyKey);
   useEffect(() => {
+    if (companyKey === 0 || companyKey === lastCompany.current) return;
+    const firstCompany = lastCompany.current === 0;
+    lastCompany.current = companyKey;
+    // The page opens on its defaults or on a link's filters, so only a real switch resets it.
+    if (firstCompany) return;
     setLocationId("");
     setViewAll(true);
     setSort("newest");

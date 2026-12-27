@@ -71,6 +71,23 @@ describe("roster", () => {
     await waitFor(() => expect(listed()).toEqual(["2", "4", "10", "3"]));
   });
 
+  it("lists the workers behind the status card that was clicked", async () => {
+    const page = openRoster();
+    await screen.findByTestId("row-worker-2");
+    expect(kpi("active")).toHaveAttribute("aria-pressed", "true");
+    await page.user.click(kpi("inactive"));
+    await waitFor(() => expect(listed()).toEqual(["4"]));
+    expect(kpi("inactive")).toHaveAttribute("aria-pressed", "true");
+    expect(kpi("active")).toHaveAttribute("aria-pressed", "false");
+    await page.user.click(kpi("inactive"));
+    await waitFor(() => expect(listed()).toEqual(["2", "4", "10", "3"]));
+    await page.user.click(kpi("active"));
+    await waitFor(() => expect(listed()).toEqual(["2", "10", "3"]));
+    await page.user.click(kpi("total"));
+    await waitFor(() => expect(listed()).toHaveLength(4));
+    expect(kpi("total-salary").tagName).toBe("DIV");
+  });
+
   it("narrows by position, place, pay and advances, each shown as a chip to remove", async () => {
     const page = openRoster();
     await screen.findByTestId("row-worker-2");

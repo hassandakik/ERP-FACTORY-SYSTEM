@@ -1,5 +1,6 @@
 // Extracted from ./GITContainers.tsx
 import { X } from "lucide-react";
+import { gitCardLabel } from "./GITContainersSummaryCards";
 import type { useGITContainersState } from "./useGITContainersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog, gitContainersText } from "@/i18n/catalog/git-containers";
@@ -21,6 +22,8 @@ type FilterChipsState = Pick<
   | "etaFilter"
   | "notesFilter"
   | "sortOrder"
+  | "cardFilter"
+  | "setCardFilter"
   | "setCompanyFilter"
   | "setContainerFilters"
   | "setSupplierFilters"
@@ -67,10 +70,13 @@ export function buildGITContainersFilterChips(state: FilterChipsState) {
     setSortOrder,
   } = state;
 
+  const { cardFilter, setCardFilter } = state;
   const activeFilterChips: Array<{ key: string; label: string; clear: () => void }> = [];
   const addChip = (active: boolean, key: string, label: string, clear: () => void) => {
     if (active) activeFilterChips.push({ key, label, clear });
   };
+  if (cardFilter)
+    activeFilterChips.push({ key: "card", label: gitCardLabel(cardFilter), clear: () => setCardFilter(null) });
   addChip(
     companyFilter !== "ALL",
     "company",

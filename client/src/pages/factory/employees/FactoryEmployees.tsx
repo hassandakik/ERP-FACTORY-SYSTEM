@@ -9,6 +9,7 @@ import {
   PeopleKpiCards,
   matchesPeopleStatus,
 } from "@/pages/factory/people/PeopleRoster";
+import { peopleStatusCard, type PeopleStatusFilter } from "@/pages/factory/people/PeopleRosterParts";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
 import { exportPeopleTableExcel, exportPeopleTablePdf } from "@/pages/factory/people/peopleExport";
@@ -136,6 +137,7 @@ export default function FactoryEmployees() {
     setEditingEmployee(null);
   };
 
+  const statusCard = (status: PeopleStatusFilter) => peopleStatusCard(status, statusFilter, setStatusFilter);
   const employeeStatus = { listComplete: employeeListComplete, isLoading, isError, employeesData, refetch };
   return (
     <div className="space-y-5 pb-6">
@@ -144,9 +146,14 @@ export default function FactoryEmployees() {
         loading={isLoading}
         data-testid="employees-summary"
         cards={[
-          { label: t("factory-staff.total"), value: String(employees.length), icon: Users },
-          { label: t("factory-staff.active"), value: String(totalActive), icon: UserCheck2 },
-          { label: t("factory-staff.inactive"), value: String(totalInactive), icon: UserMinus },
+          { label: t("factory-staff.total"), value: String(employees.length), icon: Users, ...statusCard("All") },
+          { label: t("factory-staff.active"), value: String(totalActive), icon: UserCheck2, ...statusCard("Active") },
+          {
+            label: t("factory-staff.inactive"),
+            value: String(totalInactive),
+            icon: UserMinus,
+            ...statusCard("Inactive"),
+          },
           {
             label: t("factory-staff.monthlyPayroll"),
             value: fmt(totalMonthlySalary),

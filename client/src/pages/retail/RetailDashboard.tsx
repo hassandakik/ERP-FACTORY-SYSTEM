@@ -199,7 +199,7 @@ export default function RetailDashboard() {
         </Card>
       ) : null}
 
-      <RetailDashboardSummary summary={summary} />
+      <RetailDashboardSummary summary={summary} locationId={assignedLocation ? "" : chosenLocationId} />
 
       {isLoading ? (
         <div className="py-12 text-center text-sm text-muted-foreground">

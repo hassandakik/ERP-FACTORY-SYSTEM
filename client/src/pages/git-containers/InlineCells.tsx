@@ -4,7 +4,6 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
 import { parseNum, TRANSPORTER_OPTIONS, EnrichedContainerRow, trackingFieldLabel } from "./gitContainerTypes";
 import { useCancelOnEscape, useInlinePatch } from "./InlineCellsParts";
-import { StatCard } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitContainersCatalog } from "@/i18n/catalog/git-containers";
 export { useInlinePatch, InlineTextCell, InlineBoolCell } from "./InlineCellsParts";
@@ -203,27 +202,4 @@ export function InlineTransporterCell({ id, value }: { id: number; value: string
       {value || <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>
   );
-}
-
-export function SummaryCard({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ReactNode;
-  accent?: string;
-}) {
-  const tone =
-    label === "Delayed" || label === "Offload Overdue"
-      ? "destructive"
-      : label === "Container Cost"
-        ? "success"
-        : ["Transport", "Duty"].includes(label)
-          ? "warning"
-          : label === "At Sea / OTW" || label === "In Transit"
-            ? "info"
-            : "primary";
-  return <StatCard compact title={label} value={value} icon={icon} tone={tone} />;
 }

@@ -27,6 +27,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     dateFilter,
     destinationFilter,
     dialogTab,
+    balanceSide,
     formatAmount,
     handleCloseDialog,
     handleContainerClick,
@@ -143,7 +144,13 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       )}
 
       {/* Stat cards */}
-      <SuppliersSection summary={summary} formatAmount={formatAmount} isLoading={isLoading} />
+      <SuppliersSection
+        summary={summary}
+        formatAmount={formatAmount}
+        isLoading={isLoading}
+        balanceSide={balanceSide}
+        setFilter={setFilter}
+      />
 
       <ErpListFilters
         search={searchTerm}

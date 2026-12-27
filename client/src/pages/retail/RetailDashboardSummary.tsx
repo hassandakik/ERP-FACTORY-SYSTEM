@@ -4,8 +4,15 @@ import { AlertTriangle, Boxes, DollarSign, PackageCheck, PackageX, ShoppingCart,
 import { SummaryCard, quantity, type RetailDashboardData } from "./RetailDashboardRankingTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { useLocation } from "wouter";
 
-export function RetailDashboardSummary({ summary }: { summary?: RetailDashboardData["summary"] }) {
+interface SummaryProps {
+  summary?: RetailDashboardData["summary"];
+  /** The location chosen on the dashboard, carried into the inventory list. */
+  locationId: string;
+}
+
+export function RetailDashboardSummary({ summary, locationId }: SummaryProps) {
   const formatDisplayUsd = useDisplayUsdNumberFormatter();
   const { t } = useModuleTranslation(retailCatalog);
   return (
@@ -37,12 +44,18 @@ export function RetailDashboardSummary({ summary }: { summary?: RetailDashboardD
         />
       </div>
 
-      <RetailInventorySummary summary={summary} />
+      <RetailInventorySummary summary={summary} locationId={locationId} />
     </>
   );
 }
 
-function RetailInventorySummary({ summary }: { summary?: RetailDashboardData["summary"] }) {
+function RetailInventorySummary({ summary, locationId }: SummaryProps) {
+  const [, navigate] = useLocation();
+  const openInventory = (stock: "low" | "out") => {
+    const params = new URLSearchParams({ stock });
+    if (locationId) params.set("location", locationId);
+    navigate(`/retail/inventory?${params.toString()}`);
+  };
   const { t } = useModuleTranslation(retailCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -63,12 +76,14 @@ function RetailInventorySummary({ summary }: { summary?: RetailDashboardData["su
         value={quantity(summary?.low_stock_count)}
         subtitle={t("retail.variantLocationRowsAt")}
         icon={<AlertTriangle className="h-5 w-5" />}
+        onClick={() => openInventory("low")}
       />
       <SummaryCard
         title={t("retail.retailDashboard.outOfStock")}
         value={quantity(summary?.out_of_stock_count)}
         subtitle={t("retail.activeVariantsWithNo")}
         icon={<PackageX className="h-5 w-5" />}
+        onClick={() => openInventory("out")}
       />
     </div>
   );
