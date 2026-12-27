@@ -7,14 +7,14 @@ import { factoryPressingSavedViews } from "@shared/schema";
 import { pressingSavedViewSchema } from "@shared/pressingReportContracts";
 import { factoryLocalDate } from "../../../services/factory/pressingShiftTime";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { context, handleError } from "./factoryPressingReportRoutesConditions";
 import {
   ReportPermissionError,
-  context,
-  handleError,
   invalidDateTimeRange,
-} from "./factoryPressingReportRoutesConditions";
+} from "../../../services/factory/pressing-report/factoryPressingReportConditions";
 import { validateRequest } from "../../../lib/validateRequest";
 import { removeViewInput, saveView } from "./registerFactoryPressingReportRoutesSchemas";
+import { savePressingReportView } from "../../../services/factory/pressing-report/savePressingReportView";
 
 export function registerPressingReportViewRoutes(app: Express) {
   app.get("/api/factory/pressing-machines/report/options", requireAuth, async (req: Request, res: Response) => {
@@ -94,46 +94,7 @@ export function registerPressingReportViewRoutes(app: Express) {
       if (!ctx.supervisor && body.filters.userId && body.filters.userId !== ctx.userId) {
         throw new ReportPermissionError(403, "PRESSING_REPORT_FORBIDDEN", "Cannot save filters for another operator");
       }
-      const view = await db.transaction(async (tx) => {
-        if (body.isDefault) {
-          await tx
-            .update(factoryPressingSavedViews)
-            .set({ isDefault: false, updatedAt: new Date() })
-            .where(
-              and(
-                eq(factoryPressingSavedViews.companyId, ctx.companyId),
-                eq(factoryPressingSavedViews.userId, ctx.userId)
-              )
-            );
-        }
-        const [record] = await tx
-          .insert(factoryPressingSavedViews)
-          .values({
-            companyId: ctx.companyId,
-            userId: ctx.userId,
-            name: body.name,
-            reportMode: body.mode,
-            filters: body.filters,
-            visibleColumns: body.visibleColumns,
-            isDefault: body.isDefault,
-          })
-          .onConflictDoUpdate({
-            target: [
-              factoryPressingSavedViews.companyId,
-              factoryPressingSavedViews.userId,
-              factoryPressingSavedViews.name,
-            ],
-            set: {
-              reportMode: body.mode,
-              filters: body.filters,
-              visibleColumns: body.visibleColumns,
-              isDefault: body.isDefault,
-              updatedAt: new Date(),
-            },
-          })
-          .returning();
-        return record;
-      });
+      const view = await savePressingReportView({ body, ctx });
       return res.json(view);
     } catch (error) {
       return handleError(res, error);

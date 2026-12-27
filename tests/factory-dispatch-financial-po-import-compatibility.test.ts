@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { StockItem, Supplier } from "@shared/schema";
-import type { PoImportPreviewContainer } from "../server/routes/import/po-import-preview";
+import type { PoImportPreviewContainer } from "../server/services/import/po-import-preview";
 
 const { getStockItemByCodeOrAlias } = vi.hoisted(() => ({
   getStockItemByCodeOrAlias: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock("../server/storage", () => ({
 import {
   parseFactoryTripPoIdentity,
   validateFactoryDispatchPoImport,
-} from "../server/routes/import/factoryDispatchPoImportGuard";
+} from "../server/services/import/factoryDispatchPoImportGuard";
 
 // The guard reads only these columns; the remaining row fields are irrelevant here.
 function stockItem(fields: Partial<StockItem>): StockItem {

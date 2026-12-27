@@ -38,10 +38,10 @@ import {
   loadCustomerNotInLedger,
 } from "../server/services/accounting/balances/customerLedgerStatement";
 import { buildTrialBalance } from "../server/services/accounting/integrity/trialBalance";
-import { getCustomersWithBalances } from "../server/routes/customers/customerBalanceQuery";
+import { getCustomersWithBalances } from "../server/services/customers/customerBalanceQuery";
 import { getCustomerBalance } from "../server/storage/accounting/customer-balances";
 import { loadOverdueCustomerBalances } from "../server/services/scheduler/overdueCustomerQuery";
-import { runCustomerBalanceStatement } from "../server/routes/account-transaction-pagination/customerBalanceStatement";
+import { runCustomerBalanceStatement } from "../server/services/account-transaction-pagination/customerBalanceStatement";
 import { registerAccountTransactionRoutes } from "../server/routes/accounts/accountTransactionRoutes";
 import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";

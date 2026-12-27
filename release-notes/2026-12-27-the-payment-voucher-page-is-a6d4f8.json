@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T11:49:51.397Z",
+  "changes": [
+    "The Payment Voucher page is blue instead of orange. On phones, Return / Exchange stays on one line and the Smart Generate button no longer slips off the edge or behind the save bar. The Bale Stock Entry page no longer shows a label that looked like a button. Screen readers now also announce when the version number in the side menu is still syncing."
+  ]
+}

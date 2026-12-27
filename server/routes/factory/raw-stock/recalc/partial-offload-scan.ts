@@ -23,7 +23,7 @@ import {
 } from "../../../../services/factory/repairToken";
 import { pool } from "../../../../db";
 
-import { ADMIN_ROLES, captureRecalcSnapshot } from "./_helpers";
+import { ADMIN_ROLES, captureRecalcSnapshot } from "../../../../services/factory/raw-stock/recalc/_helpers";
 
 export function registerRawStockPartialOffloadScanRoutes(app: Express) {
   // ──────────────────────────────────────────────────────────────────────────

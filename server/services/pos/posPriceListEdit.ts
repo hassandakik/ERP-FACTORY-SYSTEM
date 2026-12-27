@@ -4,7 +4,7 @@ import type { Request } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { locationPriceGroups, stockItems, userLocations } from "@shared/schema";
 import { db } from "../../db";
-import { ownLocationIds } from "../../routes/helpers/companyOwnership";
+import { ownLocationIds } from "../helpers/companyOwnership";
 import { logAudit } from "../../routes/helpers/_helpers";
 import {
   finishStockItemEditCaptureTx,
@@ -108,10 +108,7 @@ export async function saveLocationPrice(
     .select({ masterLocationId: locationPriceGroups.masterLocationId })
     .from(locationPriceGroups)
     .where(
-      and(
-        eq(locationPriceGroups.companyId, context.companyId),
-        eq(locationPriceGroups.followerLocationId, locationId)
-      )
+      and(eq(locationPriceGroups.companyId, context.companyId), eq(locationPriceGroups.followerLocationId, locationId))
     )
     .limit(1);
   const masterId = group?.masterLocationId ?? locationId;
@@ -119,10 +116,7 @@ export async function saveLocationPrice(
     .select({ locationId: locationPriceGroups.followerLocationId })
     .from(locationPriceGroups)
     .where(
-      and(
-        eq(locationPriceGroups.companyId, context.companyId),
-        eq(locationPriceGroups.masterLocationId, masterId)
-      )
+      and(eq(locationPriceGroups.companyId, context.companyId), eq(locationPriceGroups.masterLocationId, masterId))
     );
   const targetIds = [...new Set([masterId, ...followers.map((f) => f.locationId)])];
   const ownedTargets = await ownLocationIds(context.companyId, targetIds);

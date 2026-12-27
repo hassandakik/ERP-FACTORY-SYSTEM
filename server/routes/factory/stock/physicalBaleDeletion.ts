@@ -9,15 +9,21 @@ import { companyBusinessDate } from "../../../services/accounting/companyBusines
 import { formatFactoryBaleRemovalDescription } from "@shared/factoryBaleRemovalDescription";
 
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import {
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   type PriorityScanTransaction,
-} from "../customer-orders/priority-scan-queue/priorityScanQueue";
-import { prepareBalesForPhysicalDeletionTx, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
-export { PhysicalBaleDeletionError, type PhysicalBaleDeletionArgs } from "./prepareBalesForPhysicalDeletionTx";
-import { removePhysicalBalesTx, type DeletedPhysicalBale } from "./removePhysicalBalesTx";
-export type { DeletedPhysicalBale } from "./removePhysicalBalesTx";
+} from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import {
+  prepareBalesForPhysicalDeletionTx,
+  type PhysicalBaleDeletionArgs,
+} from "../../../services/factory/stock/prepareBalesForPhysicalDeletionTx";
+export {
+  PhysicalBaleDeletionError,
+  type PhysicalBaleDeletionArgs,
+} from "../../../services/factory/stock/prepareBalesForPhysicalDeletionTx";
+import { removePhysicalBalesTx, type DeletedPhysicalBale } from "../../../services/factory/stock/removePhysicalBalesTx";
+export type { DeletedPhysicalBale } from "../../../services/factory/stock/removePhysicalBalesTx";
 
 /**
  * Queue lock must already be held. Explicitly reject duplicates, deleted

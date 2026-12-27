@@ -1,5 +1,5 @@
 // Extracted from ./RawStockTable.tsx
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatDate } from "@/lib/format";
 import { type RawStockRow } from "./RawStockTableHeader";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
@@ -24,9 +24,7 @@ export function RawStockMobileRowSummary({
           {row.supplierName}
         </button>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-          <span>
-            {tNode("factory-raw.lastOffload", { toLocaleDateString: new Date(row.lastOffloaded).toLocaleDateString() })}
-          </span>
+          <span>{tNode("factory-raw.lastOffload", { toLocaleDateString: formatDate(row.lastOffloaded) })}</span>
           {row.sourceType === "OPENING_BALANCE" && (
             <span className="inline-flex items-center rounded-sm border border-blue-100 bg-blue-50 px-1.5 font-medium text-blue-600 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
               OB

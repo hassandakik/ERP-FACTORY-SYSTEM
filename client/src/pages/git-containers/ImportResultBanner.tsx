@@ -59,7 +59,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
             <Button
               variant="outline"
               size="sm"
-              className="h-8 text-xs bg-white dark:bg-slate-900 border-success-soft-border"
+              className="border-success-soft-border"
               onClick={() => {
                 if (importResult.importId) undoImportMutation.mutate(importResult.importId);
               }}

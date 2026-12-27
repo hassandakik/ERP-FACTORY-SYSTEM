@@ -10,7 +10,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
-import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
+import { buildAliasMap, resolveBarcode } from "../../services/helpers/proformaBarcodeHelpers";
 import { nameOrStockName, withStockItemNames } from "./loadedItemNames";
 import { supplierContainerLoadedItems } from "@shared/schema";
 import { z } from "zod";
@@ -23,7 +23,7 @@ import {
   type RequestSchemas,
 } from "../../lib/validateRequest";
 
-import { verifyContainerOwnership } from "./_helpers";
+import { verifyContainerOwnership } from "../../services/container-loaded-items/_helpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 const itemIdParams = z.strictObject({ itemId: stringParam });

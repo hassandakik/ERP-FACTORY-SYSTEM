@@ -7,7 +7,7 @@ import type { PoolClient } from "pg";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { purchaseOrderGitVoucherNumber } from "../accounting/perpetualInventory/stockReceiptsSyncPurchaseOrderGitTx";
 import { purchaseFreightAmounts } from "../../routes/containers/purchaseFreightAmounts";
-import { syncContainerCharges, storedCents } from "../../routes/containers/containerChargeSync";
+import { syncContainerCharges, storedCents } from "../containers/containerChargeSync";
 import { administrator, companyActor } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { containers, purchaseOrders, poLineItems, containerCharges, suppliers } from "@shared/schema";

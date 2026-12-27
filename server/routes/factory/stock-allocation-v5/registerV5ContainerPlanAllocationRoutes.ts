@@ -15,22 +15,9 @@ import {
   writeAllocationAudit,
 } from "./container-plan-allocations-data";
 import { registerV5ContainerAllocationRoutes } from "./registerV5ContainerAllocationRoutes";
-import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  stringParam,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../lib/validateRequest";
+import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-const releaseAllocationInput = {
-  params: z.strictObject({ planId: stringParam, containerId: stringParam, customerId: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
+import { releaseAllocationInput } from "../../../services/factory/stock-allocation-v5/v5ContainerPlanAllocationData";
 
 export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
   registerV5ContainerAllocationRoutes(app);

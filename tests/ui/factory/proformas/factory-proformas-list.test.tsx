@@ -48,8 +48,8 @@ describe("Factory proformas list", () => {
     expect(screen.getByTestId("text-total-amount-11")).toHaveTextContent("$ 857.50");
     expect(screen.getByTestId("badge-proforma-destination-11")).toHaveTextContent("Destination: MALI");
     expect(screen.getByTestId("badge-proforma-destination-12")).toHaveTextContent("Destination not linked");
-    expect(screen.getByTestId("text-proforma-date-11")).toHaveTextContent("Created Mar 1, 2026");
-    expect(screen.getByTestId("text-proforma-date-12")).toHaveTextContent("Edited Apr 15, 2026");
+    expect(screen.getByTestId("text-proforma-date-11")).toHaveTextContent("Created 01/03/2026");
+    expect(screen.getByTestId("text-proforma-date-12")).toHaveTextContent("Edited 15/04/2026");
     expect(screen.queryByTestId("card-proforma-13")).toBeNull();
 
     await page.user.click(screen.getByRole("button", { name: "Show inactive (1)" }));
@@ -127,7 +127,7 @@ describe("Factory proformas list", () => {
     await expand(page, SUMMER.id);
     expect(await screen.findByText("Could not load proforma items.")).toBeInTheDocument();
     page.api.get("/api/factory/customer-proformas/11", { ...SUMMER, lines: [] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("text-no-lines-11")).toBeInTheDocument();
   });
 

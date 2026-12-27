@@ -6,33 +6,31 @@ import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import {
   calculateProductionTargetBonusDay,
   resolveProductionTargetBonusRate,
   summarizeProductionTargetBonusDays,
   type ProductionTargetBonusWorker,
 } from "@shared/factoryProductionTargetBonusCore";
-import { parseDate, todayBeirut, rangeFrom, readRates } from "./productionTargetBonusCoreRoutesHelpers";
+import { rangeFrom } from "./productionTargetBonusCoreRoutesHelpers";
+import {
+  parseDate,
+  todayBeirut,
+  readRates,
+} from "../../../services/factory/staff-tracking/productionTargetBonusCoreHelpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import {
+  type SnapshotRow,
+  type LinkRow,
+  saveSettingsInput,
+  parseRate,
+  hasInvalidBonusScope,
+  hasInvalidWorkerId,
+  matchesPreviousRule,
+} from "../../../services/factory/staff-tracking/productionBonusSettings";
 
-/** READ-ONLY previews and append-only settings. No bonuses are posted here. */
-// The settings handler keeps its own checks and message; this fixes the shape.
-const settingsNumber = z.union([z.number(), z.string()]);
-const saveSettingsInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    scope: z.string().nullable().optional(),
-    workerId: settingsNumber.nullable().optional(),
-    effectiveFrom: z.string().optional(),
-    enabled: z.boolean().optional(),
-    ratePerExtraBale: settingsNumber.optional(),
-    note: z.string().nullable().optional(),
-    requestKey: settingsNumber.nullable().optional(),
-  }),
-} satisfies RequestSchemas;
 const companyFor = (req: Request) => Number(resolveActiveCompanyId(req)) || null;
 function hasBonusAccess(req: Request, res: Response): boolean {
   const role = String(req.session.currentRole || req.user?.role || "");
@@ -40,23 +38,6 @@ function hasBonusAccess(req: Request, res: Response): boolean {
   res.status(403).json({ message: "Admin or owner authorization required" });
   return false;
 }
-function parseRate(input: unknown): string | null {
-  if (typeof input !== "number" && typeof input !== "string") return null;
-  if (!/^\d{1,5}(\.\d{1,4})?$/.test(String(input))) return null;
-  const value = new Decimal(String(input));
-  return value.greaterThan(10000) ? null : value.toFixed(4);
-}
-type SnapshotRow = {
-  date: string;
-  workerId: number | string;
-  workerName: string;
-  employeeCode: string | null;
-  category: string | null;
-  status: string;
-  targetBales: string | null;
-  producedBales: string | null;
-};
-type LinkRow = { id: number | string; fromDate: string; toDate: string | null; workerIds: number[] | string };
 export function registerProductionTargetBonusCoreRoutes(app: Express): void {
   app.get("/api/factory/production-target-bonuses/preview", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -261,16 +242,4 @@ export function registerProductionTargetBonusCoreRoutes(app: Express): void {
       }
     }
   );
-}
-
-function hasInvalidBonusScope(scope: string, effectiveFrom: string | null) {
-  return !["company", "worker"].includes(scope) || !effectiveFrom;
-}
-
-function hasInvalidWorkerId(scope: string, workerId: number | null) {
-  return scope === "worker" && (!Number.isSafeInteger(workerId) || (workerId ?? 0) <= 0);
-}
-
-function matchesPreviousRule(previous: Record<string, unknown>, scope: string, workerId: number | null) {
-  return previous.scope === scope && Number(previous.workerId ?? 0) === (workerId ?? 0);
 }

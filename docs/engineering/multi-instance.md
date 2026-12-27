@@ -23,7 +23,7 @@ Both use the database clock, so instance clocks do not matter. Neither is tenant
 | Startup daily-export orphan cleanup marked runs older than 5 min as failed, and startup recovery could start an export, on the new instance while the old one was still exporting | **fixed**: both run under the daily export's lease, so they wait for (skip during) a running export on another instance. |
 | Fast paths that run a sweep or a batch right after a webhook (`queueStockTransferOrderWa*`) | **safe as is**: they run on the instance that received the webhook and rely on the per-row claims and locks they already take. |
 | Startup work (boot data operations, historical reconciliation, initial presence/retention sweeps) | **safe as is**: idempotent repairs; runs once per instance start. |
-| Per-process timers over per-process state (export buffer cleanup, WebSocket ping, screen feed/remote control cleanup, memory guard, runtime observability, operational alert evaluation, bandwidth debug, POS temp file sweep, import-undo prune) | **safe as is**: they only touch the memory of their own process. |
+| Per-process timers over per-process state (WebSocket ping, screen feed/remote control cleanup, memory guard, runtime observability, operational alert evaluation, bandwidth debug, POS temp file sweep) | **safe as is**: they only touch the memory of their own process. |
 
 Behaviour notes: a tick whose lease query fails (database unreachable) does not run; a crashed
 holder's lease expires after 2 minutes (renewed every 40 s while a job runs). A direct call of a
@@ -37,7 +37,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | WebSocket broadcasts | **fixed earlier**: `server/lib/realtimeBroadcastRelay.ts` relays them over NOTIFY. |
 | Company exchange-rate save clears net profit, ratios, expense breakdown, group net position (5-minute TTL) and import-cycle balance caches only on the instance that saved | **fixed**: `server/lib/clusterCacheInvalidation.ts` publishes the clear on `erp_cache_invalidate`; every instance runs the same clear (`invalidateCompanyFxRateCachesEverywhere`). |
 | Stats / net-profit / import-cycle / KPI TTL caches (`ttlCache`, `reportsNetProfitCache`, `_icCache`, `_kpiCache`), 30 s | **safe as is (short TTL)**: other writes never cleared them explicitly; staleness is bounded by 30 s on every instance alike. |
-| `lib/simpleCache` company and factory settings (30 s; `cache.del` on save clears only the saving instance) | **remaining (short TTL)**: another instance may serve the old settings for up to 30 s after a save. Extending the NOTIFY bus with a key-clear kind is the fix if that matters. |
+| `lib/simpleCache` company and factory settings (30 s; a save cleared only the saving instance) | **fixed**: a save publishes a `company-settings` clear on the same channel (`clearCompanySettingsCacheEverywhere`). |
 | Chat ERP context (60 s), AIS destination map, barcode images, training media signed URLs | **safe as is**: short TTL or immutable content. |
 
 ## Rate limits, locks, idempotency, sessions
@@ -46,7 +46,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 |---|---|
 | Login limiter, privileged-endpoint limiters (read, migration, mutation, destructive), authenticated API write lane used the in-memory store: N instances gave N budgets, a deploy reset them | **fixed**: `server/security/postgresRateLimitStore.ts` (one atomic upsert per counted request). Store errors let the request through. `RATE_LIMIT_STORE=memory` reverts; under `NODE_ENV=test` without the variable the suites keep the memory store. |
 | API read / critical-access / anonymous lanes, export, chat, metrics, edge, attendance and stock-check limiters | **remaining (by choice)**: per-process flood and cost guards on hot paths; a database write per request would cost more than it protects. With N instances each allows N times its budget. |
-| Per-username login failure lockout (`security/loginFailureLockout.ts`) | **remaining**: per process, already documented in the file. Moving it needs its synchronous interface made async in the login flow; the shared login limiter above still caps an address across instances. |
+| Per-username login failure lockout (`security/loginFailureLockout.ts`) | **fixed**: counted in `rate_limit_counters`; the per-process count is only the fallback when the database cannot answer. |
 | `privilegedConcurrencyLimit` (one privileged repair/import per actor at a time) | **remaining**: per process. The privileged jobs also take database advisory locks on the data they change. |
 | Heavy export coordinator, endpoint concurrency slots | **safe as is**: capacity guards for the memory of one instance. |
 | Sessions | **safe as is**: `connect-pg-simple` in Postgres. |
@@ -56,14 +56,18 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 
 | Assumption | Status |
 |---|---|
-| Export jobs (`services/exportJobManager.ts`): job state in a Map, ZIP in a local temp file; the browser polls the job id | **remaining**: a poll that lands on another instance gets "not found". Needs a job table and shared file storage. |
-| POS temporary PDFs (`tempPdfStore`), git import undo (`importUndoStore`), container-tracking validation progress | **remaining**: per-process, short-lived; a follow-up request on another instance misses them. |
-| Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining**: bound to the socket's instance. Works when the controller and target connect to the same instance; needs the NOTIFY relay or sticky routing otherwise. |
+| Export jobs (all-company ZIP, Group Net Position workbook) | **fixed**: progress and the finished file are in `export_jobs` (migration 0123, `server/services/exportJobs.ts`). The job still runs on the instance that started it; if that instance stops, its heartbeat goes stale and the job reads as failed after 2 minutes. |
+| Undo of the container tracking imports | **fixed**: stored in `import_undo_snapshots` (migration 0121) by the import's own transaction (`server/services/importUndoSnapshots.ts`). |
+| POS temporary PDFs (`tempPdfStore`) | **safe as is**: nothing stores a file there any more; the store and its route can be removed. |
+| Pages of a long list read from one snapshot (`lib/completeHistorySnapshot.ts`, `routes/git/gitContinuousSnapshots.ts`) | **fixed**: a list longer than one page is also stored in `temporary_server_data` (migration 0124). Memory answers first; another server loads the copy. |
+| The file behind a temporary WhatsApp link (`services/fastAttachments.ts`) | **fixed**: stored in `temporary_server_data`, so the provider can fetch it from any server and after a deploy. |
+| Container-tracking progress (`validation-progress.ts`, `progress-quota.ts`) | **safe as is**: automatic tracking is switched off (its routes answer 410), so nothing writes it. Move it before switching tracking on again. |
+| Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining (accepted limit)**: bound to the socket's instance, so with two instances a controller can only reach a person connected to the same one. Two sessions were started in the 30 days before 2026-12-27, and a rewrite would touch every authorization check of remote control. Before relying on it with two instances, use sticky routing for its sockets or relay its commands over NOTIFY. |
 | Uploaded pictures (worker photos, bale photos, product images, customer logos) | **fixed**: stored in `uploaded_images` (migration 0120, `server/services/uploadedImageStore.ts`). A picture left on a kept disk (a factory LAN server) is still read. |
 | Uploaded documents (worker, container and shipping documents, shipping invoices) | **safe as is**: the database copy is the source; the disk is only a cache. |
-| Chat attachments | **fixed**: stored in `chat_attachments` (migration 0121, `server/services/chatAttachments.ts`) and opened through `/api/chat/attachments/:id` by the two people of the conversation only. |
+| Chat attachments | **fixed**: stored in `chat_attachments` (migration 0125, `server/services/chatAttachments.ts`) and opened through `/api/chat/attachments/:id` by the two people of the conversation only. |
 | Chat typing status (`typingStatus`) | **safe as is**: the app is told over the relayed WebSocket. The map only answers `GET /api/chat/typing/:userId`, which the app does not call. |
-| Report builder private report store (local volume) | **remaining**: same as uploads. |
+| Report builder private report store (local volume) | **remaining, not in use**: the feature is off by default and had stored nothing in production on 2026-12-27. Before it is switched on with two instances, move its encrypted files to shared storage. |
 
 ## Connection cost
 

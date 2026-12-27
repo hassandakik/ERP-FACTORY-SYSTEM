@@ -1,6 +1,6 @@
 // Extracted from ./voucher-sidebar.ts
-import { isSupplierVisibleToCompany } from "../helpers/supplierBalanceHelpers";
-import { loadPartyOpeningSides } from "../helpers/partyOpeningSide";
+import { isSupplierVisibleToCompany } from "../../services/helpers/supplierBalanceContext";
+import { loadPartyOpeningSides } from "../../services/helpers/partyOpeningSide";
 import type { loadVoucherSidebarSources } from "./loadVoucherSidebarSources";
 
 export async function selectVoucherSidebarAccounts({

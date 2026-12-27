@@ -9,12 +9,8 @@ import { factoryWorkers } from "@shared/schema";
 import { numberOrNull } from "./factoryStaffTrackingValueHelpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import {
-  canAccessTrackingPage,
-  getFactoryCompanyId,
-  ISO_DATE,
-  loadWorkerGroupNames,
-} from "./factoryStaffTrackingQueries";
+import { canAccessTrackingPage, getFactoryCompanyId } from "./factoryStaffTrackingQueries";
+import { ISO_DATE, loadWorkerGroupNames } from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 
 // The handler keeps its own date, count and per-record checks and messages;
 // this fixes the shape ProductionTargetDefaultsDialog sends.

@@ -1,10 +1,10 @@
+import { formatNumber } from "@/lib/format";
 import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { CalendarDays, ChartNoAxesColumnIncreasing, Package, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { workspaceItemSaleColumns, workspaceProductColumns } from "./factoryStockQueryColumnHeaders";
 import {
-  fmt,
   money,
   useFactoryStockQueryWorkspaceState,
   type DisplayColumn,
@@ -17,6 +17,13 @@ import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText, FactoryStockMessage } from "@/i18n/catalog/factory-stock";
 export { FactoryStockQuerySalesTrendChart } from "./FactoryStockQuerySalesTrendChart";
+
+const numberColumn = (id: string, header: string, value: (product: Product) => number) => ({
+  id,
+  header,
+  numeric: true,
+  cell: (product: Product) => formatNumber(value(product)),
+});
 
 export function FactoryStockQueryWorkspaceSection({
   displayedProducts,
@@ -127,20 +134,9 @@ export function FactoryStockQueryWorkspaceSection({
             header: t("factory-stock.category"),
             cell: (p) => <span className="rounded-md bg-muted px-2 py-1 text-xs">{p.categoryName}</span>,
           },
-          visible.bales && { id: "bales", header: t("factory-stock.bales2"), numeric: true, cell: (p) => fmt(p.bales) },
-          visible.kg && {
-            id: "kg",
-            header: t("factory-stock.inHandKg"),
-            numeric: true,
-            className: "font-semibold",
-            cell: (p) => fmt(p.kg),
-          },
-          visible.soldBales && {
-            id: "sold",
-            header: t("factory-stock.sold"),
-            numeric: true,
-            cell: (p) => fmt(p.soldBales),
-          },
+          visible.bales && numberColumn("bales", t("factory-stock.bales2"), (p) => p.bales),
+          visible.kg && { ...numberColumn("kg", t("factory-stock.inHandKg"), (p) => p.kg), className: "font-semibold" },
+          visible.soldBales && numberColumn("sold", t("factory-stock.sold"), (p) => p.soldBales),
           visible.salesValue && {
             id: "salesValue",
             header: t("factory-stock.salesValue"),
@@ -177,7 +173,7 @@ function renderFactoryStockQueryInventoryInHand(
       period={{ from: from || null, to: to || null }}
       resource="factory.bales"
       variant="secondary"
-      className="ms-auto h-8"
+      className="ms-auto"
     />
   );
 }
@@ -228,7 +224,7 @@ export function FactoryStockQuerySalesTable({
           { id: "date", header: t("factory-stock.date"), cell: (s) => dateDisplay(s.date) },
           { id: "customer", header: t("factory-stock.customer"), cell: (s) => s.customerName },
           { id: "invoice", header: t("factory-stock.invoice"), className: "font-mono", cell: (s) => s.invoiceNumber },
-          { id: "qty", header: t("factory-stock.qty"), numeric: true, cell: (s) => fmt(s.qty) },
+          { id: "qty", header: t("factory-stock.qty"), numeric: true, cell: (s) => formatNumber(s.qty) },
           { id: "price", header: t("factory-stock.priceBale"), numeric: true, cell: (s) => money(s.pricePerBale) },
           {
             id: "total",
@@ -263,22 +259,22 @@ export function FactoryStockQueryKpiCards({
       {[
         {
           title: t("factory-stock.inventoryInHand2"),
-          value: factoryStockText("factory-stock.kg15", { totalStock: fmt(totalStock) }),
-          sub: t("factory-stock.availableBales", { fmt: String(fmt(totalBales)) }),
+          value: factoryStockText("factory-stock.kg15", { totalStock: formatNumber(totalStock) }),
+          sub: t("factory-stock.availableBales", { fmt: String(formatNumber(totalBales)) }),
           icon: Warehouse,
           tone: "blue",
         },
         {
           title: t("factory-stock.soldQuantity"),
-          value: factoryStockText("factory-stock.bales3", { totalSold: fmt(totalSold) }),
-          sub: t("factory-stock.kgFinalized", { fmt: String(fmt(totalSoldKg)) }),
+          value: factoryStockText("factory-stock.bales3", { totalSold: formatNumber(totalSold) }),
+          sub: t("factory-stock.kgFinalized", { fmt: String(formatNumber(totalSoldKg)) }),
           icon: ShoppingCart,
           tone: "green",
         },
         {
           title: t("factory-stock.salesValue"),
           value: money(totalSalesValue),
-          sub: factoryStockText("factory-stock.productOrderRows", { count: fmt(sales.length) }),
+          sub: factoryStockText("factory-stock.productOrderRows", { count: formatNumber(sales.length) }),
           icon: TrendingUp,
           tone: "indigo",
         },

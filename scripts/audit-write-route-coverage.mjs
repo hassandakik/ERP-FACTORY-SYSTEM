@@ -106,16 +106,22 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // So do the voucher entry edits (updateVoucherEntryNarration,
 // editVoucherEntryAmounts), the missing repayment vouchers
 // (postMissingSalaryRepaymentVouchers) and the clean-up of vouchers whose payroll
-// is gone (retireOrphanedPayrollVouchers).
+// is gone (retireOrphanedPayrollVouchers), and the exact reversal of a supplier
+// offload's voucher (createExactVoucherReversal), and a credit or debit note
+// (createCreditNoteTx, updateCreditNoteTx).
+// The functions named after an action (swapOrderBales, deleteLedgerAccount) hold
+// the sensitive writes of the route that calls them.
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport|updateVoucherEntryNarration|editVoucherEntryAmounts|postMissingSalaryRepaymentVouchers|retireOrphanedPayrollVouchers|createExactVoucherReversal|createCreditNoteTx|swapOrderBales|renameProductAndItsBales|deleteShippingContainerRow|deleteDispatchBatch|undoPayrollRun|backfillPoImport|reverseOffloadForActor|deleteSupplierFxTransfer|syncContainerOtherCharges|deleteAdvanceRepayment|unmergeStockItems|finalizeVoucher|postProfitCorrection|createFactoryContainerTx|deleteFactoryContainerTx|assignBalesToMixBatch|deleteOrderCharge|cancelCustomerOrderTx|applyRelabelTx|assignParentToLedgerAccounts|deleteLedgerAccounts?|zeroLedgerBalances|syncParentFreightVoucher|normalizeAccountTypes|updateCreditNoteTx)\s*\(/;
 
 // The stock-path work (audit 3.6) and the stock-items recomposition (4.2) moved
 // item merge, bulk merge and unmerge inventory writes into inventory services;
 // a route calling one rewrites inventory rows just the same.
-// So do the admin stock repairs (services/inventory/admin-stock-repair).
+// So do the admin stock repairs (services/inventory/admin-stock-repair) and the
+// dispatch invoice transaction, which marks the loaded factory bales sold
+// (generateDispatchInvoiceTx, through settleDispatchInvoiceTx).
 const INVENTORY_SERVICE_WRITE_CALL =
-  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock)\s*\(/;
+  /\b(?:mergeInventoryItemRowsTx|restoreInventoryRowsTx|bulkMergeStockItems|applyRebuiltInventory|repairCorruptedInventory|resetOrphanedNegativeStock|generateDispatchInvoiceTx)\s*\(/;
 
 // A file that imports a shared single-statement writer writes its table just as
 // much as when the statement was its own.

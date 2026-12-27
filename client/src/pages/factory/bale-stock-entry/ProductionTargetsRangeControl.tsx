@@ -41,7 +41,7 @@ export function ProductionTargetsRangeControl({
         <Button
           type="button"
           variant="outline"
-          className="h-9 gap-2 tabular-nums"
+          className="gap-2 tabular-nums"
           onClick={() => setDateRangeOpen(true)}
           disabled={busy}
           title={t("factory-production.chooseStartAndEnd")}

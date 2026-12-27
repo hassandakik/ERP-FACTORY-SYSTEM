@@ -24,7 +24,6 @@ import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factor
 export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const {
-    formatDisplayDate,
     setRunOpen,
     setPayOpen,
     setPayTargetId,
@@ -84,11 +83,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
           </Button>
         )}
         {!recordChanges.isCreateOnly && (
-          <Button
-            className="rounded-xl bg-blue-600 px-5 font-semibold shadow-sm shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-            onClick={() => setRunOpen(true)}
-            data-testid="button-run-payroll"
-          >
+          <Button onClick={() => setRunOpen(true)} data-testid="button-run-payroll">
             <Play className="h-4 w-4 me-2" />
             {t("factory-payroll.runPayroll")}
           </Button>
@@ -130,7 +125,6 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               setUndoTargetId={setUndoTargetId}
               setDeleteTargetId={setDeleteTargetId}
               setDeleteBatchGroup={setDeleteBatchGroup}
-              formatDisplayDate={formatDisplayDate}
               condensed
               isDeveloper={isDeveloper}
             />
@@ -276,7 +270,6 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   setUndoTargetId={setUndoTargetId}
                   setDeleteTargetId={setDeleteTargetId}
                   setDeleteBatchGroup={setDeleteBatchGroup}
-                  formatDisplayDate={formatDisplayDate}
                   isDeveloper={isDeveloper}
                 />
               ))}

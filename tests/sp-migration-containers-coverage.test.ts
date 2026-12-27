@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { registerSpMigrationPhase2Routes } from "../server/routes/sp/spMigrationRehearsalRoutes";
-import { findExistingContainerLink } from "../server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon";
+import { findExistingContainerLink } from "../server/services/sp/migration-rehearsal/spMigrationRehearsalCommon";
 import {
   captureRouteHandlers,
   cleanupSpMigrationPair,

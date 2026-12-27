@@ -74,11 +74,11 @@ function row(ref: string): string[] {
 describe("Factory in-stock bale list", () => {
   it("lists the article's bales with their status counts", async () => {
     const page = openList();
-    expect(await screen.findByRole("heading", { name: "IN_STOCK Bales — Shirts" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "In-stock bales — Shirts" })).toBeInTheDocument();
     await screen.findByTestId("row-bale-R-1");
-    expect(row("R-1")).toEqual(["R-1", "SH-1-001", "45.50", "02 Nov 2026", "Amina", "Available"]);
+    expect(row("R-1")).toEqual(["R-1", "SH-1-001", "45.50", "02/11/2026", "Amina", "Available"]);
     expect(row("R-2")).toEqual(["R-2", "SH-1-002", "44.00", "—", "—", "Loading"]);
-    expect(row("R-3")).toEqual(["R-3", "SH-1-003", "46.25", "05 Nov 2026", "Joel", "Reserved"]);
+    expect(row("R-3")).toEqual(["R-3", "SH-1-003", "46.25", "05/11/2026", "Joel", "Reserved"]);
     expect(screen.getByText("1 available")).toBeInTheDocument();
     expect(screen.getByText("1 locked in loading")).toBeInTheDocument();
     expect(screen.getByText("1 reserved for order")).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe("Factory in-stock bale list", () => {
   it("says when the article has no bales in stock and goes back", async () => {
     const page = openList({ api: (api) => api.get(URL, []) });
     expect(await screen.findByText("No in-stock bales")).toBeInTheDocument();
-    expect(screen.getByText("No IN_STOCK bales found for SH-1.")).toBeInTheDocument();
+    expect(screen.getByText("No in-stock bales found for SH-1.")).toBeInTheDocument();
     expect(screen.getByText("0 available")).toBeInTheDocument();
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(page.path()).toBe("/factory/location-inventory"));

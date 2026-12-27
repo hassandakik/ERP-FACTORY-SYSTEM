@@ -6,7 +6,7 @@ import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { getFactoryCompanyId, hasWriteAccess } from "./factorySheetsAndSacksRoutesHelpers";
-import { deleteItemInput } from "./factorySheetsAndSacksRoutesSchemas";
+import { deleteItemInput } from "../../../services/factory/sheets-and-sacks/factorySheetsAndSacksRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerSheetsAndSacksDeleteRoute(app: Express) {

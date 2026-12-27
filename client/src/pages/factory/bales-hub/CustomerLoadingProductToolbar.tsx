@@ -1,9 +1,10 @@
+import { formatQuantity, formatCount } from "@/lib/format";
 import type { CustomerLoadingProduct } from "@/pages/factory/bales-hub/customerLoadingTypes";
 // Extracted from ./CustomerLoading.tsx to keep that module under the source-size cap.
 import { Columns3, Package, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatNumber } from "../shared/customerLoadingFormat";
+
 import type { AvailableNegativeFilter, AvailableZeroFilter, LoadingFilter } from "./customerLoadingTypes";
 import { PAGE_SIZE } from "./customerLoadingHelpers";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
@@ -123,12 +124,7 @@ export function CustomerLoadingProductToolbar({
             </div>
           </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => setColumnsOpen(true)}
-          className="border-border bg-white shadow-sm dark:bg-slate-800/60"
-          data-testid="customer-loading-columns-button"
-        >
+        <Button variant="outline" onClick={() => setColumnsOpen(true)} data-testid="customer-loading-columns-button">
           <Columns3 className="me-2 h-4 w-4" />
           {t("factory-stock.columns")}
         </Button>
@@ -210,7 +206,7 @@ export function CustomerLoadingProductToolbar({
                 <SelectItem value="ALL">{t("factory-stock.allWeights")}</SelectItem>
                 {weights.map((weight) => (
                   <SelectItem key={weight} value={weight}>
-                    {tNode("factory-stock.kg3", { weight: formatNumber(Number(weight), 2) })}
+                    {tNode("factory-stock.kg3", { weight: formatQuantity(Number(weight), 2) })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -279,7 +275,7 @@ function ProductListSection({ filteredProducts }: { filteredProducts: CustomerLo
         {t("factory-stock.productList")}
       </h2>
       <span className="rounded-full border border-violet-200 bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:border-violet-400/30 dark:bg-violet-500/20 dark:text-violet-200">
-        {tNode("factory-stock.products", { count: formatNumber(filteredProducts.length) })}
+        {tNode("factory-stock.products", { count: formatCount(filteredProducts.length) })}
       </span>
     </div>
   );

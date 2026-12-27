@@ -31,9 +31,9 @@ describe("Phase 8D audit coverage", () => {
   });
 
   it("keeps the compatibility adapter connected to the shared audit framework", () => {
-    const contents = moduleSource("server/routes/helpers/auditWriteAdapter.ts");
+    const contents = moduleSource("server/services/helpers/auditWriteAdapter.ts");
 
-    expect(contents).toContain('from "../../services/audit"');
+    expect(contents).toContain('from "../audit"');
     expect(contents).toMatch(/await\s+writeAuditEvent\s*\(/);
   });
 

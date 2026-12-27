@@ -34,7 +34,7 @@ import { moneyString, parseMoneyInput } from "../../lib/money";
 import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { resolveBonusSalesCompanyId } from "./registerPayrollBonusCalculationRoutes";
+export { resolveBonusSalesCompanyId } from "../../services/erp-payroll/payrollBonusCalculationData";
 
 export interface BonusLocationOption {
   id: number;
@@ -70,7 +70,11 @@ async function loadBonusLocationOptions(userId: string): Promise<BonusLocationOp
   const locationNameById = new Map(locationRows.map((location) => [location.id, location.name]));
 
   const salesRows = await db
-    .selectDistinct({ companyId: vouchers.companyId, locationId: vouchers.locationId })
+    .selectDistinct({
+      companyId: vouchers.companyId,
+      locationId: vouchers.locationId,
+      locationName: vouchers.locationName,
+    })
     .from(vouchers)
     .where(
       and(
@@ -82,8 +86,9 @@ async function loadBonusLocationOptions(userId: string): Promise<BonusLocationOp
     );
 
   const byKey = new Map<string, BonusLocationOption>();
-  const put = (companyId: number, locationId: number, hasSales: boolean) => {
-    const name = locationNameById.get(locationId);
+  const put = (companyId: number, locationId: number, hasSales: boolean, nameOnSale?: string | null) => {
+    // The owner of a shared location may be a company this user cannot open; its sales still name it.
+    const name = locationNameById.get(locationId) ?? nameOnSale;
     const companyName = companyNameById.get(companyId);
     if (!name || !companyName) return;
     const key = `${companyId}|${locationId}`;
@@ -99,7 +104,7 @@ async function loadBonusLocationOptions(userId: string): Promise<BonusLocationOp
     if (companyNameById.has(location.companyId)) put(location.companyId, location.id, false);
   }
   for (const row of salesRows) {
-    if (row.locationId != null) put(row.companyId, row.locationId, true);
+    if (row.locationId != null) put(row.companyId, row.locationId, true, row.locationName);
   }
 
   return Array.from(byKey.values()).sort(

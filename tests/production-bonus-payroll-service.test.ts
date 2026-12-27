@@ -10,7 +10,7 @@ vi.mock("drizzle-orm", () => ({
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
 }));
 vi.mock("../server/lib/sqlArray", () => ({ sqlArray: (values: unknown[]) => values }));
-vi.mock("../server/routes/payroll/_payrollAccountingHelper", () => ({
+vi.mock("../server/services/payroll/_payrollAccountingHelper", () => ({
   rebuildPayrollGenVoucher: harness.rebuildPayrollGenVoucher,
 }));
 vi.mock("../server/services/factory/productionBonusPreview", () => ({

@@ -1,7 +1,7 @@
 // Extracted from ./statsNetProfitRoutes.ts
 import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
-import { computeRentalOutstanding } from "./netProfitRentalSection";
+import { computeRentalOutstanding } from "../../services/stats/netProfitRentalSection";
 import { type NetPositionPartyLine } from "../../services/accounting/balances/netPositionParties";
 import { plusMoney } from "../../lib/money";
 import type { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
@@ -63,20 +63,21 @@ export async function computeNetProfitBalances({
     for (const line of lines) {
       const key = partyCategoryKey(line, side);
       categoryTotals[key] = round2(plusMoney(categoryTotals[key] || 0, line.value));
-      const resolveSideAssetUsAccounts = () => (side === "asset" ? forUsAccounts : onUsAccounts).push({
-        ...(line.id !== undefined ? { id: line.id } : {}),
-        ...(line.bankAccountId !== undefined ? { bankAccountId: line.bankAccountId } : {}),
-        // The owner identity of the party row. The current-rate monetary
-        // translation replaces customer rows by customer:id; without it a
-        // customer could only be found by its linked ledger id, which the
-        // valuation deliberately never keys (it belongs to the customer).
-        partyKind: line.partyKind,
-        partyId: line.partyId,
-        name: line.name,
-        code: line.code,
-        value: line.value,
-        category: line.category,
-      });
+      const resolveSideAssetUsAccounts = () =>
+        (side === "asset" ? forUsAccounts : onUsAccounts).push({
+          ...(line.id !== undefined ? { id: line.id } : {}),
+          ...(line.bankAccountId !== undefined ? { bankAccountId: line.bankAccountId } : {}),
+          // The owner identity of the party row. The current-rate monetary
+          // translation replaces customer rows by customer:id; without it a
+          // customer could only be found by its linked ledger id, which the
+          // valuation deliberately never keys (it belongs to the customer).
+          partyKind: line.partyKind,
+          partyId: line.partyId,
+          name: line.name,
+          code: line.code,
+          value: line.value,
+          category: line.category,
+        });
       resolveSideAssetUsAccounts();
     }
   }

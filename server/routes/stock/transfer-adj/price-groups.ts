@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";
 import { replacePriceGroupsInput } from "./transferAdjRouteSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { replaceLocationPriceGroups } from "../../../services/stock/transfer-adj/replaceLocationPriceGroups";
 
 export function registerLocationPriceGroupRoutes(app: Express) {
   app.get("/api/location-price-groups", requireAuth, requireNonPOS, async (req, res) => {
@@ -60,20 +61,7 @@ export function registerLocationPriceGroupRoutes(app: Express) {
         // Delete all existing for this company, then re-insert.
         // Wrapped in a transaction so a failed insert does not leave the
         // company with zero price groups after the delete succeeded.
-        await db.transaction(async (tx) => {
-          await tx.delete(locationPriceGroups).where(eq(locationPriceGroups.companyId, companyId));
-
-          const toInsert = groups.flatMap((g) =>
-            g.followerLocationIds.map((fid) => ({
-              companyId,
-              masterLocationId: g.masterLocationId,
-              followerLocationId: fid,
-            }))
-          );
-          if (toInsert.length > 0) {
-            await tx.insert(locationPriceGroups).values(toInsert);
-          }
-        });
+        await replaceLocationPriceGroups({ companyId, groups });
 
         res.json({ message: "Price groups saved" });
       } catch (error: unknown) {

@@ -187,7 +187,7 @@
   "offline-workspace.onThisDeviceNot": "على هذا الجهاز · لم تقبله الشبكة المحلية بعد",
   "offline-workspace.opening": "الافتتاحي",
   "offline-workspace.openingBalance": "الرصيد الافتتاحي",
-  "offline-workspace.openingBalanceClosingBalance": "الرصيد الافتتاحي: {amount} {side} · رصيد الإقفال: {amount2} {side2}",
+  "offline-workspace.openingBalanceClosingBalance": "الرصيد الافتتاحي: {amount} {side} · الرصيد الختامي: {amount2} {side2}",
   "offline-workspace.optional": "اختياري",
   "offline-workspace.out": "خارج",
   "offline-workspace.pauseAutomaticPreparation": "إيقاف التجهيز التلقائي مؤقتًا",

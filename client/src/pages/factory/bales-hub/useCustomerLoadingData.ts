@@ -2,6 +2,7 @@
 import { defined } from "@shared/defined";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -46,7 +47,6 @@ export function useCustomerLoadingData() {
   const [historyProduct, setHistoryProduct] = useState<CustomerLoadingProduct | null>(null);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<Set<ColumnKey>>(initialVisibleColumns);
-  const [page, setPage] = useState(1);
   const qtyRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   useEffect(() => {
@@ -149,9 +149,8 @@ export function useCustomerLoadingData() {
   ]);
 
   const displayedProducts = mhd.sortRows(filteredProducts, (product) => product.articleCode || product.code);
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount);
-  const visibleProducts = displayedProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const paging = useClientTablePagination(filteredProducts.length, PAGE_SIZE);
+  const visibleProducts = paging.paginate(displayedProducts);
 
   const selectedLines = useMemo(
     () =>
@@ -209,14 +208,14 @@ export function useCustomerLoadingData() {
     loadingFilter,
     loadingQuery,
     mhd,
-    pageCount,
+    pageCount: paging.totalPages,
     previewOpen,
     products,
     proformaDestination,
     proformaName,
     qtyRefs,
     queryClient,
-    safePage,
+    safePage: paging.page,
     search,
     selectedProductIds,
     selectedTotals,
@@ -229,7 +228,7 @@ export function useCustomerLoadingData() {
     setDraftQuantities,
     setHistoryProduct,
     setLoadingFilter,
-    setPage,
+    setPage: paging.setPage,
     setPreviewOpen,
     setProformaDestination,
     setProformaName,

@@ -4,7 +4,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
-import { sessionRepository } from "../server/routes/auth/sessionRepository";
+import { sessionRepository } from "../server/services/auth/sessionRepository";
 import { lockPressingConfirmationTx } from "../server/routes/factory/lockPressingConfirmationTx";
 import { registerLazyRouteModule } from "../server/routes/lazyRouteRegistrar";
 

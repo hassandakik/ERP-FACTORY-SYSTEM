@@ -16,7 +16,7 @@ import {
   requireCompletedMigrationAction,
   ensureTargetStockItems,
   ensureTargetLocation,
-} from "./_helpers";
+} from "../../services/sp-migration/_helpers";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Requires { sourceCompanyId, targetCompanyId, companyNameConfirm, confirmation: "MIGRATE" };

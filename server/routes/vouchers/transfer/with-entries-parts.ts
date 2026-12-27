@@ -1,11 +1,9 @@
 import { replacementCurrencyFields } from "../../../services/vouchers/transfer/replacementCurrencyFields";
 import { syncReplacementPostingTx } from "../../../services/vouchers/transfer/syncReplacementPostingTx";
-// Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import {
@@ -36,18 +34,7 @@ import {
   deleteLinesOfVoucherTx,
   insertVoucherEntriesReturningTx,
 } from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
-
-/** An absent location is unchanged; null clears it. */
-async function setVoucherLocation(voucherUpdates: VoucherUpdate, locationId: number | null | undefined) {
-  if (locationId === undefined) return;
-  voucherUpdates.locationId = locationId;
-  if (locationId) {
-    const location = await storage.getLocationById(locationId);
-    if (location) voucherUpdates.locationName = location.name;
-  } else {
-    voucherUpdates.locationName = null;
-  }
-}
+import { setVoucherLocation } from "../../../services/vouchers/transfer/with-entries-parts";
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)

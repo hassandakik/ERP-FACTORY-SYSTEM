@@ -1,8 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
-import { spContainers, spOffloadCharges, spStockMovements } from "@shared/schema";
+import { spContainers, spStockMovements } from "@shared/schema";
 import { requireAuth, requireRole } from "../../../auth";
-import { db, type RawQueryRow, type DbTransaction } from "../../../db";
+import { db, type RawQueryRow } from "../../../db";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
 import {
@@ -16,7 +16,8 @@ import {
   reverseGoldenCoastJournal,
   reverseGoldenCoastStock,
 } from "../../../services/sp/golden-coast-offload/reverseGoldenCoastOffload";
-import { actorFromRequest, respondKnownError } from "../spGoldenCoastRouteSupport";
+import { actorFromRequest } from "../spGoldenCoastRouteSupport";
+import { respondKnownError } from "../../../services/sp/spGoldenCoastSupport";
 import { requireSpCompany } from "../spHelpers";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { reverseSpOffloadInput } from "../request-schemas/spOffloadRequestSchemas";
@@ -25,72 +26,14 @@ import {
   lifecycleDate,
   loadSpOffloadMovementsForReversal,
   loadSpLifecycleIntegrityReport,
-} from "./spOffloadLifecycleRoutesHelpers";
-
-/**
- * Raw rows read by the Supplier Partner offload lifecycle.
- *
- * These queries use `SELECT *`, so each interface names only the columns this
- * module actually reads. `numeric` columns arrive as decimal strings and are
- * declared as such rather than assumed to be numbers.
- */
-interface SpOffloadRow {
-  id: number;
-  container_id: number;
-  created_at: Date;
-  voucher_id_stock: number | null;
-  voucher_id_reversal: number | null;
-}
-
-interface SpContainerRow {
-  id: number;
-  status: string;
-  notes: string | null;
-}
-
-interface SpPrepaidChargeRow {
-  id: number;
-  amount_used_usd: string | null;
-}
-
-interface VoucherIdRow {
-  id: number;
-  company_id: number;
-}
-
-/** Gives back what the offload used of each prepaid charge, and returns the offload's charges. */
-async function restorePrepaidChargesTx(tx: DbTransaction, companyId: number, offloadId: number) {
-  const charges = await tx
-    .select()
-    .from(spOffloadCharges)
-    .where(and(eq(spOffloadCharges.companyId, companyId), eq(spOffloadCharges.offloadId, offloadId)));
-  for (const charge of charges) {
-    const matchesChargePrepaidUsedCharge = () => charge.chargeType !== "prepaid_used" || !charge.prepaidChargeId;
-    if (matchesChargePrepaidUsedCharge()) continue;
-    const [prepaid] = (
-      await tx.execute<RawQueryRow<SpPrepaidChargeRow>>(sql`
-              SELECT * FROM sp_prepaid_charges
-              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
-              FOR UPDATE
-            `)
-    ).rows;
-    const hasPrepaidChargePrepaidCharge = () =>
-      !prepaid || Number(prepaid.amount_used_usd ?? 0) + 0.0001 < Number(charge.amountUsd ?? 0);
-    if (hasPrepaidChargePrepaidCharge()) {
-      throw new SpLifecycleError(
-        `Prepaid charge #${charge.prepaidChargeId} cannot be restored exactly.`,
-        "SP_LIFECYCLE_CONFLICT",
-        409
-      );
-    }
-    await tx.execute(sql`
-              UPDATE sp_prepaid_charges
-              SET amount_used_usd = amount_used_usd - ${Number(charge.amountUsd ?? 0)}
-              WHERE id = ${charge.prepaidChargeId} AND company_id = ${companyId}
-            `);
-  }
-  return charges;
-}
+} from "../../../services/sp/offload-lifecycle/spOffloadLifecycleRoutesHelpers";
+import {
+  type SpOffloadRow,
+  type SpContainerRow,
+  validateOffloadedContainer,
+  restorePrepaidChargesTx,
+  type VoucherIdRow,
+} from "../../../services/sp/offload-lifecycle/spOffloadReversalSteps";
 
 export function registerSpOffloadLifecycleRoutes(app: Express): void {
   app.post(
@@ -317,12 +260,6 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
       sendHttpError(res, error);
     }
   });
-}
-
-function validateOffloadedContainer(container: RawQueryRow<SpContainerRow>) {
-  if (!container || container.status !== "offloaded") {
-    throw new SpLifecycleError("Only the currently offloaded container can be reversed.", "SP_LIFECYCLE_CONFLICT", 409);
-  }
 }
 
 function getNotes(container: RawQueryRow<SpContainerRow>, reason: string, req: Request, reversalDate: string) {

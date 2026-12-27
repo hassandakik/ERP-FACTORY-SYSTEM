@@ -13,10 +13,10 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import {
   factoryBaleProducts,
   factoryBales,

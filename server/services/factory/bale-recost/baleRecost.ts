@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { logAudit } from "../../../routes/helpers/auditHelpers";
+import { logAudit } from "../../helpers/auditHelpers";
 import {
   isSupplierPartnerCompany,
   postLinkedJournalTx,

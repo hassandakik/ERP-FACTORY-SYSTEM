@@ -3,8 +3,8 @@
  * intentionally does not change forms, account data, table columns or posting.
  */
 .voucher-workspace {
-  --voucher-accent: #d97706;
-  --voucher-tint: rgba(245, 158, 11, 0.1);
+  --voucher-accent: hsl(var(--primary));
+  --voucher-tint: hsl(var(--primary) / 0.1);
   --voucher-panel: #ffffff;
   --voucher-subtle: #f7f9fd;
   --voucher-line: #dde5ef;
@@ -164,24 +164,6 @@
   background: var(--voucher-panel);
   border-top: 1px solid var(--voucher-line);
   box-shadow: 0 -9px 25px -22px rgba(0, 0, 0, 0.8);
-}
-.voucher-workspace .voucher-save-button,
-.voucher-workspace .voucher-journal-save-button {
-  background: var(--voucher-accent);
-  border: 1px solid color-mix(in srgb, var(--voucher-accent) 75%, white);
-  color: white;
-  border-radius: 10px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px -10px var(--voucher-accent);
-}
-.voucher-workspace .voucher-save-button:hover:not(:disabled),
-.voucher-workspace .voucher-journal-save-button:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-.voucher-workspace .voucher-save-button:disabled,
-.voucher-workspace .voucher-journal-save-button:disabled {
-  filter: saturate(0.6);
-  opacity: 0.65;
 }
 .voucher-workspace .voucher-account-panel > :first-child,
 .voucher-workspace .voucher-journal-account-panel > :first-child {

@@ -14,6 +14,7 @@
  * specific message keeps its own message.
  */
 import type { ApplicationLanguage } from "../applicationLanguageContract";
+import { AI_WORKER_MESSAGES } from "./aiWorkerMessages";
 import { formatMessage, type MessageParams } from "./messageFormat";
 
 type ServerMessage = Readonly<Record<ApplicationLanguage, string>>;
@@ -28,6 +29,7 @@ function ticketNotice(en: string, ar: string, fr: string): ServerMessage {
 }
 
 export const SERVER_MESSAGES = {
+  ...AI_WORKER_MESSAGES,
   UNEXPECTED_FAILURE: {
     en: "An unexpected error occurred. Please try again.",
     ar: "حدث خطأ غير متوقع. حاول مرة أخرى.",

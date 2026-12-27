@@ -1,5 +1,5 @@
 import { db, type DbTransaction } from "../../../db";
-import { logAudit } from "../../../routes/helpers/auditHelpers";
+import { logAudit } from "../../helpers/auditHelpers";
 import { writeOffloadDaybookTx } from "./offloadDaybookTx";
 import { insertOffloadAdditionalChargesTx, writeFirstReceiptStockTx, writeSubsequentReceiptTx } from "./offloadStockTx";
 import type { OffloadActor, OffloadOutcome, OffloadPlan, OffloadStockResult } from "./offloadTypes";

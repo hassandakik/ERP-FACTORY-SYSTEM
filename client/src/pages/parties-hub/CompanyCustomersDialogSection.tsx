@@ -1,9 +1,9 @@
+import { formatDate, toIsoLocalDate } from "@/lib/format";
 import type { LedgerLine } from "./LedgerLine";
 // Extracted from ./Customers.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { Building2, Printer, Wallet } from "lucide-react";
-import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -106,7 +106,7 @@ export function CompanyCustomersDialogSection({
             id: "date",
             header: mt("parties-hub.date"),
             className: "whitespace-nowrap",
-            cell: (row) => format(new Date(row.createdAt), "dd/MM/yyyy"),
+            cell: (row) => formatDate(row.createdAt),
           },
           { id: "transaction", header: mt("parties-hub.transaction"), phone: "title", cell: (row) => row.label },
           { id: "status", header: mt("parties-hub.status"), cell: (row) => row.status },
@@ -172,8 +172,7 @@ export function CompanyCustomersDialogSection({
                     header: mt("parties-hub.date"),
                     className: "py-2 font-mono whitespace-nowrap",
                     footer: mt("parties-hub.total"),
-                    cell: (line) =>
-                      line.txn?.voucherDate ? format(new Date(line.txn.voucherDate), "yyyy-MM-dd") : "—",
+                    cell: (line) => (line.txn?.voucherDate ? toIsoLocalDate(new Date(line.txn.voucherDate)) : "—"),
                   },
                   {
                     id: "type",

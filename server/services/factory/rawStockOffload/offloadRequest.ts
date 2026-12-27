@@ -5,7 +5,7 @@ import { factoryContainers, factorySuppliers } from "@shared/schema";
 import { db } from "../../../db";
 import { RequestRefusal } from "../../../lib/requestRefusal";
 import { parseMoneyInput } from "../../../lib/money";
-import { allLedgerAccountsOwned } from "../../../routes/helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
 import type { OffloadRequest, OffloadRequestBody } from "./offloadTypes";
 
 /** A request amount as the number parseFloat read it (NaN when it does not parse). */

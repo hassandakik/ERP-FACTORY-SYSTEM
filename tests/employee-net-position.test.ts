@@ -74,10 +74,10 @@ vi.mock("../server/services/factory/netPositionAsOf", async (importOriginal) => 
   ...(await importOriginal<typeof import("../server/services/factory/netPositionAsOf")>()),
   resolveFactoryNetPositionAsOf: harness.resolveFactoryAsOf,
 }));
-vi.mock("../server/routes/factory/customers-core/customerLedgerSplit", () => ({
+vi.mock("../server/services/factory/customers-core/customerLedgerSplit", () => ({
   getCustomerLedgerAndMemo: harness.getCustomerLedgerAndMemo,
 }));
-vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
+vi.mock("../server/services/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
   loadHeldChargeSnapshot: harness.loadHeldChargeSnapshot,
 }));
 
@@ -100,7 +100,7 @@ vi.mock("../server/services/rental/rentalPeriodService", () => ({
   getRentalBillingDay: () => 1,
   getRentalPeriodDueDate: (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}-01`,
 }));
-vi.mock("../server/routes/factory/employee-pos/netPositionInventory", () => ({
+vi.mock("../server/services/factory/employee-pos/netPositionInventory", () => ({
   computeNetPositionInventory: harness.computeNetPositionInventory,
 }));
 vi.mock("../server/routes/factory/employee-pos/netPositionSupplierBalances", () => ({

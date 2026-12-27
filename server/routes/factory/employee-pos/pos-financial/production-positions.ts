@@ -20,9 +20,15 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import { DATE_RE, getPositionState, replaceMemberships } from "./production-positions-helpers";
-import { writeRuleVersion } from "./production-positions-parts";
+import {
+  DATE_RE,
+  getPositionState,
+  replaceMemberships,
+} from "../../../../services/factory/employee-pos/pos-financial/production-positions-helpers";
+
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { updateProductionPosition } from "../../../../services/factory/employee-pos/pos-financial/updateProductionPosition";
+import { createProductionPosition } from "../../../../services/factory/employee-pos/pos-financial/createProductionPosition";
 
 const actor = (req: import("express").Request) =>
   String(req.session?.userId ?? req.session?.username ?? "unknown").slice(0, 100);
@@ -163,26 +169,7 @@ export function registerProductionPositionRoutes(app: Express) {
         const workerIds = await validateWorkers(companyId, body.workerIds);
         const effectiveFrom = body.effectiveFrom || utcToday();
         const createdBy = actor(req);
-        const positionId = await db.transaction(async (tx) => {
-          const [position] = await tx
-            .insert(factoryProductionPositions)
-            .values({ companyId, name: body.name, active: body.active, createdBy })
-            .returning({ id: factoryProductionPositions.id });
-          await writeRuleVersion(
-            tx,
-            companyId,
-            position.id,
-            effectiveFrom,
-            {
-              targetBales: body.targetBales,
-              bonusPerExtraBale: String(body.bonusPerExtraBale),
-              bonusEnabled: body.bonusEnabled,
-            },
-            createdBy
-          );
-          if (body.active) await replaceMemberships(tx, companyId, position.id, effectiveFrom, workerIds, createdBy);
-          return position.id;
-        });
+        const positionId = await createProductionPosition({ companyId, body, createdBy, effectiveFrom, workerIds });
         res.status(201).json(await getPositionState(companyId, positionId, effectiveFrom));
       } catch (e: unknown) {
         res.status(400).json({ message: getErrorMessage(e) });
@@ -211,32 +198,18 @@ export function registerProductionPositionRoutes(app: Express) {
         const bonusEnabled = body.bonusEnabled ?? current.bonusEnabled;
         const active = body.active ?? current.active;
         const createdBy = actor(req);
-        await db.transaction(async (tx) => {
-          await tx
-            .update(factoryProductionPositions)
-            .set({ name: body.name ?? current.name, active, updatedAt: new Date() })
-            .where(
-              and(eq(factoryProductionPositions.id, positionId), eq(factoryProductionPositions.companyId, companyId))
-            );
-          const ruleChanged =
-            targetBales !== current.targetBales ||
-            Number(bonusPerExtraBale) !== Number(current.bonusPerExtraBale || 0) ||
-            bonusEnabled !== current.bonusEnabled;
-          if (ruleChanged || !current.ruleEffectiveFrom) {
-            await writeRuleVersion(
-              tx,
-              companyId,
-              positionId,
-              effectiveFrom,
-              {
-                targetBales,
-                bonusPerExtraBale: String(bonusPerExtraBale),
-                bonusEnabled,
-              },
-              createdBy
-            );
-          }
-          await replaceMemberships(tx, companyId, positionId, effectiveFrom, active ? workerIds : [], createdBy);
+        await updateProductionPosition({
+          body,
+          current,
+          active,
+          positionId,
+          companyId,
+          targetBales,
+          bonusPerExtraBale,
+          bonusEnabled,
+          effectiveFrom,
+          createdBy,
+          workerIds,
         });
         res.json(await getPositionState(companyId, positionId, effectiveFrom));
       } catch (e: unknown) {

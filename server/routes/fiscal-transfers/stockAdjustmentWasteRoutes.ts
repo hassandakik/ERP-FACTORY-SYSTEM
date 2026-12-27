@@ -14,7 +14,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { locations, wasteDispatches, wasteDispatchItems } from "@shared/schema";
-import { allStockItemsOwned } from "../helpers/companyOwnership";
+import { allStockItemsOwned } from "../../services/helpers/companyOwnership";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
 import { createStockAdjustmentWithVoucherTx } from "../../storage/stock-ops/transfers-create";
 import { registerStockAdjustmentRoutes } from "./registerStockAdjustmentRoutes";

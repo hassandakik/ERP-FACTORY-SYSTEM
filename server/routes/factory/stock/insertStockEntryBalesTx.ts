@@ -1,6 +1,6 @@
 // Extracted from ./registerStockEntryRoute.ts
-import { automaticPriorityModeEnabled } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priority-scan-queue/priorityScanQueue";
+import { automaticPriorityModeEnabled } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { resolveStockEntryProductionAttributions } from "../../../services/factory/stockEntryProductionAttribution";
 import { stockEntryCutoverTx } from "../../../services/factory/stockImportPolicy";
 import {
@@ -150,16 +150,16 @@ export async function insertStockEntryBalesTx(
       return { product, weight, qty };
     };
     const { product, weight, qty } = resolveEntryTerms();
-    const resolveCategoryName = () => product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
+    const resolveCategoryName = () => (product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null);
     const categoryName: string | null = resolveCategoryName();
     const attribution = productionAttributions[itemIndex];
     // production_price is per bale (as the production value report, the
     // daybook and order profit read it), not per kg.
-    const resolveBaleCost = () => mixCostPerKg !== null
-      ? baleCostFromMix(weight, mixCostPerKg)
-      : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
-    const baleCost =
-      resolveBaleCost();
+    const resolveBaleCost = () =>
+      mixCostPerKg !== null
+        ? baleCostFromMix(weight, mixCostPerKg)
+        : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
+    const baleCost = resolveBaleCost();
     for (let i = 0; i < qty; i++) {
       const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
       const buildBaleValuesEntry = () => ({

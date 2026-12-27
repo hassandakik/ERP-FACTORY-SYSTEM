@@ -18,15 +18,15 @@ import {
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { requireSpCompany } from "./spHelpers";
 import { poTotals } from "@shared/freshStartPo";
-import { recognizeFreshStartFundingJournal } from "./recognizeFreshStartFundingJournal";
+import { recognizeFreshStartFundingJournal } from "../../services/sp/recognizeFreshStartFundingJournal";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
-import { GoldenCoastPhase8RouteError } from "./spGoldenCoastRouteSupport";
+import { GoldenCoastPhase8RouteError } from "../../services/sp/spGoldenCoastSupport";
 import {
   assertPhase8Ready,
   validateFundingAccount,
   validateStockItems,
   type DatabaseTransaction,
-} from "./spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
+} from "../../services/sp/spGoldenCoastContainerOffloadValidateFundingAccount";
 
 export async function loadFundedContainer(
   tx: DatabaseTransaction,

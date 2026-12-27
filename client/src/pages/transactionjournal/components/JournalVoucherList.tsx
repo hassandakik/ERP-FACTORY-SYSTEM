@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 /**
  * The All Daybook voucher list: header controls (hide amounts, hidden rows),
  * the desktop table, the mobile card list and the shared PaginationBar.
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { companyColor, fmtDate, formatAmount } from "../utils";
+import { companyColor, formatAmount } from "../utils";
 import { VoucherTypeBadge } from "./VoucherTypeBadge";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import {
@@ -94,7 +95,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       className={`border-b border-border transition-colors hover:bg-violet-50/60 dark:border-white/[0.06] dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
                     >
                       <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-muted-foreground">
-                        {fmtDate(v.voucherDate)}
+                        {formatDate(v.voucherDate)}
                       </TableCell>
                       <TableCell>
                         <span
@@ -170,7 +171,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:bg-violet-50 hover:text-violet-700 dark:hover:bg-violet-400/10"
+          className="gap-1.5 text-muted-foreground"
           onClick={model.toggleHideAmounts}
           title={hideAmounts ? t("transaction-journal.showAmounts") : t("transaction-journal.hideAmounts")}
           data-testid="button-toggle-hide-amounts"
@@ -181,7 +182,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <Button
           variant={showHidden ? "secondary" : "outline"}
           size="sm"
-          className="h-8 gap-1.5 rounded-lg border-border bg-white/80 text-xs text-muted-foreground dark:border-white/15 dark:bg-white/[0.04]"
+          className="gap-1.5 text-muted-foreground"
           onClick={() => model.setShowHidden((v) => !v)}
           disabled={hiddenRowIds.size === 0}
           title={
@@ -201,7 +202,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 rounded-lg text-xs text-muted-foreground"
+            className="text-muted-foreground"
             onClick={model.clearHiddenRows}
             data-testid="button-clear-hidden-rows"
             title={t("transaction-journal.clearAllHiddenRows")}

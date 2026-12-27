@@ -82,7 +82,7 @@ describe("Retail stock transfer voucher dialog", () => {
       api.get(URL, () => (calls++ === 0 ? respond(500, { message: "Transfer store unavailable" }) : transfer()))
     );
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Transfer store unavailable");
-    await page.user.click(within(dialog()).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(dialog()).getByRole("button", { name: "Try again" }));
     expect(await within(dialog()).findByText("Airport Kiosk")).toBeInTheDocument();
   });
 

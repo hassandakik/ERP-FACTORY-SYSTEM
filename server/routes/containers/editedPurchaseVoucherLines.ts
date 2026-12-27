@@ -9,7 +9,7 @@
  */
 import { HttpError } from "../../lib/httpHandlers";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
-import { isCreditOnlyEntry, isDebitOnlyEntry } from "./containerHelpers";
+import { isCreditOnlyEntry, isDebitOnlyEntry } from "../../services/containers/containerHelpers";
 import type Decimal from "decimal.js";
 
 export interface PurchaseVoucherLine {

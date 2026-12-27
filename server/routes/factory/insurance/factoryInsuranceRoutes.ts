@@ -7,15 +7,15 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { generateInput } from "../shared/factoryInsuranceRouteSchemas";
 import { insuranceMemberMonthlyAmounts, insuranceMembers } from "@shared/schema";
-import { postBalancedVoucherTx } from "../../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../../services/accounting/database-posting-dependencies/databasePostingDependencies";
-import { infrastructurePostingIdentity } from "../../../services/accounting/infrastructureVoucherIdentity";
+
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import type Decimal from "decimal.js";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { findOrCreateLedger, sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { findOrCreateLedger } from "../../../services/factory/insurance/factoryInsuranceHelpers";
 import { registerInsuranceChargesAndImportPreviewRoutes } from "./registerInsuranceChargesAndImportPreviewRoutes";
 import { registerInsuranceImportApplyRoutes } from "./registerInsuranceImportApplyRoutes";
+import { generateInsuranceCharges } from "../../../services/factory/insurance/generateInsuranceCharges";
 
 export function registerFactoryInsuranceRoutes(app: Express) {
   registerInsuranceChargesAndImportPreviewRoutes(app);
@@ -101,47 +101,19 @@ function registerInsuranceGenerateRoutes(app: Express) {
         });
         const voucherNumber = `INS-${year}-${String(month).padStart(2, "0")}`;
         const narration = `Insurance entries for ${monthLabel}`;
-        const result = await db.transaction((tx) =>
-          postBalancedVoucherTx(
-            tx,
-            {
-              voucher: {
-                companyId,
-                voucherNumber,
-                voucherType: "Journal",
-                description: narration,
-                voucherDate: periodStart,
-                totalAmount: totalAmount.toFixed(2),
-                sourceModule: "ERP",
-              },
-              entries: [
-                {
-                  ledgerAccountId: expenseAccount.id,
-                  debitAmount: "0",
-                  creditAmount: totalAmount.toFixed(2),
-                  narration,
-                },
-                ...memberLedgers.map((member) => ({
-                  ledgerAccountId: member.ledgerId,
-                  debitAmount: member.amount.toFixed(2),
-                  creditAmount: "0",
-                  narration,
-                })),
-              ],
-              source: infrastructurePostingIdentity(
-                "factory-insurance",
-                `${companyId}:${year}:${String(month).padStart(2, "0")}`,
-                "monthly-journal"
-              ),
-              actor: {
-                userId: req.user?.id ?? null,
-                username: req.user?.username ?? null,
-                reason: "Generate monthly insurance journal",
-              },
-            },
-            createDatabasePostingDependencies()
-          )
-        );
+        const result = await generateInsuranceCharges({
+          companyId,
+          voucherNumber,
+          narration,
+          periodStart,
+          totalAmount,
+          expenseAccount,
+          memberLedgers,
+          year,
+          month,
+          requestUserId: req.user?.id,
+          requestUsername: req.user?.username,
+        });
 
         const postedVoucher = result.voucher as { id: number; voucherNumber: string };
         res.json({

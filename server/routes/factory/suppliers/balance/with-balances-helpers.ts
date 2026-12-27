@@ -1,11 +1,16 @@
 // Extracted from ./with-balances.ts
 import { toMoney, sumMoney } from "../../../../lib/money";
 import type Decimal from "decimal.js";
-import { supplierUsdEquivalent } from "./supplierUsdEquivalent";
-import { FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL } from "./factorySupplierLedger";
-import { ZERO, addTo, loadSuppliersWithBalancesData, type MoneyBucket } from "./loadSuppliersWithBalancesData";
+import { supplierUsdEquivalent } from "../../../../services/factory/suppliers/balance/supplierUsdEquivalent";
+import { FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL } from "../../../../services/factory/suppliers/balance/factorySupplierLedger";
+import { loadSuppliersWithBalancesData } from "./loadSuppliersWithBalancesData";
+import {
+  ZERO,
+  addTo,
+  type MoneyBucket,
+} from "../../../../services/factory/suppliers/balance/loadSuppliersWithBalancesData";
 import { computeSupplierAndBrokerStats } from "./computeSupplierAndBrokerStats";
-import { mapSupplierChildren } from "./indexSupplierRows";
+import { mapSupplierChildren } from "../../../../services/factory/suppliers/balance/indexSupplierRows";
 
 export function buildSuppliersWithBalances({
   brokerParentIds,
@@ -41,7 +46,7 @@ export function buildSuppliersWithBalances({
             settlementBalances: settlement.settlementBalances,
           }
         : {};
-      const resolveApproxFxRate = () => own.approxFxRate.gt(0) ? own.approxFxRate.toFixed(4) : null;
+      const resolveApproxFxRate = () => (own.approxFxRate.gt(0) ? own.approxFxRate.toFixed(4) : null);
       return {
         ...s,
         totalContainers: own.totalContainers,
@@ -113,7 +118,8 @@ export function buildSuppliersWithBalances({
       for (const cb of cs.currencyBuckets) {
         // For USD balances on a linked supplier, subtract auto-settled freight so the broker
         // card doesn't show it as an open exposure (it's already in the broker pool).
-        const resolveEffectiveBal = () => cb.currencyCode === "USD" ? cb.balance.minus(cs.autoSettledFreightUsd) : cb.balance;
+        const resolveEffectiveBal = () =>
+          cb.currencyCode === "USD" ? cb.balance.minus(cs.autoSettledFreightUsd) : cb.balance;
         const effectiveBal = resolveEffectiveBal();
         addCurrencyExposure(effectiveBal, exposureCurrencyMap, cb, exposureFxMap);
       }
@@ -139,7 +145,7 @@ export function buildSuppliersWithBalances({
       const usdLedger = stmt.currencyLedgers.find((l) => l.currencyCode === "USD");
       // A broker's pool is independent from linked-supplier exposure.
       // Use every currency from the same broker statement, not EUR/AUD only.
-      const resolveUsdLedgerMoneyNet = () => usdLedger ? toMoney(usdLedger.netBalance) : ZERO;
+      const resolveUsdLedgerMoneyNet = () => (usdLedger ? toMoney(usdLedger.netBalance) : ZERO);
       brokerPoolUsd = resolveUsdLedgerMoneyNet();
       finalExposureCurrencyBalances = stmt.currencyLedgers
         .filter((section) => section.currencyCode !== "USD")

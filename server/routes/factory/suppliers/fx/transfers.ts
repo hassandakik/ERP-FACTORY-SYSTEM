@@ -15,27 +15,22 @@ import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factorySuppliers,
   factoryContainers,
-  factoryDaybookEntries,
   factorySupplierFxTransfers,
   insertFactorySupplierFxTransferSchema,
   factoryFxAllocations,
-  vouchers,
 } from "@shared/schema";
-import { eq, and, desc, inArray, like, isNull, count } from "drizzle-orm";
+import { eq, and, desc, inArray, count } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../../lib/money";
 import {
   assertCommissionAllocationCoveredTx,
   postSupplierFxTransferJournalTx,
 } from "../../../../services/factory/supplierFxTransferJournal";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { withOptionalDurableFinancialOperation } from "../../../../services/accounting/durableFinancialOperation";
 import {
   financialOperationErrorStatus,
@@ -44,6 +39,7 @@ import {
 } from "../../../../services/accounting/financialOperationRequest";
 import { createFxTransferInput } from "./createFxTransferInput";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { deleteSupplierFxTransfer } from "../../../../services/factory/suppliers/fx/deleteSupplierFxTransfer";
 
 export function registerSupplierFxTransferRoutes(app: Express) {
   app.get("/api/factory/supplier-fx-transfers", requireAuth, async (req: Request, res: Response) => {
@@ -232,54 +228,12 @@ export function registerSupplierFxTransferRoutes(app: Express) {
           .where(and(eq(factorySupplierFxTransfers.id, id), eq(factorySupplierFxTransfers.companyId, companyId)));
         if (!transfer) return res.status(404).json({ message: "Transfer not found" });
 
-        await db.transaction(async (tx) => {
-          // Retire the exact financial posting before retiring its source.
-          // A failed retirement rolls back the entire transfer deletion.
-          const linked = await tx
-            .select({ id: vouchers.id })
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, companyId),
-                isNull(vouchers.deletedAt),
-                like(vouchers.voucherNumber, `FACTORY-SFX-${id}-%`)
-              )
-            );
-          if (linked.length > 0) {
-            await retireVouchersTx(tx, {
-              companyId,
-              voucherIds: linked.map((v) => v.id),
-              reason: "factory-supplier-fx-transfer-delete",
-              actor: sessionRetirementActor(req),
-            });
-          }
-          // Cascade-delete allocation rows before removing the transfer
-          await tx
-            .delete(factoryFxAllocations)
-            .where(and(eq(factoryFxAllocations.fxTransferId, id), eq(factoryFxAllocations.companyId, companyId)));
-
-          await tx
-            .delete(factorySupplierFxTransfers)
-            .where(and(eq(factorySupplierFxTransfers.id, id), eq(factorySupplierFxTransfers.companyId, companyId)));
-
-          // Remove the original daybook entry that was written when this transfer was created.
-          // Without this, the SUPPLIER_FX_TRANSFER row lingers in the daybook even after deletion.
-          await tx
-            .delete(factoryDaybookEntries)
-            .where(
-              and(
-                eq(factoryDaybookEntries.companyId, companyId),
-                eq(factoryDaybookEntries.txType, "SUPPLIER_FX_TRANSFER"),
-                eq(factoryDaybookEntries.referenceId, id)
-              )
-            );
-
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: getClientDate(req),
-            txType: "SUPPLIER_FX_TRANSFER_DELETE",
-            description: `FX Transfer deleted: ${transfer.fromCurrencyCode} ${toMoney(transfer.fromAmount).toFixed(2)} → USD ${toMoney(transfer.toAmountUsd).toFixed(2)} (dated ${transfer.date})`,
-          });
+        await deleteSupplierFxTransfer({
+          companyId,
+          id,
+          transfer,
+          retirementActor: sessionRetirementActor(req),
+          clientDate: getClientDate(req),
         });
 
         res.json({ message: "FX transfer deleted" });

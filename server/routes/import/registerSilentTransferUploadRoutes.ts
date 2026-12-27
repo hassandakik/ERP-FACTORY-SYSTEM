@@ -10,7 +10,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { spreadsheetUpload } from "../helpers/_helpers";
 import { inventory } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { ownLocationIds } from "../helpers/companyOwnership";
+import { ownLocationIds } from "../../services/helpers/companyOwnership";
 import {
   readExcel,
   sheetToJson,

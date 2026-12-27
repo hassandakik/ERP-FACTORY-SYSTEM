@@ -3,11 +3,15 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
-import { validateMigrationPair, pn } from "../migration-rehearsal/spMigrationRehearsalCommon";
-import { getLiveCutover } from "../shared/spMigrationCutoverState";
-import { backfillLegacyCutoverStockDeltaKeys, restoreExactCutoverStock } from "../migration-rehearsal/spMigrationFinalCutoverInventory";
-import { restoreUsersToSourceExact } from "./spMigrationFinalCutoverUsers";
-import { exactCutoverConfirmation } from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { validateMigrationPair } from "../migration-rehearsal/spMigrationRehearsalCommon";
+import { pn } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
+import { getLiveCutover } from "../../../services/sp/shared/spMigrationCutoverState";
+import {
+  backfillLegacyCutoverStockDeltaKeys,
+  restoreExactCutoverStock,
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventory";
+import { restoreUsersToSourceExact } from "../../../services/sp/migration-final-cutover/spMigrationFinalCutoverUsers";
+import { exactCutoverConfirmation } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import { installPhase4WriteGuard, invalidatePhase4HoldCache } from "./writeGuard";
 import {

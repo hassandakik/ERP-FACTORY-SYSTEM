@@ -1,18 +1,8 @@
 import { CustomDeleteWindowRefusal } from "../../services/security/customBusinessActionGate";
 import type { Response } from "express";
-
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { accountHistoryErrorResponse } from "../../services/accounting/account/accountHistoryPolicy";
-
-export class CustomerRouteError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    message: string
-  ) {
-    super(message);
-    this.name = "CustomerRouteError";
-  }
-}
+import { CustomerRouteError } from "../../services/customers/customerErrors";
 
 export function sendCustomerRouteError(res: Response, error: unknown, fallbackStatus: number): Response {
   if (error instanceof CustomDeleteWindowRefusal)

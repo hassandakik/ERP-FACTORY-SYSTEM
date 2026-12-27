@@ -20,11 +20,11 @@ import { db, pool } from "../server/db";
 import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 import { MoneyDecimal } from "../server/lib/money";
 import { postRentAccrualForCompany } from "../server/routes/rental/shared";
-import { ensureMonthlyLedgerRows } from "../server/routes/rental/shared/monthly-rows";
+import { ensureMonthlyLedgerRows } from "../server/services/rental/shared/monthly-rows";
 import {
   recalculateIntercompanyForDate,
   runIntercompanyPosTransfer,
-} from "../server/routes/helpers/intercompanyHelpers";
+} from "../server/services/helpers/intercompanyHelpers";
 import { rescaleWithRemainderOnLast } from "../server/services/vouchers/intercompanyCounterpartRescale";
 import {
   buildErpVoucherEntries,

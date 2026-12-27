@@ -1,7 +1,7 @@
 // Extracted from ./factoryPressingCorrectionRoutes.ts
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
-import { z, ZodError } from "zod";
+import { ZodError } from "zod";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import {
@@ -14,37 +14,18 @@ import {
   getActiveCompanyPermissionContext,
   type ActiveCompanyPermissionContext,
 } from "../../../services/security/activeCompanyPermissionContext";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { logger } from "../../../lib/logger";
-import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { replyToPermissionContextError } from "../../../lib/permissionContextReply";
 import { sendHttpError } from "../../../lib/httpHandlers";
-
-const SUPERVISORS = new Set(["Admin", "Owner"]);
-
-const correctionRequest = z
-  .object({
-    // Legacy clients may still send a reason, but none is required.
-    reason: z.string().trim().max(1000).optional(),
-  })
-  .strict();
-
-// client/src/pages/factory/bale-stock-entry/PressingCorrectionReview.tsx posts {} to both routes.
-const voidInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.union([z.undefined(), correctionRequest]),
-} satisfies RequestSchemas;
-
-export class CorrectionError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string
-  ) {
-    super(message);
-  }
-}
+import {
+  CorrectionError,
+  SUPERVISORS,
+  voidInput,
+  validId,
+  correctionRequest,
+} from "../../../services/factory/pressing-correction/pressingVoidInput";
 
 export function fail(res: Response, error: unknown) {
   if (error instanceof CorrectionError)
@@ -73,13 +54,6 @@ export async function requireSupervisor(req: Request): Promise<ActiveCompanyPerm
     );
   }
   return ctx;
-}
-
-export function validId(raw: string): number {
-  const id = Number(raw);
-  if (!Number.isSafeInteger(id) || id < 1)
-    throw new CorrectionError(400, "INVALID_CONFIRMATION_ID", "Invalid pressing confirmation identifier");
-  return id;
 }
 
 export function registerPressingConfirmationVoidRoute(app: Express) {

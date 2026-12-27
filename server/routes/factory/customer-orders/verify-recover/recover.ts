@@ -13,7 +13,7 @@ import {
   autoRecoverBalesAtomically,
   recoverBalesByReferencesAtomically,
   RecoverBalesError,
-} from "./recoverBalesAtomic";
+} from "../../../../services/factory/customer-orders/verify-recover/recoverBalesAtomic";
 import { z } from "zod";
 import {
   emptyBody,

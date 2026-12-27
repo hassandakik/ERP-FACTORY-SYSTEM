@@ -10,15 +10,25 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import {
+  editableProductBalesScope,
+  syncLinkedBaleProductName,
+} from "../../../services/factory/products/syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { pickEditableProductFields, productWriteFailure } from "./productWriteHelpers";
-import { resolveNewProductCodes } from "./productArticleCodes";
-import { insertProductWithCodeRetry, productCreationAuthorizationError, productNameTaken } from "./productCreation";
+import { pickEditableProductFields, productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
+import { resolveNewProductCodes } from "../../../services/factory/products/productArticleCodes";
+import {
+  insertProductWithCodeRetry,
+  productCreationAuthorizationError,
+  productNameTaken,
+} from "../../../services/factory/products/productCreation";
 import { validateRequest } from "../../../lib/validateRequest";
-import { createFactoryProductInput, updateFactoryProductInput } from "./factoryProductRouteSchemas";
+import {
+  createFactoryProductInput,
+  updateFactoryProductInput,
+} from "../../../services/factory/products/factoryProductSchemas";
 
 export function registerFactoryProductWriteRoutes(app: Express) {
   app.post(

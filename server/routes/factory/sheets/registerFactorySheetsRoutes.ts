@@ -1,6 +1,5 @@
 // Extracted from ./factorySheetsRoutes.ts to keep that module under the source-size cap.
 import { contentDisposition } from "../../../lib/contentDisposition";
-import type { SQL } from "drizzle-orm";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express } from "express";
@@ -17,44 +16,11 @@ import {
   xlsxUtils,
   type SRow,
 } from "./factorySheetsRoutesBuildStatusSheet";
-import { z } from "zod";
-import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { registerFactorySheetImportRoutes } from "./registerFactorySheetImportRoutes";
 import { getSessionCompanyId } from "../../../lib/requestContext";
 import { sendBoundedList } from "../../../lib/sqlListPage";
-
-// No client page calls these routes today.
-const createSheetInput = {
-  query: emptyQuery,
-  body: z.strictObject({ name: z.string().nullable().optional() }),
-} satisfies RequestSchemas;
-
-// columns/rows are the spreadsheet grid, stored verbatim as JSON; both the
-// legacy (plain string/primitive) and current ({ id, label } / { value, link })
-// cell formats are read back by getColLabel/getCellRawValue.
-const updateSheetInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    name: z.string().optional(),
-    columns: z.array(z.unknown()).optional(),
-    rows: z.array(z.unknown()).optional(),
-  }),
-} satisfies RequestSchemas;
-
-function sheetList(scope: SQL | undefined) {
-  return {
-    rows: (limit: number, offset: number) =>
-      db
-        .select()
-        .from(factorySheets)
-        .where(scope)
-        .orderBy(asc(factorySheets.orderIndex), asc(factorySheets.id))
-        .limit(limit)
-        .offset(offset),
-    count: () => db.$count(factorySheets, scope),
-  };
-}
+import { sheetList, createSheetInput, updateSheetInput } from "../../../services/factory/sheets/factorySheetsData";
 
 export function registerFactorySheetsRoutes(app: Express) {
   // ── List all sheets for current company ───────────────────────────────────

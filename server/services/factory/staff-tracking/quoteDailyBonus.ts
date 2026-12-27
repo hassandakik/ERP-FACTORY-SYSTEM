@@ -2,12 +2,8 @@
 import { priceBonusCategories } from "../../../routes/factory/staff-tracking/priceBonusCategories";
 import { standardBonus, reviewedBonus } from "../../../routes/factory/staff-tracking/reviewedBonus";
 import type { DatabaseOrTransaction } from "../../../db";
-import {
-  creditedCategories,
-  type BonusLine,
-  type Method,
-} from "../../../routes/factory/staff-tracking/productionBonusCheckoutRoutesCreditedCategories";
-import { loadProductionBonusOfferInputs } from "../../../routes/factory/staff-tracking/loadProductionBonusOfferInputs";
+import { creditedCategories, type BonusLine, type Method } from "./productionBonusCreditedCategories";
+import { loadProductionBonusOfferInputs } from "./loadProductionBonusOfferInputs";
 type BonusInputs = Awaited<ReturnType<typeof loadProductionBonusOfferInputs>>;
 type Day = BonusInputs["daily"][number] & { extraBales: number };
 type Claim = NonNullable<ReturnType<BonusInputs["claimsByDay"]["get"]>>;

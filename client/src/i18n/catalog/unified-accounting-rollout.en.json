@@ -60,7 +60,7 @@
   "unified-accounting-rollout.releaseMode": "Release mode: {selectedModeLabel}",
   "unified-accounting-rollout.releasePolicyUnavailableFor": "Release policy unavailable for this company",
   "unified-accounting-rollout.releaseReviewRevokedPilot": "Release review revoked; pilot authorization re-evaluated",
-  "unified-accounting-rollout.retry": "Retry",
+  "unified-accounting-rollout.retry": "Try again",
   "unified-accounting-rollout.reviewCapacity": "Review capacity",
   "unified-accounting-rollout.reviewEvidence": "Review evidence",
   "unified-accounting-rollout.revoked": "Revoked",

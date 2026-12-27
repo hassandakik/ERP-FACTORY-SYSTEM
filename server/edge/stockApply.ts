@@ -21,7 +21,7 @@ import {
   applyQuickAdjustmentCoreTx,
   QuickAdjustmentNegativeStockError,
   quickAdjustmentIdempotencyKey,
-} from "../routes/inventory/inventoryQuickAdjustCore";
+} from "../services/inventory/inventoryQuickAdjustCore";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_STOCK_NEGATIVE_CONFLICT } from "./stockEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";

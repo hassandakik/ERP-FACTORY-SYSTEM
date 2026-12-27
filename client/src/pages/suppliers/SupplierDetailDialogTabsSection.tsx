@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { SupplierLedgerRow } from "@/pages/suppliers/supplierDisplay";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
@@ -10,7 +11,6 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
-import { format } from "date-fns";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
@@ -24,7 +24,7 @@ const DATE_TO_TYPE_COLUMNS: DataTableColumn<SupplierDetailDialogTabsRow>[] = [
     id: "date",
     header: uiLabel("date"),
     className: "py-2.5 font-mono text-muted-foreground whitespace-nowrap",
-    cell: ({ txn }) => (txn.date ? format(new Date(txn.date), "dd MMM yyyy") : "-"),
+    cell: ({ txn }) => (txn.date ? formatDate(txn.date) : "-"),
   },
   {
     id: "company",
@@ -204,7 +204,7 @@ export function SupplierDetailDialogTabsSection({
           <Button
             variant={hidePayments ? "default" : "outline"}
             size="sm"
-            className="text-xs gap-1.5 ms-auto"
+            className="gap-1.5 ms-auto"
             onClick={onToggleHidePayments}
             data-testid="button-hide-payments"
           >

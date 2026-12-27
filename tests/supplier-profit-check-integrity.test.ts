@@ -13,7 +13,7 @@ vi.mock("../server/db", () => ({
 import ExcelJS from "exceljs";
 import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
-import { consolidateProfitSourceItems } from "../server/routes/supplier-profit-check/analysis-core";
+import { consolidateProfitSourceItems } from "../server/services/supplier-profit-check/analysis-core";
 import { registerSupplierProfitExportRoutes } from "../server/routes/supplier-profit-check/export";
 import { defined } from "@shared/defined";
 

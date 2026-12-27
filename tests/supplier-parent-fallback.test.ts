@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/routes/helpers/partyOpeningSide", () => ({
+vi.mock("../server/services/helpers/partyOpeningSide", () => ({
   loadPartyOpeningSides: async () => new Map(),
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: vi.fn(),
 }));
 
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({
   getSupplierBalanceForContext: vi.fn(),
   resolveParentCompanyId: vi.fn(),
 }));
 
-vi.mock("../server/routes/suppliers/supplierRepository", () => ({
+vi.mock("../server/services/suppliers/supplierRepository", () => ({
   supplierRepository: {
     list: vi.fn(),
     listAll: vi.fn(),
@@ -29,8 +29,11 @@ vi.mock("../server/routes/suppliers/supplierRepository", () => ({
   },
 }));
 
-import { getSupplierBalanceForContext, resolveParentCompanyId } from "../server/routes/helpers/supplierBalanceHelpers";
-import { supplierRepository } from "../server/routes/suppliers/supplierRepository";
+import {
+  getSupplierBalanceForContext,
+  resolveParentCompanyId,
+} from "../server/services/helpers/supplierBalanceContext";
+import { supplierRepository } from "../server/services/suppliers/supplierRepository";
 import { supplierService } from "../server/routes/suppliers/supplierService";
 
 type SupplierRow = Awaited<ReturnType<typeof supplierRepository.list>>[number];

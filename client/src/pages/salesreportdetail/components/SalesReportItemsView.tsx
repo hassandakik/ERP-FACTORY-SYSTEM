@@ -10,7 +10,7 @@
 
 import { Table, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { profitColor } from "../utils";
 import type { SalesReportItemsViewProps } from "./SalesReportItemsViewTypes";
 import { SalesReportItemsViewTableBody } from "./SalesReportItemsViewTableBody";
@@ -60,7 +60,7 @@ export function SalesReportItemsView({
           )}
           {col("costProfitBale") && (
             <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-              {formatAbsoluteQuantity(totalQty, formatAmount, costProfit)}
+              {profitPerBale(totalQty, formatAmount, costProfit)}
             </TableCell>
           )}
           {col("hassanPrice") && (
@@ -70,7 +70,7 @@ export function SalesReportItemsView({
           )}
           {col("hassanProfitBale") && (
             <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-              {formatQuantity(totalQty, formatAmount, configuredProfit)}
+              {profitPerBale(totalQty, formatAmount, configuredProfit)}
             </TableCell>
           )}
           {col("hassanProfitTotal") && (
@@ -177,20 +177,12 @@ function filterSaleLines(plFilter: "all" | "gain" | "loss") {
   return plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : "";
 }
 
-function formatQuantity(
+function profitPerBale(
   totalQty: number,
   formatAmount: (amount: number | string | null | undefined) => string,
-  configuredProfit: number
+  profit: number
 ) {
-  return totalQty > 0 ? formatAmount(Math.abs(configuredProfit) / totalQty) : "—";
-}
-
-function formatAbsoluteQuantity(
-  totalQty: number,
-  formatAmount: (amount: number | string | null | undefined) => string,
-  costProfit: number
-) {
-  return totalQty > 0 ? formatAmount(Math.abs(costProfit) / totalQty) : "—";
+  return totalQty > 0 ? formatAmount(Math.abs(profit) / totalQty) : "—";
 }
 
 function renderConfiguredCost(

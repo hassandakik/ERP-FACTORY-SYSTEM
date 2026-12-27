@@ -13,7 +13,11 @@ import { privilegedMutationRateLimit } from "../../middleware/privilegedEndpoint
 import { findImportedStock, matchStockGroup } from "./locationImportStock";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
-import { applyPostedLocationImport, planLocationImport, type PostedImportRow } from "./locationImportJournal";
+import {
+  applyPostedLocationImport,
+  planLocationImport,
+  type PostedImportRow,
+} from "../../services/inventory-movement/locationImportJournal";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";

@@ -212,7 +212,7 @@ describe("a statement", () => {
     expect(await screen.findByText("Incomplete statement totals", {}, { timeout: 15000 })).toBeInTheDocument();
     expect(screen.getByTestId("button-export-excel")).toBeDisabled();
     page.api.get(`${ROOT}/1/ledger/10/transactions`, statementPage(1, [], 40));
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Closing")).toBeInTheDocument();
   }, 30000);
 
@@ -243,10 +243,10 @@ describe("opening", () => {
     });
     expect(await screen.findByText("Unable to open Global Ledger", {}, { timeout: 15000 })).toBeInTheDocument();
     page.api.get(`${ROOT}/companies`, { userId: "u1", canManage: true, companies });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Unable to load some accounts", {}, { timeout: 15000 })).toBeInTheDocument();
     page.api.get(`${ROOT}/2/accounts`, [account(20, "Dubai Agent")]);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByText("Unable to load some accounts")).toBeNull());
   }, 40000);
 });

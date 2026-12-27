@@ -6,6 +6,7 @@ import { requireAuth } from "../../../auth";
 import { writeStatementCustomerLegalName } from "./writeStatementCustomerLegalName";
 import { startCustomerStatementPdf } from "./startCustomerStatementPdf";
 import { createStatementCellHelpers } from "./createStatementCellHelpers";
+import { statementPeriod } from "../../../services/factory/customers-core/statement-pdf-helpers";
 
 export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
   // ── Customer Statement: PDF Export ──────────────────────────────────────
@@ -284,14 +285,4 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       sendHttpError(res, error);
     }
   });
-}
-
-function statementPeriod(dateFromParam: string, dateToParam: string, fmtDate: (d: string) => string) {
-  const periodParts: string[] = [];
-  if (dateFromParam || dateToParam) {
-    periodParts.push(
-      `Period: ${dateFromParam ? fmtDate(dateFromParam) : "Start"} – ${dateToParam ? fmtDate(dateToParam) : "End"}`
-    );
-  }
-  return periodParts;
 }

@@ -1,7 +1,7 @@
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { sql } from "drizzle-orm";
-import { calculateHistoricalLocationInventory } from "../../routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../helpers/inventoryHistoryHelpers";
 import { pn } from "./styleHelpers";
 import { InvEntry } from "./types";
 

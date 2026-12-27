@@ -58,7 +58,7 @@ export function PosSaleSubmitButton({
   ...buttonProps
 }: PosSaleSubmitButtonProps) {
   return (
-    <Button className={["gap-2", className].filter(Boolean).join(" ")} {...buttonProps}>
+    <Button className={["gap-2", className].filter(Boolean).join("")} {...buttonProps}>
       {pending ? (
         pendingLabel
       ) : (

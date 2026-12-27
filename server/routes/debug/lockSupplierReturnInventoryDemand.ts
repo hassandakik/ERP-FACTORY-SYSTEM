@@ -1,6 +1,6 @@
 // Extracted from ./erpSupplierReturnCommitRoutes.ts
 import Decimal from "decimal.js";
-import { candidates, ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
+import { candidates, ReturnError, type Candidate } from "../../services/debug/erpSupplierReturnCandidates";
 import type { DbTransaction } from "../../db";
 import type { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
 

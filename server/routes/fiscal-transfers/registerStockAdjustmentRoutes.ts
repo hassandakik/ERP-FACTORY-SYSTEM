@@ -21,7 +21,7 @@ import {
 } from "@shared/schema";
 import { stockAdjustmentCreateHandler } from "./stockAdjustmentCreateHandler";
 import { requireActionAccess } from "../../lib/permissionMiddleware";
-import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
+import { allStockItemsOwned, ownLocationIds } from "../../services/helpers/companyOwnership";
 import { z } from "zod";
 import {
   emptyQuery,

@@ -14,7 +14,7 @@ import { pressingHourlyTargetBodySchema } from "../../routes/factory/pressing-re
 import {
   savePressingDateHourTarget,
   canEditPressingTargets,
-} from "../../routes/factory/pressing-report/pressingHourlyTargetRules";
+} from "../factory/pressing-report/pressingHourlyTargetRules";
 
 export const pressingSchema = closedObject({
   day: { type: "string", minLength: 10, maxLength: 10 },

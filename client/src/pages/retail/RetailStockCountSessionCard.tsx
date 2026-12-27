@@ -1,4 +1,5 @@
 // Extracted from ./RetailStockCount.tsx
+import { formatDateTime } from "@/lib/format";
 import { Lock, Play, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -292,13 +293,11 @@ function FinalizedCountNotice({ session }: { session: RetailStockCountSession })
   return (
     <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
       {t("retail.retailStockCountSessionCard.finalized")}{" "}
-      {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
+      {session.finalizedAt ? formatDateTime(session.finalizedAt) : ""}{" "}
       {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
         movementCount: session.movementCount ?? session.countedLineCount,
       })}
-      {session.varianceLineCount
-        ? ` ${t("retail.varianceLines", { varianceLineCount: session.varianceLineCount })}`
-        : ""}
+      {!!session.varianceLineCount && ` ${t("retail.varianceLines", { varianceLineCount: session.varianceLineCount })}`}
       .
     </div>
   );

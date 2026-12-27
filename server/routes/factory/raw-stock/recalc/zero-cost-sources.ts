@@ -16,7 +16,7 @@ import {
   getZeroCostMixBatchSourcesPreview,
   applyZeroCostMixBatchSourcesFix,
 } from "../../../../services/factory/raw-stock-recalc";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import {
   signRepairToken,
   verifyRepairToken,
@@ -24,7 +24,7 @@ import {
   RepairTokenConfigurationError,
   REPAIR_TOKEN_TTL_MS,
 } from "../../../../services/factory/repairToken";
-import { ADMIN_ROLES, ZeroCostSourceTokenPayload } from "./_helpers";
+import { ADMIN_ROLES, ZeroCostSourceTokenPayload } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { parseMoneyInput } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 

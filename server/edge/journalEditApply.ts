@@ -15,7 +15,7 @@
 import type { PoolClient } from "pg";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { buildManualJournalPostingRequest } from "../services/accounting/manualJournalPosting";
-import { updateActiveJournalTx } from "../routes/vouchers/updateActiveJournalTx";
+import { updateActiveJournalTx } from "../services/vouchers/updateActiveJournalTx";
 import { findIntercompanyCounterpart } from "../services/vouchers/intercompanyCounterpartRescale";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {

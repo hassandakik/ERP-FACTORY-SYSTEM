@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { requireAuth } from "../../auth";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { getInventoryPage } from "./inventoryQueryService";
+import { getInventoryPage } from "../../services/inventory/inventoryQueryService";
 import { getActiveInventoryCompanyId, parseInventoryListFilters } from "./inventoryRequestContext";
 import { apiError } from "@shared/i18n/serverMessages";
 import { requireNonPOS } from "../../authWriteGuards";

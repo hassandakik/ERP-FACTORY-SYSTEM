@@ -6,7 +6,11 @@ import { requireAuth } from "../../../auth";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildPlanAssignmentSummary, parseBaleAssignmentTokens } from "@shared/containerBaleAssignment";
-import { loadAssignmentState, loadPlanHeader, writeAssignmentAudit } from "./container-plan-bales-data";
+import { writeAssignmentAudit } from "./container-plan-bales-data";
+import {
+  loadAssignmentState,
+  loadPlanHeader,
+} from "../../../services/factory/stock-allocation-v5/container-plan-bales-data";
 import { z } from "zod";
 import {
   emptyQuery,

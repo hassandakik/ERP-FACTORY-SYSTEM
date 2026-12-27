@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { requireAuth, requireRole } from "../../../auth";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireSpCompany } from "../spHelpers";
-import { buildFullReconciliation } from "./buildFullReconciliation";
+import { buildFullReconciliation } from "../../../services/sp/full-reconciliation/buildFullReconciliation";
 
 function csvEscape(value: unknown): string {
   const text = String(value ?? "");

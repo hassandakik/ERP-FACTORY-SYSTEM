@@ -1,10 +1,11 @@
 // Extracted from ./PressingHourlyTargetsTable.tsx: the target input cell and the per-worker result cell of one hour.
+import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { type PressingHourlySnapshot } from "../pressing-scanner/pressingHourlyKpi";
 import { hourLabel, resultStatus, verdictStyle } from "./usePressingHourlyTargetsState";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { usePressingHourlyTargetsState } from "./usePressingHourlyTargetsState";
 import type { Dispatch, SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -73,7 +74,7 @@ export function HourTargetCell({
             type="button"
             size="icon"
             variant={dirty(hour) ? "default" : "ghost"}
-            className={"h-11 w-11 shrink-0 rounded-lg " + (!dirty(hour) ? "opacity-30" : "")}
+            className={cn("h-11 w-11 shrink-0", !dirty(hour) && "opacity-30")}
             aria-label={mt("factory-production.saveTargetFor", { hourLabel: String(hourLabel(hour)) })}
             title={t("saveHourTarget")}
             disabled={!dirty(hour) || savingHour !== null}

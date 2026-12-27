@@ -7,20 +7,17 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
 import {
-  GoldenCoastPhase2SetupError,
   type GoldenCoastSettingsKey,
   planGoldenCoastAccountProvisioning,
   summarizeGoldenCoastAccountSetup,
 } from "../../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import {
-  GoldenCoastPhase13IntercompanyError,
   goldenCoastPhase13IntercompanyDefinitions,
   summarizeGoldenCoastPhase13IntercompanyAccount,
 } from "../../../services/accounting/golden-coast/goldenCoastIntercompany";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { requireSpCompany } from "../spHelpers";
 import {
-  GoldenCoastSetupRouteError,
   applyIntercompanyPlan,
   assertHadiCompanyAuthorized,
   bindGoldenCoastSettings,
@@ -31,26 +28,10 @@ import {
   loadGoldenCoastSettings,
   loadIntercompanyCandidates,
   resolveCompanyPair,
-} from "./spGoldenCoastSetupRoutesResolveCompanyPair";
+} from "../../../services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair";
 import { phase13StatusWithAuthorizedHadi } from "./spGoldenCoastSetupRoutesStatusWithAuthorizedHadi";
-import { z } from "zod";
-import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { numberish, spWriteFields } from "../request-schemas/spRequestSchemas";
-import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
-
-const replyToKnownError = knownErrorReply([
-  knownError(GoldenCoastSetupRouteError),
-  knownError(GoldenCoastPhase2SetupError, { status: 400, code: "GC_PHASE2_SETUP_INVALID" }),
-  knownError(GoldenCoastPhase13IntercompanyError, { status: 409, code: "GC_PHASE13_INTERCOMPANY_INVALID" }),
-]);
-
-const goldenCoastSetupInput = {
-  body: z.strictObject({
-    ...spWriteFields,
-    // Read by the company scope stage, which verifies HADI membership.
-    targetCompanyId: numberish.optional(),
-  }),
-} satisfies RequestSchemas;
+import { validateRequest } from "../../../lib/validateRequest";
+import { replyToKnownError, goldenCoastSetupInput } from "../../../services/sp/golden-coast-setup/goldenCoastAccounts";
 
 async function phase13Status(req: Request, companyId: number) {
   const pair = await resolveCompanyPair(db, companyId);
@@ -263,5 +244,3 @@ export function registerSpGoldenCoastSetupRoutes(app: Express): void {
     void handleGoldenCoastSetupStatus(req, res);
   });
 }
-
-export { loadGoldenCoastAccounts, loadGoldenCoastSettings, loadCompanyAccountNames };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarySessionId } from "../server/routes/factory/invoice-loading/_helpers";
+import { summarySessionId } from "../server/services/factory/invoice-loading/invoiceLoadingRecords";
 
 describe("loading summary session", () => {
   const sessions = [

@@ -30,7 +30,7 @@
       "orderingDependency": "Process the request in order. Resolve the current contract and its unit before each createRentalPaymentGroup call and finish that group or record its error before the next item. Repeated contracts can have earlier allocations in this batch."
     },
     {
-      "id": "P6D-5a068195947f",
+      "id": "P6D-abdabc3d121a",
       "reviewedAt": "2026-12-22",
       "rationale": "Golden Coast reversal restores the amount used for each prepaid charge under the offload lock.",
       "status": "transaction-order-dependency",
@@ -6786,7 +6786,7 @@
       "orderingDependency": "Each iteration reads or writes state that subsequent iterations depend on; sequential execution is required to preserve costing, balance, and idempotency semantics."
     },
     {
-      "id": "P6D-aa451c1313d1",
+      "id": "P6D-d693becb55c0",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Sorted pairwise migration company advisory locks serialize conflicting cross-company migration transactions and prevent deadlock.",
@@ -7010,14 +7010,14 @@
       "orderingDependency": "Within the offload posting transaction, SELECT inventory FOR UPDATE precedes computing corrected quantity*rate and updating that same stock row; moving the read outside the transaction risks costing corruption."
     },
     {
-      "id": "P6D-394c8eb86c50",
+      "id": "P6D-a322653b853f",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Syncing voucher-linked order charges locks the affected order before recalculating its totals.",
       "orderingDependency": "For each changed charge, SELECT customer_orders FOR UPDATE is deliberately ordered before recalculateOrderTotals and invoice-balance sync to serialize concurrent charge changes."
     },
     {
-      "id": "P6D-98cd92f9233d",
+      "id": "P6D-83692ef82d22",
       "reviewedAt": "2026-11-23",
       "status": "transaction-order-dependency",
       "rationale": "Syncing voucher-linked order charges locks customer invoice balances before applying recalculated order amounts.",
@@ -7870,6 +7870,36 @@
       "rationale": "A sale leaving optional status requires an inventory availability check under lock for each distinct item. The query is unchanged; its file moved to services.",
       "status": "transaction-order-dependency",
       "orderingDependency": "Aggregate the required quantities and take FOR UPDATE locks in sorted stock item order for this company and location. Validate the locked quantity before applying the toggle."
+    },
+    {
+      "id": "P6D-d27ed1e0c08c",
+      "reviewedAt": "2026-12-26",
+      "rationale": "Each product of a bulk rename is committed on its own, so a failure keeps the renames already made. The queries are unchanged; the file was only reformatted.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "Each transaction holds the lock on one product while it renames the product and its bales. One transaction for the whole list would hold every product lock until the last bale update."
+    },
+    {
+      "id": "P6D-7f86e5f7f1a3",
+      "reviewedAt": "2026-12-26",
+      "rationale": "A rename compares the locked product's current name with the new one to decide whether its bales must be updated.",
+      "status": "transaction-order-dependency",
+      "orderingDependency": "The FOR UPDATE read must come before the update of the same product in the same transaction. A name read before the loop could be out of date."
+    },
+    {
+      "id": "P6D-0a827fffd15e",
+      "reviewedAt": "2026-12-27",
+      "rationale": "A new location code must be free across all companies, so candidates are tried in order until one is unused. The query is unchanged; its file moved to services.",
+      "status": "intentional-full-read",
+      "maximumRows": 100,
+      "boundingEvidence": "Each lookup reads at most one row. The loop stops at the first free code, normally the first try, and never makes more than 100 attempts before it fails."
+    },
+    {
+      "id": "P6D-3b0c91cedfcc",
+      "reviewedAt": "2026-12-27",
+      "rationale": "A migration step checks that each step it depends on has completed for the same pair of companies, and names the first one missing. The query is unchanged; its file moved to services.",
+      "status": "intentional-full-read",
+      "maximumRows": 1,
+      "boundingEvidence": "The list of dependencies is a constant in the same file and every step has exactly one, so one row at most is read."
     }
   ]
 }

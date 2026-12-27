@@ -10,7 +10,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { pn, getCompanyRow, logRun, trackRow } from "./_helpers";
+import { pn, getCompanyRow, logRun, trackRow } from "../../services/sp-migration/_helpers";
 import { parseMoneyInput, roundCents, toMoney } from "../../lib/money";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { defined } from "@shared/defined";

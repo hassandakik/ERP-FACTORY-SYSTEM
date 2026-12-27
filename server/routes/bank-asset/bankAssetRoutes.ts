@@ -3,35 +3,26 @@ import type { Request as HttpRequest } from "express";
 import type { Express } from "express";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { createHash } from "crypto";
-import { db } from "../../db";
+
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { spreadsheetUpload, logAudit } from "../helpers/_helpers";
-import { fixedAssets } from "@shared/schema";
-import { eq, and, sql, isNull } from "drizzle-orm";
-import { buildAuditChanges } from "../../services/audit";
+import { spreadsheetUpload } from "../helpers/_helpers";
 
 import { readExcel, sheetToJson } from "../../excelHelper";
 import { parsePoImportSheetRows } from "../import/poImportExcelParser";
-import { parseFactoryTripPoIdentity } from "../import/factoryDispatchPoImportGuard";
-import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "../import/factoryDispatchPoImportReceipt";
-import { toMoney } from "../../lib/money";
+import { parseFactoryTripPoIdentity } from "../../services/import/factoryDispatchPoImportGuard";
+import {
+  FactoryTripPoReceiptError,
+  inspectFactoryTripPoReceipt,
+} from "../../services/import/factoryDispatchPoImportReceipt";
+
 import { registerFixedAssetRoutes } from "./registerFixedAssetRoutes";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-export const FIXED_ASSET_HAS_OPENING_CODE = "FIXED_ASSET_HAS_OPENING" as const;
-export const FIXED_ASSET_HAS_OPENING_MESSAGE =
-  "This fixed asset has an opening balance, so it cannot be deleted. Move the balance with a journal first.";
-export const FIXED_ASSET_HAS_ENTRIES_CODE = "FIXED_ASSET_HAS_ENTRIES" as const;
-export const FIXED_ASSET_HAS_ENTRIES_MESSAGE =
-  "This fixed asset has voucher lines, so it cannot be deleted. Deactivate it instead.";
-
-const deleteFixedAssetInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-// Multipart: the file is read by multer; the parse step takes no form fields.
-const poImportParseInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+import { deleteFixedAssetInput, poImportParseInput } from "../../services/bank-asset/fixedAssetRules";
+import { deleteFixedAsset } from "../../services/bank-asset/deleteFixedAsset";
 
 export function registerBankAssetRoutes(app: Express) {
   registerFixedAssetRoutes(app);
@@ -52,47 +43,11 @@ export function registerBankAssetRoutes(app: Express) {
         const id = parseInt(req.params.id);
         if (isNaN(id)) return res.status(400).json({ message: "Invalid asset ID" });
 
-        const outcome = await db.transaction(async (tx) => {
-          const [asset] = await tx
-            .select()
-            .from(fixedAssets)
-            .where(and(eq(fixedAssets.id, id), eq(fixedAssets.companyId, companyId), isNull(fixedAssets.deletedAt)))
-            .for("update");
-          if (!asset) return { status: 404 as const, body: { message: "Fixed asset not found" } };
-          if (!toMoney(asset.openingBalance).isZero()) {
-            return {
-              status: 409 as const,
-              body: { message: FIXED_ASSET_HAS_OPENING_MESSAGE, code: FIXED_ASSET_HAS_OPENING_CODE },
-            };
-          }
-          const entryCheck = await tx.execute<{ cnt: string } & Record<string, unknown>>(
-            sql`SELECT COUNT(*)::text AS cnt FROM voucher_entries WHERE fixed_asset_id = ${id}`
-          );
-          if (Number(entryCheck.rows[0]?.cnt ?? 0) > 0) {
-            return {
-              status: 409 as const,
-              body: { message: FIXED_ASSET_HAS_ENTRIES_MESSAGE, code: FIXED_ASSET_HAS_ENTRIES_CODE },
-            };
-          }
-          const [deleted] = await tx
-            .update(fixedAssets)
-            .set({ deletedAt: new Date(), active: false })
-            .where(eq(fixedAssets.id, id))
-            .returning();
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || "unknown",
-              companyId,
-              action: "delete",
-              tableName: "fixed_assets",
-              recordId: deleted.id,
-              recordIdentifier: deleted.name,
-              changes: buildAuditChanges(asset, deleted, ["code", "name", "category", "purchaseAmount", "active"]),
-            },
-            tx
-          );
-          return { status: 200 as const, body: { message: "Fixed asset deleted successfully" } };
+        const outcome = await deleteFixedAsset({
+          id,
+          companyId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.status(outcome.status).json(outcome.body);
       } catch (error: unknown) {

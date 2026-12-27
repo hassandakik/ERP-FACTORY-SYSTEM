@@ -5,7 +5,7 @@ import { logger } from "../../lib/logger";
 import { notifyFactoryCommitted } from "../../lib/factoryLifecycleNotifications";
 import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { generateFactoryPayrollBatch } from "../../services/payroll/factoryPayrollGenerationService";
 import { PayrollPeriodOverlapError } from "../../services/payroll/payrollPeriodOverlapPolicy";
 import { z } from "zod";

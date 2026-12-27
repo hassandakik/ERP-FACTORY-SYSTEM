@@ -2,10 +2,10 @@
 import type { Request, Response } from "express";
 import { storage } from "../../storage";
 import { supplierService } from "../suppliers/supplierService";
-import { collectPreviewItemErrors, findPreviewContainer } from "./po-import-preview";
+import { collectPreviewItemErrors, findPreviewContainer } from "../../services/import/po-import-preview";
 import { applyExplicitImportCurrency } from "./poImportCurrency";
-import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
-import { inspectFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import { validateFactoryDispatchPoImport } from "../../services/import/factoryDispatchPoImportGuard";
+import { inspectFactoryTripPoReceipt } from "../../services/import/factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** Server-side validation, mandatory before import: supplier, preview rows, Factory trip and currency. */

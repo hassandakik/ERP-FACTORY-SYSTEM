@@ -6,7 +6,7 @@ import { rowInserter } from "./helpers/insertRow";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { vouchers } from "../shared/schema";
-import { syncFactoryChargeVoucherEditTx } from "../server/routes/vouchers/transfer/factoryChargeVoucherSync";
+import { syncFactoryChargeVoucherEditTx } from "../server/services/vouchers/transfer/factoryChargeVoucherSync";
 
 const bale = (w: FactoryWorld, reference: string, status: string, more = { article: "SHOE", kg: 40 }) =>
   w.one(

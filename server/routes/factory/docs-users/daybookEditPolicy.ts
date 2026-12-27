@@ -2,7 +2,7 @@ import type { Request } from "express";
 import { getClientDate } from "../../../lib/dateUtils";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../lib/money";
 import { reverseTargetBonusPayment } from "../../../services/factory/target-bonus-payment/targetBonusPaymentService";
-import { reverseWeeklyBonusPayment } from "../../../services/factory/weeklyBonusPaymentService";
+import { reverseWeeklyBonusPayment } from "../../../services/factory/weeklyBonusPaymentReversal";
 
 /**
  * Posting source types of the factory employee cash vouchers whose void moves

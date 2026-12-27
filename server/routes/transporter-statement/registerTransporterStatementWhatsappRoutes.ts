@@ -1,4 +1,5 @@
 // Extracted from ./transporterStatementRoutes.ts to keep that module under the source-size cap.
+import { loadFileDates } from "../../lib/fileDates";
 import { utcToday } from "../../lib/dateUtils";
 import type { Express } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -9,51 +10,24 @@ import { ledgerAccounts } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseId } from "../../lib/parseId";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import {
   getActiveRecipients,
   sendWhatsAppFileToChatId,
   sendWhatsAppTextToChatId,
 } from "../../services/whatsappService";
-import { toPositiveInteger } from "@shared/typeGuards";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import type Decimal from "decimal.js";
-import type { TransporterSummaryRow, AllocationTotalRow } from "./transporterStatementRows";
-import { registerTransporterSettingsRoutes, accountParams } from "./registerTransporterSettingsRoutes";
+import type { TransporterSummaryRow } from "../../services/transporter-statement/transporterStatementRows";
+import { registerTransporterSettingsRoutes } from "./registerTransporterSettingsRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { addDays, extractContainerNumber, type TransporterStatementRow } from "./transporterStatementRows";
-
-// ── helpers ──────────────────────────────────────────────────────────────────
-
-const sendWhatsappInput = {
-  params: accountParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    dateFrom: z.string().optional(),
-    dateTo: z.string().optional(),
-    imageBase64: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
-
-async function loadPaidByCreditEntry(companyId: number) {
-  // Fetch paid amounts from allocations
-  const allocRows = await db.execute<RawQueryRow<AllocationTotalRow>>(sql`
-        SELECT credit_entry_id, SUM(allocated_amount) AS paid_amount
-        FROM transporter_payment_allocations
-        WHERE company_id = ${companyId}
-        GROUP BY credit_entry_id
-      `);
-  const buildPaidMap = () => {
-    const paidMap = new Map<number, Decimal>();
-    for (const a of allocRows.rows) {
-      const creditEntryId = toPositiveInteger(a.credit_entry_id);
-      if (creditEntryId === undefined) continue;
-      paidMap.set(creditEntryId, toMoney(a.paid_amount as string | number | null));
-    }
-    return paidMap;
-  };
-  return buildPaidMap();
-}
+import {
+  sendWhatsappInput,
+  loadPaidByCreditEntry,
+  getPeriodLine,
+  getInRange,
+  getPaid,
+} from "../../services/transporter-statement/transporterStatementWhatsappData";
 
 export function registerTransporterStatementWhatsappRoutes(app: Express) {
   registerTransporterSettingsRoutes(app);
@@ -131,7 +105,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
           `*Outstanding:  ${fmt(runningBalance)}*`,
           overdueCount > 0 ? `⚠️ ${overdueCount} entry/entries overdue` : `All entries current`,
           ``,
-          `Sent on ${new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`,
+          `Sent on ${(await loadFileDates(req.session.userId)).day(new Date())}`,
         ].join("\n");
 
         const recipients = await getActiveRecipients();
@@ -204,22 +178,4 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
       }
     }
   );
-}
-
-function getPeriodLine(dateFrom: string | undefined, dateTo: string | undefined) {
-  return dateFrom && dateTo
-    ? `Period: ${dateFrom} → ${dateTo}`
-    : dateFrom
-      ? `From: ${dateFrom}`
-      : dateTo
-        ? `To: ${dateTo}`
-        : "All time";
-}
-
-function getInRange(dateFrom: string | undefined, row: RawQueryRow<TransporterSummaryRow>, dateTo: string | undefined) {
-  return (!dateFrom || row.voucher_date >= dateFrom) && (!dateTo || row.voucher_date <= dateTo);
-}
-
-function getPaid(paidMap: Map<number, Decimal>, row: RawQueryRow<TransporterSummaryRow>) {
-  return paidMap.get(row.id) ?? new MoneyDecimal(0);
 }

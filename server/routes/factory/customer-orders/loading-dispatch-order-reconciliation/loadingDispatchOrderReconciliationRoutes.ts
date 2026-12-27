@@ -13,7 +13,7 @@ import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factor
 import {
   loadOrderDispatchReconciliationTx,
   readOrderDispatchApprovalTx,
-} from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import {
   registerOrderReconciliationReadRoute,
   path,

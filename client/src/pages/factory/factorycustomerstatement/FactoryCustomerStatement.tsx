@@ -1,27 +1,17 @@
-import { Button } from "@/components/ui/button";
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft } from "lucide-react";
 import { CustomerStatementExports } from "./CustomerStatementExports";
 import { PageHeader } from "@/components/PageHeader";
-import { fmtMoney } from "./statementHelpers";
+
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
 import { FactoryHubAccessState } from "../FactoryHubAccessState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog, factorySalesText, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
-
-const BACK_BUTTON = {
-  variant: "ghost",
-  size: "icon",
-  get "aria-label"() {
-    return factorySalesText("factory-sales.back");
-  },
-  "data-testid": "button-back",
-} as const;
+import { factorySalesCatalog, FactorySalesMessage } from "@/i18n/catalog/factory-sales";
 
 export default function FactoryCustomerStatement() {
   const { t } = useModuleTranslation(factorySalesCatalog);
@@ -99,23 +89,18 @@ export default function FactoryCustomerStatement() {
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 mb-6">
-        <Button {...BACK_BUTTON} onClick={() => model.navigate("/factory/customers")}>
-          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <PageHeader title={customer.legalName} />
+      <PageHeader
+        title={customer.legalName}
+        onBack={() => model.navigate("/factory/customers")}
+        meta={
+          <>
             <Badge variant={customer.active ? "default" : "secondary"} data-testid="badge-customer-status">
               {customer.active ? t("factory-sales.active") : t("factory-sales.inactive")}
             </Badge>
-          </div>
-          {customer.phone && (
-            <p className="text-muted-foreground text-sm mt-1" data-testid="text-customer-phone">
-              {customer.phone}
-            </p>
-          )}
-        </div>
+            {customer.phone && <span data-testid="text-customer-phone">{customer.phone}</span>}
+          </>
+        }
+      >
         {model.showStatementTab && (
           <CustomerStatementExports
             customerId={model.customerId}
@@ -124,7 +109,7 @@ export default function FactoryCustomerStatement() {
             filterDestination={model.filterDestination}
           />
         )}
-      </div>
+      </PageHeader>
 
       {statementError}
 
@@ -134,7 +119,7 @@ export default function FactoryCustomerStatement() {
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">{t("factory-sales.currentBalance")}</p>
             <p className="text-2xl font-bold font-mono" data-testid="text-current-balance">
-              {fmtMoney(currentBalance)}
+              {formatUsdTrimmed(Math.abs(currentBalance))}
             </p>
             <Badge variant="outline" className="mt-1 text-xs" data-testid="badge-balance-side">
               {currentBalanceSide}
@@ -250,7 +235,7 @@ function renderOpeningBalance(hasOpeningBalance: boolean, openingBalance: number
           <FactorySalesMessage k="factory-sales.openingBalance" />
         </p>
         <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
-          {fmtMoney(Number(openingBalance || 0))}
+          {formatUsdTrimmed(Math.abs(Number(openingBalance || 0)))}
         </p>
         <Badge variant="outline" className="mt-1 text-xs">
           {openingBalanceSide}

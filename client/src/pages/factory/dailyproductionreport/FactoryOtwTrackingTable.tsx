@@ -167,7 +167,7 @@ export function FactoryOtwTrackingTable({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 rounded-lg"
+                        className="h-8 w-8"
                         title={t("factory-production.copyContainerNumber")}
                         aria-label={t("factory-production.copyNumber", {
                           containerNumber: String(c.containerNumber || ""),
@@ -182,7 +182,7 @@ export function FactoryOtwTrackingTable({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 rounded-lg"
+                          className="h-8 w-8"
                           title={t("factory-production.editContainer")}
                           aria-label={t("factory-production.edit2", {
                             containerNumber: String(c.containerNumber || t("factory-production.container2")),
@@ -240,7 +240,6 @@ function OnTime2Section({ m }: { m: FactoryOtwTrackingTabModel }) {
       <Button
         variant={m.detailedView ? "secondary" : "outline"}
         size="sm"
-        className="h-8 rounded-lg"
         onClick={() => m.setDetailedView((v) => !v)}
         aria-pressed={m.detailedView}
         data-testid="button-otw-detailed-view"

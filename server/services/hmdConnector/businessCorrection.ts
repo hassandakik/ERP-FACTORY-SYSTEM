@@ -5,13 +5,10 @@ import { sql } from "drizzle-orm";
 import { anyBaleReferenceMaxSql } from "../../lib/factoryBaleReferenceMax";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
-import { applyRelabelTx } from "../../routes/factory/docs-users/baleRelabelRoutes";
-import { reverseOffloadForActor } from "../../routes/factory/raw-stock/createReverseOffload";
-import {
-  isReversibleStatus,
-  findConsumingMixBatchCodes,
-} from "../../routes/factory/raw-stock/findConsumingMixBatchCodes";
-import { lockPriorityScanQueueTx } from "../../routes/factory/bales/baleStatusWriteGuards";
+import { applyRelabelTx } from "../factory/docs-users/applyBaleRelabel";
+import { reverseOffloadForActor } from "../factory/raw-stock/createReverseOffload";
+import { isReversibleStatus, findConsumingMixBatchCodes } from "../factory/raw-stock/findConsumingMixBatchCodes";
+import { lockPriorityScanQueueTx } from "../factory/bales/baleStatusWriteGuards";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";

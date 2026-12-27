@@ -8,11 +8,11 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { resultRows } from "../../../../lib/queryResult";
 import { DispatchReleaseNotReadyError } from "../../../../services/factory/dispatchReleaseReadiness";
-import { OrderReconciliationError } from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
+import { OrderReconciliationError } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel";
 import {
   loadOrderDispatchReconciliationTx,
   type OrderReconciliationScope,
-} from "../loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 
 // prettier-ignore

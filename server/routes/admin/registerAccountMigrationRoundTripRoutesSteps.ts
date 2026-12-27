@@ -13,7 +13,7 @@ import {
   assertDestinationControlReferencesAreClear,
   type detachAccountMigrationControlReferences,
   restoreAccountMigrationControlReferences,
-} from "./accountMigrationControlReferences";
+} from "../../services/admin/accountMigrationControlReferences";
 import { buildMigrationVoucherPlan, type MigrationEntryLike } from "./accountMigrationBalancePlan";
 import { restoreMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import {
@@ -21,7 +21,7 @@ import {
   UNDO_ACTION,
   type findMatchingMigration,
   type lockCompanies,
-} from "./getOrCreateMigrationClearingAccount";
+} from "../../services/admin/getOrCreateMigrationClearingAccount";
 import { defined } from "@shared/defined";
 
 type RoundTripTransaction = Parameters<typeof lockCompanies>[0];

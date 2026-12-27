@@ -23,7 +23,7 @@ function EmployeeActionsTrigger({ employee }: { employee: PayrollEmployee }) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
     <DropdownMenuTrigger asChild>
-      <Button size="sm" variant="outline" className="h-8" data-testid={`button-actions-${employee.id}`}>
+      <Button size="sm" variant="outline" data-testid={`button-actions-${employee.id}`}>
         {t("payroll.actions")} <ChevronDown className="ms-1 h-3.5 w-3.5" />
       </Button>
     </DropdownMenuTrigger>

@@ -1,8 +1,8 @@
 /** Costing rules: importing a priced container, Kwacha purchases and salaries, removed late charges, and container costs on a customer statement. */
 import { describe, expect, it } from "vitest";
 import type { ParsedContainerPreview } from "../server/routes/import/poImportExcelParser";
-import { consolidateContainerCharges } from "../server/routes/factory/customers-core/containerChargeStatementRows";
-import type { FactoryStatementRow } from "../server/routes/factory/customers-core/statementRows";
+import { consolidateContainerCharges } from "../server/services/factory/customers-core/containerChargeStatementRows";
+import type { FactoryStatementRow } from "../server/services/factory/customers-core/statementRows";
 import { MoneyDecimal } from "../server/lib/money";
 import {
   assertPreparedZmwPurchaseCost,

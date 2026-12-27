@@ -18,7 +18,7 @@ import {
   type GoldenCoastFreshStartHadiPaymentInput,
 } from "../../../services/accounting/golden-coast/goldenCoastFreshStartHadiPayment";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
-import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
+import { getCurrentExchangeRate } from "../../../services/helpers/exchangeRateHelpers";
 import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   FreshStartHadiRouteError,
@@ -31,8 +31,9 @@ import {
   type CompanyPair,
   type DatabaseTransaction,
   type PersistedPostingResult,
-} from "./spGoldenCoastFreshStartHadiPaymentRoutesResolvePair";
-import { balancesForPayment, handleReadiness } from "./spGoldenCoastFreshStartHadiPaymentRoutesHelpers";
+} from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentResolvePair";
+import { handleReadiness } from "./spGoldenCoastFreshStartHadiPaymentRoutesHelpers";
+import { balancesForPayment } from "../../../services/sp/golden-coast-fresh-start-hadi-payment/hadiPaymentBalances";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, numberish, spWriteFields } from "../request-schemas/spRequestSchemas";

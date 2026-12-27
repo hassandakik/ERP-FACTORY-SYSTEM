@@ -1,3 +1,4 @@
+import { loadFileDates } from "../../../../lib/fileDates";
 import { solidFill } from "../../../../lib/excelSheet";
 import { sendWorkbook } from "../../../../excelHelper";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
@@ -17,13 +18,13 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import { buildSafeFilename } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
 import {} from "@shared/schema";
-import { buildBrokerStatement } from "./_helpers";
+import { buildBrokerStatement } from "../../../../services/factory/suppliers/broker/_helpers";
 import { db } from "../../../../db";
 import {
   emptyFactorySupplierLedgerView,
   FACTORY_SUPPLIER_OPERATIONAL_MEMO_LABEL,
   loadFactorySupplierLedgerViews,
-} from "../balance/factorySupplierLedger";
+} from "../../../../services/factory/suppliers/balance/factorySupplierLedger";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import type { Worksheet } from "exceljs";
@@ -162,9 +163,7 @@ export function registerSupplierBrokerStatementRoutes(app: Express) {
       // Summary sheet
       const sumWs = wb.addWorksheet("Summary");
       sumWs.addRow([`Broker Consolidated Statement — ${data.supplier.name}`]).font = { bold: true, size: 13 };
-      sumWs.addRow([
-        `Generated: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-      ]).font = { italic: true };
+      sumWs.addRow([`Generated: ${(await loadFileDates(req.session.userId)).day(new Date())}`]).font = { italic: true };
       sumWs.addRow([]);
       addCurrencySummaryTable(sumWs, data);
       sumWs.columns = [

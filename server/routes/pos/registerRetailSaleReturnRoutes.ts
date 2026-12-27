@@ -9,21 +9,14 @@ import { retailPosSales } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { retailReturnRefusal } from "./retailCheckoutPolicy";
+import { retailReturnRefusal } from "../../services/pos/retailCheckoutPolicy";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import {
-  createRetailReturnInTx,
-  loadSaleResponse,
-  loadSaleResponses,
-} from "../../services/retail/retail-sale/retailSaleService";
-import {
-  postRetailRefundAccountingTx,
-  refundRetailPaymentsTx,
-  validateRetailShiftTx,
-} from "../../services/retail/retail-financial/retailFinancialService";
+import { loadSaleResponse, loadSaleResponses } from "../../services/retail/retail-sale/retailSaleService";
+
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { returnInput } from "./registerRetailCartRoutes";
 import { registerRetailSaleCreateRoutes } from "./registerRetailSaleCreateRoutes";
+import { returnRetailSale } from "../../services/pos/returnRetailSale";
 
 export function registerRetailSaleReturnRoutes(app: Express) {
   registerRetailSaleCreateRoutes(app);
@@ -55,59 +48,7 @@ export function registerRetailSaleReturnRoutes(app: Express) {
       const refusal = await retailReturnRefusal({ companyId, saleId, role: scope.role, ...body });
       if (refusal) return res.status(refusal.status).json(refusal.body);
 
-      const result = await db.transaction(async (tx) => {
-        const returned = await createRetailReturnInTx(tx, {
-          companyId,
-          saleId,
-          locationId: body.locationId,
-          idempotencyKey: body.idempotencyKey,
-          notes: body.notes ?? null,
-          items: body.items,
-          userId,
-        });
-        if (!returned.replayed) {
-          const shift = await validateRetailShiftTx(tx, {
-            companyId,
-            locationId: body.locationId,
-            userId,
-            shiftId: body.shiftId ?? null,
-          });
-          const refunds = await refundRetailPaymentsTx(tx, {
-            companyId,
-            saleId,
-            locationId: body.locationId,
-            shiftId: shift?.id ?? null,
-            refundAmount: returned.refundAmount,
-            idempotencyKey: body.idempotencyKey,
-            destination: body.refundDestination,
-            refundAccount: { ledgerAccountId: body.refundLedgerAccountId, bankAccountId: body.refundBankAccountId },
-            userId,
-          });
-          const refundPosting = await postRetailRefundAccountingTx(tx, {
-            companyId,
-            locationId: body.locationId,
-            saleId,
-            sourceType: "retail-pos-return",
-            sourceId: String(returned.returnId),
-            idempotencyKey: `retail-pos-return:${returned.returnId}`,
-            refundAmount: returned.refundAmount,
-            refundTaxAmount: returned.refundTaxAmount,
-            restoredCost: returned.costValue,
-            refunds,
-            userId,
-            username: req.user?.username ?? null,
-          });
-          // Wave 17 (D): what the refund journal did not put back on Retail inventory.
-          await returned.stockValue?.post({
-            kind: "return",
-            sourceId: returned.returnId,
-            description: `Retail return #${returned.returnId} for sale #${saleId}`,
-            actor: { userId, username: req.user?.username ?? null },
-            alreadyDebited: refundPosting.costReversed ? returned.costValue : undefined,
-          });
-        }
-        return returned;
-      });
+      const result = await returnRetailSale({ companyId, saleId, body, userId, requestUsername: req.user?.username });
 
       res.status(result.replayed ? 200 : 201).json({
         returnId: result.returnId,

@@ -28,7 +28,7 @@ import { FACTORY_BALE_MIRROR_STOCK } from "../server/services/accounting/perpetu
 import { syncStockAdjustmentInventoryTx } from "../server/services/accounting/perpetualInventory/stockAdjustments";
 import { OFFLOAD_CURRENCY_UNCONFIRMED_CODE } from "../server/services/containers/offload-lifecycle/execute";
 import { companyStockValuation } from "../server/services/inventory/stock-valuation/stockValuation";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../server/services/helpers/inventoryHistoryHelpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
 

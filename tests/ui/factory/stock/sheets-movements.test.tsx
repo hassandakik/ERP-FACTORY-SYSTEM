@@ -89,7 +89,7 @@ describe("Sheets and sacks movement log", () => {
       "Purple Sheet 50kgSheet↑ IN5500$0.25$125.00Delivery"
     );
     expect(latest.getByText("Day total").closest("tr")).toHaveTextContent("Day total+500−120Net +380 pcs");
-    expect(days[0].closest("div.rounded-xl")).toHaveTextContent("Dec 3, 2026+500-120Net: +380 pcs");
+    expect(days[0].closest("div.rounded-xl")).toHaveTextContent("03/12/2026+500-120Net: +380 pcs");
     const earlier = within(days[1]);
     expect(earlier.getByText("Strapping Tape").closest("tr")).toHaveTextContent(
       "Strapping TapeOther⟳ ADJ—7$2.00$14.00—"
@@ -134,7 +134,7 @@ describe("Sheets and sacks movement log", () => {
     });
     expect(await screen.findByText("Could not load movement records")).toBeInTheDocument();
     fail = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Transactions")).toBeInTheDocument();
   });
 

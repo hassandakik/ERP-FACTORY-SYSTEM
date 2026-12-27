@@ -20,7 +20,7 @@ vi.mock("../server/services/pos/edit/posEditSaleHelpers", () => ({
 vi.mock("../server/services/pos/edit/updateSaleService", () => ({
   applyPosSaleUpdateTx: (...args: unknown[]) => h.update(...args),
 }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: (...args: unknown[]) => h.audit(...args) }));
+vi.mock("../server/services/helpers/auditHelpers", () => ({ logAudit: (...args: unknown[]) => h.audit(...args) }));
 
 import {
   applyPosItemReplacements,

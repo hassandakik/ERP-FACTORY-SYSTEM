@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { StatusBadge, formatNativePurchase, SalePriceBreakdown, type MarketRow } from "./itemMarketAnalysisParts";
 import type { ItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisCompanyRow } from "./ItemMarketAnalysisCompanyRow";
@@ -166,7 +166,7 @@ export function MarketGroupRows({ group, m }: { group: MarketGroup; m: ItemMarke
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-2"
+            className="gap-1.5 px-2"
             onClick={() => {
               m.setExpandedItemCode(expanded ? null : group.itemKey);
               m.setExpandedSalePriceKey(null);
@@ -225,7 +225,7 @@ export function MarketItemRows({ row, m }: { row: MarketRow; m: ItemMarketAnalys
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 max-w-[280px] gap-1.5 px-2"
+            className="max-w-[280px] gap-1.5 px-2"
             onClick={() => m.setExpandedSalePriceKey(salePriceExpanded ? null : rowKey)}
           >
             {salePriceExpanded ? (

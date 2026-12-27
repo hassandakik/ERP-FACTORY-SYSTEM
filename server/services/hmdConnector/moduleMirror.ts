@@ -4,7 +4,7 @@ import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import { intercompanyPosConfigs } from "@shared/schema";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
-import { postSaleMirrorTx } from "../../routes/helpers/intercompanyHelpersHelpers";
+import { postSaleMirrorTx } from "../helpers/intercompanyHelpersHelpers";
 import { connectorTransaction } from "./connectorTransaction";
 import { erpAdmin, one } from "./moduleSupport";
 import { openPeriodRevision } from "./accountingMutationSupport";

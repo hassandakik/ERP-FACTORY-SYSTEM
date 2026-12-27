@@ -6,9 +6,9 @@ import {
   PERPETUAL_STOCK_ACCOUNT_CODES,
   type AccountLike,
 } from "../../../netPositionHelper";
-import { getCustomerLedgerAndMemo } from "../customers-core/customerLedgerSplit";
+import { getCustomerLedgerAndMemo } from "../../../services/factory/customers-core/customerLedgerSplit";
 import { MoneyDecimal } from "../../../lib/money";
-import type { loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
+import type { loadNetPositionLedgerBalances } from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 
 type LoadNetPositionLedgerBalancesResult = Awaited<ReturnType<typeof loadNetPositionLedgerBalances>>;

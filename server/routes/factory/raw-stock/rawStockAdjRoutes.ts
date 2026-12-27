@@ -13,15 +13,15 @@ import {
   factoryRawStock,
   factoryMixBatches,
   factoryMixBatchSources,
-  factoryDaybookEntries,
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
-import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
+
 import { ZERO, registerRawStockAdjustmentReadRoutes } from "./registerRawStockAdjustmentReadRoutes";
 import { registerRawStockAdjustmentDeleteRoute } from "./registerRawStockAdjustmentDeleteRoute";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { deleteRawStockReceipt } from "../../../services/factory/raw-stock/deleteRawStockReceipt";
 
 export function registerRawStockAdjRoutes(app: Express) {
   registerRawStockAdjustmentReadRoutes(app);
@@ -141,28 +141,7 @@ function registerRawStockReceiptEditRoutes(app: Express) {
           });
         }
 
-        await db.transaction(async (tx) => {
-          // Soft-delete the raw stock record
-          await tx
-            .update(factoryRawStock)
-            .set({ deletedAt: new Date() })
-            .where(and(eq(factoryRawStock.id, rawStockId), eq(factoryRawStock.companyId, companyId)));
-          // Wave 14: a commission held on this row leaves the ledger with it.
-          if (toMoney(row.commissionAmount ?? 0).greaterThan(0)) {
-            await syncContainerCommissionJournalTx(tx, companyId, row.containerId);
-          }
-
-          // Delete linked OFFLOAD_RAW_STOCK daybook entry
-          await tx
-            .delete(factoryDaybookEntries)
-            .where(
-              and(
-                eq(factoryDaybookEntries.companyId, companyId),
-                eq(factoryDaybookEntries.txType, "OFFLOAD_RAW_STOCK"),
-                eq(factoryDaybookEntries.referenceId, rawStockId)
-              )
-            );
-        });
+        await deleteRawStockReceipt({ rawStockId, companyId, row });
 
         res.json({ success: true });
       } catch (error: unknown) {

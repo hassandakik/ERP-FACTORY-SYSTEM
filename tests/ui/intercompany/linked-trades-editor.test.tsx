@@ -124,11 +124,11 @@ describe("the linked purchase order", () => {
     });
     expect(await screen.findByText("No linked access")).toBeInTheDocument();
     page.api.get(`${BASE}/linked-trades`, { trades: [trade()] });
-    await page.user.click(button("Retry"));
+    await page.user.click(button("Try again"));
     await page.user.click(await screen.findByRole("button", { name: /^MSCU1/ }));
     expect(await screen.findByText("Request failed")).toBeInTheDocument();
     page.api.get(`${BASE}/linked-trades/:id`, detail);
-    await page.user.click(button("Retry"));
+    await page.user.click(button("Try again"));
     expect(await screen.findByLabelText("Quantity for line 21")).toHaveValue("10");
   });
 

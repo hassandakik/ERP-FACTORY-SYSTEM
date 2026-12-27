@@ -8,7 +8,7 @@ import { defined } from "@shared/defined";
 import type {
   CombinedInvoiceScope,
   LoadedPlan,
-} from "../../routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTxHelpers";
+} from "./customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTxHelpers";
 import { MoneyDecimal } from "../../lib/money";
 export type InvoiceTransaction = DbTransaction;
 export { customerLedgerAccountTx };

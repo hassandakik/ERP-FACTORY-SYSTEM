@@ -1,5 +1,5 @@
 import { defined } from "@shared/defined";
-import type { IntercoFreightOpts } from "../resolveIntercoParentVoucher";
+import type { IntercoFreightOpts } from "../../../services/containers/resolveIntercoParentVoucher";
 import type { poFreightContext } from "./costingHelpers";
 
 type PoFreightContext = ReturnType<typeof poFreightContext>;

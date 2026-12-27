@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatDate } from "@/lib/format";
 import { labelled } from "../../shared/factoryA11yProps";
 import { badgePct, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
@@ -192,7 +192,7 @@ export function RawStockOperationsPanelSection({
                               {b.name ? <span className="text-muted-foreground"> — {b.name}</span> : null}
                             </TableCell>
                             <TableCell className="text-xs text-muted-foreground">
-                              {b.batchDate ? new Date(b.batchDate).toLocaleDateString() : "—"}
+                              {b.batchDate ? formatDate(b.batchDate) : "—"}
                             </TableCell>
                             <TableCell>
                               <Badge

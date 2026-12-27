@@ -1,26 +1,20 @@
 import { isOrderUnavailable, buildMatchConditions, buildProposedForThisArticle } from "./bulkImportMatching";
 import { importedBaleIdentity } from "./importedBaleIdentity";
-/**
- * baleScanningRoutes: OrderBaleBulkImport endpoints.
- *
- * Registered by ./index.ts in the original order; Express resolves
- * first-match, so that order is behaviour.
- */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
-import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
-import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
+import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { advanceSatisfiedPriorityScanConfigs } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
+import { factoryBales, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
-import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
+import { resolveScannedBalePrice } from "../../../../services/factory/customer-orders/bale-scanning/scannedBalePrice";
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
@@ -28,24 +22,7 @@ import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
 import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 import { orderAnswer } from "../bookingInfo";
 import { readOrder } from "../../../../services/factory/customer-orders/readOrder";
-
-/** The proforma line for the bale's article, when the order was built from a proforma. */
-async function findProformaPriceTx(tx: DbTransaction, proformaId: number | null, effectiveArticleCode: string) {
-  let proformaPrice: ScannedBaleProformaPrice | null = null;
-  if (proformaId) {
-    const [pl] = await tx
-      .select()
-      .from(customerProformaLines)
-      .where(
-        and(
-          eq(customerProformaLines.proformaId, proformaId),
-          sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
-        )
-      );
-    proformaPrice = pl ?? null;
-  }
-  return proformaPrice;
-}
+import { findProformaPriceTx } from "../../../../services/factory/customer-orders/bale-scanning/bulkImportBale";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(

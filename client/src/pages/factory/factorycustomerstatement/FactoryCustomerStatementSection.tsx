@@ -1,4 +1,5 @@
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
+import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -136,7 +137,7 @@ export function FactoryCustomerStatementSection({
                   />
                 </TableCell>
                 <TableCell className="text-end text-xs text-muted-foreground whitespace-nowrap">
-                  {entry.updated_at ? new Date(entry.updated_at).toLocaleDateString() : "-"}
+                  {entry.updated_at ? formatDate(entry.updated_at) : "-"}
                 </TableCell>
                 <TableCell>
                   {recordChanges.allowed && (

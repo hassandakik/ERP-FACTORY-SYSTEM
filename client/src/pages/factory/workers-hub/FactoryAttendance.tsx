@@ -1,9 +1,10 @@
+import { formatWeekdayDate } from "@/lib/format";
 import { ErrorState } from "@/components/ui/page-state";
 import { FactoryMachineAttendanceCard } from "../factoryattendance/machine/FactoryMachineAttendanceCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays } from "lucide-react";
-import { formatDate } from "../factoryattendance/utils";
+
 import { PerWorkerView } from "../factoryattendance/components/PerWorkerView";
 import { AttendanceSummaryGrid } from "../factoryattendance/components/AttendanceSummaryGrid";
 import { AttendanceReportImage } from "../factoryattendance/components/AttendanceReportImage";
@@ -73,7 +74,7 @@ export default function FactoryAttendance() {
 
         {mode === "perWorker" ? (
           <div className="space-y-3">
-            <Button variant="outline" size="sm" className="rounded-xl" onClick={showDailyAttendance}>
+            <Button variant="outline" size="sm" onClick={showDailyAttendance}>
               <CalendarDays className="me-1.5 h-4 w-4" />
               {t("factory-staff.backToAttendance")}
             </Button>
@@ -165,7 +166,7 @@ function AttendanceDateBadges({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant="outline" className="rounded-full bg-background/50 px-2.5 py-1 text-[11px] font-medium">
-        {formatDate(selectedDate)}
+        {formatWeekdayDate(selectedDate)}
       </Badge>
       {selectedDate < attendanceToday() && !canEditPastWithoutPassword([selectedDate]) && (
         <Badge variant="secondary" className="rounded-full">

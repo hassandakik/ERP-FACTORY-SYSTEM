@@ -18,7 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useFactoryOpeningBalanceEditState } from "./useFactoryOpeningBalanceEditState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";

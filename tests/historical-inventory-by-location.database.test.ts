@@ -12,7 +12,7 @@ import { sumMoney } from "../server/lib/money";
 import {
   calculateHistoricalInventoryByLocation,
   calculateHistoricalLocationInventory,
-} from "../server/routes/helpers/inventoryHistoryHelpers";
+} from "../server/services/helpers/inventoryHistoryHelpers";
 import { companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
 import { getStockInSalesReport } from "../server/services/reports/stockInSalesReportService";
 import { returnedIds } from "./helpers/mixedVoucherLedger";

@@ -1331,7 +1331,7 @@
   },
   {
     "en": "Cash/Bank account is required",
-    "ar": "حساب النقد أو البنك مطلوب",
+    "ar": "حساب النقدية أو البنك مطلوب",
     "fr": "Le compte Espèces ou Banque est requis"
   },
   {
@@ -1762,7 +1762,7 @@
   {
     "en": "Intercompany Payment Request",
     "ar": "طلب دفع بين الشركات",
-    "fr": "Demande de paiement interentreprises"
+    "fr": "Demande de paiement intersociétés"
   },
   {
     "en": "Payment request from voucher ${voucherNumber} — ${description || \"\"}",
@@ -1906,7 +1906,7 @@
   },
   {
     "en": "Cash/bank account not found",
-    "ar": "لم يتم العثور على حساب النقد أو البنك",
+    "ar": "لم يتم العثور على حساب النقدية أو البنك",
     "fr": "Compte Espèces ou Banque introuvable"
   },
   {
@@ -2156,7 +2156,7 @@
   },
   {
     "en": "Invalid cash ledger account",
-    "ar": "حساب النقد في دفتر الأستاذ غير صالح",
+    "ar": "حساب النقدية في دفتر الأستاذ غير صالح",
     "fr": "Compte de trésorerie du grand livre invalide"
   },
   {
@@ -2208,7 +2208,7 @@
   {
     "en": "Cross-company access requires a privileged role",
     "ar": "الوصول بين الشركات يتطلب دورًا ذا صلاحيات",
-    "fr": "L’accès inter-entreprises requiert un rôle privilégié"
+    "fr": "L’accès intersociétés requiert un rôle privilégié"
   },
   {
     "en": "No access to this company",
@@ -2838,7 +2838,7 @@
   {
     "en": "One or more selected workers are inactive or belong to another company",
     "ar": "عامل واحد أو أكثر من العمال المحددين غير نشط أو يتبع شركة أخرى",
-    "fr": "Un ou plusieurs travailleurs sélectionnés sont inactifs ou appartiennent à une autre société"
+    "fr": "Un ou plusieurs ouvriers sélectionnés sont inactifs ou appartiennent à une autre société"
   },
   {
     "en": "Effective date cannot be before the current rule start (${current.effectiveFrom})",
@@ -2902,23 +2902,23 @@
   },
   {
     "en": "Payroll bulk paid: ${normalizedIds.length} worker${normalizedIds.length !== 1 ? \"s\" : \"\"}",
-    "ar": "تم دفع الرواتب جماعياً لـ {0} عامل{1}",
-    "fr": "Paie groupée versée à {0} travailleur{1}"
+    "ar": "تم دفع الرواتب جماعياً لـ {0} عامل",
+    "fr": "Paie groupée versée à {0} ouvrier(s)"
   },
   {
     "en": "A production position cannot be assigned without a worker",
     "ar": "لا يمكن تعيين منصب إنتاج دون عامل",
-    "fr": "Un poste de production ne peut pas être attribué sans travailleur"
+    "fr": "Un poste de production ne peut pas être attribué sans ouvrier"
   },
   {
     "en": "Invalid worker selection",
     "ar": "اختيار العامل غير صالح",
-    "fr": "Sélection de travailleur invalide"
+    "fr": "Sélection d’ouvrier invalide"
   },
   {
     "en": "Selected worker is inactive or belongs to another company",
     "ar": "العامل المحدد غير نشط أو يتبع شركة أخرى",
-    "fr": "Le travailleur sélectionné est inactif ou appartient à une autre société"
+    "fr": "L’ouvrier sélectionné est inactif ou appartient à une autre société"
   },
   {
     "en": "Invalid production position selected for ${worker.fullName}",
@@ -2938,7 +2938,7 @@
   {
     "en": "Payroll generated — Worker #${worker.id} (${worker.fullName || worker.employeeCode || \"\"}). Period: ${input.startDate} to ${input.endDate}. Net: $${finalNetSalary.toFixed(2)}",
     "ar": "تم إنشاء الرواتب — العامل رقم {0} ({1}). الفترة: {2} إلى {3}. الصافي: ${4}",
-    "fr": "Paie générée — Travailleur n° {0} ({1}). Période : {2} à {3}. Net : ${4}"
+    "fr": "Paie générée — Ouvrier n° {0} ({1}). Période : {2} à {3}. Net : ${4}"
   },
   {
     "en": "Could not create production bonus proposal",
@@ -3017,8 +3017,8 @@
   },
   {
     "en": "Voucher has no location",
-    "ar": "القسيمة ليس لها موقع",
-    "fr": "Le bon n’a aucun emplacement"
+    "ar": "ليس للسند موقع",
+    "fr": "La pièce n’a pas d’emplacement"
   },
   {
     "en": "PDF generation failed: invalid or empty PDF",
@@ -3397,8 +3397,8 @@
   },
   {
     "en": "Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Scan again to bypass.",
-    "ar": "الكمية التي تم تجاوزها{{0}}/{{1}}الشاشة مرة أخرى",
-    "fr": "Quantité dépassée ({{0}}/{{1}}). Scannez encore pour contourner."
+    "ar": "تم تجاوز الكمية ({0}/{1}). امسح مرة أخرى للتجاوز.",
+    "fr": "Quantité dépassée ({0}/{1}). Scannez à nouveau pour passer outre."
   },
   {
     "en": "Existing loaded bales exceed or do not match the selected proforma capacity",
@@ -4003,7 +4003,7 @@
   {
     "en": "Duty on container ${container.containerNumber}",
     "ar": "رسوم جمركية على الحاوية {0}",
-    "fr": "Droits de douane du conteneur {0}"
+    "fr": "Droits de douane sur le conteneur {0}"
   },
   {
     "en": "Duty incurred - container ${container.containerNumber}",

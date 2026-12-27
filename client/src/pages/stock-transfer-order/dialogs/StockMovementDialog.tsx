@@ -86,10 +86,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
   const hasMovement = monthlyData.some(
     (month) => month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0
   );
-  const formatQty = (value: number) =>
-    value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  const formatRate = (value: number) =>
-    value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatRate = (value: number) => formatNumber(value, { minimumFractionDigits: 2, zero: "—" });
   const formatValue = (value: number) => (value === 0 ? "—" : props.formatAmount(value));
 
   return (
@@ -150,7 +147,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                     >
                       <td className="font-medium px-3 py-2 border-e">{month.monthName}</td>
                       <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                        {formatQty(month.openingQty)}
+                        {formatNumber(month.openingQty, { zero: "—" })}
                       </td>
                       <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
                         {formatRate(month.openingRate)}
@@ -158,7 +155,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                       <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
                         {formatValue(month.openingValue)}
                       </td>
-                      <MonthInwardCell month={month} props={props} formatQty={formatQty} />
+                      <MonthInwardCell month={month} props={props} />
                       <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
                         {formatRate(month.inwardRate)}
                       </td>
@@ -180,7 +177,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                         )}
                         title={month.outwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
                       >
-                        {formatQty(month.outwardQty)}
+                        {formatNumber(month.outwardQty, { zero: "—" })}
                       </td>
                       <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
                         {formatRate(month.outwardRate)}
@@ -189,7 +186,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                         {formatValue(month.outwardValue)}
                       </td>
                       <td className="text-end px-3 py-2 tabular-nums font-semibold text-foreground">
-                        {formatQty(month.closingQty)}
+                        {formatNumber(month.closingQty, { zero: "—" })}
                       </td>
                       <td className="text-end px-3 py-2 tabular-nums font-medium">{formatRate(month.closingRate)}</td>
                       <td className="text-end px-3 py-2 tabular-nums font-medium">{formatValue(month.closingValue)}</td>
@@ -202,7 +199,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                   <tr className="bg-muted font-bold border-t-2">
                     <td className="px-3 py-2 border-e">{t("stock-transfer-order.total")}</td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                      {formatQty(typedHistoryData.grandTotal.openingQty)}
+                      {formatNumber(typedHistoryData.grandTotal.openingQty, { zero: "—" })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
                       {formatRate(typedHistoryData.grandTotal.openingRate)}
@@ -211,7 +208,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                       {formatValue(typedHistoryData.grandTotal.openingValue)}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                      {formatQty(typedHistoryData.grandTotal.inwardQty)}
+                      {formatNumber(typedHistoryData.grandTotal.inwardQty, { zero: "—" })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
                       {formatRate(typedHistoryData.grandTotal.inwardRate)}
@@ -220,7 +217,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                       {formatValue(typedHistoryData.grandTotal.inwardValue)}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                      {formatQty(typedHistoryData.grandTotal.outwardQty)}
+                      {formatNumber(typedHistoryData.grandTotal.outwardQty, { zero: "—" })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
                       {formatRate(typedHistoryData.grandTotal.outwardRate)}
@@ -229,7 +226,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
                       {formatValue(typedHistoryData.grandTotal.outwardValue)}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums text-foreground">
-                      {formatQty(typedHistoryData.grandTotal.closingQty)}
+                      {formatNumber(typedHistoryData.grandTotal.closingQty, { zero: "—" })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums">
                       {formatRate(typedHistoryData.grandTotal.closingRate)}
@@ -250,15 +247,7 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
   );
 }
 
-function MonthInwardCell({
-  month,
-  props,
-  formatQty,
-}: {
-  month: MonthlyStockMovement;
-  props: StockMovementDialogProps;
-  formatQty: (value: number) => string;
-}) {
+function MonthInwardCell({ month, props }: { month: MonthlyStockMovement; props: StockMovementDialogProps }) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
   return (
     <td
@@ -276,7 +265,7 @@ function MonthInwardCell({
       )}
       title={month.inwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
     >
-      {formatQty(month.inwardQty)}
+      {formatNumber(month.inwardQty, { zero: "—" })}
     </td>
   );
 }

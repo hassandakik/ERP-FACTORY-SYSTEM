@@ -1,5 +1,4 @@
 import { factoryOperationalLocationPolicy } from "../../../../services/factory/operationalLocationPolicy";
-// Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
 import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 import { parseId } from "../../../../lib/parseId";
@@ -7,21 +6,15 @@ import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { storage } from "../../../../storage";
-import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
-import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
+import { customerOrders, factoryBales } from "@shared/schema";
 import { and, eq, or, sql } from "drizzle-orm";
-import { isFactorySessionLocation } from "../../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../../services/helpers/companyOwnership";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
-
-export type PickResult =
-  | {
-      ok: true;
-      bale: typeof customerOrderBales.$inferSelect;
-      line: ScannedArticleTotalsPatch["line"];
-      totals: ScannedArticleTotalsPatch["totals"];
-    }
-  | { ok: false; httpStatus: number; body: Record<string, unknown> };
+import {
+  isInvalidLocation,
+  buildUniqueIdentifierCondition,
+} from "../../../../services/factory/customer-orders/bale-scanning/validateOrderBaleScanRequest";
 
 export async function validateOrderBaleScanRequest(req: Request, res: Response) {
   const inputCheck = await readBaleScanInput(req, res);
@@ -116,20 +109,6 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   };
 }
 
-function buildUniqueIdentifierCondition(scanTrimmed: string, scanLower: string) {
-  const scanLike = `%${scanTrimmed}%`;
-
-  // Successful scans used to pay for two preflight reads before entering the
-  // transaction: one RESERVED_FOR_ORDER lookup and one product-name lookup.
-  // Fold both into the locked candidate query instead. Exact reserved unique
-  // identifiers still win so the user keeps the same descriptive error.
-  const uniqueIdentifierCondition = or(
-    sql`LOWER(${factoryBales.referenceNumber}) = ${scanLower}`,
-    sql`LOWER(${factoryBales.baleCode}) = ${scanLower}`
-  );
-  return { uniqueIdentifierCondition, scanLike };
-}
-
 function buildScannerName(req: Request): string | null {
   return req.session?.username || req.session?.name || req.session?.email || null;
 }
@@ -140,10 +119,6 @@ function getCompanyId(req: Request) {
 
 function canBypassProforma(req: Request) {
   return req.body.allowBypassProforma === true || req.body.allowBypassOverload === true;
-}
-
-function isInvalidLocation(parsedLocationId: number) {
-  return !Number.isInteger(parsedLocationId) || parsedLocationId <= 0;
 }
 
 async function readBaleScanInput(req: Request, res: Response) {

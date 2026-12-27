@@ -1,3 +1,4 @@
+import { formatScanClock } from "@/lib/format";
 import { CloudOff, Cloud, RefreshCw, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,16 +13,7 @@ import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 function timeLabel(row: PressingQueuedScan): string {
   const recorded = row.receipt?.confirmedAt || row.payload.deviceCapturedAt;
   try {
-    return new Date(recorded).toLocaleString("en-GB", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-      timeZone: PRESSING_TIME_ZONE,
-    });
+    return formatScanClock(new Date(recorded), PRESSING_TIME_ZONE, true);
   } catch {
     return recorded;
   }

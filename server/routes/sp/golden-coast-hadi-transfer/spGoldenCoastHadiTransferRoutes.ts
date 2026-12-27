@@ -5,7 +5,7 @@ import {
   GOLDEN_COAST_PHASE16_LEGACY_HADI_PATH,
   goldenCoastPhase16LegacyHadiRetiredPayload,
   phase16RequestBudget,
-} from "../goldenCoastLegacyHadiRetiredPayload";
+} from "../../../services/sp/goldenCoastLegacyHadiRetiredPayload";
 import { handleReadiness } from "./spGoldenCoastHadiTransferRoutesHandleReadiness";
 import { validateRequest } from "../../../lib/validateRequest";
 import { phase7TransferInput } from "../request-schemas/spGoldenCoastTransferSchemas";

@@ -14,7 +14,7 @@ vi.mock("../server/auth", () => {
   const pass = (_q: unknown, _s: unknown, next: () => void) => next();
   return { requireAuth: pass, requireNonPOS: pass };
 });
-vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
+vi.mock("../server/services/factoryWhatsappData", () => ({
   triggerAccountWhatsAppStatement: async () => ({ sent: false }),
 }));
 vi.mock("../server/db", async () => {

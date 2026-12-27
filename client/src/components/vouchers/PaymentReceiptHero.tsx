@@ -17,21 +17,21 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
     <div
       className="voucher-hero relative flex items-center gap-2 px-4 py-3 border-b border-border/50 overflow-hidden flex-wrap rounded-t-lg"
       style={{
-        background: `linear-gradient(135deg, ${m.accentColor}22 0%, ${m.accentColor}08 55%, transparent 100%)`,
+        background: `linear-gradient(135deg, hsl(${m.accentHsl} / 0.13) 0%, hsl(${m.accentHsl} / 0.03) 55%, transparent 100%)`,
       }}
     >
       {/* Left accent stripe */}
       <div
         className="absolute start-0 top-0 bottom-0 w-[3px] rounded-ss-lg"
-        style={{ backgroundColor: m.accentColor }}
+        style={{ backgroundColor: `hsl(${m.accentHsl})` }}
       />
 
       {/* Icon tile */}
       <div
         className="voucher-hero-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ms-2"
         style={{
-          backgroundColor: m.accentColor,
-          boxShadow: `0 2px 8px ${m.accentColor}55, inset 0 1px 0 rgba(255,255,255,0.2)`,
+          backgroundColor: `hsl(${m.accentHsl})`,
+          boxShadow: `0 2px 8px hsl(${m.accentHsl} / 0.33), inset 0 1px 0 rgba(255,255,255,0.2)`,
         }}
       >
         <m.Icon className="h-4 w-4" />
@@ -105,7 +105,7 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 shrink-0 text-xs text-muted-foreground"
+            className="shrink-0 text-muted-foreground"
             onClick={() => m.setShowEffectiveDate(true)}
             data-testid="button-show-effective-date"
           >

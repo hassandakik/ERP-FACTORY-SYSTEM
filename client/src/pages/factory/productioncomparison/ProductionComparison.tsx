@@ -1,8 +1,9 @@
+import { formatQuantity, formatNumber } from "@/lib/format";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Package, Scale, BarChart3, TrendingUp, Coins, Layers3 } from "lucide-react";
-import { fmtDateRange, fmtKg, fmtNum } from "./utils";
+import { fmtDateRange } from "./utils";
 import { useSignedDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { BaleComparisonFilters } from "./components/BaleComparisonFilters";
 import { StatCard, type StatValueTone } from "@/components/StatCard";
@@ -203,7 +204,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
             <BaleDifferenceSection m={m} />
             <StatCard
               title={t("factory-production.kilogramDifference")}
-              value={(m.kgDiff > 0 ? "+" : "") + fmtKg(m.kgDiff) + " kg"}
+              value={(m.kgDiff > 0 ? "+" : "") + formatQuantity(m.kgDiff, 1) + " kg"}
               hint={t("factory-production.vs2", {
                 labelA: String(m.labelA),
                 labelB: String(m.labelB),
@@ -223,15 +224,15 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
             <span>
               {tNode("factory-production.batchesKg", {
                 labelA: <strong className="text-foreground">{m.labelA}:</strong>,
-                fmtNum: fmtNum(m.totalABatches),
-                fmtKg: fmtKg(m.totalABatchAmount),
+                fmtNum: formatNumber(m.totalABatches),
+                fmtKg: formatQuantity(m.totalABatchAmount, 1),
               })}
             </span>
             <span>
               {tNode("factory-production.batchesKg2", {
                 labelB: <strong className="text-foreground">{m.labelB}:</strong>,
-                fmtNum: fmtNum(m.totalBBatches),
-                fmtKg: fmtKg(m.totalBBatchAmount),
+                fmtNum: formatNumber(m.totalBBatches),
+                fmtKg: formatQuantity(m.totalBBatchAmount, 1),
               })}
             </span>
             <span className="sm:ms-auto">{t("factory-production.respondsToProductionFilters")}</span>
@@ -270,7 +271,7 @@ function BaleDifferenceSection({ m }: { m: ReturnType<typeof useProductionCompar
   return (
     <StatCard
       title={t("factory-production.baleDifference")}
-      value={(m.baleDiff > 0 ? "+" : "") + fmtNum(m.baleDiff)}
+      value={(m.baleDiff > 0 ? "+" : "") + formatNumber(m.baleDiff)}
       hint={t("factory-production.vs2", {
         labelA: String(m.labelA),
         labelB: String(m.labelB),

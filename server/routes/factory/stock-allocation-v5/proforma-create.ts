@@ -14,8 +14,8 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { customerProformas, customerProformaLines, customerOrders, customerOrderExpectedLines } from "@shared/schema";
 import { eq, sql, and } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
-import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
-import { guardProformaOrderCreation } from "../customer-orders/proformaCapacityWriteGuards";
+import { acquireProformaCapacityTransactionLock } from "../../../services/factory/customer-orders/proformaCapacityConcurrency";
+import { guardProformaOrderCreation } from "../../../services/factory/customer-orders/proformaCapacityWriteGuards";
 import { z } from "zod";
 import {
   emptyQuery,

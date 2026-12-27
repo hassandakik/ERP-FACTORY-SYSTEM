@@ -173,7 +173,7 @@ describe("automatic priority printing", () => {
     let answer: object = respond(500, {});
     const page = open({ api: (api) => api.get(AUTOMATIC, () => answer) });
     const card = within(await screen.findByTestId("automatic-priority-mode-card"));
-    const retry = await card.findByRole("button", { name: "Retry" });
+    const retry = await card.findByRole("button", { name: "Try again" });
     answer = { enabled: true, canEdit: false };
     await page.user.click(retry);
     expect(await card.findByText(/Only Admin or Developer users/)).toBeInTheDocument();

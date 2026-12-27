@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { getCompanyRow, logRun, ensureTargetStockItems } from "./_helpers";
+import { getCompanyRow, logRun, ensureTargetStockItems } from "../../services/sp-migration/_helpers";
 import { registerSpMigrationStockOpeningRoutes } from "./registerSpMigrationStockOpeningRoutes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 

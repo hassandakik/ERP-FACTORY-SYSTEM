@@ -4,23 +4,30 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { inventoryCutoverRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { logger } from "../../../lib/logger";
-import { pn, validateMigrationPair } from "../migration-rehearsal/spMigrationRehearsalCommon";
+import { validateMigrationPair } from "../migration-rehearsal/spMigrationRehearsalCommon";
+import { pn } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 import { importHistoricalSales } from "../migration-rehearsal/spMigrationRehearsalSales";
 import { importContainers } from "../migration-rehearsal/spMigrationRehearsalContainers";
-import { getLiveCutover } from "../shared/spMigrationCutoverState";
+import { getLiveCutover } from "../../../services/sp/shared/spMigrationCutoverState";
 import {
   backfillLegacyCutoverStockDeltaKeys,
   restoreExactCutoverStock,
   synchronizeExactCutoverStock,
-} from "../migration-rehearsal/spMigrationFinalCutoverInventory";
-import { moveUsersToTargetExact, restoreUsersToSourceExact } from "./spMigrationFinalCutoverUsers";
-import { reconcileHistoricalSalesCopy, reconcileMigrationOwnedContainers } from "./spMigrationFinalCutoverReconcile";
-import { buildFinalMigrationVerification } from "../migration-rehearsal/spMigrationFinalCutoverVerification";
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventory";
+import {
+  moveUsersToTargetExact,
+  restoreUsersToSourceExact,
+} from "../../../services/sp/migration-final-cutover/spMigrationFinalCutoverUsers";
+import {
+  reconcileHistoricalSalesCopy,
+  reconcileMigrationOwnedContainers,
+} from "../../../services/sp/migration-final-cutover/spMigrationFinalCutoverReconcile";
+import { buildFinalMigrationVerification } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverVerification";
 import {
   classifyFinalVerification,
   exactCutoverConfirmation,
-} from "../migration-rehearsal/spMigrationFinalCutoverPolicy";
-import { repairSpSupplierVoucherLinks } from "../migration-rehearsal/spSupplierVoucherSync";
+} from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
+import { repairSpSupplierVoucherLinks } from "../../../services/sp/migration-rehearsal/spSupplierVoucherSync";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { invalidatePhase4HoldCache, invokeMigrationHandler, type CutoverRow, type MigrationRunAck } from "./writeGuard";
 import { targetLiveActivity } from "./spMigrationFinalCutoverRoutesFinalizeCutoverTargetLiveActivity";

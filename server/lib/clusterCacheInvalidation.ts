@@ -21,7 +21,8 @@ export const CACHE_INVALIDATION_CHANNEL = "erp_cache_invalidate";
 const RECONNECT_DELAY_MS = 5_000;
 
 /** The invalidations that can cross instances; each kind has one local handler. */
-export type CacheInvalidationKind = "company-fx-rate";
+const CACHE_INVALIDATION_KINDS = ["company-fx-rate", "company-settings"] as const;
+export type CacheInvalidationKind = (typeof CACHE_INVALIDATION_KINDS)[number];
 
 export interface CacheInvalidationMessage {
   kind: CacheInvalidationKind;
@@ -50,8 +51,9 @@ function parse(payload: string | undefined): (CacheInvalidationMessage & { sourc
     const parsed = JSON.parse(payload) as unknown;
     if (!isRecord(parsed) || parsed.version !== 1 || typeof parsed.sourceInstanceId !== "string") return null;
     const companyId = Number(parsed.companyId);
-    if (parsed.kind !== "company-fx-rate" || !Number.isSafeInteger(companyId) || companyId <= 0) return null;
-    return { kind: parsed.kind, companyId, sourceInstanceId: parsed.sourceInstanceId };
+    const kind = CACHE_INVALIDATION_KINDS.find((known) => known === parsed.kind);
+    if (!kind || !Number.isSafeInteger(companyId) || companyId <= 0) return null;
+    return { kind, companyId, sourceInstanceId: parsed.sourceInstanceId };
   } catch {
     return null;
   }

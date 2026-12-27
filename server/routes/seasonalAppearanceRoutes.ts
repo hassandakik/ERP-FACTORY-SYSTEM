@@ -20,6 +20,7 @@ import {
 } from "../services/seasonalChristmasAccessPolicy";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendHttpError } from "../lib/httpHandlers";
+import { saveChristmasModeConfig } from "../services/saveChristmasModeConfig";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 const visualSchema = z
@@ -176,33 +177,7 @@ export function registerSeasonalAppearanceRoutes(app: Express): void {
           }
         }
 
-        await db.transaction(async (tx) => {
-          await tx
-            .insert(systemSettings)
-            .values({ key: CHRISTMAS_MASTER_KEY, value: String(enabled) })
-            .onConflictDoUpdate({
-              target: systemSettings.key,
-              set: { value: String(enabled), updatedAt: new Date() },
-            });
-          await tx
-            .insert(systemSettings)
-            .values({ key: CHRISTMAS_ALLOWED_USERS_KEY, value: JSON.stringify(userIds) })
-            .onConflictDoUpdate({
-              target: systemSettings.key,
-              set: { value: JSON.stringify(userIds), updatedAt: new Date() },
-            });
-          // Optional for backward compatibility with old developer clients.
-          if (body.visuals) {
-            const value = JSON.stringify(body.visuals);
-            await tx
-              .insert(systemSettings)
-              .values({ key: CHRISTMAS_VISUALS_KEY, value })
-              .onConflictDoUpdate({
-                target: systemSettings.key,
-                set: { value, updatedAt: new Date() },
-              });
-          }
-        });
+        await saveChristmasModeConfig({ enabled, userIds, body });
         res.setHeader("Cache-Control", "no-store");
         return res.json({ enabled, userIds, visuals: body.visuals ?? (await loadChristmasConfig()).visuals });
       } catch (error: unknown) {

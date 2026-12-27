@@ -143,7 +143,7 @@ vi.mock("../server/lib/parseId", () => ({
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
-vi.mock("../server/routes/helpers/proformaBarcodeHelpers", () => ({
+vi.mock("../server/services/helpers/proformaBarcodeHelpers", () => ({
   buildAliasMap: harness.buildAliasMap,
   resolveBarcode: harness.resolveBarcode,
 }));

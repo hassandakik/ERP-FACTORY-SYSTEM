@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { MapPin, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,8 +35,6 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
     headerFilters,
     headerRows,
     formatAmount,
-    formatDate,
-    formatNumber,
     getTransactionEditUrl,
     getVchTypeBadge,
     handleParticularsClick,
@@ -85,7 +84,6 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         year={year}
         exportRows={exportRows}
         filteredTransactions={filteredTransactions}
-        formatDate={formatDate}
         locationId={locationId}
         navigate={navigate}
         periodFilter={periodFilter}
@@ -150,8 +148,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                     navIndex={navIndex}
                     isSelected={navIndex >= 0 && selectedRowIndex === navIndex}
                     formatAmount={formatAmount}
-                    formatDate={formatDate}
-                    formatNumber={formatNumber}
+
                     getTransactionEditUrl={getTransactionEditUrl}
                     getVchTypeBadge={getVchTypeBadge}
                     handleParticularsClick={handleParticularsClick}
@@ -172,7 +169,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                 <LocationVouchersSection
                   calculatedTotals={calculatedTotals}
                   formatAmount={formatAmount}
-                  formatNumber={formatNumber}
+
                   posUser={posUser}
                 />
               )}
@@ -189,7 +186,6 @@ function LocationVouchersHeader({
   data,
   exportRows,
   filteredTransactions,
-  formatDate,
   locationId,
   navigate,
   periodFilter,
@@ -206,7 +202,6 @@ function LocationVouchersHeader({
   | "data"
   | "exportRows"
   | "filteredTransactions"
-  | "formatDate"
   | "locationId"
   | "navigate"
   | "periodFilter"

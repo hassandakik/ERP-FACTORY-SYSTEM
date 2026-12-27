@@ -6,6 +6,7 @@ import {
 } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
+import { formatQuantity } from "@/lib/format";
 
 type RevisionLine = {
   stockItemName?: string;
@@ -61,12 +62,10 @@ export function RevisionHistoryLines({
   rows,
   scope,
   readOnly,
-  formatNumber,
 }: {
   rows: RevisionLine[];
   scope: string;
   readOnly: boolean;
-  formatNumber: (num: number, decimals?: number) => string;
 }) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
   const menus = useStockReportColumnMenus(
@@ -111,16 +110,16 @@ export function RevisionHistoryLines({
                 <td className="p-2 font-medium">{item.stockItemName}</td>
                 <td className="p-2 text-muted-foreground">{item.sourceLocationName || "—"}</td>
                 <td className="p-2 text-end font-mono text-muted-foreground">
-                  {formatNumber(parseFloat(String(item.originalQuantity ?? "0")), 0)}
+                  {formatQuantity(parseFloat(String(item.originalQuantity ?? "0")), 0)}
                 </td>
                 <td
                   className={`p-2 text-end font-mono font-semibold ${delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                 >
                   {delta > 0 ? "+" : ""}
-                  {formatNumber(delta, 0)}
+                  {formatQuantity(delta, 0)}
                 </td>
                 <td className="p-2 text-end font-mono font-semibold">
-                  {formatNumber(parseFloat(String(item.newQuantity ?? "0")), 0)}
+                  {formatQuantity(parseFloat(String(item.newQuantity ?? "0")), 0)}
                 </td>
               </tr>
             );

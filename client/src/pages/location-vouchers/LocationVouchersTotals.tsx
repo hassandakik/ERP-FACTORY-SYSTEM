@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format";
 // Extracted from ./LocationVouchers.tsx to keep that module under the source-size cap.
 import { ArrowDownToLine, ArrowUpFromLine, Layers } from "lucide-react";
 import { useLocationVouchersState } from "./useLocationVouchersState";
@@ -7,12 +8,8 @@ import { voucherListsCatalog } from "@/i18n/catalog/voucher-lists";
 export function LocationVouchersSection({
   calculatedTotals,
   formatAmount,
-  formatNumber,
   posUser,
-}: Pick<
-  ReturnType<typeof useLocationVouchersState>,
-  "calculatedTotals" | "formatAmount" | "formatNumber" | "posUser"
->) {
+}: Pick<ReturnType<typeof useLocationVouchersState>, "calculatedTotals" | "formatAmount" | "posUser">) {
   const { t } = useModuleTranslation(voucherListsCatalog);
   return (
     <tr className="bg-muted font-bold border-t-2">
@@ -20,7 +17,7 @@ export function LocationVouchersSection({
         {t("voucher-lists.totals")}
       </td>
       <td className="text-end px-2 py-2.5 tabular-nums border-e text-success-soft-foreground">
-        {formatNumber(calculatedTotals.inwardQty, 0)}
+        {formatCount(calculatedTotals.inwardQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
@@ -33,7 +30,7 @@ export function LocationVouchersSection({
         </td>
       )}
       <td className="text-end px-2 py-2.5 tabular-nums border-e text-destructive-soft-foreground">
-        {formatNumber(calculatedTotals.outwardQty, 0)}
+        {formatCount(calculatedTotals.outwardQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
@@ -46,7 +43,7 @@ export function LocationVouchersSection({
         </td>
       )}
       <td className="text-end px-2 py-2.5 tabular-nums text-foreground">
-        {formatNumber(calculatedTotals.closingQty, 0)}
+        {formatCount(calculatedTotals.closingQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">

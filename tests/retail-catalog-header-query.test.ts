@@ -5,7 +5,7 @@ import {
   retailCatalogHeaderOrder,
   retailCatalogHeaderPredicate,
 } from "../server/services/retail/retailCatalogHeaderQuery";
-import type { CatalogQuery } from "../server/routes/buildCatalogWhere";
+import type { CatalogQuery } from "../server/services/retail-fashion/retailCatalogFilters";
 import { defined } from "@shared/defined";
 
 const query = {

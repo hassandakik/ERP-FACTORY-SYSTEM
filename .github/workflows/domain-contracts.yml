@@ -212,7 +212,7 @@ jobs:
             artifacts/engineering/**
             client/src/lib/queryKeys.ts
             server/chat/draftBalanceBatchReads*
-            server/routes/erp-payroll/loadUpdatedEmployeeBalances*
+            server/services/erp-payroll/loadUpdatedEmployeeBalances*
             tests/route-overlap-baseline.test.ts
             tests/ui/queryKeys.test.ts
             tests/engineering.node.test.mjs
@@ -711,7 +711,7 @@ jobs:
           tests/route-overlap-baseline.test.ts
           tests/central-posting-engine.test.ts
           server/chat/draftBalanceBatchReads.test.ts
-          server/routes/erp-payroll/loadUpdatedEmployeeBalances.test.ts
+          server/services/erp-payroll/loadUpdatedEmployeeBalances.test.ts
       - name: Scoped frontend query key tests
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: npx --no-install vitest run tests/ui/queryKeys.test.ts --config vitest.config.frontend.ts

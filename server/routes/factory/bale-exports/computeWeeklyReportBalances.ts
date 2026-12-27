@@ -5,7 +5,12 @@ import { toMoney } from "../../../lib/money";
 import type { Response } from "express";
 import type { weeklyReportStep, CatKey } from "./weeklyReportStep";
 import { defined } from "@shared/defined";
-import { aggregateWeeks, dayAmounts, groupDatesByWeek, rollWeeklyOpeningBalances } from "./weeklyReportWeeks";
+import {
+  aggregateWeeks,
+  dayAmounts,
+  groupDatesByWeek,
+  rollWeeklyOpeningBalances,
+} from "../../../services/factory/bale-exports/weeklyReportWeeks";
 
 type WeeklyReportStepResult = Awaited<ReturnType<typeof weeklyReportStep>>;
 

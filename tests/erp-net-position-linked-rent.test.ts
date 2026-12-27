@@ -29,7 +29,7 @@ vi.mock("../server/services/rental/rentalPaymentRate", async (importOriginal) =>
   return { ...actual, recordedRentalPaymentRate: harness.recordedRate };
 });
 
-import { computeRentalOutstanding } from "../server/routes/stats/netProfitRentalSection";
+import { computeRentalOutstanding } from "../server/services/stats/netProfitRentalSection";
 
 const owned = [
   { id: 18, startDate: "2026-01-01", currency: "USD" },

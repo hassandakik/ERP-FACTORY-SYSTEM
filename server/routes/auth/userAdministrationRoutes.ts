@@ -16,8 +16,10 @@ import { and, eq } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
 import { hashPassword, logAudit } from "../helpers/_helpers";
-import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { invalidateUserSessions } from "../../services/auth/userAdministrationHelpers";
 import { registerUserAccountRoutes } from "./registerUserAccountRoutes";
+import { removeUserCompanyRole } from "../../services/auth/removeUserCompanyRole";
 
 export function registerUserAdministrationRoutes(app: Express) {
   app.get("/api/users", requireAuth, requireRole("Admin"), async (_req, res) => {
@@ -188,31 +190,13 @@ export function registerUserAdministrationRoutes(app: Express) {
         }
         // Phase 21 (B): the delete and its audit row commit together; the
         // sessions are invalidated after commit, as before.
-        await db.transaction(async (tx) => {
-          if (oldRecord) {
-            await assertCompanyKeepsAdministrator(tx, {
-              companyId: oldRecord.companyId,
-              targetRowId: id,
-              targetRole: oldRecord.role,
-              nextRole: null,
-            });
-          }
-          await storage.deleteUserCompanyRole(id, tx);
-          if (oldRecord) {
-            await logAudit(
-              {
-                userId: getAuthenticatedUserId(req),
-                username: req.user?.username || req.session.username || "unknown",
-                companyId: req.session.currentCompanyId,
-                action: "delete",
-                tableName: "user_company_roles",
-                recordId: id,
-                recordIdentifier: `userId:${oldRecord.userId} role:${oldRecord.role} company:${oldRecord.companyId}`,
-                changes: null,
-              },
-              tx
-            );
-          }
+        await removeUserCompanyRole({
+          oldRecord,
+          id,
+          authenticatedUserId: getAuthenticatedUserId(req),
+          requestUsername: req.user?.username,
+          sessionUsername: req.session.username,
+          sessionCompanyId: req.session.currentCompanyId,
         });
         if (oldRecord) await invalidateUserSessions(oldRecord.userId);
         res.status(204).send();

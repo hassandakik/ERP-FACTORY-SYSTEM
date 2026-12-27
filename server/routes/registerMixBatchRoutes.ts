@@ -7,7 +7,7 @@ import { storage } from "../storage";
 import { requireAuth, requireNonPOS } from "../auth";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import { createMixBatch, mixBatchSourceKinds } from "./mixBatchCreation";
+import { createMixBatch, mixBatchSourceKinds } from "../services/mixBatchCreation";
 import { sendNoCompanySelected } from "../lib/noCompanySelected";
 
 /** parseInt / parseMoneyInput read numbers and numeric strings. */

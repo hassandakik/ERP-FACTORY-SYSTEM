@@ -79,9 +79,9 @@ export function QuickPhotoTrigger({
         size="icon"
         variant={placement === "overlay" ? "outline" : "ghost"}
         className={cn(
-          "no-default-hover-elevate h-10 w-10 shrink-0 rounded-lg p-0",
+          "no-default-hover-elevate h-10 w-10 shrink-0 p-0",
           placement === "overlay"
-            ? "border-border/70 bg-background/95 text-foreground shadow-sm hover:bg-background"
+            ? "border-border/70 bg-background/95 text-foreground hover:bg-background"
             : "text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9",
           className
         )}

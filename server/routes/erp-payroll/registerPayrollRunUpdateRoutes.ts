@@ -9,7 +9,7 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { updatePayrollRunInput } from "./payrollWriteSchemas";
-import { triggerAccountWhatsAppStatement } from "../factoryWhatsappRoutes";
+import { triggerAccountWhatsAppStatement } from "../../services/factoryWhatsappData";
 import { sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import {

@@ -7,31 +7,11 @@
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { PermanentDeleteRefused } from "./permanent-delete-helpers";
+import { validateRequest } from "../../../lib/validateRequest";
+import { PermanentDeleteRefused } from "../../../services/admin/deleted-items/permanent-delete-helpers";
 import { permanentDeleteStep } from "./permanentDeleteStep";
 import { permanentlyDeleteItemByType } from "./permanentlyDeleteItemByType";
-export {
-  ACCOUNT_HAS_HISTORY_MESSAGE,
-  CUSTOMER_HAS_HISTORY_MESSAGE,
-  CUSTOMER_HAS_OPENING_MESSAGE,
-  EMPLOYEE_HAS_HISTORY_MESSAGE,
-  LOCATION_HAS_STOCK_MESSAGE,
-  ORPHANED_POS_POSTED_MESSAGE,
-  RETIRED_VOUCHER_NOT_DELETABLE_MESSAGE,
-} from "./permanent-delete-helpers";
-
-export type DeletedItemRow = { id: AnyPgColumn; companyId: AnyPgColumn | null; deletedAt: AnyPgColumn };
-
-/** Shared with the dependent-record registration of the same path. */
-export const permanentDeleteInput = {
-  // permanentDeleteStep parses the id itself (parseInt + isNaN).
-  params: z.strictObject({ type: stringParam, id: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
+import { permanentDeleteInput } from "../../../services/admin/deleted-items/permanent-delete";
 
 export function registerDeletedItemsPermanentDeleteRoutes(app: Express) {
   // Permanently delete an item

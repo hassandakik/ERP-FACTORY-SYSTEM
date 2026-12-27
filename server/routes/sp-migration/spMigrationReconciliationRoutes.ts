@@ -9,8 +9,10 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { sql } from "drizzle-orm";
-import { pn } from "./_helpers";
+import { pn } from "../../services/sp-migration/_helpers";
+import { checkStockMaster, getOverall, type ReconciliationArea } from "./reconciliationAreas";
 import { emptyBody, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // The cutover guard below refuses every request and reads no input. GET and POST
 // are served earlier by the Phase 4 cutover routes, so it answers the other methods.
@@ -30,8 +32,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
         if (!sourceId || !targetId)
           return res.status(400).json({ message: "sourceCompanyId and targetCompanyId are required" });
 
-        const areas: Array<{ area: string; status: "PASS" | "FAIL" | "WARN"; detail: string; mismatches?: string[] }> =
-          [];
+        const areas: ReconciliationArea[] = [];
 
         // 1. Stock master: every source stock item (with positive inventory) must have a target link
         const unlinkedItemRows = (
@@ -46,16 +47,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
           ORDER BY si.code LIMIT 50
         `)
         ).rows;
-        const resolveAreasAreaStockMaster = () => areas.push({
-          area: "Stock master",
-          status: unlinkedItemRows.length === 0 ? "PASS" : "FAIL",
-          detail:
-            unlinkedItemRows.length === 0
-              ? "All source stock items are linked to target."
-              : `${unlinkedItemRows.length} source item(s) have no target stock item link (showing up to 50).`,
-          mismatches: unlinkedItemRows.map((r) => `${r.code} — ${r.name}`),
-        });
-        resolveAreasAreaStockMaster();
+        areas.push(checkStockMaster(unlinkedItemRows));
         // 2. Stock in hand: per-item qty comparison via source links (source vs mapped target item),
         // not just a global sum, so items that offset each other don't hide real mismatches.
         const perItemStock = (
@@ -260,7 +252,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
         return res.json({ overall, areas, partialMigrationWarning });
       } catch (err: unknown) {
         logger.error("[SP Migration] gc-reconciliation error:", { error: err });
-        return res.status(500).json({ message: "Internal server error" });
+        return sendHttpError(res, err, UNEXPECTED_FAILURE);
       }
     }
   );
@@ -279,12 +271,6 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
       });
     }
   );
-}
-
-function getOverall(
-  areas: Array<{ area: string; status: "PASS" | "FAIL" | "WARN"; detail: string; mismatches?: string[] }>
-) {
-  return areas.some((a) => a.status === "FAIL") ? "FAIL" : areas.some((a) => a.status === "WARN") ? "WARN" : "PASS";
 }
 
 function getSalesStatus(

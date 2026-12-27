@@ -122,6 +122,9 @@ describe("the user drawer", () => {
   it("leaves ERP cost restrictions alone when they could not be loaded", async () => {
     const page = open({ api: (api) => api.get(COSTS, respond(500, { message: "down" })) });
     await openUser(page);
+    // Only one message shows at a time. This one comes a moment after the failed
+    // load, so a save made before it would have its own warning replaced.
+    await screen.findByText("Some data could not be loaded");
     rename("Amina Khoury");
     await save(page);
     expect(await screen.findByText("ERP cost restrictions were not changed")).toBeInTheDocument();

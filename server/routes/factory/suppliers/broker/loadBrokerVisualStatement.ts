@@ -13,7 +13,7 @@ import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
-import { supplierPaidFreight } from "../_supplierStatementHelpers";
+import { supplierPaidFreight } from "../../../../services/factory/suppliers/_supplierStatementHelpers";
 
 export async function loadBrokerVisualStatement(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);

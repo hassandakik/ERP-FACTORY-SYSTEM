@@ -1,7 +1,7 @@
 import { defined } from "@shared/defined";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportDetail.tsx: state, queries and handlers for StockInSalesReportDetail.
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { formatMoneyDisplay, formatNativeMoney } from "@/lib/moneyDisplay";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
@@ -9,12 +9,13 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { readStockFlowHistory } from "./readStockFlowHistory";
 import {
   EMPTY_METRICS,
   groupStockInRows,
   groupSalesRows,
+  namesWithQuantity,
   type DetailResponse,
   type StockAdjustmentRow,
 } from "./StockInSalesReportDetailModelHelpers";
@@ -22,8 +23,6 @@ import { stockFlowSummaryRows } from "./stockFlowSummaryRows";
 import { stockInSalesReportText as text, stockInSalesReportText } from "@/i18n/catalog/stock-in-sales-report";
 export {
   EMPTY_METRICS,
-  sumMap,
-  mapToBreakdown,
   groupStockInRows,
   groupSalesRows,
   breakdownTitle,
@@ -117,10 +116,10 @@ export function useStockInSalesReportDetailModel() {
     if (projection.currencyCode !== "USD" && converted !== null) {
       // Preserve Mali's existing report-rate precision rather than changing
       // CFA presentation as a side effect of introducing ZMW.
-      if (projection.currencyCode === "CFA") return `CFA ${formatNumber(converted, 2)}`;
+      if (projection.currencyCode === "CFA") return `CFA ${formatNumber(converted)}`;
       return formatMoneyDisplay(converted, { currency: projection.currencyCode });
     }
-    return `$ ${formatNumber(value, 2)}`;
+    return formatNativeMoney(value, "USD");
   };
   const displayDate = (value: string) => {
     try {
@@ -142,8 +141,8 @@ export function useStockInSalesReportDetailModel() {
       const summaryRows = stockFlowSummaryRows(exportData.summary, periodLabel, projection);
       const stockInRows = stockIn.map((row) => ({
         Dates: row.dates.join(", "),
-        Containers: row.containers.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
-        Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
+        Containers: namesWithQuantity(row.containers),
+        Locations: namesWithQuantity(row.locations),
         Item: row.stockItemName,
         Qty: row.quantity,
         "Avg Rate": projection.amount(row.avgRate),
@@ -162,7 +161,7 @@ export function useStockInSalesReportDetailModel() {
       }));
       const salesRows = sales.map((row) => ({
         Date: row.activityDate,
-        Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
+        Locations: namesWithQuantity(row.locations),
         Item: row.stockItemName,
         Qty: row.quantity,
         "Avg Rate": projection.amount(row.avgRate),

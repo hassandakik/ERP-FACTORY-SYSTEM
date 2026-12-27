@@ -102,7 +102,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   buildVoucherChangesForUpdate: harness.buildVoucherChangesForUpdate,
 }));
 // Wave 12: voucher audit rows are written in the route's transaction by voucherAuditTrail.
-vi.mock("../server/routes/helpers/voucherAuditTrail", () => ({
+vi.mock("../server/services/helpers/voucherAuditTrail", () => ({
   writeVoucherAuditTx: harness.writeVoucherAuditTx,
   readVoucherAuditState: harness.readVoucherAuditState,
 }));
@@ -154,10 +154,10 @@ vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertLockedZmwVoucherEdit: () => undefined,
   assertResolvedZmwVoucherEntriesTx: async () => undefined,
 }));
-vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
+vi.mock("../server/services/factoryWhatsappData", () => ({
   checkAccountWhatsAppRule: harness.checkAccountWhatsAppRule,
 }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   recalculateOrderTotals: harness.recalculateOrderTotals,
 }));
 vi.mock("../server/lib/migratedVoucherGuard", () => ({

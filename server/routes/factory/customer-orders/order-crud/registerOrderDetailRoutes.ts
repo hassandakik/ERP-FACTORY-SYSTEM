@@ -19,9 +19,9 @@ import {
 } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "../shared/proformaPlan";
-import { allocateRemainingProformaLines } from "../proformaCapacityEnforcement";
+import { allocateRemainingProformaLines } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
 import { readFinalizedDispatchInvoiceCharges } from "../../../../services/factory/finalizedDispatchInvoiceCharges";
 import { z } from "zod";
 import {

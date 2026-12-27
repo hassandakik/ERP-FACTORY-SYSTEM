@@ -13,7 +13,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
-import { importUndoStore, pruneImportUndoStore } from "./_helpers";
+import { deleteImportUndoTx, lockImportUndoTx, lockTrackingImportsTx } from "../../services/importUndoSnapshots";
 import { registerGitImportTemplateRoutes } from "./registerGitImportTemplateRoutes";
 import { registerGitExcelImportRoutes } from "./registerGitExcelImportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -43,28 +43,28 @@ function registerGitImportUndoRoutes(app: Express) {
         if (!importId || typeof importId !== "string") {
           return res.status(400).json({ message: "importId required" });
         }
-        pruneImportUndoStore();
-        const snap = importUndoStore.get(importId);
-        if (!snap) {
+        const outcome = await db.transaction(async (tx) => {
+          await lockTrackingImportsTx(tx, "git-containers");
+          const snap = await lockImportUndoTx(tx, importId, "git-containers");
+          if (!snap) return "missing";
+          if (snap.companyId !== req.session.currentCompanyId) return "other-company";
+          let reverted = 0;
+          // Newest first: a container listed twice in the sheet goes back to its value before the import.
+          for (const change of [...snap.changes].reverse()) {
+            if (Object.keys(change.prevData).length === 0) continue;
+            await tx.update(containers).set(change.prevData).where(eq(containers.id, change.id));
+            reverted++;
+          }
+          await deleteImportUndoTx(tx, importId);
+          return { reverted };
+        });
+        if (outcome === "missing") {
           return res
             .status(404)
             .json({ message: "Undo data not found — it may have expired (2 hr limit) or already been used." });
         }
-        if (snap.companyId !== req.session.currentCompanyId) {
-          return res.status(403).json(apiError("ROLE_FORBIDDEN"));
-        }
-
-        let reverted = 0;
-        for (const change of snap.changes) {
-          if (Object.keys(change.prevData).length === 0) continue;
-          await db.update(containers).set(change.prevData).where(eq(containers.id, change.id));
-          reverted++;
-        }
-
-        // Remove the undo snapshot so it can't be used twice
-        importUndoStore.delete(importId);
-
-        res.json({ reverted });
+        if (outcome === "other-company") return res.status(403).json(apiError("ROLE_FORBIDDEN"));
+        res.json(outcome);
       } catch (err: unknown) {
         logger.error("[GIT import undo]", { error: err });
         sendHttpError(res, err);

@@ -1,25 +1,8 @@
 import { db } from "../../db";
-import { factoryContainers } from "../../../shared/schema";
 import { and, eq, gte, sql } from "drizzle-orm";
-import { isScraperAvailable } from "../../lib/parcelsAppScraper";
-import { isHttpScraperAvailable } from "../../lib/httpTrackingScraper";
-import { isMaerskDirectScraperAvailable } from "../../lib/maerskDirectScraper";
 import * as seventeenTrack from "../../lib/trackingProviders/seventeenTrackProvider";
 
-// ── Status helpers ────────────────────────────────────────────────────────────
-
-const INACTIVE_LOWER = ["offloaded", "closed", "completed"] as const;
-
-export function isInactiveStatus(status: string): boolean {
-  return INACTIVE_LOWER.includes(status.toLowerCase() as "closed" | "offloaded" | "completed");
-}
-
-export const activeStatusFilter = sql`LOWER(${factoryContainers.status}) NOT IN ('offloaded','closed','completed')`;
-
-export function isValidContainerNumber(containerNumber: string | null | undefined): boolean {
-  if (!containerNumber) return false;
-  return /^[A-Z]{4}\d{7}$/.test(containerNumber.trim().toUpperCase());
-}
+export { anyProviderConfigured, isInactiveStatus, isValidContainerNumber } from "../container-tracking/tracking-rules";
 
 // ── Progress tracking ─────────────────────────────────────────────────────────
 
@@ -77,15 +60,3 @@ export async function check17trackQuota(): Promise<boolean> {
     return true;
   }
 }
-
-export function anyProviderConfigured(): boolean {
-  return (
-    !!process.env.PARCELSAPP_API_KEY ||
-    seventeenTrack.isConfigured() ||
-    isScraperAvailable() ||
-    isHttpScraperAvailable() ||
-    isMaerskDirectScraperAvailable()
-  );
-}
-
-// ── DB helpers ────────────────────────────────────────────────────────────────

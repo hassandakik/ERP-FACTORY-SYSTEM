@@ -1,6 +1,6 @@
 import { freightSuppliers } from "../../../services/factory/freightSuppliers";
 
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 
 import { toMoney } from "../../../lib/money";
 

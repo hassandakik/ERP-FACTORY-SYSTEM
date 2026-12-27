@@ -7,7 +7,7 @@ import {
   daysInMonth,
   daysInPeriod,
 } from "../server/routes/factory-payroll/_helpers";
-import { computeMonthlyPay, computeMonthlyPayFromAttendance } from "../server/routes/payroll/core/_helpers";
+import { computeMonthlyPay, computeMonthlyPayFromAttendance } from "../server/services/payroll/core/payrollRecords";
 import { calculateMonthlySalaryRows } from "../server/services/payroll/monthlySalaryCalculation";
 
 const attendance = (...statuses: (string | null)[]) => statuses.map((status) => ({ status }));

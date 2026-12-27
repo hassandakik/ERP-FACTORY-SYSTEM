@@ -14,7 +14,8 @@ import { registerProductionBonusCheckoutRoutes } from "./productionBonusCheckout
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { loadProductionTargetDefaults } from "../../../services/factory/productionTargetDefaults";
-import { canAccessTrackingPage, getFactoryCompanyId, ISO_DATE } from "./factoryStaffTrackingQueries";
+import { canAccessTrackingPage, getFactoryCompanyId } from "./factoryStaffTrackingQueries";
+import { ISO_DATE } from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 import { loadStaffTrackingPage } from "./loadStaffTrackingPage";
 import { buildStaffTrackingWorkerRow, loadWorkerRowContext } from "./staffTrackingWorkerRows";
 

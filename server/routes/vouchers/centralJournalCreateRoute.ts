@@ -20,14 +20,14 @@ import {
   syncJournalToOrderCharge,
   writeFactoryDaybook,
   postingStatus,
-} from "./centralJournalCreateRouteHelpers";
+} from "../../services/vouchers/centralJournalCreateHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { postManualJournal } from "../../services/vouchers/manualJournalPosting";
 export {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,
-} from "./centralJournalCreateRouteHelpers";
+} from "../../services/vouchers/centralJournalCreateHelpers";
 
 async function createActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (req.body?.optional === true) {

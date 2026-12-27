@@ -1,8 +1,10 @@
+import { formatDate } from "@/lib/format";
 /**
  * ViewTransferDialog — extracted sub-component.
  *
  * Extracted from PosTransferOrders.tsx during the Phase 4 god-file split.
  */
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Clock, Lock, XCircle } from "lucide-react";
@@ -15,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { cn } from "@/lib/utils";
 
 import type { TransferDetail } from "../types";
-import { fmtQty, formatDate, formatDateTime } from "../utils";
+import { fmtQty, formatDateTime } from "../utils";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { TransferDetailItem } from "../types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -98,7 +100,7 @@ function ViewTransferDialog({
     queryKey: ["/api/pos-transfer-detail", voucherId],
     queryFn: async () => {
       const res = await fetch(`/api/pos-transfer-detail?voucherId=${voucherId}`, { credentials: "include" });
-      if (!res.ok) throw new Error(await res.text());
+      await throwIfResNotOk(res);
       return res.json();
     },
     enabled: !!voucherId && open,

@@ -8,10 +8,11 @@
 import type { Express } from "express";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
-import { HistoryError, actor, errorResponse, sourceSql } from "./costCenterHistoricalRoutesSourceSql";
+import { actor, errorResponse } from "./costCenterHistoricalRoutesSourceSql";
+import { HistoryError, sourceSql } from "../../services/cost-center-historical/historicalSourceSql";
 import { parseFilters } from "./costCenterHistoricalRoutesHelpers";
 import { registerCostCenterHistoricalBatchRoutes } from "./registerCostCenterHistoricalBatchRoutes";
-export { HISTORICAL_BATCH_MAX } from "./costCenterHistoricalRoutesSourceSql";
+export { HISTORICAL_BATCH_MAX } from "../../services/cost-center-historical/historicalSourceSql";
 
 function registerPrefix(app: Express, prefix: string) {
   // Non-mutating reconciliation of eligible posted expense debits only.

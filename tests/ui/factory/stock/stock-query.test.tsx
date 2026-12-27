@@ -282,7 +282,7 @@ describe("Factory stock query", () => {
     const page = openQuery({ api: (api) => api.get(URL, () => (fail ? respond(500, { message: "x" }) : REPORT)) });
     expect(await screen.findByText(/Could not load Stock Query/)).toBeInTheDocument();
     fail = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("row-stock-item-7")).toBeInTheDocument();
   });
 

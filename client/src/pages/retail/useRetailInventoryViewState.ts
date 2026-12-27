@@ -7,7 +7,7 @@ import { useRetailCompanyReset } from "./useRetailCompanyReset";
 export function useRetailInventoryViewState(companyKey: number) {
   const { filters, setDebouncedSearch } = useRetailInventoryFilterState();
   const selection = useRetailInventorySelectionState();
-  const filterKey = useRetailCatalogFilterKey(filters, setDebouncedSearch);
+  const filterKey = useRetailCatalogFilterKey(filters);
   useRetailCompanyReset(companyKey, filters, selection, setDebouncedSearch);
   useRetailSelectionReset(companyKey, filters.search, filterKey, selection);
   return { ...filters, ...selection };

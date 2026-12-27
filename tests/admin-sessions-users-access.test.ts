@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/routes/auth/sessionRepository", () => ({
+vi.mock("../server/services/auth/sessionRepository", () => ({
   sessionRepository: {
     listActiveSessions: vi.fn(),
     getLatestGeoByIp: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock("../server/routes/auth/sessionRepository", () => ({
   },
 }));
 
-const { sessionRepository } = await import("../server/routes/auth/sessionRepository");
+const { sessionRepository } = await import("../server/services/auth/sessionRepository");
 const { sessionService } = await import("../server/routes/auth/sessionService");
 
 const repo = vi.mocked(sessionRepository);

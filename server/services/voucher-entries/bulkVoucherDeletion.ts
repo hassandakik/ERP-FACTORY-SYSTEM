@@ -3,7 +3,7 @@ import { vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { reversePaidPayrollRunForVoucherTx } from "../vouchers/bulkDeletePayrollReversal";
 import type { DeleteVoucherInput } from "../../routes/voucher-entries/deleteSoftDeleteInterCompanyCounterpartTx";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import { assertFxSourceVoucherDeletableTx } from "../accounting/automaticFxVoucherGuard";
 import { syncFactoryInvoiceForChargeVoucherTx } from "../accounting/perpetualInventory/factoryInvoice";
 import { syncPurchaseOrderGitForVoucherTx } from "../accounting/perpetualInventory/stockReceipts";

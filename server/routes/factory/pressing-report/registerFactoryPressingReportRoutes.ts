@@ -4,14 +4,14 @@ import { z } from "zod";
 import { pool } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryLocalDate } from "../../../services/factory/pressingShiftTime";
-import { mergePressingHourlyTargets } from "./pressingHourlyTargetRules";
+import { mergePressingHourlyTargets } from "../../../services/factory/pressing-report/pressingHourlyTargetRules";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import {
   PRESSING_WORKDAYS,
   pressingWeekdayFromDate,
   pressingWeeklyScheduleForDay,
   pressingWeeklyScheduleForWeekday,
-} from "./pressingDailySchedule";
+} from "../../../services/factory/pressing-report/pressingDailySchedule";
 import { context, handleError } from "./factoryPressingReportRoutesConditions";
 import { registerPressingReportTargetRoutes } from "./registerPressingReportTargetRoutes";
 import { registerPressingReportViewRoutes } from "./registerPressingReportViewRoutes";

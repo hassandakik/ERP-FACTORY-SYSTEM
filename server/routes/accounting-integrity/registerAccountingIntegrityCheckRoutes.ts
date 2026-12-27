@@ -1,6 +1,6 @@
 // Extracted from ./index.ts
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { ledgerAccounts } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
@@ -20,6 +20,7 @@ import { buildTrialBalance } from "../../services/accounting/integrity/trialBala
 import { planFactoryFxLegacyRepair } from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { normalizeAccountTypes } from "../../services/accounting-integrity/normalizeAccountTypes";
 
 /** Accounts whose type differs from a recognised type only by case or spaces. */
 async function miscasedAccounts(companyId: number) {
@@ -181,41 +182,11 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         if (!companyId) return sendNoCompanySelected(res);
         if (req.body?.confirm !== true) return res.status(400).json({ message: "Confirmation is required" });
         const fixable = (await miscasedAccounts(companyId)).filter((account) => account.canonicalType !== null);
-        await db.transaction(async (tx) => {
-          for (const account of fixable) {
-            const accountType = account.canonicalType;
-            if (accountType === null) continue;
-            await tx
-              .update(ledgerAccounts)
-              .set({ accountType })
-              .where(
-                and(
-                  eq(ledgerAccounts.companyId, companyId),
-                  inArray(ledgerAccounts.id, [account.id]),
-                  eq(ledgerAccounts.accountType, account.accountType)
-                )
-              );
-          }
-          // Wave 16 (B): audited in the same transaction.
-          if (fixable.length > 0) {
-            await logAudit(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || "unknown",
-                companyId,
-                action: "update",
-                tableName: "ledger_accounts",
-                recordIdentifier: "account-type-normalization",
-                changes: {
-                  accountType: {
-                    old: fixable.map((account) => ({ id: account.id, type: account.accountType })),
-                    new: fixable.map((account) => ({ id: account.id, type: account.canonicalType })),
-                  },
-                },
-              },
-              tx
-            );
-          }
+        await normalizeAccountTypes({
+          fixable,
+          companyId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.json({ normalized: fixable.length, accounts: fixable });
       } catch (error: unknown) {

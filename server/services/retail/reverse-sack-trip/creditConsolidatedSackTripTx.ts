@@ -4,10 +4,7 @@ import { retailStockOperations } from "@shared/schema";
 import { z } from "zod";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
-import {
-  loadPostedTripPoSourceTx,
-  type TripPoScope,
-} from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { loadPostedTripPoSourceTx, type TripPoScope } from "../../factory/customer-orders/loadingDispatchPoExportData";
 import {
   postFactoryVoucherTx,
   type FactoryVoucherLine,

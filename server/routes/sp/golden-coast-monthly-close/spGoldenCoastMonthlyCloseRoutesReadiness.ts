@@ -17,7 +17,10 @@ import {
   parseGoldenCoastPhase11CloseInput,
   planGoldenCoastPhase11MonthlyClose,
 } from "../../../services/accounting/golden-coast-monthly-close/goldenCoastMonthlyClose";
-import { type DbLike, isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import {
+  type DbLike,
+  isGoldenCoastCompany,
+} from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "../spHelpers";
 import {
   Phase11RouteError,
@@ -26,7 +29,7 @@ import {
   resolveAccounts,
   salesItemsPeriodActivity,
   type DatabaseTransaction,
-} from "./salesItemsPeriodActivity";
+} from "../../../services/sp/golden-coast-monthly-close/salesItemsPeriodActivity";
 
 export async function ppdBalance(conn: DbLike, companyId: number, accountId: number): Promise<Decimal> {
   const result = await conn.execute(sql`

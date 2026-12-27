@@ -16,7 +16,7 @@ import {
   postErpVoucherTx,
   sessionPostingActor,
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
-import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../../../services/rental/shared/guarantee-number";
 import { logAudit } from "../../helpers/_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";

@@ -1,12 +1,8 @@
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { ledgerAccounts, spProfitSplits } from "@shared/schema";
-import {
-  getLatestSpProfitCorrection,
-  isDeveloperForProfitCorrection,
-  GC_MANUAL_PROFIT_SUSPENSE_SUBTYPE,
-} from "../shared/spProfitManualCorrections";
+import { spProfitSplits } from "@shared/schema";
+import { getLatestSpProfitCorrection, isDeveloperForProfitCorrection } from "../shared/spProfitManualCorrections";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { db } from "../../../db";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
@@ -14,14 +10,15 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { privilegedMutationRateLimit, privilegedReadRateLimit } from "../../../middleware/privilegedEndpointSecurity";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "../spHelpers";
-import { Phase11RouteError, phase11RequestBudget } from "./salesItemsPeriodActivity";
+import { phase11RequestBudget } from "../../../services/sp/golden-coast-monthly-close/salesItemsPeriodActivity";
 import { buildPlan, readiness, respondKnownError } from "./spGoldenCoastMonthlyCloseRoutesReadiness";
 import { closeMonth, PERIOD_RE, TARGET_RE } from "./spGoldenCoastMonthlyCloseRoutesCloseMonth";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { amountish, spWriteFields } from "../request-schemas/spRequestSchemas";
+import { postProfitCorrection } from "../../../services/sp/golden-coast-monthly-close/postProfitCorrection";
 
 function requireDeveloperProfitEdit(req: Request, res: Response): boolean {
   if (!isDeveloperForProfitCorrection(req)) {
@@ -110,74 +107,14 @@ async function writeProfitCorrection(req: Request, res: Response): Promise<void>
       res.status(403).json({ message: "Authenticated developer identity required" });
       return;
     }
-    const saved = await db.transaction(async (tx) => {
-      // Same company lock as the actual Phase 11 close prevents corrections racing splits.
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(73111, ${companyId})`);
-      const [closed] = await tx
-        .select({ id: spProfitSplits.id })
-        .from(spProfitSplits)
-        .where(and(eq(spProfitSplits.companyId, companyId), eq(spProfitSplits.periodMonth, periodMonth)))
-        .limit(1);
-      if (closed) {
-        throw new Phase11RouteError(
-          "This month is finalized and cannot be manually edited",
-          "GC_PROFIT_PERIOD_CLOSED",
-          409
-        );
-      }
-      const { plan } = await buildPlan(tx, companyId, { periodMonth, clientRequestId: "developer-override" }, false);
-      const sourceNet = new Decimal(plan.netProfitLossUsd);
-      const difference = new Decimal(target).minus(sourceNet);
-      // A signed profit difference needs a real counterparty in its closing Journal.
-      // This suspense account remains reconcilable as an asset / contra-asset.
-      if (!difference.isZero()) {
-        const existing = await tx
-          .select({ id: ledgerAccounts.id })
-          .from(ledgerAccounts)
-          .where(
-            and(
-              eq(ledgerAccounts.companyId, companyId),
-              eq(ledgerAccounts.subType, GC_MANUAL_PROFIT_SUSPENSE_SUBTYPE),
-              eq(ledgerAccounts.active, true),
-              isNull(ledgerAccounts.deletedAt)
-            )
-          )
-          .limit(2);
-        if (existing.length > 1) {
-          throw new Phase11RouteError("Ambiguous SP profit correction account", "GC_PROFIT_ACCOUNT_AMBIGUOUS", 409);
-        }
-        if (!existing.length) {
-          await tx.insert(ledgerAccounts).values({
-            companyId,
-            code: "SP-PROFIT-ADJ-SUSPENSE",
-            name: "SP Profit Correction Suspense",
-            accountType: "Asset",
-            subType: GC_MANUAL_PROFIT_SUSPENSE_SUBTYPE,
-            openingBalance: "0.00",
-            openingBalanceSide: "Dr",
-            isHidden: true,
-            active: true,
-          });
-        }
-      }
-      const row = resultRows(
-        await tx.execute(sql`
-        INSERT INTO sp_profit_manual_corrections (
-          company_id, period_month, target_net_profit, original_net_profit,
-          reason, actor_id, actor_name
-        ) VALUES (
-          ${companyId}, ${periodMonth}, ${target}, ${sourceNet.toFixed(2)},
-          ${reason}, ${actorId}, ${String(req.session.username ?? req.user?.username ?? "")}
-        )
-        RETURNING id
-      `)
-      )[0];
-      return {
-        correctionId: Number(row?.id),
-        sourceNetProfit: sourceNet.toFixed(2),
-        effectiveNetProfit: target,
-        difference: difference.toFixed(2),
-      };
+    const saved = await postProfitCorrection({
+      companyId,
+      periodMonth,
+      target,
+      reason,
+      actorId,
+      sessionUsername: req.session.username,
+      requestUsername: req.user?.username,
     });
     res.setHeader("Cache-Control", "private, no-store");
     res.json(saved);

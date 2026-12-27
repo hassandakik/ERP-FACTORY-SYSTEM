@@ -5,11 +5,14 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
-import { resolveTargetLedgerAccount, resolveTargetLocation } from "../server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness";
+import {
+  resolveTargetLedgerAccount,
+  resolveTargetLocation,
+} from "../server/services/sp/migration-rehearsal/spMigrationCutoverReadiness";
 import {
   verifyContainers,
   verifyHistoricalSales,
-} from "../server/routes/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers";
+} from "../server/services/sp/migration-rehearsal/spMigrationFinalCutoverVerificationVerifyContainers";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

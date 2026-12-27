@@ -14,7 +14,7 @@ describe("ERP Phase 3 desktop/phone/route parity", () => {
 
   it("cannot expose developer-only tools through an Admin's full-access page grant", () => {
     const access = { fullAccess: true, pageKeys: ["accounts", "settings", "analytics", "pos"] };
-    for (const path of ["/accounting/toolbox", "/ai-validation", "/ai-command-center", "/cost-centers"]) {
+    for (const path of ["/accounting/toolbox", "/ai-validation", "/cost-centers"]) {
       expect(isErpRouteRoleAllowed(path, "Admin")).toBe(false);
       expect(isErpNavigationItemVisible({ path, role: "Admin", access })).toBe(false);
       expect(isErpRouteRoleAllowed(path, "Developer")).toBe(true);

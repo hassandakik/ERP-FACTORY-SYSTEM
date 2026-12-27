@@ -3,7 +3,7 @@ import { defined } from "@shared/defined";
 import type { InventoryReconciliation, InventoryReconciliationRow } from "@shared/erpInventoryReconciliation";
 import { db } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { calculateHistoricalInventoryByLocation } from "../../routes/helpers/calculateHistoricalLocationInventory";
+import { calculateHistoricalInventoryByLocation } from "../helpers/calculateHistoricalLocationInventory";
 import { factoryBaleMirrorStockItemIds } from "../accounting/perpetualInventory/factoryValuation";
 import { ledgerCarriesStock } from "../accounting/perpetualInventory/reportBasis";
 import { saleShortageEffect } from "./inventoryReconciliationMath";

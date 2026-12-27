@@ -20,9 +20,9 @@ import { netProfitSection, type NetProfitSection } from "../net-profit-excel-she
 import { voucherBookedOnSql } from "../../services/accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../../services/accounting/balances/periodReportRules";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { readStockMixingPeriod } from "../stats/stockMixingPeriod";
-import { readErpInventoryCostBasis } from "../stats/erpInventoryCostBasis";
-import { readJnahPendingSupplierOpening } from "../stats/jnahPendingSupplierOpening";
+import { readStockMixingPeriod } from "../../services/stats/stockMixingPeriod";
+import { readErpInventoryCostBasis } from "../../services/stats/erpInventoryCostBasis";
+import { readJnahPendingSupplierOpening } from "../../services/stats/jnahPendingSupplierOpening";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
 import { getInventoryCutover } from "../../services/accounting/perpetualInventory/cutover";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";

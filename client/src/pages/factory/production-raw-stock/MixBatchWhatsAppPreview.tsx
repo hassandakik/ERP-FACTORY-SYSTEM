@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { mixBatchTargetTranslation } from "@/i18n/mixBatchCategoryTargetTranslations";
 import {
@@ -37,7 +37,7 @@ export function MixBatchWhatsAppPreview({
   allocations,
 }: MixBatchWhatsAppPreviewProps) {
   const displayAmount = useDisplayUsdFormatter();
-  const formatMoney = (n: number) => displayAmount(n, 2);
+
   const formatRate = (n: number) => displayAmount(n, 4);
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof mixBatchTargetTranslation>[0], values?: Record<string, string | number>) =>
@@ -112,7 +112,7 @@ export function MixBatchWhatsAppPreview({
             <div style={{ display: "flex", gap: "12px", marginBottom: "15px" }}>
               {[
                 { label: tr("totalWeight"), value: `${formatQuantity(actualTotal)} kg` },
-                { label: tr("recordedCost"), value: formatMoney(historicalTotal) },
+                { label: tr("recordedCost"), value: displayAmount(historicalTotal, 2) },
                 { label: tr("blendedCost"), value: formatRate(actualTotal > 0 ? historicalTotal / actualTotal : 0) },
               ].map((stat) => (
                 <div
@@ -159,7 +159,7 @@ export function MixBatchWhatsAppPreview({
                     </td>
                     <td style={{ ...cell, textAlign: "right" }}>{formatQuantity(row.weightKg)}</td>
                     <td style={{ ...cell, textAlign: "right" }}>{formatRate(row.averageCostPerKg)}</td>
-                    <td style={{ ...cell, textAlign: "right" }}>{formatMoney(row.totalCost)}</td>
+                    <td style={{ ...cell, textAlign: "right" }}>{displayAmount(row.totalCost, 2)}</td>
                     <td style={{ ...cell, textAlign: "right" }}>
                       {row.targetKg === null ? "—" : formatQuantity(row.targetKg)}
                     </td>
@@ -222,7 +222,7 @@ function MixBatchCategoryTotals({
   delta: number | null;
 }) {
   const displayAmount = useDisplayUsdFormatter();
-  const formatMoney = (n: number) => displayAmount(n, 2);
+
   const formatRate = (n: number) => displayAmount(n, 4);
   const { language } = useApplicationLanguage();
   return (
@@ -233,7 +233,7 @@ function MixBatchCategoryTotals({
         <td style={{ ...cell, textAlign: "right" }}>
           {formatRate(actualTotal > 0 ? historicalTotal / actualTotal : 0)}
         </td>
-        <td style={{ ...cell, textAlign: "right" }}>{formatMoney(historicalTotal)}</td>
+        <td style={{ ...cell, textAlign: "right" }}>{displayAmount(historicalTotal, 2)}</td>
         <td style={{ ...cell, textAlign: "right" }}>{hasTargets ? formatQuantity(targetTotal) : "—"}</td>
         <td
           style={{

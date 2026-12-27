@@ -13,7 +13,7 @@ import {
   type ValidationItem,
   type SuggestedFix,
   type ValidationResult,
-} from "./checkUploadedItemCodes";
+} from "../../services/application-ai-lazy/checkUploadedItemCodes";
 import { defined } from "@shared/defined";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

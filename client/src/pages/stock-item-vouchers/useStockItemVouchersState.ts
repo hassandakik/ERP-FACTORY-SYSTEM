@@ -6,13 +6,11 @@ import { useParams, useLocation } from "wouter";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { Transaction, VouchersData } from "./StockItemVouchersTypes";
 import { stockItemsText } from "@/i18n/catalog/stock-items";
 
 export function useStockItemVouchersState() {
-  const { formatDisplayDate } = useDateFormat();
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
   const params = useParams();
@@ -54,19 +52,6 @@ export function useStockItemVouchersState() {
   });
 
   const data = isError ? undefined : reportData;
-
-  const formatNumber = (num: number, decimals = 2) => {
-    if (num === 0) return "";
-    return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  };
-
-  const formatDate = (dateStr: string) => {
-    try {
-      return formatDisplayDate(new Date(dateStr));
-    } catch {
-      return dateStr;
-    }
-  };
 
   const getTransactionEditUrl = (txn: Transaction): string | null => {
     if (txn.isOpeningBalance) return null;
@@ -122,8 +107,6 @@ export function useStockItemVouchersState() {
     isError,
     data,
     refetch,
-    formatNumber,
-    formatDate,
     getTransactionEditUrl,
     handleParticularsClick,
     year,

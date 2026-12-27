@@ -17,10 +17,8 @@ import {
 import { errorStatus, getErrorMessage, translateDatabaseError } from "../../../lib/httpHandlers";
 import { isRealBonusDate, TargetBonusPaymentPolicyError } from "../../../services/factory/targetBonusPaymentPolicy";
 import { parseWeeklyBonusPaymentCommand } from "../../../services/factory/weeklyBonusPaymentPolicy";
-import {
-  postWeeklyBonusPayments,
-  reverseWeeklyBonusPayment,
-} from "../../../services/factory/weeklyBonusPaymentService";
+import { postWeeklyBonusPayments } from "../../../services/factory/weeklyBonusPaymentService";
+import { reverseWeeklyBonusPayment } from "../../../services/factory/weeklyBonusPaymentReversal";
 import { apiError } from "@shared/i18n/serverMessages";
 
 // parseWeeklyBonusPaymentCommand and the reverse handler keep their own checks

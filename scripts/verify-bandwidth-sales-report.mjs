@@ -13,6 +13,7 @@ async function read(relativePath) {
 
 const [
   routes,
+  summaryQueries,
   comparisonService,
   statsRegistry,
   applicationRoutes,
@@ -25,6 +26,7 @@ const [
   reportAccess,
 ] = await Promise.all([
   read("server/routes/stats/salesReportBandwidthRoutes.ts"),
+  read("server/services/stats/salesReportBandwidthRoutesHelpers.ts"),
   read("server/services/reports/salesComparisonRows.ts"),
   read("server/routes/stats/statsRoutes.ts"),
   read("server/routes/applicationRoutes.ts"),
@@ -48,7 +50,7 @@ assert.match(
   /\/api\/dashboard\/sales-report-comparison/,
   "compact company-comparison route is required"
 );
-assert.match(routes, /GROUP BY \$\{dateKey\}/, "main report aggregation must happen in SQL");
+assert.match(summaryQueries, /GROUP BY \$\{dateKey\}/, "main report aggregation must happen in SQL");
 assert.match(
   routes,
   /import\s*\{[^}]*\bbuildComparisonRows\b[^}]*\}\s*from\s*"\.\.\/\.\.\/services\/reports\/salesComparisonRows"/,

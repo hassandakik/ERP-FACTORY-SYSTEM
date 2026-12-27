@@ -16,7 +16,8 @@ import type { Request, Response } from "express";
 import { dec, int, readContainerPatch, type ContainerPatch } from "./containerPatchFields";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
-type ExistingContainer = typeof factoryContainers.$inferSelect;
+import { type ExistingContainer, needsGoodsFx } from "../../../services/factory/containers/updateInput";
+
 type ContainerEdit = {
   req: Request;
   res: Response;
@@ -170,15 +171,6 @@ async function updateCommissionFx(edit: ContainerEdit) {
     updateData.commissionFxRateConfirmed = false;
     updateData.commissionFxRateDate = null;
   }
-}
-
-function needsGoodsFx(updateData: ContainerPatch, existing: ExistingContainer) {
-  return (
-    updateData.currencyCode ||
-    updateData.ratePerKg ||
-    updateData.fxRateSource ||
-    (updateData.fxRateToUsd !== undefined && (updateData.fxRateSource || existing.fxRateSource || "auto") === "manual")
-  );
 }
 async function updateGoodsFx(edit: ContainerEdit) {
   const { req, existing, updateData, companyId } = edit;

@@ -13,7 +13,7 @@ import {
   type PostOffloadMutationResult,
 } from "../../../services/factory/post-offload-charge";
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factoryContainers, ledgerAccounts } from "@shared/schema";
 import { and, eq } from "drizzle-orm";

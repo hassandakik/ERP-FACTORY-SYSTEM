@@ -8,8 +8,8 @@
 import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
-import { computeImportCycleAccountBalances } from "../server/routes/debug/computeImportCycleAccountBalances";
-import type { DiagnosticIssue, ImportCycleBalanceSnapshot } from "../server/routes/debug/importCycleDiagnosticTypes";
+import { computeImportCycleAccountBalances } from "../server/services/debug/computeImportCycleAccountBalances";
+import type { DiagnosticIssue, ImportCycleBalanceSnapshot } from "../server/services/debug/importCycleDiagnosticTypes";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 function snapshot(over: Partial<ImportCycleBalanceSnapshot> = {}): ImportCycleBalanceSnapshot {

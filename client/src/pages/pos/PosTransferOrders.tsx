@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,8 +10,8 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import "@/styles/palette/pos.css";
 import "@/styles/pos-orders-premium.css";
 
-import type { PosTransferOrdersProps } from "./postransferorders/types";
-import { formatDate } from "./postransferorders/utils";
+import type { PosTransferOrdersProps, TransferSummary } from "./postransferorders/types";
+
 import { TransferOrderDetail } from "./postransferorders/components/TransferOrderDetail";
 import { CreateTransferDialog } from "./postransferorders/components/CreateTransferDialog";
 import { ViewTransferDialog } from "./postransferorders/components/ViewTransferDialog";
@@ -20,7 +21,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
 import { PosTransferOrdersContent } from "./PosTransferOrdersContent";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import type { TransferSummary } from "./postransferorders/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
 

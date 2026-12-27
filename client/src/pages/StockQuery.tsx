@@ -1,5 +1,6 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useEffect } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation, useSearch } from "wouter";
@@ -52,7 +53,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   const search = useSearch();
   const initialQ = new URLSearchParams(search).get("q") || "";
   const [searchTerm, setSearchTerm] = useState(initialQ);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialQ);
+  const debouncedSearch = useDebounce(searchTerm, 300);
   const [headerFilters, setHeaderFiltersState] = useState("");
   const setHeaderFilters = (value: string) => {
     setHeaderFiltersState(value);
@@ -69,11 +70,6 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
     pageSize: 100,
   });
   const [, navigate] = useLocation();
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
 
   useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
   const buildStockQueryParams = () => ({
@@ -279,12 +275,12 @@ function StockResultCount({
         {hasSearch
           ? t("stock-query.itemsMatch", {
               count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, 0),
+              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
               debouncedSearch,
             })
           : t("stock-query.items", {
               count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, 0),
+              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
             })}
       </p>
     )

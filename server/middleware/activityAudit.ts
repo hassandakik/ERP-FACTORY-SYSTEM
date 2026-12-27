@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import { logger } from "../lib/logger";
-import { logAudit } from "../routes/helpers/auditWriteAdapter";
+import { logAudit } from "../services/helpers/auditWriteAdapter";
 import { asRecord } from "@shared/typeGuards";
 import { compactStructuredItems, type ActivityAuditMatch } from "./activityAuditHelpers";
 

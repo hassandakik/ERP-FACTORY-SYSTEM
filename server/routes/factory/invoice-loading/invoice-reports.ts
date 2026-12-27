@@ -10,7 +10,8 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { requireAuth } from "../../../auth";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 
-import { buildLoadingSummary, getCompanyId } from "./_helpers";
+import { getCompanyId } from "./_helpers";
+import { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { renderInvoiceLoadingReportHtml } from "./reportHtml";
 import { renderInvoiceLoadingReportPdf } from "./reportPdf";
 import { registerInvoiceLoadingExcelExportRoute } from "./registerInvoiceLoadingExcelExportRoute";

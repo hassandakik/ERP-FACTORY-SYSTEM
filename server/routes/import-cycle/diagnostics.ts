@@ -11,7 +11,7 @@ import { requireAuth } from "../../auth";
 import { ledgerAccounts, vouchers, voucherEntries, employees } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
-import { findImportCycleIssues } from "./findImportCycleIssues";
+import { findImportCycleIssues } from "../../services/import-cycle/findImportCycleIssues";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 export function registerImportCycleDiagnosticRoutes(app: Express) {

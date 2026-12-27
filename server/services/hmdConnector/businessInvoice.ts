@@ -6,7 +6,7 @@ import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
 import { customerOrders } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
-import { cancelCustomerOrderTx } from "../../routes/factory/customer-orders/finalize-loading/cancel";
+import { cancelCustomerOrderTx } from "../factory/customer-orders/finalize-loading/cancelCustomerOrder";
 import { revertFactoryInvoiceTx } from "../../routes/factory/customer-orders/finalize-loading/unfinalize";
 import { openPeriodRevision } from "./accountingMutationSupport";
 export const invoiceSchema = closedObject({

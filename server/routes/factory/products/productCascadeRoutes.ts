@@ -10,45 +10,21 @@ import { resolveGradePrefix } from "./cascadeGrade";
  */
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
-import { productWriteFailure } from "./productWriteHelpers";
+import { findProductCodeConflicts } from "../../../services/factory/products/productCodeConflicts";
+import { productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
 import { logger } from "../../../lib/logger";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { editableProductBalesScope, syncLinkedBaleProductName } from "./syncLinkedBaleProductName";
+import {
+  editableProductBalesScope,
+  syncLinkedBaleProductName,
+} from "../../../services/factory/products/syncLinkedBaleProductName";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
-import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
+import { cascadeUpdateInput } from "../../../services/factory/products/factoryProductSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-async function findCodeConflicts(candidate: string, companyId: number, id: number) {
-  const candidateCode = candidate
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase()
-    .substring(0, 50);
-  const [articleConflict] = await db
-    .select({ id: factoryBaleProducts.id })
-    .from(factoryBaleProducts)
-    .where(
-      and(
-        eq(factoryBaleProducts.companyId, companyId),
-        eq(factoryBaleProducts.articleCode, candidate),
-        sql`${factoryBaleProducts.id} != ${id}`
-      )
-    );
-  const [codeConflict] = await db
-    .select({ id: factoryBaleProducts.id })
-    .from(factoryBaleProducts)
-    .where(
-      and(
-        eq(factoryBaleProducts.companyId, companyId),
-        eq(factoryBaleProducts.code, candidateCode),
-        sql`${factoryBaleProducts.id} != ${id}`
-      )
-    );
-  return { articleConflict, codeConflict };
-}
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -164,7 +140,7 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
               const allocateLabelCode = async () => {
                 while (attempts < 200) {
                   const candidate = `${targetPrefix}${String(nextNum).padStart(3, "0")}`;
-                  const { articleConflict, codeConflict } = await findCodeConflicts(candidate, companyId, id);
+                  const { articleConflict, codeConflict } = await findProductCodeConflicts(candidate, companyId, id);
                   if (!articleConflict && !codeConflict) {
                     nextArticleCode = candidate;
                     generatedArticleCode = true;

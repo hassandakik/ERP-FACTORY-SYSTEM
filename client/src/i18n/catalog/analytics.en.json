@@ -168,7 +168,7 @@
   "analytics.quantity": "Quantity",
   "analytics.reconciliationOnly": "Reconciliation only; inventory and posted expenses are not deducted twice.",
   "analytics.recordedLocalReceiptCharges": "Recorded local receipt charges",
-  "analytics.retry": "Retry",
+  "analytics.retry": "Try again",
   "analytics.salaryAdvancesRecoveredThrough": "Salary Advances Recovered Through Deductions",
   "analytics.sale": "Sale",
   "analytics.sales": "Sales: {value}",

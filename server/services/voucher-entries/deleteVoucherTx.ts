@@ -7,7 +7,7 @@ import { isRetailReversibleVoucher } from "../retail/retailVoucherDeletionPolicy
 import { deleteRetailSystemVoucherTx } from "../retail/retail-voucher-deletion/retailVoucherDeletion";
 import { type DbTransaction } from "../../db";
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   vouchers,
   voucherEntries,

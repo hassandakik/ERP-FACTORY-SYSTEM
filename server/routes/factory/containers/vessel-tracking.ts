@@ -1,62 +1,13 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
-import { db } from "../../../db";
-import { factoryContainers } from "@shared/schema";
-import { and, eq, isNull } from "drizzle-orm";
 import { getVesselTracking, listVesselPositionHistory } from "../../../services/ais/aisRepository";
 import { getAisHealth } from "../../../services/ais/aisHealth";
-import { estimateAisEta } from "../../../services/ais/aisEtaEstimator";
-import { resolveAisDestinationCoordinates } from "../../../services/ais/aisDestinationResolver";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { validId, visibleContainer, calculatedEta } from "../../../services/factory/containers/vessel-tracking";
 
 function companyIdFor(req: Request): number | null {
   return resolveActiveCompanyId(req);
-}
-async function visibleContainer(containerId: number, companyId: number) {
-  const [row] = await db
-    .select({
-      id: factoryContainers.id,
-      containerNumber: factoryContainers.containerNumber,
-      arrivalDate: factoryContainers.arrivalDate,
-      destination: factoryContainers.destination,
-      trackingLastStatus: factoryContainers.trackingLastStatus,
-      trackingLastEventDate: factoryContainers.trackingLastEventDate,
-      trackingLastDescription: factoryContainers.trackingLastDescription,
-      trackingProvider: factoryContainers.trackingProvider,
-      trackingDetectedCarrier: factoryContainers.trackingDetectedCarrier,
-    })
-    .from(factoryContainers)
-    .where(
-      and(
-        eq(factoryContainers.id, containerId),
-        eq(factoryContainers.companyId, companyId),
-        isNull(factoryContainers.deletedAt)
-      )
-    )
-    .limit(1);
-  return row ?? null;
-}
-function validId(raw: string) {
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-function calculatedEta(
-  container: Awaited<ReturnType<typeof visibleContainer>>,
-  vessel: Awaited<ReturnType<typeof getVesselTracking>>
-) {
-  if (!container || !vessel) return null;
-  const destination = resolveAisDestinationCoordinates(container.destination || vessel.aisDestination);
-  const estimate = estimateAisEta({
-    latitude: vessel.latitude,
-    longitude: vessel.longitude,
-    speedKnots: vessel.speedKnots,
-    lastPositionAt: vessel.lastPositionAt,
-    destinationLatitude: destination?.latitude,
-    destinationLongitude: destination?.longitude,
-  });
-  return { ...estimate, destination: destination?.label ?? null };
 }
 
 /** Carrier tracking remains authoritative; AIS is deliberately returned separately. */

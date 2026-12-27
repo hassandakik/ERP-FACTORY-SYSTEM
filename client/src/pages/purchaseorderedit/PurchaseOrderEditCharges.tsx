@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { formatCurrency } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { FreightAccountPicker } from "./components/FreightAccountPicker";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import type { LinkedFreightContext } from "./types";
@@ -199,14 +199,14 @@ export function PurchaseOrderEditCharges({
           <span className="font-medium">{t("purchaseorderedit.grandTotal")}</span>
           <span className="text-xl font-bold font-mono">
             {priceSymbol}
-            {formatCurrency(parseFloat(grandTotal))}
+            {formatNumber(parseFloat(grandTotal))}
           </span>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
           {tNode("purchaseorderedit.itemsCharges", {
             priceSymbol,
-            itemsTotal: formatCurrency(parseFloat(itemsTotal)),
-            chargesTotal: formatCurrency(parseFloat(chargesTotal)),
+            itemsTotal: formatNumber(parseFloat(itemsTotal)),
+            chargesTotal: formatNumber(parseFloat(chargesTotal)),
           })}
         </p>
       </div>

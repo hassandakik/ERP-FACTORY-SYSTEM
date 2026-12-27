@@ -40,7 +40,7 @@ import {
   stockItemHistorySqlText,
 } from "../server/services/inventory/stockItemHistory";
 import { STOCK_DOCUMENT_NOT_RESTORABLE } from "../server/services/inventory/voucher-stock-reversal/voucherStockReversal";
-import { STOCK_TRANSFER_IMPORT_SOURCE_MISSING } from "../server/routes/import/stockTransferImportPosting";
+import { STOCK_TRANSFER_IMPORT_SOURCE_MISSING } from "../server/services/import/stockTransferImportPosting";
 import { createStockTransfer } from "../server/storage/stock-ops/transfers-create";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";

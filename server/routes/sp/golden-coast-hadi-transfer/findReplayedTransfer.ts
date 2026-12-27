@@ -3,7 +3,10 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { resultRows } from "../../../lib/queryResult";
 import { GOLDEN_COAST_PHASE7_SOURCE_TYPE } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
-import { GoldenCoastPhase7RouteError, type DbLike } from "./spGoldenCoastHadiTransferRoutesResolveCompanyPair";
+import {
+  GoldenCoastPhase7RouteError,
+  type DbLike,
+} from "../../../services/sp/golden-coast-hadi-transfer/spGoldenCoastHadiTransferResolveCompanyPair";
 
 export async function listCashAccounts(conn: DbLike, companyId: number) {
   const [ledgerRows, bankRows] = await Promise.all([

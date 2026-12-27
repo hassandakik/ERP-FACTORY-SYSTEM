@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { logger } from "../server/lib/logger";
-import { inspectBaleRemovalCyclesTx } from "../server/routes/factory/stock/baleRemovalCycles";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../server/routes/helpers/voucherAuditTrail";
-import { postAccrualPassTx } from "../server/routes/rental/shared/accrual-posting";
-import { maybeRunAutoTransfer } from "../server/routes/rental/shared/auto-transfer";
+import { inspectBaleRemovalCyclesTx } from "../server/services/factory/stock/baleRemovalCycles";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../server/services/helpers/voucherAuditTrail";
+import { postAccrualPassTx } from "../server/services/rental/shared/accrual-posting";
+import { maybeRunAutoTransfer } from "../server/services/rental/shared/auto-transfer";
 import { queueRevisedTransferWhatsApp } from "../server/routes/vouchers/immutableStockTransferRevisionRoutesHelpers";
 import { guardVoucherWithEntriesCorrection } from "../server/services/vouchers/transfer/guardVoucherWithEntriesCorrection";
 import { defined } from "../shared/defined";

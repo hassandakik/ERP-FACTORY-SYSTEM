@@ -22,7 +22,7 @@ import {
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
 import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../../../services/helpers/voucherAuditTrail";
 import type Decimal from "decimal.js";
 import { vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";

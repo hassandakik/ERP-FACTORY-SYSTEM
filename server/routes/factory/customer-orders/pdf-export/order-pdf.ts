@@ -10,7 +10,7 @@ import {
   buildCanonicalInvoicePdf,
   getCanonicalInvoiceDocument,
 } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 

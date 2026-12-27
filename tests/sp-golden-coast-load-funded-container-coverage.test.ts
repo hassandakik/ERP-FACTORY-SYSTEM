@@ -10,7 +10,7 @@ import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { validateFundingAccount } from "../server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
+import { validateFundingAccount } from "../server/services/sp/spGoldenCoastContainerOffloadValidateFundingAccount";
 import { handleReadiness, loadFundedContainer } from "../server/routes/sp/loadFundedContainer";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import type { RequestDouble } from "./helpers/routeCapture";

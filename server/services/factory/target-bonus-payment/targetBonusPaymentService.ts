@@ -12,7 +12,7 @@ import { db } from "../../../db";
 import { HttpError } from "../../../lib/httpHandlers";
 import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeDaybookEntry } from "../factoryDaybookWriter";
-import { logAudit } from "../../../routes/helpers/auditHelpers";
+import { logAudit } from "../../helpers/auditHelpers";
 import { decideTargetBonusPaymentState, type TargetBonusPaymentCommand } from "../targetBonusPaymentPolicy";
 import {
   first,

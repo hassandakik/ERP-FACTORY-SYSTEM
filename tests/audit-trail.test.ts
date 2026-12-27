@@ -19,8 +19,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { pruneRemoteSupportAuditRows } from "../server/services/remote-support-audit/remoteSupportAuditRetention";
-import { syncEmployeeBalancesFromEntries } from "../server/routes/helpers/employeeHelpers";
-import { maybeRunAutoTransfer } from "../server/routes/rental/shared/auto-transfer";
+import { syncEmployeeBalancesFromEntries } from "../server/services/helpers/employeeHelpers";
+import { maybeRunAutoTransfer } from "../server/services/rental/shared/auto-transfer";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

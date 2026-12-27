@@ -6,7 +6,7 @@ import {
   type ComparisonExpectedBale,
   type ComparisonScan,
   type ComparisonTrip,
-} from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+} from "../server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const trucks: ComparisonTrip[] = [
   { id: "1", dispatchNumber: 1, status: "OPEN", truckPlate: "Truck A" },
@@ -15,23 +15,34 @@ const trucks: ComparisonTrip[] = [
 
 function bale(id: number, code = "A"): ComparisonBale {
   return {
-    baleId: id, baleReference: code + "-" + String(id).padStart(3, "0"),
-    articleCode: code, productName: "Article " + code, weightKg: code === "B" ? 25 : 40,
+    baleId: id,
+    baleReference: code + "-" + String(id).padStart(3, "0"),
+    articleCode: code,
+    productName: "Article " + code,
+    weightKg: code === "B" ? 25 : 40,
   };
 }
 function scan(id: number, dispatch = 1, code = "A"): ComparisonScan {
   return {
-    ...bale(id, code), scanId: String(id) + "-" + dispatch,
-    dispatchId: String(dispatch), dispatchNumber: dispatch,
-    scannedBy: "Floor operator", scannedAt: "2026-11-09T08:00:00.000Z",
+    ...bale(id, code),
+    scanId: String(id) + "-" + dispatch,
+    dispatchId: String(dispatch),
+    dispatchNumber: dispatch,
+    scannedBy: "Floor operator",
+    scannedAt: "2026-11-09T08:00:00.000Z",
   };
 }
 function planned(id: number, dispatch = 1, code = "A"): ComparisonExpectedBale {
   return { ...bale(id, code), dispatchId: String(dispatch) };
 }
 function target(code: string, qty: number, dispatch = 1): ComparisonExpectedArticle {
-  return { dispatchId: String(dispatch), articleCode: code,
-    productName: "Article " + code, expectedQty: qty, priorityRank: 1 };
+  return {
+    dispatchId: String(dispatch),
+    articleCode: code,
+    productName: "Article " + code,
+    expectedQty: qty,
+    priorityRank: 1,
+  };
 }
 function compare(args: {
   loaded?: ComparisonBale[];
@@ -56,13 +67,21 @@ describe("loading dispatch Phase 4 comparisons", () => {
     expect(result.scope).toBe("overall");
     expect(result.planSource).toBe("loading");
     expect(result.summary).toMatchObject({
-      loadedBales: 3, expectedBales: 3, verifiedBales: 1,
-      matchedBales: 1, missingBales: 2, unexpectedBales: 0,
-      exactMissingBales: 2, progressPercent: 33,
+      loadedBales: 3,
+      expectedBales: 3,
+      verifiedBales: 1,
+      matchedBales: 1,
+      missingBales: 2,
+      unexpectedBales: 0,
+      exactMissingBales: 2,
+      progressPercent: 33,
     });
     expect(result.missingBales.map((row) => row.baleReference)).toEqual(["A-002", "B-003"]);
     expect(result.articles.find((row) => row.articleCode === "A")).toMatchObject({
-      expectedQty: 2, scannedQty: 1, missingQty: 1, status: "MISSING",
+      expectedQty: 2,
+      scannedQty: 1,
+      missingQty: 1,
+      status: "MISSING",
     });
     expect(result.summary.weightDifferenceKg).toBe(65);
   });
@@ -73,7 +92,9 @@ describe("loading dispatch Phase 4 comparisons", () => {
     expect(result.summary.missingBales).toBe(3);
     expect(result.summary.unexpectedBales).toBe(1);
     expect(result.unexpectedBales[0]).toMatchObject({
-      baleReference: "A-009", reason: "NO_LONGER_IN_LOADING", dispatchNumber: 1,
+      baleReference: "A-009",
+      reason: "NO_LONGER_IN_LOADING",
+      dispatchNumber: 1,
     });
     expect(result.articles.find((row) => row.articleCode === "A")?.status).toBe("BOTH");
   });
@@ -100,8 +121,12 @@ describe("loading dispatch Phase 4 comparisons", () => {
     });
     expect(result.hasTripPlan).toBe(true);
     expect(result.summary).toMatchObject({
-      expectedBales: 2, verifiedBales: 2, matchedBales: 1,
-      missingBales: 1, exactMissingBales: 1, unexpectedBales: 1,
+      expectedBales: 2,
+      verifiedBales: 2,
+      matchedBales: 1,
+      missingBales: 1,
+      exactMissingBales: 1,
+      unexpectedBales: 1,
       progressPercent: 50,
     });
     expect(result.missingBales[0].baleReference).toBe("A-002");
@@ -112,15 +137,23 @@ describe("loading dispatch Phase 4 comparisons", () => {
   it("links a bale expected on one truck but scanned on a different truck", () => {
     const common = { expectedBales: [planned(2, 1)], scans: [scan(2, 2)] };
     const first = compare({ ...common, selectedDispatchId: "1" });
-    expect(first.crossTripBales).toMatchObject([{
-      baleId: 2, reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
-      dispatchNumber: 2, scannedBy: "Floor operator",
-    }]);
+    expect(first.crossTripBales).toMatchObject([
+      {
+        baleId: 2,
+        reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
+        dispatchNumber: 2,
+        scannedBy: "Floor operator",
+      },
+    ]);
     const second = compare({ ...common, selectedDispatchId: "2" });
     expect(second.hasTripPlan).toBe(false);
-    expect(second.unexpectedBales).toMatchObject([{
-      baleId: 2, reason: "ASSIGNED_TO_ANOTHER_TRIP", expectedDispatchNumber: 1,
-    }]);
+    expect(second.unexpectedBales).toMatchObject([
+      {
+        baleId: 2,
+        reason: "ASSIGNED_TO_ANOTHER_TRIP",
+        expectedDispatchNumber: 1,
+      },
+    ]);
   });
 
   it("compares article-only trip targets without fabricating specific missing refs", () => {
@@ -134,7 +167,9 @@ describe("loading dispatch Phase 4 comparisons", () => {
     expect(result.summary.exactMissingBales).toBe(0);
     expect(result.missingBales).toEqual([]);
     expect(result.articles.find((row) => row.articleCode === "A")).toMatchObject({
-      expectedQty: 2, scannedQty: 1, missingQty: 1,
+      expectedQty: 2,
+      scannedQty: 1,
+      missingQty: 1,
     });
   });
 
@@ -145,7 +180,10 @@ describe("loading dispatch Phase 4 comparisons", () => {
       scans: [scan(3, 1, "B")],
     });
     expect(result.articles.find((row) => row.articleCode === "B")).toMatchObject({
-      expectedQty: 0, scannedQty: 1, extraQty: 1, status: "EXTRA",
+      expectedQty: 0,
+      scannedQty: 1,
+      extraQty: 1,
+      status: "EXTRA",
     });
     expect(result.unexpectedBales[0].reason).toBe("NOT_IN_TRIP_PLAN");
   });
@@ -158,15 +196,19 @@ describe("loading dispatch Phase 4 comparisons", () => {
     expect(result.summary.crossTripMisplacedBales).toBe(1);
     expect(result.summary.unexpectedBales).toBe(1);
     expect(result.crossTripBales[0]).toMatchObject({
-      baleId: 1, expectedDispatchNumber: 1, dispatchNumber: 2,
+      baleId: 1,
+      expectedDispatchNumber: 1,
+      dispatchNumber: 2,
       reason: "SCANNED_DIFFERENT_TRIP",
     });
   });
 
   it("calculates expected KG from a complete exact allocation even when article targets exist", () => {
     const result = compare({
-      selectedDispatchId: "1", expectedBales: [planned(1), planned(2)],
-      expectedArticles: [target("A", 2)], scans: [scan(1)],
+      selectedDispatchId: "1",
+      expectedBales: [planned(1), planned(2)],
+      expectedArticles: [target("A", 2)],
+      scans: [scan(1)],
     });
     expect(result.summary.expectedWeightKg).toBe(80);
     expect(result.summary.verifiedWeightKg).toBe(40);
@@ -176,8 +218,10 @@ describe("loading dispatch Phase 4 comparisons", () => {
 
   it("leaves KG expectations unknown if only some exact bales are reserved", () => {
     const result = compare({
-      selectedDispatchId: "1", expectedBales: [planned(1)],
-      expectedArticles: [target("A", 2)], scans: [],
+      selectedDispatchId: "1",
+      expectedBales: [planned(1)],
+      expectedArticles: [target("A", 2)],
+      scans: [],
     });
     expect(result.summary.expectedWeightKg).toBeNull();
     expect(result.articles.find((row) => row.articleCode === "A")?.expectedWeightKg).toBeNull();

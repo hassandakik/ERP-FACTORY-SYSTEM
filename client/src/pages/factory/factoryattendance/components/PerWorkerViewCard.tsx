@@ -48,7 +48,7 @@ export function PerWorkerViewCard({ state }: { state: ReturnType<typeof usePerWo
                   aria-label={t("factory-staff.worker")}
                   aria-expanded={workerComboOpen}
                   data-testid="select-worker"
-                  className="w-56 justify-between rounded-xl bg-background/70 font-normal"
+                  className="w-56 justify-between font-normal"
                 >
                   <span className="truncate" dir="auto">
                     {selectedWorker

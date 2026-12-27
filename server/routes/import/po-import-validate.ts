@@ -1,4 +1,4 @@
-import type { FactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import type { FactoryTripPoReceipt } from "../../services/import/factoryDispatchPoImportReceipt";
 /**
  * importRoutes: the PO Import validation endpoint.
  *
@@ -15,11 +15,14 @@ import { validateRequest } from "../../lib/validateRequest";
 import { poImportRequestInput } from "./poImportRequestSchema";
 
 import { supplierService } from "../suppliers/supplierService";
-import { collectPreviewItemErrors, findPreviewContainer } from "./po-import-preview";
+import { collectPreviewItemErrors, findPreviewContainer } from "../../services/import/po-import-preview";
 import { applyExplicitImportCurrency } from "./poImportCurrency";
 import { validateZmwContainerPreview } from "./poImportZambia";
-import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
-import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import { validateFactoryDispatchPoImport } from "../../services/import/factoryDispatchPoImportGuard";
+import {
+  FactoryTripPoReceiptError,
+  inspectFactoryTripPoReceipt,
+} from "../../services/import/factoryDispatchPoImportReceipt";
 import { getSessionCompanyId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

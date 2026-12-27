@@ -4,7 +4,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { purchaseOrders } from "@shared/schema";
 import { eq, and, like } from "drizzle-orm";
-import type { PoImportPreviewItem, PreviewContainerParse } from "./po-import-preview";
+import type { PoImportPreviewItem, PreviewContainerParse } from "../../services/import/po-import-preview";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** PO grouping (with a generated PO number for blank rows), ledger accounts and container charges. */

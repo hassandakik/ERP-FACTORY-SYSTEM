@@ -7,7 +7,7 @@ import {
 } from "../server/services/accounting/infrastructureVoucherIdentity";
 
 const infrastructureWriters = [
-  "server/routes/payroll/_payrollAccountingHelper.ts",
+  "server/services/payroll/_payrollAccountingHelper.ts",
   "server/services/accounting/voucher/voucherPostingService.ts",
   "server/services/containers/offload-lifecycle/charge-vouchers.ts",
   "server/services/containers/offload-lifecycle/sp-journals.ts",

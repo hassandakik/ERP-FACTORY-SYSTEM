@@ -5,7 +5,7 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { checkFactoryAdmin } from "../../helpers/_helpers";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import {
   factorySuppliers,
   factoryContainers,

@@ -78,7 +78,7 @@ describe("In-stock bale list", () => {
       locationId: "9",
     });
     expect(within(first).getByText("45.50")).toBeInTheDocument();
-    expect(within(first).getByText("02 Nov 2026")).toBeInTheDocument();
+    expect(within(first).getByText("02/11/2026")).toBeInTheDocument();
     expect(within(first).getByText("Available")).toBeInTheDocument();
     expect(within(screen.getByTestId("row-bale-REF-2")).getByText("Loading")).toBeInTheDocument();
     const third = screen.getByTestId("row-bale-REF-3");
@@ -117,7 +117,7 @@ describe("In-stock bale list", () => {
 
   it("shows the empty state and goes back to the given page", async () => {
     const page = open({ api: (api) => api.get(LIST, []) });
-    expect(await screen.findByText("No IN_STOCK bales found for HMD-101.")).toBeInTheDocument();
+    expect(await screen.findByText("No in-stock bales found for HMD-101.")).toBeInTheDocument();
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(page.path()).toBe("/factory/inventory"));
   });

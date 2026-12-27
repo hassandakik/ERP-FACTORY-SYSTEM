@@ -10,7 +10,8 @@ import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 
-import { baleWriteErrorResponse, deletePreStockBalesTx, lockPriorityScanQueueTx } from "./baleStatusWriteGuards";
+import { baleWriteErrorResponse, deletePreStockBalesTx } from "./baleStatusWriteGuards";
+import { lockPriorityScanQueueTx } from "../../../services/factory/bales/baleStatusWriteGuards";
 import { registerBalesMaintenanceRoutes } from "./balesMaintenanceRoutes";
 import { registerBaleBulkUpdateRoutes } from "./registerBaleBulkUpdateRoutes";
 import { registerBaleStatusRoute } from "./registerBaleStatusRoute";

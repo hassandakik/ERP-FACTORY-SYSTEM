@@ -1,3 +1,4 @@
+import { formatCount, formatDate } from "@/lib/format";
 /** One line of the location voucher ledger: a transaction, the opening balance, or a month heading. */
 import type { DisplayRow, Transaction } from "./LocationVouchersTypes";
 import type { useLocationVouchersState } from "./useLocationVouchersState";
@@ -8,21 +9,13 @@ export function LocationVoucherRow({
   navIndex,
   isSelected,
   formatAmount,
-  formatDate,
-  formatNumber,
   getTransactionEditUrl,
   getVchTypeBadge,
   handleParticularsClick,
   posUser,
 }: Pick<
   ReturnType<typeof useLocationVouchersState>,
-  | "formatAmount"
-  | "formatDate"
-  | "formatNumber"
-  | "getTransactionEditUrl"
-  | "getVchTypeBadge"
-  | "handleParticularsClick"
-  | "posUser"
+  "formatAmount" | "getTransactionEditUrl" | "getVchTypeBadge" | "handleParticularsClick" | "posUser"
 > & {
   txn: DisplayRow;
   index: number;
@@ -50,17 +43,16 @@ export function LocationVoucherRow({
         index={index}
       />
       <VoucherTypeCell getVchTypeBadge={getVchTypeBadge} txn={txn} />
-      <InwardCells formatAmount={formatAmount} formatNumber={formatNumber} posUser={posUser} txn={txn} />
-      <OutwardCells formatAmount={formatAmount} formatNumber={formatNumber} posUser={posUser} txn={txn} />
-      <ClosingCells formatAmount={formatAmount} formatNumber={formatNumber} posUser={posUser} txn={txn} />
+      <InwardCells formatAmount={formatAmount} posUser={posUser} txn={txn} />
+      <OutwardCells formatAmount={formatAmount} posUser={posUser} txn={txn} />
+      <ClosingCells formatAmount={formatAmount} posUser={posUser} txn={txn} />
     </tr>
   );
 }
 
-type MovementCellsProps = Pick<
-  ReturnType<typeof useLocationVouchersState>,
-  "formatAmount" | "formatNumber" | "posUser"
-> & { txn: DisplayRow };
+type MovementCellsProps = Pick<ReturnType<typeof useLocationVouchersState>, "formatAmount" | "posUser"> & {
+  txn: DisplayRow;
+};
 
 function MonthSeparatorRow({ posUser, txn }: Pick<MovementCellsProps, "posUser" | "txn">) {
   return (
@@ -72,11 +64,11 @@ function MonthSeparatorRow({ posUser, txn }: Pick<MovementCellsProps, "posUser" 
   );
 }
 
-function InwardCells({ formatAmount, formatNumber, posUser, txn }: MovementCellsProps) {
+function InwardCells({ formatAmount, posUser, txn }: MovementCellsProps) {
   return (
     <>
       <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-success-soft-foreground">
-        {formatNumber(txn.inwardQty, 0)}
+        {formatCount(txn.inwardQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">{formatAmount(txn.inwardRate)}</td>
@@ -90,11 +82,11 @@ function InwardCells({ formatAmount, formatNumber, posUser, txn }: MovementCells
   );
 }
 
-function OutwardCells({ formatAmount, formatNumber, posUser, txn }: MovementCellsProps) {
+function OutwardCells({ formatAmount, posUser, txn }: MovementCellsProps) {
   return (
     <>
       <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-destructive-soft-foreground">
-        {formatNumber(txn.outwardQty, 0)}
+        {formatCount(txn.outwardQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
@@ -110,11 +102,11 @@ function OutwardCells({ formatAmount, formatNumber, posUser, txn }: MovementCell
   );
 }
 
-function ClosingCells({ formatAmount, formatNumber, posUser, txn }: MovementCellsProps) {
+function ClosingCells({ formatAmount, posUser, txn }: MovementCellsProps) {
   return (
     <>
       <td className="text-end px-2 py-2.5 tabular-nums font-semibold text-foreground">
-        {formatNumber(txn.closingQty, 0)}
+        {formatCount(txn.closingQty, { zero: "" })}
       </td>
       {!posUser && (
         <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">{formatAmount(txn.closingRate)}</td>

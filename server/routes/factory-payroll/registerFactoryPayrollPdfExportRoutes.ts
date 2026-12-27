@@ -4,7 +4,7 @@ import type { Database } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { validateRequest } from "../../lib/validateRequest";
 import { factoryPayrollExportInput } from "./factoryPayrollWriteSchemas";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { eq, and, gte, lte } from "drizzle-orm";

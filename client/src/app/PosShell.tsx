@@ -164,7 +164,7 @@ export function PosShell({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 shrink-0 rounded-lg border border-sidebar-border/60"
+                  className="h-9 w-9 shrink-0 border border-sidebar-border/60"
                   onClick={handleGoBack}
                   aria-label={mt("shell.goBack")}
                   data-testid="button-pos-back"

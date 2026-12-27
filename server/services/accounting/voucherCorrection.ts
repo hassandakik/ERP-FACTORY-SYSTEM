@@ -25,7 +25,7 @@ import {
   RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
-import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState } from "../helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../audit";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { isDispatchFinancialVoucherTx } from "../factory/dispatchTripFinancialGuards";

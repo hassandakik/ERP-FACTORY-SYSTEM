@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { validateReturnCommitRows } from "./erpSupplierReturnCommitValidation";
-import { byId, quantity, ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
+import { byId, quantity, ReturnError, type Candidate } from "../../services/debug/erpSupplierReturnCandidates";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";

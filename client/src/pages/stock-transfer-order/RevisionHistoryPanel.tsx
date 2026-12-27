@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { Dispatch, SetStateAction } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { ChevronDown, ChevronUp, GitBranch, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
@@ -123,7 +123,6 @@ export function RevisionHistoryPanel({
                     rows={revision.items}
                     scope={JSON.stringify([transferId, revision.id])}
                     readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
-                    formatNumber={formatNumber}
                   />
                 )}
               </div>
@@ -148,7 +147,7 @@ function RevisionHeading({ revision }: { revision: StockTransferRevision }) {
         </Badge>
       )}
       <span className="text-xs text-muted-foreground">
-        {revision.revisionDate ? new Date(revision.revisionDate).toLocaleDateString() : ""}
+        {revision.revisionDate ? formatDate(revision.revisionDate) : ""}
       </span>
       {revision.note && <span className="text-xs italic text-muted-foreground">"{revision.note}"</span>}
     </div>

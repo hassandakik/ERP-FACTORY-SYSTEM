@@ -13,13 +13,13 @@ import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { supplierRateRecomputeInput } from "../rawStockWriteRouteSchemas";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { getStableSupplierCost } from "../../../../services/factory/rawStockStableCost";
 import { db } from "../../../../db";
 import { factorySuppliers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
-import { ADMIN_ROLES } from "./_helpers";
+import { ADMIN_ROLES } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { toMoney } from "../../../../lib/money";
 import { registerSupplierRateAuditRoutes } from "./registerSupplierRateAuditRoutes";
 

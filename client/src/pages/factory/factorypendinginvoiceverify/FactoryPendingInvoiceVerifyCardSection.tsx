@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Package, Plus, Trash2, Truck } from "lucide-react";
-import { fmtNum } from "./utils";
+
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
 import { ChargeNameField } from "../shared/ChargeNameField";
 import { labelled } from "../shared/factoryA11yProps";
@@ -75,7 +76,7 @@ export function FactoryPendingInvoiceVerifyCardSection({
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <span className="font-mono text-sm" data-testid={`text-charge-amount-${charge.id}`}>
-                      {fmtNum(parseFloat(charge.amount))}
+                      {formatNumber(parseFloat(charge.amount))}
                     </span>
                     <Button
                       variant="ghost"
@@ -185,7 +186,7 @@ export function FactoryPendingInvoiceVerifySection({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold" data-testid="text-total-weight">
-            {tNode("factory-sales.kg12", { fmtNum: fmtNum(verification?.totalLoadedWeight ?? 0) })}
+            {tNode("factory-sales.kg12", { fmtNum: formatNumber(verification?.totalLoadedWeight ?? 0) })}
           </div>
         </CardContent>
       </Card>
@@ -207,7 +208,7 @@ export function FactoryPendingInvoiceVerifySection({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-warning-soft-foreground" data-testid="text-total-not-loaded-weight">
-            {tNode("factory-sales.kg12", { fmtNum: fmtNum(totalNotLoadedWeight) })}
+            {tNode("factory-sales.kg12", { fmtNum: formatNumber(totalNotLoadedWeight) })}
           </div>
         </CardContent>
       </Card>

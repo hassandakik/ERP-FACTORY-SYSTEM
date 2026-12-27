@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/ui/data-table";
 
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
 import { voidAsync } from "@/lib/voidAsync";
@@ -150,7 +150,7 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                       t("factory-raw.applyCorrectedLandedCost", { count: String(partialOffloadScan.affected.length) })
                     )
                   }
-                  className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="gap-2"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {partialOffloadApplyMutation.isPending

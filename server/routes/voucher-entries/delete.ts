@@ -26,7 +26,7 @@ import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
-import { recalculateIntercompanyForDate } from "../helpers/intercompanyHelpers";
+import { recalculateIntercompanyForDate } from "../../services/helpers/intercompanyHelpers";
 import { sql } from "drizzle-orm";
 import { assertPcLocalCaptured, pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { type DeleteVoucherInput } from "./deleteSoftDeleteInterCompanyCounterpartTx";

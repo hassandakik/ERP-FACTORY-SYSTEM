@@ -8,7 +8,7 @@ import type { Express } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
-import { ownLocationIds } from "../../helpers/companyOwnership";
+import { ownLocationIds } from "../../../services/helpers/companyOwnership";
 import {} from "@shared/schema";
 import {} from "drizzle-orm";
 import { z } from "zod";

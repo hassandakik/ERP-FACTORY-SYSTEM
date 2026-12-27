@@ -13,12 +13,12 @@ import {
   type PartyBalance,
 } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { getClientDate } from "../../lib/dateUtils";
-import { loadPartyOpeningSides } from "../helpers/partyOpeningSide";
+import { loadPartyOpeningSides } from "../../services/helpers/partyOpeningSide";
 import { resultRows } from "../../lib/queryResult";
 import { isSystemOnlyLedgerAccount } from "../../lib/systemOnlyLedgerAccounts";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
-import { loadCustomerListFigures } from "../factory/customers-core/customerLedgerSplit";
+import { loadCustomerListFigures } from "../../services/factory/customers-core/customerLedgerSplit";
 import { isArchivedHadiRentExpenseLedger } from "../../services/rental/hadiRentExpenseConsolidation";
 
 export async function loadAccountListBalances(req: Request, companyId: number) {
@@ -51,13 +51,18 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
     loadBalanceRows(db, scope),
   ]);
   const roleNames = await readLedgerClassificationNames(db, companyId);
-  const ledgers = ledgersAll.filter(
-    (a) =>
-      !["sp_stock", "sp_opnbal"].includes(a.subType ?? "") &&
-      !isSystemOnlyLedgerAccount({ ...a, name: roleNames.get(a.id) ?? a.name }) &&
-      !isExcludedFromCompany12ManagementReports(companyId, a) &&
-      !isArchivedHadiRentExpenseLedger(a)
-  ).map((account) => ({ ...account, ...(roleNames.has(account.id) ? { classificationName: roleNames.get(account.id) } : {}) }));
+  const ledgers = ledgersAll
+    .filter(
+      (a) =>
+        !["sp_stock", "sp_opnbal"].includes(a.subType ?? "") &&
+        !isSystemOnlyLedgerAccount({ ...a, name: roleNames.get(a.id) ?? a.name }) &&
+        !isExcludedFromCompany12ManagementReports(companyId, a) &&
+        !isArchivedHadiRentExpenseLedger(a)
+    )
+    .map((account) => ({
+      ...account,
+      ...(roleNames.has(account.id) ? { classificationName: roleNames.get(account.id) } : {}),
+    }));
   const isFactoryCompany = currentCompany?.companyType === "factory";
   const employeeOpeningSides = await loadPartyOpeningSides(
     "employees",
@@ -71,7 +76,8 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
 
   if (isFactoryCompany) {
     const workerAdvLedger = ledgers.find(
-      (a) => (roleNames.get(a.id) ?? a.name ?? "").toLowerCase().replace(/\s+/g, " ").trim() === "factory worker advances"
+      (a) =>
+        (roleNames.get(a.id) ?? a.name ?? "").toLowerCase().replace(/\s+/g, " ").trim() === "factory worker advances"
     );
     if (workerAdvLedger) {
       const workerAdvRes = await db.execute(sql`
@@ -94,12 +100,12 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
     if (row.id === null) continue;
     const updateCustomerByLedger = () => {
       if (row.kind === "customer") {
-      if (row.linkedLedgerAccountId !== null && visibleLedgerIds.has(row.linkedLedgerAccountId)) {
-        customerByLedger.set(row.linkedLedgerAccountId, toPartyBalance(row));
+        if (row.linkedLedgerAccountId !== null && visibleLedgerIds.has(row.linkedLedgerAccountId)) {
+          customerByLedger.set(row.linkedLedgerAccountId, toPartyBalance(row));
+        }
+      } else if (row.kind !== "factorySupplier" && row.kind !== "unassigned" && row.kind !== "missingAccount") {
+        engineByKind.set(`${row.kind}:${row.id}`, toPartyBalance(row));
       }
-    } else if (row.kind !== "factorySupplier" && row.kind !== "unassigned" && row.kind !== "missingAccount") {
-      engineByKind.set(`${row.kind}:${row.id}`, toPartyBalance(row));
-    }
     };
     updateCustomerByLedger();
   }

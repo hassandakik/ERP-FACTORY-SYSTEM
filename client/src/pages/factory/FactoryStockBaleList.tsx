@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 import { useState } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
@@ -33,12 +34,7 @@ interface StockBale {
   blockedByOrder: boolean;
 }
 
-function fmtDate(val: string | null | undefined): string {
-  if (!val) return "—";
-  const d = new Date(val);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
+const producedOn = (bale: StockBale) => bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt;
 
 function localDay(val: string | null | undefined): string | null {
   if (!val) return null;
@@ -93,6 +89,12 @@ async function fetchStockBales(queryParams: URLSearchParams): Promise<StockBale[
   return res.json();
 }
 
+/** Names the product; opened without one, the page lists nothing yet and keeps the plain title. */
+function stockBaleListTitle(articleCode: string, nameFor: () => string | null | undefined) {
+  if (!articleCode) return factorySetupText("factory-setup.inStockBales");
+  return factorySetupText("factory-setup.inStockBales2", { nameFor: String(nameFor()) });
+}
+
 export default function FactoryStockBaleList() {
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
@@ -139,7 +141,7 @@ export default function FactoryStockBaleList() {
   return (
     <PageShell className="max-w-4xl">
       <PageHeader
-        title={t("factory-setup.inStockBales2", { nameFor: String(mhd.nameFor(articleCode, productName)) })}
+        title={stockBaleListTitle(articleCode, () => mhd.nameFor(articleCode, productName))}
         subtitle={articleCode !== productName ? articleCode : undefined}
         showBackButton={false}
       >
@@ -168,7 +170,7 @@ export default function FactoryStockBaleList() {
               },
               {
                 header: t("factory-setup.productionDate"),
-                value: (bale) => fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt),
+                value: (bale) => formatDate(producedOn(bale), { placeholder: "—" }),
               },
               { header: t("factory-setup.worker"), value: (bale) => bale.workerName || "—" },
               {
@@ -230,7 +232,7 @@ export default function FactoryStockBaleList() {
                       </button>
                     </td>
                     <td className="px-3 py-2 text-xs tabular-nums">
-                      {fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt)}
+                      {formatDate(producedOn(bale), { placeholder: "—" })}
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
                     <td className="px-3 py-2 text-center">

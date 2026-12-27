@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 
 import { defined } from "@shared/defined";
 import { suppliers } from "@shared/schema";
-import type { PoImportPreviewContainer, PoImportPreviewItem } from "../server/routes/import/po-import-preview";
+import type { PoImportPreviewContainer, PoImportPreviewItem } from "../server/services/import/po-import-preview";
 import {
   parseFactoryTripPoIdentity,
   validateFactoryDispatchPoImport,
-} from "../server/routes/import/factoryDispatchPoImportGuard";
+} from "../server/services/import/factoryDispatchPoImportGuard";
 import { db } from "../server/db";
 import { storage } from "../server/storage";
 import { rowInserter } from "./helpers/insertRow";

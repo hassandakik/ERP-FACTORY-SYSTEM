@@ -1,18 +1,8 @@
 // Extracted from ./userAdministrationRoutes.ts
 import type { Request, Response } from "express";
-import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { CompanyAdministratorGuardError } from "../../services/security/companyAdministratorGuard";
 import { recordPermissionSignal } from "../../services/security/permissionMonitor";
-import { sql } from "drizzle-orm";
-
-export async function invalidateUserSessions(userId: string) {
-  try {
-    await db.execute(sql`DELETE FROM session WHERE sess::jsonb ->> 'userId' = ${userId}`);
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
-}
 
 /** Answer a refused or failed role assignment and record the monitoring signal. */
 export function respondRoleAssignmentFailure(req: Request, res: Response, error: unknown): void {

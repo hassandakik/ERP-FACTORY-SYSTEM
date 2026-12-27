@@ -112,7 +112,7 @@ export function RetailPaymentPanel({
               </Label>
               <RetailPaymentAccountPicker
                 id={`${formId}-method-${index}`}
-                className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm"
+                className="mt-1 w-full"
                 accounts={accounts}
                 allowCredit={canUseCredit}
                 customerName={customerName}

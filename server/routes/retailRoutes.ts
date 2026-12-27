@@ -7,7 +7,7 @@ import { requireRetailCompany } from "./retailCompanyGuard";
 import { registerRetailOnlineOrderStaffRoutes } from "./retailOnlineOrderStaffRoutes";
 import { registerRetailProductEditRoutes } from "./registerRetailProductEditRoutes";
 import { runRetailImport, type RetailImportContext } from "./retailImportBatch";
-import { normalize } from "./retailRoutesLoadProducts";
+import { normalize } from "../services/retailLoadProducts";
 import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../lib/validateRequest";
 

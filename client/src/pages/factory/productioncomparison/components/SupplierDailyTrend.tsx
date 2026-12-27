@@ -1,5 +1,6 @@
+import { formatQuantity } from "@/lib/format";
 import type { SupplierDayRow } from "../types";
-import { fmtKg } from "../utils";
+
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
 
@@ -35,9 +36,9 @@ export function SupplierDailyTrend({
       role="img"
       aria-label={t("factory-production.observedDailyWeightKg", {
         supplier: String(supplier || t("factory-production.allSuppliers")),
-        fmtKg: String(fmtKg(start[1])),
+        fmtKg: String(formatQuantity(start[1], 1)),
         start: String(start[0]),
-        fmtKg2: String(fmtKg(end[1])),
+        fmtKg2: String(formatQuantity(end[1], 1)),
         end: String(end[0]),
       })}
       viewBox="0 0 116 35"

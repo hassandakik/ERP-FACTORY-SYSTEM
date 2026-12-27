@@ -128,8 +128,6 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               variant="outline"
-              size="sm"
-              className="h-9 rounded-xl border-border/70 bg-background/70 px-4 shadow-sm"
               data-testid="button-import-excel-proforma"
               onClick={() => {
                 setExcelImportName("");
@@ -198,12 +196,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
 function NewProformaButton({ setIsCreateOpen }: { setIsCreateOpen: Dispatch<SetStateAction<boolean>> }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
-    <Button
-      size="sm"
-      className="h-9 rounded-xl bg-blue-600 px-4 text-white shadow-md shadow-violet-500/15 hover:bg-blue-500 "
-      data-testid="button-create-proforma"
-      onClick={() => setIsCreateOpen(true)}
-    >
+    <Button data-testid="button-create-proforma" onClick={() => setIsCreateOpen(true)}>
       <Plus className="me-1.5 h-3.5 w-3.5" />
       {t("factory-sales.newProforma")}
     </Button>

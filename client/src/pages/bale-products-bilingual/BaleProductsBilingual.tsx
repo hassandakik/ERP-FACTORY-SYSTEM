@@ -1,6 +1,7 @@
 import { useSaveAction } from "@/hooks/use-save-action";
 import { SearchField } from "@/components/ui/search-field";
 import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -28,7 +29,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     readFactoryCatalogLanguagePreference(typeof window === "undefined" ? null : window.localStorage)
   );
   const [catalogSearch, setCatalogSearch] = useState("");
-  const [requestSearch, setRequestSearch] = useState("");
+  const requestSearch = useDebounce(catalogSearch.trim(), 250);
   const [translationFilter, setTranslationFilter] = useState<TranslationFilter>("all");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [categoryNameEn, setCategoryNameEn] = useState("");
@@ -50,11 +51,6 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     window.addEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, handleLanguageChange);
     return () => window.removeEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, handleLanguageChange);
   }, []);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setRequestSearch(catalogSearch.trim()), 250);
-    return () => window.clearTimeout(timeout);
-  }, [catalogSearch]);
 
   const createCategoryMutation = useSaveAction({
     mutationFn: async () => {
@@ -90,7 +86,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
               onValueChange={(value) => setTranslationFilter(value as TranslationFilter)}
             >
               <SelectTrigger
-                className="h-10 w-56 rounded-xl border-border bg-white/90 dark:border-blue-300/20 dark:bg-card"
+                className="h-9 w-56 rounded-md border-border bg-white/90 dark:border-blue-300/20 dark:bg-card"
                 data-testid="select-translation-status"
               >
                 <SelectValue />
@@ -115,7 +111,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
                     : t("product-names.searchEnglishArabicOr")
               }
               wrapperClassName="min-w-[220px] flex-1 sm:w-80 sm:flex-none"
-              className="h-10 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
+              className="h-9 rounded-md border-border bg-white/90 text-sm dark:border-blue-300/20 dark:bg-card"
               dir="auto"
             />
             {isAdmin && recordChanges.canCreate("POST", API.factory.categories.path) && (
@@ -184,13 +180,7 @@ function BilingualCategoryButton({
 }) {
   const { t } = useModuleTranslation(productNamesCatalog);
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="h-10 rounded-xl border-border bg-white/90 shadow-sm dark:border-blue-300/20 dark:bg-card"
-      onClick={() => setCategoryDialogOpen(true)}
-    >
+    <Button type="button" variant="outline" onClick={() => setCategoryDialogOpen(true)}>
       <Plus className="h-3.5 w-3.5 me-1.5" />
       {language === "ar"
         ? "فئة ثنائية اللغة"

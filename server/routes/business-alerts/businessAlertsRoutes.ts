@@ -5,10 +5,10 @@ import { requireAuth, requireRole } from "../../auth";
 import { PRIVILEGED_ROLE_LIST } from "../../lib/privilegedRoles";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { runAlertChecks } from "./businessAlertsRoutesHelpers";
+import { runAlertChecks } from "../../services/business-alerts/businessAlertsRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { runAlertChecks } from "./businessAlertsRoutesHelpers";
+export { runAlertChecks } from "../../services/business-alerts/businessAlertsRoutesHelpers";
 
 const runChecksInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 // The handlers parseInt the id themselves.

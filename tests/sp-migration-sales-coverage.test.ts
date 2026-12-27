@@ -9,10 +9,12 @@ import { pool } from "../server/db";
 import { registerSpMigrationPhase2Routes } from "../server/routes/sp/spMigrationRehearsalRoutes";
 import {
   getSuspenseReview,
-  mapTargetAccount,
   requireCompletedAction,
+} from "../server/services/sp/migration-rehearsal/spMigrationRehearsalCommon";
+import {
+  mapTargetAccount,
   resolveSupplier,
-} from "../server/routes/sp/migration-rehearsal/spMigrationRehearsalCommon";
+} from "../server/services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 import {
   captureRouteHandlers,
   cleanupSpMigrationPair,

@@ -10,7 +10,7 @@ import {
   postFactoryVoucherTx,
 } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and, sql } from "drizzle-orm";
-import { findOrCreateLedger } from "../../payroll/core/_helpers";
+import { findOrCreateLedger } from "../../../services/payroll/core/payrollRecords";
 import { moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
 import {
   retireVouchersTx,

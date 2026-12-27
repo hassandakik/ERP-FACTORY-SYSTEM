@@ -2,19 +2,24 @@ import { solidFill } from "../../../lib/excelSheet";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { errorStatus, getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { registerBaleReimportRoute } from "./registerBaleReimportRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdateNamesInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
 import { getSessionUserId } from "../../../lib/requestContext";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import {
+  readBaleNameBatch,
+  readImportedBaleId,
+  BALE_NAMES_BATCH_SIZE,
+} from "../../../services/factory/bales/baleNameBatches";
 
 export function registerBalesReimportRoutes(app: Express) {
   registerBaleReimportRoute(app);
@@ -123,25 +128,6 @@ function registerBaleNameBulkEditRoutes(app: Express) {
   );
 }
 
-/** Rows read per id-keyset batch while streaming the bale names workbook. */
-const BALE_NAMES_BATCH_SIZE = 1000;
-
-function readBaleNameBatch(companyId: number, afterId: number) {
-  return db
-    .select({
-      id: factoryBales.id,
-      baleCode: factoryBales.baleCode,
-      referenceNumber: factoryBales.referenceNumber,
-      category: factoryBales.category,
-      grade: factoryBales.grade,
-      productName: factoryBales.productName,
-    })
-    .from(factoryBales)
-    .where(and(eq(factoryBales.companyId, companyId), gt(factoryBales.id, afterId)))
-    .orderBy(factoryBales.id)
-    .limit(BALE_NAMES_BATCH_SIZE);
-}
-
 /**
  * Stream every bale of the company for bulk name editing (system audit
  * BP-18): id-keyset batches, each row committed as it is written through
@@ -196,8 +182,4 @@ async function streamBaleNamesWorkbook(
   await sheet.protect("", { selectLockedCells: true, selectUnlockedCells: true });
   sheet.commit();
   await workbook.commit();
-}
-
-function readImportedBaleId(row: Record<string, unknown>) {
-  return parseInt(String(row["ID (do not edit)"] ?? row["id"] ?? row["ID"] ?? ""), 10);
 }

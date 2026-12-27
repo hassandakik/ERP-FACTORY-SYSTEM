@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailProductWriteSchema } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
-import { getErrorMessage } from "../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../lib/httpHandlers";
 import { validateRequest, validatedInput } from "../lib/validateRequest";
 import { updateRetailProductInput } from "./retailProductRouteSchemas";
 import { validateRetailVariantPayload } from "../services/retail/retailProductValidation";
@@ -16,10 +16,12 @@ import {
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { registerRetailSupplierImportRoutes } from "./retailSupplierImportRoutes";
 import { registerRetailSackIntakeRoutes } from "./retailSackIntakeRoutes";
-import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
+import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "../services/retailLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
 import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
 import { defined } from "@shared/defined";
+
+type InventoryMovementInput = Parameters<typeof writeVariantInventoryWithMovement>[1];
 
 export function registerRetailProductEditRoutes(app: Express) {
   registerRetailSupplierImportRoutes(app);
@@ -37,7 +39,7 @@ export function registerRetailProductEditRoutes(app: Express) {
         .orderBy(asc(retailBrands.isNoBrand), asc(retailBrands.name));
       res.json(brands);
     } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -175,7 +177,7 @@ export function registerRetailProductEditRoutes(app: Express) {
               variantId = createdVariant.id;
               submittedIds.add(variantId);
             }
-            const buildWriteVariantInventoryWithMovementInput = (): Parameters<typeof writeVariantInventoryWithMovement>[1] => ({
+            const buildWriteVariantInventoryWithMovementInput = (): InventoryMovementInput => ({
               companyId,
               variantId,
               cost: variantInput.cost,

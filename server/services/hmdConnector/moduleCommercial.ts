@@ -2,12 +2,12 @@ import Decimal from "decimal.js";
 import type { FactoryBinding } from "hmd-system-connector/factory";
 import type { PoolClient } from "pg";
 import { customerProformas, customerProformaLines, insertCustomerProformaSchema } from "@shared/schema";
-import { syncProformaReservations } from "../../routes/factory/stock-allocation-v2/_stockReservationHelper";
+import { syncProformaReservations } from "../factory/stock-allocation-v2/_stockReservationHelper";
 import { normalizeProformaDestination } from "../../routes/factory/customer-proformas/destination";
 import {
   loadCombinedInvoicePlanTx,
   finalizeCombinedInvoiceTx,
-} from "../../routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
+} from "../factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import { connectorTransaction } from "./connectorTransaction";
 import { digest, exact, lookup, mutation, factoryAdmin, one, scoped } from "./moduleSupport";
 import { openPeriodRevision } from "./accountingMutationSupport";

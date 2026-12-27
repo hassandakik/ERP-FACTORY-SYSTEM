@@ -56,7 +56,7 @@ import type { DatabaseOrTransaction } from "../../../db";
 import {
   calculateHistoricalInventoryByLocation,
   unitemizedInventoryMovementsAfter,
-} from "../../../routes/helpers/inventoryHistoryHelpers";
+} from "../../helpers/inventoryHistoryHelpers";
 import { factoryBaleMirrorStockItemIds } from "../../accounting/perpetualInventory/factoryValuation";
 import {
   finish,

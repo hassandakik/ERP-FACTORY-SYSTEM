@@ -3,7 +3,7 @@ import { companies, vouchers, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
-import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
+import { readVoucherAuditState } from "../helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../audit";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import {

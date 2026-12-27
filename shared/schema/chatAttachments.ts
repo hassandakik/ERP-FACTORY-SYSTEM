@@ -2,7 +2,7 @@ import { customType, index, pgTable, text, timestamp, uuid, varchar } from "driz
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
-/** Files sent in staff conversations (migration 0121). direct_messages.file_url points here. */
+/** Files sent in staff conversations (migration 0125). direct_messages.file_url points here. */
 export const chatAttachments = pgTable(
   "chat_attachments",
   {

@@ -17,12 +17,11 @@ import {
   querySchema,
 } from "./itemMarketAnalysisRoutesParseStockGroupNames";
 import { registerItemSalePriceRoutes } from "./registerItemSalePriceRoutes";
+import { analyzeItemMarketCompanies, type ItemMarketAnalysisContext } from "./itemMarketAnalysisCompanySections";
 import {
-  analyzeItemMarketCompanies,
   selectItemMarketCompanies,
   summarizeItemMarketSections,
-  type ItemMarketAnalysisContext,
-} from "./itemMarketAnalysisCompanySections";
+} from "../../services/stats/itemMarketAnalysisCompanySections";
 import { sendHttpError } from "../../lib/httpHandlers";
 
 /** Item market filters from the query string, or the 400 body for invalid filters. */

@@ -8,14 +8,9 @@ import {
 } from "@shared/schema";
 import { factoryLocalDate } from "../../services/factory/pressingShiftTime";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
-import {
-  ConfirmationError,
-  pressingScanTime,
-  safeDeviceTimestamp,
-  type ConfirmInput,
-} from "./factoryPressingConfirmationRoutesReceipt";
-import type { DbTransaction } from "../../db";
+import { ConfirmationError, pressingScanTime, safeDeviceTimestamp } from "./factoryPressingConfirmationRoutesReceipt";
 import type { lockPressingConfirmationTx } from "./lockPressingConfirmationTx";
+import type { PressingConfirmationInput } from "../../services/factory/recordPressingConfirmationTx";
 
 export async function recordPressingConfirmationTx(
   {
@@ -50,7 +45,8 @@ export async function recordPressingConfirmationTx(
       )
     )
     .for("update");
-  const matchesSessionMachineIdId = () => session && (session.machineId !== machine.id || session.assignmentId !== assignment.id);
+  const matchesSessionMachineIdId = () =>
+    session && (session.machineId !== machine.id || session.assignmentId !== assignment.id);
   if (matchesSessionMachineIdId()) {
     throw new ConfirmationError(409, "PRESSING_SESSION_STALE", "Operator session is for another machine");
   }
@@ -117,7 +113,8 @@ export async function recordPressingConfirmationTx(
         )
       )
       .limit(1);
-    const matchesRequestUserIdReference = () => byRequest &&
+    const matchesRequestUserIdReference = () =>
+      byRequest &&
       byRequest.userId === userId &&
       byRequest.referenceNumber === reference &&
       byRequest.machineId === machine.id &&
@@ -206,10 +203,3 @@ export async function recordPressingConfirmationTx(
   }
   return { done: false as const, created };
 }
-type PressingConfirmationInput = {
-  parsed: ConfirmInput;
-  tx: DbTransaction;
-  companyId: number;
-  userId: string;
-  reference: string;
-};

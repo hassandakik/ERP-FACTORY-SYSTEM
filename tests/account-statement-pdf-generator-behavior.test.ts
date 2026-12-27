@@ -63,7 +63,7 @@ vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
   getPartyBalance: vi.fn(async () => ({ opening: "200.00" })),
 }));
 // Held pre-finalization charges (#2415); none for these fixtures, so lines pass through.
-vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", async () => {
+vi.mock("../server/services/factory/customers-core/heldUnfinalizedCustomerCharges", async () => {
   const { toMoney } = await import("../server/lib/money");
   return {
     projectCustomerStatementLines: vi.fn(async (_companyId: number, _customerId: number, rows: unknown[]) => ({
@@ -72,7 +72,7 @@ vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges"
     })),
   };
 });
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({
   isParentCompanyContext: vi.fn(async () => true),
 }));
 vi.mock("drizzle-orm", () => ({

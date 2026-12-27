@@ -4,60 +4,21 @@ import type { Express, Request, Response } from "express";
 import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { cache } from "../../lib/simpleCache";
+import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../auth";
 import { writeAuditEvent } from "../../services/audit";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { factorySettings } from "@shared/schema";
-import { z } from "zod";
-import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { listCompanyLabelColors } from "../../services/factory/companyLabelColors";
 import { readDoubleStickerRules } from "@shared/doubleStickerSelection";
-
-// client/src/pages/factory/factorysettings/AutomaticPriorityPrintingCard.tsx sends { enabled }.
-const automaticPriorityModeInput = {
-  query: emptyQuery,
-  body: z.strictObject({ enabled: z.boolean() }),
-} satisfies RequestSchemas;
-
-// NonBalePriorityManager sends one of two independent company product lists.
-// Double sticker selection is a human-operated factory print setting, excluded from connector tool activation.
-const nonBalePriorityItemsInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    selectedIds: z.array(z.number()).optional(),
-    doubleStickerIds: z.array(z.number()).optional(),
-    doubleStickerColorSlugs: z
-      .array(
-        z
-          .string()
-          .regex(/^[a-z0-9][a-z0-9-]*$/)
-          .nullable()
-      )
-      .max(20000)
-      .optional(),
-  }),
-} satisfies RequestSchemas;
-
-export const INITIAL_FACTORY_FEATURES = {
-  dashboardEnabled: true,
-  kpisEnabled: true,
-  profitabilityEnabled: true,
-  alertsEnabled: true,
-  supplierScoringEnabled: true,
-  mixOptimizerEnabled: true,
-  traceabilityEnabled: true,
-  balePhotosEnabled: true,
-  wasteTrackingEnabled: true,
-  cashflowEnabled: true,
-  rolesEnabled: true,
-  netProfitEnabled: true,
-  productionSummaryEnabled: true,
-  supplierReportEnabled: true,
-  supplierStatementEnabled: true,
-} as const;
+import {
+  nonBalePriorityItemsInput,
+  automaticPriorityModeInput,
+  INITIAL_FACTORY_FEATURES,
+} from "../../services/factory-intelligence/factoryPriorityInput";
 
 export function registerFactoryPriorityRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/non-bale-priority-items", requireAuth, (req: Request, res: Response) =>
@@ -221,7 +182,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
       return res.status(400).json({ message: "A selected label color was not found for this company" });
     }
     if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
-    cache.del(`factory_settings:${companyId}`);
+    clearCompanySettingsCacheEverywhere(companyId);
     res.set("Cache-Control", "private, no-store");
     return res.json(
       doubleStickerIds === undefined
@@ -289,7 +250,7 @@ async function saveAutomaticPriorityMode(req: Request, res: Response, db: AppDb)
       );
       return { changed: true };
     });
-    cache.del(`factory_settings:${companyId}`);
+    clearCompanySettingsCacheEverywhere(companyId);
     res.set("Cache-Control", "private, no-store");
     return res.json({ enabled, changed });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { ArchiveRestore, ArrowLeftRight, Hash, History, Layers, Pencil, Trash2, Undo2, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
         )}
       </section>
 
-      {result.auditHistory.length > 0 && <BaleHistory model={model} result={result} />}
+      {result.auditHistory.length > 0 && <BaleHistory result={result} />}
 
       {result.loadedOnOrder && <LoadedOrderCard model={model} />}
       {result.containers_used.length > 0 && <SourceContainersCard model={model} />}
@@ -73,9 +74,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
 function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, openProductChange: () => void) {
   return (
     <Button
-      size="sm"
       variant="outline"
-      className="h-9 rounded-lg border-border bg-white/70 font-medium dark:bg-slate-900/50"
       disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
       onClick={openProductChange}
       data-testid="button-change-product"
@@ -89,9 +88,8 @@ function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, 
 function renderSwapBaleButton(openSwap: () => void) {
   return (
     <Button
-      size="sm"
       variant="outline"
-      className="h-9 rounded-lg border-warning-soft-border bg-amber-50/70 font-medium hover:bg-warning-soft dark:bg-amber-500/10"
+      className="border-warning-soft-border hover:bg-warning-soft"
       onClick={openSwap}
       data-testid="button-swap-bale"
     >
@@ -125,9 +123,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
         renderSwapBaleButton(openSwap)}
       {baleInfo && canReturnToStock && (
         <Button
-          size="sm"
           variant="outline"
-          className="h-9 rounded-lg border-blue-400/50 bg-blue-50/60 font-medium hover:bg-blue-100 dark:border-blue-400/50 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
           onClick={() => model.setShowReturnToStockDialog(true)}
           data-testid="button-return-to-stock"
         >
@@ -137,9 +133,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
       )}
       {renderButtonChangeProduct(baleInfo, openProductChange)}
       <Button
-        size="sm"
         variant="destructive"
-        className="h-9 rounded-lg font-semibold shadow-sm shadow-red-500/15"
         disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
         onClick={() => model.setShowDeleteDialog(true)}
         data-testid="button-delete-bale-everywhere"
@@ -157,9 +151,7 @@ function RecoveryAction({ model, result }: ReferenceProps) {
   return (
     (result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
       <Button
-        size="sm"
         variant="outline"
-        className="h-9 rounded-lg border-blue-300/60 bg-white/70 font-medium dark:border-blue-400/30 dark:bg-slate-950/30"
         disabled={model.restoreDeletedMutation.isPending}
         onClick={() => model.setShowRestoreDeletedDialog(true)}
         data-testid="button-restore-deleted"
@@ -177,7 +169,7 @@ function RecoveryAction({ model, result }: ReferenceProps) {
   );
 }
 
-function BaleHistory({ model, result }: ReferenceProps) {
+function BaleHistory({ result }: Pick<ReferenceProps, "result">) {
   const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   return (
     <div className="rounded-xl border overflow-hidden">
@@ -212,7 +204,7 @@ function BaleHistory({ model, result }: ReferenceProps) {
                     <User className="h-3 w-3 text-muted-foreground" />
                     {entry.username}
                   </span>
-                  <span className="text-xs text-muted-foreground">{model.formatDate(entry.createdAt)}</span>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
                 </div>
                 {changedFields.length > 0 && (
                   <p className="text-xs text-muted-foreground mt-1 truncate">

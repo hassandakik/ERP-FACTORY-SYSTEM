@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { getErrorMessage, errorStatus, sendHttpError } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
-import { loadRetailLocationSales, loadRetailSalesTransactions } from "./stats/retailSalesReportSource";
+import { loadRetailLocationSales, loadRetailSalesTransactions } from "../services/stats/retailSalesReportSource";
 import { storage } from "../storage";
 import { FiscalPeriodCloseError } from "../storage/accounting/fiscal-periods";
 import { logAudit } from "./helpers/_helpers";

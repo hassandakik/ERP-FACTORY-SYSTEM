@@ -4,10 +4,10 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
-import { db, type DbTransaction } from "../../../../db";
+import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { getOrCreateLedgerAccount, recalculateOrderTotals } from "../../helpers/_helpers";
-import { customerOrderCharges, customerOrders, customers, ledgerAccounts } from "@shared/schema";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
+import { customerOrderCharges, customerOrders, ledgerAccounts } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
@@ -16,43 +16,19 @@ import { sendVoucherCorrectionRefusal } from "../../../../services/factory/facto
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import {
   finalizedChargeVoucherNumber,
-  lockCustomerOrderTx,
-  orderHasRetailSackClaimTx,
   postOrderChargeVoucherTx,
   recalculateFinalizedOrderChargesTx,
   syncOrderTotalsTx,
-} from "../shared/orderChargeLedger";
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
 import { addChargeInput, relinkChargeVouchersInput } from "./orderChargesRoutesSchemas";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
-
-/**
- * Phase 22 (C): every charge route runs in one transaction — the order row is
- * locked first (DI7), the charge, the order totals, the charge voucher (engine,
- * charge posting identity), the customer balance, the daybook and the invoice
- * journal commit together or not at all (F13; the invoice journal used to be
- * synced in a second transaction after the commit).
- */
-export class OrderChargeHttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string
-  ) {
-    super(message);
-  }
-}
-
-export async function lockOrderForChargeEditTx(tx: DbTransaction, companyId: number, orderId: number) {
-  const order = await lockCustomerOrderTx(tx, companyId, orderId);
-  if (!order) throw new OrderChargeHttpError(404, "Order not found");
-  if (await orderHasRetailSackClaimTx(tx, companyId, orderId))
-    throw new OrderChargeHttpError(
-      409,
-      "Retail sacks already use this order's posted cost; reverse the linked shipment before changing order charges"
-    );
-  return order;
-}
+import {
+  OrderChargeHttpError,
+  customerLedgerAccountId,
+  lockOrderForChargeEditTx,
+} from "../../../../services/factory/customer-orders/order-charges/orderChargeEditLock";
 
 export function chargeErrorResponse(res: Response, error: unknown, label: string) {
   if (error instanceof OrderChargeHttpError) return res.status(error.status).json({ message: error.message });
@@ -64,19 +40,6 @@ export function chargeErrorResponse(res: Response, error: unknown, label: string
     return res.status(400).json({ message: error.message, code: error.code });
   logger.error(label, { error: error });
   return sendHttpError(res, error);
-}
-
-/** The customer's ledger account, created and linked when the customer has none. */
-async function customerLedgerAccountId(companyId: number, customerId: number): Promise<number> {
-  const [customer] = await db
-    .select({ ledgerAccountId: customers.ledgerAccountId, legalName: customers.legalName })
-    .from(customers)
-    .where(eq(customers.id, customerId));
-  if (customer?.ledgerAccountId) return customer.ledgerAccountId;
-  const customerName = customer?.legalName || `Customer ${customerId}`;
-  const accountId = await getOrCreateLedgerAccount(companyId, `CUST-${customerId}`, customerName, "Asset");
-  await db.update(customers).set({ ledgerAccountId: accountId }).where(eq(customers.id, customerId));
-  return accountId;
 }
 
 /** Reports how many charges were linked and which could not be matched to a ledger account. */

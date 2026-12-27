@@ -1,15 +1,16 @@
 // Extracted from ./update.ts to keep that module under the source-size cap.
 import type { Request } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryDaybookEntries, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
-import { mixMetadataPatch, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { mixMetadataPatch } from "../../../services/factory/mix-batches/prepareMixBatchUpdate";
 import { reverseMixBatchSourcesTx } from "./reverseMixBatchSourcesTx";
 import { applyMixBatchSourcesTx } from "./applyMixBatchSourcesTx";
 import { getSessionUserId } from "../../../lib/requestContext";

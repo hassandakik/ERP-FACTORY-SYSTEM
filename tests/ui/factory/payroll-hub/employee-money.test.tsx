@@ -217,7 +217,7 @@ describe("bonuses", () => {
     expect(dateLabel("")).toBe("Date unavailable");
     expect(dateLabel("soon")).toBe("soon");
     expect(dateLabel("2026-02-31")).toBe("2026-02-31");
-    expect(dateLabel("2026-02-03")).toBe("Feb 03, 2026");
+    expect(dateLabel("2026-02-03")).toBe("03/02/2026");
   });
 });
 

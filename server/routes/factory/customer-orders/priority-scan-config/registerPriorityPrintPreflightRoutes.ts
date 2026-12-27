@@ -5,14 +5,17 @@ import { requireAuth } from "../../../../auth";
 import { db } from "../../../../db";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
-import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
+import { advanceSatisfiedPriorityScanConfigs } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders, factoryBales } from "@shared/schema";
 import {
   runAutomaticPriorityPrintBatch,
   runAutomaticPriorityReprint,
-} from "../priority-auto-allocation/priorityAutoAllocation";
+} from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { registerPriorityAllocationHistoryRoutes } from "./priorityAllocationHistoryRoutes";
-import { PRIORITY_SCAN_LIST_PATH, disableStalePriorityScanConfigs } from "./disableStalePriorityScanConfigs";
+import {
+  PRIORITY_SCAN_LIST_PATH,
+  disableStalePriorityScanConfigs,
+} from "../../../../services/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs";
 import { registerPriorityScanRouteReadRoute } from "./registerPriorityScanRouteReadRoute";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";

@@ -59,6 +59,18 @@ const EXAMPLES = {
     'cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };',
     'cell.fill = solidFill("FF1F3864");',
   ],
+  "file-dates": [
+    'const printed = new Date().toLocaleDateString("en-GB");',
+    "const printed = fileDates.day(new Date());",
+  ],
+  "typing-delay": [
+    "const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);",
+    "const debouncedSearch = useDebounce(search.trim(), 300);",
+  ],
+  "page-split": [
+    "const shown = rows.slice((currentPage - 1) * 100, currentPage * 100);",
+    "const shown = paging.paginate(rows);",
+  ],
   "pdf-document": ['doc.on("data", (chunk) => chunks.push(chunk));', "const bytes = pdfBytes(doc);"],
   "print-document": ["popup.print();", "printDocument(html);"],
   "old-alias": ['import { KPICard } from "@/components/KPICard";', 'import { StatCard } from "@/components/StatCard";'],

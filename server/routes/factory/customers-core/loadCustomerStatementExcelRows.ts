@@ -3,9 +3,10 @@ import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Request, Response } from "express";
 import { db } from "../../../db";
-import { customerOrders, customers } from "@shared/schema";
-import { eq, and, inArray } from "drizzle-orm";
-import { buildFactoryCustomerStatement } from "./statementRows";
+import { customers } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
+import { buildFactoryCustomerStatement } from "../../../services/factory/customers-core/statementRows";
+import { indexInvoiceDestinations } from "../../../services/factory/customers-core/loadCustomerStatementExcelRows";
 
 export async function loadCustomerStatementExcelRows(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);
@@ -120,16 +121,4 @@ async function loadExportStatement(
     to: dateToXlsx || undefined,
   });
   return { destFilterXlsx, statement };
-}
-
-async function indexInvoiceDestinations(xlsxInvoiceRefIds: number[], destinationMapXlsx: Map<number, string>) {
-  if (xlsxInvoiceRefIds.length > 0) {
-    const xlsxOrderRows = await db
-      .select({ id: customerOrders.id, destination: customerOrders.destination })
-      .from(customerOrders)
-      .where(inArray(customerOrders.id, xlsxInvoiceRefIds));
-    for (const o of xlsxOrderRows) {
-      if (o.destination) destinationMapXlsx.set(o.id, o.destination);
-    }
-  }
 }

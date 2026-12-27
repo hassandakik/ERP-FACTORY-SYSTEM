@@ -1,4 +1,5 @@
 // Extracted from ./RetailReturnDialog.tsx
+import { formatDateTime } from "@/lib/format";
 import { ArrowLeftRight, RotateCcw, Search, Printer } from "lucide-react";
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -198,7 +199,7 @@ export function RetailReturnDialogContent({
                 value={refundAccount}
                 onValueChange={setRefundAccount}
                 ariaLabel={t("pos.refundCashOrBank")}
-                className="mt-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
+                className="mt-2 w-full"
                 testId="retail-refund-account"
               />
             )}
@@ -245,7 +246,7 @@ function ReturnSaleSummary({ result }: { result: RetailSale }) {
         {tNode("pos.retailReturnDialogContent.sale", { id: result.id, money: money(result.totalAmount) })}
       </div>
       <div className="text-xs text-muted-foreground">
-        {new Date(result.createdAt).toLocaleString()} · {result.customerName || t("pos.walkIn")} · {result.status}
+        {formatDateTime(result.createdAt)} · {result.customerName || t("pos.walkIn")} · {result.status}
       </div>
       <div className="truncate text-xs text-muted-foreground">
         {result.items.map((line) => `${line.name} ${line.color}/${line.size}`).join(", ")}

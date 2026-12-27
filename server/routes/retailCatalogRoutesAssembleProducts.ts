@@ -1,5 +1,5 @@
 // Extracted from ./retailCatalogRoutes.ts
-import { numberValue, type CatalogProductRow } from "./buildCatalogWhere";
+import { numberValue, type CatalogProductRow } from "../services/retail-fashion/retailCatalogFilters";
 import { defined } from "@shared/defined";
 
 export function assembleProducts(rows: CatalogProductRow[]) {

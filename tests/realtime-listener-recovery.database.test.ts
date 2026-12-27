@@ -75,6 +75,7 @@ describe("the cache clear relay", () => {
       instanceId: "listener",
       reconnectDelayMs: 400,
       handlers: {
+        "company-settings": () => undefined,
         "company-fx-rate": (companyId) => {
           if (companyId === 1) throw new Error("cache unavailable");
           cleared.push(companyId);
@@ -85,7 +86,7 @@ describe("the cache clear relay", () => {
     const sender = startClusterCacheInvalidation({
       pool: admin,
       instanceId: "sender",
-      handlers: { "company-fx-rate": () => undefined },
+      handlers: { "company-fx-rate": () => undefined, "company-settings": () => undefined },
     });
     cleanup.push(() => sender.stop());
     await vi.waitFor(() => expect(bus.isReady() && sender.isReady()).toBe(true));
@@ -102,7 +103,7 @@ describe("the cache clear relay", () => {
     const bus = startClusterCacheInvalidation({
       pool,
       reconnectDelayMs: 10,
-      handlers: { "company-fx-rate": () => undefined },
+      handlers: { "company-fx-rate": () => undefined, "company-settings": () => undefined },
     });
     await expect(bus.publish({ kind: "company-fx-rate", companyId: 3 })).resolves.toBeUndefined();
     expect(bus.isReady()).toBe(false);

@@ -6,7 +6,7 @@
  */
 import { expect, it } from "vitest";
 import { loadProductionPeriodSummary } from "../server/services/factory/productionPeriodSummary";
-import { loadProducedByWorker } from "../server/routes/factory/staff-tracking/factoryStaffTrackingQueries";
+import { loadProducedByWorker } from "../server/services/factory/staff-tracking/factoryStaffTrackingQueries";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 it("rolls up only the period's days, for planner workers stored as numbers or text", () =>

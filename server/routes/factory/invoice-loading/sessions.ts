@@ -20,8 +20,9 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, ne } from "drizzle-orm";
 
-import { buildLoadingSummary, getCompanyId } from "./_helpers";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { getCompanyId } from "./_helpers";
+import { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
+import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

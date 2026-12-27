@@ -6,8 +6,9 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { db, pool } from "../db";
 import { sendHttpError } from "../lib/httpHandlers";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
-import { buildCatalogWhere, parseCatalogQuery, positiveInteger, requireRetailCompany } from "./buildCatalogWhere";
-import { readRetailCatalogOverview } from "./retailCatalogOverview";
+import { parseCatalogQuery, requireRetailCompany } from "./buildCatalogWhere";
+import { buildCatalogWhere } from "../services/retail-fashion/retailCatalogFilters";
+import { readRetailCatalogOverview } from "../services/retail/retailCatalogOverview";
 import { readInventoryFilterFacets } from "./stock/retailInventoryFilterFacets";
 import { assembleProducts } from "./retailCatalogRoutesAssembleProducts";
 import { retailMediaEtag, retailMediaNotModified } from "../services/retail/retailMediaResponse";
@@ -20,6 +21,7 @@ import {
 import { getSessionUserId } from "../lib/requestContext";
 import type { Request, Response } from "express";
 import { readCatalogPage } from "../services/retail/readCatalogPage";
+import { parseId } from "../lib/parseId";
 
 export function registerRetailCatalogRoutes(app: Express): void {
   app.get("/api/retail/media/:id", requireAuth, (req, res) => serveCatalogMedia(req, res));
@@ -39,7 +41,7 @@ async function serveCatalogMedia(req: Request, res: Response) {
     const companyId = await requireRetailCompany(req, res);
     if (!companyId) return;
 
-    const fileId = positiveInteger(req.params.id);
+    const fileId = parseId(req.params.id);
     if (!fileId) return res.status(404).json({ message: "Image not found" });
 
     const file = await findCompanyPhoto(companyId, fileId);

@@ -41,7 +41,7 @@ describe("OTW inline edits", () => {
     expect(eta).toHaveValue("2099-03-01");
     fireEvent.change(eta, { target: { value: "2099-04-15" } });
     fireEvent.keyDown(eta, { key: "Enter" });
-    expect(await screen.findByTestId("text-eta-12")).toHaveTextContent("15 Apr 99");
+    expect(await screen.findByTestId("text-eta-12")).toHaveTextContent("15/04/99");
 
     await page.user.click(screen.getByRole("button", { name: "Edit ETA for container 11" }));
     const cleared = screen.getByLabelText("ETA");

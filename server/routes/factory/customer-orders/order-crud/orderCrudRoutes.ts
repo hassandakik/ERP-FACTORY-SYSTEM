@@ -1,6 +1,6 @@
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
 import { factoryOperationalLocationRefusal } from "../../../../services/factory/operationalLocationPolicy";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -10,8 +10,8 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryBales, customerOrders, insertCustomerOrderSchema } from "@shared/schema";
 import { eq, and, or } from "drizzle-orm";
-import { guardProformaOrderCreation } from "../proformaCapacityWriteGuards";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { guardProformaOrderCreation } from "../../../../services/factory/customer-orders/proformaCapacityWriteGuards";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { requireCreateOnlyVerifiedCreate } from "../../../../services/security/createOnlyVerifiedCreates";
 import { registerOrderListAndCustomerChangeRoutes } from "./registerOrderListAndCustomerChangeRoutes";
 import { registerOrderDetailRoutes } from "./registerOrderDetailRoutes";

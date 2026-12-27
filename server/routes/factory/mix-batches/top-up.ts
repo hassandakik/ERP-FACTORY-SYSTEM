@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { logAudit } from "../../helpers/auditHelpers";
+import { logAudit } from "../../../services/helpers/auditHelpers";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
@@ -13,7 +13,7 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { topUpMixBatchInput } from "./mixBatchWriteSchemas";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import {
@@ -116,28 +116,25 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
           });
           const toppedUp = updated;
           const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-              companyId,
-              action: "update",
-              tableName: "factory_mix_batches",
-              recordId: toppedUp.id,
-              recordIdentifier: toppedUp.batchCode + (toppedUp.name ? ` – ${toppedUp.name}` : ""),
-              changes: {
-                totalWeightKg: {
-                  old: toMoney(batchBeforeTopup?.totalWeightKg).toFixed(3),
-                  new: toMoney(toppedUp.totalWeightKg).toFixed(3),
-                },
-                totalCost: {
-                  old: toMoney(batchBeforeTopup?.totalCost).toFixed(2),
-                  new: toMoney(toppedUp.totalCost).toFixed(2),
-                },
+            userId: getSessionUserId(req),
+            username: req.session.username || getSessionUserId(req),
+            companyId,
+            action: "update",
+            tableName: "factory_mix_batches",
+            recordId: toppedUp.id,
+            recordIdentifier: toppedUp.batchCode + (toppedUp.name ? ` – ${toppedUp.name}` : ""),
+            changes: {
+              totalWeightKg: {
+                old: toMoney(batchBeforeTopup?.totalWeightKg).toFixed(3),
+                new: toMoney(toppedUp.totalWeightKg).toFixed(3),
               },
-            });
-          await logAudit(
-            buildLogAuditInput(),
-            tx
-          );
+              totalCost: {
+                old: toMoney(batchBeforeTopup?.totalCost).toFixed(2),
+                new: toMoney(toppedUp.totalCost).toFixed(2),
+              },
+            },
+          });
+          await logAudit(buildLogAuditInput(), tx);
 
           return toppedUp;
         });

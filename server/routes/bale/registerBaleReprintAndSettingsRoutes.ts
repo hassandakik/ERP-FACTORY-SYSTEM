@@ -5,7 +5,8 @@ import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { cache } from "../../lib/simpleCache";
+import { cachedCompanySettings } from "../../lib/companySettingsCache";
+import { clearCompanySettingsCacheEverywhere } from "../../services/accounting/invalidateCompanyFxRateCaches";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import {
   baleLabelPrints,
@@ -22,7 +23,7 @@ import { registerProductionRawStockRoutes } from "../productionRawStockRoutes";
 import { registerBaleLookupRoutes } from "../bale-reprint-and-settings/baleLookupRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { allLedgerAccountsOwned } from "../helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../../services/helpers/companyOwnership";
 import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -38,9 +39,7 @@ const reprintInput = {
 
 /** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */
 export function loadCompanySettings(companyId: number) {
-  return cache(`company_settings:${companyId}`, 30_000, () =>
-    storage.getCompanySettings(companyId).then((s) => s || { companyId })
-  );
+  return cachedCompanySettings(companyId, async () => (await storage.getCompanySettings(companyId)) || { companyId });
 }
 
 export function registerBaleReprintAndSettingsRoutes(app: Express) {
@@ -79,9 +78,9 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
         if (!bale) return res.status(404).json({ message: "Physical bale not found or deleted" });
 
         const { prepareAutomaticPriorityPrintBatchTx } =
-          await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
+          await import("../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
         const { PRIORITY_SCAN_LOCK_NAMESPACE } =
-          await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
+          await import("../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const priorityAllocation = await db.transaction(async (tx) => {
           // Resolve under the bale company's queue lock, in the same transaction
           // as the reprint audit. Already assigned bales return their original
@@ -176,7 +175,7 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
         }
 
         const settings = await storage.upsertCompanySettings(data);
-        cache.del(`company_settings:${companyId}`);
+        clearCompanySettingsCacheEverywhere(companyId);
         res.json(settings);
       } catch (error: unknown) {
         logger.error("Error updating company settings:", { error: error });

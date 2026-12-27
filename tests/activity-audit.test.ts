@@ -7,7 +7,7 @@ const harness = vi.hoisted(() => ({
   warn: vi.fn(),
 }));
 
-vi.mock("../server/routes/helpers/auditWriteAdapter", () => ({
+vi.mock("../server/services/helpers/auditWriteAdapter", () => ({
   logAudit: harness.logAudit,
 }));
 

@@ -139,7 +139,9 @@ describe("Retail inventory list", () => {
     expect(await screen.findByText("Inventory summary unavailable. Use Refresh to retry.")).toBeTruthy();
     const before = page.api.callsTo("GET", "/api/retail/products-page").length;
     fail = false;
-    await page.user.click(within(alert.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Retry" }));
+    await page.user.click(
+      within(alert.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Try again" })
+    );
     expect(await findCard("Cotton Tee")).toBeTruthy();
     expect(page.api.callsTo("GET", "/api/retail/products-page").length).toBeGreaterThan(before);
     await waitFor(() => expect(screen.queryByText("Inventory summary unavailable. Use Refresh to retry.")).toBeNull());

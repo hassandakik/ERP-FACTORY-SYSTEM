@@ -1,6 +1,5 @@
 // Extracted from ./TabTruckLocation.tsx: state, queries and handlers for TabTruckLocation.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { cn } from "@/lib/utils";
 import { useMemo, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -44,11 +43,6 @@ function CompanyModeSelector({
       <Button
         size="sm"
         variant={companyMode === "session" ? "default" : "outline"}
-        className={cn(
-          "rounded-lg shadow-none",
-          companyMode === "session" &&
-            "bg-violet-600 text-white hover:bg-violet-700 dark:bg-violet-600 dark:hover:bg-violet-500"
-        )}
         onClick={() => setCompanyMode("session")}
         data-testid="btn-truck-mode-session"
       >
@@ -59,11 +53,6 @@ function CompanyModeSelector({
         <Button
           size="sm"
           variant={companyMode === "all" ? "default" : "outline"}
-          className={cn(
-            "rounded-lg shadow-none",
-            companyMode === "all" &&
-              "bg-violet-600 text-white hover:bg-violet-700 dark:bg-violet-600 dark:hover:bg-violet-500"
-          )}
           onClick={() => setCompanyMode("all")}
           data-testid="btn-truck-mode-all"
         >

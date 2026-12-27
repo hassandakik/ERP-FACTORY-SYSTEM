@@ -6,7 +6,7 @@ import { HttpError } from "../../../lib/httpHandlers";
 import { resultRows } from "../../../lib/queryResult";
 import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeDaybookEntry } from "../factoryDaybookWriter";
-import { logAudit } from "../../../routes/helpers/auditHelpers";
+import { logAudit } from "../../helpers/auditHelpers";
 import { exactBonusCents, isRealBonusDate, TargetBonusPaymentPolicyError } from "../targetBonusPaymentPolicy";
 
 export type TargetBonusPaymentActor = {

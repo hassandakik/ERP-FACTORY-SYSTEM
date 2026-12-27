@@ -44,10 +44,10 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/storage", () => ({ storage: { getCompanyById: harness.getCompanyById } }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({
   isParentCompanyContext: harness.isParentCompanyContext,
 }));
-vi.mock("../server/routes/helpers/partyOpeningSide", () => ({ loadPartyOpeningSides: async () => new Map() }));
+vi.mock("../server/services/helpers/partyOpeningSide", () => ({ loadPartyOpeningSides: async () => new Map() }));
 vi.mock("../server/lib/accountStatementPdfGenerator", () => ({
   generateAccountStatementPdf: harness.generateAccountStatementPdf,
 }));

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -132,9 +133,7 @@ export function RecipientsTab({
               >
                 <span className="font-mono text-sm truncate">{r.email}</span>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-muted-foreground hidden sm:block">
-                    {new Date(r.created_at).toLocaleDateString()}
-                  </span>
+                  <span className="text-xs text-muted-foreground hidden sm:block">{formatDate(r.created_at)}</span>
                   <Button
                     aria-label={t("settings-exports.remove")}
                     size="icon"

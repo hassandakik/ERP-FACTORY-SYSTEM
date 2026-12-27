@@ -14,7 +14,7 @@ import {
   type ProfitFilter,
   type SummaryParams,
   type SummaryGroup,
-} from "./salesReportBandwidthRoutesHelpers";
+} from "../../services/stats/salesReportBandwidthRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 import {
   hasExactSummaryScope,

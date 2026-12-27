@@ -23,6 +23,20 @@ const PROBE_ROLE = "guard_rls_probe";
 /** Tables whose rows are written by triggers for other tables; a session may read and add, never rewrite. */
 const READ_AND_APPEND_ONLY = new Set(["factory_row_history"]);
 
+/**
+ * Rules added beside a table's company rule (0122): each lets a company read a row
+ * that its own records name, or save tracking on a container it bought. Name every
+ * addition here, with what it allows (r = read, w = update).
+ */
+const NAMED_ROW_POLICIES: Record<string, string[]> = {
+  containers: ["containers_linked_buyer_read_policy:r", "containers_linked_buyer_update_policy:w"],
+  locations: ["locations_bonus_rate_read_policy:r"],
+  property_monthly_ledger: ["property_monthly_ledger_shared_lease_read_policy:r"],
+  property_payments: ["property_payments_shared_lease_read_policy:r"],
+  property_units: ["property_units_shared_lease_read_policy:r"],
+  suppliers: ["suppliers_named_on_order_read_policy:r"],
+};
+
 const ISOLATED_TABLES = [
   "access_policy_change_audit",
   "access_policy_versions",
@@ -212,7 +226,8 @@ describe("the set of company-isolated tables", () => {
     await withRollback(async (client) => {
       const { rows } = await client.query(
         `SELECT c.relname AS table_name, c.relforcerowsecurity AS forced,
-                (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies,
+                ARRAY(SELECT p.polname || ':' || p.polcmd::text FROM pg_policy p WHERE p.polrelid = c.oid
+                       ORDER BY p.polname) AS policies,
                 (SELECT bool_and(p.polpermissive) FROM pg_policy p WHERE p.polrelid = c.oid) AS permissive
            FROM pg_class c
           WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relrowsecurity
@@ -224,8 +239,11 @@ describe("the set of company-isolated tables", () => {
       const forced = rows.filter((row) => row.forced);
       expect(forced.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);
       for (const row of rows) {
-        // Policies combine with OR: a second one could quietly widen access, so the count is pinned.
-        expect(row.policies, row.table_name).toBe(READ_AND_APPEND_ONLY.has(row.table_name) ? 2 : 1);
+        // Policies combine with OR: a second one could quietly widen access, so every addition is pinned by name.
+        const added = NAMED_ROW_POLICIES[row.table_name] ?? [];
+        expect(row.policies, row.table_name).toEqual(expect.arrayContaining(added));
+        const own = row.policies.filter((policy: string) => !added.includes(policy));
+        expect(own.length, row.table_name).toBe(READ_AND_APPEND_ONLY.has(row.table_name) ? 2 : 1);
       }
     });
   });

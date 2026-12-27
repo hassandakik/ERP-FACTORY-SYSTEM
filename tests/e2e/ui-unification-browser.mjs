@@ -111,7 +111,7 @@ const scenarios = [
       await expectActiveTab(page, "tab-parties-customers");
       const retry = '#main-content [role="alert"] button:enabled';
       await expectText(page, '#main-content [role="alert"] h3', "Customers could not be loaded");
-      await expectText(page, retry, "Retry");
+      await expectText(page, retry, "Try again");
       assert.equal(new URL(page.url()).searchParams.get("section"), "customers");
       assert.equal(await page.$(testId("factory-customers-directory")), null);
       fixture.allowCustomerRead = true;
@@ -165,7 +165,12 @@ const scenarios = [
     heading: "Bales",
     async verify(page) {
       await expectActiveTab(page, "tab-bales-history");
-      await expectTabs(page, "Bale explorer sections", ["Bales", "Barcode Lookup", "Bale Products", "Customer Loading"]);
+      await expectTabs(page, "Bale explorer sections", [
+        "Bales",
+        "Barcode Lookup",
+        "Bale Products",
+        "Customer Loading",
+      ]);
       await page.waitForFunction(() => new URL(location.href).searchParams.get("tab") === "history");
     },
   },
@@ -303,4 +308,3 @@ try {
 } finally {
   await server.close();
 }
-

@@ -12,7 +12,7 @@ import {
 } from "@shared/schema";
 import { getLockedRateDiagnosticsForCompany } from "../rawStockLockedRate";
 import { resolveStoredFxRate } from "../currencyConversion";
-import { resolveParentCompanyId } from "../../../routes/helpers/supplierBalanceHelpers";
+import { resolveParentCompanyId } from "../../helpers/supplierBalanceContext";
 import { toMoney } from "../../../lib/money";
 import { amountOf, plus, minus, times, EPS } from "./rawMaterialReconciliationHelpers";
 import type { KgSummary, SupplierCurrencyExposureRow, UnresolvedFxRow } from "./rawMaterialReconciliation";

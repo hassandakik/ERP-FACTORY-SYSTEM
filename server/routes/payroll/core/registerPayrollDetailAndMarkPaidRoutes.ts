@@ -9,8 +9,10 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";
 import { factoryWorkers, factoryPayrolls, factoryAttendance } from "@shared/schema";
-import { findOrCreateLedger, getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
-import { allLedgerAccountsOwned } from "../../helpers/companyOwnership";
+import { getFactoryCompanyId } from "./_helpers";
+import { findOrCreateLedger } from "../../../services/payroll/core/payrollRecords";
+import { writeDaybookEntry } from "../../../services/factory/factoryDaybookWriter";
+import { allLedgerAccountsOwned } from "../../../services/helpers/companyOwnership";
 import type Decimal from "decimal.js";
 import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {

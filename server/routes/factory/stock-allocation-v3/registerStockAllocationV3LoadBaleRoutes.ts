@@ -1,12 +1,12 @@
 import { factoryOperationalLocationPolicy } from "../../../services/factory/operationalLocationPolicy";
-import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
+import { BEIRUT_PORT_ONLY_MESSAGE } from "@shared/factoryOperationalLocation";
 // Extracted from ./factoryStockAllocationV3Routes.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { factoryV3Loads, factoryV3LoadBales, factoryBales } from "@shared/schema";
+import { factoryV3Loads, factoryV3LoadBales } from "@shared/schema";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import {
@@ -20,6 +20,7 @@ import {
 import { getCompanyId, getUserInfo } from "./registerStockAllocationV3LoadRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { findScannedBale } from "../../../services/factory/scannedBaleLookup";
+import { addBaleToLoad } from "../../../services/factory/stock-allocation-v3/addBaleToLoad";
 
 const scanBaleInput = {
   params: stringIdParams,
@@ -133,34 +134,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
 
         const user = getUserInfo(req);
         const selectedBale = bale;
-        const [added] = await db.transaction(async (tx) => {
-          const [locked] = await tx
-            .select({ status: factoryBales.status, erpLocationId: factoryBales.erpLocationId })
-            .from(factoryBales)
-            .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, selectedBale.id)))
-            .for("update");
-          if (
-            !locked ||
-            locked.status === "LOST" ||
-            locked.status !== selectedBale.status ||
-            !operationalLocationAllowed(locationPolicy, locked.erpLocationId)
-          )
-            return [];
-          return tx
-            .insert(factoryV3LoadBales)
-            .values({
-              loadId,
-              baleId: selectedBale.id,
-              baleReference: selectedBale.referenceNumber || selectedBale.baleCode,
-              articleCode: selectedBale.articleCode,
-              productName: selectedBale.productName,
-              weightKg: selectedBale.weightKg,
-              phase: "scanned",
-              addedBy: user.id,
-              addedByName: user.name,
-            })
-            .returning();
-        });
+        const [added] = await addBaleToLoad({ companyId, selectedBale, locationPolicy, loadId, user });
         if (!added)
           return res.status(409).json({ message: "Bale status changed or is lost; please check the REF again." });
 

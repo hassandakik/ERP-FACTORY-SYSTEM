@@ -1,3 +1,4 @@
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 import type { BalanceEntry } from "@/pages/factory/factorycustomerstatement/statementHelpers";
 import { formatNumber } from "@/lib/format";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
@@ -7,8 +8,8 @@ import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExternalLink } from "lucide-react";
-import { drCrClass } from "@/lib/formatNumber";
-import { fmtMoney } from "./statementHelpers";
+import { drCrClass } from "@/lib/balanceSide";
+
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "../shared/factoryA11yProps";
 import { voidAsync } from "@/lib/voidAsync";
@@ -180,16 +181,16 @@ export function FactoryCustomerStatementTransactionsTable({
                       {entry.totalWeightKg != null ? formatNumber(entry.totalWeightKg) : "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-debit-${entry.id}`}>
-                      {Number(entry.debitAmount || 0) > 0 ? fmtMoney(Number(entry.debitAmount)) : "-"}
+                      {Number(entry.debitAmount || 0) > 0 ? formatUsdTrimmed(Number(entry.debitAmount)) : "-"}
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm" data-testid={`text-balance-credit-${entry.id}`}>
-                      {Number(entry.creditAmount || 0) > 0 ? fmtMoney(Number(entry.creditAmount)) : "-"}
+                      {Number(entry.creditAmount || 0) > 0 ? formatUsdTrimmed(Number(entry.creditAmount)) : "-"}
                     </TableCell>
                     <TableCell
                       className="text-end font-mono font-semibold"
                       data-testid={`text-balance-running-${entry.id}`}
                     >
-                      {fmtMoney(Math.abs(entry.runningBalance))}
+                      {formatUsdTrimmed(Math.abs(entry.runningBalance))}
                     </TableCell>
                     <TableCell>
                       <BadgeSection entry={entry} />

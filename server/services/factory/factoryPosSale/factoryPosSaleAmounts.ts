@@ -6,7 +6,7 @@ import {
   allLedgerAccountsOwned,
   isCompanyCustomerOrAbsent,
   isFactorySessionLocation,
-} from "../../../routes/helpers/companyOwnership";
+} from "../../helpers/companyOwnership";
 import {
   type FactoryPosSaleAmounts,
   factoryPosSaleRate,

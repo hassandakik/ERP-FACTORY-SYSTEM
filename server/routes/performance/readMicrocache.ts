@@ -1,5 +1,8 @@
 import type { RequestHandler } from "express";
-import { startReadMicrocacheCoordinator, type ReadMicrocacheInvalidation } from "./readMicrocacheCoordinator";
+import {
+  startReadMicrocacheCoordinator,
+  type ReadMicrocacheInvalidation,
+} from "../../services/performance/readMicrocacheCoordinator";
 import {
   EMPTY_STATS,
   type ReadMicrocacheController,

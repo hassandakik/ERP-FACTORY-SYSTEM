@@ -4,14 +4,15 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 
 import { db, type DbTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
-import { getSupplierBalanceForContext, resolveParentCompanyId } from "../helpers/supplierBalanceHelpers";
-import { SupplierRouteError } from "./supplierErrors";
-import type { SupplierAuditActor } from "./supplierRequestContext";
-import { supplierRepository } from "./supplierRepository";
+import { getSupplierBalanceForContext, resolveParentCompanyId } from "../../services/helpers/supplierBalanceContext";
+import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
+import type { SupplierAuditActor } from "../../services/suppliers/supplierInput";
+import { supplierRepository } from "../../services/suppliers/supplierRepository";
 import { parseSupplierStockGroupId, parseUpdateSupplierInput } from "./supplierValidation";
-import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "./supplierPcCapture";
+import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "../../services/suppliers/supplierPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 import { createSupplierTx, updateSupplierTx } from "./supplierServiceHelpers";
+import { linkSupplierToStockGroup } from "../../services/suppliers/linkSupplierToStockGroup";
 export { createSupplierTx, updateSupplierTx, type SupplierPatch } from "./supplierServiceHelpers";
 
 async function requireSupplier(supplierId: number, companyId: number) {
@@ -202,23 +203,7 @@ export const supplierService = {
     }
 
     // Phase 21 (B): the change and its audit commit together.
-    const updated = await db.transaction(async (tx) => {
-      const row = await supplierRepository.updateStockGroup(supplierId, companyId, stockGroupId, tx);
-      if (!row) throw new SupplierRouteError(404, "Supplier not found");
-      await logAudit(
-        {
-          ...actor,
-          companyId,
-          action: "update",
-          tableName: "suppliers",
-          recordId: supplierId,
-          recordIdentifier: supplier.legalName,
-          changes: { stockGroupId: { old: supplier.stockGroupId ?? null, new: stockGroupId } },
-        },
-        tx
-      );
-      return row;
-    });
+    const updated = await linkSupplierToStockGroup({ supplierId, companyId, stockGroupId, actor, supplier });
 
     return updated;
   },

@@ -4,7 +4,7 @@ import { spContainers, spContainerLines } from "@shared/schema";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
 import type { DbTransaction } from "../../../db";
 import type { readSpOffloadRequest } from "./readSpOffloadRequest";
-import { type SpOffloadChargeLine } from "./readSpOffloadRequest";
+import type { SpOffloadChargeLine } from "../../../services/sp/offload/spOffloadTypes";
 
 export class SpOffloadRouteError extends Error {
   constructor(

@@ -15,14 +15,14 @@ import { getOrCreateBrand } from "../services/retail/retailBrands";
 import { writeVariantInventoryWithMovement } from "../services/retail/retailProductStockWrites";
 import { requireRetailCompany } from "./retailCompanyGuard";
 import { requireCreateOnlyVerifiedCreate } from "../services/security/createOnlyVerifiedCreates";
+import { filterProducts } from "./retailRoutesLoadProducts";
 import {
   asNumber,
   assertUniqueBarcodes,
-  filterProducts,
   loadProducts,
   resolveBrand,
   validateLocations,
-} from "./retailRoutesLoadProducts";
+} from "../services/retailLoadProducts";
 import { defined } from "@shared/defined";
 
 export function registerRetailProductCatalogRoutes(app: Express) {

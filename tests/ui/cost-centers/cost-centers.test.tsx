@@ -133,7 +133,7 @@ describe("changing centers", () => {
     });
     await screen.findByRole("button", { name: "View Office" });
     await page.user.click(screen.getByRole("button", { name: "Add Cost Center" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "New Cost Center" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add Cost Center" }));
     const save = dialog.getByRole("button", { name: "Save Cost Center" });
     expect(save).toBeDisabled();
     await fill(dialog.getByRole("textbox", { name: "Code" }), " WH-02 ");

@@ -5,7 +5,7 @@ import type { PoolClient } from "pg";
 import { administrator } from "./businessLedger";
 import { connectorTransaction } from "./connectorTransaction";
 import { closingInventoryAt } from "../../routes/reports/registerClosingStockCarryForwardRoutes";
-import { averageRate } from "../../routes/reports/registerClosingStockSummaryRoutes";
+import { averageRate } from "../reports/closingStockSummaryData";
 import { assertNoInventoryCutoverTx } from "../accounting/perpetualInventory/cutoverRefusal";
 import { openPeriodRevision } from "./accountingMutationSupport";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";

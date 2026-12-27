@@ -13,7 +13,10 @@ import { requireAuth } from "../../../auth";
 import { toMoney } from "../../../lib/money";
 import { NOT_IN_LEDGER_LABEL } from "../../../services/accounting/balances/customerLedgerStatement";
 import { customerOrders, customerBalances, customers } from "@shared/schema";
-import { buildFactoryCustomerStatement, withRunningBalances } from "./statementRows";
+import {
+  buildFactoryCustomerStatement,
+  withRunningBalances,
+} from "../../../services/factory/customers-core/statementRows";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import {

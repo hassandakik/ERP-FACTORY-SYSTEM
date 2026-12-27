@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { sumMoney } from "../../lib/money";
-import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
+import { allStockItemsOwned, ownLocationIds } from "../../services/helpers/companyOwnership";
 
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";

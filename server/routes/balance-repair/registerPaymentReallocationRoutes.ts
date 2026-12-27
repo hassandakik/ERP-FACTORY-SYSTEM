@@ -8,9 +8,10 @@ import { z } from "zod";
 import { emptyBody, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { propertyMonthlyLedger, propertyContracts, propertyPayments } from "../../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { parseNum } from "./_helpers";
+import { parseNum } from "../../services/balance-repair/_helpers";
 import { HADI_UNLINK_CONTRACT_IDS } from "../../services/rental/hadiRentalUnlinkPolicy";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { reallocateContractPayments } from "../../services/balance-repair/reallocateContractPayments";
 
 // The handler's parseInt check stays, so the contract id is kept as a string.
 // client/src/pages/properties/property-rental/components/useLedgerViewState.tsx posts {}.
@@ -189,30 +190,7 @@ export function registerPaymentReallocationRoutes(app: Express) {
 
         const paymentUpdates = allocatePaymentsToMonths(payments, ledgerMap);
 
-        let fixed = 0;
-        await db.transaction(async (tx) => {
-          for (const [, row] of ledgerMap) {
-            await tx
-              .update(propertyMonthlyLedger)
-              .set({ paidAmount: row.paid.toFixed(2) })
-              .where(eq(propertyMonthlyLedger.id, row.id));
-          }
-          for (const upd of paymentUpdates) {
-            const original = payments.find((p) => p.id === upd.id);
-            if (
-              original &&
-              (Number(original.forYear) !== upd.forYear ||
-                Number(original.forMonth) !== upd.forMonth ||
-                original.ledgerRowId !== upd.ledgerRowId)
-            ) {
-              await tx
-                .update(propertyPayments)
-                .set({ forYear: upd.forYear, forMonth: upd.forMonth, ledgerRowId: upd.ledgerRowId })
-                .where(eq(propertyPayments.id, upd.id));
-              fixed++;
-            }
-          }
-        });
+        const fixed = await reallocateContractPayments({ ledgerMap, paymentUpdates, payments });
 
         res.json({ fixed, total: payments.length, message: `Reallocated ${fixed} payment(s) to the correct months.` });
       } catch (err: unknown) {

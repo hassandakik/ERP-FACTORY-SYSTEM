@@ -10,7 +10,12 @@ import {
   locations,
 } from "@shared/schema";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import type { BaleImportRow, ImportedBaleCategory, ImportedBaleProduct, ReimportTx } from "./baleReimportTypes";
+import type {
+  BaleImportRow,
+  ImportedBaleCategory,
+  ImportedBaleProduct,
+  ReimportTx,
+} from "../../../services/factory/bales/baleReimportTypes";
 
 /** Validates the sheet against the company's data and opens the import batch (inside the transaction). */
 export async function prepareBaleReimportBatchTx(

@@ -4,7 +4,7 @@
  * the path-based company scope does not see.
  */
 import { storage } from "../../storage";
-import { ownLocationIds } from "./companyOwnership";
+import { ownLocationIds } from "../../services/helpers/companyOwnership";
 
 export async function resolveTransferLocations(
   companyId: number,

@@ -13,15 +13,15 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
+import { checkFactoryAdmin } from "../server/routes/factory/helpers/_helpers";
 import {
-  checkFactoryAdmin,
   getOrCreateLedgerAccount,
   getOrFetchFxRateToUsd,
-  getUserHideAllCosts,
   isLegacySHA256Hash,
   recalculateContainerCosts,
   recalculateOrderTotals,
-} from "../server/routes/factory/helpers/_helpers";
+} from "../server/services/factory/helpers/factoryRecordHelpers";
+import { getUserHideAllCosts } from "../server/routes/factory/helpers/_helpersHelpers";
 
 let seq = 0;
 

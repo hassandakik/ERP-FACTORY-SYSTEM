@@ -10,7 +10,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
+import { allStockItemsOwned, ownLocationIds } from "../../services/helpers/companyOwnership";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { applySilentTransfer } from "../../services/inventory/silentTransferService";
 import { registerSilentTransferUploadRoutes } from "./registerSilentTransferUploadRoutes";

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { getCashLedgerAccountSummary } from "../server/services/accounting/cashLedgerAccountSummaryService";
-import { getCustomersWithBalances } from "../server/routes/customers/customerBalanceQuery";
+import { getCustomersWithBalances } from "../server/services/customers/customerBalanceQuery";
 
 afterEach(() => vi.restoreAllMocks());
 

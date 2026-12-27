@@ -1,15 +1,17 @@
-import { releaseDeletedOrderBales } from "../../../../services/factory/factoryStockState";
 // Extracted from ./registerOrderAgentDateAndContainerRoutes.ts
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
-import { HttpError, sendHttpError } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { customerOrders } from "@shared/schema";
-import { and, eq, isNull } from "drizzle-orm";
-import { linkOrderProformaAtomically, LinkOrderProformaError } from "./linkProformaAtomic";
+import { and, eq } from "drizzle-orm";
+import {
+  linkOrderProformaAtomically,
+  LinkOrderProformaError,
+} from "../../../../services/factory/customer-orders/order-crud/linkProformaAtomic";
 import { z } from "zod";
 import {
   emptyBody,
@@ -19,14 +21,12 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
-import {
-  assertCustomRecordDeletion,
-  CustomDeleteWindowRefusal,
-} from "../../../../services/security/customBusinessActionGate";
+import { CustomDeleteWindowRefusal } from "../../../../services/security/customBusinessActionGate";
 import { getSessionUserId } from "../../../../lib/requestContext";
 import { orderAnswer } from "../bookingInfo";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { deleteCustomerOrder } from "../../../../services/factory/customer-orders/order-crud/deleteCustomerOrder";
 
 // proformaId null/0/"0" unlinks; a string id is parseInt-ed by the handler.
 const linkProformaInput = {
@@ -139,60 +139,12 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
 
         const orderId = validatedInput(req, deleteOrderInput).params.id;
 
-        await db.transaction(async (tx) => {
-          const [order] = await tx
-            .select()
-            .from(customerOrders)
-            .where(
-              and(
-                eq(customerOrders.id, orderId),
-                eq(customerOrders.companyId, companyId),
-                isNull(customerOrders.deletedAt)
-              )
-            )
-            .for("update");
-          // Both conditions are caller errors, and throwing plain Errors from
-          // inside the transaction meant the catch reported them as 500s. The
-          // checks stay inside the transaction so the row stays locked between
-          // the read and the soft-delete.
-          if (!order) throw new HttpError(404, "Order not found");
-          if (req.customVerifiedDelete)
-            await assertCustomRecordDeletion(tx, {
-              companyId,
-              userId: getSessionUserId(req),
-              resource: "factory.customer_orders",
-              recordDate: order.orderDate,
-            });
-
-          if (order.status === "FINALIZED") {
-            throw new HttpError(409, "Cannot delete a finalized invoice. Cancel it first if needed.");
-          }
-
-          await releaseDeletedOrderBales(tx, companyId, orderId);
-
-          await tx
-            .update(customerOrders)
-            .set({ deletedAt: new Date(), updatedAt: new Date() })
-            .where(
-              and(
-                eq(customerOrders.id, orderId),
-                eq(customerOrders.companyId, companyId),
-                isNull(customerOrders.deletedAt)
-              )
-            );
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-              companyId,
-              action: "delete",
-              tableName: "factory_customer_orders",
-              recordId: orderId,
-              recordIdentifier: `Order #${orderId}`,
-              changes: null,
-            },
-            tx
-          );
+        await deleteCustomerOrder({
+          orderId,
+          companyId,
+          verifiedDelete: req.customVerifiedDelete,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
 
         res.json({ success: true, message: "Order moved to Deleted Items; eligible bales returned to stock" });

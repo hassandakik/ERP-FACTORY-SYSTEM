@@ -23,7 +23,7 @@ import {
 } from "../server/services/inventory/stockTransferChargePosting";
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/calculateHistoricalLocationInventory";
+import { calculateHistoricalLocationInventory } from "../server/services/helpers/calculateHistoricalLocationInventory";
 import { assertExactReversalAllowedTx } from "../server/services/accounting/voucherReversal";
 import * as s from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

@@ -1,16 +1,8 @@
 import type { Request } from "express";
-
 import { requestRole } from "../../services/accounting/account/accountHistoryPolicy";
-
-import { CustomerRouteError } from "./customerErrors";
+import { CustomerRouteError } from "../../services/customers/customerErrors";
 import { getSessionUserId } from "../../lib/requestContext";
-
-export interface CustomerAuditActor {
-  userId: string;
-  username: string;
-  /** The acting role, for the account-history rules (wave 16 B). */
-  role?: string | null;
-}
+import type { CustomerAuditActor } from "../../services/customers/customerInput";
 
 export function getActiveCustomerCompanyId(req: Request): number {
   const companyId = Number(req.session?.currentCompanyId);
@@ -18,14 +10,6 @@ export function getActiveCustomerCompanyId(req: Request): number {
     throw new CustomerRouteError(400, "No company selected");
   }
   return companyId;
-}
-
-export function parseCustomerId(value: string): number {
-  const customerId = Number.parseInt(value, 10);
-  if (!Number.isInteger(customerId) || customerId <= 0) {
-    throw new CustomerRouteError(400, "Invalid customer ID");
-  }
-  return customerId;
 }
 
 export function getCustomerAuditActor(req: Request): CustomerAuditActor {

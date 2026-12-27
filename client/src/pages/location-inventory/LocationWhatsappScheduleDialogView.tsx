@@ -282,7 +282,7 @@ function renderDayOptions(daysOfWeek: number[], toggleDay: (day: number) => void
       type="button"
       variant={daysOfWeek.includes(day.value) ? "default" : "outline"}
       size="sm"
-      className="h-8 min-w-12"
+      className="min-w-12"
       onClick={() => toggleDay(day.value)}
       data-testid={`button-location-stock-day-${day.value}`}
     >

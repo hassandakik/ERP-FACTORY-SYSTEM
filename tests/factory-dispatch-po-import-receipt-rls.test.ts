@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { reserveFactoryTripPoReceipt } from "../server/routes/import/factoryDispatchPoImportReceipt";
-import { parseFactoryTripPoIdentity } from "../server/routes/import/factoryDispatchPoImportGuard";
+import { reserveFactoryTripPoReceipt } from "../server/services/import/factoryDispatchPoImportReceipt";
+import { parseFactoryTripPoIdentity } from "../server/services/import/factoryDispatchPoImportGuard";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { defined } from "@shared/defined";

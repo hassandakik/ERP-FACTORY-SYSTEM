@@ -9,7 +9,7 @@ import Decimal from "decimal.js";
 import { describe, expect, it, vi } from "vitest";
 
 const created: string[] = [];
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   getOrFetchFxRateToUsd: async () => "1",
   getOrCreateLedgerAccount: async (_companyId: number, code: string) => {
     created.push(code);
@@ -26,7 +26,10 @@ vi.mock("../server/services/factory/costing-engine/containerLandedCost", () => (
   }),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
+import {
+  computeOffloadCosting,
+  type OffloadCostingContext,
+} from "../server/services/factory/rawStockOffload/offloadCosting";
 
 const base: OffloadCostingContext = {
   companyId: 1,

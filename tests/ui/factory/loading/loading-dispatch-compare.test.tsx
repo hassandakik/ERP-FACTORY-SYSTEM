@@ -295,7 +295,7 @@ describe("Dispatch comparison", () => {
     const page = openCompare({ api: (api) => api.get(COMPARISON, respond(500, { message: "Comparison timed out" })) });
     expect(await screen.findByText("Comparison timed out")).toBeInTheDocument();
     page.api.get(COMPARISON, buildComparison());
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("compare-article-JEANS")).toBeInTheDocument();
   });
 

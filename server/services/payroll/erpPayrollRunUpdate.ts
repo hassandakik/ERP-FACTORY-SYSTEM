@@ -12,7 +12,7 @@ import { erpPayrollRunItems, erpPayrollRuns, factoryWorkerDeductions, vouchers }
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
-import { allLedgerAccountsOwned } from "../../routes/helpers/companyOwnership";
+import { allLedgerAccountsOwned } from "../helpers/companyOwnership";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import type { PostingActor } from "../accounting/centralPostingEngineHelpers";
 import { ZambiaVoucherRateError } from "../accounting/zambia/zambiaVoucherRatePolicy";

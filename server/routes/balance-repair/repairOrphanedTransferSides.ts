@@ -3,18 +3,19 @@ import { guaranteeVoucherAmounts } from "./guaranteeVoucherAmounts";
 import type { Request } from "express";
 import { propertyContracts, vouchers, voucherEntries, interCompanyTransfers } from "../../../shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { ApplySnapshot } from "./_helpers";
+import { ApplySnapshot, bothTransferVouchersReadable } from "../../services/balance-repair/_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
-import { ORPHAN_RETIREMENT_REASON } from "./undoScope";
+import { ORPHAN_RETIREMENT_REASON } from "../../services/balance-repair/undoScope";
 import {
   retireVouchersTx,
   sessionRetirementActor,
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { loadTransferRow, type StoredTransferRow } from "./repairRun";
+import { loadTransferRow } from "../../services/balance-repair/repairRun";
+import type { StoredTransferRow } from "../../services/balance-repair/repairRunHelpers";
 import type { DbTransaction } from "../../db";
-import type { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
+import type { repairMissingVoucherEntries } from "../../services/balance-repair/repairMissingVoucherEntries";
 
 export async function repairOrphanedTransferSides(
   { contracts }: Pick<Awaited<ReturnType<typeof repairMissingVoucherEntries>>, "contracts">,
@@ -213,7 +214,8 @@ function findTransferVoucher(tx: DbTransaction, companyId: number) {
             FROM inter_company_transfers ict
             LEFT JOIN vouchers fv ON fv.id = ict.from_voucher_id
             LEFT JOIN vouchers tv ON tv.id = ict.to_voucher_id
-            WHERE ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId}
+            WHERE (ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId})
+            AND ${bothTransferVouchersReadable}
           `);
 }
 

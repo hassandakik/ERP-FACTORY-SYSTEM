@@ -3,6 +3,7 @@ import { pool } from "./db";
 import { logger } from "./lib/logger";
 import { getErrorMessage } from "./lib/httpHandlers";
 import { inspectHistoricalProductionBonusExpenseAccounts } from "./services/factory/productionBonusExpenseReclassification";
+import { runWithDatabaseMaintenanceScope } from "./services/security/databaseScopeRuntimeContext";
 import { repairCompletedOrderBaleStatuses } from "./startup/repairCompletedOrderBaleStatuses";
 
 export async function runBootHistoricalReconciliation() {
@@ -34,6 +35,7 @@ export async function runBootHistoricalReconciliation() {
     }
   }
   // Before accepting requests, reconcile old completed-order bales still
-  // marked IN_STOCK (audited; the guard trigger is part of the schema).
-  await repairCompletedOrderBaleStatuses(pool);
+  // marked IN_STOCK (audited; the guard trigger is part of the schema). It
+  // covers every company, so it needs the maintenance scope.
+  await runWithDatabaseMaintenanceScope("startup:completed-order-bales", () => repairCompletedOrderBaleStatuses(pool));
 }

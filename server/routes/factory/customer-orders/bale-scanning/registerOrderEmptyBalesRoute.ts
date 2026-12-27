@@ -4,38 +4,16 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import {
-  PRIORITY_SCAN_LOCK_NAMESPACE,
-  reactivateAutoCompletedPriorityLoadingsLockedTx,
-} from "../priority-scan-queue/priorityScanQueue";
-import { customerOrderBaleRemovals, customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
+
+import { customerOrders } from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
+
 import { getFactoryAccessState } from "../../../../lib/factoryAccessControl";
-import { hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
+
 import { canEmptyFactoryLoadingContainer } from "@shared/factoryPermissionCatalog";
-import {
-  emptyBody,
-  emptyQuery,
-  idParams,
-  validateRequest,
-  validatedInput,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
-
-const emptyContainerInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-export class DispatchReconciliationRefusal extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string
-  ) {
-    super(message);
-  }
-}
+import { validateRequest, validatedInput } from "../../../../lib/validateRequest";
+import { emptyContainerInput } from "../../../../services/factory/customer-orders/bale-scanning/emptyContainerInput";
+import { emptyOrderBales } from "../../../../services/factory/customer-orders/bale-scanning/emptyOrderBales";
 
 export function registerOrderEmptyBalesRoute(app: Express) {
   // POST /api/factory/customer-orders/:id/bales/empty — return every scanned bale to stock
@@ -79,80 +57,7 @@ export function registerOrderEmptyBalesRoute(app: Express) {
         const userId = req.user?.id ? String(req.user.id) : null;
         const username = req.user?.username || null;
 
-        const removedCount = await db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-          // Emptied containers would release shipped goods to stock. Serialize
-          // with the same parent lock as trip financial posting and reject that.
-          await lockCustomerOrderTx(tx, companyId, orderId);
-          if (await hasLiveFinancialTripTx(tx, companyId, orderId)) {
-            throw new DispatchReconciliationRefusal(
-              409,
-              "Financially posted dispatch trips cannot be emptied. Reverse their accounting first."
-            );
-          }
-          if (order.proformaIdUsed) {
-            await acquireProformaCapacityTransactionLock(tx, {
-              companyId,
-              proformaId: order.proformaIdUsed,
-            });
-          }
-
-          // Delete the order links first and use RETURNING so concurrent requests
-          // cannot both claim the same scanned bales.
-          const removedLinks = await tx
-            .delete(customerOrderBales)
-            .where(eq(customerOrderBales.orderId, orderId))
-            .returning({
-              id: customerOrderBales.id,
-              baleId: customerOrderBales.baleId,
-            });
-
-          if (removedLinks.length === 0) {
-            await recalculateOrderTotals(tx, orderId);
-            return 0;
-          }
-
-          const baleIds = removedLinks.map((row) => row.baleId);
-          const baleDetails = await tx
-            .select()
-            .from(factoryBales)
-            .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
-
-          await tx
-            .update(factoryBales)
-            .set({ status: "IN_STOCK", updatedAt: new Date() })
-            .where(and(inArray(factoryBales.id, baleIds), eq(factoryBales.companyId, companyId)));
-
-          if (baleDetails.length > 0) {
-            await tx.insert(customerOrderBaleRemovals).values(
-              baleDetails.map((bale) => ({
-                orderId,
-                baleId: bale.id,
-                referenceNumber: bale.referenceNumber,
-                articleCode: bale.articleCode || null,
-                productName: bale.productName || null,
-                weightKg: bale.weightKg,
-                removedByUserId: userId,
-                removedByUsername: username,
-              }))
-            );
-          }
-
-          await recalculateOrderTotals(tx, orderId);
-          for (const row of removedLinks) {
-            await reversePriorityAllocationForDeletedBaleTx(tx, {
-              companyId,
-              baleId: row.baleId,
-              detachedOrderId: orderId,
-              actor: String(username || userId || "unknown"),
-              actorId: userId,
-              reason: "Loading emptied",
-              deferQueueRecovery: true,
-            });
-          }
-          await reactivateAutoCompletedPriorityLoadingsLockedTx(tx, companyId, [orderId]);
-          return removedLinks.length;
-        });
+        const removedCount = await emptyOrderBales({ companyId, orderId, order, userId, username });
 
         const [updatedOrder] = await db
           .select({

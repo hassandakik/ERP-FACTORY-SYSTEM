@@ -1,6 +1,6 @@
 // Extracted from ./balesFinalizeRoutes.ts
 import type { Request, Response } from "express";
-import { isFactorySessionLocation } from "../../helpers/companyOwnership";
+import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";

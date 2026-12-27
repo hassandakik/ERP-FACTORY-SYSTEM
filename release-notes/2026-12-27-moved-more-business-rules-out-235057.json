@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T03:16:57.183Z",
+  "changes": [
+    "Moved more business rules out of the web request files into shared services. Nothing changes on screen."
+  ]
+}

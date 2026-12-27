@@ -9,7 +9,7 @@ import { getTableName } from "drizzle-orm";
 
 vi.mock("../server/db", () => ({ db: {} }));
 
-import { recalculateOrderTotals } from "../server/routes/factory/helpers/_helpers";
+import { recalculateOrderTotals } from "../server/services/factory/helpers/factoryRecordHelpers";
 
 type OrderTotalsTx = Parameters<typeof recalculateOrderTotals>[0];
 

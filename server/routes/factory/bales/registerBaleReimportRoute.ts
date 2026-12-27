@@ -12,7 +12,7 @@ import { writeAuditEvent } from "../../../services/audit/auditService";
 import { sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBaleImportBatches, stockItems } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";

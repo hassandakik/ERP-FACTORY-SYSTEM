@@ -12,7 +12,8 @@ import {
   vouchers,
 } from "@shared/schema";
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
-import { findOrCreateLedger, sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { findOrCreateLedger } from "../../../services/factory/insurance/factoryInsuranceHelpers";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createMemberInput, memberActionInput, updateMemberInput } from "../shared/factoryInsuranceRouteSchemas";
 

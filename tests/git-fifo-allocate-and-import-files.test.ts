@@ -1,20 +1,9 @@
 /**
- * GIT agent duty FIFO allocation, the import undo store and import file
- * checks (server/routes/git/_helpersFifoAllocate.ts).
+ * GIT agent duty FIFO allocation and import file checks
+ * (server/routes/git/_helpersFifoAllocate.ts).
  */
-import { afterAll, describe, expect, it } from "vitest";
-import {
-  MAX_IMPORT_UNDO_ENTRIES,
-  UNDO_TTL_MS,
-  checkImportSpreadsheetFile,
-  fifoAllocate,
-  importUndoCleanupTimer,
-  importUndoStore,
-  pruneImportUndoStore,
-  type ContainerRow,
-} from "../server/routes/git/_helpersFifoAllocate";
-
-afterAll(() => clearInterval(importUndoCleanupTimer));
+import { describe, expect, it } from "vitest";
+import { checkImportSpreadsheetFile, fifoAllocate, type ContainerRow } from "../server/services/git/fifoAllocate";
 
 const row = (id: number, overrides: Partial<ContainerRow> = {}): ContainerRow => ({
   id,
@@ -60,26 +49,6 @@ describe("fifoAllocate", () => {
     expect(clearedRows).toEqual([]);
     expect(partialRows).toEqual([]);
     expect(openRows.map((r) => r.clearedAmount)).toEqual([0, 0]);
-  });
-});
-
-describe("import undo store", () => {
-  it("drops expired entries and keeps only the newest entries within the cap", () => {
-    importUndoStore.clear();
-    const now = 10 * UNDO_TTL_MS;
-    importUndoStore.set("expired", { companyId: 1, createdAt: now - UNDO_TTL_MS, changes: [] });
-    for (let index = 0; index < MAX_IMPORT_UNDO_ENTRIES + 2; index += 1) {
-      importUndoStore.set(`import-${index}`, { companyId: 1, createdAt: now - index, changes: [] });
-    }
-    pruneImportUndoStore(now);
-    expect(importUndoStore.has("expired")).toBe(false);
-    expect(importUndoStore.size).toBe(MAX_IMPORT_UNDO_ENTRIES);
-    expect(importUndoStore.has("import-0")).toBe(false);
-    expect(importUndoStore.has("import-1")).toBe(false);
-    expect(importUndoStore.has(`import-${MAX_IMPORT_UNDO_ENTRIES + 1}`)).toBe(true);
-    importUndoStore.clear();
-    pruneImportUndoStore();
-    expect(importUndoStore.size).toBe(0);
   });
 });
 

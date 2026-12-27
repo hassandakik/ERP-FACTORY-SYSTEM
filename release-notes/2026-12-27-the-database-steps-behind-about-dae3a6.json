@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T11:58:37.738Z",
+  "changes": [
+    "The database steps behind 109 actions, such as swapping bales, undoing payroll, deleting a journal or finalizing a voucher, now live in short named functions instead of the web request files. Nothing changes on screen."
+  ]
+}

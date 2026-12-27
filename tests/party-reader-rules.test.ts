@@ -24,22 +24,22 @@ vi.mock("../server/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../server/auth")>();
   return { ...actual, requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() };
 });
-vi.mock("../server/routes/performance/supplierVoucherEntryBatcher", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/routes/performance/supplierVoucherEntryBatcher")>();
+vi.mock("../server/services/performance/supplierVoucherEntryBatcher", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/performance/supplierVoucherEntryBatcher")>();
   return { ...actual, getVoucherEntriesBySupplierBatched: vi.fn(actual.getVoucherEntriesBySupplierBatched) };
 });
 
 import { pool } from "../server/db";
-import { getCustomersWithBalances } from "../server/routes/customers/customerBalanceQuery";
-import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierBalanceHelpers";
-import { getVoucherEntriesBySupplierBatched } from "../server/routes/performance/supplierVoucherEntryBatcher";
+import { getCustomersWithBalances } from "../server/services/customers/customerBalanceQuery";
+import { getSupplierBalanceForContext } from "../server/services/helpers/supplierBalanceContext";
+import { getVoucherEntriesBySupplierBatched } from "../server/services/performance/supplierVoucherEntryBatcher";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
 import { registerAccountStatementRoutes } from "../server/routes/accounts/accountStatementRoutes";
 import { registerFactoryCustomerCrudRoutes } from "../server/routes/factory/customers-core/crud";
 import { registerFactoryCustomerStatementRoutes } from "../server/routes/factory/customers-core/statement";
 import { registerSupplierBalanceSingleRoutes } from "../server/routes/factory/suppliers/balance/single";
 import { registerSupplierWithBalancesRoutes } from "../server/routes/factory/suppliers/balance/with-balances";
-import { runCustomerBalanceStatement } from "../server/routes/account-transaction-pagination/customerBalanceStatement";
+import { runCustomerBalanceStatement } from "../server/services/account-transaction-pagination/customerBalanceStatement";
 import { loadOverdueCustomerBalances } from "../server/services/scheduler/overdueCustomerQuery";
 import { getCustomerBalance } from "../server/storage/accounting/customer-balances";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";

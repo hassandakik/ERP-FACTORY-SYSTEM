@@ -18,7 +18,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
 import { hashPassword, logAudit, verifyPassword } from "../helpers/_helpers";
-import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
+import { invalidateUserSessions } from "../../services/auth/userAdministrationHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerUserAccountRoutes(app: Express) {

@@ -2,7 +2,7 @@ import { utcToday } from "../../lib/dateUtils";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import { planQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
+import { planQuickAdjustmentCoreTx } from "../inventory/inventoryQuickAdjustCore";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { inventoryMovementVoucherNumber } from "../accounting/perpetualInventory/inventoryMovementJournal";
 import { inventoryLedgerNetTx, lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";

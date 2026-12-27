@@ -1,30 +1,32 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
-import {
-  formatCount as legacyFormatCount,
-  formatCurrencyWithLabel,
-  formatNumber as legacyFormatNumber,
-} from "@/lib/formatNumber";
 import { formatNativeMoney, formatUsdOrZero } from "@/lib/moneyDisplay";
 import {
   formatCount,
   formatDate,
   formatDatePattern,
   formatDateTime,
+  formatDayMonth,
+  formatDayMonthTime,
   formatFixed,
   formatMoney,
   formatNumber,
   formatPercent,
+  formatScanClock,
   formatShortDate,
   formatStockBalance,
   formatTime,
   formatTrackingDay,
+  formatTrimmed,
+  formatWeekdayDate,
+  formatZonedClock,
   resetFormatSettings,
   setFormatSettings,
   toIsoLocalDate,
   useFormatters,
 } from "./index";
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 
 afterEach(() => {
   resetFormatSettings();
@@ -46,6 +48,35 @@ describe("number formatters", () => {
     expect(formatNumber("12345678901234567.25")).toBe("12,345,678,901,234,567.25");
     expect(formatNumber(null)).toBe("0");
     expect(formatNumber("abc", { placeholder: "—" })).toBe("—");
+  });
+
+  it("shows the caller's text for zero and for a blank, and tells them apart", () => {
+    const marks = { zero: "", placeholder: "—" };
+    for (const zero of [0, -0, "0", "0.00"]) {
+      expect(formatNumber(zero, marks)).toBe("");
+      expect(formatCount(zero, marks)).toBe("");
+    }
+    for (const blank of [null, undefined, "", "abc"]) {
+      expect(formatNumber(blank, marks)).toBe("—");
+      expect(formatCount(blank, marks)).toBe("—");
+      expect(formatCount(blank)).toBe("0");
+    }
+    // A small amount that rounds to 0 is still an amount.
+    expect(formatCount(0.4, marks)).toBe("0");
+    expect(formatNumber(0)).toBe("0");
+  });
+
+  it("shows cents only when there are some", () => {
+    expect([1234, 1234.5, 0.005, 4.999, "12.50", null].map((n) => formatTrimmed(n))).toEqual([
+      "1,234",
+      "1,234.50",
+      "0.01",
+      "5",
+      "12.50",
+      "0",
+    ]);
+    expect(formatUsdTrimmed(1200)).toBe("$1,200");
+    expect(formatUsdTrimmed(null)).toBe("$0");
   });
 
   it("formats counts, percentages and money", () => {
@@ -78,16 +109,21 @@ describe("number formatters", () => {
 });
 
 describe("shared helpers routed through the module", () => {
-  it("make lib/formatNumber and moneyDisplay follow the interface language", () => {
+  it("make numbers and moneyDisplay follow the interface language", () => {
     setFormatSettings({ language: "fr" });
-    expect(legacyFormatNumber(1234.5)).toBe("1 234,5");
-    expect(formatCurrencyWithLabel(1234.5, "USD")).toBe("$ 1 234,50");
+    expect(formatNumber(1234.5)).toBe("1 234,5");
     expect(formatNativeMoney(1234.5, "USD")).toBe("$ 1 234,50");
   });
 
+  it("lets a US dollar rate keep more than two decimals", () => {
+    expect(formatNativeMoney(0.123456, "USD", 6)).toBe("$ 0.123456");
+    expect(formatNativeMoney(1.5, "USD", 6)).toBe("$ 1.50");
+    expect(formatNativeMoney(1.239, "USD")).toBe("$ 1.24");
+  });
+
   it("shows 0 instead of NaN for a count that is not a number", () => {
-    expect(legacyFormatCount("not a number")).toBe("0");
-    expect(legacyFormatCount("1234.6")).toBe("1,235");
+    expect(formatCount("not a number")).toBe("0");
+    expect(formatCount("1234.6")).toBe("1,235");
   });
 });
 
@@ -121,10 +157,23 @@ describe("date formatters", () => {
     }
   });
 
-  it("writes tracking days as day/month/year whatever the user's date format", () => {
-    setFormatSettings({ dateFormat: "MM/DD/YYYY" });
-    expect(formatTrackingDay("2026-12-09")).toBe("09/12/26");
-    expect(formatTrackingDay("2026-12-09T23:30:00.000Z")).toBe("09/12/26");
+  it.each([
+    ["MM/DD/YYYY", "12/09/26", "Dec 9", "Dec 9, 02:05 PM", "Wed, 12/09/2026", "12/09, 14:05", "12/09/2026, 14:05:00"],
+    ["DD/MM/YYYY", "09/12/26", "9 Dec", "9 Dec, 02:05 PM", "Wed, 09/12/2026", "09/12, 14:05", "09/12/2026, 14:05:00"],
+  ] as const)("orders every kind of date as %s", (dateFormat, tracking, day, moment, weekday, clock, scan) => {
+    setFormatSettings({ dateFormat });
+    expect(formatTrackingDay("2026-12-09")).toBe(tracking);
+    expect(formatTrackingDay("2026-12-09T23:30:00.000Z")).toBe(tracking);
+    expect(formatDayMonth("2026-12-09")).toBe(day);
+    expect(formatDayMonthTime(DECEMBER_9)).toBe(moment);
+    expect(formatWeekdayDate("2026-12-09")).toBe(weekday);
+    const inBeirut = new Date("2026-12-09T12:05:00Z");
+    expect(formatZonedClock(inBeirut, "Asia/Beirut")).toBe(clock);
+    expect(formatScanClock(inBeirut, "Asia/Beirut", true)).toBe(scan);
+  });
+
+  it("keeps an unreadable date as it is, and a dash for a missing tracking day", () => {
+    for (const write of [formatDayMonth, formatDayMonthTime, formatWeekdayDate]) expect(write("soon")).toBe("soon");
     for (const empty of [null, undefined, "", "soon"]) expect(formatTrackingDay(empty)).toBe("—");
   });
 

@@ -1,4 +1,5 @@
 // Extracted from ./NetProfitReport.tsx to keep that module under the source-size cap.
+import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { useCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useMemo, useState } from "react";
@@ -193,7 +194,7 @@ export function useNetProfitReportState() {
       const params = queryKey[1] as string;
       const url = `/api/reports/net-profit-statement${params ? `?${params}` : ""}`;
       const r = await fetch(url, { credentials: "include", signal });
-      if (!r.ok) throw new Error(await r.text());
+      await throwIfResNotOk(r);
       const result = await r.json();
       assertCompanyReadSnapshot(snapshot);
       if (result.companyId !== selectedCompany?.id) throw new Error(t("net-profit-report.reportCompanyChanged"));

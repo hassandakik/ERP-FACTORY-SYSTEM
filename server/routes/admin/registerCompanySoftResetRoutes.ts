@@ -4,59 +4,18 @@ import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
 import type { Express, Request, Response } from "express";
-import { db, type DbTransaction } from "../../db";
+
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
-import { writeAuditEvent } from "../../services/audit";
-import { accountingPostingRequests, fiscalPeriodClosures, vouchers } from "@shared/schema";
-import { and, eq, inArray } from "drizzle-orm";
+
 import { validateRequest } from "../../lib/validateRequest";
 import { canonicalId } from "../../lib/canonicalId";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { resetCompanyDataInput, setParentCompanyInput } from "./companySettingsWriteSchemas";
 import { closedBooksResetRefusal } from "./companyResetGuards";
-import { deleteLinesOfVouchersTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
-export { closedBooksResetRefusal, softResetMarker } from "./companyResetGuards";
 
-// ── Wave 9 (ledger safety) ───────────────────────────────────────────────────
-// The three reset routes rewrite a company's accounting history, so they are
-// Owner-only, act on the session's company only, run in one transaction and
-// leave an audit_log row that records what they removed or zeroed.
-
-/** audit_log.table_name of every reset / undo record. */
-export const RESET_AUDIT_TABLE = "company_data_reset";
-
-/** record_identifier of the hard reset (POST /api/admin/reset-company-data). */
-const HARD_RESET_IDENTIFIER = "reset-company-data";
-
-/** record_identifier of the soft reset (POST /api/admin/company-data-reset) that undo reverses. */
-export const SOFT_RESET_IDENTIFIER = "company-data-reset";
-
-export const UNDO_RESET_IDENTIFIER = "undo-company-reset";
-
-const RESET_OTHER_COMPANY_MESSAGE = "You can only reset the company you are currently working in";
-
-export const NO_RESET_TO_UNDO_MESSAGE = "There is no company data reset to undo for this company";
-
-const CLOSING_VOUCHER_MESSAGE = "A fiscal-period closing voucher cannot be deleted";
-
-/** The audit sanitizer keeps 100 items per array; nest pages of 100 so up to 10,000 rows survive. */
-const AUDIT_PAGE_SIZE = 100;
-
-export const AUDIT_MAX_ROWS = AUDIT_PAGE_SIZE * AUDIT_PAGE_SIZE;
-
-/** Keeps every IN (...) list far below PostgreSQL's bind-parameter limit. */
-export const ID_CHUNK_SIZE = 5_000;
-
-export function chunk<T>(rows: readonly T[], size: number): T[][] {
-  const pages: T[][] = [];
-  for (let index = 0; index < rows.length; index += size) pages.push(rows.slice(index, index + size));
-  return pages;
-}
-
-export function auditPages<T>(rows: readonly T[]): T[][] {
-  return chunk(rows, AUDIT_PAGE_SIZE);
-}
+import { RESET_OTHER_COMPANY_MESSAGE } from "../../services/admin/companyResetAudit";
+import { resetCompanyData } from "../../services/admin/resetCompanyData";
 
 /**
  * The company a reset acts on: always the session's current company. The reset
@@ -77,18 +36,6 @@ export function auditActor(req: Request) {
     userId: req.session.userId ?? "unknown",
     username: req.session.username || "unknown",
   };
-}
-
-/** Refuses (409) when any of the vouchers is the closing journal of a fiscal period. */
-async function refuseClosingVouchers(tx: DbTransaction, voucherIds: readonly number[]): Promise<void> {
-  for (const ids of chunk(voucherIds, ID_CHUNK_SIZE)) {
-    const [closing] = await tx
-      .select({ id: fiscalPeriodClosures.id })
-      .from(fiscalPeriodClosures)
-      .where(inArray(fiscalPeriodClosures.closingVoucherId, ids))
-      .limit(1);
-    if (closing) throw new HttpError(409, CLOSING_VOUCHER_MESSAGE);
-  }
 }
 
 /** Closed-period trigger rejections become 409 (the transaction has rolled back); the rest go through sendHttpError. */
@@ -125,79 +72,7 @@ export function registerCompanySoftResetRoutes(app: Express) {
 
         // One transaction for the whole reset: a refusal or failure part-way
         // (closed period, a referenced voucher) leaves every voucher in place.
-        const outcome = await db.transaction(async (tx) => {
-          const vouchersToDelete = await tx
-            .select({
-              id: vouchers.id,
-              voucherType: vouchers.voucherType,
-              voucherNumber: vouchers.voucherNumber,
-              voucherDate: vouchers.voucherDate,
-              totalAmount: vouchers.totalAmount,
-            })
-            .from(vouchers)
-            .where(and(eq(vouchers.companyId, companyId), inArray(vouchers.voucherType, voucherTypesToDelete)))
-            .orderBy(vouchers.id);
-          const voucherIds = vouchersToDelete.map((v) => v.id);
-
-          await refuseClosingVouchers(tx, voucherIds);
-
-          let deletedEntryCount = 0;
-          let deletedPostingRequestCount = 0;
-          for (const ids of chunk(voucherIds, ID_CHUNK_SIZE)) {
-            // Engine-posted vouchers keep a posting-request identity whose FK is
-            // ON DELETE RESTRICT; drop it first, as
-            // deleteInfrastructurePostingIdentityForVoucherTx does per voucher.
-            const postingRequests = await tx
-              .delete(accountingPostingRequests)
-              .where(inArray(accountingPostingRequests.voucherId, ids))
-              .returning({ id: accountingPostingRequests.id });
-            deletedPostingRequestCount += postingRequests.length;
-            // Then the lines, then the vouchers (respecting foreign keys).
-            deletedEntryCount += await deleteLinesOfVouchersTx(tx, ids);
-            await tx.delete(vouchers).where(and(eq(vouchers.companyId, companyId), inArray(vouchers.id, ids)));
-          }
-
-          // Summary by type
-          const typeSummary = voucherTypesToDelete.map((type) => ({
-            type,
-            count: vouchersToDelete.filter((v) => v.voucherType === type).length,
-          }));
-
-          await writeAuditEvent(
-            {
-              ...auditActor(req),
-              companyId,
-              action: "delete",
-              tableName: RESET_AUDIT_TABLE,
-              recordIdentifier: HARD_RESET_IDENTIFIER,
-              changes: {
-                summary: {
-                  old: {
-                    deletedVouchers: vouchersToDelete.length,
-                    deletedEntries: deletedEntryCount,
-                    deletedPostingRequests: deletedPostingRequestCount,
-                    typeSummary,
-                    vouchersRecordedInFull: vouchersToDelete.length <= AUDIT_MAX_ROWS,
-                  },
-                },
-                vouchers: {
-                  old: auditPages(
-                    vouchersToDelete.map((v) => ({
-                      id: v.id,
-                      voucherNumber: v.voucherNumber,
-                      voucherType: v.voucherType,
-                      voucherDate: v.voucherDate,
-                      amount: v.totalAmount || "0",
-                    }))
-                  ),
-                },
-              },
-            },
-            tx
-          );
-
-          return { deletedVoucherCount: vouchersToDelete.length, deletedEntryCount, typeSummary };
-        });
+        const outcome = await resetCompanyData({ companyId, voucherTypesToDelete, auditActor: auditActor(req) });
 
         const { deletedVoucherCount, deletedEntryCount, typeSummary } = outcome;
         res.json({

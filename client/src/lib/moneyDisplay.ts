@@ -6,7 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { formatNumber, numberFormatter } from "@/lib/format/numbers";
+import { formatNumber, formatTrimmed, numberFormatter } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -80,16 +80,26 @@ export function formatUsdOrZero(amount: number | string | null | undefined, frac
   });
 }
 
+/** US dollars that show cents only when there are some: "$5", "$5.50"; blank → "$0". */
+export function formatUsdTrimmed(amount: number | string | null | undefined): string {
+  return `$${formatTrimmed(amount)}`;
+}
+
 // Keep original USD text spacing and zero-decimal CFA presentation. ZMW
-// always uses two decimal places (ngwee): K250.00.
-export function formatNativeMoney(amount: number | string | null | undefined, currency: string): string {
+// always uses two decimal places (ngwee): K250.00. `usdDecimals` lets a USD rate
+// keep more than two decimals.
+export function formatNativeMoney(
+  amount: number | string | null | undefined,
+  currency: string,
+  usdDecimals = 2
+): string {
   if (amount === null || amount === undefined || amount === "") return "";
   const number = typeof amount === "number" ? amount : Number(amount);
   if (!Number.isFinite(number)) return "";
   const code = normalizeAccountingCurrencyAlias(currency);
   if (code === "USD") {
     const whole = Math.abs(number) % 1 === 0;
-    return "$ " + formatNumber(number, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return "$ " + formatNumber(number, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: usdDecimals });
   }
   if (code === "CFA") return "CFA " + formatNumber(Math.round(number), { maximumFractionDigits: 0 });
   return formatMoneyDisplay(code === "ZMW" ? amount : number, { currency: code });

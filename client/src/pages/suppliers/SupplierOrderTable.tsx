@@ -1,4 +1,4 @@
-import { formatDatePattern as format } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format/dates";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SupplierDetailDialogTabsSection.tsx
@@ -152,7 +152,7 @@ function orderIdentityColumns(
       ),
       headerClassName: "h-9 text-xs font-semibold",
       className: "py-3 font-mono text-sm text-muted-foreground",
-      cell: (po) => <>{po.importDate ? format(new Date(po.importDate), "dd MMM yyyy") : "-"}</>,
+      cell: (po) => <>{po.importDate ? formatDate(po.importDate) : "-"}</>,
     },
   ];
 }

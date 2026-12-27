@@ -2,11 +2,12 @@ import type { ScannedLoadingBale } from "./orderBaleScanTypes";
 // Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request } from "express";
 import { db } from "../../../../db";
-import { recalculateOrderTotalsForScannedArticle } from "./incrementalTotals";
+import { recalculateOrderTotalsForScannedArticle } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
 
 import { customerOrderBales, factoryBales } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
-import { validateOrderBaleScanRequest, type PickResult } from "./validateOrderBaleScanRequest";
+import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
+import type { PickResult } from "../../../../services/factory/customer-orders/bale-scanning/validateOrderBaleScanRequest";
 import { lockOrderForBaleScanTx } from "./lockOrderForBaleScanTx";
 import { lockScannedBaleTx } from "./lockScannedBaleTx";
 import { checkBaleScanEligibilityTx } from "./checkBaleScanEligibilityTx";
@@ -143,7 +144,7 @@ export async function recordOrderBaleScan(
     // scan views can never disagree after a successful allocation. The
     // unique constraint makes rescans/idempotent retries harmless.
     if (isPriorityScan && bale.stockEntryDate) {
-      const resolveSessionUserId = () => req.session.userId == null ? null : String(req.session.userId);
+      const resolveSessionUserId = () => (req.session.userId == null ? null : String(req.session.userId));
       await tx.execute(sql`
             INSERT INTO factory_daily_bale_scans
               (company_id, scan_date, reference_number, article_code, product_name, weight_kg, scanned_by_user_id)

@@ -36,7 +36,7 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
 } from "../server/services/inventory/stock-valuation/stockValuation";
-import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
+import { calculateHistoricalLocationInventory } from "../server/services/helpers/inventoryHistoryHelpers";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

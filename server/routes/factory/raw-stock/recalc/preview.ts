@@ -28,7 +28,7 @@ import {
   loadRecalcFingerprintInputs,
   getAffectedMixBatchesPreview,
 } from "../../../../services/factory/raw-stock-recalc";
-import { logAudit } from "../../../helpers/auditHelpers";
+import { logAudit } from "../../../../services/helpers/auditHelpers";
 import {
   signRepairToken,
   verifyRepairToken,
@@ -37,7 +37,11 @@ import {
 } from "../../../../services/factory/repairToken";
 import { pool } from "../../../../db";
 
-import { ADMIN_ROLES, RecalcTokenPayload, captureRecalcSnapshot } from "./_helpers";
+import {
+  ADMIN_ROLES,
+  RecalcTokenPayload,
+  captureRecalcSnapshot,
+} from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 
 export function registerRawStockRecalcPreviewRoutes(app: Express) {

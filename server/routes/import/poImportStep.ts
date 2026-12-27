@@ -1,9 +1,11 @@
 import { resolveImportCompany, rejectOccupiedContainer, missingImportFields } from "./poImportPreflight";
-// Extracted from ./po-import.ts: a stage of the purchase-order import handler.
 import { storage } from "../../storage";
 import type { Container } from "@shared/schema";
 import { convertZmwContainerPreview, splitNativeCharges } from "./poImportZambia";
-import { reserveFactoryTripPoReceipt, canonicalFactoryTripPayloadFingerprint } from "./factoryDispatchPoImportReceipt";
+import {
+  reserveFactoryTripPoReceipt,
+  canonicalFactoryTripPayloadFingerprint,
+} from "../../services/import/factoryDispatchPoImportReceipt";
 import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
@@ -11,16 +13,9 @@ import { poImportStepAccounts } from "./poImportStepAccounts";
 import { importEnrolledFactoryPurchase } from "./poImportEnrolledPurchase";
 import { defined } from "@shared/defined";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { PARENT_FREIGHT_ACCOUNT_REQUIRED, FACTORY_TRIP_CONTAINER_EXISTS } from "../../services/import/poImportStep";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
-
-const PARENT_FREIGHT_ACCOUNT_REQUIRED =
-  "A parent freight account must be selected when freight is paid by parent company";
-const FACTORY_TRIP_CONTAINER_EXISTS = {
-  code: "FD_PO_CONTAINER_ALREADY_EXISTS",
-  message:
-    "This Factory dispatch trip's ERP container already exists. Inspect that container before posting another PO.",
-};
 
 export async function poImportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.currentCompanyId;

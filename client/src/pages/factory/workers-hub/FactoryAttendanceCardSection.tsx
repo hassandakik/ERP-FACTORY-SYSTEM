@@ -1,3 +1,4 @@
+import { formatWeekdayDate } from "@/lib/format";
 // Extracted from ./FactoryAttendance.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, Loader2, Save, Search } from "lucide-react";
-import { formatDate } from "../factoryattendance/utils";
+
 import { attendanceToday } from "../factoryattendance/attendanceEditPolicy";
 import { useFactoryAttendanceState } from "./useFactoryAttendanceState";
 import { SearchField } from "@/components/ui/search-field";
@@ -54,7 +55,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
       </div>
       <Button
         size="sm"
-        className="rounded-xl shadow-xs sm:min-w-36"
+        className="sm:min-w-36"
         data-testid="button-save-attendance-sticky"
         onClick={handleSave}
         disabled={saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
@@ -78,7 +79,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
               <CalendarDays className="h-4 w-4 text-primary" />
               {t("factory-staff.workers")}
             </CardTitle>
-            <p className="mt-1 text-xs text-muted-foreground">{formatDate(selectedDate)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatWeekdayDate(selectedDate)}</p>
           </div>
           {workers.length > 0 && (
             <div className="flex items-center gap-3">
@@ -139,7 +140,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2 rounded-xl"
+              className="mt-2"
               onClick={() => {
                 setWorkerSearch("");
                 setStatusFilter("all");

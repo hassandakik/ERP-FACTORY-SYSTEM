@@ -3,7 +3,7 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { recalculateOrderTotals } from "../factory/helpers/_helpers";
+import { recalculateOrderTotals } from "../../services/factory/helpers/factoryRecordHelpers";
 import { customerOrders } from "@shared/schema";
 import { inArray } from "drizzle-orm";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";

@@ -9,7 +9,7 @@
  */
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import { logAudit } from "../routes/helpers/auditHelpers";
+import { logAudit } from "../services/helpers/auditHelpers";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 
 type Queryable = Pick<PoolClient, "query">;

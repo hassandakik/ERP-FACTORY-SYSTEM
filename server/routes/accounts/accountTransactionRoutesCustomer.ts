@@ -5,7 +5,8 @@ import { toMoney } from "../../lib/money";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
-import { statementWindow, type StatementWindow } from "../helpers/statementWindow";
+import { statementWindow } from "../helpers/statementWindow";
+import type { StatementWindow } from "../../services/helpers/statementWindow";
 import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { customers } from "@shared/schema";
 import {
@@ -13,7 +14,7 @@ import {
   loadCustomerLedgerLines,
   loadCustomerNotInLedger,
 } from "../../services/accounting/balances/customerLedgerStatement";
-import { projectCustomerStatementLines } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import { enrichCustomerLedgerDestinations } from "../../services/accounting/balances/customerStatementDestination";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
 import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";

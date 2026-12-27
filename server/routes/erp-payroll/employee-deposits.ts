@@ -1,5 +1,5 @@
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-import { attachUpdatedEmployeeBalances } from "./loadUpdatedEmployeeBalances";
+import { attachUpdatedEmployeeBalances } from "../../services/erp-payroll/loadUpdatedEmployeeBalances";
 /**
  * payrollRoutes: PayrollEmployeeDeposit endpoints.
  *
@@ -11,7 +11,7 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import { postableAdjustments } from "./postableAdjustments";
+import { postableAdjustments } from "../../services/erp-payroll/postableAdjustments";
 import { salaryExpenseAccountIdentity } from "./payrollGroupExpenseHeads";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";

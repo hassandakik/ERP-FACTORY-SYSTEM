@@ -122,7 +122,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
           </div>
           <Button
             variant="outline"
-            className="h-10 w-full"
+            className="w-full"
             onClick={() => {
               resetDialog();
               setOpen(true);

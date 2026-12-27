@@ -45,7 +45,7 @@ export function ProductEditorSection(
         <Button
           type="button"
           variant="outline"
-          className="border-primary/30 text-primary"
+          className="text-primary"
           onClick={() =>
             setDraft((current) => ({ ...current, variants: [...current.variants, blankVariant(mainLocationId)] }))
           }

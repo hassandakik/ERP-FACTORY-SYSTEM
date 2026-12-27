@@ -6,9 +6,10 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { interCompanyTransferService } from "./interCompanyTransferService";
 import { sendTransferRouteError } from "./transferErrors";
-import { getActiveTransferCompanyId, getTransferUserId, requireCompanyAccountAccess } from "./transferRequestContext";
-import { simpleCompanyTransferService } from "./simpleCompanyTransferService";
-import { parseCompanyId, parseTransferId } from "./transferValidation";
+import { getActiveTransferCompanyId, getTransferUserId } from "./transferRequestContext";
+import { requireCompanyAccountAccess } from "../../services/transfers/transferCompanyAccess";
+import { simpleCompanyTransferService } from "../../services/transfers/simpleCompanyTransferService";
+import { parseCompanyId, parseTransferId } from "../../services/transfers/transferValidation";
 
 // Shapes only: the services still parse with their own schemas (and messages).
 const transferRequestFields = {

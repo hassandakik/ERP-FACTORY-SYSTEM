@@ -23,7 +23,7 @@ export function RawStockMobileRowActions({
         type="button"
         variant="outline"
         size="sm"
-        className="min-w-0 gap-1 px-2 text-xs text-primary"
+        className="min-w-0 gap-1 px-2 text-primary"
         onClick={() => onAdjust(row)}
         data-testid={`button-adjust-mobile-${row.supplierId}`}
       >
@@ -34,7 +34,7 @@ export function RawStockMobileRowActions({
         type="button"
         variant="outline"
         size="sm"
-        className="min-w-0 gap-1 px-2 text-xs text-destructive"
+        className="min-w-0 gap-1 px-2 text-destructive"
         onClick={() => onDeduct(row)}
         data-testid={`button-deduct-mobile-${row.supplierId}`}
       >
@@ -45,7 +45,7 @@ export function RawStockMobileRowActions({
         type="button"
         variant="outline"
         size="sm"
-        className="min-w-0 gap-1 px-2 text-xs text-success-soft-foreground"
+        className="min-w-0 gap-1 px-2 text-success-soft-foreground"
         onClick={() => onAddToBatch(row)}
         data-testid={`button-batch-mobile-${row.supplierId}`}
       >

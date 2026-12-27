@@ -49,7 +49,10 @@ describe("Phase 2 Web Push transport", () => {
     const vapid = createECDH("prime256v1");
     vapid.generateKeys();
     process.env.WEB_PUSH_VAPID_PUBLIC_KEY = vapid.getPublicKey().toString("base64url");
-    process.env.WEB_PUSH_VAPID_PRIVATE_KEY = vapid.getPrivateKey().toString("base64url");
+    // Node drops leading zero bytes, so about 1 key in 256 comes out short. Pad it like the key generator does.
+    const scalar = vapid.getPrivateKey();
+    const privateKey = Buffer.concat([Buffer.alloc(32 - scalar.length), scalar]);
+    process.env.WEB_PUSH_VAPID_PRIVATE_KEY = privateKey.toString("base64url");
     process.env.WEB_PUSH_VAPID_SUBJECT = "mailto:test@example.com";
     const receiver = createECDH("prime256v1");
     receiver.generateKeys();

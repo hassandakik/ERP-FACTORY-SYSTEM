@@ -3,7 +3,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryTransporters, factoryTransporterTransactions, ledgerAccounts } from "@shared/schema";
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { z } from "zod";

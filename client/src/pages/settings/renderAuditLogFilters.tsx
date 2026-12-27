@@ -20,7 +20,7 @@ type AuditLogFiltersModel = Pick<
   ReturnType<typeof useAuditLogFilters>,
   | "erpPhone"
   | "filterSearch"
-  | "handleSearchChange"
+  | "setFilterSearch"
   | "filterAction"
   | "setFilterAction"
   | "filterModule"
@@ -214,7 +214,7 @@ export function renderAuditLogFilters(
   {
     erpPhone,
     filterSearch,
-    handleSearchChange,
+    setFilterSearch,
     filterAction,
     setFilterAction,
     filterModule,
@@ -238,7 +238,7 @@ export function renderAuditLogFilters(
   const searchControl = (
     <SearchField
       value={filterSearch}
-      onValueChange={handleSearchChange}
+      onValueChange={setFilterSearch}
       placeholder={settingsEditLogText("settings-edit-log.searchUserModuleOr")}
       wrapperClassName={inline ? "flex-1 min-w-[180px]" : undefined}
       className={inline ? "h-8 text-sm" : "text-sm"}
@@ -270,7 +270,7 @@ export function renderAuditLogFilters(
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 text-muted-foreground"
+            className="text-muted-foreground"
             onClick={handleReset}
             disabled={activityLoading}
           >

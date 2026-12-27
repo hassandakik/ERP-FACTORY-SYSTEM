@@ -1,6 +1,6 @@
 import { insertCompanyScopedSupplierSchema } from "@shared/schema/supplierCompanyScope";
 
-import { SupplierRouteError } from "./supplierErrors";
+import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
 
 export function parseCreateSupplierInput(input: unknown, companyId: number) {
   return insertCompanyScopedSupplierSchema.parse({

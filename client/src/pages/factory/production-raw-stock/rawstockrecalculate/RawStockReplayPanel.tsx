@@ -188,7 +188,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                   }
                 );
               }}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {m.replayApplyMutation.isPending ? t("factory-raw.applying2") : t("factory-raw.applyHistoricalReplay")}

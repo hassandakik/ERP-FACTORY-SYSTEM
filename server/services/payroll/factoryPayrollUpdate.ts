@@ -11,8 +11,8 @@ import { factoryDaybookEntries, factoryPayrolls, factoryWorkers } from "@shared/
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
-import { logAudit } from "../../routes/helpers/auditHelpers";
-import { findOrCreateLedger, rebuildPayrollGenVoucher } from "../../routes/payroll/_payrollAccountingHelper";
+import { logAudit } from "../helpers/auditHelpers";
+import { findOrCreateLedger, rebuildPayrollGenVoucher } from "./_payrollAccountingHelper";
 import { writeDaybookEntry } from "../factory/factoryDaybookWriter";
 import {
   FACTORY_PAYROLL_PAYMENT_ACCOUNT_REQUIRED,

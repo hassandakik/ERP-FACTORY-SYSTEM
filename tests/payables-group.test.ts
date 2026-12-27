@@ -31,7 +31,7 @@ vi.mock("../server/auth", async (importOriginal) => {
 
 import { pool, db } from "../server/db";
 import { getPartyBalance, getPartyBalances } from "../server/services/accounting/balances/ledgerBalanceEngine";
-import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierBalanceHelpers";
+import { getSupplierBalanceForContext } from "../server/services/helpers/supplierBalanceContext";
 import { supplierService } from "../server/routes/suppliers/supplierService";
 import { registerAccountPayableRoutes } from "../server/routes/accounts/payables";
 import { getVoucherEntriesBySupplier } from "../server/storage/accounting/vouchers";

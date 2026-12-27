@@ -7,8 +7,8 @@
  */
 import type { DatabaseOrTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
-import { buildBrokerStatement } from "../../routes/factory/suppliers/broker/_helpers";
-import { loadFactorySupplierLedgerViews } from "../../routes/factory/suppliers/balance/factorySupplierLedger";
+import { buildBrokerStatement } from "./suppliers/broker/_helpers";
+import { loadFactorySupplierLedgerViews } from "./suppliers/balance/factorySupplierLedger";
 
 export type FxAgentEurSupplierPayable = {
   currencyCode: "EUR";
@@ -38,8 +38,7 @@ export async function loadFxAgentEurSupplierPayable(
     };
   }
 
-  const view = (await loadFactorySupplierLedgerViews(executor, companyId, { ids: [supplier.id] }))
-    .get(supplier.id);
+  const view = (await loadFactorySupplierLedgerViews(executor, companyId, { ids: [supplier.id] })).get(supplier.id);
   const eur = view?.nativeBalances.find((bucket) => bucket.currencyCode === "EUR");
   // An active non-broker supplier can receive a first or additional EUR advance.
   // Still refuse unresolved legacy EUR lines; a missing EUR bucket is a zero balance.

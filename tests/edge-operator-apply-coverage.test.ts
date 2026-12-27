@@ -23,8 +23,8 @@ vi.mock("../server/edge/cloudEventStore.mjs", async (importOriginal) => ({
   summarizePhase9CloudStreams: (...args: unknown[]) => store.summarize(...args),
   recordPhase9ConflictDecision: (...args: unknown[]) => store.decide(...args),
 }));
-vi.mock("../server/routes/helpers/intercompanyHelpers", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/routes/helpers/intercompanyHelpers")>()),
+vi.mock("../server/services/helpers/intercompanyHelpers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/helpers/intercompanyHelpers")>()),
   recalculateIntercompanyForDate: (...args: unknown[]) => store.recalc(...(args as [])),
 }));
 

@@ -9,7 +9,7 @@ import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUni
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToRentInput } from "../rentalWriteRouteSchemas";
 import { parseMoneyInput } from "../../../lib/money";
-import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
+import { nextGuaranteeVoucherNumberTx } from "../../../services/rental/shared/guarantee-number";
 import {
   erpRequestSourceId,
   postErpVoucherTx,
@@ -17,7 +17,7 @@ import {
 } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import type { RentalModule } from "../shared/ledger";
+import type { RentalModule } from "../../../services/rental/shared/rentalLedgerAccounts";
 
 /** Creates the monthly row of every allocated month that has none yet. */
 async function ensureLedgerMonthsTx(

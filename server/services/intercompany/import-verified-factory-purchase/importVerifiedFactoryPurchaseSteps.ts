@@ -15,10 +15,7 @@ import type { DbTransaction } from "../../../db";
 import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { assertPostingLedgerLeavesTx } from "../../accounting/postableLedgerAccountPolicy";
 import type { VerifiedFactoryOriginInput } from "./verifiedFactoryPurchasingOrigin";
-import {
-  FactoryTripPoReceiptError,
-  type VerifiedFactoryExport,
-} from "../../../routes/import/factoryDispatchPoImportReceipt";
+import { FactoryTripPoReceiptError, type VerifiedFactoryExport } from "../../import/factoryDispatchPoImportReceipt";
 import type { planAtomicFactoryInvoice } from "../../../routes/import/atomicFactoryInvoicePlan";
 import { defined } from "@shared/defined";
 

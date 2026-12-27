@@ -2,7 +2,7 @@ import { db } from "../../../db";
 
 import { customerOrders, customers, factoryInvoiceLoadingSessions, factoryInvoiceLoadingBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { buildLoadingSummary } from "../../../routes/factory/invoice-loading/_helpers";
+import { buildLoadingSummary } from "./invoiceLoadingRecords";
 export async function loadSessionReport(sessionId: number, companyId: number) {
   const [session] = await db
     .select()

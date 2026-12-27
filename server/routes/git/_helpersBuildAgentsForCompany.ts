@@ -9,8 +9,8 @@ import {
   type ContainerRow,
   type PreviewRow,
   type WarningCode,
-} from "./_helpersFifoAllocate";
-import { loadAgentDutyContainers } from "./loadAgentDutyContainers";
+} from "../../services/git/fifoAllocate";
+import { loadAgentDutyContainers } from "../../services/git/loadAgentDutyContainers";
 
 // ─── Per-company FIFO summary builder ────────────────────────────────────────
 // Runs all steps (container fetch → mapping resolution → FIFO allocation)

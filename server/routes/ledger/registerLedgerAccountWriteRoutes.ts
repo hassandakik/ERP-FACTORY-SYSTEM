@@ -1,20 +1,21 @@
 // Extracted from ./write.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { errorStatus, getErrorMessage, HttpError } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { masterDataDbErrorResponse } from "../../lib/masterDataDbError";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { logAudit } from "../helpers/_helpers";
+
 import { validateRequest } from "../../lib/validateRequest";
 import { bulkAssignParentInput, createLedgerAccountInput } from "./registerLedgerAccountWriteRoutesSchemas";
-import { insertLedgerAccountSchema, ledgerAccounts } from "@shared/schema";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { insertLedgerAccountSchema } from "@shared/schema";
+
 import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { registerLedgerAccountUpdateRoutes } from "./registerLedgerAccountUpdateRoutes";
 import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccountCreate";
 import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { assignParentToLedgerAccounts } from "../../services/ledger/assignParentToLedgerAccounts";
 
 export function registerLedgerAccountWriteRoutes(app: Express) {
   app.post(
@@ -85,64 +86,12 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
         if (newParentId !== null && (!Number.isSafeInteger(newParentId) || newParentId <= 0)) {
           return res.status(400).json({ message: `Parent account ${parentId} not found` });
         }
-        const results = await db.transaction(async (tx) => {
-          const locked = await tx
-            .select()
-            .from(ledgerAccounts)
-            .where(
-              and(
-                inArray(ledgerAccounts.id, ids),
-                eq(ledgerAccounts.companyId, companyId),
-                isNull(ledgerAccounts.deletedAt)
-              )
-            )
-            .for("update");
-          if (locked.length !== ids.length) {
-            throw new HttpError(404, "Account not found");
-          }
-          if (newParentId !== null) {
-            const [parent] = await tx
-              .select({ id: ledgerAccounts.id })
-              .from(ledgerAccounts)
-              .where(
-                and(
-                  eq(ledgerAccounts.id, newParentId),
-                  eq(ledgerAccounts.companyId, companyId),
-                  isNull(ledgerAccounts.deletedAt)
-                )
-              );
-            if (!parent) throw new HttpError(400, `Parent account ${newParentId} not found`);
-          }
-          const updatedRows = [];
-          for (const before of locked) {
-            if (before.parentId === newParentId) {
-              updatedRows.push(before);
-              continue;
-            }
-            const [updated] = await tx
-              .update(ledgerAccounts)
-              .set({ parentId: newParentId })
-              .where(eq(ledgerAccounts.id, before.id))
-              .returning();
-            await logAudit(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || "unknown",
-                companyId,
-                action: "update",
-                tableName: "ledger_accounts",
-                recordId: updated.id,
-                recordIdentifier: updated.name,
-                changes: {
-                  parentId: { old: before.parentId ?? null, new: updated.parentId ?? null },
-                  reason: { new: "bulk-assign-parent" },
-                },
-              },
-              tx
-            );
-            updatedRows.push(updated);
-          }
-          return updatedRows;
+        const results = await assignParentToLedgerAccounts({
+          ids,
+          companyId,
+          newParentId,
+          userId: getSessionUserId(req),
+          sessionUsername: req.session.username,
         });
         res.json(results);
       } catch (error: unknown) {

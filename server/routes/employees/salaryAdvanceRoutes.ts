@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { Express } from "express";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
@@ -9,10 +9,10 @@ import { HttpError } from "../../lib/httpError";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { storage } from "../../storage";
 import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
-import { toMoney } from "../../lib/money";
+
 import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
-import { reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
-import { recordManualAdvanceDeductionTx } from "../../services/payroll/salaryAdvanceManualDeduction";
+import { reconcileSalaryAdvanceBalances } from "../../services/employees/salaryAdvanceReconcile";
+
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import {
   deleteSalaryAdvanceInput,
@@ -21,6 +21,7 @@ import {
 } from "./salaryAdvanceRoutesSchemas";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { sendBoundedList } from "../../lib/sqlListPage";
+import { deductSalaryAdvance } from "../../services/employees/deductSalaryAdvance";
 
 function advanceDeductionList(scope: SQL | undefined) {
   return {
@@ -98,37 +99,12 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         if (!companyId) return sendNoCompanySelected(res);
         const { params, body: parsed } = validatedInput(req, salaryAdvanceDeductionInput);
         const advanceId = params.id;
-        const result = await db.transaction(async (tx) => {
-          // Keep deduction and worker corrections serializable on the advance row.
-          await tx.execute(sql`SELECT id FROM salary_advances
-          WHERE id = ${advanceId} AND company_id = ${companyId} FOR UPDATE`);
-          const [advance] = await tx
-            .select()
-            .from(salaryAdvances)
-            .where(and(eq(salaryAdvances.id, advanceId), eq(salaryAdvances.companyId, companyId)));
-          if (!advance) throw new HttpError(404, "Salary advance not found");
-          if (advance.fullyPaid) throw new HttpError(400, "Salary advance is already fully paid");
-
-          const deductionAmount = toMoney(parsed.deductionAmount);
-          const remainingBalance = toMoney(advance.remainingBalance);
-          if (deductionAmount.greaterThan(remainingBalance)) {
-            throw new HttpError(400, `Deduction amount cannot exceed remaining balance of ${remainingBalance}`);
-          }
-          const { newRemainingBalance, fullyPaid } = await recordManualAdvanceDeductionTx(tx, {
-            companyId,
-            advanceId,
-            employeeId: advance.employeeId,
-            payrollMonth: parsed.payrollMonth,
-            deductionAmount: parsed.deductionAmount,
-            remainingBalance,
-            deducted: deductionAmount,
-            linkedBy: String(req.session.userId ?? req.session.username ?? "user"),
-          });
-          return {
-            message: "Deduction recorded successfully",
-            newRemainingBalance: newRemainingBalance.toFixed(2),
-            fullyPaid,
-          };
+        const result = await deductSalaryAdvance({
+          advanceId,
+          companyId,
+          parsed,
+          sessionUserId: req.session.userId,
+          sessionUsername: req.session.username,
         });
         res.json(result);
       } catch (error: unknown) {

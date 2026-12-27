@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { requireLockedContainer } from "../server/routes/containers/orderRewriteChecks";
-import { offlineReceivingInputs } from "../server/routes/containers/containerOffloadOfflinePolicy";
+import { offlineReceivingInputs } from "../server/services/containers/containerOffloadOfflinePolicy";
 import { assertOffloadedPurchaseOrderCostBasisUnchanged } from "../server/routes/containers/offloadedPurchaseOrderCostBasisGuard";
 import { legacyEstimatedValue, legacyReverseItemMap } from "../server/routes/containers/offload/reverseOffloadInputs";
 import { indexSelfScans } from "../server/routes/factory/customer-orders/loading-dispatch-allocation/allocationChecks";
@@ -11,18 +11,18 @@ import {
   parsePlan,
   type Loaded,
   type Source,
-} from "../server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
+} from "../server/services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 import { validChargeInput } from "../server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel";
 import { resolvePostOffloadChargeFx } from "../server/routes/factory/raw-stock/registerContainerDutyConfirmRoute";
 import { withCommittedStock } from "../server/routes/factory/stock-allocation-v5/container-plan-optimizer-parts";
 import { defaultPlanName } from "../server/routes/factory/stock-allocation-v5/container-planner-data";
 import { verifyWeight } from "../server/routes/factory/stock/stockEntryValues";
 import { parseLocationIdQuery } from "../server/routes/factory/stock/stockQueryRouteHelpers";
-import { computeSettlementCurrencyGroups } from "../server/routes/factory/suppliers/balance/computeSettlementCurrencyGroups";
-import { canonicalFactoryTripPayloadFingerprint } from "../server/routes/import/factoryDispatchPoImportReceipt";
-import type { PoImportPreviewItem } from "../server/routes/import/po-import-preview";
+import { computeSettlementCurrencyGroups } from "../server/services/factory/suppliers/balance/computeSettlementCurrencyGroups";
+import { canonicalFactoryTripPayloadFingerprint } from "../server/services/import/factoryDispatchPoImportReceipt";
+import type { PoImportPreviewItem } from "../server/services/import/po-import-preview";
 import { buildMovementDrill } from "../server/routes/inventory-movement/buildMovementDrill";
-import { parseQuickAdjustmentInput } from "../server/routes/inventory/inventoryRequestContext";
+import { parseQuickAdjustmentInput } from "../server/services/inventory/inventoryInput";
 import { offlineDaybookRow } from "../server/routes/voucher/daybookPaginationModels";
 import { rows } from "../server/routes/vouchers/adminPostUpdateStockTransferRevisionRouteHelpers";
 import { toMoney } from "../server/lib/money";

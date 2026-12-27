@@ -1,5 +1,5 @@
 // Extracted from ./useStockTransferOrderProcessing.ts
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { OrderItem } from "../stocktransferorder/types";
 import { exportStockTransferOrderWorkbook } from "./exportStockTransferOrderWorkbook";
 import { useMobileOrderItemAdder } from "./useMobileOrderItemAdder";
@@ -135,7 +135,7 @@ export function useStockTransferOrderItemActions({
     toast({
       title: t("stock-transfer-order.addedToOrder"),
       description: t("stock-transfer-order.ofAdded", {
-        quantity: formatNumber(quantity, 0),
+        quantity: formatQuantity(quantity, 0),
         uom: stockItem.uom,
         name: stockItem.name,
       }),
@@ -215,16 +215,16 @@ function quantityRefusal(quantity: number, currentAllocated: number, availableQt
     return {
       title: stockTransferOrderText("stock-transfer-order.invalidQuantity"),
       description: stockTransferOrderText("stock-transfer-order.cannotReduceBelow0", {
-        currentAllocated: formatNumber(currentAllocated, 0),
+        currentAllocated: formatQuantity(currentAllocated, 0),
       }),
     };
   if (quantity > 0 && totalAfterAdd > availableQty)
     return {
       title: stockTransferOrderText("stock-transfer-order.exceedsAvailableStock2"),
       description: stockTransferOrderText("stock-transfer-order.youCanOnlyAdd", {
-        value: formatNumber(availableQty - currentAllocated, 0),
-        availableQty: formatNumber(availableQty, 0),
-        currentAllocated: formatNumber(currentAllocated, 0),
+        value: formatQuantity(availableQty - currentAllocated, 0),
+        availableQty: formatQuantity(availableQty, 0),
+        currentAllocated: formatQuantity(currentAllocated, 0),
       }),
     };
   return null;

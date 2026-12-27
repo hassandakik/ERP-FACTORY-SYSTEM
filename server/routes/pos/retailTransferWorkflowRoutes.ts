@@ -1,37 +1,23 @@
-import { receiveSackDispatchTx } from "../../services/retail/receiveSackDispatchTx";
-import { writeOrdinarySackStockTx } from "../../services/retail/ordinarySackStockTx";
 import { lockSackPosCompanyTx } from "../../services/retail/retailSackPosStockTx";
 import type { Express } from "express";
 import { and, eq, sql } from "drizzle-orm";
-import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db, type DbTransaction } from "../../db";
+import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { MoneyDecimal } from "../../lib/money";
-import { type RetailStockValueTracker, trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
-import {
-  addMovement,
-  lockInventoryRow,
-  nextAverageCost,
-  setInventoryQuantity,
-} from "../../services/retail/retailStockLedger";
+import { trackRetailStockValueTx } from "../../services/retail/retailInventoryJournal";
+import { addMovement, lockInventoryRow } from "../../services/retail/retailStockLedger";
 import { retailAllowedLocationIds } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
+import { registerRetailTransferDispatchRoutes } from "./registerRetailTransferDispatchRoutes";
+import { IN_TRANSIT_ASSET, metadata } from "../../services/pos/retailTransferDispatch";
 import {
-  registerRetailTransferDispatchRoutes,
-  IN_TRANSIT_ASSET,
-  idempotency,
-  metadata,
-} from "./registerRetailTransferDispatchRoutes";
-
-const receiveInput = {
-  params: idParams,
-  query: emptyQuery,
-  body: z.strictObject({ idempotencyKey: idempotency }),
-} satisfies RequestSchemas;
-const toNumber = (value: unknown) => Number(value ?? 0);
+  receiveInput,
+  assertDispatchEvidence,
+  receiveTransferInventory,
+} from "../../services/pos/retailTransferReceipt";
 
 /**
  * Deferred stock transfer: "dispatch" removes stock only at source and debits
@@ -153,75 +139,4 @@ export function registerRetailTransferWorkflowRoutes(app: Express): void {
       }
     }
   );
-}
-
-type TransferEvidence = ReturnType<typeof metadata> & {
-  variantId: number;
-  fromLocationId: number;
-  toLocationId: number;
-  quantity: number;
-  sourceUnitCost: string;
-  inTransitValue: string;
-};
-function assertDispatchEvidence(details: ReturnType<typeof metadata>): asserts details is TransferEvidence {
-  if (
-    details.status !== "otw" ||
-    !details.variantId ||
-    !details.toLocationId ||
-    !details.fromLocationId ||
-    !details.quantity ||
-    details.sourceUnitCost == null ||
-    details.inTransitValue == null
-  )
-    throw new Error("Transfer has incomplete dispatch evidence");
-}
-async function receiveTransferInventory(
-  tx: DbTransaction,
-  details: TransferEvidence,
-  context: {
-    companyId: number;
-    transferId: number;
-    actorInfo: { userId: string; username?: string | null };
-    tracker: RetailStockValueTracker;
-    after: number;
-    dest: { quantity: number; averageCost: number };
-  }
-) {
-  const { companyId, transferId, actorInfo, tracker, after, dest } = context;
-  const received = details.sackStock
-    ? await receiveSackDispatchTx(tx, {
-        companyId,
-        documentId: transferId,
-        variantId: details.variantId,
-        from: details.fromLocationId,
-        to: details.toLocationId,
-        quantity: details.quantity,
-        allocation: details.sackStock,
-        actor: actorInfo,
-        tracker,
-      })
-    : null;
-  const legacy = received
-    ? null
-    : await writeOrdinarySackStockTx(tx, {
-        companyId,
-        kind: "adjust",
-        target: after,
-        gainCost: details.sourceUnitCost,
-        actor: actorInfo,
-        tracker,
-        variantId: details.variantId,
-        locationId: details.toLocationId,
-        eventKey: "receive:" + transferId,
-      });
-  if (!received && !legacy)
-    await setInventoryQuantity(
-      tx,
-      companyId,
-      details.variantId,
-      details.toLocationId,
-      after,
-      nextAverageCost(dest.quantity, dest.averageCost, details.quantity, toNumber(details.sourceUnitCost))
-    );
-  return received;
 }

@@ -1,8 +1,7 @@
 import { labelSet } from "@/i18n/labelSet";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber, formatDate } from "@/lib/format";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -129,7 +128,7 @@ const historyTableColumns: DataTableColumn<RawStockHistoryRow>[] = [
     id: "date",
     header: <FactoryRawMessage k="factory-raw.date" />,
     className: "py-2.5 text-sm text-muted-foreground",
-    cell: (row) => (row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"),
+    cell: (row) => (row.date ? formatDate(row.date) : "—"),
   },
   {
     id: "weight",

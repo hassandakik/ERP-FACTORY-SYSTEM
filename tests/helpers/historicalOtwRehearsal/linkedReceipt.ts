@@ -12,7 +12,7 @@ import { collectCutoverCompanyControls } from "../../../server/services/intercom
 import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/intercompany/receipt";
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
-import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
+import { readPostedStockMovements } from "../../../server/services/inventory-movement/readPostedStockMovements";
 import { adjustInventory } from "../../../server/inventoryHelper";
 import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
 import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";

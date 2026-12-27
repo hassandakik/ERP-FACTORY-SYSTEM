@@ -11,7 +11,7 @@ import { HttpError } from "../../lib/httpError";
 import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambia/zambiaPurchaseCurrencyGuard";
 import { prepareZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 import { allocatePoCharges, type PoChargeSplit } from "./poChargeAllocation";
-import type { PoImportPreviewContainer, PoImportPreviewItem } from "./po-import-preview";
+import type { PoImportPreviewContainer, PoImportPreviewItem } from "../../services/import/po-import-preview";
 
 export type ZambiaNativeValuation = Awaited<ReturnType<typeof prepareZmwPurchaseCost>>;
 

@@ -22,7 +22,8 @@ import {
   parseInsuranceWorkbook,
 } from "../../../services/factory/insuranceWorkbookImport";
 import { toMoney } from "../../../lib/money";
-import { insuranceExtraChargeSchema, sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
+import { insuranceExtraChargeSchema } from "../../../services/factory/insurance/factoryInsuranceHelpers";
 import { registerInsuranceMemberRoutes } from "./registerInsuranceMemberRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendBoundedList } from "../../../lib/sqlListPage";

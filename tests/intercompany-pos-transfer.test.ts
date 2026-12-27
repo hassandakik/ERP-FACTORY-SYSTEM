@@ -1,5 +1,5 @@
 /**
- * Intercompany POS mirror (server/routes/helpers/intercompanyHelpers.ts).
+ * Intercompany POS mirror (server/services/helpers/intercompanyHelpers.ts).
  *
  * Phase 22 (B), D7: each cash POS sale in a source company is mirrored as ONE
  * journal per sale in each company (source: Dr interco / Cr cash; destination:
@@ -26,7 +26,7 @@ import * as schema from "../shared/schema";
 import {
   recalculateIntercompanyForDate,
   runIntercompanyPosTransfer,
-} from "../server/routes/helpers/intercompanyHelpers";
+} from "../server/services/helpers/intercompanyHelpers";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
 

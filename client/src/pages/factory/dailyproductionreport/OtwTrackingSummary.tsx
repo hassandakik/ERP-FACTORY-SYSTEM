@@ -1,4 +1,4 @@
-import { formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { useOtwViewingAmount } from "./useOtwViewingAmount";
 import { Package, Ship, Truck, DollarSign, Clock, Scale } from "lucide-react";

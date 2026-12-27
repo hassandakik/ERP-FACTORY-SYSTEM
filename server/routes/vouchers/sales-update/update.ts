@@ -21,7 +21,7 @@ import {
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
 import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../../../services/helpers/voucherAuditTrail";
 import { vouchers } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
 import { eq } from "drizzle-orm";

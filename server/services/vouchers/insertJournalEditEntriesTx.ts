@@ -2,7 +2,7 @@
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { voucherEntries } from "@shared/schema";
 import { rebalanceVoucherRoundingTx } from "../accounting/engineRounding";
-import { syncJournalToOrderCharge } from "../../routes/vouchers/syncJournalToOrderCharge";
+import { syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
 import type { DbTransaction } from "../../db";
 import type { buildJournalEditEntries } from "./buildJournalEditEntries";
 import { insertVoucherEntriesReturningTx } from "../accounting/voucher-entry-writes/voucherEntryWrites";

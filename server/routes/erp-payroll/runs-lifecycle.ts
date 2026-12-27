@@ -1,5 +1,5 @@
 import { readPayrollCorrectionEligibility } from "../../services/payroll/payrollCorrectionEligibility";
-import { restoreRunAdvanceDeductionsTx } from "../../services/payroll/advanceDeductionSources";
+
 /**
  * payrollRoutes: PayrollRunLifecycle endpoints.
  *
@@ -15,8 +15,9 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { payrollRunActionInput } from "./payrollWriteSchemas";
-import { erpPayrollRunItems, erpPayrollRuns, factoryWorkerDeductions, vouchers } from "@shared/schema";
+import { erpPayrollRunItems, erpPayrollRuns, vouchers } from "@shared/schema";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { undoPayrollRun } from "../../services/erp-payroll/undoPayrollRun";
 
 export function registerPayrollRunLifecycleRoutes(app: Express) {
   // Delete a DRAFT payroll run
@@ -69,41 +70,7 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
             message: "Use Correct closed payroll; the original payment and deductions must remain intact.",
           });
 
-        await db.transaction(async (tx) => {
-          // 1. Find and soft-delete the SAL- voucher tied to this run
-          const salVouchers = await tx
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, companyId),
-                sql`${vouchers.voucherNumber} LIKE ${"SAL-" + runId + "-%"}`,
-                isNull(vouchers.deletedAt)
-              )
-            );
-          for (const v of salVouchers) {
-            await tx.update(vouchers).set({ deletedAt: new Date() }).where(eq(vouchers.id, v.id));
-          }
-
-          // 2. Restore exactly this run's linked advance deductions. Month-only
-          // evidence is never used: another run or a manual deduction of the
-          // same month stays intact, and ambiguous legacy rows need review.
-          await restoreRunAdvanceDeductionsTx(tx, companyId, runId);
-
-          // 3. Restore one-time worker deductions applied by this ERP payroll run.
-          await tx
-            .update(factoryWorkerDeductions)
-            .set({ applied: false, erpPayrollRunId: null })
-            .where(
-              and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.erpPayrollRunId, runId))
-            );
-
-          // 4. Reset run to DRAFT
-          await tx
-            .update(erpPayrollRuns)
-            .set({ status: "DRAFT", paymentAccountId: null, paidAt: null })
-            .where(eq(erpPayrollRuns.id, runId));
-        });
+        await undoPayrollRun({ companyId, runId });
 
         res.json({ message: "Payroll run reversed to draft" });
       } catch (e: unknown) {

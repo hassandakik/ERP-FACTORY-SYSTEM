@@ -56,9 +56,9 @@ describe("buildAgentStatementExcelRows", () => {
     });
 
     expect(rows[0]).toEqual(["Ledger", "Type", "Debit", "Credit", "Running Balance", "Date", "Notes"]);
-    expect(rows[1]).toEqual(["Alpha Agent", "Opening Balance", "", "", 25, "20 Aug 2026", ""]);
-    expect(rows[2]).toEqual(["Alpha Agent", "Journal", 30, 5, 50, "20 Aug 2026", "Agent sale"]);
-    expect(rows[3]).toEqual(["Alpha Agent", "Receipt", "", 20, 30, "21 Aug 2026", "Payment received"]);
+    expect(rows[1]).toEqual(["Alpha Agent", "Opening Balance", "", "", 25, "08/20/2026", ""]);
+    expect(rows[2]).toEqual(["Alpha Agent", "Journal", 30, 5, 50, "08/20/2026", "Agent sale"]);
+    expect(rows[3]).toEqual(["Alpha Agent", "Receipt", "", 20, 30, "08/21/2026", "Payment received"]);
   });
 
   it("adds an FX-rate column and note row when exporting in a converted currency", () => {

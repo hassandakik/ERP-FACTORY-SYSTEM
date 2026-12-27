@@ -2,7 +2,11 @@
 import type { DatabaseOrTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
 import { stockItems, customers, suppliers } from "@shared/schema";
-import { type MappedCustomer, type MappedStockItem, type MappedSupplier } from "./_helpersValidateStockItemRows";
+import {
+  type MappedCustomer,
+  type MappedStockItem,
+  type MappedSupplier,
+} from "../../services/ai-import/_helpersValidateStockItemRows";
 
 export async function postRows(
   companyId: number,

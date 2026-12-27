@@ -1,7 +1,7 @@
 import { datedBankBalance } from "../../services/accounting/datedBankBalance";
 import { getCashLedgerAccountSummary } from "../../services/accounting/cashLedgerAccountSummaryService";
 import { getCashBankAccountSummary } from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
-import { getHistoricalLedgerBalance } from "./accountCurrencyRoutesHelpers";
+import { getHistoricalLedgerBalance } from "../../services/ledger/accountCurrencyRoutesHelpers";
 
 import type { Response } from "express";
 type BookBalance = (kind: "ledger" | "bank") => Promise<number | null>;

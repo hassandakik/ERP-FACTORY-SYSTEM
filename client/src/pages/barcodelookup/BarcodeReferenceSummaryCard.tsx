@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/format";
 // Extracted from ./BarcodeReferenceResults.tsx
 import { AlertTriangle, CheckCircle2, Clock, Pencil, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,14 +29,12 @@ export function BarcodeReferenceSummaryCard({
     labelPrint?.scannedAt ? (
       <div className="ms-auto flex items-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-sm font-semibold text-success-soft-foreground">
         <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-        {tNode("barcodelookup.scannedLabel", { scannedAt: model.formatDateOnly(labelPrint.scannedAt) })}
+        {tNode("barcodelookup.scannedLabel", { scannedAt: formatDate(labelPrint.scannedAt) })}
       </div>
     ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
       <div className="ms-auto">
         <Button
-          size="sm"
           variant="outline"
-          className="h-10 rounded-lg border-blue-400/50 bg-blue-50/80 px-4 font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-400/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
           disabled={model.markScanned.isPending}
           onClick={() => model.markScanned.mutate(reference)}
           data-testid="button-mark-scanned"
@@ -87,7 +86,7 @@ export function BarcodeReferenceSummaryCard({
         </p>
         <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
           <Clock className="h-3 w-3" />
-          {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
+          {formatDate(labelPrint?.printedAt) || "N/A"}
         </p>
       </div>
       <ProductNameSection baleInfo={baleInfo} result={result} labelPrint={labelPrint} />
@@ -124,14 +123,14 @@ export function BarcodeReferenceSummaryCard({
           {(baleInfo.stockEntryDate || baleInfo.finalizedAt) && (
             <InfoRow
               label={t("barcodelookup.dateProduced")}
-              value={model.formatDateOnly(baleInfo.stockEntryDate || baleInfo.finalizedAt) || "—"}
+              value={formatDate(baleInfo.stockEntryDate || baleInfo.finalizedAt) || "—"}
             />
           )}
           {baleInfo.createdAt && (
-            <InfoRow label={t("barcodelookup.recordCreated")} value={model.formatDate(baleInfo.createdAt) || "—"} />
+            <InfoRow label={t("barcodelookup.recordCreated")} value={formatDateTime(baleInfo.createdAt) || "—"} />
           )}
           {baleInfo.updatedAt && baleInfo.updatedAt !== baleInfo.createdAt && (
-            <InfoRow label={t("barcodelookup.lastModified")} value={model.formatDate(baleInfo.updatedAt) || "—"} />
+            <InfoRow label={t("barcodelookup.lastModified")} value={formatDateTime(baleInfo.updatedAt) || "—"} />
           )}
           {(baleInfo.deletedAt || baleInfo.status === "DELETED") &&
             (() => {
@@ -142,7 +141,7 @@ export function BarcodeReferenceSummaryCard({
                     <Trash2 className="h-3 w-3" /> {t("barcodelookup.deleted")}
                   </p>
                   <p className="text-sm font-medium text-destructive">
-                    {model.formatDate(baleInfo.deletedAt || deleteEntry?.createdAt) || "—"}
+                    {formatDateTime(baleInfo.deletedAt || deleteEntry?.createdAt) || "—"}
                   </p>
                   {deleteEntry?.username && (
                     <p className="text-xs text-muted-foreground mt-0.5">

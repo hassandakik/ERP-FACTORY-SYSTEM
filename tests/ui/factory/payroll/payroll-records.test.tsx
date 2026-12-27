@@ -172,7 +172,7 @@ describe("taking back", () => {
     });
     await press(page, `button-delete-batch-${MAY}`);
     expect(await screen.findByTestId("dialog-delete-batch")).toHaveTextContent(
-      "reverse all 2 payroll records for 2026-05-01 – 2026-05-31"
+      "reverse all 2 payroll records for 01/05/2026 – 31/05/2026"
     );
     await press(page, "button-confirm-delete-batch");
     expect(await screen.findByText("Batch delete incomplete")).toBeInTheDocument();

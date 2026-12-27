@@ -3,7 +3,7 @@ import { and, eq, like } from "drizzle-orm";
 
 import { db, pool } from "../server/db";
 import { storage } from "../server/storage";
-import { resolveParentCompanyId } from "../server/routes/helpers/supplierBalanceHelpers";
+import { resolveParentCompanyId } from "../server/services/helpers/supplierBalanceContext";
 import * as schema from "../shared/schema";
 import { companyScopedSuppliers } from "../shared/schema/supplierCompanyScope";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";

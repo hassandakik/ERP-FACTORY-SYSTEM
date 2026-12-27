@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { AlertTriangle, BarChart3, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveMetricGrid, ResponsiveReportGrid } from "@/components/ui/responsive-report";
 import { MultiSelectFilter } from "@/pages/factory/productioncomparison/components/MultiSelectFilter";
-import { fmtNum } from "@/pages/factory/productioncomparison/utils";
 
 import "./product-comparison-premium.css";
 import "./product-comparison-cards.css";
@@ -63,34 +63,32 @@ export default function ProductComparisonCharts() {
     year,
   } = useProductComparisonChartsState();
 
-  const renderResponsiveMetricGrid = () => <ResponsiveMetricGrid>
-            <Stat label={copy.selectedProducts} value={fmtNum(selectedProducts.length)} kind="products" tone="violet" />
-            <Stat
-              label={copy.selectedTotal}
-              value={formatMetric(totals.selected, metric)}
-              sub={selectedLabel}
-              kind="selected"
-              tone="blue"
-            />
-            <Stat
-              label={copy.comparisonTotal}
-              value={formatMetric(totals.comparison, metric)}
-              sub={comparisonLabel}
-              kind="compared"
-              tone="green"
-            />
-            <Stat
-              label={copy.difference}
-              kind="difference"
-              tone={totals.difference < 0 ? "rose" : totals.difference > 0 ? "green" : "blue"}
-              value={`${totals.difference > 0 ? "+" : ""}${formatMetric(totals.difference, metric)}`}
-              sub={
-                totals.change === null
-                  ? copy.notAvailable
-                  : `${totals.change > 0 ? "+" : ""}${totals.change.toFixed(1)}%`
-              }
-            />
-          </ResponsiveMetricGrid>;
+  const renderResponsiveMetricGrid = () => (
+    <ResponsiveMetricGrid>
+      <Stat label={copy.selectedProducts} value={formatNumber(selectedProducts.length)} kind="products" tone="violet" />
+      <Stat
+        label={copy.selectedTotal}
+        value={formatMetric(totals.selected, metric)}
+        sub={selectedLabel}
+        kind="selected"
+        tone="blue"
+      />
+      <Stat
+        label={copy.comparisonTotal}
+        value={formatMetric(totals.comparison, metric)}
+        sub={comparisonLabel}
+        kind="compared"
+        tone="green"
+      />
+      <Stat
+        label={copy.difference}
+        kind="difference"
+        tone={totals.difference < 0 ? "rose" : totals.difference > 0 ? "green" : "blue"}
+        value={`${totals.difference > 0 ? "+" : ""}${formatMetric(totals.difference, metric)}`}
+        sub={totals.change === null ? copy.notAvailable : `${totals.change > 0 ? "+" : ""}${totals.change.toFixed(1)}%`}
+      />
+    </ResponsiveMetricGrid>
+  );
   return (
     <div className="product-comparison-premium space-y-5" data-testid="factory-product-comparison">
       <div className="pc-page-heading flex items-center gap-4">

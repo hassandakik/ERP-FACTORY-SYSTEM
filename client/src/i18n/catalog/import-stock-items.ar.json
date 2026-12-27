@@ -54,7 +54,7 @@
   "import-stock-items.itemCodeSNot": "{notFound} رمز صنف غير موجود: {notFoundCodes}",
   "import-stock-items.itemCodeSNot2": "، {notFound} رمز صنف غير موجود",
   "import-stock-items.itemCodesNotFoundHeading": "{notFound} رمز صنف غير موجود:",
-  "import-stock-items.itemsUpdatedSuccessfully": "تم تحديث {updated} items بنجاح",
+  "import-stock-items.itemsUpdatedSuccessfully": "تم تحديث {updated} صنف بنجاح",
   "import-stock-items.itemsUpdated_one": "تم تحديث صنف واحد",
   "import-stock-items.itemsUpdated_other": "تم تحديث {count} صنف",
   "import-stock-items.matchBarcodesToExisting": "طابق الباركودات مع الأصناف الموجودة عبر رمز الصنف. يعيّن كل صف باركودًا واحدًا لصنف واحد — يمكنك إدراج صفوف متعددة للصنف نفسه.",

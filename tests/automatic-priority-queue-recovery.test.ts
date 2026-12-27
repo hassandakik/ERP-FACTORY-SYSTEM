@@ -12,8 +12,8 @@ import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   resolvePriorityScanArticleTarget,
-} from "../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue";
-import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+} from "../server/services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { reversePriorityAllocationForDeletedBaleTx } from "../server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
 

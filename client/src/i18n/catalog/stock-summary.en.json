@@ -78,7 +78,7 @@
   "stock.closing.company": "Company:",
   "stock.closing.currentInventoryValue": "Current Inventory Value:",
   "stock.closing.dateWarning": "Select a date to calculate inventory as of that date. This will replace the current opening stock values.",
-  "stock.closing.failed": "Failed",
+  "stock.closing.failed": "Save failed",
   "stock.closing.filters": "Closing stock column filters",
   "stock.closing.grandTotal": "Grand Total",
   "stock.closing.particulars": "Particulars",

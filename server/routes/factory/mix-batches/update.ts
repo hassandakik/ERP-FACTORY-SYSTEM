@@ -12,7 +12,8 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { updateMixBatchInput } from "./mixBatchWriteSchemas";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
-import { CompletedMixBatchSourceEditError, prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
+import { CompletedMixBatchSourceEditError } from "../../../services/factory/mix-batches/prepareMixBatchUpdate";
 import { applyMixBatchUpdateTx } from "./applyMixBatchUpdateTx";
 import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
 

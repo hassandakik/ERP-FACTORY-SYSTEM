@@ -124,7 +124,7 @@ vi.mock("../server/services/factory/factoryPosSale/factoryPosSaleBales", () => (
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),
 }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount,
 }));
 // Wave 8.4 continuation: the sale's ledger voucher (FPOS-RCPT) is posted by
@@ -146,7 +146,7 @@ vi.mock("../server/services/accounting/financialOperationRequest", () => ({
 }));
 // Body-id ownership has database-backed coverage in tests/ledger-account-body-scope.test.ts;
 // here the company owns every location and account the sale names.
-vi.mock("../server/routes/helpers/companyOwnership", () => ({
+vi.mock("../server/services/helpers/companyOwnership", () => ({
   allLedgerAccountsOwned: async () => true,
   isCompanyCustomerOrAbsent: async () => true,
   isFactorySessionLocation: async () => true,

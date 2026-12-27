@@ -140,7 +140,7 @@ export function DataToolsView({
             description={t("settings.bulkImportInventory")}
             action={
               <Button
-                className="h-10 w-full"
+                className="w-full"
                 onClick={onOpenStockImport}
                 disabled={!stockLocationId}
                 data-testid="button-open-stock-import"
@@ -174,7 +174,7 @@ export function DataToolsView({
             action={
               <Button
                 variant="outline"
-                className="h-10 w-full"
+                className="w-full"
                 onClick={onOpenSilentTransfer}
                 data-testid="button-open-silent-transfer"
               >
@@ -200,7 +200,7 @@ export function DataToolsView({
               action={
                 <Button
                   variant="outline"
-                  className="h-10 w-full"
+                  className="w-full"
                   onClick={onOpenSilentProduction}
                   data-testid="button-open-silent-production"
                 >
@@ -219,7 +219,7 @@ export function DataToolsView({
               action={
                 <Button
                   variant="outline"
-                  className="h-10 w-full"
+                  className="w-full"
                   onClick={onOpenBulkRename}
                   data-testid="button-open-bulk-rename"
                 >
@@ -243,7 +243,7 @@ export function DataToolsView({
               description={t("settings.combineDuplicateBale")}
               action={
                 <Link href="/factory/merge-bale-products">
-                  <Button variant="outline" className="h-10 w-full" data-testid="button-open-merge-products">
+                  <Button variant="outline" className="w-full" data-testid="button-open-merge-products">
                     <ArrowLeftRight className="me-2 h-4 w-4" />
                     {t("settings.openMergeTool")}
                   </Button>

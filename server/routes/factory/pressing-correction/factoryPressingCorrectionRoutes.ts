@@ -12,13 +12,19 @@ import { z } from "zod";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { factoryPressingConfirmations, factoryPressingCorrections, factoryUserProfiles } from "@shared/schema";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  emptyBody,
+  emptyQuery,
+  stringIdParams,
+  validateRequest,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
 import {
   registerPressingConfirmationVoidRoute,
   fail,
   requireSupervisor,
-  validId,
 } from "./registerPressingConfirmationVoidRoute";
+import { validId } from "../../../services/factory/pressing-correction/pressingVoidInput";
 import { restorePressingConfirmation } from "./pressingConfirmationRestore";
 
 const listParams = z

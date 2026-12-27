@@ -4,7 +4,7 @@ import { findLedgerAccountByRoleName } from "../../services/accounting/ledgerRol
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
 import { sendHttpError } from "../../lib/httpHandlers";
-import { logAudit } from "../helpers/auditHelpers";
+import { logAudit } from "../../services/helpers/auditHelpers";
 import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";

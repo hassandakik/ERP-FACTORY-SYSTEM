@@ -6,14 +6,14 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { applyProformaPricesInput, repairPerKgPricesInput } from "./registerOrderPricingRoutesSchemas";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
+
+import { customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, sql, isNull } from "drizzle-orm";
-import { loadProformaPriceDefaults } from "../../customer-proformas/proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../../../../services/factory/customer-proformas/proformaPriceDefaults";
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 import { resultRows } from "../../../../lib/queryResult";
-import { moneyString, toMoney } from "../../../../lib/money";
-import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
+import { toMoney } from "../../../../lib/money";
+
 import {
   PricingHttpError,
   changedPrice,
@@ -27,6 +27,7 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
 import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { repairOrderPerKgPrices } from "../../../../services/factory/customer-orders/order-pricing/repairOrderPerKgPrices";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -222,37 +223,7 @@ export function registerOrderRepricingRoutes(app: Express) {
 
             // These orders are not finalized (LOADING / PENDING_VERIFICATION): no
             // invoice journal or customer balance moves; the order row is locked.
-            const repaired = await db.transaction(async (tx) => {
-              const locked = await lockCustomerOrderTx(tx, companyId, order.id);
-              if (!locked) return 0;
-              // Find all bales in this order that match a per_kg article and have priceUsed = 0
-              const bales = await tx
-                .select({
-                  id: customerOrderBales.id,
-                  articleCode: customerOrderBales.articleCode,
-                  weight: customerOrderBales.weight,
-                  priceUsed: customerOrderBales.priceUsed,
-                })
-                .from(customerOrderBales)
-                .where(eq(customerOrderBales.orderId, order.id));
-
-              let count = 0;
-              for (const bale of bales) {
-                const key = (bale.articleCode || "").toLowerCase();
-                const pkgRate = perKgMap.get(key);
-                if (!pkgRate || pkgRate.isZero()) continue;
-                if (!toMoney(String(bale.priceUsed || "0")).isZero()) continue; // already repaired — skip (idempotent)
-                // Exact: 0.5 kg at 4.35 is 2.18; the float product gave 2.17.
-                const newPrice = moneyString(toMoney(String(bale.weight || "0")).times(pkgRate));
-                await tx
-                  .update(customerOrderBales)
-                  .set({ priceUsed: newPrice })
-                  .where(eq(customerOrderBales.id, bale.id));
-                count++;
-              }
-              if (count > 0) await recalculateOrderTotals(tx, order.id);
-              return count;
-            });
+            const repaired = await repairOrderPerKgPrices({ companyId, order, perKgMap });
 
             if (repaired > 0) {
               balesRepaired += repaired;

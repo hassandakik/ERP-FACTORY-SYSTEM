@@ -7,7 +7,7 @@
  */
 import { escapeHtml } from "@shared/escapeHtml";
 import { sumMoney, toMoney } from "../../../lib/money";
-import type { buildLoadingSummary } from "./_helpers";
+import type { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 
 export type LoadingSummary = NonNullable<Awaited<ReturnType<typeof buildLoadingSummary>>>;
 

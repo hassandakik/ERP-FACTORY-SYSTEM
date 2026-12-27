@@ -8,7 +8,12 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildPlanAssignmentSummary, normalizeBaleToken } from "@shared/containerBaleAssignment";
 import type { PlannerQueryable } from "./container-planner-source";
-import { loadAssignmentState, loadPlanHeader, lookupBales, toAssignableBale } from "./container-plan-bales-data";
+import {
+  loadAssignmentState,
+  loadPlanHeader,
+  lookupBales,
+  toAssignableBale,
+} from "../../../services/factory/stock-allocation-v5/container-plan-bales-data";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerV5ContainerPlanBaleReadRoutes(app: Express) {

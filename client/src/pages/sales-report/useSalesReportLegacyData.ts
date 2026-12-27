@@ -1,5 +1,6 @@
 // Extracted from ./SalesReportLegacyModel.ts
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
 import { getInitialSalesReportGroups, getInitialSalesReportPeriod } from "./salesReportInitialState";
@@ -19,7 +20,7 @@ export function useSalesReportLegacyData() {
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [selectedStockGroups, setSelectedStockGroups] = useState<string[]>(getInitialSalesReportGroups);
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const debouncedSearchTerm = useDebounce(searchTerm.trim(), 350);
   const [grouping, setGrouping] = useState<GroupingType>("daily");
   const [profitFilter, setProfitFilter] = useState<ProfitFilter>("all");
   const [mergeView, setMergeView] = useState(false);
@@ -29,11 +30,6 @@ export function useSalesReportLegacyData() {
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearchTerm(searchTerm.trim()), 350);
-    return () => window.clearTimeout(timer);
-  }, [searchTerm]);
 
   // Fetch locations
   const { data: locations = [] } = useSalesReportQuery();

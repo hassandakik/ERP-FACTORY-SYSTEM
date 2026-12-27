@@ -1,5 +1,5 @@
 import { pool } from "../../db";
-import type { CatalogQuery, CatalogProductRow, buildCatalogWhere } from "../../routes/buildCatalogWhere";
+import type { CatalogQuery, CatalogProductRow, buildCatalogWhere } from "../retail-fashion/retailCatalogFilters";
 import type { RetailCatalogHeaders } from "@shared/retailCatalogHeaderFilters";
 import { retailCatalogHeaderOrder, retailCatalogHeaderPredicate } from "./retailCatalogHeaderQuery";
 import { hasRetailReceiptFilters, retailReceiptVariantPredicate } from "./retailReceiptFilters";

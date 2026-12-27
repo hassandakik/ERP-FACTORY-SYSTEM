@@ -12,22 +12,7 @@ import { logAudit } from "../helpers/_helpers";
 import { createBankAccountInput } from "./bankAccountRoutesSchemas";
 import { getSessionUserId } from "../../lib/requestContext";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-
-export const BANK_ACCOUNT_AUDIT_FIELDS = [
-  "name",
-  "code",
-  "companyId",
-  "bankName",
-  "accountNumber",
-  "linkedLedgerId",
-  "openingBalance",
-  "openingBalanceSide",
-  "openingBalanceNativeAmount",
-  "openingBalanceCurrency",
-  "openingBalanceHistoricalRate",
-  "openingBalanceBaseAmount",
-  "active",
-] as const;
+import { BANK_ACCOUNT_AUDIT_FIELDS } from "../../services/bank-asset/bankAccountAuditFields";
 
 /** Bank accounts of the active company. */
 async function listBankAccounts(req: Request, res: Response) {

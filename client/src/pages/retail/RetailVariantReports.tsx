@@ -1,6 +1,7 @@
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
@@ -79,7 +80,7 @@ export function RetailVariantReports({
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
   const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
+  const debounced = useDebounce(search.trim(), 300);
   const [brandId, setBrandId] = useState("");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
@@ -88,11 +89,6 @@ export function RetailVariantReports({
   const [status, setStatus] = useState("all");
   const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [to, setTo] = useState(getAppDate);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const { brands, locations, facets } = useReportPickerOptions(companyKey);
 

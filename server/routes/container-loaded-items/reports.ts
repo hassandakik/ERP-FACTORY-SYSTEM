@@ -9,11 +9,11 @@ import { sendHttpError } from "../../lib/httpHandlers";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
-import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
+import { buildAliasMap } from "../../services/helpers/proformaBarcodeHelpers";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 
-import { verifyContainerOwnership } from "./_helpers";
+import { verifyContainerOwnership } from "../../services/container-loaded-items/_helpers";
 import { readVerificationDestinationCodes } from "../../services/container-loaded-items/readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";

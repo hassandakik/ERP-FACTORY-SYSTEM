@@ -117,7 +117,7 @@ export function FactoryCatalogTranslationEditor() {
 
   return (
     <>
-      <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => setOpen(true)}>
+      <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
         <Languages className="me-1.5 h-3.5 w-3.5" />
         {t("product-names.editArabic")}
       </Button>

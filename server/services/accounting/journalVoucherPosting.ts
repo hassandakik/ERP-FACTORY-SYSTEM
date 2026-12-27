@@ -9,13 +9,13 @@
  */
 import type { DbTransaction } from "../../db";
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
-import { writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
+import { writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import {
   journalBaseTotal,
   journalRate,
   journalTotals,
   syncJournalToOrderCharge,
-} from "../../routes/vouchers/syncJournalToOrderCharge";
+} from "../vouchers/syncJournalToOrderCharge";
 import { normalizeVoucherEntryAmounts } from "./currencyAmounts";
 import type { PostingActor } from "./centralPostingEngine";
 import { postManualVoucherTx } from "./erp-voucher-posting/erpVoucherPosting";

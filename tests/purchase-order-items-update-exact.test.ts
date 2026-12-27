@@ -19,7 +19,7 @@ vi.mock("../server/services/accounting/perpetualInventory/stockReceipts", () => 
   syncPurchaseOrderGitTx: async () => null,
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: async () => undefined }));
-vi.mock("../server/routes/containers/containerHelpers", () => ({
+vi.mock("../server/services/containers/containerHelpers", () => ({
   syncIntercoParentVoucher: async () => ({ found: true, updated: false }),
 }));
 vi.mock("../server/storage", () => ({

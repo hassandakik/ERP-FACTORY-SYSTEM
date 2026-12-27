@@ -1,5 +1,6 @@
 // Extracted from ./useVoucherQueries.ts
 import { useState, useEffect } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { stockItemKeys } from "@/lib/queryKeys";
 import type {
@@ -43,12 +44,7 @@ export function useVoucherAccountQueries({
 >) {
   const queryClient = useQueryClient();
   const [liveAccountSearch, setLiveAccountSearch] = useState("");
-  const [debouncedAccountSearch, setDebouncedAccountSearch] = useState("");
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedAccountSearch(liveAccountSearch), 300);
-    return () => clearTimeout(timer);
-  }, [liveAccountSearch]);
+  const debouncedAccountSearch = useDebounce(liveAccountSearch, 300);
 
   const isNormalStockTransfer = activeTab === "transfer";
   const isStockTransferEditor = isNormalStockTransfer || activeTab === "transferorder";

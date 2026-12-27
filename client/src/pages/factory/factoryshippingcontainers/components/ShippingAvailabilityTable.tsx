@@ -1,8 +1,8 @@
+import { formatDateTime } from "@/lib/format";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { ClientErrorLike } from "@/lib/clientError";
 import type { AvailRow } from "@/pages/factory/factoryshippingcontainers/types";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { availabilityColumns, archivedAvailabilityColumns } from "../shippingColumnRules";
@@ -13,7 +13,7 @@ import { availabilityColumns, archivedAvailabilityColumns } from "../shippingCol
  */
 import { Button } from "@/components/ui/button";
 import { ActionsHead } from "./ActionsHead";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
@@ -63,7 +63,7 @@ const DATE_TO_ARCHIVED_COLUMNS: DataTableColumn<AvailRow>[] = [
     header: <FactoryLoadingMessage k="factory-loading.archived" />,
     headerClassName: "w-44",
     className: "whitespace-nowrap text-muted-foreground",
-    cell: (row) => (row.archivedAt ? new Date(row.archivedAt).toLocaleString() : "—"),
+    cell: (row) => (row.archivedAt ? formatDateTime(row.archivedAt) : "—"),
   },
 ];
 

@@ -8,7 +8,7 @@ import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
 
 import { _setCached } from "../../services/shared/ttlCache";
-import { getSupplierPartnerPosProfit } from "./realizedProfit";
+import { getSupplierPartnerPosProfit } from "../../services/stats/realizedProfit";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";

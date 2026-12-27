@@ -7,14 +7,15 @@ import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { supplierRateRestoreInput } from "../rawStockWriteRouteSchemas";
-import { logAudit } from "../../../helpers/auditHelpers";
+
 import { db } from "../../../../db";
 import { factorySuppliers } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { pool } from "../../../../db";
-import { ADMIN_ROLES } from "./_helpers";
+import { ADMIN_ROLES } from "../../../../services/factory/raw-stock/recalc/_helpers";
 import { parseMoneyInput, toMoney } from "../../../../lib/money";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
+import { restoreSupplierRateFromAudit } from "../../../../services/factory/raw-stock/recalc/restoreSupplierRateFromAudit";
 
 export function registerSupplierRateAuditRoutes(app: Express) {
   // Read audit log for past supplier-rate/recompute events
@@ -148,25 +149,14 @@ export function registerSupplierRateAuditRoutes(app: Express) {
           const oldRate = toMoney(existing.currentRawMaterialCostPerKgUsd as string).toNumber();
 
           // Phase 21 (B): the write and its audit commit together.
-          await db.transaction(async (tx) => {
-            await tx
-              .update(factorySuppliers)
-              .set({ currentRawMaterialCostPerKgUsd: rate.toFixed(), updatedAt: new Date() })
-              .where(and(eq(factorySuppliers.id, sid), eq(factorySuppliers.companyId, companyId)));
-
-            await logAudit(
-              {
-                userId: requireSessionUserId(req),
-                username: req.session.username || requireSessionUserId(req),
-                companyId,
-                action: "update",
-                tableName: "factory_suppliers",
-                recordId: sid,
-                recordIdentifier: `supplier-rate/restore-from-audit — reverted to pre-recompute moving-average rate`,
-                changes: { currentRawMaterialCostPerKgUsd: { old: oldRate, new: rateNum } },
-              },
-              tx
-            );
+          await restoreSupplierRateFromAudit({
+            rate,
+            sid,
+            companyId,
+            oldRate,
+            rateNum,
+            userId: requireSessionUserId(req),
+            sessionUsername: req.session.username,
           });
 
           results.push({

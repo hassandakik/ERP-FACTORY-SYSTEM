@@ -106,7 +106,7 @@ vi.mock("../server/storage/stock-ops/transfers-create", () => {
 });
 // Body-id ownership has database-backed coverage in tests/body-id-tenant-scope.test.ts;
 // here the company owns every location and stock item the request names.
-vi.mock("../server/routes/helpers/companyOwnership", () => ({
+vi.mock("../server/services/helpers/companyOwnership", () => ({
   ownLocationIds: async (_companyId: number, ids: unknown[]) => new Set(ids.map(Number)),
   allStockItemsOwned: async () => true,
 }));
