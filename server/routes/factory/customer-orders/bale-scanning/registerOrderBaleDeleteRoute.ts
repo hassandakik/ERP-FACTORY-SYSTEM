@@ -7,9 +7,9 @@ import { resultRows } from "../../../../lib/queryResult";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import {
   customerOrderBaleRemovals,
   customerOrderBales,
@@ -20,7 +20,10 @@ import {
 } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
-import { lockCustomerOrderTx, syncOrderTotalsTx } from "../shared/orderChargeLedger";
+import {
+  lockCustomerOrderTx,
+  syncOrderTotalsTx,
+} from "../../../../services/factory/customer-orders/shared/orderChargeLedger";
 import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import {
   hasLiveFinancialTripTx,

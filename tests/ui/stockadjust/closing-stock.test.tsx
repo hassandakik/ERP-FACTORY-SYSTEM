@@ -61,7 +61,7 @@ describe("Closing stock summary", () => {
     const page = openSummary({ api: (api) => api.post(CARRY_URL, respond(409, { message: "Period closed" })) });
     await page.user.click(await screen.findByTestId("button-carryforward-stock"));
     await page.user.click(await screen.findByTestId("button-confirm-carryforward"));
-    expect(await screen.findByText("Failed")).toBeInTheDocument();
+    expect(await screen.findByText("Save failed")).toBeInTheDocument();
     expect(screen.getByText(/Period closed/)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 

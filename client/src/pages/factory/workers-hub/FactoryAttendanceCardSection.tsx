@@ -54,7 +54,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
       </div>
       <Button
         size="sm"
-        className="rounded-xl shadow-xs sm:min-w-36"
+        className="sm:min-w-36"
         data-testid="button-save-attendance-sticky"
         onClick={handleSave}
         disabled={saveMutation.isPending || selectedDate > attendanceToday() || !recordChanges.allowed}
@@ -139,7 +139,7 @@ export function FactoryAttendanceCardSection({ state }: { state: ReturnType<type
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2 rounded-xl"
+              className="mt-2"
               onClick={() => {
                 setWorkerSearch("");
                 setStatusFilter("all");

@@ -109,7 +109,7 @@ export function UserPicker({
           onClick={() => {
             if (filtered.length === 1) handleSelect(filtered[0]);
           }}
-          className="h-8 px-3 gap-1.5 text-xs"
+          className="gap-1.5"
           data-testid={`button-add-user-${eventId}`}
         >
           <UserPlus className="h-3.5 w-3.5" />

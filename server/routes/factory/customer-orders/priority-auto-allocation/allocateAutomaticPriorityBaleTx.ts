@@ -11,15 +11,15 @@ import {
   factoryBaleProducts,
   factoryBales,
 } from "@shared/schema";
-import { recalculateOrderTotalsForScannedArticle } from "../bale-scanning/incrementalTotals";
-import { normalizeLoadingArticleCode } from "../bale-scanning/proformaScanPolicy";
-import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
-import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
+import { recalculateOrderTotalsForScannedArticle } from "../../../../services/factory/customer-orders/bale-scanning/incrementalTotals";
+import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
+import { evaluateProformaArticleCapacity } from "../../../../services/factory/customer-orders/proformaCapacityEnforcement";
+import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import {
   advanceSatisfiedPriorityScanConfigsLockedTx,
   type PriorityScanTransaction,
   resolvePriorityScanArticleTarget,
-} from "../priority-scan-queue/priorityScanQueue";
+} from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { resolvePriorityAllocationBaleTx, type AutomaticPriorityAllocation } from "./resolvePriorityAllocationBaleTx";
 export {
   isNonBalePriorityProductTx,

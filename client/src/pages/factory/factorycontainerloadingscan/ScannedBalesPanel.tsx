@@ -163,7 +163,6 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 border-blue-300 bg-blue-50 px-2.5 text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-sky-200 dark:hover:bg-blue-500/20"
           onClick={() => navigate("/factory/sales/loading/dispatch/" + model.orderId)}
           title={t("factory-loading.openTruckDispatchVerification")}
           data-testid="button-loading-dispatch"
@@ -180,7 +179,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           variant="ghost"
           onClick={() => model.setShowEmptyContainerConfirm(true)}
           disabled={bales.length === 0 || model.emptyContainerMutation.isPending}
-          className="h-8 px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:px-2.5"
+          className="px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:px-2.5"
           title={model.tr("emptyContainerTitle")}
           data-testid="button-empty-container"
         >

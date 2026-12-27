@@ -1706,6 +1706,18 @@
           "client/src/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx": 1,
           "client/src/pages/vouchers/stock-transfer-form/PosStockTransferImportDialog.tsx": 1
+        },
+        "button-style-override": {
+          "client/src/components/CompanySelector.tsx": 3,
+          "client/src/components/GlobalActiveUsersCounter.tsx": 1,
+          "client/src/pages/factory/bale-stock-entry/PressingMachineScanControls.tsx": 2,
+          "client/src/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan.tsx": 2,
+          "client/src/pages/retail/ProductImagesField.tsx": 1,
+          "client/src/pages/retail/ProductVariantImages.tsx": 1,
+          "client/src/pages/retail/RetailInventoryFilters.tsx": 1,
+          "client/src/pages/retail/RetailProductImage.tsx": 2,
+          "client/src/pages/settings/RemoteSupportWatchDialog.tsx": 1,
+          "client/src/pages/settings/ScreenFeedDialogSection.tsx": 2
         }
       }
     },
@@ -2516,16 +2528,13 @@
           "server/routes/factory/attributionHistoricalRepairRoutes.ts": 1,
           "server/routes/factory/bale-exports/computeProductionValueTotals.ts": 1,
           "server/routes/factory/bale-exports/daily-report.ts": 1,
-          "server/routes/factory/bale-exports/loadWeeklyReportStockFlows.ts": 1,
           "server/routes/factory/bale-exports/monthly-production-drilldown.ts": 1,
           "server/routes/factory/bale-exports/monthly-production-excel-details.ts": 1,
           "server/routes/factory/bale-exports/monthly-production-matrix.ts": 1,
           "server/routes/factory/bale-exports/productionValueReportStep.ts": 1,
-          "server/routes/factory/bale-exports/readRollingTableBalance.ts": 1,
           "server/routes/factory/bale-exports/summarizeProductionValueReport.ts": 1,
           "server/routes/factory/bale-exports/weekly-report-whatsapp.ts": 1,
           "server/routes/factory/bale-exports/weeklyReportStep.ts": 1,
-          "server/routes/factory/bales/baleReimportTypes.ts": 1,
           "server/routes/factory/bales/baleStatusWriteGuards.ts": 1,
           "server/routes/factory/bales/balesCrudRoutes.ts": 1,
           "server/routes/factory/bales/balesExportRoutes.ts": 1,
@@ -2609,13 +2618,8 @@
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchClosePreviewRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryData.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataFinish.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationSources.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationReadRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationRemoveUnshippedRoute.ts": 1,
@@ -2629,7 +2633,6 @@
           "server/routes/factory/customer-orders/loading-dispatch/registerLoadingDispatchReadAndEditRoutes.ts": 1,
           "server/routes/factory/customer-orders/loadingDispatchComparisonRoutes.ts": 1,
           "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts": 1,
           "server/routes/factory/customer-orders/loadingDispatchReleaseReadinessRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts": 1,
           "server/routes/factory/customer-orders/order-charges/registerOrderChargeCreateRoutes.ts": 1,
@@ -2652,27 +2655,19 @@
           "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/registerPriorityPrintPreflightRoutes.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/registerPriorityScanRouteReadRoute.ts": 1,
-          "server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue.ts": 1,
-          "server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueueHelpers.ts": 1,
-          "server/routes/factory/customer-orders/proforma-capacity/proformaCapacity.ts": 1,
-          "server/routes/factory/customer-orders/shared/orderChargeLedger.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/authoritativeVerificationStockMiddleware.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/buildOrderVerificationProformaPlan.ts": 1,
-          "server/routes/factory/customer-orders/verify-recover/container-extra-items-helpers.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/container-extra-items.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/loadOrderVerificationContext.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
-          "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomicActiveBaleLinkExists.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/registerOrderVerificationSummaryRoutes.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/verify.ts": 1,
-          "server/routes/factory/customer-proformas/_helpers.ts": 1,
           "server/routes/factory/customer-proformas/bulk-and-pricing.ts": 1,
           "server/routes/factory/customer-proformas/createLoadingAtomic.ts": 1,
           "server/routes/factory/customer-proformas/createProforma.ts": 1,
           "server/routes/factory/customer-proformas/exports.ts": 1,
           "server/routes/factory/customer-proformas/lines.ts": 1,
           "server/routes/factory/customer-proformas/price-lists.ts": 1,
-          "server/routes/factory/customer-proformas/proformaPriceDefaults.ts": 1,
           "server/routes/factory/customer-proformas/proformas.ts": 1,
           "server/routes/factory/customer-proformas/registerProformaBulkAndCatalogPricingRoutes.ts": 1,
           "server/routes/factory/customer-proformas/registerProformaLineUpdateRoute.ts": 1,
@@ -2682,7 +2677,6 @@
           "server/routes/factory/customer-proformas/stock-allocation.ts": 1,
           "server/routes/factory/customer-proformas/transfer.ts": 1,
           "server/routes/factory/customers-core/crud.ts": 1,
-          "server/routes/factory/customers-core/customerLedgerSplit.ts": 1,
           "server/routes/factory/customers-core/factoryDaybookRoutes.ts": 1,
           "server/routes/factory/customers-core/factoryDaybookRoutesBaleStock.ts": 1,
           "server/routes/factory/customers-core/factoryDaybookRoutesStep.ts": 1,
@@ -2690,8 +2684,6 @@
           "server/routes/factory/customers-core/logos.ts": 1,
           "server/routes/factory/customers-core/statement.ts": 1,
           "server/routes/factory/customers-core/statementPdfStep.ts": 1,
-          "server/routes/factory/customers-core/statementRows.ts": 1,
-          "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts": 1,
           "server/routes/factory/daily-scan/factoryDailyScanRejection.ts": 1,
           "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts": 1,
           "server/routes/factory/dispatch-batches/_helpers.ts": 1,
@@ -2702,10 +2694,8 @@
           "server/routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts": 1,
           "server/routes/factory/dispatch-batches/invoicing.ts": 1,
           "server/routes/factory/dispatch-batches/invoicingPreview.ts": 1,
-          "server/routes/factory/dispatch-batches/loadDispatchInvoiceBatchTx.ts": 1,
           "server/routes/factory/dispatch-batches/registerDispatchBatchCreateAndDetailRoutes.ts": 1,
           "server/routes/factory/dispatch-batches/reports.ts": 1,
-          "server/routes/factory/dispatch-batches/settleDispatchInvoiceTx.ts": 1,
           "server/routes/factory/dispatch-batches/truck-rides.ts": 1,
           "server/routes/factory/docs-users/_helpers.ts": 1,
           "server/routes/factory/docs-users/analyticsRoutes.ts": 1,
@@ -2733,7 +2723,6 @@
           "server/routes/factory/docs-users/registerDaybookEntryVoidRoute.ts": 1,
           "server/routes/factory/docs-users/registerFactoryUsersAccessRoutes.ts": 1,
           "server/routes/factory/docs-users/registerSalesAnalyticsRoutes.ts": 1,
-          "server/routes/factory/docs-users/usersAccessRoutesLoadCompanyMembership.ts": 1,
           "server/routes/factory/employee-pos/buildWorkersAttendanceReport.ts": 1,
           "server/routes/factory/employee-pos/employee-crud/attendance.ts": 1,
           "server/routes/factory/employee-pos/employee-crud/bulk-payroll.ts": 1,
@@ -2746,24 +2735,15 @@
           "server/routes/factory/employee-pos/employeeAdvancesBonusRoutesStep.ts": 1,
           "server/routes/factory/employee-pos/employeeAttendanceRoutes.ts": 1,
           "server/routes/factory/employee-pos/employeeLedgerWasteRoutes.ts": 1,
-          "server/routes/factory/employee-pos/loadNetPositionInventoryInputs.ts": 1,
-          "server/routes/factory/employee-pos/netPositionInventory.ts": 1,
-          "server/routes/factory/employee-pos/netPositionLedgerBalances.ts": 1,
-          "server/routes/factory/employee-pos/netPositionLedgerBalancesLoadNetPositionConfigFx.ts": 1,
-          "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": 1,
-          "server/routes/factory/employee-pos/netPositionLiveRent.ts": 1,
           "server/routes/factory/employee-pos/netPositionPipeline.ts": 1,
           "server/routes/factory/employee-pos/netPositionTotals.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/financial-snapshot.ts": 1,
-          "server/routes/factory/employee-pos/pos-financial/production-positions-helpers.ts": 1,
-          "server/routes/factory/employee-pos/pos-financial/production-positions-parts.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/production-positions.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/sales-read.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/worker-categories.ts": 1,
           "server/routes/factory/employee-pos/registerBaleLedgerDetailsRoute.ts": 1,
           "server/routes/factory/employee-pos/registerBaleLedgerRoute.ts": 1,
           "server/routes/factory/employee-pos/registerEmployeeBonusRoutes.ts": 1,
-          "server/routes/factory/employee-pos/registerNetPositionReportRoute.ts": 1,
           "server/routes/factory/employee-pos/registerWasteDispatchBaleHistoryRoutes.ts": 1,
           "server/routes/factory/employee-pos/registerWasteDispatchHistorySummaryRoutes.ts": 1,
           "server/routes/factory/employee-pos/registerWasteDispatchSubmitRoute.ts": 1,
@@ -2785,9 +2765,7 @@
           "server/routes/factory/fx-agent-wallet/fxAgentWalletStatementRoutes.ts": 1,
           "server/routes/factory/fx-agent-wallet/registerFxAgentWalletListAndCreateRoutes.ts": 1,
           "server/routes/factory/fxAgentWalletDraftLifecycle.ts": 1,
-          "server/routes/factory/ground-scan/factoryGroundScanQueries.ts": 1,
           "server/routes/factory/ground-scan/factoryGroundScanRoutes.ts": 1,
-          "server/routes/factory/ground-scan/factoryGroundScanRoutesHelpers.ts": 1,
           "server/routes/factory/helpers/_helpers.ts": 1,
           "server/routes/factory/helpers/_helpersHelpers.ts": 1,
           "server/routes/factory/insurance-historical-repair/insuranceHistoricalRepairRoutes.ts": 1,
@@ -2834,7 +2812,6 @@
           "server/routes/factory/production-position-planner/productionPositionPlannerRoutesParts.ts": 1,
           "server/routes/factory/products/categoryRoutes.ts": 1,
           "server/routes/factory/products/customerLoadingRoutes.ts": 1,
-          "server/routes/factory/products/productArticleCodes.ts": 1,
           "server/routes/factory/products/productBulkRoutes.ts": 1,
           "server/routes/factory/products/productCascadeRoutes.ts": 1,
           "server/routes/factory/products/productCreation.ts": 1,
@@ -2842,14 +2819,12 @@
           "server/routes/factory/products/productImageRoutes.ts": 1,
           "server/routes/factory/products/productImportRoutes.ts": 1,
           "server/routes/factory/products/productReadRoutes.ts": 1,
-          "server/routes/factory/products/productWriteHelpers.ts": 1,
           "server/routes/factory/products/productWriteRoutes.ts": 1,
           "server/routes/factory/products/registerBaleImportValidationRoute.ts": 1,
           "server/routes/factory/products/registerProductBulkEditRoutes.ts": 1,
           "server/routes/factory/products/registerProductDetailRoute.ts": 1,
           "server/routes/factory/products/registerProductExcelImportRoute.ts": 1,
           "server/routes/factory/products/registerProductLocationHistoryRoutes.ts": 1,
-          "server/routes/factory/products/syncLinkedBaleProductName.ts": 1,
           "server/routes/factory/raw-stock/createReverseOffload.ts": 1,
           "server/routes/factory/raw-stock/findConsumingMixBatchCodes.ts": 1,
           "server/routes/factory/raw-stock/fixedProductionPlannerRoutes.ts": 1,
@@ -2873,7 +2848,6 @@
           "server/routes/factory/raw-stock/rawStockContainerRoutes.ts": 1,
           "server/routes/factory/raw-stock/rawStockReceiptRoutes.ts": 1,
           "server/routes/factory/raw-stock/rawStockReverseOffloadRoute.ts": 1,
-          "server/routes/factory/raw-stock/recalc/_helpers.ts": 1,
           "server/routes/factory/raw-stock/recalc/fix-and-apply-all.ts": 1,
           "server/routes/factory/raw-stock/recalc/partial-offload-scan.ts": 1,
           "server/routes/factory/raw-stock/recalc/preview.ts": 1,
@@ -2892,7 +2866,6 @@
           "server/routes/factory/raw-stock/reverseOffloadAccountingTx.ts": 1,
           "server/routes/factory/recordPressingConfirmationTx.ts": 1,
           "server/routes/factory/registerFactoryPressingConfirmRoutes.ts": 1,
-          "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksItemQueries.ts": 1,
           "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes.ts": 1,
           "server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutesHelpers.ts": 1,
           "server/routes/factory/sheets-and-sacks/registerSheetsAndSacksDeleteRoute.ts": 1,
@@ -2901,7 +2874,6 @@
           "server/routes/factory/sheets/registerFactorySheetsRoutes.ts": 1,
           "server/routes/factory/shipping-containers/availability.ts": 1,
           "server/routes/factory/shipping-containers/documents.ts": 1,
-          "server/routes/factory/shipping-containers/documentsQueries.ts": 1,
           "server/routes/factory/shipping-containers/registerShippingContainerDocumentListRoute.ts": 1,
           "server/routes/factory/shipping-containers/registerShippingContainerGhostDocumentCleanupRoute.ts": 1,
           "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts": 1,
@@ -2934,7 +2906,6 @@
           "server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts": 1,
           "server/routes/factory/status-builder/factoryStatusBuilderRoutes.ts": 1,
           "server/routes/factory/status-builder/registerStatusBuilderMetricRoutes.ts": 1,
-          "server/routes/factory/stock-allocation-v2/_stockReservationHelper.ts": 1,
           "server/routes/factory/stock-allocation-v2/factoryStockAllocationV2Routes.ts": 1,
           "server/routes/factory/stock-allocation-v2/registerStockAllocationV2OverviewRoute.ts": 1,
           "server/routes/factory/stock-allocation-v3/factoryStockAllocationV3Routes.ts": 1,
@@ -2967,10 +2938,8 @@
           "server/routes/factory/stock-allocation-v5/registerV5ProformaWithLoadingRoute.ts": 1,
           "server/routes/factory/stock-allocation-v5/restoreCancelledContainerAtomic.ts": 1,
           "server/routes/factory/stock-allocation-v5/unlinked-orders.ts": 1,
-          "server/routes/factory/stock/baleRemovalCycles.ts": 1,
           "server/routes/factory/stock/buildLocationInventoryExportWorkbook.ts": 1,
           "server/routes/factory/stock/insertStockEntryBalesTx.ts": 1,
-          "server/routes/factory/stock/liveLoadingBales.ts": 1,
           "server/routes/factory/stock/loadLocationInventoryExcelData.ts": 1,
           "server/routes/factory/stock/loadLocationInventoryExportBales.ts": 1,
           "server/routes/factory/stock/locationInventoryRoutes.ts": 1,
@@ -2981,19 +2950,14 @@
           "server/routes/factory/stock/stockEntryRoutes.ts": 1,
           "server/routes/factory/stock/stockQueryRoutes.ts": 1,
           "server/routes/factory/stock/stockRemovalRoutes.ts": 1,
-          "server/routes/factory/suppliers/balance/factorySupplierLedger.ts": 1,
           "server/routes/factory/suppliers/balance/loadSupplierBalanceInputs.ts": 1,
           "server/routes/factory/suppliers/balance/loadSuppliersWithBalancesData.ts": 1,
-          "server/routes/factory/suppliers/balance/settlementPools.ts": 1,
           "server/routes/factory/suppliers/balance/single.ts": 1,
-          "server/routes/factory/suppliers/broker/_helpers.ts": 1,
-          "server/routes/factory/suppliers/broker/brokerStatementStep.ts": 1,
           "server/routes/factory/suppliers/broker/direct-containers.ts": 1,
           "server/routes/factory/suppliers/broker/loadBrokerVisualStatement.ts": 1,
           "server/routes/factory/suppliers/broker/statement.ts": 1,
           "server/routes/factory/suppliers/broker/visual-statement.ts": 1,
           "server/routes/factory/suppliers/crud/categories.ts": 1,
-          "server/routes/factory/suppliers/crud/factorySupplierWrites.ts": 1,
           "server/routes/factory/suppliers/crud/payments.ts": 1,
           "server/routes/factory/suppliers/crud/registerSupplierRecordRoutes.ts": 1,
           "server/routes/factory/suppliers/crud/suppliers.ts": 1,
@@ -3002,7 +2966,6 @@
           "server/routes/factory/suppliers/fx/bulk-prefetch.ts": 1,
           "server/routes/factory/suppliers/fx/parseBulkFxSettlementRequest.ts": 1,
           "server/routes/factory/suppliers/fx/transfers.ts": 1,
-          "server/routes/factory/suppliers/linkedSupplierGroups.ts": 1,
           "server/routes/factory/suppliers/loadSupplierStatementFxTransfers.ts": 1,
           "server/routes/factory/suppliers/loadSupplierStatementLedger.ts": 1,
           "server/routes/factory/suppliers/registerSupplierFxDiagnosticRoute.ts": 1,
@@ -3587,7 +3550,6 @@
           "tests/admin-file-routes-coverage.test.ts": 1,
           "tests/admin-sessions-users-access.test.ts": 1,
           "tests/ai-action-permission.test.ts": 2,
-          "tests/ai-agent-execute-step-identity.test.ts": 2,
           "tests/ai-import-helpers.test.ts": 2,
           "tests/ai-snapshots-cache-db.test.ts": 1,
           "tests/all-companies-net-position-excel.test.ts": 3,
@@ -4444,9 +4406,6 @@
           "server/routes/factory/suppliers/balance/single.ts": 1,
           "server/routes/factory/suppliers/balance/with-balances-helpers.ts": 1,
           "server/routes/factory/suppliers/balance/with-balances.ts": 1,
-          "server/routes/factory/suppliers/broker/_helpers.ts": 1,
-          "server/routes/factory/suppliers/broker/brokerStatementStep.ts": 1,
-          "server/routes/factory/suppliers/broker/buildBrokerStatementLedger.ts": 1,
           "server/routes/factory/suppliers/broker/loadBrokerVisualStatement.ts": 1,
           "server/routes/factory/suppliers/broker/visual-statement.ts": 1,
           "server/routes/factory/suppliers/fx/allocateBulkFxSettlement.ts": 1,
@@ -4620,7 +4579,6 @@
           "server/routes/containers/poImportBackfillRoute.ts": 1,
           "server/routes/containers/purchaseOrderItemsUpdate.ts": 1,
           "server/routes/containers/purchaseOrderOwnFreightVoucher.ts": 1,
-          "server/routes/containers/rebuildPurchaseOrderVoucherEntries.ts": 1,
           "server/routes/containers/registerContainerEtaRoutes.ts": 1,
           "server/routes/containers/registerContainerListCreateRoutes.ts": 1,
           "server/routes/containers/registerPurchaseOrderFreightRoutes.ts": 1,
@@ -4727,7 +4685,6 @@
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchClosePreviewRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-lifecycle/registerLoadingDispatchCloseRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts": 1,
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchPostedTripInvoiceData.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationReadRoute.ts": 1,
           "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/registerOrderReconciliationRemoveUnshippedRoute.ts": 1,
@@ -4756,9 +4713,6 @@
           "server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs.ts": 1,
           "server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts": 1,
-          "server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue.ts": 1,
-          "server/routes/factory/customer-orders/shared/orderChargeLedger.ts": 1,
-          "server/routes/factory/customer-orders/verify-recover/container-extra-items-helpers.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/container-extra-items.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/recoverBalesAtomic.ts": 1,
           "server/routes/factory/customer-orders/verify-recover/verify.ts": 1,
@@ -4801,8 +4755,6 @@
           "server/routes/factory/employee-pos/employee-crud/recalculate.ts": 1,
           "server/routes/factory/employee-pos/employeeAdvancesBonusRoutes.ts": 1,
           "server/routes/factory/employee-pos/employeeLedgerWasteRoutes.ts": 1,
-          "server/routes/factory/employee-pos/pos-financial/production-positions-helpers.ts": 1,
-          "server/routes/factory/employee-pos/pos-financial/production-positions-parts.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/production-positions.ts": 1,
           "server/routes/factory/employee-pos/pos-financial/worker-categories.ts": 1,
           "server/routes/factory/employee-pos/registerEmployeeBonusRoutes.ts": 1,
@@ -4880,7 +4832,6 @@
           "server/routes/factory/sheets/registerFactorySheetsRoutes.ts": 1,
           "server/routes/factory/shipping-containers/availability.ts": 1,
           "server/routes/factory/shipping-containers/documents.ts": 1,
-          "server/routes/factory/shipping-containers/documentsQueries.ts": 1,
           "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts": 1,
           "server/routes/factory/shipping-containers/rowStatusRoutes.ts": 1,
           "server/routes/factory/shipping-containers/rows.ts": 1,
@@ -4897,7 +4848,6 @@
           "server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts": 1,
           "server/routes/factory/status-builder/factoryStatusBuilderRoutes.ts": 1,
           "server/routes/factory/status-builder/registerStatusBuilderMetricRoutes.ts": 1,
-          "server/routes/factory/stock-allocation-v2/_stockReservationHelper.ts": 1,
           "server/routes/factory/stock-allocation-v3/factoryStockAllocationV3Routes.ts": 1,
           "server/routes/factory/stock-allocation-v3/registerStockAllocationV3LoadBaleRoutes.ts": 1,
           "server/routes/factory/stock-allocation-v3/registerStockAllocationV3LoadRoutes.ts": 1,
@@ -4914,7 +4864,6 @@
           "server/routes/factory/stock/stockEntryRoutes.ts": 1,
           "server/routes/factory/stock/stockRemovalRoutes.ts": 1,
           "server/routes/factory/suppliers/crud/categories.ts": 1,
-          "server/routes/factory/suppliers/crud/factorySupplierWrites.ts": 1,
           "server/routes/factory/suppliers/crud/payments.ts": 1,
           "server/routes/factory/suppliers/crud/registerSupplierRecordRoutes.ts": 1,
           "server/routes/factory/suppliers/crud/suppliers.ts": 1,
@@ -11872,10 +11821,6 @@
             "count": 1,
             "max": 204
           },
-          "server/routes/factory/bale-exports/loadWeeklyReportStockFlows.ts": {
-            "count": 1,
-            "max": 159
-          },
           "server/routes/factory/bale-exports/monthly-production-drilldown.ts": {
             "count": 1,
             "max": 169
@@ -12044,10 +11989,6 @@
             "count": 3,
             "max": 247
           },
-          "server/routes/factory/customer-orders/bale-scanning/incrementalTotals.ts": {
-            "count": 1,
-            "max": 200
-          },
           "server/routes/factory/customer-orders/bale-scanning/lockScannedBaleTx.ts": {
             "count": 1,
             "max": 142
@@ -12120,10 +12061,6 @@
             "count": 1,
             "max": 145
           },
-          "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts": {
-            "count": 1,
-            "max": 130
-          },
           "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
             "count": 1,
             "max": 143
@@ -12144,14 +12081,6 @@
             "count": 3,
             "max": 219
           },
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": {
-            "count": 1,
-            "max": 277
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataFinish.ts": {
-            "count": 1,
-            "max": 150
-          },
           "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewRoutes.ts": {
             "count": 1,
             "max": 160
@@ -12159,18 +12088,6 @@
           "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewWorkbook.ts": {
             "count": 1,
             "max": 201
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison.ts": {
-            "count": 1,
-            "max": 242
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts": {
-            "count": 1,
-            "max": 135
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/scopeLoadingDispatchComparison.ts": {
-            "count": 1,
-            "max": 153
           },
           "server/routes/factory/customer-orders/loading-dispatch-po-export/loadingDispatchPoExportRoutes.ts": {
             "count": 2,
@@ -12207,10 +12124,6 @@
           "server/routes/factory/customer-orders/loadingDispatchFinancialPostingRoutes.ts": {
             "count": 1,
             "max": 137
-          },
-          "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts": {
-            "count": 1,
-            "max": 138
           },
           "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts": {
             "count": 1,
@@ -12267,14 +12180,6 @@
           "server/routes/factory/customer-orders/priority-scan-config/registerPriorityScanRouteReadRoute.ts": {
             "count": 2,
             "max": 201
-          },
-          "server/routes/factory/customer-orders/proforma-capacity/proformaCapacity.ts": {
-            "count": 1,
-            "max": 160
-          },
-          "server/routes/factory/customer-orders/proforma-capacity/proformaCapacityHelpers.ts": {
-            "count": 1,
-            "max": 125
           },
           "server/routes/factory/customer-orders/verify-recover/buildOrderVerificationProformaPlan.ts": {
             "count": 1,
@@ -12352,10 +12257,6 @@
             "count": 1,
             "max": 225
           },
-          "server/routes/factory/customers-core/containerChargeStatementRows.ts": {
-            "count": 1,
-            "max": 122
-          },
           "server/routes/factory/customers-core/crud.ts": {
             "count": 1,
             "max": 220
@@ -12367,10 +12268,6 @@
           "server/routes/factory/customers-core/factoryDaybookRoutesStep.ts": {
             "count": 1,
             "max": 210
-          },
-          "server/routes/factory/customers-core/heldUnfinalizedCustomerCharges.ts": {
-            "count": 1,
-            "max": 131
           },
           "server/routes/factory/customers-core/logos.ts": {
             "count": 1,
@@ -12387,10 +12284,6 @@
           "server/routes/factory/customers-core/statementPdfStep.ts": {
             "count": 1,
             "max": 237
-          },
-          "server/routes/factory/customers-core/statementRows.ts": {
-            "count": 1,
-            "max": 167
           },
           "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts": {
             "count": 1,
@@ -12515,14 +12408,6 @@
           "server/routes/factory/employee-pos/employeeAttendanceRoutes.ts": {
             "count": 2,
             "max": 149
-          },
-          "server/routes/factory/employee-pos/netPositionInventory.ts": {
-            "count": 1,
-            "max": 173
-          },
-          "server/routes/factory/employee-pos/netPositionLedgerBalances.ts": {
-            "count": 1,
-            "max": 164
           },
           "server/routes/factory/employee-pos/netPositionPipeline.ts": {
             "count": 1,
@@ -13168,10 +13053,6 @@
             "count": 1,
             "max": 146
           },
-          "server/routes/factory/suppliers/balance/computeSettlementCurrencyGroups.ts": {
-            "count": 1,
-            "max": 173
-          },
           "server/routes/factory/suppliers/balance/createSupplierStatsCalculator.ts": {
             "count": 2,
             "max": 249
@@ -13184,10 +13065,6 @@
             "count": 1,
             "max": 190
           },
-          "server/routes/factory/suppliers/balance/settlementPools.ts": {
-            "count": 1,
-            "max": 210
-          },
           "server/routes/factory/suppliers/balance/single.ts": {
             "count": 2,
             "max": 169
@@ -13195,18 +13072,6 @@
           "server/routes/factory/suppliers/balance/with-balances-helpers.ts": {
             "count": 2,
             "max": 224
-          },
-          "server/routes/factory/suppliers/broker/_helpers.ts": {
-            "count": 1,
-            "max": 164
-          },
-          "server/routes/factory/suppliers/broker/brokerStatementStep.ts": {
-            "count": 1,
-            "max": 246
-          },
-          "server/routes/factory/suppliers/broker/buildBrokerStatementLedger.ts": {
-            "count": 1,
-            "max": 210
           },
           "server/routes/factory/suppliers/broker/statement.ts": {
             "count": 2,
@@ -13251,10 +13116,6 @@
           "server/routes/factory/suppliers/fxDiagnosticRoutes.ts": {
             "count": 2,
             "max": 168
-          },
-          "server/routes/factory/suppliers/linkedSupplierGroups.ts": {
-            "count": 1,
-            "max": 162
           },
           "server/routes/factory/suppliers/loadSupplierStatementFxTransfers.ts": {
             "count": 1,
@@ -14880,6 +14741,10 @@
             "count": 1,
             "max": 137
           },
+          "server/services/factory/bale-exports/loadWeeklyReportStockFlows.ts": {
+            "count": 1,
+            "max": 159
+          },
           "server/services/factory/bale-recost/baleRecost.ts": {
             "count": 2,
             "max": 137
@@ -14896,6 +14761,58 @@
             "count": 1,
             "max": 229
           },
+          "server/services/factory/customer-orders/bale-scanning/incrementalTotals.ts": {
+            "count": 1,
+            "max": 200
+          },
+          "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesReadSource.ts": {
+            "count": 1,
+            "max": 130
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": {
+            "count": 1,
+            "max": 277
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewDataFinish.ts": {
+            "count": 1,
+            "max": 150
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison.ts": {
+            "count": 1,
+            "max": 242
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts": {
+            "count": 1,
+            "max": 135
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/scopeLoadingDispatchComparison.ts": {
+            "count": 1,
+            "max": 153
+          },
+          "server/services/factory/customer-orders/loadingDispatchPoExportData.ts": {
+            "count": 1,
+            "max": 138
+          },
+          "server/services/factory/customer-orders/proforma-capacity/proformaCapacity.ts": {
+            "count": 1,
+            "max": 160
+          },
+          "server/services/factory/customer-orders/proforma-capacity/proformaCapacityHelpers.ts": {
+            "count": 1,
+            "max": 125
+          },
+          "server/services/factory/customers-core/containerChargeStatementRows.ts": {
+            "count": 1,
+            "max": 122
+          },
+          "server/services/factory/customers-core/heldUnfinalizedCustomerCharges.ts": {
+            "count": 1,
+            "max": 131
+          },
+          "server/services/factory/customers-core/statementRows.ts": {
+            "count": 1,
+            "max": 167
+          },
           "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": {
             "count": 1,
             "max": 209
@@ -14907,6 +14824,14 @@
           "server/services/factory/dispatchTripFinancialSource.ts": {
             "count": 1,
             "max": 131
+          },
+          "server/services/factory/employee-pos/netPositionInventory.ts": {
+            "count": 1,
+            "max": 173
+          },
+          "server/services/factory/employee-pos/netPositionLedgerBalances.ts": {
+            "count": 1,
+            "max": 164
           },
           "server/services/factory/factoryCostingConsistencyService.ts": {
             "count": 1,
@@ -15107,6 +15032,30 @@
           "server/services/factory/stockEntryProductionAttribution.ts": {
             "count": 1,
             "max": 128
+          },
+          "server/services/factory/suppliers/balance/computeSettlementCurrencyGroups.ts": {
+            "count": 1,
+            "max": 173
+          },
+          "server/services/factory/suppliers/balance/settlementPools.ts": {
+            "count": 1,
+            "max": 210
+          },
+          "server/services/factory/suppliers/broker/_helpers.ts": {
+            "count": 1,
+            "max": 164
+          },
+          "server/services/factory/suppliers/broker/brokerStatementStep.ts": {
+            "count": 1,
+            "max": 246
+          },
+          "server/services/factory/suppliers/broker/buildBrokerStatementLedger.ts": {
+            "count": 1,
+            "max": 210
+          },
+          "server/services/factory/suppliers/linkedSupplierGroups.ts": {
+            "count": 1,
+            "max": 162
           },
           "server/services/factory/target-bonus-payment/targetBonusPaymentService.ts": {
             "count": 1,
@@ -17346,10 +17295,6 @@
             "count": 1,
             "max": 23
           },
-          "server/routes/factory/bale-exports/loadWeeklyReportStockFlows.ts": {
-            "count": 1,
-            "max": 54
-          },
           "server/routes/factory/bale-exports/production-value-report.ts": {
             "count": 1,
             "max": 27
@@ -17466,10 +17411,6 @@
             "count": 2,
             "max": 42
           },
-          "server/routes/factory/customer-orders/bale-scanning/incrementalTotals.ts": {
-            "count": 1,
-            "max": 22
-          },
           "server/routes/factory/customer-orders/bale-scanning/recordOrderBaleScan.ts": {
             "count": 1,
             "max": 21
@@ -17486,10 +17427,6 @@
             "count": 1,
             "max": 36
           },
-          "server/routes/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan.ts": {
-            "count": 1,
-            "max": 27
-          },
           "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": {
             "count": 1,
             "max": 29
@@ -17502,26 +17439,6 @@
             "count": 1,
             "max": 25
           },
-          "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": {
-            "count": 1,
-            "max": 26
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison.ts": {
-            "count": 2,
-            "max": 28
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts": {
-            "count": 1,
-            "max": 69
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/scopeLoadingDispatchComparison.ts": {
-            "count": 1,
-            "max": 40
-          },
-          "server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModelHelpers.ts": {
-            "count": 1,
-            "max": 22
-          },
           "server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData.ts": {
             "count": 1,
             "max": 45
@@ -17533,10 +17450,6 @@
           "server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel.ts": {
             "count": 1,
             "max": 35
-          },
-          "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts": {
-            "count": 1,
-            "max": 23
           },
           "server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes.ts": {
             "count": 1,
@@ -17602,10 +17515,6 @@
             "count": 1,
             "max": 25
           },
-          "server/routes/factory/customers-core/containerChargeStatementRows.ts": {
-            "count": 1,
-            "max": 33
-          },
           "server/routes/factory/customers-core/factoryDaybookRoutesBaleStock.ts": {
             "count": 1,
             "max": 24
@@ -17617,10 +17526,6 @@
           "server/routes/factory/customers-core/statementPdfStep.ts": {
             "count": 1,
             "max": 28
-          },
-          "server/routes/factory/customers-core/statementRows.ts": {
-            "count": 1,
-            "max": 37
           },
           "server/routes/factory/dispatch-batches/bale-scans.ts": {
             "count": 1,
@@ -17645,10 +17550,6 @@
           "server/routes/factory/employee-pos/employee-crud/attendance.ts": {
             "count": 1,
             "max": 21
-          },
-          "server/routes/factory/employee-pos/netPositionInventory.ts": {
-            "count": 1,
-            "max": 33
           },
           "server/routes/factory/employee-pos/netPositionSupplierBalances.ts": {
             "count": 1,
@@ -17894,10 +17795,6 @@
             "count": 1,
             "max": 27
           },
-          "server/routes/factory/suppliers/balance/computeSettlementCurrencyGroups.ts": {
-            "count": 1,
-            "max": 29
-          },
           "server/routes/factory/suppliers/balance/createSupplierStatsCalculator.ts": {
             "count": 1,
             "max": 41
@@ -17906,18 +17803,6 @@
             "count": 1,
             "max": 23
           },
-          "server/routes/factory/suppliers/broker/_helpers.ts": {
-            "count": 1,
-            "max": 21
-          },
-          "server/routes/factory/suppliers/broker/brokerStatementStep.ts": {
-            "count": 1,
-            "max": 27
-          },
-          "server/routes/factory/suppliers/broker/buildBrokerStatementLedger.ts": {
-            "count": 1,
-            "max": 43
-          },
           "server/routes/factory/suppliers/broker/visual-statement.ts": {
             "count": 1,
             "max": 36
@@ -17925,10 +17810,6 @@
           "server/routes/factory/suppliers/fxDiagnosticRoutes.ts": {
             "count": 1,
             "max": 27
-          },
-          "server/routes/factory/suppliers/linkedSupplierGroups.ts": {
-            "count": 1,
-            "max": 26
           },
           "server/routes/factory/suppliers/registerSupplierFxDiagnosticRoute.ts": {
             "count": 1,
@@ -18658,9 +18539,53 @@
             "count": 1,
             "max": 28
           },
+          "server/services/factory/bale-exports/loadWeeklyReportStockFlows.ts": {
+            "count": 1,
+            "max": 54
+          },
           "server/services/factory/costing-engine/containerLandedCost.ts": {
             "count": 1,
             "max": 70
+          },
+          "server/services/factory/customer-orders/bale-scanning/incrementalTotals.ts": {
+            "count": 1,
+            "max": 22
+          },
+          "server/services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan.ts": {
+            "count": 1,
+            "max": 27
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts": {
+            "count": 1,
+            "max": 26
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison.ts": {
+            "count": 2,
+            "max": 28
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts": {
+            "count": 1,
+            "max": 69
+          },
+          "server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/scopeLoadingDispatchComparison.ts": {
+            "count": 1,
+            "max": 40
+          },
+          "server/services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModelHelpers.ts": {
+            "count": 1,
+            "max": 22
+          },
+          "server/services/factory/customer-orders/loadingDispatchPoExportData.ts": {
+            "count": 1,
+            "max": 23
+          },
+          "server/services/factory/customers-core/containerChargeStatementRows.ts": {
+            "count": 1,
+            "max": 33
+          },
+          "server/services/factory/customers-core/statementRows.ts": {
+            "count": 1,
+            "max": 37
           },
           "server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts": {
             "count": 1,
@@ -18673,6 +18598,10 @@
           "server/services/factory/dispatchTripFinancialSource.ts": {
             "count": 1,
             "max": 34
+          },
+          "server/services/factory/employee-pos/netPositionInventory.ts": {
+            "count": 1,
+            "max": 33
           },
           "server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair.ts": {
             "count": 1,
@@ -18821,6 +18750,26 @@
           "server/services/factory/stockEntryProductionAttribution.ts": {
             "count": 1,
             "max": 21
+          },
+          "server/services/factory/suppliers/balance/computeSettlementCurrencyGroups.ts": {
+            "count": 1,
+            "max": 29
+          },
+          "server/services/factory/suppliers/broker/_helpers.ts": {
+            "count": 1,
+            "max": 21
+          },
+          "server/services/factory/suppliers/broker/brokerStatementStep.ts": {
+            "count": 1,
+            "max": 27
+          },
+          "server/services/factory/suppliers/broker/buildBrokerStatementLedger.ts": {
+            "count": 1,
+            "max": 43
+          },
+          "server/services/factory/suppliers/linkedSupplierGroups.ts": {
+            "count": 1,
+            "max": 26
           },
           "server/services/factory/weeklyBonusPaymentService.ts": {
             "count": 1,

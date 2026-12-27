@@ -15,6 +15,13 @@ import * as schema from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { buildVendorPayload, type VendorPayload } from "./chatRedaction";
 
+// Checked 2026-12-26: gemini-2.0-flash was shut down on 2026-06-01 and gpt-4o-mini stops on
+// 2027-01-14; these are the replacements the vendors name. grok-2 is no longer listed.
+const MODELS = { gemini: "gemini-3.6-flash", chatgpt: "gpt-6-luna", grok: "grok-4.7" } as const;
+
+/** Includes the model's own reasoning, so it is well above the length of an answer. */
+const CHATGPT_MAX_TOKENS = 16_000;
+
 // AI Provider types
 export type AIProvider = "gemini" | "chatgpt" | "grok";
 
@@ -103,7 +110,7 @@ async function callGemini(
   ];
 
   const response = await client.models.generateContent({
-    model: "gemini-2.0-flash",
+    model: MODELS.gemini,
     contents: contents,
   });
 
@@ -129,9 +136,9 @@ async function callChatGPT(
   ];
 
   const response = await client.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: MODELS.chatgpt,
     messages: messages,
-    max_tokens: 2000,
+    max_completion_tokens: CHATGPT_MAX_TOKENS,
   });
 
   return response.choices[0]?.message?.content || "I couldn't generate a response.";
@@ -156,9 +163,8 @@ async function callGrok(
   ];
 
   const response = await client.chat.completions.create({
-    model: "grok-2-latest",
+    model: MODELS.grok,
     messages: messages,
-    max_tokens: 2000,
   });
 
   return response.choices[0]?.message?.content || "I couldn't generate a response.";

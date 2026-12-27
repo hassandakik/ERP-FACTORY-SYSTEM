@@ -53,7 +53,7 @@ export function UserMenu({ accentColor, user, onLogout }: UserMenuProps) {
           variant="ghost"
           size="sm"
           data-testid="button-user-menu"
-          className="h-8 max-w-60 gap-2 rounded-full border border-border/40 bg-muted/30 px-1.5 md:px-2.5"
+          className="max-w-60 gap-2 rounded-full px-1.5 md:px-2.5"
         >
           {/* Name from content, not aria-label, so the visible username and role stay part of
               the accessible name (WCAG 2.5.3, axe label-content-name-mismatch). */}

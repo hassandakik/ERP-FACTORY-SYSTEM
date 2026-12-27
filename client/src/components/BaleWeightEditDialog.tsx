@@ -53,7 +53,7 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
       onClose();
       onSuccess();
     },
-    errorTitle: t("baleproducts.failed"),
+    errorTitle: t("baleproducts.updateFailed"),
   });
 
   return (

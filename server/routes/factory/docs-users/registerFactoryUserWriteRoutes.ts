@@ -11,7 +11,7 @@ import {
   canManageFactoryUsers,
   loadCompanyMembership,
   requesterIsDeveloper,
-} from "./usersAccessRoutesLoadCompanyMembership";
+} from "../../../services/factory/docs-users/usersAccessRoutesLoadCompanyMembership";
 import {
   createdFactoryUserBody,
   createFactoryUser,

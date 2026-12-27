@@ -61,7 +61,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           model.setShowConfirmModal(true);
         }}
         disabled={model.itemsWithQty.length === 0}
-        className="bg-amber-500 text-white shrink-0"
+        className="shrink-0"
         data-testid="button-create-proforma"
       >
         <Save className="w-4 h-4 me-2" />{" "}

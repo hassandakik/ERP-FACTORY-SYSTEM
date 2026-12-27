@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({ rows: {} as Record<string, unknown[][]>, calls: {} as Record<string, number> }));
 
 vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
-vi.mock("../server/routes/factory/suppliers/linkedSupplierGroups", () => ({
+vi.mock("../server/services/factory/suppliers/linkedSupplierGroups", () => ({
   buildLinkedSupplierGroups: async () => [],
 }));
 vi.mock("../server/db", async () => {
@@ -38,9 +38,9 @@ vi.mock("../server/db", async () => {
 
 // Wave 13 (owner decision 3): the ledger balance comes from the balance engine
 // (raw SQL this harness cannot run); this test pins the operational figures.
-vi.mock("../server/routes/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
+vi.mock("../server/services/factory/suppliers/balance/factorySupplierLedger", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../server/routes/factory/suppliers/balance/factorySupplierLedger")>();
+    await importOriginal<typeof import("../server/services/factory/suppliers/balance/factorySupplierLedger")>();
   return {
     ...actual,
     loadFactorySupplierLedgerViews: async () => new Map(),

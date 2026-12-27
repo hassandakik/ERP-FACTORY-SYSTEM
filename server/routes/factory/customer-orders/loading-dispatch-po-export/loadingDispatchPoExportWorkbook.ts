@@ -7,7 +7,7 @@ import { createWorkbook } from "../../../../excelHelper";
 import {
   TRIP_PO_HEADERS,
   type TripPoExportResult,
-} from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+} from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 
 export function buildTripPoImportWorkbook(exportData: TripPoExportResult): ExcelJS.Workbook {
   const wb = createWorkbook();

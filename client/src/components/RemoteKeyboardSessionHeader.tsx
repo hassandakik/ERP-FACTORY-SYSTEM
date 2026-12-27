@@ -39,7 +39,7 @@ export function RemoteKeyboardSessionHeader({
         <Button
           size="sm"
           variant="outline"
-          className="h-8 shrink-0 px-2"
+          className="shrink-0 px-2"
           disabled={busy}
           onClick={() => void stopKeyboard()}
           data-testid="button-disable-remote-keyboard"
@@ -50,7 +50,7 @@ export function RemoteKeyboardSessionHeader({
       ) : (
         <Button
           size="sm"
-          className="h-8 shrink-0 px-2"
+          className="shrink-0 px-2"
           disabled={!mouseActive || busy}
           onClick={() => void enableKeyboard()}
           data-testid="button-enable-remote-keyboard"

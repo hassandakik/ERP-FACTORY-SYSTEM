@@ -136,11 +136,7 @@ export function ShippingDashboardOverview({
               )}
             </div>
             {allowNewOrder && (
-              <Button
-                className="h-10 rounded-xl bg-blue-600 px-4 text-white shadow-sm shadow-blue-500/20 hover:bg-blue-500"
-                onClick={onOpenInvoicing}
-                data-testid="button-shipping-open-invoicing"
-              >
+              <Button onClick={onOpenInvoicing} data-testid="button-shipping-open-invoicing">
                 <ClipboardList className="me-1.5 h-4 w-4" /> {t("factory-loading.addOrder")}
               </Button>
             )}

@@ -132,7 +132,7 @@ function FactoryPosHistoryCard({ model }: { model: FactoryPosModel }) {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-xs text-destructive"
+                          className="text-destructive"
                           onClick={() => model.setVoidId(sale.id)}
                           data-testid={`button-void-${sale.id}`}
                         >

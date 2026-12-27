@@ -67,7 +67,7 @@ describe("conversation list", () => {
       chatUser({ id: "c", username: "chipo", hasMessages: false, unreadCount: 0 }),
     ]);
     expect(await screen.findByText("No conversations yet.")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("button", { name: "Add" }));
+    await page.user.click(screen.getByRole("button", { name: "New Message" }));
     const dialog = await screen.findByRole("dialog", { name: "New Message" });
     const search = within(dialog).getByPlaceholderText("Search users...");
     await page.user.type(search, "zzz");

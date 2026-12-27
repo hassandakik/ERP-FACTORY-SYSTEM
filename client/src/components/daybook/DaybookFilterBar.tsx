@@ -116,7 +116,7 @@ export function DaybookFilterBar({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 shrink-0 gap-1 rounded-full px-2 text-xs"
+                className="h-7 shrink-0 gap-1 px-2 text-xs"
                 aria-label={t("daybook.remove", {
                   value: String(
                     typeof chip.label === "string" ? chip.label : t("daybook.filter", { id: String(chip.id) })

@@ -2,20 +2,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, ArrowLeftRight, Check, Loader2 } from "lucide-react";
+import { ArrowLeftRight, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { useMergeBaleProductsState } from "./useMergeBaleProductsState";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
-
-const BACK_BUTTON = {
-  get "aria-label"() {
-    return factoryStockText("factory-stock.back");
-  },
-  "data-testid": "button-back",
-};
+import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
 type MergeState = ReturnType<typeof useMergeBaleProductsState>;
 type MergeCompleteCardProps = Pick<MergeState, "reset" | "navigate"> & { result: NonNullable<MergeState["result"]> };
@@ -279,15 +272,12 @@ function MergeBaleProductsSection({
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="flex items-center gap-3">
-      <Button variant="ghost" size="icon" onClick={() => navigate("/factory/settings")} {...BACK_BUTTON}>
-        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-      </Button>
-      <div>
-        <PageHeader title={t("factory-stock.mergeBaleProducts")} icon={<ArrowLeftRight className="h-5 w-5" />} />
-        <p className="text-sm text-muted-foreground">{t("factory-stock.selectProductsToCombine")}</p>
-      </div>
-    </div>
+    <PageHeader
+      title={t("factory-stock.mergeBaleProducts")}
+      subtitle={t("factory-stock.selectProductsToCombine")}
+      icon={<ArrowLeftRight className="h-5 w-5" />}
+      onBack={() => navigate("/factory/settings")}
+    />
   );
 }
 

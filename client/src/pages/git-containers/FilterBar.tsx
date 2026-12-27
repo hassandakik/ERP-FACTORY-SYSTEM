@@ -322,13 +322,7 @@ function AdvancedFiltersSection() {
 function DoneButton({ onApply }: { onApply: FilterBarProps["onApply"] }) {
   const { t } = useModuleTranslation(gitContainersCatalog);
   return (
-    <Button
-      type="button"
-      size="sm"
-      className="bg-violet-600 text-white hover:bg-violet-700"
-      onClick={onApply}
-      data-testid="otw-filters-apply"
-    >
+    <Button type="button" size="sm" onClick={onApply} data-testid="otw-filters-apply">
       {t("git-containers.done")}
     </Button>
   );

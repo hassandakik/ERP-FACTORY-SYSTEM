@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { loadProformaPriceDefaults } from "../server/routes/factory/customer-proformas/proformaPriceDefaults";
+import { loadProformaPriceDefaults } from "../server/services/factory/customer-proformas/proformaPriceDefaults";
 
 type PriceExecutor = Parameters<typeof loadProformaPriceDefaults>[0];
 

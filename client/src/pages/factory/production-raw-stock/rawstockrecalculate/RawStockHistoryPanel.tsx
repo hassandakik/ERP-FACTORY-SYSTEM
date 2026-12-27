@@ -213,7 +213,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                       )}
                       <Button
                         size="sm"
-                        className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white"
+                        className="gap-1.5"
                         disabled={restoreRatesMutation.isPending}
                         onClick={handleRestoreAll}
                       >

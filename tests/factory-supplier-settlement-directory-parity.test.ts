@@ -1,7 +1,7 @@
 /**
  * Supplier directory card, its summary and the factory Net Position all use
  * the inside Settlement Statement's currency pools: one shared implementation
- * (server/routes/factory/suppliers/balance/settlementPools.ts) and one formula,
+ * (server/services/factory/suppliers/balance/settlementPools.ts) and one formula,
  * USD + Σ(native pool × Factory Settings rate). No per-supplier special cases.
  *
  * The card, the inside statement and the Net Position agreeing is exercised over
@@ -13,8 +13,8 @@ import type { factoryContainers } from "@shared/schema";
 import {
   buildSettlementStatementRow,
   computeSettlementCurrencyGroups,
-} from "../server/routes/factory/suppliers/balance/settlementPools";
-import { supplierUsdEquivalent } from "../server/routes/factory/suppliers/balance/supplierUsdEquivalent";
+} from "../server/services/factory/suppliers/balance/settlementPools";
+import { supplierUsdEquivalent } from "../server/services/factory/suppliers/balance/supplierUsdEquivalent";
 
 type Container = typeof factoryContainers.$inferSelect;
 const container = (overrides: Partial<Container>): Container =>

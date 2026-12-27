@@ -11,10 +11,7 @@ import type { DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
 import { readFactorySackAllocationsTx } from "./readFactorySackOrderChargesTx";
 import { resultRows } from "../../../lib/queryResult";
-import {
-  loadPostedTripPoSourceTx,
-  type TripPoScope,
-} from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
+import { loadPostedTripPoSourceTx, type TripPoScope } from "../../factory/customer-orders/loadingDispatchPoExportData";
 
 type Dispatch = Awaited<ReturnType<typeof loadPostedTripPoSourceTx>>;
 async function validateDispatchSource(tx: DbTransaction, scope: TripPoScope, source: Dispatch, baleId: number) {

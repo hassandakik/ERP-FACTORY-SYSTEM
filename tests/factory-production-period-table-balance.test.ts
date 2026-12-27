@@ -2,7 +2,7 @@
 // tests/factory-production-value-table-balance-http.test.ts, the KPI card in
 // tests/ui/production-report-balance-on-table-card.test.tsx.
 import { describe, expect, it } from "vitest";
-import { calculatePeriodTableBalance } from "../server/routes/factory/bale-exports/production-value-math";
+import { calculatePeriodTableBalance } from "../server/services/factory/bale-exports/production-value-math";
 
 describe("selected-period Balance on Table", () => {
   it("derives 18,773 kg from two historical snapshots, never from today's ACTIVE batches", () => {

@@ -137,7 +137,6 @@ function CompanyStatusFilters({ model, onChange }: { model: DirectoryModel; onCh
         <Button
           size="sm"
           variant={showInactive ? "ghost" : "outline"}
-          className={!showInactive ? "bg-background shadow-sm" : ""}
           aria-pressed={!showInactive}
           onClick={() => onChange(false)}
           data-testid="button-show-active-companies"
@@ -148,7 +147,6 @@ function CompanyStatusFilters({ model, onChange }: { model: DirectoryModel; onCh
         <Button
           size="sm"
           variant={showInactive ? "outline" : "ghost"}
-          className={showInactive ? "bg-background shadow-sm" : ""}
           aria-pressed={showInactive}
           onClick={() => onChange(true)}
           data-testid="button-show-inactive-companies"

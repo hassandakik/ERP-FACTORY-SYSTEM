@@ -91,6 +91,12 @@ async function fetchStockBales(queryParams: URLSearchParams): Promise<StockBale[
   return res.json();
 }
 
+/** Names the product; opened without one, the page lists nothing yet and keeps the plain title. */
+function stockBaleListTitle(articleCode: string, nameFor: () => string | null | undefined) {
+  if (!articleCode) return factorySetupText("factory-setup.inStockBales");
+  return factorySetupText("factory-setup.inStockBales2", { nameFor: String(nameFor()) });
+}
+
 export default function FactoryStockBaleList() {
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   const { selectedCompany } = useCompany();
@@ -137,7 +143,7 @@ export default function FactoryStockBaleList() {
   return (
     <PageShell className="max-w-4xl">
       <PageHeader
-        title={t("factory-setup.inStockBales2", { nameFor: String(mhd.nameFor(articleCode, productName)) })}
+        title={stockBaleListTitle(articleCode, () => mhd.nameFor(articleCode, productName))}
         subtitle={articleCode !== productName ? articleCode : undefined}
         showBackButton={false}
       >

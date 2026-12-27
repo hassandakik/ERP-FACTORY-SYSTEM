@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { recalculateOrderTotalsForScannedArticle } from "../server/routes/factory/customer-orders/bale-scanning/incrementalTotals";
+import { recalculateOrderTotalsForScannedArticle } from "../server/services/factory/customer-orders/bale-scanning/incrementalTotals";
 
 describe("single-bale scan incremental totals", () => {
   // The scanner already holds the order row FOR UPDATE, so the helper runs one

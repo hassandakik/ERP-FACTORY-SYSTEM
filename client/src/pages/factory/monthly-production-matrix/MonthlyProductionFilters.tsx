@@ -27,7 +27,7 @@ function renderMonthlyProductionCategoryFilter(
         variant="outline"
         aria-label={t("monthlyProduction.categoryFilter")}
         data-testid="monthly-production-category-filter"
-        className="h-9 w-full justify-between gap-2 sm:w-56"
+        className="w-full justify-between gap-2 sm:w-56"
       >
         <span className="truncate text-start">
           {selectedCategories.length === 0 ? t("monthlyProduction.allCategories") : selectedCategories.join(", ")}
@@ -68,14 +68,14 @@ export function MonthlyProductionFilters({
   return (
     <div className="rounded-xl border bg-card p-3 space-y-3">
       <div className="flex flex-wrap gap-2 items-center">
-        <Button size="sm" variant={mode === "all" ? "default" : "outline"} onClick={() => setMode("all")}>
+        <Button variant={mode === "all" ? "default" : "outline"} onClick={() => setMode("all")}>
           {t("monthlyProduction.allMonths")}
         </Button>
-        <Button size="sm" variant={mode === "selected" ? "default" : "outline"} onClick={() => setMode("selected")}>
+        <Button variant={mode === "selected" ? "default" : "outline"} onClick={() => setMode("selected")}>
           {t("monthlyProduction.selectedMonths")}
         </Button>
         <ChooseMonthSection t={t} pickedMonth={pickedMonth} setPickedMonth={setPickedMonth} />
-        <Button size="sm" variant="outline" onClick={addMonth}>
+        <Button variant="outline" onClick={addMonth}>
           <Plus className="me-1 h-4 w-4" /> {t("monthlyProduction.addMonth")}
         </Button>
         <SearchItemsSection t={t} search={search} setSearch={setSearch} />

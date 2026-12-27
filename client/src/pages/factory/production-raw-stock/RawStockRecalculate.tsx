@@ -1,5 +1,6 @@
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { History, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -18,6 +19,28 @@ import { ErrorState } from "@/components/ui/page-state";
 import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+
+const HistoricalReplaySafetyPanel = lazy(() =>
+  import("@/components/HistoricalReplaySafetyPanel").then((module) => ({
+    default: module.HistoricalReplaySafetyPanel,
+  }))
+);
+const HistoricalReplayNetEffectPanel = lazy(() =>
+  import("@/components/HistoricalReplayNetEffectPanel").then((module) => ({
+    default: module.HistoricalReplayNetEffectPanel,
+  }))
+);
+
+function HistoricalReplayPanels() {
+  return (
+    <ErrorBoundary resetKey="historical-replay-preview">
+      <Suspense fallback={null}>
+        <HistoricalReplaySafetyPanel />
+        <HistoricalReplayNetEffectPanel />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 const tabs = [
   {
@@ -58,15 +81,42 @@ const tabs = [
   },
 ];
 
+function RecalculateScopeOptions({ rawStock }: { rawStock: ReturnType<typeof useRawStockRecalculate> }) {
+  const { t: mt } = useModuleTranslation(factoryRawCatalog);
+  const {
+    includeCompletedBatches,
+    setIncludeCompletedBatches,
+    includeHistoricalContainers,
+    setIncludeHistoricalContainers,
+  } = rawStock;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+        <Checkbox
+          checked={includeCompletedBatches}
+          onCheckedChange={(v) => setIncludeCompletedBatches(v === true)}
+          data-testid="checkbox-include-completed-batches"
+        />
+        {mt("factory-raw.alsoRewriteCompletedMix")}
+      </label>
+      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+        <Checkbox
+          checked={includeHistoricalContainers}
+          onCheckedChange={(v) => setIncludeHistoricalContainers(v === true)}
+          data-testid="checkbox-include-historical"
+        />
+        <History className="h-3 w-3" />
+        {mt("factory-raw.includeClosedCompletedContaine")}
+      </label>
+    </div>
+  );
+}
+
 export default function RawStockRecalculate() {
   const { t: mt } = useModuleTranslation(factoryRawCatalog);
   const rawStock = useRawStockRecalculate();
   const {
     AdminDialog,
-    includeCompletedBatches,
-    setIncludeCompletedBatches,
-    includeHistoricalContainers,
-    setIncludeHistoricalContainers,
     detailBatchId,
     setDetailBatchId,
     activeTab,
@@ -90,23 +140,6 @@ export default function RawStockRecalculate() {
         backTarget="/factory/raw-stock"
         subtitle={<>{mt("factory-raw.recomputesEachContainerS")}</>}
       >
-        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-          <Checkbox
-            checked={includeCompletedBatches}
-            onCheckedChange={(v) => setIncludeCompletedBatches(v === true)}
-            data-testid="checkbox-include-completed-batches"
-          />
-          {mt("factory-raw.alsoRewriteCompletedMix")}
-        </label>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-          <Checkbox
-            checked={includeHistoricalContainers}
-            onCheckedChange={(v) => setIncludeHistoricalContainers(v === true)}
-            data-testid="checkbox-include-historical"
-          />
-          <History className="h-3 w-3" />
-          {mt("factory-raw.includeClosedCompletedContaine")}
-        </label>
         <Button
           variant="outline"
           size="sm"
@@ -130,8 +163,9 @@ export default function RawStockRecalculate() {
           <RefreshCw className="h-3.5 w-3.5" /> {mt("factory-raw.refresh")}
         </Button>
       </PageHeader>
+      <RecalculateScopeOptions rawStock={rawStock} />
+      <HistoricalReplayPanels />
 
-      {/* Tabs */}
       <TabsList className="w-max max-w-full" aria-label={mt("factory-raw.rawStockRecalculation")}>
         {tabs.map((t) => (
           <PillTabButton key={t.id} selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}>
@@ -155,12 +189,12 @@ export default function RawStockRecalculate() {
         ))}
       </TabsList>
 
-      {includeCompletedBatches && (
+      {rawStock.includeCompletedBatches && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           {mt("factory-raw.thisWillRewriteThe")}
         </div>
       )}
-      {includeHistoricalContainers && (
+      {rawStock.includeHistoricalContainers && (
         <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           {mt("factory-raw.closedCompletedContainersWill")}
         </div>

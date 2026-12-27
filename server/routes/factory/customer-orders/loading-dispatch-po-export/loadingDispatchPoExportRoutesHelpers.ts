@@ -8,8 +8,12 @@ import { logger } from "../../../../lib/logger";
 import {
   TripPoExportError,
   type TripPoExportResult,
-} from "../loading-dispatch-po-export-model/loadingDispatchPoExportModel";
-import { findTripPoExportTx, loadPostedTripPoSourceTx, type TripPoScope } from "../loadingDispatchPoExportData";
+} from "../../../../services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
+import {
+  findTripPoExportTx,
+  loadPostedTripPoSourceTx,
+  type TripPoScope,
+} from "../../../../services/factory/customer-orders/loadingDispatchPoExportData";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 
 export function fail(code: string, message: string, status = 400): never {

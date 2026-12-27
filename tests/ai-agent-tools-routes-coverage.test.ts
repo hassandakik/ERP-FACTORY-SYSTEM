@@ -196,7 +196,7 @@ describe("AI agent task and approval routes", () => {
     });
   });
 
-  it("answers a generic 500 when PostgreSQL rejects an id past the int4 range", async () => {
+  it("refuses an id past the int4 range without showing the database's own text", async () => {
     // One request per world: the failed statement aborts the rolled-back transaction.
     for (const send of [
       (w: FactoryWorld) => w.agent.delete("/api/ai-agent/tasks/99999999999"),
@@ -205,8 +205,8 @@ describe("AI agent task and approval routes", () => {
     ]) {
       await withFactoryWorld(async (w) => {
         const res = await send(w);
-        expect(res.status).toBe(500);
-        expect(res.body.message).toBe("Internal server error");
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe("The request contains invalid database values.");
       });
     }
   });
@@ -243,57 +243,20 @@ describe("AI agent task and approval routes", () => {
     });
   });
 
-  it("approves, completes the waiting step and runs the remaining steps until the next approval", async () => {
+  it("saves nothing for a draft from before the worker could save, and says so", async () => {
     await withFactoryWorld(async (w) => {
       const taskId = await seedTask(w, { steps: [] });
       const approvalId = await seedApproval(w, taskId);
       const plan = {
-        steps: [
-          { id: "1", name: "Draft", tool: "prepareVoucherDraft", params: {}, status: "waiting_approval", approvalId },
-          { id: "2", name: "Check", tool: "compareExcelFiles", params: {}, status: "pending" },
-          { id: "3", name: "Draft 2", tool: "preparePriceUpdateDraft", params: {}, status: "pending" },
-          { id: "4", name: "Later", tool: "compareExcelFiles", params: {}, status: "pending" },
-        ],
+        steps: [{ id: "1", tool: "prepareVoucherDraft", params: {}, status: "waiting_approval", approvalId }],
       };
       await w.q(`UPDATE ai_agent_tasks SET plan_json = $2::jsonb WHERE id = $1`, [taskId, JSON.stringify(plan)]);
+      await w.q(`UPDATE users SET chatbot_enabled = true WHERE id = $1`, [w.userId]);
       const res = await w.agent.post(`/api/ai-agent/approvals/${approvalId}/approve`);
-      expect(res.status).toBe(200);
-      expect(res.body.taskStatus).toBe("waiting_for_approval");
-      expect(res.body.plan.steps.map((s: { status: string }) => s.status)).toEqual([
-        "completed",
-        "completed",
-        "waiting_approval",
-        "pending",
-      ]);
-      const approvals = await w.q(`SELECT status FROM ai_agent_approvals WHERE task_id = $1 ORDER BY id`, [taskId]);
-      expect(approvals.map((a) => a.status)).toEqual(["approved", "pending"]);
-    });
-  });
-
-  it("marks the task failed when a following step fails, and completed when nothing is left", async () => {
-    await withFactoryWorld(async (w) => {
-      const failTask = await seedTask(w, { steps: [] });
-      const failApproval = await seedApproval(w, failTask);
-      await w.q(`UPDATE ai_agent_tasks SET plan_json = $2::jsonb WHERE id = $1`, [
-        failTask,
-        JSON.stringify({
-          steps: [
-            { id: "1", tool: "x", params: {}, status: "waiting_approval", approvalId: failApproval },
-            { id: "2", tool: "noSuchTool", params: {}, status: "pending" },
-            { id: "3", tool: "compareExcelFiles", params: {}, status: "pending" },
-          ],
-        }),
-      ]);
-      const failed = await w.agent.post(`/api/ai-agent/approvals/${failApproval}/approve`);
-      expect(failed.body.taskStatus).toBe("failed");
-
-      const doneTask = await seedTask(w, { steps: [] });
-      const doneApproval = await seedApproval(w, doneTask);
-      await w.q(`UPDATE ai_agent_tasks SET plan_json = NULL WHERE id = $1`, [doneTask]);
-      const done = await w.agent.post(`/api/ai-agent/approvals/${doneApproval}/approve`);
-      expect(done.body.taskStatus).toBe("completed");
-      const [row] = await w.q(`SELECT status FROM ai_agent_tasks WHERE id = $1`, [doneTask]);
-      expect(row.status).toBe("completed");
+      expect(res.status).toBe(409);
+      expect(res.body.message).toMatch(/before the AI could save its work/);
+      const [row] = await w.q(`SELECT status FROM ai_agent_approvals WHERE id = $1`, [approvalId]);
+      expect(row.status).toBe("pending");
     });
   });
 
@@ -318,7 +281,8 @@ describe("AI agent task and approval routes", () => {
       const bare = await seedTask(w, { steps: [] });
       await w.q(`UPDATE ai_agent_tasks SET plan_json = NULL WHERE id = $1`, [bare]);
       const bareApproval = await seedApproval(w, bare);
-      expect((await w.agent.post(`/api/ai-agent/approvals/${bareApproval}/reject`)).status).toBe(200);
+      // The task no longer holds the step this approval belongs to, so there is nothing to decide.
+      expect((await w.agent.post(`/api/ai-agent/approvals/${bareApproval}/reject`)).status).toBe(409);
     });
   });
 });

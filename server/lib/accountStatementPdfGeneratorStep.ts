@@ -5,7 +5,7 @@ import type Decimal from "decimal.js";
 import { toMoney } from "./money";
 import { getCustomerByLedgerId } from "./factoryCustomerLedger";
 import { getPartyBalance } from "../services/accounting/balances/ledgerBalanceEngine";
-import { projectCustomerStatementLines } from "../routes/factory/customers-core/heldUnfinalizedCustomerCharges";
+import { projectCustomerStatementLines } from "../services/factory/customers-core/heldUnfinalizedCustomerCharges";
 import { loadPartyMemoLines, memoTotal } from "../services/accounting/balances/unpostedMemo";
 import type { StatementPdfOptions } from "./accountStatementPdfGenerator";
 

@@ -180,7 +180,7 @@ export function useFactorySuppliersMutations({
     onSaved: () => {
       refreshSuppliers();
     },
-    errorTitle: t("factory-suppliers.failed"),
+    errorTitle: t("factory-suppliers.failedToUpdateSupplier"),
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =

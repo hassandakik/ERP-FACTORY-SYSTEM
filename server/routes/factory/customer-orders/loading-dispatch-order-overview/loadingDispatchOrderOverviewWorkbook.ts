@@ -8,8 +8,8 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  */
 import type ExcelJS from "exceljs";
 import { createWorkbook } from "../../../../excelHelper";
-import type { FactoryDispatchOrderOverview } from "./loadingDispatchOrderOverviewData";
-import type { DispatchHistoryEntry } from "./loadingDispatchOrderHistoryData";
+import type { FactoryDispatchOrderOverview } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData";
+import type { DispatchHistoryEntry } from "../../../../services/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderHistoryData";
 
 type Cell = string | number | null;
 const safe = (v: unknown): Cell => {

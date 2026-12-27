@@ -4,7 +4,7 @@ import {
   shouldEnforceProformaOverload,
   shouldRequireProformaMembership,
   sumProformaQuantityLimit,
-} from "../server/routes/factory/customer-orders/bale-scanning/proformaScanPolicy";
+} from "../server/services/factory/customer-orders/bale-scanning/proformaScanPolicy";
 
 describe("factory loading proforma scan policy", () => {
   it("normalizes proforma article codes across whitespace and case", () => {

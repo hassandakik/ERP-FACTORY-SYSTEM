@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareFactoryLoadingDispatch } from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import { compareFactoryLoadingDispatch } from "../server/services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const loaded = [1, 2, 3].map((baleId) => ({
   orderBaleId: 100 + baleId,
@@ -24,7 +24,11 @@ const scans = [loaded[0], loaded[2]].map((bale, i) => ({
 describe("Final scan-only reconciliation against Pending Loading", () => {
   it("finds only bales not scanned on any trip and preserves loading link IDs", () => {
     const result = compareFactoryLoadingDispatch({
-      loaded, scans, expectedBales: [], expectedArticles: [], trips,
+      loaded,
+      scans,
+      expectedBales: [],
+      expectedArticles: [],
+      trips,
     });
     expect(result.summary).toMatchObject({
       loadedBales: 3,
@@ -38,7 +42,11 @@ describe("Final scan-only reconciliation against Pending Loading", () => {
   });
   it("does not invent per-truck expected quantities without allocations", () => {
     const result = compareFactoryLoadingDispatch({
-      loaded, scans, expectedBales: [], expectedArticles: [], trips,
+      loaded,
+      scans,
+      expectedBales: [],
+      expectedArticles: [],
+      trips,
       selectedDispatchId: "11",
     });
     expect(result.hasTripPlan).toBe(false);

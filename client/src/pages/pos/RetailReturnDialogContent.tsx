@@ -199,7 +199,7 @@ export function RetailReturnDialogContent({
                 value={refundAccount}
                 onValueChange={setRefundAccount}
                 ariaLabel={t("pos.refundCashOrBank")}
-                className="mt-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
+                className="mt-2 w-full"
                 testId="retail-refund-account"
               />
             )}

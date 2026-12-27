@@ -73,7 +73,7 @@ function DateStepButton({
       type="button"
       variant="ghost"
       size="icon"
-      className="h-9 w-9 shrink-0 rounded-lg"
+      className="h-9 w-9 shrink-0"
       disabled={disabled}
       onClick={() => onStep(direction)}
       title={label + (direction === -1 ? " (−)" : " (+)")}

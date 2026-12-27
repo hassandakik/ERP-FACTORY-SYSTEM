@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { syncLoadingStartedDaybookTotal } from "./loadingDaybookAmount";
+import { syncLoadingStartedDaybookTotal } from "../../../services/factory/customer-orders/loadingDaybookAmount";
 
 describe("loading started daybook amount synchronization", () => {
   it("updates only the matching USD loading event from the order's authoritative grand total", async () => {

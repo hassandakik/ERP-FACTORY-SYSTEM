@@ -144,7 +144,7 @@ function DispatchHistorySection() {
     <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
       {tNode("factory-raw.dispatchHistory", {
         span: (
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <History className="h-5 w-5" />
           </span>
         ),

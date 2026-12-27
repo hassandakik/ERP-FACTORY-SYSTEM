@@ -146,7 +146,7 @@ describe("Stock on the way", () => {
     expect(screen.queryByText("No stock on the way")).toBeNull();
 
     page.api.get(OTW_ITEMS_URL, { c: [], i: [] });
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No stock on the way")).toBeInTheDocument();
     expect(page.api.callsTo("GET", OTW_ITEMS_URL)).toHaveLength(2);
     expect(page.api.callsTo("GET", CONTAINERS_URL)).toHaveLength(1);

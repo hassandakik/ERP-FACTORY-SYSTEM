@@ -1,7 +1,15 @@
 // Extracted from ./loadingDispatchAllocationRoutes.ts to keep that module under the source-size cap.
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../../db";
-import { code, fail, num, rows, str, type Loaded, type Source } from "./loadingDispatchAllocationRoutesParsePlan";
+import {
+  code,
+  fail,
+  num,
+  rows,
+  str,
+  type Loaded,
+  type Source,
+} from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
 
 export async function readSource(
   tx: DbTransaction,

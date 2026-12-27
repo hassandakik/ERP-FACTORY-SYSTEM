@@ -78,7 +78,7 @@
   "stock.closing.company": "الشركة:",
   "stock.closing.currentInventoryValue": "قيمة المخزون الحالية:",
   "stock.closing.dateWarning": "اختر تاريخًا لحساب المخزون حتى ذلك التاريخ. سيؤدي ذلك إلى استبدال قيم المخزون الافتتاحي الحالية.",
-  "stock.closing.failed": "فشل",
+  "stock.closing.failed": "فشل الحفظ",
   "stock.closing.filters": "عوامل تصفية أعمدة المخزون الختامي",
   "stock.closing.grandTotal": "الإجمالي الكلي",
   "stock.closing.particulars": "البيان",

@@ -9,7 +9,7 @@ import { getErrorMessage, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { EXPECTED_CLIENT_RESPONSE_CODES, markExpectedClientResponse } from "../../../../lib/expectedClientResponse";
 import { requireAuth } from "../../../../auth";
-import { advanceSatisfiedPriorityScanConfigs } from "../priority-scan-queue/priorityScanQueue";
+import { advanceSatisfiedPriorityScanConfigs } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { validateOrderBaleScanRequest } from "./validateOrderBaleScanRequest";
 import { recordOrderBaleScan } from "./recordOrderBaleScan";
 import { z } from "zod";

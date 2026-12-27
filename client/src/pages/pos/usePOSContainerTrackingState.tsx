@@ -114,7 +114,7 @@ export function PortDepartureDateCell({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1 px-2"
+          className="gap-1 px-2"
           disabled={mutation.isPending || Boolean(draft && draft > todayISO)}
           onClick={() => mutation.mutate()}
           aria-label={t("pos.usePOSContainerTrackingState.savePortDepartureDateFor", {

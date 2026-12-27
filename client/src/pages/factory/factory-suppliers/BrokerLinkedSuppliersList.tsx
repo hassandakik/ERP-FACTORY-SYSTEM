@@ -117,7 +117,6 @@ export function BrokerLinkedSuppliersList({
                       size="sm"
                       onClick={() => onManageSupplierLink(child)}
                       data-testid={`button-manage-supplier-link-${child.id}`}
-                      className="text-xs"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5 me-1" />
                       {t("factory-suppliers.changeBrokerUnlink")}
@@ -131,7 +130,6 @@ export function BrokerLinkedSuppliersList({
                       onClick={() => onAssignContainersTo(child.id, child.name)}
                       title={t("factory-suppliers.assignBrokerSDirect")}
                       data-testid={`button-assign-containers-${child.id}`}
-                      className="text-xs"
                     >
                       <Package className="h-3.5 w-3.5 me-1" />
                       {t("factory-suppliers.assignContainers3")}

@@ -108,11 +108,11 @@ export default function CustomerLogosSettings() {
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <Image className="h-6 w-6 text-muted-foreground" />
-        <PageHeader title={t("factory-setup.customerLogos")} />
-      </div>
-      <p className="text-sm text-muted-foreground">{t("factory-setup.uploadLogosPerCustomer")}</p>
+      <PageHeader
+        title={t("factory-setup.customerLogos")}
+        subtitle={t("factory-setup.uploadLogosPerCustomer")}
+        icon={<Image className="h-5 w-5" />}
+      />
 
       <Card>
         <CardHeader className="pb-3">

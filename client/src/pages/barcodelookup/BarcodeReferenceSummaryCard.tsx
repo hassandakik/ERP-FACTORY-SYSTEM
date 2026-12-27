@@ -34,9 +34,7 @@ export function BarcodeReferenceSummaryCard({
     ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
       <div className="ms-auto">
         <Button
-          size="sm"
           variant="outline"
-          className="h-10 rounded-lg border-blue-400/50 bg-blue-50/80 px-4 font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-400/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
           disabled={model.markScanned.isPending}
           onClick={() => model.markScanned.mutate(reference)}
           data-testid="button-mark-scanned"

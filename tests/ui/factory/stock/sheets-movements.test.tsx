@@ -134,7 +134,7 @@ describe("Sheets and sacks movement log", () => {
     });
     expect(await screen.findByText("Could not load movement records")).toBeInTheDocument();
     fail = false;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Transactions")).toBeInTheDocument();
   });
 

@@ -111,7 +111,7 @@
   "sales-report.qtySold3": "الكمية المباعة — {name}",
   "sales-report.quantity": "الكمية",
   "sales-report.relatedSalesReports": "تقارير مبيعات ذات صلة",
-  "sales-report.retry": "إعادة المحاولة",
+  "sales-report.retry": "حاول مرة أخرى",
   "sales-report.retryReport": "إعادة تحميل التقرير",
   "sales-report.rows_one": "· {count2} صف",
   "sales-report.rows_other": "· {count2} صفوف",

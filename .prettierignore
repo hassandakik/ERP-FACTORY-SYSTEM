@@ -25,7 +25,7 @@ client/public/
 client/src/pages/factory/FactoryLoadingDispatchPoExport.tsx
 server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService.ts
 server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts
-server/routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel.ts
+server/services/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel.ts
 server/services/factory/dispatch-invoice-integrity/dispatchInvoiceIntegrity.ts
 server/services/factory/dispatchTripFinancialPosting.ts
 

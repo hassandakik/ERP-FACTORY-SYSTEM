@@ -48,7 +48,7 @@
     "server/routes/factory/customer-proformas/createLoadingAtomic.ts": 1,
     "server/routes/factory/dispatch-batches/bale-scans.ts": 2,
     "server/routes/factory/dispatch-batches/batches.ts": 1,
-    "server/routes/factory/dispatch-batches/settleDispatchInvoiceTx.ts": 1,
+    "server/services/factory/dispatch-batches/settleDispatchInvoiceTx.ts": 1,
     "server/routes/factory/docs-users/baleRelabelRoutes.ts": 1,
     "server/routes/factory/employee-pos/employeeLedgerWasteRoutes.ts": 1,
     "server/routes/factory/employee-pos/registerWasteDispatchSubmitRoute.ts": 1,

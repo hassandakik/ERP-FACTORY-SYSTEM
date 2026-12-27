@@ -134,7 +134,7 @@ describe("deductions", () => {
     });
     expect(await screen.findByText("Database is busy")).toBeVisible();
     page.api.get(DEDUCTIONS, historyOf(three));
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("row-deduction-1")).toBeVisible();
   });
 });

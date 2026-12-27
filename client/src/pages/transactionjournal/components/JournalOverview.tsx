@@ -110,7 +110,7 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
             className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2
               ${
                 active
-                  ? "border-violet-600 text-white shadow-md shadow-violet-500/25 dark:border-violet-400/60"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-white/85 text-muted-foreground hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"
               }`}
           >

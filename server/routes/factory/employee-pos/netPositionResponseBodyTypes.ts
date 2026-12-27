@@ -1,6 +1,6 @@
 // Extracted from ./netPositionResponseBody.ts — the input type of buildFactoryNetPositionBody.
 import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
-import type { loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
+import type { loadNetPositionLedgerBalances } from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import type { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassification";
 import type { loadFactoryNetPositionPipeline } from "./netPositionPipeline";
 import type { computeFactoryNetPositionTotals } from "./netPositionTotals";

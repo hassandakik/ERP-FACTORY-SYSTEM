@@ -55,7 +55,7 @@ const BASE_PAYLOAD = {
 describe("Add Factory Container", () => {
   it("creates a USD container with only the number and returns to the list", async () => {
     const page = openCreate();
-    const create = screen.getByRole("button", { name: "Create Container" });
+    const create = screen.getByRole("button", { name: "Add Container" });
     expect(create).toBeDisabled();
     await page.user.type(screen.getByPlaceholderText("e.g., CNTR-2024-001"), "CNTR-77");
     await page.user.click(create);
@@ -95,7 +95,7 @@ describe("Add Factory Container", () => {
     const total = screen.getByText("Container Total").parentElement as HTMLElement;
     expect(total).toHaveTextContent("Container TotalEUR6,310USD800");
 
-    await page.user.click(screen.getByRole("button", { name: "Create Container" }));
+    await page.user.click(screen.getByRole("button", { name: "Add Container" }));
     expect(
       await screen.findByText("Container created and commission account set up automatically.")
     ).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("Add Factory Container", () => {
     await page.user.type(screen.getAllByPlaceholderText("0.00")[0], "100");
     await choose(page, "Commission Currency", "GBP");
     expect(await screen.findByText("1 GBP = 1.25 USD · 2026-12-01")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create Container" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add Container" })).toBeEnabled();
   });
 
   it("blocks creation while a needed exchange rate is missing", async () => {
@@ -144,8 +144,8 @@ describe("Add Factory Container", () => {
     expect(
       await screen.findByText("No LBP/USD rate available — container creation blocked until resolved.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create Container" })).toBeDisabled();
-    await page.user.click(screen.getByRole("button", { name: "Create Container" }));
+    expect(screen.getByRole("button", { name: "Add Container" })).toBeDisabled();
+    await page.user.click(screen.getByRole("button", { name: "Add Container" }));
     expect(page.writes()).toEqual([]);
   });
 
@@ -154,7 +154,7 @@ describe("Add Factory Container", () => {
       api: (api) => api.post("/api/factory/containers", respond(409, { message: "Container number already used" })),
     });
     await page.user.type(screen.getByPlaceholderText("e.g., CNTR-2024-001"), "CNTR-77");
-    await page.user.click(screen.getByRole("button", { name: "Create Container" }));
+    await page.user.click(screen.getByRole("button", { name: "Add Container" }));
     expect(await screen.findByText("Container number already used")).toBeInTheDocument();
     expect(page.path()).toBe("/factory/containers/new");
   });
@@ -170,7 +170,7 @@ describe("Add Factory Container", () => {
   it("does not let Create Only users create containers", async () => {
     const page = openCreate({ role: "Create Only" });
     await page.user.type(screen.getByPlaceholderText("e.g., CNTR-2024-001"), "CNTR-77");
-    const create = screen.getByRole("button", { name: "Create Container" });
+    const create = screen.getByRole("button", { name: "Add Container" });
     expect(create).toBeDisabled();
     expect(create).toHaveAttribute("title", "Your role cannot create factory containers.");
     expect(page.writes()).toEqual([]);
