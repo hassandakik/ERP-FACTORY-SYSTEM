@@ -38,8 +38,15 @@ function shareOfBalance(balance: number, total: number): number {
  * When the Pay From / Receive Into field is active, the sidebar and autocomplete offer
  * Cash / Bank / Loans ledger accounts + bank accounts only.
  */
-function usePayFromChoices(choices: PaymentReceiptTabValues["allAccounts"], sidebar: Account[]) {
-  const payFromKeys = useMemo(() => new Set(choices.map((a) => `${a.type}:${a.id}`)), [choices]);
+function usePayFromChoices({
+  payFromAccounts,
+  allAccounts,
+  filteredSidebarAccounts: sidebar,
+}: Pick<PaymentReceiptTabValues, "payFromAccounts" | "allAccounts" | "filteredSidebarAccounts">) {
+  const payFromKeys = useMemo(() => {
+    const choices = payFromAccounts ?? allAccounts;
+    return new Set(choices.map((a) => `${a.type}:${a.id}`));
+  }, [payFromAccounts, allAccounts]);
   const payFromSidebar = useMemo(
     () => sidebar.filter((a) => payFromKeys.has(`${a.type}:${a.id}`)),
     [sidebar, payFromKeys]
@@ -203,7 +210,7 @@ export function usePaymentReceiptTabModel({
   // Capped at 100% so a voucher larger than the balance simply fills the bar.
   const meterPct = shareOfBalance(accountBalance, usdTotal);
 
-  const { payFromKeys, payFromSidebar } = usePayFromChoices(payFromAccounts ?? allAccounts, filteredSidebarAccounts);
+  const { payFromKeys, payFromSidebar } = usePayFromChoices({ payFromAccounts, allAccounts, filteredSidebarAccounts });
 
   // Shared AccountSidebar props
   const sidebarProps = {
