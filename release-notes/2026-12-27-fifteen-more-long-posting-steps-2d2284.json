@@ -1,7 +1,0 @@
-{
-  "bump": "patch",
-  "created": "2026-12-27T10:41:09.184Z",
-  "changes": [
-    "Fifteen more long posting steps, such as undoing an account migration, finalizing a voucher and deleting a journal, are split into short named functions. Nothing changes on screen."
-  ]
-}
