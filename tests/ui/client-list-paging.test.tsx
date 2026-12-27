@@ -1,14 +1,20 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RefSacSaleRow, RefSacStockReport } from "@shared/factoryRefSacReportMath";
 import { setInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Tabs } from "@/components/ui/tabs";
 import { RefSacSalesReportTable } from "@/pages/factory/stock-query-workspace/RefSacReportTables";
 import { AdvancesTabTabsContentSection } from "@/pages/payroll/AdvancesTabTabsContentSection";
 import { SackOffloadSelection } from "@/pages/retail/RetailSackOffloadQuantities";
+
+const queryClient = new QueryClient();
+const Queries = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
 
 const names = (count: number) =>
   Array.from({ length: count }, (_, index) => `Item-${String(index + 1).padStart(3, "0")}`);
@@ -56,28 +62,40 @@ function Offload({ count }: { count: number }) {
   );
 }
 
-function deductions(count: number): ReactNode {
-  const props = {
-    deductionsLoading: false,
-    deleteWorkerDeductionMutation: { isPending: false, mutate: vi.fn() },
-    formatAmount: String,
-    formatDisplayDate: String,
-    recordChanges: { allowed: false },
-    setAddWorkerDeductionDialogOpen: vi.fn(),
-    workerDeductions: names(count).map((workerName, id) => ({
-      id,
-      workerId: id,
-      workerName,
-      amount: "1",
-      applied: false,
-    })),
-  } as unknown as ComponentProps<typeof AdvancesTabTabsContentSection>;
+function Deductions({ count }: { count: number }) {
+  const deleteWorkerDeductionMutation = useSaveAction({
+    mutationFn: async (_target: { workerId: number; deductionId: number }) => new Response(),
+    errorTitle: "Failed",
+  });
   return (
     <Tabs value="worker-deductions">
-      <AdvancesTabTabsContentSection {...props} />
+      <AdvancesTabTabsContentSection
+        deductionsLoading={false}
+        deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
+        formatAmount={String}
+        formatDisplayDate={String}
+        recordChanges={{ allowed: false, isCreateOnly: false, reason: null, canCreate: () => false }}
+        setAddWorkerDeductionDialogOpen={() => undefined}
+        workerDeductions={names(count).map((workerName, id) => ({ id, workerId: id, workerName, amount: "1" }))}
+      />
     </Tabs>
   );
 }
+
+const NO_STOCK: RefSacStockReport["totals"] = {
+  masterCount: 0,
+  openMasterCount: 0,
+  originalKg: "0",
+  remainingKg: "0",
+  availableCount: 0,
+  availableKg: "0",
+  soldCount: 0,
+  soldKg: "0",
+  voidedCount: 0,
+  physicalKg: "0",
+  availableSellingUsd: null,
+  nonUsdAvailableCount: 0,
+};
 
 function salesReport(count: number, priceVisible: boolean): RefSacStockReport {
   const sales = names(count).map((saleNumber, index): RefSacSaleRow => ({
@@ -98,7 +116,16 @@ function salesReport(count: number, priceVisible: boolean): RefSacStockReport {
     receiptNumber: null,
     reconciliation: "matched",
   }));
-  return { companyId: 1, priceVisible, stock: [], sales } as unknown as RefSacStockReport;
+  return {
+    companyId: 1,
+    locationId: null,
+    priceVisible,
+    stock: [],
+    totals: NO_STOCK,
+    sales,
+    salesSummary: null,
+    salesExcludedByContainer: false,
+  };
 }
 
 describe("lists split into pages on the screen", () => {
@@ -119,20 +146,16 @@ describe("lists split into pages on the screen", () => {
   });
 
   it("pages worker deductions by 100", () => {
-    const { rerender } = render(deductions(150));
+    const { rerender } = render(<Deductions count={150} />, { wrapper: Queries });
     expect(shown()).toEqual(["Item-001", "Item-100", 100]);
     press(/next/i);
     expect(shown()).toEqual(["Item-101", "Item-150", 50]);
-    rerender(deductions(40));
+    rerender(<Deductions count={40} />);
     expect(shown()).toEqual(["Item-001", "Item-040", 40]);
   });
 
   it("pages Ref-Sac sales by 50", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RefSacSalesReportTable report={salesReport(70, false)} />
-      </QueryClientProvider>
-    );
+    render(<RefSacSalesReportTable report={salesReport(70, false)} />, { wrapper: Queries });
     expect(shown()).toEqual(["Item-001", "Item-050", 50]);
     const bar = within(screen.getByTestId("pagination-bar"));
     fireEvent.click(bar.getByRole("button", { name: /next/i }));

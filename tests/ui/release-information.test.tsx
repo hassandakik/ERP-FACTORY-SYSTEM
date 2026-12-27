@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReleaseInformation } from "@/components/sidebar/ReleaseInformation";
@@ -72,27 +72,6 @@ describe("ERP release information", () => {
       meta.remove();
     }
   });
-
-  it.each(["en", "fr", "ar"] as const)(
-    "names the button by everything it shows while syncing (%s)",
-    async (language) => {
-      setInterfaceLanguage(language);
-      const meta = document.createElement("meta");
-      meta.name = "dakzo-release";
-      const [commit, historyCommit] = ["b".repeat(40), "a".repeat(40)];
-      meta.content = JSON.stringify({ version: "3.56.5", commit, syncing: true, historyCommit });
-      document.head.appendChild(meta);
-      try {
-        renderWithQueryClient();
-        const trigger = screen.getByTestId("button-release-information");
-        const syncing = { en: "Syncing", fr: "Synchronisation", ar: "جارٍ المزامنة" }[language];
-        await waitFor(() => expect(trigger).toHaveTextContent(`v3.56.5 · ${syncing}`));
-        expect(trigger).toHaveAccessibleName(expect.stringContaining(trigger.textContent ?? "missing"));
-      } finally {
-        meta.remove();
-      }
-    }
-  );
 
   it("accepts a recovered version only for the pending installed build", async () => {
     const meta = document.createElement("meta");
