@@ -10,16 +10,16 @@ import {
 } from "./gitExcelRows";
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, NextFunction, Request, Response } from "express";
-import { randomUUID } from "crypto";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../lib/uploadedWorkbook";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { containers } from "../../../shared/schema";
 import { eq, or, sql } from "drizzle-orm";
-import { gitUpload, importUndoStore, pruneImportUndoStore } from "./_helpers";
+import { gitUpload } from "./_helpers";
+import { lockTrackingImportsTx, saveImportUndoTx } from "../../services/importUndoSnapshots";
 import { STATUS_CANONICAL, toOptStr } from "./gitImportExcelParsing";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
@@ -86,7 +86,7 @@ export function registerGitExcelImportRoutes(app: Express) {
         let skipped = 0;
         let notFound = 0;
         const errors: string[] = [];
-        const collectUndoChanges = async () => {
+        const collectUndoChanges = async (tx: DbTransaction) => {
           const undoChanges: Array<{ id: number; containerNumber: string; prevData: Record<string, unknown> }> = [];
 
           const processSpreadsheetRow = async (i: number) => {
@@ -184,7 +184,7 @@ export function registerGitExcelImportRoutes(app: Express) {
 
             // Capture "before" snapshot for undo (only keys we're about to overwrite)
             const prevData: Record<string, unknown> = {};
-            const [current] = await db.select().from(containers).where(eq(containers.id, match.id)).limit(1);
+            const [current] = await tx.select().from(containers).where(eq(containers.id, match.id)).limit(1);
             function rememberCurrentValues() {
               if (current) {
                 for (const key of Object.keys(updateData)) {
@@ -195,29 +195,19 @@ export function registerGitExcelImportRoutes(app: Express) {
 
             rememberCurrentValues();
 
-            await db.update(containers).set(updateData).where(eq(containers.id, match.id));
+            await tx.update(containers).set(updateData).where(eq(containers.id, match.id));
             undoChanges.push({ id: match.id, containerNumber: ctrNum, prevData });
             updated++;
           };
           for (let i = 0; i < rawRows.length; i++) await processSpreadsheetRow(i);
           return undoChanges;
         };
-        const undoChanges = await collectUndoChanges();
+        const importId = await db.transaction(async (tx) => {
+          await lockTrackingImportsTx(tx, "git-containers");
+          return saveImportUndoTx(tx, selectedCompanyId, "git-containers", await collectUndoChanges(tx));
+        });
 
-        // Store a bounded undo snapshot. The shared sweeper reclaims
-        // expired snapshots even if nobody performs another import.
-        const importId = randomUUID();
-        pruneImportUndoStore();
-        if (undoChanges.length > 0) {
-          importUndoStore.set(importId, {
-            companyId: selectedCompanyId,
-            createdAt: Date.now(),
-            changes: undoChanges,
-          });
-          pruneImportUndoStore();
-        }
-
-        res.json({ updated, skipped, notFound, errors, importId: undoChanges.length > 0 ? importId : null });
+        res.json({ updated, skipped, notFound, errors, importId });
       } catch (err: unknown) {
         logger.error("[GIT import excel]", { error: err });
         res.status(errorStatus(err)).json({ message: getErrorMessage(err) });
