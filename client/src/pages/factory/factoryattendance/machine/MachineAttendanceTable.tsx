@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -129,13 +130,11 @@ function useAttendanceColumns(
 export function MachineAttendanceTable({ rows, from, to, selected, onSelect, disabled }: Props) {
   const { t } = useModuleTranslation(factoryCatalog);
   const [detail, setDetail] = useState<number | null>(null);
-  const [page, setPage] = useState(0);
   const access = useCanExportExcel("factory.payroll");
   const columns = useAttendanceColumns({ selected, onSelect, disabled }, (row) =>
     setDetail(detail === row.id ? null : row.id)
   );
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const shownPage = Math.min(page, pageCount - 1);
+  const { page, setPage, totalPages: pageCount, paginate } = useClientTablePagination(rows.length, PAGE_SIZE);
   const detailRow = rows.find((row) => row.id === detail);
   return (
     <div className="space-y-3">
@@ -161,25 +160,18 @@ export function MachineAttendanceTable({ rows, from, to, selected, onSelect, dis
       </div>
       <DataTable
         columns={columns}
-        rows={rows.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE)}
+        rows={paginate(rows)}
         rowKey={(row) => row.id}
         maxHeight="65vh"
         emptyMessage={t("factory.machineAttendanceTable.noScheduledPersonnelMatchTheseFilters")}
         aria-label={t("factory.machineAttendanceTable.factoryMachineAttendance")}
       />
       <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)}>
+        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
           {t("factory.machineAttendanceTable.previous")}
         </Button>
-        <span>
-          {t("factory.machineAttendanceTable.pageOfDays", { value: shownPage + 1, pageCount, count: rows.length })}
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={shownPage + 1 >= pageCount}
-          onClick={() => setPage(shownPage + 1)}
-        >
+        <span>{t("factory.machineAttendanceTable.pageOfDays", { value: page, pageCount, count: rows.length })}</span>
+        <Button size="sm" variant="outline" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>
           {t("factory.machineAttendanceTable.next")}
         </Button>
       </div>

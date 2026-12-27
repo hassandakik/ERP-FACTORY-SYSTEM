@@ -1,7 +1,7 @@
 import type { DeductionRecord } from "@/pages/factory/factoryadvancestab/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
-import { useEffect, useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { ViewUsd } from "@/components/ViewUsd";
 /**
  * DeductionsView — extracted sub-component.
@@ -95,10 +95,8 @@ export function DeductionsView() {
     pendingCount,
   } = useDeductionsViewState();
 
-  const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 100));
-  const currentPage = Math.min(page, pageCount);
-  useEffect(() => setPage(1), [filterWorker, filterStatus]);
+  const paging = useClientTablePagination(filtered.length, 100, `${filterWorker}|${filterStatus}`);
+  const { page: currentPage, setPage, totalPages: pageCount } = paging;
   if (isError)
     return (
       <div role="alert" className="space-y-2 p-4">
@@ -211,7 +209,7 @@ export function DeductionsView() {
                     ),
                 },
               ]}
-              rows={filtered.slice((currentPage - 1) * 100, currentPage * 100)}
+              rows={paging.paginate(filtered)}
               rowKey={(d) => d.id}
               loading={isLoading}
               loadingMessage={factoryPayrollText("factory-payroll.loading2")}

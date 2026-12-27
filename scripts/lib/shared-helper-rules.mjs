@@ -174,6 +174,13 @@ export const SHARED_HELPER_RULES = [
     use: "useDebounce(value, ms), or useDebouncedState(value, ms) to also clear at once, from client/src/hooks/use-debounce.ts",
   },
   {
+    id: "page-split",
+    roots: ["client/src"],
+    homes: ["client/src/hooks/use-client-table-pagination.ts"],
+    pattern: /\.slice\(\s*\(?\s*\w*[pP]age\w*(?:\s*-\s*1\s*\))?\s*\*/g,
+    use: "useClientTablePagination(total, pageSize) from client/src/hooks/use-client-table-pagination.ts",
+  },
+  {
     id: "stat-card",
     roots: ["client/src"],
     homes: ["client/src/components/StatCard.tsx"],

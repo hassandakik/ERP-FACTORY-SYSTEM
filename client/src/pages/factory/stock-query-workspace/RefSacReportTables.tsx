@@ -1,5 +1,6 @@
 import { labelSet } from "@/i18n/labelSet";
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useState, type ReactNode } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { PaginationBar } from "@/components/PaginationBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Label } from "@/components/ui/label";
@@ -209,37 +210,35 @@ function salesReportColumns(priceVisible: boolean): DataTableColumn<RefSacSaleRo
 
 export function RefSacStockReportTable({ report }: { report: RefSacStockReport }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const [page, setPage] = useState(0);
   const rules = useToolbarColumnRules(
     report.stock,
     refSacStockColumns,
     String(report.companyId),
     "ref-sac-stock",
     t("factory-stock.refSacStockColumn"),
-    () => setPage(0)
+    () => paging.resetPage()
   );
   const rows = rules.filteredRows;
-  const totalPages = Math.ceil(rows.length / PAGE);
-  const current = Math.min(page, Math.max(0, totalPages - 1));
+  const paging = useClientTablePagination(rows.length, PAGE);
   return (
     <div className="space-y-2">
       {rules.controls}
       <DataTable
         scrollLabel={t("factory-stock.independentMasterBaleAnd")}
         columns={stockReportColumns(report.priceVisible)}
-        rows={rows.slice(current * PAGE, (current + 1) * PAGE)}
+        rows={paging.paginate(rows)}
         rowKey={(row) => row.locationId + ":" + row.productId}
         emptyMessage={
           rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noIndependentStockMatches")
         }
       />
       <PaginationBar
-        page={current + 1}
-        totalPages={totalPages}
+        page={paging.page}
+        totalPages={paging.totalPages}
         total={rows.length}
         pageSize={PAGE}
         noun={t("factory-stock.stockRows")}
-        onPageChange={(value) => setPage(value - 1)}
+        onPageChange={paging.setPage}
       />
     </div>
   );
@@ -247,12 +246,7 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
 
 export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const [page, setPage] = useState(0);
   const [status, setStatus] = useState("all");
-  if (!report.priceVisible && status === "review") {
-    setStatus("all");
-    setPage(0);
-  }
   const byStatus = report.sales.filter(
     (row) => status === "all" || (status === "review" ? row.reconciliation === "review" : row.status === status)
   );
@@ -262,11 +256,14 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
     String(report.companyId),
     "ref-sac-sales",
     t("factory-stock.refSacSalesColumn"),
-    () => setPage(0)
+    () => paging.resetPage()
   );
   const filtered = rules.filteredRows;
-  const totalPages = Math.ceil(filtered.length / PAGE);
-  const current = Math.min(page, Math.max(0, totalPages - 1));
+  const paging = useClientTablePagination(filtered.length, PAGE);
+  if (!report.priceVisible && status === "review") {
+    setStatus("all");
+    paging.resetPage();
+  }
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -277,7 +274,7 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
             value={status}
             onValueChange={(value) => {
               setStatus(value);
-              setPage(0);
+              paging.resetPage();
             }}
           >
             <SelectTrigger id="ref-sac-sales-status" className="w-36">
@@ -296,35 +293,18 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
       <DataTable
         scrollLabel={t("factory-stock.refSacPosSale")}
         columns={salesReportColumns(report.priceVisible)}
-        rows={filtered.slice(current * PAGE, (current + 1) * PAGE)}
+        rows={paging.paginate(filtered)}
         rowKey={(row) => row.saleId}
         emptyMessage={rules.noMatches ? t("factory-stock.noRowsMatchThe") : t("factory-stock.noRefSacPos")}
       />
-      <SalesSection current={current} totalPages={totalPages} filtered={filtered} setPage={setPage} />
+      <PaginationBar
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={filtered.length}
+        pageSize={PAGE}
+        noun={t("factory-stock.sales")}
+        onPageChange={paging.setPage}
+      />
     </div>
-  );
-}
-
-function SalesSection({
-  current,
-  totalPages,
-  filtered,
-  setPage,
-}: {
-  current: number;
-  totalPages: number;
-  filtered: RefSacSaleRow[];
-  setPage: Dispatch<SetStateAction<number>>;
-}) {
-  const { t } = useModuleTranslation(factoryStockCatalog);
-  return (
-    <PaginationBar
-      page={current + 1}
-      totalPages={totalPages}
-      total={filtered.length}
-      pageSize={PAGE}
-      noun={t("factory-stock.sales")}
-      onPageChange={(value) => setPage(value - 1)}
-    />
   );
 }

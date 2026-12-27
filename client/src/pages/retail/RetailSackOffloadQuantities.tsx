@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -21,15 +22,13 @@ export function SackOffloadSelection({
   const { t } = useModuleTranslation(retailCatalog);
 
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
   const matches = sack.variants.filter((v) =>
     [v.name, v.category, v.color, v.size, v.barcode].some((s) => s.toLowerCase().includes(search.trim().toLowerCase()))
   );
-  const lastPage = Math.max(0, Math.ceil(matches.length / 50) - 1),
-    visiblePage = Math.min(page, lastPage);
+  const paging = useClientTablePagination(matches.length, 50);
   function searchChanged(value: string) {
     setSearch(value);
-    setPage(0);
+    paging.resetPage();
   }
   return (
     <section className="space-y-2 rounded-lg border p-3">
@@ -55,9 +54,7 @@ export function SackOffloadSelection({
                 disabled={disabled}
                 search={search}
                 setSearch={searchChanged}
-                visiblePage={visiblePage}
-                lastPage={lastPage}
-                setPage={setPage}
+                paging={paging}
                 matches={matches}
               />
             </>
@@ -75,9 +72,7 @@ type PartialProps = {
   disabled: boolean;
   search: string;
   setSearch: (value: string) => void;
-  visiblePage: number;
-  lastPage: number;
-  setPage: (value: number) => void;
+  paging: ReturnType<typeof useClientTablePagination>;
   matches: Variant[];
 };
 function PartialQuantities({
@@ -87,9 +82,7 @@ function PartialQuantities({
   disabled,
   search,
   setSearch,
-  visiblePage,
-  lastPage,
-  setPage,
+  paging: { page, setPage, totalPages, paginate },
   matches,
 }: PartialProps) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
@@ -125,25 +118,13 @@ function PartialQuantities({
           {t("retail.retailSackOffloadQuantities.clearQuantities")}
         </Button>
       </div>
-      <QuantityTable
-        choice={choice}
-        setChoice={setChoice}
-        disabled={disabled}
-        rows={matches.slice(visiblePage * 50, visiblePage * 50 + 50)}
-      />
+      <QuantityTable choice={choice} setChoice={setChoice} disabled={disabled} rows={paginate(matches)} />
       <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" disabled={!visiblePage} onClick={() => setPage(visiblePage - 1)}>
+        <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
           {t("retail.retailSackOffloadQuantities.previous")}
         </Button>
-        <span>
-          {tNode("retail.retailSackOffloadQuantities.pageOf", { value: visiblePage + 1, value2: lastPage + 1 })}
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={visiblePage === lastPage}
-          onClick={() => setPage(visiblePage + 1)}
-        >
+        <span>{tNode("retail.retailSackOffloadQuantities.pageOf", { value: page, value2: totalPages })}</span>
+        <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
           {t("retail.retailSackOffloadQuantities.next")}
         </Button>
       </div>
