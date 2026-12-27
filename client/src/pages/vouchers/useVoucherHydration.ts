@@ -1,4 +1,5 @@
-import { partiesReady, paymentSide, accountFor, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { partiesReady, paymentSide, samePaymentAccount, entryAmount } from "./voucherEntryHydration";
+import { savedLineAccount, savedLinesAreNamed } from "./savedLineAccounts";
 import { typedEntries } from "./voucherMoney";
 import { useEffect, useRef } from "react";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
@@ -39,13 +40,12 @@ export function useVoucherHydration({
     }
 
     if (hydratedVoucherIdRef.current === voucherToEdit.id) return;
-    // Wait until the always-fetched core account lists have settled so that
-    // lookups (e.g. ledgerAccounts.find) don't return undefined just because
-    // those queries haven't resolved yet.  Without this guard the effect can
-    // fire as soon as a fast-loading list (employees, fixedAssets) arrives and
-    // the idempotency ref then blocks re-hydration once the real lists load.
-    if (!ledgerAccountsFetched || !bankAccountsFetched) return;
-    if (!partiesReady(voucherToEdit.entries, factorySuppliersList.length, suppliersFetched, customersFetched)) return;
+    // The form fills once, so every account must have its name by then. Lines the server
+    // named need no list; only an unnamed line waits for the lists to settle.
+    if (!savedLinesAreNamed(voucherToEdit.entries, bankAccountsFetched)) {
+      if (!ledgerAccountsFetched || !bankAccountsFetched) return;
+      if (!partiesReady(voucherToEdit.entries, factorySuppliersList.length, suppliersFetched, customersFetched)) return;
+    }
     const paymentEntry = paymentSide(voucherToEdit, voucherToEdit.entries);
     if (!paymentEntry) return;
 
@@ -62,12 +62,12 @@ export function useVoucherHydration({
       accountType: paymentType,
       accountId: paymentId,
       accountName: paymentName,
-    } = accountFor(paymentEntry, lookups, true);
+    } = savedLineAccount(paymentEntry, lookups, "payment");
 
     const formEntries = typedEntries(voucherToEdit, voucherToEdit.entries)
       .filter((entry) => !samePaymentAccount(entry, paymentEntry))
       .map((entry) => ({
-        ...accountFor(entry, lookups, false),
+        ...savedLineAccount(entry, lookups, "line"),
         amount: entryAmount(entry, paymentEntry, voucherToEdit),
         narration: entry.narration || "",
       }))

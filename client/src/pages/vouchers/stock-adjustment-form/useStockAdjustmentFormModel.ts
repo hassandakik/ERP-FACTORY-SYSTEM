@@ -65,14 +65,15 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
       const formEntries = stockAdjustmentToEdit.items.map((item) => {
         const stockItem = stockItems.find((s) => s.id === item.stockItemId);
+        const named = voucherToEdit.adjustmentData?.items?.find((line) => line.stockItemId === item.stockItemId);
         const quantity = parseFloat(item.quantity || "0");
         const type: StockAdjustmentFormData["entries"][number]["type"] = quantity < 0 ? "CONSUME" : "PRODUCE";
         const absQuantity = Math.abs(quantity).toString();
         return {
           type,
           stockItemId: item.stockItemId || 0,
-          stockItemCode: stockItem?.code || "",
-          stockItemName: stockItem?.name || "",
+          stockItemCode: stockItem?.code || named?.stockItemCode || "",
+          stockItemName: stockItem?.name || named?.stockItemName || "",
           quantity: absQuantity,
           rate: item.rate || "0",
         };

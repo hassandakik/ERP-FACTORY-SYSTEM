@@ -23,6 +23,8 @@ describe("Bandwidth Phase 1 invalidation policy", () => {
       "/api/auth/logout",
       "/api/locations/12",
       "/api/ledger-accounts/7",
+      "/api/bank-accounts",
+      "/api/fixed-assets/4",
       "/api/factory/settings",
       "/api/factory/workers/9",
       "/api/factory/customers/31",

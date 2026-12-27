@@ -11,6 +11,7 @@ type TransferSource = ReturnType<typeof useStockTransferFormQueries>;
 
 function toFormEntry(
   item: StockTransferLineItem,
+  named: StockTransferLineItem | undefined,
   locations: TransferSource["locations"],
   stockItems: TransferSource["stockItems"]
 ) {
@@ -18,13 +19,20 @@ function toFormEntry(
   const stockItem = stockItems.find((s) => s.id === item.stockItemId);
   return {
     sourceLocationId: item.sourceLocationId || 0,
-    sourceLocationName: sourceLocation?.name || "",
+    sourceLocationName: sourceLocation?.name || named?.sourceLocationName || "",
     stockItemId: item.stockItemId || 0,
-    stockItemCode: stockItem?.code || "",
-    stockItemName: stockItem?.name || "",
+    stockItemCode: stockItem?.code || named?.stockItemCode || "",
+    stockItemName: stockItem?.name || named?.stockItemName || "",
     quantity: item.quantity || "0",
     rate: item.rate || "0",
   };
+}
+
+/** The same line on the voucher, which names items and locations this browser's lists may lack. */
+function namedLine(lines: StockTransferLineItem[] | undefined, item: StockTransferLineItem) {
+  return lines?.find(
+    (line) => line.stockItemId === item.stockItemId && line.sourceLocationId === item.sourceLocationId
+  );
 }
 
 /** Fills the form once with the saved transfer, and again after an approved revision changed it. */
@@ -54,7 +62,7 @@ export function useTransferHydration(
     if (matchesStockTransferEditItems()) {
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
       const formEntries = (stockTransferToEdit.items as StockTransferLineItem[]).map((item) =>
-        toFormEntry(item, locations, stockItems)
+        toFormEntry(item, namedLine(voucherToEdit?.transferData?.items, item), locations, stockItems)
       );
       stockTransferForm.reset({
         voucherDate: voucherToEdit ? parseDateLocal(voucherToEdit.voucherDate) : new Date(),

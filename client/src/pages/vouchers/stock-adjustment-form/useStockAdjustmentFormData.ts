@@ -1,5 +1,6 @@
 // Extracted from ./useStockAdjustmentFormModel.ts
 import { useRef } from "react";
+import { useEditSourceQuery } from "@/hooks/use-edit-source-query";
 import { useQuery } from "@tanstack/react-query";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -24,6 +25,14 @@ interface StockAdjustmentItemResponse {
   stockItemId: number;
   quantity: string;
   rate?: string;
+}
+
+/** The saved voucher; its lines name items this browser's item list may lack. */
+interface AdjustmentVoucher {
+  id: number;
+  voucherDate: string;
+  optional?: boolean;
+  adjustmentData?: { items?: { stockItemId: number; stockItemName?: string; stockItemCode?: string }[] } | null;
 }
 
 interface StockAdjustmentResponse {
@@ -55,7 +64,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     queryKey: [API.locations.list.path, selectedCompany?.id],
   });
 
-  const { data: voucherToEdit } = useQuery({
+  const { data: voucherToEdit } = useEditSourceQuery<AdjustmentVoucher>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => {
@@ -65,7 +74,7 @@ export function useStockAdjustmentFormData(voucherIdToEdit: StockAdjustmentFormP
     },
   });
 
-  const { data: stockAdjustmentToEdit } = useQuery<StockAdjustmentResponse>({
+  const { data: stockAdjustmentToEdit } = useEditSourceQuery<StockAdjustmentResponse>({
     queryKey: ["/api/stock-adjustments", voucherIdToEdit],
     enabled: !!voucherIdToEdit,
     queryFn: async () => loadStockAdjustmentToEdit(voucherIdToEdit),
