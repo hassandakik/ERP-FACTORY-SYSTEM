@@ -7,18 +7,13 @@ import { logger } from "../../../lib/logger";
 import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
-import {
-  factoryBaleProducts,
-  factoryBales,
-  factoryBaleWasteDispatches,
-  factoryCategories,
-  locations,
-} from "@shared/schema";
+import { factoryBales, factoryBaleWasteDispatches, locations } from "@shared/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../lib/sqlListPage";
+import { loadWasteProducts } from "../../../services/factory/employee-pos/loadWasteProducts";
 
 function groupBalesByDispatch(linkedBales: Array<Record<string, unknown>>): Map<number, unknown[]> {
   const balesByDispatch = new Map<number, unknown[]>();
@@ -82,29 +77,7 @@ export function registerWasteDispatchBaleHistoryRoutes(app: Express) {
 
         const search = (req.query.search as string) || "";
 
-        const allCategories = await db
-          .select()
-          .from(factoryCategories)
-          .where(eq(factoryCategories.companyId, companyId));
-        const wasteCategories = allCategories.filter((c) => {
-          const name = (c.name || "").toLowerCase();
-          return name.includes("garbage") || name.includes("wiper");
-        });
-        const wasteCategoryIds = new Set(wasteCategories.map((c) => c.id));
-
-        const allProducts = await db
-          .select()
-          .from(factoryBaleProducts)
-          .where(eq(factoryBaleProducts.companyId, companyId));
-        const wasteProductIds = new Set(
-          allProducts
-            .filter((p) => {
-              if (p.categoryId && wasteCategoryIds.has(p.categoryId)) return true;
-              if (p.articleCode?.startsWith("HMD16") || p.articleCode?.startsWith("H&M16")) return true;
-              return false;
-            })
-            .map((p) => p.id)
-        );
+        const { wasteProductIds, wasteCategories, allProducts, allCategories } = await loadWasteProducts(companyId);
 
         if (wasteProductIds.size === 0) {
           return res.json({ bales: [], categories: wasteCategories });

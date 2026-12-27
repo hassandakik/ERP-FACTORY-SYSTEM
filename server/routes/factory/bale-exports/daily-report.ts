@@ -20,9 +20,10 @@ import {
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { getUserHideAllCosts } from "../helpers/_helpersHelpers";
-import { factoryMixBatches, factoryDailyUsages, factorySettings } from "@shared/schema";
+import { factoryMixBatches, factoryDailyUsages } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { loadDailyReportUsage } from "../../../services/factory/bale-exports/loadDailyReportUsage";
 
 export function registerFactoryDailyReportRoutes(app: Express) {
   app.get("/api/factory/daily-report", requireAuth, async (req: Request, res: Response) => {
@@ -75,30 +76,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       const whereClause = allTime
         ? eq(factoryDailyUsages.companyId, companyId)
         : and(eq(factoryDailyUsages.companyId, companyId), sql`${factoryDailyUsages.usedDate} = ${dateParam}`);
-      const usages = await db
-        .select({
-          id: factoryDailyUsages.id,
-          mixBatchId: factoryDailyUsages.mixBatchId,
-          kgUsed: factoryDailyUsages.kgUsed,
-          operatorUser: factoryDailyUsages.operatorUser,
-          usedDate: factoryDailyUsages.usedDate,
-          notes: factoryDailyUsages.notes,
-          createdAt: factoryDailyUsages.createdAt,
-          batchCode: factoryMixBatches.batchCode,
-          batchName: factoryMixBatches.name,
-          costPerKg: factoryMixBatches.costPerKg,
-        })
-        .from(factoryDailyUsages)
-        .innerJoin(factoryMixBatches, eq(factoryDailyUsages.mixBatchId, factoryMixBatches.id))
-        .where(whereClause)
-        .orderBy(factoryDailyUsages.usedDate, factoryDailyUsages.createdAt);
-
-      const totalKgUsed = addInventoryValues(...usages.map((usage) => usage.kgUsed));
-      const [factoryConfig] = await db
-        .select({ hideAvgCost: factorySettings.hideAvgCost })
-        .from(factorySettings)
-        .where(eq(factorySettings.companyId, companyId))
-        .limit(1);
+      const { factoryConfig, usages, totalKgUsed } = await loadDailyReportUsage({ whereClause, companyId });
       const userHideAllCosts = await getUserHideAllCosts(req);
       const showCost = !factoryConfig?.hideAvgCost && !userHideAllCosts;
 

@@ -9,6 +9,7 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { serveAccountListForCompany } from "../../accounts/all";
 import { plusMoney } from "../../../lib/money";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { loadPosSalesSummary } from "../../../services/factory/docs-users/loadPosSalesSummary";
 
 export function registerSalesAnalyticsRoutes(app: Express) {
   // Keep account balances pinned to the Factory company. Shared ERP account
@@ -64,38 +65,7 @@ export function registerSalesAnalyticsRoutes(app: Express) {
       if (endDate) conditions.push(sql`${factoryPosSales.txDate} <= ${endDate}`);
 
       // Aggregate POS sales by customer (customerId may be null = walk-in)
-      const byCustomer = await db
-        .select({
-          customerId: factoryPosSales.customerId,
-          customerName: sql<string>`COALESCE(${customers.legalName}, ${factoryPosSales.customerName}, 'Walk-in / Cash')`,
-          sales: sql<number>`COUNT(${factoryPosSales.id})`,
-          totalAmount: sql<string>`COALESCE(SUM(${factoryPosSales.totalAmount}), '0')`,
-          depositAmount: sql<string>`COALESCE(SUM(${factoryPosSales.depositAmount}), '0')`,
-          cashSales: sql<string>`COALESCE(SUM(CASE WHEN ${factoryPosSales.paymentType} = 'CASH' THEN ${factoryPosSales.totalAmount} ELSE 0 END), '0')`,
-          creditSales: sql<string>`COALESCE(SUM(CASE WHEN ${factoryPosSales.paymentType} = 'CREDIT' THEN ${factoryPosSales.totalAmount} ELSE 0 END), '0')`,
-        })
-        .from(factoryPosSales)
-        .leftJoin(customers, eq(factoryPosSales.customerId, customers.id))
-        .where(and(...conditions))
-        .groupBy(factoryPosSales.customerId, customers.legalName, factoryPosSales.customerName)
-        .orderBy(sql`SUM(${factoryPosSales.totalAmount}) DESC`);
-
-      // Grand total
-      const [grand] = await db
-        .select({
-          sales: sql<number>`COUNT(${factoryPosSales.id})`,
-          totalAmount: sql<string>`COALESCE(SUM(${factoryPosSales.totalAmount}), '0')`,
-          depositAmount: sql<string>`COALESCE(SUM(${factoryPosSales.depositAmount}), '0')`,
-          cashSales: sql<string>`COALESCE(SUM(CASE WHEN ${factoryPosSales.paymentType} = 'CASH' THEN ${factoryPosSales.totalAmount} ELSE 0 END), '0')`,
-          creditSales: sql<string>`COALESCE(SUM(CASE WHEN ${factoryPosSales.paymentType} = 'CREDIT' THEN ${factoryPosSales.totalAmount} ELSE 0 END), '0')`,
-        })
-        .from(factoryPosSales)
-        .where(and(...conditions));
-
-      res.json({
-        byCustomer,
-        grand: grand ?? { sales: 0, totalAmount: "0", depositAmount: "0", cashSales: "0", creditSales: "0" },
-      });
+      res.json(await loadPosSalesSummary(conditions));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

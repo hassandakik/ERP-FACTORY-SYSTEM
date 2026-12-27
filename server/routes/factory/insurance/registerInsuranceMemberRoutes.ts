@@ -16,6 +16,7 @@ import { sendRouteError } from "./factoryInsuranceRoutesHelpers";
 import { findOrCreateLedger } from "../../../services/factory/insurance/factoryInsuranceHelpers";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createMemberInput, memberActionInput, updateMemberInput } from "../shared/factoryInsuranceRouteSchemas";
+import { deleteInsuranceMember } from "../../../services/factory/insurance/deleteInsuranceMember";
 
 export function registerInsuranceMemberRoutes(app: Express) {
   app.get("/api/insurance/members/:id/entries", requireAuth, async (req: Request, res: Response) => {
@@ -182,25 +183,7 @@ export function registerInsuranceMemberRoutes(app: Express) {
           .where(and(eq(insuranceMembers.id, id), eq(insuranceMembers.companyId, companyId)))
           .limit(1);
         if (!existing) return res.status(404).json({ message: "Member not found" });
-        await db
-          .delete(insuranceMembers)
-          .where(and(eq(insuranceMembers.id, id), eq(insuranceMembers.companyId, companyId)));
-        if (existing.ledgerAccountId) {
-          // Only an account with no postings and no opening balance is removed:
-          // deleting one that carries history drops its balance from every
-          // report, and the ledger_accounts delete guard refuses it.
-          await pool.query(
-            `UPDATE ledger_accounts la SET deleted_at = NOW()
-            WHERE la.id = $1 AND la.company_id = $2
-              AND COALESCE(la.opening_balance, 0) = 0
-              AND NOT EXISTS (
-                SELECT 1 FROM voucher_entries ve JOIN vouchers v ON v.id = ve.voucher_id
-                 WHERE ve.ledger_account_id = la.id AND v.deleted_at IS NULL
-              )`,
-            [existing.ledgerAccountId, companyId]
-          );
-        }
-        res.json({ success: true });
+        res.json(await deleteInsuranceMember({ id, companyId, existing }));
       } catch (error: unknown) {
         logger.error("DELETE /api/insurance/members/:id error:", { error });
         sendRouteError(res, error, "Failed to delete insurance member");

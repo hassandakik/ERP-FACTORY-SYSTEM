@@ -3,13 +3,14 @@ import type { Express } from "express";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
-import { statusReportTemplates, statusMetrics, statusReportRuns, statusMetricValues } from "@shared/schema";
+import { statusMetrics, statusReportRuns, statusMetricValues } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { refreshRunInput, saveRunValuesInput } from "./factoryStatusBuilderRoutesSchemas";
 import { registerStatusBuilderMetricRoutes } from "./registerStatusBuilderMetricRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { loadOrCreateStatusTemplate } from "../../../services/factory/status-builder/loadOrCreateStatusTemplate";
 
 // ─── Source data stubs ────────────────────────────────────────────────────────
 // Returns deterministic mock values per (sourceType, date).
@@ -60,55 +61,7 @@ export function registerFactoryStatusBuilderRoutes(app: Express) {
       const companyId = resolveRequestCompanyId(req);
       if (!companyId) return res.status(400).json({ error: "companyId required" });
 
-      let [template] = await db
-        .select()
-        .from(statusReportTemplates)
-        .where(eq(statusReportTemplates.companyId, companyId))
-        .limit(1);
-
-      if (!template) {
-        const [created] = await db
-          .insert(statusReportTemplates)
-          .values({ companyId, name: "Default Template" })
-          .returning();
-        template = created;
-
-        // Seed with the three sample metrics specified in the requirements
-        await db.insert(statusMetrics).values([
-          {
-            templateId: created.id,
-            name: "Production",
-            beforeSourceType: "manual",
-            sourceType: "production",
-            sourceField: "quantity",
-            operation: "sum",
-            filtersJson: {},
-            sortOrder: 0,
-          },
-          {
-            templateId: created.id,
-            name: "Stock In",
-            beforeSourceType: "manual",
-            sourceType: "stock_in",
-            sourceField: "quantity",
-            operation: "sum",
-            filtersJson: {},
-            sortOrder: 1,
-          },
-          {
-            templateId: created.id,
-            name: "In / Out Gate",
-            beforeSourceType: "manual",
-            sourceType: "gate",
-            sourceField: "quantity",
-            operation: "in_minus_out",
-            filtersJson: {},
-            sortOrder: 2,
-          },
-        ]);
-      }
-
-      res.json(template);
+      res.json(await loadOrCreateStatusTemplate(companyId));
     } catch (err: unknown) {
       sendHttpError(res, err);
     }

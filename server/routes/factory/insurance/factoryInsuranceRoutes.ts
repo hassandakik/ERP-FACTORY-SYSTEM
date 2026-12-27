@@ -6,7 +6,7 @@ import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { generateInput } from "../shared/factoryInsuranceRouteSchemas";
-import { insuranceMemberMonthlyAmounts, insuranceMembers } from "@shared/schema";
+import { insuranceMembers } from "@shared/schema";
 
 import { resolveRequestCompanyId } from "../../../services/security/requestCompanyScope";
 import type Decimal from "decimal.js";
@@ -16,6 +16,7 @@ import { findOrCreateLedger } from "../../../services/factory/insurance/factoryI
 import { registerInsuranceChargesAndImportPreviewRoutes } from "./registerInsuranceChargesAndImportPreviewRoutes";
 import { registerInsuranceImportApplyRoutes } from "./registerInsuranceImportApplyRoutes";
 import { generateInsuranceCharges } from "../../../services/factory/insurance/generateInsuranceCharges";
+import { loadMembersDueInsurance } from "../../../services/factory/insurance/loadMembersDueInsurance";
 
 export function registerFactoryInsuranceRoutes(app: Express) {
   registerInsuranceChargesAndImportPreviewRoutes(app);
@@ -42,30 +43,11 @@ function registerInsuranceGenerateRoutes(app: Express) {
         const periodStart = `${year}-${String(month).padStart(2, "0")}-01`;
         const lastDay = new Date(year, month, 0).getDate();
         const periodEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-        const members = await db
-          .select({
-            id: insuranceMembers.id,
-            name: insuranceMembers.name,
-            startDate: insuranceMembers.startDate,
-            amount: insuranceMembers.amount,
-            ledgerAccountId: insuranceMembers.ledgerAccountId,
-          })
-          .from(insuranceMembers)
-          .where(and(eq(insuranceMembers.companyId, companyId), eq(insuranceMembers.active, true)));
-        const monthlyAmounts = await db
-          .select({
-            memberId: insuranceMemberMonthlyAmounts.memberId,
-            amount: insuranceMemberMonthlyAmounts.amount,
-          })
-          .from(insuranceMemberMonthlyAmounts)
-          .where(
-            and(
-              eq(insuranceMemberMonthlyAmounts.companyId, companyId),
-              eq(insuranceMemberMonthlyAmounts.monthStart, periodStart)
-            )
-          );
-        const monthlyAmountByMember = new Map(monthlyAmounts.map((row) => [row.memberId, row.amount]));
-        const eligibleMembers = members.filter((member) => member.startDate <= periodEnd);
+        const { eligibleMembers, monthlyAmountByMember } = await loadMembersDueInsurance({
+          companyId,
+          periodStart,
+          periodEnd,
+        });
         if (eligibleMembers.length === 0) {
           return res.status(400).json({ message: "No active insurance members found for this period" });
         }

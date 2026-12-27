@@ -6,14 +6,9 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
-import {
-  containerDocuments,
-  containerDocumentTypes,
-  containerFreight,
-  containerFreightPayments,
-  containers,
-} from "@shared/schema";
+import { containerFreight, containerFreightPayments, containers } from "@shared/schema";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { loadReadableContainerDocuments } from "../../services/factory/loadReadableContainerDocuments";
 
 /**
  * These endpoints live below /api/factory for historical reasons but are used by
@@ -56,31 +51,7 @@ export function registerFactoryContainerReadAccessRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const rawDocs = await db
-        .select()
-        .from(containerDocuments)
-        .where(and(eq(containerDocuments.containerId, containerId), eq(containerDocuments.companyId, companyId)));
-      const docTypes = await db.select().from(containerDocumentTypes).orderBy(containerDocumentTypes.label);
-      const requiredTypes = docTypes.filter(
-        (docType) => docType.isRequired && (docType.companyId == null || docType.companyId === companyId)
-      );
-      const uploadedTypeIds = new Set(rawDocs.map((doc) => doc.docTypeId));
-
-      const documents = rawDocs.map((doc) => ({
-        ...doc,
-        fileData: undefined,
-        isGhost: !doc.storageKey && !doc.fileData,
-      }));
-
-      return res.json({
-        documents,
-        docTypes: docTypes.filter((docType) => docType.companyId == null || docType.companyId === companyId),
-        completeness: {
-          total: requiredTypes.length,
-          uploaded: requiredTypes.filter((docType) => uploadedTypeIds.has(docType.id)).length,
-          complete: requiredTypes.every((docType) => uploadedTypeIds.has(docType.id)),
-        },
-      });
+      return res.json(await loadReadableContainerDocuments({ containerId, companyId }));
     } catch (error: unknown) {
       return sendHttpError(res, error);
     }

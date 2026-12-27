@@ -20,20 +20,13 @@ import {
   pairLines,
   sessionPostingActor,
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
-import {
-  companies,
-  employeeGroupMembers,
-  employeeGroups,
-  employees,
-  locations,
-  salesItems,
-  vouchers,
-} from "@shared/schema";
+import { companies, employeeGroupMembers, employeeGroups, employees, locations, vouchers } from "@shared/schema";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { moneyString, parseMoneyInput } from "../../lib/money";
 import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { loadBonusSalesSummary } from "../../services/erp-payroll/loadBonusSalesSummary";
 export { resolveBonusSalesCompanyId } from "../../services/erp-payroll/payrollBonusCalculationData";
 
 export interface BonusLocationOption {
@@ -148,20 +141,7 @@ export function registerPayrollBonusRoutes(app: Express) {
         sql`${vouchers.voucherDate} >= ${startDate}`,
         sql`${vouchers.voucherDate} <= ${endDate}`,
       ];
-      const result = await db
-        .select({
-          totalSalesAmount: sql<string>`COALESCE(SUM(${salesItems.totalSales}), 0)`,
-          totalQuantity: sql<string>`COALESCE(SUM(${salesItems.quantity}), 0)`,
-        })
-        .from(salesItems)
-        .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-        .where(and(...conditions));
-      const loc = await db.select({ name: locations.name }).from(locations).where(eq(locations.id, locId)).limit(1);
-      return res.json({
-        totalSalesAmount: result[0]?.totalSalesAmount ?? "0",
-        totalQuantity: result[0]?.totalQuantity ?? "0",
-        locationName: loc[0]?.name ?? "",
-      });
+      return res.json(await loadBonusSalesSummary({ conditions, locId }));
     } catch (error: unknown) {
       logger.error("[/api/payroll/sales-summary]", { error: error });
       sendHttpError(res, error);

@@ -15,6 +15,7 @@ import { z } from "zod";
 import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
+import { loadGithubSettings } from "../../services/chatbot/loadGithubSettings";
 
 // The handler answers its own 400 when neither field is given.
 const updateGithubSettingsInput = {
@@ -34,26 +35,7 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const [urlRow, tokenRow] = await Promise.all([
-        db
-          .select({ value: systemSettings.value })
-          .from(systemSettings)
-          .where(eq(systemSettings.key, "github_repo_url"))
-          .limit(1),
-        db
-          .select({ value: systemSettings.value })
-          .from(systemSettings)
-          .where(eq(systemSettings.key, "github_token"))
-          .limit(1),
-      ]);
-
-      const baseUrl = urlRow[0]?.value ?? "";
-      const hasToken = !!tokenRow[0]?.value;
-
-      // Strip any embedded token from URL before returning (never expose token)
-      const safeUrl = baseUrl.replace(/https?:\/\/[^@]+@/, "https://");
-
-      res.json({ repoUrl: safeUrl, hasToken, configured: !!baseUrl });
+      res.json(await loadGithubSettings());
     } catch (error: unknown) {
       sendHttpError(res, error, UNEXPECTED_FAILURE);
     }

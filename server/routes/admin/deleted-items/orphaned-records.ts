@@ -13,8 +13,8 @@ import { requireAuth, requireNonPOS, requireRole } from "../../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sqlArray } from "../../../lib/sqlArray";
-import { vouchers, voucherEntries, locations } from "@shared/schema";
-import { eq, and, or, sql, isNull, isNotNull } from "drizzle-orm";
+import { vouchers, locations } from "@shared/schema";
+import { eq, and, or, sql, isNotNull } from "drizzle-orm";
 import {
   retireVouchersTx,
   sessionRetirementActor,
@@ -22,6 +22,7 @@ import {
 
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { reassignOrphanedRecords } from "../../../services/admin/deleted-items/reassignOrphanedRecords";
+import { loadOrphanedRecords } from "../../../services/admin/deleted-items/loadOrphanedRecords";
 
 const reassignInput = {
   query: emptyQuery,
@@ -41,58 +42,7 @@ export function registerOrphanedRecordRoutes(app: Express) {
       if (!companyId) return sendNoCompanySelected(res);
 
       // Find vouchers that have a locationId but the location is deleted or no longer exists
-      const orphanedVouchers = await db
-        .select({
-          id: vouchers.id,
-          voucherNumber: vouchers.voucherNumber,
-          voucherType: vouchers.voucherType,
-          voucherDate: vouchers.voucherDate,
-          locationId: vouchers.locationId,
-          locationName: vouchers.locationName,
-          totalAmount: vouchers.totalAmount,
-          description: vouchers.description,
-          createdAt: vouchers.createdAt,
-        })
-        .from(vouchers)
-        .leftJoin(locations, eq(vouchers.locationId, locations.id))
-        .where(
-          and(
-            eq(vouchers.companyId, companyId),
-            sql`${vouchers.locationId} IS NOT NULL`,
-            or(sql`${locations.id} IS NULL`, isNotNull(locations.deletedAt))
-          )
-        )
-        .orderBy(sql`${vouchers.createdAt} DESC`);
-
-      // Find unbalanced vouchers (debits != credits)
-      const unbalancedVouchers = await db
-        .select({
-          id: vouchers.id,
-          voucherNumber: vouchers.voucherNumber,
-          voucherType: vouchers.voucherType,
-          voucherDate: vouchers.voucherDate,
-          locationId: vouchers.locationId,
-          locationName: vouchers.locationName,
-          totalAmount: vouchers.totalAmount,
-          description: vouchers.description,
-          createdAt: vouchers.createdAt,
-          totalDebits: sql<string>`COALESCE(SUM(${voucherEntries.debitAmount}::numeric), 0)::text`,
-          totalCredits: sql<string>`COALESCE(SUM(${voucherEntries.creditAmount}::numeric), 0)::text`,
-          imbalance: sql<string>`(COALESCE(SUM(${voucherEntries.debitAmount}::numeric), 0) - COALESCE(SUM(${voucherEntries.creditAmount}::numeric), 0))::text`,
-        })
-        .from(vouchers)
-        .leftJoin(voucherEntries, eq(vouchers.id, voucherEntries.voucherId))
-        .where(and(eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)))
-        .groupBy(vouchers.id)
-        .having(
-          sql`ABS(COALESCE(SUM(${voucherEntries.debitAmount}::numeric), 0) - COALESCE(SUM(${voucherEntries.creditAmount}::numeric), 0)) > 0.01`
-        )
-        .orderBy(sql`${vouchers.createdAt} DESC`);
-
-      res.json({
-        orphanedVouchers,
-        unbalancedVouchers,
-      });
+      res.json(await loadOrphanedRecords(companyId));
     } catch (error: unknown) {
       sendHttpError(res, error);
     }

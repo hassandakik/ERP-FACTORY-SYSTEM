@@ -13,13 +13,7 @@ import { getCompanyId, type RentalModule } from "./shared";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { eq, and, inArray, isNull } from "drizzle-orm";
-import {
-  propertyUnits,
-  propertyMonthlyLedger,
-  ledgerAccounts,
-  rentalAutoTransferConfigs,
-  companies,
-} from "@shared/schema";
+import { propertyUnits, propertyMonthlyLedger, ledgerAccounts, rentalAutoTransferConfigs } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { createAutoTransferConfigInput, reverseAccrualInput } from "./rentalWriteRouteSchemas";
 import { sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
@@ -30,6 +24,7 @@ import { registerRentalReaccrueRoutes } from "./registerRentalReaccrueRoutes";
 import { registerAutoTransferRuleDeleteRoutes } from "./rentalAccrualConfigRoutesHelpers";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { reverseRentAccrual } from "../../services/rental/reverseRentAccrual";
+import { loadRentalAutoTransferConfig } from "../../services/rental/loadRentalAutoTransferConfig";
 
 export function registerRentalAccrualConfigRoutes(
   app: Express,
@@ -135,39 +130,7 @@ function registerRentalAccrualReversalRoutes(
       const companyId = getCompanyId(req);
       if (!companyId) return sendNoCompanySelected(res);
       // Return all configs for this company+module, enriched with names
-      const allCfgs = await db
-        .select()
-        .from(rentalAutoTransferConfigs)
-        .where(and(eq(rentalAutoTransferConfigs.companyId, companyId), eq(rentalAutoTransferConfigs.module, module)));
-
-      const enriched = await Promise.all(
-        allCfgs.map(async (cfg) => {
-          const [destCompany] = await db
-            .select({ name: companies.name })
-            .from(companies)
-            .where(eq(companies.id, cfg.destCompanyId));
-          const [destAccount] = await db
-            .select({ name: ledgerAccounts.name })
-            .from(ledgerAccounts)
-            .where(eq(ledgerAccounts.id, cfg.destLedgerAccountId));
-          const sourceIds = (cfg.sourceCashAccountIds ?? []) as number[];
-          let sourceAccountNames: { id: number; name: string }[] = [];
-          if (sourceIds.length > 0) {
-            sourceAccountNames = await db
-              .select({ id: ledgerAccounts.id, name: ledgerAccounts.name })
-              .from(ledgerAccounts)
-              .where(inArray(ledgerAccounts.id, sourceIds));
-          }
-          return {
-            ...cfg,
-            destCompanyName: destCompany?.name ?? null,
-            destAccountName: destAccount?.name ?? null,
-            sourceAccountNames,
-          };
-        })
-      );
-
-      res.json(enriched);
+      res.json(await loadRentalAutoTransferConfig({ companyId, module }));
     } catch (e: unknown) {
       sendHttpError(res, e);
     }

@@ -11,6 +11,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { savePlanInput, deletePlanInput } from "./factoryProductionPlannerRoutesHelpers";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { deleteProductionPlan } from "../../../services/factory/production-planner/deleteProductionPlan";
 
 function registerCopyPreviousPlanRoute(app: Express, getCompanyId: (req: Request) => number | null) {
   // ── GET — copy previous day's plan entries ──────────────────────────────────
@@ -270,18 +271,7 @@ export function registerProductionPlannerRoutes(app: Express) {
         if (!companyId) return sendNoCompanySelected(res);
         const { date } = validatedInput(req, deletePlanInput).params;
 
-        const planResult = await db.execute(sql`
-        SELECT id FROM factory_production_plans
-        WHERE company_id = ${companyId} AND plan_date = ${date}
-      `);
-        const planRows = Array.isArray(planResult) ? planResult : resultRows(planResult);
-        if (planRows[0]) {
-          const planId = Number(planRows[0].id);
-          await db.execute(sql`DELETE FROM factory_production_plan_entries WHERE plan_id = ${planId}`);
-          await db.execute(sql`DELETE FROM factory_production_plans WHERE id = ${planId}`);
-        }
-
-        res.json({ message: "Plan deleted" });
+        res.json(await deleteProductionPlan({ companyId, date }));
       } catch (e: unknown) {
         sendHttpError(res, e);
       }

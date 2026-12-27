@@ -20,6 +20,7 @@ import {
   agentParams,
   idOrText,
 } from "./registerGitAgentNoteAdjustmentRoutes";
+import { markAgentContainersPrepaid } from "../../services/git/markAgentContainersPrepaid";
 
 const setAllPrepaidInput = {
   params: agentParams,
@@ -88,17 +89,7 @@ export function registerGitAgentRoutes(app: Express) {
         }
         // Enforce uniqueness: no container can be prepaid for two agents at once for same company.
         // We simply replace the list for this agent atomically.
-        await db.execute(
-          sql`DELETE FROM git_prepaid_designations WHERE company_id = ${companyId} AND agent_name = ${agentName}`
-        );
-        for (const cid of containerIds) {
-          await db.execute(
-            sql`INSERT INTO git_prepaid_designations (company_id, agent_name, container_id, designated_by)
-              VALUES (${companyId}, ${agentName}, ${cid}, ${userId})
-              ON CONFLICT (company_id, agent_name, container_id) DO NOTHING`
-          );
-        }
-        res.json({ ok: true, count: containerIds.length });
+        res.json(await markAgentContainersPrepaid({ companyId, agentName, containerIds, userId }));
       } catch (err: unknown) {
         sendHttpError(res, err);
       }
