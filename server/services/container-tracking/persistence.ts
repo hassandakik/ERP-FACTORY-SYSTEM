@@ -1,10 +1,8 @@
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { containers, containerTrackingEvents, containerTrackingChecks } from "../../../shared/schema";
 import { and, eq, desc, isNotNull, isNull } from "drizzle-orm";
-import { normaliseEvents, type ParcelsAppShipment } from "../../lib/parcelsAppClient";
-import type { CarrierTrackResult } from "../../lib/trackingProviders/types";
+import { trackingRecorder } from "./tracking-recorder";
 
 export async function backfillEtaFromEvents(containerId: number): Promise<void> {
   const [row] = await db
@@ -28,80 +26,14 @@ export async function backfillEtaFromEvents(containerId: number): Promise<void> 
   }
 }
 
-// ─── Event persistence ─────────────────────────────────────────────────────────
+const recorder = trackingRecorder({
+  logPrefix: "[ContainerTracking]",
+  insertEvent: (values) => db.insert(containerTrackingEvents).values(values).onConflictDoNothing(),
+  insertCheck: (values) => db.insert(containerTrackingChecks).values(values),
+  updateSchedule: (containerId, patch) => db.update(containers).set(patch).where(eq(containers.id, containerId)),
+});
 
-export async function saveDirectEvents(containerId: number, result: CarrierTrackResult): Promise<void> {
-  if (result.events.length === 0) return;
-
-  for (const ev of result.events) {
-    try {
-      await db
-        .insert(containerTrackingEvents)
-        .values({
-          containerId,
-          provider: result.provider,
-          eventTime: ev.date,
-          eventStatus: ev.status,
-          eventLocation: ev.location,
-          eventDescription: ev.description,
-          rawEventJson: { provider: result.provider, ...ev },
-        })
-        .onConflictDoNothing();
-    } catch (err: unknown) {
-      logger.warn("[ContainerTracking] Direct event save warn:", { error: getErrorMessage(err) });
-    }
-  }
-}
-
-export async function saveParcelsAppEvents(containerId: number, shipment: ParcelsAppShipment): Promise<void> {
-  const events = normaliseEvents(shipment);
-  if (events.length === 0) return;
-
-  for (const ev of events) {
-    let eventTime: Date | null = null;
-    if (ev.date) {
-      const d = new Date(ev.date);
-      if (!isNaN(d.getTime())) eventTime = d;
-    }
-    try {
-      await db
-        .insert(containerTrackingEvents)
-        .values({
-          containerId,
-          provider: "parcelsapp",
-          eventTime,
-          eventStatus: ev.status,
-          eventLocation: ev.location,
-          eventDescription: ev.description,
-          rawEventJson: ev,
-        })
-        .onConflictDoNothing();
-    } catch (err: unknown) {
-      logger.warn("[ContainerTracking] ParcelsApp event save warn:", { error: getErrorMessage(err) });
-    }
-  }
-}
-
-export async function saveTrackingCheck(
-  containerId: number,
-  provider: string,
-  status: string,
-  errorMessage: string | null,
-  rawResponse: unknown
-): Promise<void> {
-  try {
-    await db.insert(containerTrackingChecks).values({
-      containerId,
-      provider,
-      status,
-      checkedAt: new Date(),
-      errorMessage,
-      rawResponseJson: rawResponse,
-    });
-  } catch (err: unknown) {
-    logger.warn("[ContainerTracking] Check record save warn:", { error: getErrorMessage(err) });
-  }
-}
+export const { saveDirectEvents, saveParcelsAppEvents, saveTrackingCheck, setSchedulerMeta } = recorder;
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

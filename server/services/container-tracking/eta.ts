@@ -2,18 +2,8 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { containers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
-import { deriveEstimatedDeliveryDate, type ParcelsAppShipment } from "../../lib/parcelsAppClient";
-import type { TrackingEvent } from "../../lib/trackingProviders/types";
 
-export function resolveEtaFromProvider(
-  providerEta: string | null,
-  _events: TrackingEvent[] | undefined,
-  currentEta: string | null
-): { eta: string | null; source: "api" | "manual" | null } {
-  if (providerEta) return { eta: providerEta, source: "api" };
-  if (currentEta) return { eta: currentEta, source: "manual" };
-  return { eta: null, source: null };
-}
+export { resolveEtaFromProvider, resolveEtaFromShipment } from "./tracking-rules";
 
 /** Log ETA resolution so field updates are visible in server output.
  *  Does NOT log raw API payloads or secrets. */
@@ -32,21 +22,6 @@ export function logEtaResolution(
       ` final=${finalEta ?? "—"} src=${source ?? "—"}` +
       (changed ? " [UPDATED]" : "")
   );
-}
-
-/**
- * Resolve the best ETA from a ParcelsApp/scraper shipment result.
- * Uses deriveEstimatedDeliveryDate (which already falls back to state dates),
- * then falls back to the existing DB value. NEVER blanks an existing ETA.
- */
-export function resolveEtaFromShipment(
-  shipment: ParcelsAppShipment,
-  currentEta: string | null
-): { eta: string | null; source: "api" | "manual" | null } {
-  const derived = deriveEstimatedDeliveryDate(shipment);
-  if (derived) return { eta: derived, source: "api" };
-  if (currentEta) return { eta: currentEta, source: "manual" };
-  return { eta: null, source: null };
 }
 
 /**
