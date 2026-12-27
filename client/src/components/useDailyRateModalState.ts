@@ -1,4 +1,5 @@
 // Extracted from ./DailyRateModal.tsx
+import { formatDate } from "@/lib/format";
 import { useState, useEffect } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
 import { apiRequest } from "@/lib/queryClient";
@@ -68,9 +69,7 @@ export function useDailyRateModalState(companyId: DailyRateModalProps["companyId
     previousRate?.rate && companyRateValueSchema.safeParse(String(previousRate.rate)).success
       ? Number(previousRate.rate)
       : null;
-  const previousRateDate = previousRate?.effectiveDate
-    ? new Date(previousRate.effectiveDate).toLocaleDateString()
-    : null;
+  const previousRateDate = previousRate?.effectiveDate ? formatDate(previousRate.effectiveDate) : null;
 
   // -------------------------------------------------------------------------
   // Decide whether to show the modal.

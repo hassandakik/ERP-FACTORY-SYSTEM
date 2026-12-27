@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
 import { subDays } from "date-fns";
@@ -45,11 +46,6 @@ function selectPreset(preset: RangePreset, today: string): ProductionExportDates
     start: localDateStr(subDays(parseLocalDate(today), 27)),
     end: today,
   };
-}
-
-function displayDate(value: string): string {
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year}`;
 }
 
 type RangePreset = "this" | "last" | "four";
@@ -187,7 +183,7 @@ export function ProductionExcelRangeDialog({
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm" aria-live="polite">
           <div className="font-medium">{tr("exportSelectedDates")}</div>
           <div className="mt-1 font-semibold tabular-nums">
-            {draftStart ? `${displayDate(draftStart)} — …` : `${displayDate(dates.start)} — ${displayDate(dates.end)}`}
+            {draftStart ? `${formatDate(draftStart)} — …` : `${formatDate(dates.start)} — ${formatDate(dates.end)}`}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{tr("exportRangeLimit")}</p>
           {rangeError && (

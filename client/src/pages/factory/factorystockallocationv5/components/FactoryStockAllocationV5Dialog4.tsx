@@ -1,4 +1,4 @@
-import { formatNamedDate } from "@/lib/format/namedDates";
+import { formatDayMonth } from "@/lib/format";
 import { Loader2, AlertTriangle, CheckCircle2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,7 +107,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                         <span className="text-muted-foreground ms-0.5">{t("factory-sales.bales3")}</span>
                       </div>
                       <div className="text-end text-muted-foreground tabular-nums">
-                        {formatNamedDate(order.createdAt, "day")}
+                        {formatDayMonth(order.createdAt)}
                       </div>
                       <div>
                         <Badge variant="outline" className="text-[11px] h-4 px-1">

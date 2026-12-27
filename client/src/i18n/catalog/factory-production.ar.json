@@ -1645,5 +1645,7 @@
   "factory-production.mixBatchCount_other": "{count} دفعة",
   "factory-production.mixBatchCount_two": "دفعتان",
   "factory-production.mixBatchCount_few": "{count} دفعات",
-  "factory-production.noneCapital": "لا يوجد"
+  "factory-production.noneCapital": "لا يوجد",
+  "factory-production.exportLegend": "الأخضر = أعلى شهر     |     الأحمر = أدنى شهر     |     انقر على الأعداد = لاستعراض أوراق العمل داخل ملف Excel هذا",
+  "factory-production.exportSnapshotNote": "هذه الورقة جزء من لقطة الإنتاج المصدّرة. انقر على الكميات المسطّرة لفتح ورقة العمل التالية."
 }

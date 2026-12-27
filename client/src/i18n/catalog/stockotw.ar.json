@@ -108,5 +108,6 @@
   "stockotw.units": "{totalQty} وحدة",
   "stockotw.units2": "{round} وحدة",
   "stockotw.viewAll": "عرض الكل",
-  "stockotw.uncategorized": "غير مصنف"
+  "stockotw.uncategorized": "غير مصنف",
+  "stockotw.exportedOn": "تاريخ التصدير: {date}"
 }

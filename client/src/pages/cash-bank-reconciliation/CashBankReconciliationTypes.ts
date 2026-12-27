@@ -100,10 +100,6 @@ export async function upload(path: string, body: FormData) {
   return output;
 }
 
-export function fmt(value: string | null) {
-  return value === null ? cashBankReconciliationText("cash-bank-reconciliation.unverified") : value;
-}
-
 export function exact(a: string, b: string): boolean {
   const aa = Number(a),
     bb = Number(b);

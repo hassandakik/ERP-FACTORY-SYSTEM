@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
@@ -148,7 +149,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
           <h1>{m.selectedTransporter?.name ?? t("transporterstatement.transporter")}</h1>
           <p>
             {tNode("transporterstatement.statementOfAccountsPrinted", {
-              toLocaleDateString: new Date().toLocaleDateString(),
+              toLocaleDateString: formatDate(new Date()),
             })}
           </p>
         </div>
@@ -191,7 +192,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
         {/* Print footer */}
         <div className="print-footer hidden print:block">
           {tNode("transporterstatement.printedOn", {
-            value: new Date().toLocaleString(),
+            value: formatDateTime(new Date()),
             name: m.selectedTransporter?.name,
           })}
         </div>

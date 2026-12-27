@@ -1,5 +1,5 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { SafeStyle } from "@/components/SafeStyle";
 import { format } from "date-fns";
 import { usePOSCustomersState } from "./usePOSCustomersState";
@@ -76,7 +76,7 @@ export function POSCustomersSection({
           <div style={{ fontSize: "14pt", fontWeight: "900" }}>{mt("pos.pOSCustomersSection.customerStatement")}</div>
           <div style={{ fontSize: "10pt", color: "#555" }}>{selectedCompany?.name}</div>
           <div style={{ fontSize: "9pt", color: "#777", marginTop: "2px" }}>
-            {mt("pos.pOSCustomersSection.printed")} {formatDatePattern(new Date(), "dd MMM yyyy")}
+            {mt("pos.pOSCustomersSection.printed")} {formatDate(new Date())}
           </div>
         </div>
         <div style={{ marginBottom: "10px", padding: "8px", border: "1px solid #ddd", borderRadius: "4px" }}>

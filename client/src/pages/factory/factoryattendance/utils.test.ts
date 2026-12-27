@@ -10,7 +10,6 @@
 import { describe, expect, it } from "vitest";
 import {
   escHtml,
-  formatDate,
   generateDateRange,
   generateRangePrintHtml,
   generateWeeklyBlankSheetHtml,
@@ -94,20 +93,11 @@ describe("weeks", () => {
   });
 
   it("labels a week by its first and last day", () => {
-    expect(weekLabel(getWeekDays("2026-03-04"))).toBe("Mar 2 – Mar 7, 2026");
+    expect(weekLabel(getWeekDays("2026-03-04"))).toBe("03/02/2026 – 03/07/2026");
   });
 });
 
 describe("display helpers", () => {
-  it("formats a date without shifting it", () => {
-    expect(formatDate("2026-03-04")).toContain("2026");
-    expect(formatDate("2026-03-04")).toContain("4");
-  });
-
-  it("returns the input when it is not a date", () => {
-    expect(formatDate("not-a-date")).toBe("Invalid Date");
-  });
-
   it("escapes the characters that would break the printed markup", () => {
     expect(escHtml('<script>&"')).toBe("&lt;script&gt;&amp;&quot;");
   });

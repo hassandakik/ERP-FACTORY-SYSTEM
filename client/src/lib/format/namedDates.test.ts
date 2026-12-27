@@ -17,7 +17,7 @@ describe("dates and times in the interface language", () => {
   });
 
   it("shows nothing for a missing or invalid date", () => {
-    expect(formatNamedDate("not a date", "day")).toBe("");
+    expect(formatNamedDate("not a date", "month")).toBe("");
   });
 
   it("translates a generated training guide around the page name", () => {

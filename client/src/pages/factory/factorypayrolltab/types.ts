@@ -101,7 +101,6 @@ export interface BatchRowProps {
   setUndoTargetId: (id: number) => void;
   setDeleteTargetId: (id: number) => void;
   setDeleteBatchGroup: (g: PayrollGroup) => void;
-  formatDisplayDate: (d: string | Date) => string;
   condensed?: boolean;
   isDeveloper?: boolean;
 }

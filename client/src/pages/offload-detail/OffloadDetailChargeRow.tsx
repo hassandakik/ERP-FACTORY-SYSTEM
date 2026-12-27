@@ -1,21 +1,14 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./OffloadDetail.tsx to keep that module under the source-size cap.
 import { Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 
-export function formatNumber(value: number) {
-  if (isNaN(value)) return "—";
-  return formatNumberInLanguage(value, { maximumFractionDigits: 3 });
-}
-
 export function formatDisplayDate(date: Date) {
-  return formatDatePattern(date, "dd MMM yyyy");
+  return formatDate(date);
 }
 
 export interface OffloadItem {

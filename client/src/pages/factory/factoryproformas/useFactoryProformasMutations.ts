@@ -1,4 +1,4 @@
-import { formatNamedDate } from "@/lib/format/namedDates";
+import { formatDate } from "@/lib/format";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
@@ -212,10 +212,10 @@ export function useFactoryProformasMutations({
     const created = createdAt ? new Date(createdAt) : null;
     const updated = updatedAt ? new Date(updatedAt) : null;
     if (updated && created && updated.getTime() - created.getTime() > 60_000) {
-      return { label: t("factory-sales.edited"), value: formatNamedDate(updated, "dayYear") };
+      return { label: t("factory-sales.edited"), value: formatDate(updated) };
     }
     if (created) {
-      return { label: t("factory-sales.created"), value: formatNamedDate(created, "dayYear") };
+      return { label: t("factory-sales.created"), value: formatDate(created) };
     }
     return { label: "", value: "" };
   };

@@ -1,6 +1,6 @@
 // Extracted from ./AuditLogUtils.tsx: display formatting of audited business values.
-import { interfaceLocale } from "@/lib/format/formatSettings";
-import { BUSINESS_FIELD_LABELS, fieldLabel, fmtDate } from "./normalizeAuditChanges";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { BUSINESS_FIELD_LABELS, fieldLabel } from "./normalizeAuditChanges";
 import { formatNumber } from "@/lib/format/numbers";
 import { settingsEditLogText } from "@/i18n/catalog/settings-edit-log";
 
@@ -20,7 +20,7 @@ function fmtFlagValue(field: string, value: unknown): string | null {
 
 function fmtTimestampValue(field: string, value: unknown): string | null {
   if (field === "occurredAt" && (typeof value === "number" || /^\d{11,}$/.test(String(value)))) {
-    return fmtDate(Number(value));
+    return formatDateTime(Number(value), { placeholder: "—" });
   }
   return null;
 }
@@ -37,8 +37,8 @@ function fmtDateLikeValue(lowerField: string, value: unknown): string | null {
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) return null;
   return /[T\s]\d{2}:\d{2}/.test(String(value)) || lowerField.endsWith("at")
-    ? fmtDate(date)
-    : date.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric", year: "numeric" });
+    ? formatDateTime(date, { placeholder: "—" })
+    : formatDate(String(value));
 }
 
 function fmtNumericValue(lowerField: string, value: unknown): string | null {

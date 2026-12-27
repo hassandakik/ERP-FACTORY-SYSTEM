@@ -1,5 +1,5 @@
 // Extracted from ./ProductionBonusWeeklySheet.tsx to keep that module under the source-size cap.
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDatePattern, formatDayMonth } from "@/lib/format";
 import { useMemo } from "react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { bonusText } from "@/i18n/factoryProductionBonusCheckoutTranslations";
@@ -32,7 +32,7 @@ export function productionSheetWorkdays(from: string, to: string): string[] {
   }).filter(isProductionWorkday);
 }
 
-export const dayLabel = (date: string) => formatDatePattern(date, "EEE, d MMM");
+export const dayLabel = (date: string) => `${formatDatePattern(date, "EEE")}, ${formatDayMonth(date)}`;
 
 export const dollars = (amount: number) =>
   amount.toLocaleString("en-US", {

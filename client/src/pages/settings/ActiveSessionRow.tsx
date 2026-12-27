@@ -1,6 +1,6 @@
 // Extracted from ./ActiveSessionsTab.tsx: one signed-in session with its device, location and revoke button.
 import { CodeLabel } from "@/components/CodeLabel";
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,9 +61,7 @@ function SessionDetails({ session }: { session: ActiveSession }) {
   const browser = parseBrowser(session.userAgent);
   const os = parseOS(session.userAgent);
   const expiresIn = session.expires ? formatDistanceToNow(new Date(session.expires), { addSuffix: true }) : "unknown";
-  const loginAtFormatted = session.loginAt
-    ? formatDatePattern(new Date(session.loginAt), "MMM d, yyyy 'at' h:mm a")
-    : null;
+  const loginAtFormatted = session.loginAt ? formatDateTime(session.loginAt) : null;
 
   const location = [session.city, session.country].filter(Boolean).join(", ");
 

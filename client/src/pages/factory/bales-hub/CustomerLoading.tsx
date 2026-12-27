@@ -1,3 +1,4 @@
+import { formatQuantity, formatCount, formatNumber } from "@/lib/format";
 import { Loader2, ShoppingCart, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -5,7 +6,6 @@ import { CustomerLoadingSummaryCards } from "./CustomerLoadingSummaryCards";
 import { CustomerLoadingColumnsDialog } from "./CustomerLoadingColumnsDialog";
 import { CustomerLoadingProformaDialog } from "./CustomerLoadingProformaDialog";
 import { CustomerLoadingHistoryDialog } from "./CustomerLoadingHistoryDialog";
-import { formatMoney, formatNumber } from "../shared/customerLoadingFormat";
 import { COLUMN_OPTIONS } from "./customerLoadingTypes";
 import { useCustomerLoadingState } from "./useCustomerLoadingState";
 import { CustomerLoadingCardSection } from "./CustomerLoadingCardSection";
@@ -145,7 +145,7 @@ export default function CustomerLoading() {
         </Card>
       ) : (
         <>
-          <CustomerLoadingSummaryCards summary={summary} formatNumber={formatNumber} />
+          <CustomerLoadingSummaryCards summary={summary} />
 
           <CustomerLoadingProductList
             availableNegativeFilter={availableNegativeFilter}
@@ -201,11 +201,11 @@ export default function CustomerLoading() {
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <span>{tNode("factory-stock.readyProducts", { lines: <strong>{selectedTotals.lines}</strong> })}</span>
               <span>
-                {tNode("factory-stock.bales", { quantity: <strong>{formatNumber(selectedTotals.quantity)}</strong> })}
+                {tNode("factory-stock.bales", { quantity: <strong>{formatCount(selectedTotals.quantity)}</strong> })}
               </span>
-              <span>{tNode("factory-stock.kg", { kg: <strong>{formatNumber(selectedTotals.kg, 1)}</strong> })}</span>
+              <span>{tNode("factory-stock.kg", { kg: <strong>{formatQuantity(selectedTotals.kg, 1)}</strong> })}</span>
               <span>
-                {tNode("factory-stock.total", { amount: <strong>{formatMoney(selectedTotals.amount)}</strong> })}
+                {tNode("factory-stock.total", { amount: <strong>{formatNumber(selectedTotals.amount)}</strong> })}
               </span>
               {hasInvalidSelectedLine && (
                 <span className="text-destructive">{t("factory-stock.fixSelectedLinesBefore")}</span>

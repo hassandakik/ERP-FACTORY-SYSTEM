@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { paymentDayKey } from "./rentalReportingPresentation";
 import type { RentalModule } from "./rentalModulePolicy";
 import { propertiesText } from "@/i18n/catalog/properties";
@@ -7,7 +7,7 @@ import { propertiesText } from "@/i18n/catalog/properties";
 export function rentalPaymentDateLabel(rawDate: string): string {
   const day = paymentDayKey(rawDate);
   if (!day) return rawDate || "—";
-  return formatDatePattern(day, "dd MMM yyyy");
+  return formatDate(day);
 }
 
 /** A single presentation policy; server authorization is authoritative. */

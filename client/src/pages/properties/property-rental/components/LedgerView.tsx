@@ -1,9 +1,8 @@
-import { monthShortName, formatDatePattern } from "@/lib/format/dates";
+import { monthShortName, formatDate } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CalendarDays, Wrench } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-
 import type { FormerRentalStatement } from "@shared/formerRentalStatement";
 import type { Contract, LedgerRow, Payment } from "../types";
 import { billingDayLabel } from "../utils";
@@ -138,7 +137,7 @@ function LedgerView(props: {
             <tbody>
               {postedPayments.map((p) => (
                 <tr key={p.id} className="border-t" data-testid={`row-rent-payment-${p.id}`}>
-                  <td className="px-2 py-1">{formatDatePattern(new Date(p.paymentDate), "dd MMM yyyy")}</td>
+                  <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
                   </td>
@@ -187,7 +186,7 @@ function LedgerView(props: {
                   className="border-t border-warning-soft-border"
                   data-testid={`row-scheduled-payment-${p.id}`}
                 >
-                  <td className="px-2 py-1">{formatDatePattern(new Date(p.paymentDate), "dd MMM yyyy")}</td>
+                  <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
                   </td>
@@ -232,7 +231,7 @@ function LedgerView(props: {
                   className="border-t border-purple-100 dark:border-purple-900"
                   data-testid={`row-guarantee-payment-${p.id}`}
                 >
-                  <td className="px-2 py-1">{formatDatePattern(new Date(p.paymentDate), "dd MMM yyyy")}</td>
+                  <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>
                   <td className="px-2 py-1">
                     {monthShortName(p.forMonth)} {p.forYear}
                   </td>

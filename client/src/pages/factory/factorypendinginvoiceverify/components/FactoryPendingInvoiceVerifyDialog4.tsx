@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import type { FinalizePreview } from "@/pages/factory/factorypendinginvoiceverify/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -5,7 +6,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckCircle } from "lucide-react";
-import { fmtNum } from "../utils";
+
 import type { useFactoryPendingInvoiceVerifyModel } from "../useFactoryPendingInvoiceVerifyModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
@@ -53,7 +54,7 @@ export function FactoryPendingInvoiceVerifyDialog4({ model }: { model: Model }) 
                       header: t("factory-sales.weightKg"),
                       numeric: true,
                       className: "font-mono text-sm",
-                      cell: (b) => fmtNum(b.weightKg),
+                      cell: (b) => formatNumber(b.weightKg),
                     },
                     {
                       id: "location",

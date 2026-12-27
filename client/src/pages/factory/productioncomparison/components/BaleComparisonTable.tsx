@@ -1,13 +1,16 @@
+import { formatQuantity, formatNumber } from "@/lib/format";
 import type { ProductionComparisonModel } from "../useProductionComparisonModel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { fmtKg, fmtNum } from "../utils";
 import { DiffCell } from "./DiffCell";
 import { WorkerSummaryHover } from "./WorkerSummaryHover";
 import { useProductionArticleColumnRules } from "../productionComparisonColumnRules";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+
+const PERIOD_A_CELL = "px-4 py-2.5 text-end tabular-nums font-semibold text-foreground";
+const PERIOD_B_CELL = "px-4 py-2.5 text-end tabular-nums text-muted-foreground";
 
 export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
@@ -139,19 +142,15 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                         <td className="px-3 py-2.5 border-e border-border/30">
                           <WorkerSummaryHover workers={workerSummary} labelA={m.labelA} labelB={m.labelB} />
                         </td>
-                        <td className="px-4 py-2.5 text-end tabular-nums font-semibold text-foreground">
-                          {fmtNum(row.aQty)}
-                        </td>
-                        <td className="px-4 py-2.5 text-end tabular-nums text-muted-foreground">{fmtNum(row.bQty)}</td>
+                        <td className={PERIOD_A_CELL}>{formatNumber(row.aQty)}</td>
+                        <td className={PERIOD_B_CELL}>{formatNumber(row.bQty)}</td>
                         <td className="px-4 py-2.5 text-end border-e border-border/30">
-                          <DiffCell value={qDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtNum(n)} />
+                          <DiffCell value={qDiff} fmt={(n) => (n > 0 ? "+" : "") + formatNumber(n)} />
                         </td>
-                        <td className="px-4 py-2.5 text-end tabular-nums font-semibold text-foreground">
-                          {fmtKg(row.aKg)}
-                        </td>
-                        <td className="px-4 py-2.5 text-end tabular-nums text-muted-foreground">{fmtKg(row.bKg)}</td>
+                        <td className={PERIOD_A_CELL}>{formatQuantity(row.aKg, 1)}</td>
+                        <td className={PERIOD_B_CELL}>{formatQuantity(row.bKg, 1)}</td>
                         <td className="px-4 py-2.5 text-end">
-                          <DiffCell value={kDiff} fmt={(n) => (n > 0 ? "+" : "") + fmtKg(n)} />
+                          <DiffCell value={kDiff} fmt={(n) => (n > 0 ? "+" : "") + formatQuantity(n, 1)} />
                         </td>
                       </tr>
                     );

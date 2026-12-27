@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import {
   ALERT,
   KG_FMT,
@@ -18,7 +19,6 @@ import {
   styleData,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
 import type { createMixBatchCostAnalysisWorkbook } from "./createMixBatchCostAnalysisWorkbook";
-import { formatDatePattern } from "@/lib/format/dates";
 import { factoryRawText } from "@/i18n/catalog/factory-raw";
 
 type CostWorkbook = Awaited<ReturnType<typeof createMixBatchCostAnalysisWorkbook>>;
@@ -135,7 +135,7 @@ export function writeMonthlyAverageSheet({
 function reportPeriodLine(allTime: CostWorkbook["allTime"], month: CostWorkbook["month"]) {
   return factoryRawText("factory-raw.reportPeriodCreatedRecorded", {
     value: String(allTime ? factoryRawText("factory-raw.allTime2") : month),
-    value2: formatDatePattern(new Date(), "dd/MM/yyyy"),
+    value2: formatDate(new Date()),
   });
 }
 
@@ -233,8 +233,7 @@ export function writeCostDashboard(book: CostWorkbook) {
   }
   const footerRow = Math.max(14, 13 + selectedDays.length);
   dashboard.mergeCells(`A${footerRow}:H${footerRow}`);
-  dashboard.getCell(`A${footerRow}`).value =
-    "METHOD  •  Cost per KG = Σ stored batch total cost ÷ Σ original batch KG. Zero-cost/zero-weight rows are flagged. No historical values are repriced.";
+  dashboard.getCell(`A${footerRow}`).value = factoryRawText("factory-raw.costMethodNote");
   dashboard.getCell(`A${footerRow}`).font = { size: 9, italic: true, color: { argb: MUTED } };
   dashboard.getCell(`A${footerRow}`).alignment = { wrapText: true };
   dashboard.getRow(footerRow).height = 36;

@@ -1,4 +1,5 @@
 import { CodeLabel } from "@/components/CodeLabel";
+import { formatDateTime } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,13 +17,6 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { conflictCenterCatalog } from "@/i18n/catalog/conflict-center";
 import { doneToast } from "@/lib/errorToast";
-
-function formatTime(ts: number): string {
-  return new Intl.DateTimeFormat("en-PK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(ts));
-}
 
 function tryPrettyJson(raw: string): string {
   try {
@@ -98,7 +92,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
                 <CodeLabel code={conflict.operation} />
               </Badge>
             </CardTitle>
-            <CardDescription className="text-xs">{formatTime(conflict.createdAt)}</CardDescription>
+            <CardDescription className="text-xs">{formatDateTime(conflict.createdAt)}</CardDescription>
           </div>
           <ConflictActions
             conflict={conflict}

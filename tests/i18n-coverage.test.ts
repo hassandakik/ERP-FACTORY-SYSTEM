@@ -93,6 +93,7 @@ describe("English-only text in source", () => {
     const styled = "<style>td > b { color: red } i < b</style><p>Net Pay</p><script>run(a > b, c < d)</script>";
     expect(textsIn(`export const html = \`${styled}\`;`)).toEqual(["Net Pay"]);
     expect(textsIn('export const label = (status) => status.replaceAll("_", " ");')).toEqual(["stored code"]);
+    expect(textsIn('export const head = (cell) => { cell.value = "Grand Total"; };')).toEqual(["Grand Total"]);
     expect(textsIn('export const label = (key) => key.replace(/([A-Z])/g, " $1").toLowerCase();')).toEqual([
       "stored code",
     ]);

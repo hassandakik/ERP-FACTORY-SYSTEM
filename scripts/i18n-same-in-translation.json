@@ -389,6 +389,20 @@
         "Unhandled promise rejection"
       ]
     },
+    "lib/createFullExportSheetPreparer.ts": {
+      "reason": "The container workbook keeps its English headings: excelHelper reads them back to recognise the sheet.",
+      "texts": [
+        "EXTRA CHARGES",
+        "TOTAL EXTRA CHARGES",
+        "TOTAL VALUE"
+      ]
+    },
+    "lib/prepareNoCostContainerItemsSheet.ts": {
+      "reason": "The container workbook keeps its English headings: excelHelper reads them back to recognise the sheet.",
+      "texts": [
+        "TOTAL Q'TY"
+      ]
+    },
     "pages/ConflictCenter.tsx": {
       "reason": "Description stored in the offline queue record.",
       "texts": [

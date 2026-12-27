@@ -1,3 +1,4 @@
+import { formatUsdOrZero } from "@/lib/moneyDisplay";
 /**
  * PayrollDetailDialog — extracted from FactoryWorkerDetail.tsx during the Phase 4 split.
  *
@@ -17,7 +18,7 @@ import { DataTable } from "@/components/ui/data-table";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmtNum } from "../../factoryworkerdetail/utils";
+
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage } from "@/i18n/catalog/factory-staff";
 
@@ -137,12 +138,12 @@ export function PayrollDetailDialog({
                 ].map(({ label, value, className }) => (
                   <div key={label} className="flex justify-between items-center px-3 py-2">
                     <span className="text-muted-foreground">{label}</span>
-                    <span className={`font-mono font-medium ${className}`}>${fmtNum(value)}</span>
+                    <span className={`font-mono font-medium ${className}`}>{formatUsdOrZero(value)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between items-center px-3 py-2.5 bg-muted/40 font-semibold">
                   <span>{t("factory-staff.netSalary")}</span>
-                  <span className="font-mono text-base">${fmtNum(payrollDetail.payroll.netSalary)}</span>
+                  <span className="font-mono text-base">{formatUsdOrZero(payrollDetail.payroll.netSalary)}</span>
                 </div>
               </div>
             </div>

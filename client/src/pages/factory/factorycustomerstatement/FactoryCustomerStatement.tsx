@@ -1,10 +1,11 @@
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CustomerStatementExports } from "./CustomerStatementExports";
 import { PageHeader } from "@/components/PageHeader";
-import { fmtMoney } from "./statementHelpers";
+
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { FactoryCustomerStatementSection, FactoryCustomerPriceListTab } from "./FactoryCustomerStatementSection";
 import { FactoryCustomerStatementFilters, FactoryCustomerStatementTab } from "./FactoryCustomerStatementTab";
@@ -118,7 +119,7 @@ export default function FactoryCustomerStatement() {
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">{t("factory-sales.currentBalance")}</p>
             <p className="text-2xl font-bold font-mono" data-testid="text-current-balance">
-              {fmtMoney(currentBalance)}
+              {formatUsdTrimmed(Math.abs(currentBalance))}
             </p>
             <Badge variant="outline" className="mt-1 text-xs" data-testid="badge-balance-side">
               {currentBalanceSide}
@@ -234,7 +235,7 @@ function renderOpeningBalance(hasOpeningBalance: boolean, openingBalance: number
           <FactorySalesMessage k="factory-sales.openingBalance" />
         </p>
         <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
-          {fmtMoney(Number(openingBalance || 0))}
+          {formatUsdTrimmed(Math.abs(Number(openingBalance || 0)))}
         </p>
         <Badge variant="outline" className="mt-1 text-xs">
           {openingBalanceSide}

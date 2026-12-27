@@ -1,3 +1,4 @@
+import { formatFixed } from "@/lib/format";
 // Extracted from ./SupplierProfitCheckSetup.tsx to keep that module under the source-size cap.
 import type { Dispatch, SetStateAction } from "react";
 import {
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { StatCard } from "@/components/StatCard";
-import { fmt } from "./utils";
+
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -247,7 +248,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
         tone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
         title={t("supplierprofitcheck.costProfit")}
         value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
-        hint={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}
+        hint={summary.costProfitPct != null ? `${formatFixed(Math.abs(summary.costProfitPct), 1)}%` : undefined}
         valueTone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
       />
       <div className="rounded-xl border bg-card px-4 py-3">

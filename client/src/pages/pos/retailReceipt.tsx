@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { money, type RetailSale } from "./retailPosTypes";
@@ -72,7 +73,7 @@ export function RetailReceipt({
       <div className="rr-center rr-title">{companyName ?? "Receipt"}</div>
       {locationName && <div className="rr-center">{locationName}</div>}
       <div className="rr-center rr-muted">Receipt #{sale.id}</div>
-      <div className="rr-center rr-muted">{new Date(sale.createdAt).toLocaleString()}</div>
+      <div className="rr-center rr-muted">{formatDateTime(sale.createdAt)}</div>
       <div className="rr-center rr-muted">Customer: {sale.customerName || "Walk-in"}</div>
       <div className="rr-rule" />
       {sale.items.map((item) => {
@@ -259,10 +260,7 @@ export function useRetailReceiptPrinter(companyName?: string, locationName?: str
     window.addEventListener("afterprint", finish);
     const frame = window.requestAnimationFrame(() => {
       const root = document.getElementById("retail-receipt-print-root");
-      if (!root) {
-        finish();
-        return;
-      }
+      if (!root) return finish();
       const heightMm = (root.getBoundingClientRect().height * 25.4) / 96;
       const paperHeightMm = Math.max(45, Math.ceil(heightMm + 4));
       style.textContent = RECEIPT_CSS + "\n@page { size: " + job.width + "mm " + paperHeightMm + "mm; margin: 0; }";

@@ -365,5 +365,8 @@
   "shell.requestFailed": "Request failed",
   "shell.reportBuilder": "Report Builder",
   "shell.reportStorageUnavailable": "Report storage is not set up on the server yet, so workbooks cannot be imported and reports cannot be generated, previewed or downloaded. An administrator needs to add the private storage disk and encryption key.",
-  "shell.notification": "Notification"
+  "shell.notification": "Notification",
+  "shell.staleUpdateTitle": "Application update required",
+  "shell.staleUpdateText": "The browser could not load the latest application files. Refresh once after checking your connection.",
+  "shell.productsLoadedScroll": "{loadedCount} of {total} products loaded · scroll to load more"
 }

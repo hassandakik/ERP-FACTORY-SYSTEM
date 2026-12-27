@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { format } from "date-fns";
 import { exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -112,7 +113,7 @@ export function useStockTransferOrderWorkflows({
     document.setFontSize(14);
     document.text("Transfer Order Preview", 14, 18);
     document.setFontSize(10);
-    document.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 25);
+    document.text(`Generated: ${formatDate(new Date())}`, 14, 25);
 
     const rows = importPreview
       .filter((row) => row.newQty > 0 && row.status !== "not_found")

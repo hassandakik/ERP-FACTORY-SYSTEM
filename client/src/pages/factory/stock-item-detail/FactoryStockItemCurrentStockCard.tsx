@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 // Extracted from ./FactoryStockItemDetail.tsx
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { factoryLocationColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
@@ -59,11 +60,6 @@ export interface BaleProductDetail {
   currentStock: CurrentStock;
 }
 
-export const fmt = (n: number) => {
-  const s = n % 1 === 0 ? n.toString() : n.toFixed(2).replace(/\.?0+$/, "");
-  return s;
-};
-
 const LOCATION_COLUMN: DataTableColumn<StockLocation> = {
   id: "location",
   header: <FactoryStockMessage k="factory-stock.location" />,
@@ -103,7 +99,7 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
               <div className="rounded-md border px-4 py-3">
                 <p className="text-xs text-muted-foreground mb-1">{t("factory-stock.totalWeight2")}</p>
                 <p className="text-2xl font-bold font-mono" data-testid="text-current-stock-weight">
-                  {fmt(data.currentStock.totalWeight)}{" "}
+                  {formatNumber(data.currentStock.totalWeight)}{" "}
                   <span className="text-sm font-normal text-muted-foreground">{t("factory-stock.kg12")}</span>
                 </p>
               </div>
@@ -130,8 +126,8 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
                       header: t("factory-stock.weightKg"),
                       numeric: true,
                       className: "font-mono text-sm",
-                      cell: (loc) => fmt(loc.totalWeight),
-                      footer: fmt(data.currentStock.totalWeight),
+                      cell: (loc) => formatNumber(loc.totalWeight),
+                      footer: formatNumber(data.currentStock.totalWeight),
                       footerClassName: "font-mono",
                     },
                   ]}

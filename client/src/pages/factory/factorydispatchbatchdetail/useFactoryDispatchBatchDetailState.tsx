@@ -1,9 +1,9 @@
+import { formatQuantity, formatNumber } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryDispatchBatchDetail.tsx to keep that module under the source-size cap.
 import { memo, useMemo } from "react";
 import { DataTable } from "@/components/ui/data-table";
 
-import { fmt } from "./utils";
 import { EmptyState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -101,14 +101,14 @@ export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBa
                 header: t("factory-loading.weightKg"),
                 numeric: true,
                 className: "text-xs font-mono",
-                cell: (s) => fmt(s.weightKg, 3),
+                cell: (s) => formatQuantity(s.weightKg, 3),
               },
               {
                 id: "amount",
                 header: t("factory-loading.amount"),
                 numeric: true,
                 className: "text-xs font-mono",
-                cell: (s) => fmt(s.amount),
+                cell: (s) => formatNumber(s.amount),
               },
             ]}
             rows={rules.filteredRows}

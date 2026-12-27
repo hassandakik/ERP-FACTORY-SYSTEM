@@ -54,7 +54,7 @@ const cells = (row: PressingDetailRow | PressingCondensedRow) => COLUMNS.map((co
 describe("pressing report cells", () => {
   it("shows a single scan, with its time in Beirut", () => {
     const shown = cells(scan);
-    expect(shown.slice(0, 8)).toEqual(["HMDA100001", "A1", "Shirts", 45.5, "Press 1", "Ali", 2, "18/11/2026"]);
+    expect(shown.slice(0, 8)).toEqual(["HMDA100001", "A1", "Shirts", 45.5, "Press 1", "Ali", 2, "11/18/2026"]);
     expect(shown[8]).toContain("11:15:30");
     expect(shown.slice(9)).toEqual(["—", 75, "Confirmed", 1, "", ""]);
   });

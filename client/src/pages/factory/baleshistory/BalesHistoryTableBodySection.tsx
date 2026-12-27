@@ -1,4 +1,5 @@
 // Extracted from ./BalesHistory.tsx to keep that module under the source-size cap.
+import { formatDateTime } from "@/lib/format";
 import { useMemo } from "react";
 import { Check, Pencil, Printer, RefreshCw, Trash2, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -226,7 +227,7 @@ export function BalesHistoryTableBodySection({
                         </Select>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground" data-testid={`text-last-printed-${bale.id}`}>
-                        {row.lastPrintedAt ? new Date(row.lastPrintedAt).toLocaleString() : t("factory-stock.never")}
+                        {row.lastPrintedAt ? formatDateTime(row.lastPrintedAt) : t("factory-stock.never")}
                       </TableCell>
                       <TableCell className="text-end">
                         <div className="flex items-center justify-end gap-1">

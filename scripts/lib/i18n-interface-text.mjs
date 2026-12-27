@@ -136,6 +136,11 @@ export function findInterfaceText(source, filename) {
       if (!isShownInJsx(path) || COMPARISON.test(nameOf(path.parent.property))) return;
       for (const element of path.node.elements) if (element?.type === "StringLiteral") addAll(element, "list on screen", true);
     },
+    AssignmentExpression(path) {
+      // `cell.value = "Total"` in a workbook, `button.textContent = "Refresh"` on a page.
+      const { left, right } = path.node;
+      if (/^(?:value|textContent|innerText)$/.test(nameOf(left.property)) && nameOf(left.object) !== "style") addAll(right, "written text", true);
+    },
     LogicalExpression(path) {
       const { operator, right } = path.node;
       if (operator !== "&&" && right.type === "StringLiteral" && /^[A-Z][a-z]+(?: |$)/.test(right.value))

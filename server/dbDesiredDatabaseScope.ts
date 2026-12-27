@@ -19,8 +19,13 @@ export function desiredDatabaseScope(): {
   }
 
   if (context?.kind === "tenant") {
+    // The active company is named here as well: posting a voucher pins the
+    // transaction to that voucher's company (assertTransactionCompanyScope), and
+    // a linked trade must still see its own company's rows after that.
     const authorizedCompanyIds =
-      context.scopeMode === "authorized-companies" ? context.authorizedCompanyIds.join(",") : "";
+      context.scopeMode === "authorized-companies"
+        ? [context.companyId, ...context.authorizedCompanyIds].sort((left, right) => left - right).join(",")
+        : "";
 
     return {
       // Ordinary tenant requests stay pinned to the active company. Only

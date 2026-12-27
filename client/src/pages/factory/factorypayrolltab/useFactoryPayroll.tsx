@@ -88,7 +88,6 @@ export default function useFactoryPayroll() {
     canChangeExistingRecords: hs.recordChanges.allowed,
     canCreate: hs.recordChanges.canCreate,
     changeDisabledReason: hs.recordChanges.reason,
-    formatDisplayDate: hs.formatDisplayDate,
     toast: hs.toast,
     runOpen: hs.runOpen,
     setRunOpen: hs.setRunOpen,

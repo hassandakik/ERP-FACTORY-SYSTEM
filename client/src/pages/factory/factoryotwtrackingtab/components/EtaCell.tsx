@@ -1,9 +1,10 @@
+import { formatTrackingDay } from "@/lib/format";
 import { useState } from "react";
 import type { MouseEvent } from "react";
 import { CalendarDays } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { fmtDate } from "../utils";
+
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 
@@ -78,7 +79,7 @@ export function EtaCell({
       }
     >
       <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-      {arrivalDate ? fmtDate(arrivalDate) : t("factory-containers.setEta")}
+      {arrivalDate ? formatTrackingDay(arrivalDate) : t("factory-containers.setEta")}
     </button>
   );
 }

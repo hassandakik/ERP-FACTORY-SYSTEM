@@ -111,5 +111,8 @@
   "item-market-analysis.companyCount_one": "شركة واحدة",
   "item-market-analysis.companyCount_other": "{count} شركة",
   "item-market-analysis.companyCount_two": "شركتان",
-  "item-market-analysis.companyCount_few": "{count} شركات"
+  "item-market-analysis.companyCount_few": "{count} شركات",
+  "item-market-analysis.workbookTitle": "تحليل سوق الأصناف",
+  "item-market-analysis.filteredTotals": "إجماليات النتائج المصفّاة",
+  "item-market-analysis.workbookSourceNote": "المصدر: نتائج التقارير التاريخية ضمن الشركات والمواقع المصرّح بها. أرقام الشراء بالعملة الأصلية؛ ولا تُجمع العملات المختلفة. تُعرض الإيرادات وتكلفة المبيعات والربح التاريخي بما يعادل قيم التقرير بالدولار بعملة العرض؛ وتبقى المشتريات الأصلية بعملتها."
 }

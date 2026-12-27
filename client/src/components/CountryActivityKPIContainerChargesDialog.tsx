@@ -1,5 +1,5 @@
 // Extracted from ./CountryActivityKPI.tsx to keep that module under the source-size cap.
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatDate, formatDayMonth } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -76,18 +76,9 @@ export function formatRange(startStr: string, endStr: string) {
     const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
     if (diff === 0) return dashboardText("dashboard.today");
     if (diff === 1) return dashboardText("dashboard.yesterday");
-    return d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric", year: "numeric" });
+    return formatDate(d);
   }
-  const start = new Date(startStr + "T00:00:00");
-  const end = new Date(endStr + "T00:00:00");
-  const sameYear = start.getFullYear() === end.getFullYear();
-  const fmtStart = start.toLocaleDateString(interfaceLocale(), {
-    month: "short",
-    day: "numeric",
-    year: sameYear ? undefined : "numeric",
-  });
-  const fmtEnd = end.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric", year: "numeric" });
-  return `${fmtStart} – ${fmtEnd}`;
+  return `${formatDate(startStr)} – ${formatDate(endStr)}`;
 }
 
 export function formatDayShort(dateStr: string) {
@@ -97,7 +88,7 @@ export function formatDayShort(dateStr: string) {
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
   if (diff === 0) return dashboardText("dashboard.today");
   if (diff === 1) return dashboardText("dashboard.yesterday");
-  return d.toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
+  return formatDayMonth(d);
 }
 
 export function isToday(dateStr: string) {

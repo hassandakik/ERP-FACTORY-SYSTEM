@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -46,7 +47,7 @@ function TicketRowSummary({ ticket, names }: { ticket: Ticket; names: Map<string
           category: categoryLabel(ticket.category),
           names: names.get(ticket.assignedTo) ?? mt("tickets.employee"),
           sourceMode: ticket.sourceMode.toUpperCase(),
-          toLocaleDateString: new Date(ticket.createdAt).toLocaleDateString(),
+          toLocaleDateString: formatDate(ticket.createdAt),
         })}
       </span>
     </span>

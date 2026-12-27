@@ -1,6 +1,7 @@
+import { formatTrackingDay } from "@/lib/format";
 import { describe, expect, it, vi } from "vitest";
 import type { ContainerWithSupplier } from "./types";
-import { STATUS_ACTIVE, calcDelayDays, ccySym, containerCost, fmtAmt, fmtDate, isOverdue, num } from "./utils";
+import { STATUS_ACTIVE, calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "./utils";
 
 // These helpers read only the handful of fields set per case, so each fixture
 // is a partial container widened once here rather than at every call site.
@@ -19,9 +20,9 @@ describe("factory OTW tracking helpers", () => {
   });
 
   it("formats plain ISO dates without timezone drift", () => {
-    expect(fmtDate(undefined)).toBe("—");
-    expect(fmtDate("2026-10-05")).toBe("05 Oct 26");
-    expect(fmtDate("bad-date")).toBe("—");
+    expect(formatTrackingDay(undefined)).toBe("—");
+    expect(formatTrackingDay("2026-10-05")).toBe("10/05/26");
+    expect(formatTrackingDay("bad-date")).toBe("—");
   });
 
   it("uses final payable amount when present and otherwise rate times weight", () => {

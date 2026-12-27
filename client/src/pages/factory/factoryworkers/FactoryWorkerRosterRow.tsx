@@ -1,5 +1,5 @@
 // Extracted from ./FactoryWorkersRosterPanelTableBodySection.tsx: one worker row of the roster table.
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatDayMonth } from "@/lib/format";
 import { Info } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -49,9 +49,6 @@ export function WorkerRosterSkeletonRow() {
   );
 }
 
-const fmtDate = (s: string) =>
-  new Date(s + "T00:00:00").toLocaleDateString(interfaceLocale(), { month: "short", day: "numeric" });
-
 function DueTodayBreakdown({ due }: { due: WorkerDue }) {
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const fmt = useDisplayUsdFormatter();
@@ -59,10 +56,13 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
     <PopoverContent aria-label={t("factory-staff.dueToday")} className="w-64 p-3 text-sm" align="end" side="left">
       <p className="font-semibold text-foreground mb-1">{t("factory-staff.dueToday")}</p>
       <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-        {tNode("factory-staff.period3", { fmtDate: fmtDate(due.periodStart), fmtDate2: fmtDate(due.periodEnd) })}
+        {tNode("factory-staff.period3", {
+          fmtDate: formatDayMonth(due.periodStart),
+          fmtDate2: formatDayMonth(due.periodEnd),
+        })}
         {due.lastPaidThrough && (
           <span className="block">
-            {tNode("factory-staff.lastPaidThrough", { fmtDate: fmtDate(due.lastPaidThrough) })}
+            {tNode("factory-staff.lastPaidThrough", { fmtDate: formatDayMonth(due.lastPaidThrough) })}
           </span>
         )}
       </p>

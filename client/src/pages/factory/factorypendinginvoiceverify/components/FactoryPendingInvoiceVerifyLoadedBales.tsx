@@ -1,9 +1,9 @@
+import { formatNumber } from "@/lib/format";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import type { LoadedGroup } from "../types";
 // Extracted from ./FactoryPendingInvoiceVerifyDetailCard.tsx
 import { DataTable } from "@/components/ui/data-table";
 
-import { fmtNum } from "../utils";
 import type { VerificationSummary } from "@/pages/factory/factorypendinginvoiceverify/types";
 import { type Model } from "./FactoryPendingInvoiceVerifyComparisonSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -37,7 +37,7 @@ const ARTICLE_TO_WEIGHT_KG_COLUMNS: DataTableColumn<PendingInvoiceVerifyLoadedBa
     header: <FactorySalesMessage k="factory-sales.weightKg" />,
     numeric: true,
     className: "font-mono",
-    cell: ({ group }) => fmtNum(group.totalWeight || 0),
+    cell: ({ group }) => formatNumber(group.totalWeight || 0),
   },
 ];
 
@@ -67,14 +67,14 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
                 : factorySalesText("factory-sales.price"),
               numeric: true,
               className: "font-mono",
-              cell: ({ unitRate }) => fmtNum(unitRate),
+              cell: ({ unitRate }) => formatNumber(unitRate),
             },
             isAdminOrOwner && {
               id: "totalPrice",
               header: t("factory-sales.totalPrice"),
               numeric: true,
               className: "font-mono font-semibold",
-              cell: ({ displayTotal }) => fmtNum(displayTotal),
+              cell: ({ displayTotal }) => formatNumber(displayTotal),
             },
             {
               id: "stock",

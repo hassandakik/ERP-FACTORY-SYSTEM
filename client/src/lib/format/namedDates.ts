@@ -2,16 +2,13 @@ import { parseDateValue } from "./dates";
 import { getFormatSettings, interfaceLocale } from "./formatSettings";
 
 const NAMED_DATES = {
-  day: { month: "short", day: "numeric" },
-  dayYear: { month: "short", day: "numeric", year: "numeric" },
-  full: { weekday: "long", month: "long", day: "numeric", year: "numeric" },
   month: { month: "long" },
   monthYear: { month: "long", year: "numeric" },
   weekday: { weekday: "long" },
   weekdayShort: { weekday: "short" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
-/** A date with its month or weekday name, in the order and words of the user's language: "Dec 26", "26 déc.". */
+/** The month or weekday of a date in the user's language: "December 2026", "samedi". */
 export function formatNamedDate(value: Date | string | number, style: keyof typeof NAMED_DATES): string {
   return parseDateValue(value)?.toLocaleDateString(interfaceLocale(), NAMED_DATES[style]) ?? "";
 }

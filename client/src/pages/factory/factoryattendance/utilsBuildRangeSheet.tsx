@@ -1,5 +1,4 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
-import { formatNamedDate } from "@/lib/format/namedDates";
+import { formatDate as formatUserDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./utils.tsx to keep that module under the source-size cap.
 import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factoryOperationalStyle";
@@ -40,19 +39,6 @@ export function setModeInUrl(mode: ViewMode) {
     url.searchParams.set("mode", mode);
   }
   window.history.replaceState(null, "", url.toString());
-}
-
-export function formatDate(dateStr: string) {
-  try {
-    return new Date(dateStr + "T00:00:00").toLocaleDateString(interfaceLocale(), {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
 }
 
 export function getWeekDays(dateStr: string): WeekDay[] {
@@ -136,7 +122,7 @@ export const PERSON_LABELS: Record<
 export function weekLabel(weekDays: WeekDay[]): string {
   const first = weekDays[0].date;
   const last = weekDays[weekDays.length - 1].date;
-  return `${formatNamedDate(first, "day")} \u2013 ${formatNamedDate(last, "day")}, ${last.getFullYear()}`;
+  return `${formatUserDate(first)} \u2013 ${formatUserDate(last)}`;
 }
 
 export interface WeeklyExcelOptions {

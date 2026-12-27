@@ -32,6 +32,19 @@ export function isOwnerProtectedDeleteRequest(method: string, path: string): boo
   return isVoucherDelete || isAccountDelete;
 }
 
+function isDeclaredCrossCompanyAccess(req: Request, role: string | null | undefined): boolean {
+  // A route declared for the user's own companies: the access boundary has
+  // already held any query or body company to the active one, and checked the
+  // user's membership of a company named in the path.
+  if (req.routeAccess?.crossCompany.has("authorized-companies")) return true;
+
+  // Account Migration is an intentional cross-company Admin read. The global
+  // :companyId guard and the route handler each verify actual user membership
+  // before returning accounts. Do not grant the same override to ordinary
+  // ledger endpoints or write requests.
+  return canReadAccountMigrationSource(req.method, req.path, role);
+}
+
 export function authorizeExplicitCompanyScope(req: Request, res: Response): boolean {
   const decision = decideExplicitCompanyScope({
     queryCompanyId: req.query?.companyId,
@@ -64,11 +77,7 @@ export function authorizeExplicitCompanyScope(req: Request, res: Response): bool
   const userId = req.session.userId;
   const role = req.session.currentRole;
 
-  // Account Migration is an intentional cross-company Admin read. The global
-  // :companyId guard and the route handler each verify actual user membership
-  // before returning accounts. Do not grant the same override to ordinary
-  // ledger endpoints or write requests.
-  if (canReadAccountMigrationSource(req.method, req.path, role)) return true;
+  if (isDeclaredCrossCompanyAccess(req, role)) return true;
 
   // Developer is the system-wide support/admin role. Its company access is
   // already constrained by the role-specific route policies and canonical

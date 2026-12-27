@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { fxRevaluationSummary, readFxRevaluation, refreshAfterFxRevaluation } from "@/lib/fxRevaluationSummary";
 import { invalidateExchangeRateReadModels } from "@/lib/invalidateExchangeRateReadModels";
 import { RefreshCw, TrendingUp, Clock } from "lucide-react";
-
 import { queryClient } from "@/lib/queryClient";
 import { markDoneToday, type DailyRateModalProps } from "./DailyRateModalHelpers";
 import { useDailyRateModalState, type RateFormData } from "./useDailyRateModalState";
@@ -146,7 +145,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
           <DialogDescription>
             {changeMode ? t("currency.theNewRateApplies") : t("currency.noExchangeRateHas")}
             {todayRateCheck?.today
-              ? formatDatePattern(new Date(`${todayRateCheck.today}T00:00:00`), "MMM d, yyyy")
+              ? formatDate(`${todayRateCheck.today}T00:00:00`)
               : t("currency.businessDateUnavailable2")}
             ).
           </DialogDescription>

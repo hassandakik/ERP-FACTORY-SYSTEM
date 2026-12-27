@@ -67,13 +67,13 @@ export function BulkAdvanceDialog({
     refetchOnWindowFocus: false,
   });
 
-  const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
-
   const close = () => {
     setBulkOpen(false);
     setBulkAmounts({});
     setBulkSelected(new Set());
   };
+
+  const enteredCount = Array.from(bulkSelected).filter((wid) => parseFloat(bulkAmounts[wid] || "0") > 0).length;
 
   return (
     <Dialog

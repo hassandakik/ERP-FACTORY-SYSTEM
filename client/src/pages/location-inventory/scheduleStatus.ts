@@ -1,5 +1,5 @@
 // Extracted from ./LocationWhatsappScheduleDialog.tsx to keep that module under the source-size cap.
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatDateTime as formatUserDateTime } from "@/lib/format";
 import { AlertTriangle, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { InventoryLocation } from "./locationInventoryTypes";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
@@ -95,15 +95,7 @@ export const COMMON_TIMEZONES = [
 
 export function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(interfaceLocale(), {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatUserDateTime(value);
 }
 
 export function scheduleStatus(status: string | null) {

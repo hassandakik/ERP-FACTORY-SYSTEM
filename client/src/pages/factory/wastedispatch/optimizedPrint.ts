@@ -1,7 +1,8 @@
 import { factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { formatUsdTrimmed } from "@/lib/moneyDisplay";
 import { formatFixed } from "@/lib/format";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
-import { fmt } from "./utils";
+
 import { printDocument } from "@/lib/printDocument";
 import { escapeHtml } from "@shared/escapeHtml";
 
@@ -9,7 +10,7 @@ import { escapeHtml } from "@shared/escapeHtml";
 export function buildDispatchPrintHtml(
   dispatch: PrintDispatch,
   bales: HistoryBale[],
-  formatAmount: (amount: number) => string = fmt
+  formatAmount: (amount: number) => string = formatUsdTrimmed
 ): string {
   const totalWeight = bales.reduce((sum, bale) => sum + Number(bale.weightKg || 0), 0);
   const totalCost = bales.reduce((sum, bale) => sum + Number(bale.totalCost || 0), 0);
@@ -42,7 +43,7 @@ export function buildDispatchPrintHtml(
 export function printDispatchDocument(
   dispatch: PrintDispatch,
   bales: HistoryBale[],
-  formatAmount: (amount: number) => string = fmt
+  formatAmount: (amount: number) => string = formatUsdTrimmed
 ) {
   printDocument(buildDispatchPrintHtml(dispatch, bales, formatAmount), { closeAfterPrint: true });
 }

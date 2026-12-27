@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { format } from "date-fns";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
@@ -77,8 +77,7 @@ export const PrintTemplate = ({
           </div>
           <div style={{ textAlign: "right" }}>
             <div>
-              <span style={{ color: "#555" }}>{t("vouchers.dateLabel")}</span>{" "}
-              <strong>{formatDatePattern(date, "dd MMM yyyy")}</strong>
+              <span style={{ color: "#555" }}>{t("vouchers.dateLabel")}</span> <strong>{formatDate(date)}</strong>
             </div>
             <div style={{ fontSize: "11px", color: "#777", marginTop: "2px" }}>
               {tNode("vouchers.ref", { voucherRef })}
@@ -180,7 +179,7 @@ export const PrintTemplate = ({
           {tNode("vouchers.voucherLabel", {
             value: companyName ? `${companyName} — ` : "",
             voucherType,
-            date: formatDatePattern(date, "dd MMM yyyy"),
+            date: formatDate(date),
             voucherRef,
           })}
         </div>

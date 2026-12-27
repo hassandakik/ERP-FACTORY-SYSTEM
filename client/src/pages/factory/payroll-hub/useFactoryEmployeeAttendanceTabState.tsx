@@ -1,5 +1,4 @@
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
-import { interfaceLocale } from "@/lib/format/formatSettings";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useState } from "react";
@@ -70,15 +69,6 @@ export function generateDateRange(start: string, end: string): string[] {
     cur.setDate(cur.getDate() + 1);
   }
   return dates;
-}
-
-export function formatDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString(interfaceLocale(), {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 export function SummaryCard({

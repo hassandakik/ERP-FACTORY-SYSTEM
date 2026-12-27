@@ -1,4 +1,3 @@
-import { formatDatePattern } from "@/lib/format/dates";
 import type { Proforma } from "./supplierProformaLineModel";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
@@ -7,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pencil, Star, Trash2 } from "lucide-react";
-import { toIsoLocalDate } from "@/lib/format";
+import { toIsoLocalDate, formatDate } from "@/lib/format";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -35,15 +34,6 @@ function RenameProformaButton({
     >
       <Pencil className="h-3 w-3 text-muted-foreground" />
     </Button>
-  );
-}
-
-/** Where the proforma goes and the day it was made. */
-function ProformaCaption({ destination, createdAt }: { destination: string; createdAt: Proforma["createdAt"] }) {
-  return (
-    <div className="text-xs text-muted-foreground">
-      {destination} · {formatDatePattern(new Date(createdAt), "MMM d, yyyy")}
-    </div>
   );
 }
 
@@ -163,7 +153,9 @@ export function SupplierProformasSection({
                       {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
                       <span className="text-sm font-medium truncate">{p.reference}</span>
                     </div>
-                    <ProformaCaption destination={destinationLabel(p.destinationCompanyId)} createdAt={p.createdAt} />
+                    <div className="text-xs text-muted-foreground">
+                      {destinationLabel(p.destinationCompanyId)} · {formatDate(p.createdAt)}
+                    </div>
                   </>
                 )}
               </StopRowActivation>

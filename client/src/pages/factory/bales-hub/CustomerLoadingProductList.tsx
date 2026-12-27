@@ -1,3 +1,4 @@
+import { formatDate, formatQuantity, formatCount, formatNumber } from "@/lib/format";
 import { renderQuantity, renderArabicName, renderArticleCode } from "./customerLoadingCells";
 // Extracted from ./CustomerLoading.tsx
 import { Badge } from "@/components/ui/badge";
@@ -5,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { resolveAvailableStock } from "./customerLoadingAvailability";
-import { formatDate, formatMoney, formatNumber } from "../shared/customerLoadingFormat";
+import { factorySetupText } from "@/i18n/catalog/factory-setup";
 import {
   CustomerLoadingSection,
   CustomerLoadingProductToolbar,
@@ -152,7 +153,7 @@ export function CustomerLoadingProductList({
                   <td className="px-4 py-3 text-end tabular-nums">
                     {product.weightPerBaleKg
                       ? t("factory-stock.kg2", {
-                          weightPerBaleKg: String(formatNumber(Number(product.weightPerBaleKg), 2)),
+                          weightPerBaleKg: String(formatQuantity(Number(product.weightPerBaleKg), 2)),
                         })
                       : "—"}
                   </td>
@@ -192,7 +193,7 @@ export function CustomerLoadingProductList({
                           aria-label={t("factory-stock.priceFor", { name: String(product.name) })}
                         />
                       ) : (
-                        <span className="tabular-nums">{formatMoney(product.sellingPrice)}</span>
+                        <span className="tabular-nums">{formatNumber(product.sellingPrice)}</span>
                       )}
                     </td>
                   )}
@@ -204,15 +205,15 @@ export function CustomerLoadingProductList({
                   )}
                   {isColumnVisible("totalLoaded") && (
                     <td className="px-4 py-3 text-end font-medium tabular-nums">
-                      {formatNumber(product.totalBalesLoaded)}
+                      {formatCount(product.totalBalesLoaded)}
                     </td>
                   )}
                   {isColumnVisible("totalKg") && (
-                    <td className="px-4 py-3 text-end tabular-nums">{formatNumber(product.totalKgLoaded, 1)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{formatQuantity(product.totalKgLoaded, 1)}</td>
                   )}
                   {isColumnVisible("lastLoaded") && (
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                      {formatDate(product.lastLoadedAt)}
+                      {formatDate(product.lastLoadedAt, { placeholder: factorySetupText("factory-setup.never") })}
                     </td>
                   )}
                   {isColumnVisible("qty") && (

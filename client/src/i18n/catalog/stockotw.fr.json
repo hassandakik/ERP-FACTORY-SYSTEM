@@ -108,5 +108,6 @@
   "stockotw.units": "{totalQty} unités",
   "stockotw.units2": "{round} unités",
   "stockotw.viewAll": "Tout afficher",
-  "stockotw.uncategorized": "Non classé"
+  "stockotw.uncategorized": "Non classé",
+  "stockotw.exportedOn": "Exporté le : {date}"
 }

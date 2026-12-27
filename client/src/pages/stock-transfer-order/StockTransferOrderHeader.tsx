@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { type SetStateAction, type Dispatch, useState } from "react";
 import { CalendarIcon, ChevronDown, FileDown, List, Settings2, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -252,7 +252,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
               data-testid="button-select-date"
             >
               <CalendarIcon className="me-2 h-4 w-4" />
-              {transferDate ? formatDatePattern(transferDate, "MMM dd, yyyy") : t("stock-transfer-order.pickDate")}
+              {transferDate ? formatDate(transferDate) : t("stock-transfer-order.pickDate")}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end">

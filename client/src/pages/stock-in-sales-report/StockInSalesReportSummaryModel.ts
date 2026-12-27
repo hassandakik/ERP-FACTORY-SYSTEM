@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDatePattern, formatWeekdayDate } from "@/lib/format";
 import { summaryExportColumns } from "./summaryExportColumns";
 import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
@@ -98,7 +98,7 @@ export function useStockInSalesReportSummaryModel() {
   const formatSignedRoundedAmount = (value: number) =>
     value < 0 ? `-${formatAmount(Math.round(Math.abs(value)))}` : formatAmount(Math.round(value));
   const formatPeriodLabel = (row: StockInSalesRow) => {
-    if (grouping === "daily") return formatDatePattern(row.periodKey, "EEE, MMM d, yyyy");
+    if (grouping === "daily") return formatWeekdayDate(row.periodKey);
     if (grouping === "yearly") return row.periodKey;
     return formatDatePattern(`${row.periodKey}-01`, "MMMM yyyy", { placeholder: row.periodKey });
   };

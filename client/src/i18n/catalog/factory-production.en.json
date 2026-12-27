@@ -1627,5 +1627,7 @@
   "factory-production.collapseCategory": "Collapse {category}",
   "factory-production.mixBatchCount_one": "{count} batch",
   "factory-production.mixBatchCount_other": "{count} batches",
-  "factory-production.noneCapital": "None"
+  "factory-production.noneCapital": "None",
+  "factory-production.exportLegend": "GREEN = highest month     |     RED = lowest month     |     CLICK COUNTS = explore worksheets inside this Excel file",
+  "factory-production.exportSnapshotNote": "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet."
 }

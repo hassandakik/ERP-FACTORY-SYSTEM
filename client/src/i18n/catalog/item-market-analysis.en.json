@@ -109,5 +109,8 @@
   "item-market-analysis.watch": "Watch",
   "item-market-analysis.workbookExportedUtc": "Workbook exported (UTC)",
   "item-market-analysis.companyCount_one": "{count} Company",
-  "item-market-analysis.companyCount_other": "{count} Companies"
+  "item-market-analysis.companyCount_other": "{count} Companies",
+  "item-market-analysis.workbookTitle": "ITEM MARKET ANALYSIS",
+  "item-market-analysis.filteredTotals": "FILTERED TOTALS",
+  "item-market-analysis.workbookSourceNote": "Source: historic report results under authorized company and location access. Purchase figures are native currency; mixed currencies are not summed. Revenue, cost of sales, and historical profit use viewing-currency equivalents of the USD report values; original purchases remain native."
 }

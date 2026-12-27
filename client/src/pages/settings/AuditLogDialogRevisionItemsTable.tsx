@@ -1,10 +1,10 @@
+import { formatDateTime } from "@/lib/format";
 // Extracted from ./AuditLogDialog.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import {
   BUSINESS_FIELD_LABELS,
   fieldLabel,
   fmtBusinessValue,
-  fmtDate,
   getRecordLabel,
   normalizeAuditChanges,
   securityActionSummary,
@@ -186,7 +186,7 @@ export function getHeaderSentence(log: Record<string, unknown>): string {
     return settingsEditLogText("settings-edit-log.securitySentence", {
       user: String(user),
       summary: securityActionSummary(log),
-      date: fmtDate(String(log.createdAt ?? "")),
+      date: formatDateTime(String(log.createdAt ?? ""), { placeholder: "—" }),
     });
   }
 
@@ -198,7 +198,7 @@ export function getHeaderSentence(log: Record<string, unknown>): string {
   return settingsEditLogText(sentenceKey(actionKey), {
     user: String(user),
     subject: `${subject}${recordPart}`,
-    date: fmtDate(String(log.createdAt ?? "")),
+    date: formatDateTime(String(log.createdAt ?? ""), { placeholder: "—" }),
   });
 }
 

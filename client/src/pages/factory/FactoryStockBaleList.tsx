@@ -1,4 +1,4 @@
-import { formatDatePattern } from "@/lib/format/dates";
+import { formatDate } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 import { useState } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
@@ -34,10 +34,7 @@ interface StockBale {
   blockedByOrder: boolean;
 }
 
-function fmtDate(val: string | null | undefined): string {
-  const d = new Date(val ?? "");
-  return isNaN(d.getTime()) ? "—" : formatDatePattern(d, "dd MMM yyyy");
-}
+const producedOn = (bale: StockBale) => bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt;
 
 function localDay(val: string | null | undefined): string | null {
   if (!val) return null;
@@ -173,7 +170,7 @@ export default function FactoryStockBaleList() {
               },
               {
                 header: t("factory-setup.productionDate"),
-                value: (bale) => fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt),
+                value: (bale) => formatDate(producedOn(bale), { placeholder: "—" }),
               },
               { header: t("factory-setup.worker"), value: (bale) => bale.workerName || "—" },
               {
@@ -235,7 +232,7 @@ export default function FactoryStockBaleList() {
                       </button>
                     </td>
                     <td className="px-3 py-2 text-xs tabular-nums">
-                      {fmtDate(bale.productionDate ?? bale.stockEntryDate ?? bale.finalizedAt)}
+                      {formatDate(producedOn(bale), { placeholder: "—" })}
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{bale.workerName || "—"}</td>
                     <td className="px-3 py-2 text-center">

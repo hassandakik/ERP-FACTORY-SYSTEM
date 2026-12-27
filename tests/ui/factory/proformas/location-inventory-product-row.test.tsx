@@ -55,7 +55,7 @@ function model(overrides: Partial<Pick<FactoryLocationInventoryModel, UsedFields
   const fields: Pick<FactoryLocationInventoryModel, UsedFields> = {
     canChangeExistingRecords: true,
     canReprint: true,
-    fmt: (n: number | null | undefined) => (n ?? 0).toFixed(1),
+    fmt: (n) => Number(n ?? 0).toFixed(1),
     formatAmount: (n) => `$${Number(n ?? 0).toFixed(2)}`,
     handleReprintProduct: vi.fn(async () => undefined),
     hideSellingPrice: false,
