@@ -108,17 +108,7 @@ export async function withVerifiedFactoryOriginForEnrollment<T>(
         const source = await loadPostedTripPoSourceTx(tx, scope, true);
         const prior = await findTripPoExportTx(tx, scope, source.financialId);
         if (!prior || !matchesPostedTrip(prior, source, identity, supplier.code)) return fail();
-        const [exported] = await tx
-          .select({ target: factoryDispatchTripExports.targetErpCompanyId })
-          .from(factoryDispatchTripExports)
-          .where(
-            and(
-              eq(factoryDispatchTripExports.id, prior.id),
-              eq(factoryDispatchTripExports.companyId, identity.factoryCompanyId)
-            )
-          )
-          .for("share");
-        if (!exported || (exported.target !== null && exported.target !== input.erpCompanyId)) return fail();
+        if (!(await exportTargetsCompanyTx(tx, prior.id, identity.factoryCompanyId, input.erpCompanyId))) return fail();
         const saved = prior.preview;
         if (
           !Array.isArray(saved.rates) ||
@@ -135,25 +125,8 @@ export async function withVerifiedFactoryOriginForEnrollment<T>(
         if (!matchesExportTotals(exact, prior.exportFingerprint, container)) return fail();
         if (!matchesExportLines(exact, container)) return fail();
         if (!matchesExportCharges(exact, container)) return fail();
-        const lines = pinVerifiedFactoryImportLines(
-          exact.rows.map((row) => ({
-            articleCode: row.Item_Barcode,
-            quantity: row.Quantity,
-            rate: toMoney(row.Rate).toFixed(2),
-            lineTotal: toMoney(row.Rate).times(row.Quantity).toFixed(2),
-          })),
-          container.items,
-          input.resolvedItems
-        );
-        if (!lines) return fail();
-        const manifest: VerifiedFactoryImportManifest = {
-          version: 1,
-          lines,
-          goodsTotal: exact.erpGoodsTotal,
-          chargesTotal: exact.erpChargesTotal,
-          invoiceTotal: exact.erpSupplierInvoiceTotal,
-          charges: exact.charges,
-        };
+        const manifest = pinnedManifest(exact, input);
+        if (!manifest) return fail();
         const names = new Map(exact.rows.map((row) => [row.Item_Barcode, row.Item_Name]));
         return write(
           tx,
@@ -173,6 +146,41 @@ export async function withVerifiedFactoryOriginForEnrollment<T>(
 }
 
 type PostedExport = ReturnType<typeof buildTripPoExport>;
+
+/** Locks the export row; true when it was made for this ERP company or for no company in particular. */
+async function exportTargetsCompanyTx(
+  tx: DbTransaction,
+  exportId: number,
+  factoryCompanyId: number,
+  erpCompanyId: number
+): Promise<boolean> {
+  const [exported] = await tx
+    .select({ target: factoryDispatchTripExports.targetErpCompanyId })
+    .from(factoryDispatchTripExports)
+    .where(and(eq(factoryDispatchTripExports.id, exportId), eq(factoryDispatchTripExports.companyId, factoryCompanyId)))
+    .for("share");
+  return Boolean(exported) && (exported.target === null || exported.target === erpCompanyId);
+}
+
+/** The exact lines and totals the purchase must be written with, or null when a line does not pin. */
+function pinnedManifest(exact: PostedExport, input: VerifiedFactoryOriginInput): VerifiedFactoryImportManifest | null {
+  const exportedLines = exact.rows.map((row) => ({
+    articleCode: row.Item_Barcode,
+    quantity: row.Quantity,
+    rate: toMoney(row.Rate).toFixed(2),
+    lineTotal: toMoney(row.Rate).times(row.Quantity).toFixed(2),
+  }));
+  const lines = pinVerifiedFactoryImportLines(exportedLines, input.container.items, input.resolvedItems);
+  if (!lines) return null;
+  return {
+    version: 1,
+    lines,
+    goodsTotal: exact.erpGoodsTotal,
+    chargesTotal: exact.erpChargesTotal,
+    invoiceTotal: exact.erpSupplierInvoiceTotal,
+    charges: exact.charges,
+  };
+}
 
 function matchesExportTotals(exact: PostedExport, fingerprint: string, container: PoImportPreviewContainer) {
   if (

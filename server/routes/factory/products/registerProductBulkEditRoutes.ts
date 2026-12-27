@@ -4,7 +4,7 @@ import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { checkFactoryAdmin } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
@@ -20,6 +20,26 @@ import {
   bulkToggleActiveInput,
   deleteFactoryByIdInput,
 } from "./factoryProductRouteSchemas";
+
+/** Renames one product and carries the new name to its editable bales; undefined when it is not this company's. */
+async function renameProductTx(tx: DbTransaction, companyId: number, item: { id: number; newName: string }) {
+  const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
+  const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
+  if (!existing) return undefined;
+  const [product] = await tx
+    .update(factoryBaleProducts)
+    .set({ name: item.newName, updatedAt: new Date() })
+    .where(scope)
+    .returning();
+  if (product && product.name !== existing.name) {
+    await tx
+      .update(factoryBales)
+      .set({ productName: product.name, updatedAt: new Date() })
+      .where(editableProductBalesScope(product.id, companyId));
+    await syncLinkedBaleProductName(tx, product, product.name);
+  }
+  return product;
+}
 
 export function registerProductBulkEditRoutes(app: Express) {
   app.delete(
@@ -139,24 +159,7 @@ export function registerProductBulkEditRoutes(app: Express) {
 
         let updated = 0;
         for (const item of items) {
-          const result = await db.transaction(async (tx) => {
-            const scope = and(eq(factoryBaleProducts.id, item.id), eq(factoryBaleProducts.companyId, companyId));
-            const [existing] = await tx.select().from(factoryBaleProducts).where(scope).for("update");
-            if (!existing) return undefined;
-            const [product] = await tx
-              .update(factoryBaleProducts)
-              .set({ name: item.newName, updatedAt: new Date() })
-              .where(scope)
-              .returning();
-            if (product && product.name !== existing.name) {
-              await tx
-                .update(factoryBales)
-                .set({ productName: product.name, updatedAt: new Date() })
-                .where(editableProductBalesScope(product.id, companyId));
-              await syncLinkedBaleProductName(tx, product, product.name);
-            }
-            return product;
-          });
+          const result = await db.transaction((tx) => renameProductTx(tx, companyId, item));
           if (result) updated++;
         }
 
