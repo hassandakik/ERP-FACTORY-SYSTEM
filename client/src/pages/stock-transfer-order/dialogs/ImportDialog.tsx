@@ -3,7 +3,7 @@ import { AlertCircle, Check, FileDown, FileSpreadsheet, TrendingDown, TrendingUp
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { ImportPreviewRow } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
@@ -241,7 +241,7 @@ function ImportPreviewTable({ importPreview }: { importPreview: ImportDialogProp
                     <p className="text-xs text-destructive">{t("stock-transfer-order.willBeRemovedFrom")}</p>
                   )}
                 </td>
-                <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+                <td className="p-2 text-end font-mono text-muted-foreground">{formatQuantity(row.currentQty, 0)}</td>
                 <td
                   className={cn(
                     "p-2 text-end font-mono font-semibold",
@@ -251,11 +251,11 @@ function ImportPreviewTable({ importPreview }: { importPreview: ImportDialogProp
                   <span className="inline-flex items-center gap-0.5">
                     {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                     {row.change > 0 ? "+" : ""}
-                    {formatNumber(row.change, 0)}
+                    {formatQuantity(row.change, 0)}
                   </span>
                 </td>
                 <td className="p-2 text-end font-mono font-semibold">
-                  {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
+                  {row.status !== "not_found" ? formatQuantity(row.newQty, 0) : "—"}
                 </td>
                 <td className="p-2 text-center">
                   <ImportRowStatus status={row.status} />

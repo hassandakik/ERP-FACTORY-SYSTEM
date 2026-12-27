@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/ui/data-table";
 
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
 import { voidAsync } from "@/lib/voidAsync";

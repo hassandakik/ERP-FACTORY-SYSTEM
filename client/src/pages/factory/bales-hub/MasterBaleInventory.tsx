@@ -3,7 +3,7 @@ import { useReportControlLabels } from "@/i18n/reportControlLabels";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatCount, formatQuantity } from "@/lib/formatNumber";
+import { formatCount, formatQuantity } from "@/lib/format";
 
 import { EmptyState } from "@/components/ui/page-state";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";

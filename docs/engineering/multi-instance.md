@@ -23,7 +23,7 @@ Both use the database clock, so instance clocks do not matter. Neither is tenant
 | Startup daily-export orphan cleanup marked runs older than 5 min as failed, and startup recovery could start an export, on the new instance while the old one was still exporting | **fixed**: both run under the daily export's lease, so they wait for (skip during) a running export on another instance. |
 | Fast paths that run a sweep or a batch right after a webhook (`queueStockTransferOrderWa*`) | **safe as is**: they run on the instance that received the webhook and rely on the per-row claims and locks they already take. |
 | Startup work (boot data operations, historical reconciliation, initial presence/retention sweeps) | **safe as is**: idempotent repairs; runs once per instance start. |
-| Per-process timers over per-process state (export buffer cleanup, WebSocket ping, screen feed/remote control cleanup, memory guard, runtime observability, operational alert evaluation, bandwidth debug, POS temp file sweep, import-undo prune) | **safe as is**: they only touch the memory of their own process. |
+| Per-process timers over per-process state (export buffer cleanup, WebSocket ping, screen feed/remote control cleanup, memory guard, runtime observability, operational alert evaluation, bandwidth debug, POS temp file sweep) | **safe as is**: they only touch the memory of their own process. |
 
 Behaviour notes: a tick whose lease query fails (database unreachable) does not run; a crashed
 holder's lease expires after 2 minutes (renewed every 40 s while a job runs). A direct call of a
@@ -57,7 +57,8 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 | Assumption | Status |
 |---|---|
 | Export jobs (`services/exportJobManager.ts`): job state in a Map, ZIP in a local temp file; the browser polls the job id | **remaining**: a poll that lands on another instance gets "not found". Needs a job table and shared file storage. |
-| POS temporary PDFs (`tempPdfStore`), git import undo (`importUndoStore`), container-tracking validation progress | **remaining**: per-process, short-lived; a follow-up request on another instance misses them. |
+| Undo of the container tracking imports | **fixed**: stored in `import_undo_snapshots` (migration 0121) by the import's own transaction (`server/services/importUndoSnapshots.ts`). |
+| POS temporary PDFs (`tempPdfStore`), container-tracking validation progress | **remaining**: per-process, short-lived; a follow-up request on another instance misses them. |
 | Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining**: bound to the socket's instance. Works when the controller and target connect to the same instance; needs the NOTIFY relay or sticky routing otherwise. |
 | Uploaded pictures (worker photos, bale photos, product images, customer logos) | **fixed**: stored in `uploaded_images` (migration 0120, `server/services/uploadedImageStore.ts`). A picture left on a kept disk (a factory LAN server) is still read. |
 | Uploaded documents (worker, container and shipping documents, shipping invoices) | **safe as is**: the database copy is the source; the disk is only a cache. |

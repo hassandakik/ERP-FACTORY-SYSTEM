@@ -1,5 +1,5 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { profitColor } from "../utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";

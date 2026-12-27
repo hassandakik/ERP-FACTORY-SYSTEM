@@ -1,5 +1,5 @@
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-import { formatNumber, formatQuantity } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { type PressingStanding, type PressingWorkerTotal } from "./pressingWorkerRanking";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";

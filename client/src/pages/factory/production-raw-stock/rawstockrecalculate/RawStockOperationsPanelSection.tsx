@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { labelled } from "../../shared/factoryA11yProps";
 import { badgePct, statusBadge } from "./presentation";
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";

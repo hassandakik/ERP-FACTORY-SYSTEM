@@ -1,7 +1,7 @@
 // Extracted from ./MixBatchList.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { MixIntegrityAuditResults } from "./MixIntegrityAuditResults";
-import { formatNumber, formatQuantity } from "@/lib/formatNumber";
+import { formatNumber, formatQuantity } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";

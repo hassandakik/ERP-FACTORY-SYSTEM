@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
 import type { OrderItem } from "../stocktransferorder/types";
 
@@ -14,8 +14,8 @@ export function transferOrderErrors(orderItems: OrderItem[], destinationLocation
         stockTransferOrderText("stock-transfer-order.fromRequestedButOnly", {
           stockItemName: item.stockItemName,
           sourceLocationName: item.sourceLocationName,
-          quantity: formatNumber(item.quantity, 0),
-          availableQty: formatNumber(item.availableQty, 0),
+          quantity: formatQuantity(item.quantity, 0),
+          availableQty: formatQuantity(item.availableQty, 0),
         })
       );
     }

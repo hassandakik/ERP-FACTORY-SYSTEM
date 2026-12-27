@@ -154,7 +154,6 @@ export const SHARED_HELPER_RULES = [
       "client/src/lib/format/numbers.ts",
       "client/src/lib/format/money.ts",
       "client/src/lib/format/dates.ts",
-      "client/src/lib/formatNumber.ts",
     ],
     pattern: FUNCTION_DEFINITION,
     names: /^(?:formatNumber|formatMoney|formatCurrency|formatQty|formatQuantity|formatKg|formatDate|fmt|fmtNum|fmtKg|fmtDate|fmtMoney|fmtUsd)$/,

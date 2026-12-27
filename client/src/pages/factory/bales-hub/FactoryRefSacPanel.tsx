@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-q
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { formatCount, formatKg } from "@/lib/formatNumber";
+import { formatCount, formatKg } from "@/lib/format";
 import { formatMoneyDisplay, formatUsd } from "@/lib/moneyDisplay";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import type {

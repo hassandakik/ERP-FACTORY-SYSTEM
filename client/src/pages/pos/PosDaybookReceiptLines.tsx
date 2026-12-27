@@ -1,6 +1,6 @@
 // Extracted from ./POSDaybookDialogSection.tsx
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { saleLineDisplayFormatters } from "./posdaybook/saleLineDisplay";
@@ -31,7 +31,7 @@ export function PosDaybookReceiptLines({
       header: t("pos.pOSDaybookDialogSection.qty"),
       numeric: true,
       className: "font-mono",
-      cell: (item) => formatNumber(Number(item.quantity || 0), 0),
+      cell: (item) => formatQuantity(Number(item.quantity || 0), 0),
     },
     {
       id: "price",

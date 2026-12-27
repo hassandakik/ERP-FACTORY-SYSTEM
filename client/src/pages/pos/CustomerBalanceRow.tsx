@@ -1,7 +1,7 @@
 // Extracted from ./POSCustomers.tsx
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import type { POSCustomer } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";

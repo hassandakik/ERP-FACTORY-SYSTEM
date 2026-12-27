@@ -6,39 +6,6 @@ import path from "path";
 import { HttpError } from "../../lib/httpError";
 import { LEGACY_XLS_MESSAGE } from "../../lib/uploadedWorkbook";
 
-// ── In-memory undo store for bulk Excel imports ────────────────────────────
-// Keyed by importId (UUID). Stores the "before" snapshot so the last import
-// can be rolled back. Entries expire after 2 hours to prevent unbounded growth.
-export const importUndoStore = new Map<
-  string,
-  {
-    companyId: number;
-    createdAt: number;
-    changes: Array<{ id: number; containerNumber: string; prevData: Record<string, unknown> }>;
-  }
->();
-
-export const UNDO_TTL_MS = 2 * 60 * 60 * 1000;
-
-// 2 hours
-export const MAX_IMPORT_UNDO_ENTRIES = Math.max(
-  2,
-  Number.parseInt(process.env.GIT_IMPORT_UNDO_MAX_ENTRIES || "20", 10) || 20
-);
-
-export function pruneImportUndoStore(now = Date.now()): void {
-  for (const [key, entry] of importUndoStore) {
-    if (now - entry.createdAt >= UNDO_TTL_MS) importUndoStore.delete(key);
-  }
-  while (importUndoStore.size > MAX_IMPORT_UNDO_ENTRIES) {
-    const oldestKey = importUndoStore.keys().next().value;
-    if (oldestKey === undefined) break;
-    importUndoStore.delete(oldestKey);
-  }
-}
-
-export const importUndoCleanupTimer = setInterval(() => pruneImportUndoStore(), 15 * 60 * 1000);
-
 export const ALLOWED_EXCEL_MIME = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
 
 export const ALLOWED_EXCEL_EXT = [".xlsx", ".csv"];

@@ -480,6 +480,10 @@
     {
       "id": "0120_uploaded_images",
       "checksum": "513cd2ef33b8451dc14f6d461182e87b1ff64bc3fdf53de66cad5198318ae243"
+    },
+    {
+      "id": "0121_import_undo_snapshots",
+      "checksum": "9676719e6e2a8394a7ba98f80084a4390aca63bff80266dbcf7402426f2b6a0b"
     }
   ]
 }

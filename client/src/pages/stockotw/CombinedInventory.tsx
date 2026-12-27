@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Layers, ChevronRight, List, FolderOpen, Loader2, RefreshCw } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
 import type { CombinedInventoryProps, StockGroupSummary } from "./CombinedInventoryTypes";
 import { useCombinedInventoryState } from "./useCombinedInventoryState";
@@ -284,7 +284,7 @@ function renderStatItems({
       <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
         {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> : null}
         <span className="text-sm font-semibold font-mono text-blue-700 dark:text-blue-300" data-testid="stat-otw">
-          {formatNumber(totals.otwQty, 0)}
+          {formatQuantity(totals.otwQty, 0)}
         </span>
         <span className="text-xs text-muted-foreground">
           <StockotwMessage
@@ -295,7 +295,7 @@ function renderStatItems({
       </div>
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <span className="text-sm font-semibold font-mono" data-testid="stat-inhand">
-          {formatNumber(totals.inHandQty, 0)}
+          {formatQuantity(totals.inHandQty, 0)}
         </span>
         <span className="text-xs text-muted-foreground">
           <StockotwMessage k="stockotw.inHandQty" />
@@ -303,7 +303,7 @@ function renderStatItems({
       </div>
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
         <span className="text-sm font-semibold font-mono" data-testid="stat-total">
-          {formatNumber(totals.totalQty, 0)}
+          {formatQuantity(totals.totalQty, 0)}
         </span>
         <span className="text-xs text-muted-foreground">{uiLabel("totalQty")}</span>
       </div>

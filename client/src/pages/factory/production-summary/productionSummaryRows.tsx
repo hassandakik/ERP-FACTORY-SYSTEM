@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import type { FactoryMixBatch } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { type RawStockRow } from "./ProductionSummaryHelpers";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 

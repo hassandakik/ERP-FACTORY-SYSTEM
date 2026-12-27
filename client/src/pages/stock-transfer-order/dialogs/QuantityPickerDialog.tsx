@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/format";
 import type { QuantityPickerState } from "../../stocktransferorder/types";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -104,7 +104,7 @@ function PickedItemSummary({ quantityPicker }: { quantityPicker: QuantityPickerS
       </p>
       <p className="text-sm text-muted-foreground">
         {tNode("stock-transfer-order.available", {
-          availableQty: <span className="font-mono">{formatNumber(quantityPicker.availableQty, 0)}</span>,
+          availableQty: <span className="font-mono">{formatQuantity(quantityPicker.availableQty, 0)}</span>,
           uom: quantityPicker.stockItem?.uom,
         })}
       </p>

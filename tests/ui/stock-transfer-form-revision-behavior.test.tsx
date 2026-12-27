@@ -126,7 +126,11 @@ vi.mock("@/lib/excelHelper", () => ({
 vi.mock("@/components/vouchers/PrintTemplate", () => ({
   parseDateLocal: (value: string) => new Date(`${value}T00:00:00`),
 }));
-vi.mock("@/lib/formatNumber", () => ({ formatNumber: (v: number) => String(v) }));
+vi.mock("@/lib/format", async (original) => ({
+  ...(await original<typeof import("@/lib/format")>()),
+  formatNumber: (v: number) => String(v),
+  formatQuantity: (v: number) => String(v),
+}));
 vi.mock("@/pages/vouchers/stock-transfer-form/useTransferFormDerived", () => ({
   usePendingTransferRevisions: <T extends { optional?: boolean }>(rows: T[]) => rows.filter((r) => r.optional),
   useFilteredTransferInventory: <T,>(rows: T[]) => rows,

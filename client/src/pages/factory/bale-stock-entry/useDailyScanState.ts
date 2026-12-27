@@ -18,7 +18,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { type DayBale, formatDisplay, toLocalDateStr } from "./DailyScanTypes";
 import { deriveDailyScanView, type SavedScan, type ScanFeedback } from "./getDailyScanPriority";

@@ -10,7 +10,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import XLSX from "xlsx-js-style";
 import { pool } from "../server/db";
-import { importUndoStore } from "../server/routes/git/_helpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { signInAdmin, signInRole, type Agent } from "./helpers/routeCoverageSession";
 
@@ -202,17 +201,22 @@ describe("import rows", () => {
   });
 
   it("refuses undo ids that belong to another company or to ERP imports", async () => {
-    importUndoStore.set("sp-foreign", { companyId: ctx.companyId + 1, createdAt: Date.now(), changes: [] });
-    importUndoStore.set("erp-import", {
-      companyId: ctx.companyId,
-      createdAt: Date.now(),
-      changes: [{ id: 5, containerNumber: "X", prevData: {} }],
-    });
-    for (const importId of ["sp-foreign", "erp-import", ""]) {
+    const other = await pool.query<{ id: number }>("INSERT INTO companies(code,name) VALUES($1,$2) RETURNING id", [
+      `OS${tag}`.slice(0, 20),
+      `${PREFIX}_OtherCompany`,
+    ]);
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO import_undo_snapshots(company_id,kind,changes)
+       VALUES($1,'sp-tracking','[]'),($2,'git-containers','[]') RETURNING id`,
+      [other.rows[0].id, ctx.companyId]
+    );
+    for (const importId of [...rows.map((row) => row.id), "not-an-id", ""]) {
       const res = await admin.post(`${URL}/undo`).send({ importId });
       expect(res.status).toBe(404);
     }
-    importUndoStore.delete("sp-foreign");
-    importUndoStore.delete("erp-import");
+    const kept = await pool.query("SELECT 1 FROM import_undo_snapshots WHERE id = ANY($1::uuid[])", [
+      rows.map((row) => row.id),
+    ]);
+    expect(kept.rowCount).toBe(2);
   });
 });

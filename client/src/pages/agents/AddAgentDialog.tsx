@@ -7,7 +7,7 @@
 import { SearchField } from "@/components/ui/search-field";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass } from "@/lib/balanceSide";
 import type { Account } from "./agentStatementMath";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";

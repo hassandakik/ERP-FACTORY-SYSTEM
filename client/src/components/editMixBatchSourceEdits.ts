@@ -1,6 +1,6 @@
 // Extracted from ./useEditMixBatchDialogState.ts
 import type { FactoryMixBatch } from "@shared/schema";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixSources } from "@/lib/recordedMixBatchCost";
 import type {
   EditableMixBatch,

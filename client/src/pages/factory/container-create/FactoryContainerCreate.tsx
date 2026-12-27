@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { useFactoryContainerCreateState } from "./useFactoryContainerCreateState";
 import { FactoryContainerCreateCardSection } from "./FactoryContainerCreateCardSection";
 import { FactoryContainerCreateCard } from "./FactoryContainerCreateCard";

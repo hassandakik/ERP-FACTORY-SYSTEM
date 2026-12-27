@@ -12,7 +12,6 @@ import XLSX from "xlsx-js-style";
 import request from "supertest";
 import { pool } from "../server/db";
 import { LEGACY_XLS_MESSAGE } from "../server/lib/uploadedWorkbook";
-import { importUndoStore } from "../server/routes/git/_helpers";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { signInAdmin, signInRole, type Agent } from "./helpers/routeCoverageSession";
 
@@ -236,7 +235,11 @@ describe("row handling", () => {
     );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ updated: 2, skipped: 0, notFound: 0, errors: [] });
-    expect(importUndoStore.get(res.body.importId)?.changes).toHaveLength(2);
+    const saved = await pool.query("SELECT company_id, kind, changes FROM import_undo_snapshots WHERE id=$1", [
+      res.body.importId,
+    ]);
+    expect(saved.rows[0]).toMatchObject({ company_id: ctx.companyId, kind: "git-containers" });
+    expect(saved.rows[0].changes).toHaveLength(2);
     expect(await row(OWN)).toEqual({
       status: "At Port",
       number_plate: "T 123 ABC",

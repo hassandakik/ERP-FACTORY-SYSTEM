@@ -1,7 +1,7 @@
 // Extracted from ./SmartTransferGeneratorDialogSection.tsx
 import { Fragment } from "react";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatFixed, formatNumber, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -123,12 +123,12 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   </SelectContent>
                 </Select>
               </TableCell>
-              <TableCell className="text-end font-mono">{formatNumber(line.availableAtSource, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatFixed(line.availableAtSource, 0)}</TableCell>
               <TableCell className="text-end font-mono">
-                {formatNumber(line.olderTransferQty + line.newerTransferQty, 0)}
+                {formatFixed(line.olderTransferQty + line.newerTransferQty, 0)}
               </TableCell>
-              <TableCell className="text-end font-mono">{formatNumber(line.totalSalesSinceOlderTransfer, 0)}</TableCell>
-              <TableCell className="text-end font-mono">{formatNumber(line.effectiveDestinationStock, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatFixed(line.totalSalesSinceOlderTransfer, 0)}</TableCell>
+              <TableCell className="text-end font-mono">{formatFixed(line.effectiveDestinationStock, 0)}</TableCell>
               <TableCell>
                 <NumericInput
                   className="h-8 text-end font-mono"
@@ -159,31 +159,31 @@ export function SmartTransferGeneratorDialogSectionTableBody({
                   <div className="grid gap-3 py-2 text-xs md:grid-cols-4">
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.olderTransfer")}</span>{" "}
-                      {formatNumber(line.olderTransferQty, 0)}
+                      {formatFixed(line.olderTransferQty, 0)}
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.newerTransfer")}</span>{" "}
-                      {formatNumber(line.newerTransferQty, 0)}
+                      {formatFixed(line.newerTransferQty, 0)}
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.olderSellThrough")}</span>{" "}
-                      {formatNumber(line.olderSellThroughPercentage, 1)}%
+                      {formatQuantity(line.olderSellThroughPercentage, 1)}%
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.newerSellThrough")}</span>{" "}
-                      {formatNumber(line.newerSellThroughPercentage, 1)}%
+                      {formatQuantity(line.newerSellThroughPercentage, 1)}%
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.latestSalesDay")}</span>{" "}
-                      {formatNumber(line.latestSalesPerDay, 2)}
+                      {formatNumber(line.latestSalesPerDay)}
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.calculatedNeed")}</span>{" "}
-                      {formatNumber(line.calculatedNeed, 0)}
+                      {formatFixed(line.calculatedNeed, 0)}
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("stock-transfer.confidence")}</span>{" "}
-                      {formatNumber(line.confidence * 100, 0)}%
+                      {formatFixed(line.confidence * 100, 0)}%
                     </div>
                     <p className="md:col-span-4 text-muted-foreground">{line.reason}</p>
                   </div>

@@ -5,7 +5,7 @@ import { memo } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/formatNumber";
+import { formatNumber } from "@/lib/format";
 import { formatDatePattern } from "@/lib/format/dates";
 import { cn } from "@/lib/utils";
 import { formatDisplay } from "./DailyScanTypes";
