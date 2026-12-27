@@ -35,10 +35,8 @@ interface StockBale {
 }
 
 function fmtDate(val: string | null | undefined): string {
-  if (!val) return "—";
-  const d = new Date(val);
-  if (isNaN(d.getTime())) return "—";
-  return formatDatePattern(d, "dd MMM yyyy");
+  const d = new Date(val ?? "");
+  return isNaN(d.getTime()) ? "—" : formatDatePattern(d, "dd MMM yyyy");
 }
 
 function localDay(val: string | null | undefined): string | null {
