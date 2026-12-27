@@ -1,6 +1,7 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -74,15 +75,15 @@ export function useShippingAvailabilityTableState() {
       return bTime - aTime;
     });
 
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: () => apiRequest("POST", AVAIL_KEY, availabilityPayload(newRow)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+    invalidate: [[AVAIL_KEY]],
+    success: t("factory-loading.rowAdded"),
+    onSaved: () => {
       setNewRow({ date: "", shippingCompany: "", availableContainers: "", note: "", details: "" });
       setAdding(false);
-      toast({ title: t("factory-loading.rowAdded") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToAdd") }),
+    errorTitle: t("factory-loading.failedToAdd"),
   });
 
   const saveMutation = useMutation({
@@ -91,11 +92,11 @@ export function useShippingAvailabilityTableState() {
     onError: saveErrorToast(toast, { title: t("factory-loading.failedToSave") }),
   });
 
-  const archiveMutation = useMutation({
+  const archiveMutation = useSaveAction({
     mutationFn: ({ id, archived }: { id: number; archived: boolean }) =>
       apiRequest("PATCH", `${AVAIL_KEY}/${id}`, { isArchived: archived }),
-    onSuccess: (_response, variables) => {
-      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
+    invalidate: [[AVAIL_KEY]],
+    onSaved: (_response, variables) => {
       if (variables.archived) {
         setEditing(null);
         toast({ title: t("factory-loading.availabilityRowArchived") });
@@ -103,16 +104,14 @@ export function useShippingAvailabilityTableState() {
         toast({ title: t("factory-loading.availabilityRowRestored") });
       }
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToUpdateArchive") }),
+    errorTitle: t("factory-loading.failedToUpdateArchive"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `${AVAIL_KEY}/${id}`, undefined),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [AVAIL_KEY] });
-      toast({ title: t("factory-loading.rowDeleted") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToDelete") }),
+    invalidate: [[AVAIL_KEY]],
+    success: t("factory-loading.rowDeleted"),
+    errorTitle: t("factory-loading.failedToDelete"),
   });
 
   function startEdit(row: AvailRow) {

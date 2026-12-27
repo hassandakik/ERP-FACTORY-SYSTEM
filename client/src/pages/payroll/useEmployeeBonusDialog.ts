@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import type { Employee } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -11,6 +10,7 @@ import { getThisMonthRange } from "./payrollSchemas";
 import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
 import { decodeLocationOption, encodeLocationOption, errorMessage } from "./payrollUtils";
 import type { PayrollDirectory } from "./usePayrollData";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
@@ -242,7 +242,7 @@ export function useEmployeeBonusDialog(
     env.toast(savedToBulkMessage(amount, selectedEmployee));
   };
 
-  const bonusMutation = useMutation({
+  const bonusMutation = usePayrollSaveAction({
     mutationFn: async ({ employeeId, amount }: { employeeId: number; amount: number }) => {
       env.assertCanChangeRecords();
       return await env.apiRequest("POST", "/api/payroll/bonus-employee", {
@@ -252,14 +252,14 @@ export function useEmployeeBonusDialog(
         notes: bonusNotes || "",
       });
     },
-    onSuccess: () => {
-      env.toast({ title: t("payroll.saved"), description: t("payroll.bonusRecordedSuccessfully") });
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+    invalidate: [[API.employees.list.path, env.companyId]],
+    success: { title: t("payroll.saved"), description: t("payroll.bonusRecordedSuccessfully") },
+    onSaved: () => {
       if (selectedEmployee)
         void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
       setOpen(false);
     },
-    onError: env.showError(t("payroll.saveFailed")),
+    errorTitle: t("payroll.saveFailed"),
   });
 
   const submitSmartBonus = () => {

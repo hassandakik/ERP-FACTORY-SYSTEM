@@ -1,4 +1,6 @@
 import type { UseMutationResult } from "@tanstack/react-query";
+import type { ClientErrorLike } from "@/lib/clientError";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -62,7 +64,7 @@ export function LegacyFreightAdjustmentCard({
     onSuccess: setPreview,
     onError: fail(t("intercompany.freightPreviewFailed")),
   });
-  const executeMutation = useMutation({
+  const executeMutation = useSaveAction({
     mutationFn: async () =>
       (
         await apiRequest("POST", "/api/admin/account-migration/legacy-freight-adjustment/execute", {
@@ -72,11 +74,11 @@ export function LegacyFreightAdjustmentCard({
           documentEvidence,
         })
       ).json() as Promise<{ adjustmentId: number }>,
-    onSuccess: (data) => {
+    success: (data) => ({ title: t("intercompany.freightAdjustmentPosted"), description: String(data.adjustmentId) }),
+    onSaved: () => {
       setPreview(null);
-      toast({ title: t("intercompany.freightAdjustmentPosted"), description: String(data.adjustmentId) });
     },
-    onError: fail(t("intercompany.freightAdjustmentFailed")),
+    errorTitle: t("intercompany.freightAdjustmentFailed"),
   });
   const ready = Boolean(srcCompanyId && destCompanyId && /^\d+$/.test(poId) && /^\d+(\.\d{1,2})?$/.test(freightAfter));
 
@@ -140,7 +142,7 @@ function LegacyFreightPreview({
   setReason,
 }: {
   documentEvidence: string;
-  executeMutation: UseMutationResult<{ adjustmentId: number }, Error, void, unknown>;
+  executeMutation: UseMutationResult<{ adjustmentId: number }, ClientErrorLike, void, unknown>;
   preview: FreightPreview;
   reason: string;
   setDocumentEvidence: (value: string) => void;

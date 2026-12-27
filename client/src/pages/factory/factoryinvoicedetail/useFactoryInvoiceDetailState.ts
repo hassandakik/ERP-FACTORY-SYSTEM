@@ -2,6 +2,7 @@ import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -77,33 +78,33 @@ export function useFactoryInvoiceDetailState() {
     invalidateCustomerBalances(order?.customerId);
   };
 
-  const deleteChargeMutation = useMutation({
+  const deleteChargeMutation = useSaveAction({
     mutationFn: async (chargeId: number) => {
       assertCanChange();
       if (!orderId) throw new Error(t("factory-sales.invoiceNotFound"));
       const res = await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
       return res.json();
     },
-    onSuccess: (_, chargeId) => {
+    success: { title: t("factory-sales.chargeDeleted"), description: t("factory-sales.invoiceTotalsAndAccounting") },
+    onSaved: (_, chargeId) => {
       invalidateChargeQueries();
       if (editingChargeAmount === chargeId) {
         setEditingChargeAmount(null);
         setChargeAmountInput("");
       }
       if (editingChargeLedger === chargeId) setEditingChargeLedger(null);
-      toast({ title: t("factory-sales.chargeDeleted"), description: t("factory-sales.invoiceTotalsAndAccounting") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.deleteFailed") }),
+    errorTitle: t("factory-sales.deleteFailed"),
   });
 
-  const updateChargeLedgerMutation = useMutation({
+  const updateChargeLedgerMutation = useSaveAction({
     mutationFn: createUpdateChargeLedgerRequest({ assertCanChange, modeApiRequest, orderId }),
-    onSuccess: () => {
+    success: t("factory-sales.ledgerAccountUpdated"),
+    onSaved: () => {
       invalidateChargeQueries();
       setEditingChargeLedger(null);
-      toast({ title: t("factory-sales.ledgerAccountUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const addChargeMutation = useMutation({
@@ -143,23 +144,23 @@ export function useFactoryInvoiceDetailState() {
     onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
   });
 
-  const relinkVouchersMutation = useMutation({
+  const relinkVouchersMutation = useSaveAction({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/charges/relink-vouchers`, {});
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => ({
+      title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
+      description: data.message,
+    }),
+    onSaved: () => {
       invalidateChargeQueries();
-      toast({
-        title: data.linked > 0 ? t("factory-sales.ledgerEntriesCreated") : t("factory-sales.nothingToRelink"),
-        description: data.message,
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.linkingFailed") }),
+    errorTitle: t("factory-sales.linkingFailed"),
   });
 
-  const updateChargeAmountMutation = useMutation({
+  const updateChargeAmountMutation = useSaveAction({
     mutationFn: async ({ chargeId, amount }: { chargeId: number; amount: number }) => {
       assertCanChange();
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`, {
@@ -167,13 +168,13 @@ export function useFactoryInvoiceDetailState() {
       });
       return res.json();
     },
-    onSuccess: () => {
+    success: t("factory-sales.chargeAmountUpdated"),
+    onSaved: () => {
       invalidateChargeQueries();
       setEditingChargeAmount(null);
       setChargeAmountInput("");
-      toast({ title: t("factory-sales.chargeAmountUpdated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),
+    errorTitle: t("factory-sales.updateFailed"),
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({

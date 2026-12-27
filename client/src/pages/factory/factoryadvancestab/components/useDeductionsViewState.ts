@@ -3,10 +3,10 @@ import { assertRecordChange } from "../utils";
 import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useFormatters } from "@/lib/format/useFormatters";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { FactoryWorker } from "@shared/schema";
 import type { DeductionRecord } from "../types";
 
@@ -17,7 +17,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 async function fetchFactoryWorkers(): Promise<FactoryWorker[]> {
   const res = await fetch(API.factory.workers.path, { credentials: "include" });
   return res.json();
@@ -27,7 +26,6 @@ export function useDeductionsViewState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const { formatDateOrDash: formatDate } = useFormatters();
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -56,18 +54,18 @@ export function useDeductionsViewState() {
   });
   const deductions = useMemo(() => (isError ? [] : (data ?? [])), [isError, data]);
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async () => saveDeduction(recordChanges, form),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
-      toast({ title: t("factory-payroll.deductionRecorded") });
+    invalidate: [["/api/factory/worker-deductions"]],
+    success: t("factory-payroll.deductionRecorded"),
+    onSaved: () => {
       setAddOpen(false);
       setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async ({ workerId, id }: { workerId: number; id: number }) => {
       assertRecordChange(recordChanges);
       const res = await fetch(`/api/factory/workers/${workerId}/deductions/${id}`, {
@@ -80,12 +78,12 @@ export function useDeductionsViewState() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
-      toast({ title: t("factory-payroll.deductionDeleted") });
+    invalidate: [["/api/factory/worker-deductions"]],
+    success: t("factory-payroll.deductionDeleted"),
+    onSaved: () => {
       setDeleteTarget(null);
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.deleteFailed") }),
+    errorTitle: t("factory-payroll.deleteFailed"),
   });
 
   const filtered = useMemo(() => {

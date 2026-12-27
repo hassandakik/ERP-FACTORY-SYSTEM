@@ -78,7 +78,7 @@
   "stock.closing.company": "Société :",
   "stock.closing.currentInventoryValue": "Valeur actuelle du stock :",
   "stock.closing.dateWarning": "Sélectionnez une date pour calculer le stock à cette date. Cela remplacera les valeurs actuelles du stock d’ouverture.",
-  "stock.closing.failed": "Échec",
+  "stock.closing.failed": "Échec de l’enregistrement",
   "stock.closing.filters": "Filtres des colonnes du stock de clôture",
   "stock.closing.grandTotal": "Total général",
   "stock.closing.particulars": "Libellé",

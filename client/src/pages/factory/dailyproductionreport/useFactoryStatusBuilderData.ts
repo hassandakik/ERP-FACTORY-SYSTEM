@@ -1,8 +1,9 @@
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
@@ -18,7 +19,6 @@ import type {
 import { fromApiSheet, resolveCellValue } from "../factorystatusbuilder/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactoryStatusBuilderData() {
   const { t } = useModuleTranslation(factoryProductionCatalog);
@@ -234,15 +234,15 @@ export function useFactoryStatusBuilderData() {
   );
 
   // ── Mutations ──────────────────────────────────────────────────────────────
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: (name: string) =>
       apiRequest("POST", "/api/factory/status-builder/sheets", { name }).then((r) => r.json()),
-    onSuccess: (created: ApiSheet) => {
+    invalidate: [["/api/factory/status-builder/sheets"]],
+    onSaved: (created: ApiSheet) => {
       setLocalSheets((prev) => [...prev, fromApiSheet(created)]);
-      setActiveIdx(localSheets.length); // the new page is appended last
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+      setActiveIdx(localSheets.length);
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.saveFailed") }),
+    errorTitle: t("factory-production.saveFailed"),
   });
   return {
     apiSheets,

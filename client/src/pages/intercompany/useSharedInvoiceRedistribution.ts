@@ -1,9 +1,9 @@
 /** A confirmed shared invoice: find it, redistribute it, or let someone else edit it. */
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import {
   BASE,
   invalidateLinkedTradeLists,
@@ -13,7 +13,6 @@ import {
   type InvoiceDetail,
 } from "./useLinkedTradesEditorContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** Which confirmed invoice is open, and the number typed to find one. */
 export function useSharedInvoiceLookup(scopeKey: string) {
@@ -37,7 +36,6 @@ export function useSharedInvoiceRedistribution({
   chargeDate: string;
   scopeKey: string;
 }) {
-  const { toast } = useToast();
   const [newAmounts, setNewAmounts] = useState<Record<number, string>>({});
   const [chargeReason, setChargeReason] = useState("Reallocate verified shared freight invoice");
   const [grantee, setGrantee] = useState("");
@@ -56,22 +54,22 @@ export function useSharedInvoiceRedistribution({
     if (invoice.data) setNewAmounts(Object.fromEntries(invoice.data.allocations.map((a) => [a.tradeId, a.amount])));
   }, [invoice.data]);
 
-  const reallocateMutation = useMutation({
+  const reallocateMutation = useSaveAction({
     mutationFn: async () => sendReallocate(invoice, newAmounts, chargeDate, chargeReason),
-    onSuccess: () => {
-      toast({
-        title: intercompanyText("intercompany.confirmedAllocationUpdated"),
-        description: intercompanyText("intercompany.originalInvoiceAmountWas"),
-      });
-      void queryClient.invalidateQueries({ queryKey: invoiceKey });
+    invalidate: [invoiceKey],
+    success: {
+      title: intercompanyText("intercompany.confirmedAllocationUpdated"),
+      description: intercompanyText("intercompany.originalInvoiceAmountWas"),
+    },
+    onSaved: () => {
       invalidateLinkedTradeLists(companyId);
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.redistributionRefused") }),
+    errorTitle: intercompanyText("intercompany.redistributionRefused"),
   });
-  const grantMutation = useMutation({
+  const grantMutation = useSaveAction({
     mutationFn: async () => sendGrant(invoice, grantee, grantRelation, grantScope),
-    onSuccess: () => toast({ title: intercompanyText("intercompany.sharedChargeEditorPermission") }),
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.permissionNotGranted") }),
+    success: intercompanyText("intercompany.sharedChargeEditorPermission"),
+    errorTitle: intercompanyText("intercompany.permissionNotGranted"),
   });
   const reallocatedTotal = invoice.data
     ? invoice.data.allocations.reduce((s, a) => s + toCents(newAmounts[a.tradeId] ?? a.amount), 0)

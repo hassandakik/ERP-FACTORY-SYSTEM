@@ -1,7 +1,6 @@
 // Extracted from ./useFactorySuppliersModel.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useMemo } from "react";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import {
   factorySupplierStatusRequest,
@@ -17,7 +16,6 @@ import { deriveFactorySuppliersDirectory } from "./deriveFactorySuppliersDirecto
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySuppliersCatalog } from "@/i18n/catalog/factory-suppliers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function useFactorySuppliersMutations({
   activeFilter,
@@ -58,9 +56,7 @@ export function useFactorySuppliersMutations({
   | "toast"
 >) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
-  const refused = (title: string) => (error: Error) =>
-    toast({ title, description: error.message, variant: "destructive" });
-  const fxConversionMutation = useMutation({
+  const fxConversionMutation = useSaveAction({
     mutationFn: async (data: FxConversionForm) => {
       const displayRate = parseFloat(data.fxRateToUsd) || 0;
       const amount = parseFloat(data.amount) || 0;
@@ -79,115 +75,112 @@ export function useFactorySuppliersMutations({
       const response = await factoryApiRequest("POST", "/api/factory/supplier-fx-transfers", payload);
       return response.json();
     },
-    onSuccess: () => {
+    success: t("factory-suppliers.fxTransferRecorded"),
+    onSaved: () => {
       refreshSuppliers();
       setFxConversionOpen(false);
-      toast({ title: t("factory-suppliers.fxTransferRecorded") });
     },
-    onError: refused(t("factory-suppliers.failedToRecordFx")),
+    errorTitle: t("factory-suppliers.failedToRecordFx"),
   });
 
-  const paymentMutation = useMutation({
+  const paymentMutation = useSaveAction({
     mutationFn: paymentRequest,
-    onSuccess: () => {
+    success: t("factory-suppliers.paymentRecorded"),
+    onSaved: () => {
       refreshSuppliers();
       setPaymentDialogSupplier(null);
-      toast({ title: t("factory-suppliers.paymentRecorded") });
     },
-    onError: refused(t("factory-suppliers.failedToRecordPayment")),
+    errorTitle: t("factory-suppliers.failedToRecordPayment"),
   });
 
-  const deletePaymentMutation = useMutation({
+  const deletePaymentMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return changeExisting(recordChanges, "DELETE", `/api/factory/supplier-payments/${id}`);
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToDeletePayment")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToDeletePayment"),
   });
-  const deleteFxTransferMutation = useMutation({
+  const deleteFxTransferMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return changeExisting(recordChanges, "DELETE", `/api/factory/supplier-fx-transfers/${id}`);
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToDeleteFx")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToDeleteFx"),
   });
-  const deleteObCommissionMutation = useMutation({
+  const deleteObCommissionMutation = useSaveAction({
     mutationFn: async (id: number) => {
       // DELETE on this record would remove the opening raw stock itself, not only its commission.
       return changeExisting(recordChanges, "PATCH", `/api/factory/raw-stock/opening-balance/${id}`, {
         commissionAmount: "0",
       });
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToDeleteCommission")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToDeleteCommission"),
   });
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: SupplierFormData) => factoryApiRequest("POST", API.factory.suppliers.path, data),
-    onSuccess: () => {
+    success: t("factory-suppliers.supplierCreated"),
+    onSaved: () => {
       setCreateOpen(false);
       resetForm();
       refreshSuppliers();
-      toast({ title: t("factory-suppliers.supplierCreated") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToCreateSupplier") }),
+    errorTitle: t("factory-suppliers.failedToCreateSupplier"),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: SupplierPatch) => {
       return changeExisting(recordChanges, "PATCH", `/api/factory/suppliers/${data.id}`, data);
     },
-    onSuccess: () => {
+    invalidate: [["/api/factory/net-position"]],
+    onSaved: () => {
       setEditingSupplier(null);
       refreshSuppliers();
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToUpdateSupplier") }),
+    errorTitle: t("factory-suppliers.failedToUpdateSupplier"),
   });
-  const deactivateMutation = useMutation({
+  const deactivateMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const { method, url } = factorySupplierStatusRequest(id, false);
       return changeExisting(recordChanges, method, url);
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToDeactivateSupplier")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToDeactivateSupplier"),
   });
-  const reactivateMutation = useMutation({
+  const reactivateMutation = useSaveAction({
     mutationFn: async (id: number) => {
       const { method, url } = factorySupplierStatusRequest(id, true);
       return changeExisting(recordChanges, method, url);
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToReactivateSupplier")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToReactivateSupplier"),
   });
-  const permanentDeleteMutation = useMutation({
+  const permanentDeleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       return changeExisting(recordChanges, "DELETE", `${API.factory.suppliers.path}/${id}/permanent`);
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToDeleteSupplier")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToDeleteSupplier"),
   });
-  const renameSupplierMutation = useMutation({
+  const renameSupplierMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       return changeExisting(recordChanges, "PATCH", `/api/factory/suppliers/${id}`, { name });
     },
-    onSuccess: refreshSuppliers,
-    onError: refused(t("factory-suppliers.failedToRenameSupplier")),
+    onSaved: () => refreshSuppliers(),
+    errorTitle: t("factory-suppliers.failedToRenameSupplier"),
   });
-  const makeBrokerMutation = useMutation({
+  const makeBrokerMutation = useSaveAction({
     mutationFn: async ({ id, isBroker }: { id: number; isBroker: boolean }) => {
       const response = await changeExisting(recordChanges, "PATCH", `/api/factory/suppliers/${id}/set-broker`, {
         isBroker,
       });
       return response.json();
     },
-    onSuccess: (_data, variables) => {
+    success: (_data, variables) =>
+      variables.isBroker ? t("factory-suppliers.supplierMarkedAsBroker") : t("factory-suppliers.brokerFlagRemoved"),
+    onSaved: () => {
       refreshSuppliers();
-      toast({
-        title: variables.isBroker
-          ? t("factory-suppliers.supplierMarkedAsBroker")
-          : t("factory-suppliers.brokerFlagRemoved"),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-suppliers.failedToUpdateSupplier") }),
+    errorTitle: t("factory-suppliers.failedToUpdateSupplier"),
   });
 
   const { moveContainerMutation, assignContainersMutation, updateObCommissionMutation } =

@@ -1,8 +1,8 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -181,30 +181,30 @@ export function useNotificationsCenterState() {
 
   const invalidateIC = () => invalidateIntercompanyRequestQueries(queryClient);
 
-  const approveMutation = useMutation({
+  const approveMutation = useSaveAction({
     mutationFn: async ({ id, destLedgerAccountId }: { id: number; destLedgerAccountId: number }) => {
       const response = await apiRequest("POST", `/api/intercompany-requests/${id}/approve`, { destLedgerAccountId });
       return parseIntercompanyApproval(await response.json());
     },
-    onSuccess: (result) => {
-      toast({ title: t("panels.approved"), description: intercompanyApprovalMessage(result) });
+    success: (result) => ({ title: t("panels.approved"), description: intercompanyApprovalMessage(result) }),
+    onSaved: () => {
       invalidateIC();
       setApproveReq(null);
       setSelectedAccountId("");
     },
-    onError: saveErrorToast(toast, { title: t("panels.approvalFailed") }),
+    errorTitle: t("panels.approvalFailed"),
   });
 
-  const dismissMutation = useMutation({
+  const dismissMutation = useSaveAction({
     mutationFn: ({ id, note }: { id: number; note: string }) =>
       apiRequest("POST", `/api/intercompany-requests/${id}/dismiss`, { note }),
-    onSuccess: () => {
-      toast({ title: t("panels.dismissed") });
+    success: t("panels.dismissed"),
+    onSaved: () => {
       invalidateIC();
       setDismissReq(null);
       setDismissNote("");
     },
-    onError: saveErrorToast(toast, { title: t("panels.dismissFailed") }),
+    errorTitle: t("panels.dismissFailed"),
   });
 
   // Reuse the existing, individually authorized dismissal endpoint. Each request

@@ -5,7 +5,7 @@ import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../../services/audit";
 import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { recalculateOrderTotals } from "../factory/helpers/_helpers";
-import { journalCustomerLedgerCredits } from "./journalCustomerLedgerCredits";
+import { journalCustomerLedgerCredits } from "../../services/vouchers/journalCustomerLedgerCredits";
 import { toMoney } from "../../lib/money";
 
 export const postingDependencies = createDatabasePostingDependencies();

@@ -2,16 +2,15 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useParams } from "wouter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const AUTOSAVE_KEY = "proforma-autosave-enabled";
 
@@ -157,7 +156,7 @@ export function useProformaAddLineState() {
     });
   }, [allItems, search, groupFilter]);
 
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: async () => {
       if (!selectedItem) throw new Error(t("factory-sales.noItemSelected"));
       const res = await modeApiRequest("POST", "/api/factory/customer-proforma-lines", {
@@ -170,10 +169,8 @@ export function useProformaAddLineState() {
       });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: [`/api/factory/customer-proformas?customerId=${customerId}`, customerId],
-      });
+    invalidate: [[`/api/factory/customer-proformas?customerId=${customerId}`, customerId]],
+    onSaved: () => {
       if (selectedItem) {
         const added = selectedItem;
         setAddedCodes((prev) => new Set([...prev, added.code]));
@@ -186,7 +183,7 @@ export function useProformaAddLineState() {
       setQty("1");
       setPrice("");
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
+    errorTitle: t("factory-sales.saveFailed"),
   });
 
   const clearAutoSaveTimers = () => {

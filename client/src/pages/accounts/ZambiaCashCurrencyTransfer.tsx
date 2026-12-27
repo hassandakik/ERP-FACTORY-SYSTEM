@@ -1,12 +1,12 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,14 +24,22 @@ import {
 } from "./zambiaTransferValidation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** Everything a posted currency transfer changes. */
+const CURRENCY_TRANSFER_QUERIES = [
+  ["/api/accounts/multi-currency"],
+  [API.vouchers.root.path],
+  [API.daybook.root.path],
+  [API.ledgerAccounts.list.path],
+  [API.bankAccounts.list.path],
+  ["/api/stats"],
+];
 
 export function ZambiaCashCurrencyTransfer() {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
   const { selectedCompany } = useCompany();
   const { displayCurrency, baseCurrency } = useCurrencyContext();
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const companyId = selectedCompany?.id;
   const enabled = !!companyId && baseCurrency === "USD" && displayCurrency === "ZMW";
@@ -108,7 +116,7 @@ export function ZambiaCashCurrencyTransfer() {
     enabled,
   });
 
-  const mutate = useMutation({
+  const mutate = useSaveAction({
     mutationFn: async () => {
       if (!valid || !fromAccount || !toAccount || !historicalRate) throw new Error(t("accounts.transferDetailsAreNot"));
       if (!requestId.current) requestId.current = crypto.randomUUID();
@@ -125,21 +133,16 @@ export function ZambiaCashCurrencyTransfer() {
       });
       return res.json() as Promise<{ voucherNumber: string; replayed: boolean }>;
     },
-    onSuccess: (posted) => {
-      toast({
-        title: posted.replayed ? t("accounts.previouslyPosted") : t("accounts.currencyTransfer"),
-        description: accountsText("accounts.voucherVouchernumber", { voucherNumber: posted.voucherNumber }),
-      });
+    invalidate: CURRENCY_TRANSFER_QUERIES,
+    success: (posted) => ({
+      title: posted.replayed ? t("accounts.previouslyPosted") : t("accounts.currencyTransfer"),
+      description: accountsText("accounts.voucherVouchernumber", { voucherNumber: posted.voucherNumber }),
+    }),
+    onSaved: () => {
       requestId.current = null;
       setAmount("");
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
-    onError: saveErrorToast(toast, { title: t("accounts.transferNotPosted") }),
+    errorTitle: t("accounts.transferNotPosted"),
   });
 
   if (!enabled || !canPost) return null;

@@ -41,6 +41,7 @@
   "factory-raw.alreadyReceived": "Déjà reçu : {strong}",
   "factory-raw.alsoRewriteCompletedMix": "Réécrire aussi les lots de mélange terminés",
   "factory-raw.amount": "Montant",
+  "factory-raw.anUnexpectedErrorOccurred": "Une erreur inattendue s’est produite",
   "factory-raw.anUnexpectedErrorOccurredCheck": "Une erreur inattendue est survenue. Consultez les journaux du serveur.",
   "factory-raw.andClickFixAll": "et cliquez sur « Tout corriger » pour corriger les coûts de tous les lots concernés.",
   "factory-raw.applied": "Appliqué",

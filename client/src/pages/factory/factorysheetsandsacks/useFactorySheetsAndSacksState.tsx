@@ -3,12 +3,12 @@ import { TYPE_LABELS } from "./utils";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
@@ -23,7 +23,6 @@ import type { RouteComponentProps } from "wouter";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 /** Routed standalone (receives route props) or embedded as a hub tab panel. */
 export type EmbeddablePageProps = { embedded?: boolean } & Partial<RouteComponentProps>;
 
@@ -94,7 +93,6 @@ function csvCell(value: string | number | null | undefined) {
 export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePageProps) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -168,14 +166,14 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
   });
   const effectiveTab = visibleTabs.includes(activeTab) ? activeTab : visibleTabs[0];
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/factory/sheets-sacks/${id}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
-      toast({ title: t("factory-stock.itemDeleted") });
+    invalidate: [["/api/factory/sheets-sacks"]],
+    success: t("factory-stock.itemDeleted"),
+    onSaved: () => {
       setDeleteItem(null);
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.deleteFailed") }),
+    errorTitle: t("factory-stock.deleteFailed"),
   });
 
   const filtered = useMemo(() => {

@@ -1,6 +1,7 @@
 // Extracted from ./IntercompanyLinks.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -124,7 +125,7 @@ export function useIntercompanyLinksState() {
   }, [recipientsData, recipientsDialogLink]);
 
   // Mutations
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: (payload: {
       label: string | null;
       sourceCompanyId: number;
@@ -133,15 +134,15 @@ export function useIntercompanyLinksState() {
       destLedgerAccountId: number;
       recipientUserIds?: string[];
     }) => apiRequest("POST", "/api/intercompany-links", payload),
-    onSuccess: () => {
-      toast({ title: intercompanyText("intercompany.linkCreated") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+    invalidate: [["/api/intercompany-links"]],
+    success: intercompanyText("intercompany.linkCreated"),
+    onSaved: () => {
       closeDialog();
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.saveFailed") }),
+    errorTitle: intercompanyText("intercompany.saveFailed"),
   });
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: ({
       id,
       payload,
@@ -155,21 +156,19 @@ export function useIntercompanyLinksState() {
         destLedgerAccountId: number;
       };
     }) => apiRequest("PUT", `/api/intercompany-links/${id}`, payload),
-    onSuccess: () => {
-      toast({ title: intercompanyText("intercompany.linkUpdated") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+    invalidate: [["/api/intercompany-links"]],
+    success: intercompanyText("intercompany.linkUpdated"),
+    onSaved: () => {
       closeDialog();
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.updateFailed") }),
+    errorTitle: intercompanyText("intercompany.updateFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/intercompany-links/${id}`),
-    onSuccess: () => {
-      toast({ title: intercompanyText("intercompany.linkDeleted") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
-    },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.deleteFailed") }),
+    invalidate: [["/api/intercompany-links"]],
+    success: intercompanyText("intercompany.linkDeleted"),
+    errorTitle: intercompanyText("intercompany.deleteFailed"),
   });
 
   const toggleActiveMutation = useMutation({
@@ -179,15 +178,15 @@ export function useIntercompanyLinksState() {
     onError: saveErrorToast(toast, { title: intercompanyText("intercompany.updateFailed") }),
   });
 
-  const saveRecipientsMutation = useMutation({
+  const saveRecipientsMutation = useSaveAction({
     mutationFn: ({ id, userIds }: { id: number; userIds: string[] }) =>
       apiRequest("PUT", `/api/intercompany-links/${id}`, { recipientUserIds: userIds }),
-    onSuccess: () => {
-      toast({ title: intercompanyText("intercompany.recipientsSaved") });
-      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+    invalidate: [["/api/intercompany-links"]],
+    success: intercompanyText("intercompany.recipientsSaved"),
+    onSaved: () => {
       setRecipientsDialogLink(null);
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.updateFailed") }),
+    errorTitle: intercompanyText("intercompany.updateFailed"),
   });
 
   function openCreate() {

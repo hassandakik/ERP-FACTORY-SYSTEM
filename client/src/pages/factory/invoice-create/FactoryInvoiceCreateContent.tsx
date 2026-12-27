@@ -1,3 +1,4 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { OrderBale } from "@/pages/factory/invoice-create/FactoryInvoiceCreateTypes";
 import type { UseMutationResult } from "@tanstack/react-query";
 // Extracted from ./FactoryInvoiceCreate.tsx
@@ -137,7 +138,7 @@ function RemoveBaleButton({
   removeBaleMutation,
   bale,
 }: {
-  removeBaleMutation: UseMutationResult<void, Error, number, unknown>;
+  removeBaleMutation: UseMutationResult<void, ClientErrorLike, number, unknown>;
   bale: OrderBale;
 }) {
   const { t } = useModuleTranslation(factorySalesCatalog);

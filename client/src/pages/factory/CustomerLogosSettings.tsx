@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCompanyScopedSelection } from "@/hooks/useCompanyScopedSelection";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,6 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface CustomerOption {
   id: number;
@@ -32,7 +31,6 @@ interface CustomerLogo {
 
 export default function CustomerLogosSettings() {
   const { t } = useModuleTranslation(factorySetupCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedCustomerId, setSelectedCustomerId] = useCompanyScopedSelection(selectedCompany?.id);
@@ -62,7 +60,7 @@ export default function CustomerLogosSettings() {
   });
   const logos = logosData ?? [];
 
-  const uploadMutation = useMutation({
+  const uploadMutation = useSaveAction({
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append("image", file);
@@ -75,14 +73,12 @@ export default function CustomerLogosSettings() {
       if (!resp.ok) throw new Error((await resp.json()).message);
       return resp.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-setup.logoUploaded") });
-      void queryClient.invalidateQueries({ queryKey: logosKey });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-setup.uploadFailed") }),
+    invalidate: [logosKey],
+    success: t("factory-setup.logoUploaded"),
+    errorTitle: t("factory-setup.uploadFailed"),
   });
 
-  const renameMutation = useMutation({
+  const renameMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
       const resp = await fetch(`/api/factory/customer-logos/${id}`, {
         method: "PATCH",
@@ -93,21 +89,19 @@ export default function CustomerLogosSettings() {
       if (!resp.ok) throw new Error((await resp.json()).message);
       return resp.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-setup.logoRenamed") });
+    invalidate: [logosKey],
+    success: t("factory-setup.logoRenamed"),
+    onSaved: () => {
       setRenamingId(null);
-      void queryClient.invalidateQueries({ queryKey: logosKey });
     },
-    onError: saveErrorToast(toast, { title: t("factory-setup.renameFailed") }),
+    errorTitle: t("factory-setup.renameFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: deleteRequest,
-    onSuccess: () => {
-      toast({ title: t("factory-setup.logoRemoved") });
-      void queryClient.invalidateQueries({ queryKey: logosKey });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-setup.deleteFailed") }),
+    invalidate: [logosKey],
+    success: t("factory-setup.logoRemoved"),
+    errorTitle: t("factory-setup.deleteFailed"),
   });
 
   const activeCustomers = allCustomers.filter((c) => c.active);

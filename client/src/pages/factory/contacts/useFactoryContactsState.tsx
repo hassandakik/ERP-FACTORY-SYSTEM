@@ -2,6 +2,7 @@
 import { searchAny } from "@shared/searchNormalization";
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -19,7 +20,6 @@ import { Check, Copy, NotebookText, PhoneCall, Tags, UsersRound } from "lucide-r
 import { EMPTY_FORM, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export { CONTACT_COLUMNS, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
 
 export function roleAccent(role: string): string {
@@ -153,7 +153,7 @@ export function useFactoryContactsState() {
   } = useClientTablePagination(orderedContacts.length, pageSize);
   const visibleContacts = paginate(orderedContacts);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async (data: typeof EMPTY_FORM) => {
       if (editingContact && !recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const url = editingContact ? `/api/factory/contacts/${editingContact.id}` : "/api/factory/contacts";
@@ -161,12 +161,12 @@ export function useFactoryContactsState() {
       const res = await modeApiRequest(method, url, data);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
-      toast({ title: editingContact ? t("factory-staff.contactUpdated") : t("factory-staff.contactAdded") });
+    invalidate: [["/api/factory/contacts"]],
+    success: editingContact ? t("factory-staff.contactUpdated") : t("factory-staff.contactAdded"),
+    onSaved: () => {
       setDialogOpen(false);
     },
-    onError: saveErrorToast(toast, { title: t("factory-staff.saveFailed") }),
+    errorTitle: t("factory-staff.saveFailed"),
   });
 
   const deleteMutation = useMutation({

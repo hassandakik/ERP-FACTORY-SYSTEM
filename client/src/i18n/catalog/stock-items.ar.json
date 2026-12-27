@@ -114,7 +114,7 @@
   "stock-items.exportSalesHistory": "تصدير سجل المبيعات",
   "stock-items.exportsRequireAConnection": "التصدير يتطلب اتصالاً",
   "stock-items.exportStockItems": "تصدير أصناف المخزون",
-  "stock-items.failed": "فشل",
+  "stock-items.failed": "فشل الحفظ",
   "stock-items.failedCreateStock": "فشل إنشاء صنف المخزون",
   "stock-items.failedDeleteStock": "فشل حذف صنف المخزون",
   "stock-items.failedToAdjustStock": "تعذرت تسوية المخزون",

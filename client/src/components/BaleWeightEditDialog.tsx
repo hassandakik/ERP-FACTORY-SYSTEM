@@ -1,5 +1,4 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -7,7 +6,6 @@ import { FormNumberField } from "@/components/form-dialog/FormDialogFields";
 import { numberText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -33,30 +31,29 @@ export function BaleWeightEditDialog({
 
 function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
   const { t } = useModuleTranslation(baleproductsCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const form = useFormDialogForm(weightSchema, { weightKg: "" });
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async ({ target, newWeight }: { target: WeightEditBale; newWeight: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const w = parseFloat(newWeight);
       if (isNaN(w) || w <= 0) throw new Error(t("baleproducts.enterAValidPositive"));
       return apiRequest("PATCH", `/api/factory/bales/${target.id}/weight`, { weightKg: w.toFixed(3) });
     },
-    onSuccess: (_result, { target, newWeight }) => {
-      toast({
-        title: t("baleproducts.weightCorrected"),
-        description: t("baleproducts.kgKgUpdatedBale", {
-          referenceNumber: target.referenceNumber,
-          weightKg: Number(target.weightKg).toFixed(3),
-          newWeight: parseFloat(newWeight).toFixed(3),
-        }),
-      });
+    success: (_result, { target, newWeight }) => ({
+      title: t("baleproducts.weightCorrected"),
+      description: t("baleproducts.kgKgUpdatedBale", {
+        referenceNumber: target.referenceNumber,
+        weightKg: Number(target.weightKg).toFixed(3),
+        newWeight: parseFloat(newWeight).toFixed(3),
+      }),
+    }),
+    onSaved: () => {
       onClose();
       onSuccess();
     },
-    onError: saveErrorToast(toast, { title: t("baleproducts.updateFailed") }),
+    errorTitle: t("baleproducts.updateFailed"),
   });
 
   return (

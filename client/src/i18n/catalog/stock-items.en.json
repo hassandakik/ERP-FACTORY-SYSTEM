@@ -114,7 +114,7 @@
   "stock-items.exportSalesHistory": "Export Sales History",
   "stock-items.exportsRequireAConnection": "Exports require a connection",
   "stock-items.exportStockItems": "Export Stock Items",
-  "stock-items.failed": "Failed",
+  "stock-items.failed": "Save failed",
   "stock-items.failedCreateStock": "Failed to create stock item",
   "stock-items.failedDeleteStock": "Failed to delete stock item",
   "stock-items.failedToAdjustStock": "Failed to adjust stock",

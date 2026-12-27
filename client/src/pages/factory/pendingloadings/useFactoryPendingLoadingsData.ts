@@ -1,6 +1,7 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -23,7 +24,12 @@ import {
 } from "./loadMatchesSearch";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+
+/** Every list a cancelled, restored or relinked loading changes. */
+const PENDING_LOADING_QUERIES = [
+  { predicate: keyStartsWith(API.factory.customerOrders.path) },
+  { predicate: keyStartsWith("/api/factory/v5/stock-allocation") },
+];
 
 const useView = scopedHistoryViewState("factory-pending-loadings");
 
@@ -60,7 +66,7 @@ export function useFactoryPendingLoadingsData() {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [editingNoteText, setEditingNoteText] = useState<string>("");
 
-  const saveNoteMutation = useSaveNoteMutation(queryClient, setEditingNoteId, toast);
+  const saveNoteMutation = useSaveNoteMutation(setEditingNoteId);
 
   // Tick every 100ms to update progress bars
   useEffect(() => {
@@ -97,26 +103,20 @@ export function useFactoryPendingLoadingsData() {
     enabled: !!linkTarget,
   });
 
-  const cancelMutation = useMutation({
+  const cancelMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/cancel`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.deleteFailed") }),
+    invalidate: PENDING_LOADING_QUERIES,
+    errorTitle: t("factory-loading.deleteFailed"),
   });
 
-  const restoreMutation = useMutation({
+  const restoreMutation = useSaveAction({
     mutationFn: async (id: number) => {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/restore-loading`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.restoreFailed") }),
+    invalidate: PENDING_LOADING_QUERIES,
+    errorTitle: t("factory-loading.restoreFailed"),
   });
 
   const handleDelete = (load: PendingLoad) => {
@@ -150,17 +150,14 @@ export function useFactoryPendingLoadingsData() {
     setUndoItems((prev) => prev.filter((u) => u.load.id !== item.load.id));
   };
 
-  const linkProformaMutation = useMutation({
+  const linkProformaMutation = useSaveAction({
     mutationFn: async ({ orderId, proformaId }: { orderId: number; proformaId: number | null }) => {
       return await apiRequest("PATCH", `/api/factory/customer-orders/${orderId}/link-proforma`, { proformaId });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
-      toast({ title: t("factory-loading.proformaUpdated"), description: t("factory-loading.theLoadingSProforma") });
-      closeLinkDialog();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.linkFailed") }),
+    invalidate: PENDING_LOADING_QUERIES,
+    success: { title: t("factory-loading.proformaUpdated"), description: t("factory-loading.theLoadingSProforma") },
+    onSaved: () => closeLinkDialog(),
+    errorTitle: t("factory-loading.linkFailed"),
   });
 
   const closeLinkDialog = () => {
@@ -267,23 +264,17 @@ export function useFactoryPendingLoadingsData() {
   };
 }
 
-function useSaveNoteMutation(
-  queryClient: import("@tanstack/query-core").QueryClient,
-  setEditingNoteId: React.Dispatch<React.SetStateAction<number | null>>,
-  toast: ReturnType<typeof useToast>["toast"]
-) {
+function useSaveNoteMutation(setEditingNoteId: React.Dispatch<React.SetStateAction<number | null>>) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async ({ id, note }: { id: number; note: string }) => {
       const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setEditingNoteId(null);
-      toast({ title: t("factory-loading.noteSaved") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSaveNote") }),
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: t("factory-loading.noteSaved"),
+    onSaved: () => setEditingNoteId(null),
+    errorTitle: t("factory-loading.failedToSaveNote"),
   });
 }
 
