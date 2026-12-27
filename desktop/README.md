@@ -202,7 +202,9 @@ The app can keep a read-only copy of your companies on the PC and open it when
 the internet is down. It is off until someone chooses **Offline copy → Use this
 PC offline**, and the menu appears only in a build that includes the staged
 server. The `build-msix` job uploads such an installer (`.exe`, unsigned) next to
-the online-only Store package. To build it yourself:
+the online-only Store package. To build it yourself
+(on Windows, copy `dist/` from a Linux or CI build instead of running the first
+command: some source file names differ only in upper and lower case):
 
 ```
 npm run build                # repository root

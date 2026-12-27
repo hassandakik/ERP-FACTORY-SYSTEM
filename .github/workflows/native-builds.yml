@@ -162,8 +162,47 @@ jobs:
 
   # ----- formerly .github/workflows/desktop-release.yml (Desktop Release) -----
 
+  # Built on Linux, like production: some source files differ only in upper and
+  # lower case, which Windows treats as one file.
+  build-offline-server:
+    name: Build the ERP server for the offline copy
+    if: |-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-release')
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Install server dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the ERP server
+        run: npm run build
+
+      - name: Pass the build to the Windows job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: erp-server-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
   build-msix:
     name: Build desktop MSIX
+    needs: build-offline-server
     if: |-
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v'))
       || (github.event_name == 'workflow_dispatch' && inputs.only == 'desktop-release')
@@ -243,11 +282,11 @@ jobs:
       # The Store package above stays online-only. The installer below also
       # contains the local server for "Use this PC offline"; it is staged after
       # the Store package is built, so it never ends up in it.
-      - name: Install server dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Build the ERP server
-        run: npm run build
+      - name: Download the ERP server built on Linux
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: erp-server-dist
+          path: dist
 
       - name: Stage the offline server
         working-directory: desktop
