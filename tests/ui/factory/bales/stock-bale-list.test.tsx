@@ -78,7 +78,7 @@ describe("In-stock bale list", () => {
       locationId: "9",
     });
     expect(within(first).getByText("45.50")).toBeInTheDocument();
-    expect(within(first).getByText("02 Nov 2026")).toBeInTheDocument();
+    expect(within(first).getByText("02/11/2026")).toBeInTheDocument();
     expect(within(first).getByText("Available")).toBeInTheDocument();
     expect(within(screen.getByTestId("row-bale-REF-2")).getByText("Loading")).toBeInTheDocument();
     const third = screen.getByTestId("row-bale-REF-3");

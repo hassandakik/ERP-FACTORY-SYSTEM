@@ -189,17 +189,6 @@ export function calculatePLTotal(accountList: Account[]): number {
   }, 0);
 }
 
-/** Absolute value, currency-formatted; whole amounts drop the decimals. */
-export function formatCurrency(value: number): string {
-  const isWhole = Math.abs(value) % 1 === 0;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: isWhole ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(Math.abs(value));
-}
-
 /** As formatCurrency, but built from toLocaleString so the $ is never spaced. */
 export function formatSmartCurrency(value: number): string {
   const absValue = Math.abs(value);

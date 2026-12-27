@@ -1,23 +1,18 @@
-/** The company export: one workbook per company in a temporary ZIP, its run record, download and removal. */
+/** The company export: one workbook per company in a temporary ZIP, its run record and removal. */
 import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import express from "express";
 import JSZip from "jszip";
-import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { readExcel } from "../server/excelHelper";
 import { buildFullExportZip } from "../server/helpers/buildFullExportZip";
 import { createExportRun, finishExportRun, updateExportRun } from "../server/helpers/exportRunTracker";
 import { createScheduledExportArtifact } from "../server/helpers/scheduledExportArtifact";
-import {
-  cleanupStaleTemporaryExportArchives,
-  streamTemporaryExportArchive,
-} from "../server/helpers/temporaryExportArchive";
+import { cleanupStaleTemporaryExportArchives } from "../server/helpers/temporaryExportArchive";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 describe("company export archive", () => {
-  it("writes one workbook per company, serves it once and removes it", async () => {
+  it("writes one workbook per company and removes the file", async () => {
     await withFactoryWorld(
       async ({ companyId }) => {
         const steps: string[] = [];
@@ -39,24 +34,7 @@ describe("company export archive", () => {
         expect(path.basename(artifact.filePath)).toMatch(/^erp-export-scheduled-daily_run-/);
         expect(artifact.attachment).toEqual({ filePath: artifact.filePath, sizeBytes: artifact.sizeBytes });
 
-        const app = express();
-        app.get("/file", (_req, res, next) => {
-          streamTemporaryExportArchive(res, artifact.filePath, 'all"companies.zip').catch(next);
-        });
-        const sent = await request(app)
-          .get("/file")
-          .buffer(true)
-          .parse((res, done) => {
-            const parts: Buffer[] = [];
-            res.on("data", (part: Buffer) => parts.push(part));
-            res.on("end", () => done(null, Buffer.concat(parts)));
-          });
-        expect(sent.status).toBe(200);
-        expect(sent.headers["content-disposition"]).toBe(
-          "attachment; filename=\"allcompanies.zip\"; filename*=UTF-8''all%22companies.zip"
-        );
-        expect(sent.headers["content-length"]).toBe(String(artifact.sizeBytes));
-        const zip = await JSZip.loadAsync(sent.body);
+        const zip = await JSZip.loadAsync(await fs.readFile(artifact.filePath));
         const name = Object.keys(zip.files).find((file) => file.startsWith("North  South_Export_"));
         const entry = await zip.file(String(name))?.async("nodebuffer");
         expect((await readExcel(Buffer.from(entry ?? []))).SheetNames.length).toBeGreaterThan(1);
@@ -64,9 +42,6 @@ describe("company export archive", () => {
         await artifact.dispose();
         await artifact.dispose();
         expect(existsSync(artifact.filePath)).toBe(false);
-        const gone = await request(app).get("/file");
-        expect(gone.status).toBe(500);
-        expect(gone.text).toContain("Export archive has expired or was already downloaded");
 
         const buffered = await buildFullExportZip([companies[0]]);
         expect(buffered.names).toEqual(["North / South"]);

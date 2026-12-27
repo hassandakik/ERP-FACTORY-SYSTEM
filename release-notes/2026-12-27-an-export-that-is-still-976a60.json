@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T00:30:06.413Z",
+  "changes": [
+    "An export that is still being prepared can now be collected after a system update or from a second server, and a download that was cut off can be repeated for 30 minutes. An export stopped by an update says so."
+  ]
+}

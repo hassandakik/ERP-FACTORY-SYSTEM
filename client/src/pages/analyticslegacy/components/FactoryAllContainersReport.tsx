@@ -1,3 +1,4 @@
+import { formatNumber, formatQuantity } from "@/lib/format";
 /**
  * Full Factory Container Report (incoming, received and offloaded).
  *
@@ -17,12 +18,8 @@ import { useFactoryAllContainersReportState, number, goodsAmount } from "./useFa
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
-function formatQty(amount: number, maximumFractionDigits = 2): string {
-  return amount.toLocaleString("en-US", { maximumFractionDigits });
-}
-
 function formatGoods(amount: number, currency: string): string {
-  return `${currency} ${formatQty(amount)}`;
+  return `${currency} ${formatNumber(amount)}`;
 }
 
 /** Count, weight and per-currency goods value of the visible containers. */
@@ -43,7 +40,7 @@ function ContainerReportTotals({
       <div className="rounded-md border p-3">
         <p className="text-xs text-muted-foreground">{t("analytics.totalWeight")}</p>
         <p className="text-xl font-semibold tabular-nums">
-          {tNode("analytics.kgLabel", { weight: formatQty(totals.weight, 3) })}
+          {tNode("analytics.kgLabel", { weight: formatQuantity(totals.weight) })}
         </p>
       </div>
       <div className="col-span-2 rounded-md border p-3 md:col-span-1">
@@ -184,7 +181,7 @@ export function FactoryAllContainersReport() {
                         <TableCell className="text-sm">{container.supplierName || t("analytics.noSupplier")}</TableCell>
                         <TableCell className="text-xs">{factoryReportStatus(container.status)}</TableCell>
                         <TableCell className="text-end font-mono text-xs">
-                          {tNode("analytics.kgText", { totalKg: formatQty(number(container.totalKg) ?? 0, 3) })}
+                          {tNode("analytics.kgText", { totalKg: formatQuantity(number(container.totalKg)) })}
                         </TableCell>
                         <TableCell className="text-end font-mono text-xs">
                           {amount
@@ -199,7 +196,7 @@ export function FactoryAllContainersReport() {
                       {tNode("analytics.containersText", { name: group.name, count: group.rows.length })}
                     </TableCell>
                     <TableCell className="text-end font-mono text-xs">
-                      {tNode("analytics.kgLabel", { weight: formatQty(group.weight, 3) })}
+                      {tNode("analytics.kgLabel", { weight: formatQuantity(group.weight) })}
                     </TableCell>
                     <TableCell />
                   </TableRow>
@@ -224,7 +221,7 @@ export function FactoryAllContainersReport() {
                     {container.supplierName || t("analytics.noSupplier")}
                   </p>
                   <div className="mt-2 flex justify-between gap-2 border-t pt-2 text-xs">
-                    <span>{tNode("analytics.kgText", { totalKg: formatQty(number(container.totalKg) ?? 0, 3) })}</span>
+                    <span>{tNode("analytics.kgText", { totalKg: formatQuantity(number(container.totalKg)) })}</span>
                     <span className="font-mono">
                       {amount
                         ? `${formatGoods(amount.amount, container.currencyCode || "USD")}${amount.estimated ? " *" : ""}`

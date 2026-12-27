@@ -11,7 +11,7 @@ const confirmDelete = async (page: ProformaPage) =>
 describe("the proforma list", () => {
   it("names each destination, and narrows to one", async () => {
     const page = await openProformas();
-    expect(await screen.findByTestId("row-proforma-20")).toHaveTextContent("PF-20Company One · Mar 2, 2026");
+    expect(await screen.findByTestId("row-proforma-20")).toHaveTextContent("PF-20Company One · 02/03/2026");
     expect(screen.getByTestId("row-proforma-21")).toHaveTextContent("Kasama Branch");
     const filter = screen.getByRole("combobox", { name: "Destination company" });
     await page.user.click(filter);

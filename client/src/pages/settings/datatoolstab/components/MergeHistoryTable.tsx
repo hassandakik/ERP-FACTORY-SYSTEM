@@ -1,5 +1,6 @@
 // Extracted from ./MergeHistoryCard.tsx
 
+import { formatDate } from "@/lib/format";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -53,7 +54,7 @@ const KEPT_ITEM_TO_DATE_COLUMNS: DataTableColumn<MergeLogEntry>[] = [
     className: "text-sm text-muted-foreground whitespace-nowrap",
     cell: (log) => (
       <>
-        {new Date(log.mergedAt).toLocaleDateString()}
+        {formatDate(log.mergedAt)}
         {log.source === "historical" && (
           <Badge variant="outline" className="ms-2 text-[11px]">
             <SettingsDataToolsMessage k="settings-data-tools.historical" />

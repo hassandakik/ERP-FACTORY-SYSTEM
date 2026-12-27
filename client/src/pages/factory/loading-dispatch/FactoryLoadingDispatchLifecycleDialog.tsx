@@ -1,3 +1,4 @@
+import { formatOrDash } from "@/lib/format";
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { AlertTriangle, CheckCircle2, FileSearch, LockKeyhole, Loader2 } from "lucide-react";
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { errorMessage, fmt, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
+import { errorMessage, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
@@ -84,9 +85,9 @@ export function FactoryLoadingDispatchLifecycleDialog({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(
                 [
-                  [t("factory-loading.scannedBales"), fmt(s?.verifiedBales)],
-                  [t("factory-loading.scannedKg"), fmt(s?.verifiedWeightKg, 3)],
-                  [t("factory-loading.unexpected"), fmt(s?.unexpectedBales)],
+                  [t("factory-loading.scannedBales"), formatOrDash(s?.verifiedBales)],
+                  [t("factory-loading.scannedKg"), formatOrDash(s?.verifiedWeightKg)],
+                  [t("factory-loading.unexpected"), formatOrDash(s?.unexpectedBales)],
                 ] as const
               ).map(([name, value]) => (
                 <div className="rounded-lg bg-muted p-2.5 dark:bg-[hsl(var(--factory-hue)_58%_10%)]" key={name}>
@@ -106,7 +107,7 @@ export function FactoryLoadingDispatchLifecycleDialog({
                   {issues.map((issue) => (
                     <li key={issue.code}>
                       {issue.label}
-                      {issue.count !== undefined ? " (" + fmt(issue.count) + ")" : ""}
+                      {issue.count !== undefined ? " (" + formatOrDash(issue.count) + ")" : ""}
                     </li>
                   ))}
                 </ul>

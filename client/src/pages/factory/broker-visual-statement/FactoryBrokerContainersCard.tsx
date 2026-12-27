@@ -1,12 +1,15 @@
+import { formatCount, formatNumber } from "@/lib/format";
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryBrokerVisualStatement.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { TrendingUp } from "lucide-react";
-import { FactoryBrokerVisualStatementTableHeaderSection, fmt } from "./useFactoryBrokerVisualStatementState";
+import {
+  FactoryBrokerVisualStatementTableHeaderSection,
+  type useFactoryBrokerVisualStatementState,
+} from "./useFactoryBrokerVisualStatementState";
 import { containerGrandTotal } from "./BrokerStatementExportMenu";
-import type { useFactoryBrokerVisualStatementState } from "./useFactoryBrokerVisualStatementState";
 import type { BrokerContainer } from "./useFactoryBrokerVisualStatementData";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -33,6 +36,13 @@ const brokerContainerColumns = defineLoadedTableColumns(
     weight: (row: BrokerContainer) => String(row.weight),
   }
 );
+
+/** The totals row, in column order. */
+const TOTAL_KINDS = [
+  { kind: "goods", tone: "text-blue-700 dark:text-blue-400" },
+  { kind: "freight", tone: "text-warning-soft-foreground" },
+  { kind: "commission", tone: "text-purple-700 dark:text-purple-400" },
+] as const;
 
 export function FactoryBrokerContainersCard({
   statement,
@@ -103,20 +113,22 @@ export function FactoryBrokerContainersCard({
                     <TableCell className="py-1.5 text-end tabular-nums">
                       {c.ratePerKg > 0 ? c.ratePerKg : "—"}
                     </TableCell>
-                    <TableCell className="py-1.5 text-end tabular-nums">{fmt(c.weight, 0)}</TableCell>
+                    <TableCell className="py-1.5 text-end tabular-nums">
+                      {formatCount(c.weight, { zero: "" })}
+                    </TableCell>
                     {/* Goods */}
                     {allCurrencies.map((cc) => (
                       <TableCell
                         key={`g-${cc}`}
                         className="py-1.5 text-end tabular-nums text-blue-700 dark:text-blue-400"
                       >
-                        {c.goodsCurrency === cc && c.goodsAmount > 0 ? fmt(c.goodsAmount) : ""}
+                        {c.goodsCurrency === cc && c.goodsAmount > 0 ? formatNumber(c.goodsAmount) : ""}
                       </TableCell>
                     ))}
                     {/* Freight */}
                     {allCurrencies.map((cc) => (
                       <TableCell key={`f-${cc}`} className="py-1.5 text-end tabular-nums text-warning-soft-foreground">
-                        {c.freightCurrency === cc && c.freightAmount > 0 ? fmt(c.freightAmount) : ""}
+                        {c.freightCurrency === cc && c.freightAmount > 0 ? formatNumber(c.freightAmount) : ""}
                       </TableCell>
                     ))}
                     {/* Commission */}
@@ -125,13 +137,13 @@ export function FactoryBrokerContainersCard({
                         key={`c-${cc}`}
                         className="py-1.5 text-end tabular-nums text-purple-700 dark:text-purple-400"
                       >
-                        {c.commissionCurrency === cc && c.commissionAmount > 0 ? fmt(c.commissionAmount) : ""}
+                        {c.commissionCurrency === cc && c.commissionAmount > 0 ? formatNumber(c.commissionAmount) : ""}
                       </TableCell>
                     ))}
                     {/* Grand Total */}
                     {allCurrencies.map((cc) => (
                       <TableCell key={`t-${cc}`} className="py-1.5 text-end tabular-nums font-semibold">
-                        {grandTotal[cc] ? fmt(grandTotal[cc] ?? 0) : ""}
+                        {grandTotal[cc] ? formatNumber(Math.abs(grandTotal[cc] ?? 0)) : ""}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -154,34 +166,20 @@ export function FactoryBrokerContainersCard({
                 <TableCell className="py-2" colSpan={5}>
                   {mtNode("factory-suppliers.totalContainers2", { count: statement.containers?.length })}
                 </TableCell>
-                {/* Goods totals */}
-                {allCurrencies.map((cc) => (
-                  <TableCell key={`gt-g-${cc}`} className="py-2 text-end tabular-nums text-blue-700 dark:text-blue-400">
-                    {containerTotals[cc]?.goods ? fmt(containerTotals[cc].goods) : ""}
-                  </TableCell>
-                ))}
-                {/* Freight totals */}
-                {allCurrencies.map((cc) => (
-                  <TableCell key={`gt-f-${cc}`} className="py-2 text-end tabular-nums text-warning-soft-foreground">
-                    {containerTotals[cc]?.freight ? fmt(containerTotals[cc].freight) : ""}
-                  </TableCell>
-                ))}
-                {/* Commission totals */}
-                {allCurrencies.map((cc) => (
-                  <TableCell
-                    key={`gt-c-${cc}`}
-                    className="py-2 text-end tabular-nums text-purple-700 dark:text-purple-400"
-                  >
-                    {containerTotals[cc]?.commission ? fmt(containerTotals[cc].commission) : ""}
-                  </TableCell>
-                ))}
+                {TOTAL_KINDS.map(({ kind, tone }) =>
+                  allCurrencies.map((cc) => (
+                    <TableCell key={`gt-${kind}-${cc}`} className={`py-2 text-end tabular-nums ${tone}`}>
+                      {containerTotals[cc]?.[kind] ? formatNumber(Math.abs(containerTotals[cc][kind])) : ""}
+                    </TableCell>
+                  ))
+                )}
                 {/* Grand totals */}
                 {allCurrencies.map((cc) => {
                   const t = containerTotals[cc];
                   const grand = t ? t.goods + t.freight + t.commission : 0;
                   return (
                     <TableCell key={`gt-t-${cc}`} className="py-2 text-end tabular-nums font-bold">
-                      {grand > 0 ? fmt(grand) : ""}
+                      {grand > 0 ? formatNumber(grand) : ""}
                     </TableCell>
                   );
                 })}

@@ -1,3 +1,4 @@
+import { formatTrimmed } from "@/lib/format";
 // Extracted from ./FactoryLocationInventoryModel.tsx to keep that module under the source-size cap.
 import { useEffect, useEffectEvent } from "react";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
@@ -5,7 +6,6 @@ import { downloadFactoryPdf } from "../shared/downloadFactoryPdf";
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { useFactoryLocationInventoryActions } from "./useFactoryLocationInventoryActions";
 import { useFactoryLocationInventorySelection } from "./useFactoryLocationInventorySelection";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
 
@@ -224,11 +224,7 @@ export function useFactoryLocationInventoryFinalizeDialog({
 
   const filteredCustomers = customers.filter((c) => c.legalName.toLowerCase().includes(customerSearch.toLowerCase()));
 
-  const fmt = (n: number | null | undefined) => {
-    if (n == null || isNaN(n)) return "0";
-    return formatNumber(n, { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
-  };
-  return { filteredCustomers, fmt, handleCloseFinalizeDialog };
+  return { filteredCustomers, fmt: formatTrimmed, handleCloseFinalizeDialog };
 }
 
 /** Downloads the saved proforma as Excel; a failure is shown to the user. */

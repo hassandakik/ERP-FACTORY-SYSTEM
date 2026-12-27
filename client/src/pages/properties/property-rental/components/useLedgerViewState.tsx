@@ -1,4 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
+import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { formatDatePattern } from "@/lib/format/dates";
 import { buildPayRows, printHistoricalEvidence, printLedgerRows } from "./rentalStatementPrintRows";
 import { escapeHtml } from "@shared/escapeHtml";
 import type { FormerRentalStatement } from "@shared/formerRentalStatement";
@@ -132,7 +132,7 @@ export function useLedgerViewState({
     const guarRows = buildPayRows(guaranteePayments);
 
     const balColor = balance > 0 ? "#cc0000" : balance < 0 ? "#006600" : "#000";
-    const startStr = contract.startDate ? escapeHtml(formatDatePattern(contract.startDate, "dd MMM yyyy")) : "—";
+    const startStr = contract.startDate ? escapeHtml(formatDate(contract.startDate)) : "—";
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${propertyRentalText("property-rental.stmtTitle")} — ${escapeHtml(contract.tenantName)}</title>
     <style>
@@ -157,7 +157,7 @@ export function useLedgerViewState({
       @media print { body { padding: 0; } }
     </style></head><body>
     <h1>${formerStatement ? propertyRentalText("property-rental.stmtFormerTitle") : propertyRentalText("property-rental.stmtTitle")}</h1>
-    <div class="subtitle">${propertyRentalText("property-rental.stmtGenerated", { date: formatDatePattern(new Date(), "dd MMM yyyy") })}</div>
+    <div class="subtitle">${propertyRentalText("property-rental.stmtGenerated", { date: formatDate(new Date()) })}</div>
     <div class="info-grid">
       <div><div class="lbl">${propertyRentalText("property-rental.stmtTenant")}</div><div class="val">${escapeHtml(contract.tenantName)}</div></div>
       <div><div class="lbl">${propertyRentalText("property-rental.stmtStart")}</div><div class="val">${startStr}</div></div>

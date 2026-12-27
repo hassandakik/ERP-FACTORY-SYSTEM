@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/chart";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/page-state";
-import { useFormatters } from "@/lib/format";
+import { useFormatters, formatDayMonth } from "@/lib/format";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { RankChart } from "./RankChart";
@@ -126,7 +126,7 @@ function plot(chart: ReportChart, data: ReportRow[], shared: ReactNode) {
 export function ReportChartView({ chart }: { chart: ReportChart }) {
   const { t } = useModuleTranslation(factoryCatalog);
   const { cell } = useCellFormat();
-  const { formatNumber, formatDatePattern } = useFormatters();
+  const { formatNumber } = useFormatters();
   if (!hasData(chart.rows, chart))
     return <EmptyState title={t("factory.ownerIntelligence.nothingToShowForThisPeriod")} />;
   if (chart.type === "progress") return <ProgressRows chart={chart} />;
@@ -136,7 +136,7 @@ export function ReportChartView({ chart }: { chart: ReportChart }) {
   );
   const data = chart.rows.map((row) => ({ ...row, [chart.labelKey]: row[chart.labelKey] ?? "" }));
   // The axis has room for the day only; the tooltip gives the full date.
-  const axisLabel = (value: string) => (ISO_DAY.test(value) ? formatDatePattern(value, "d MMM") : cell(value, "text"));
+  const axisLabel = (value: string) => (ISO_DAY.test(value) ? formatDayMonth(value) : cell(value, "text"));
   const tick = (value: number) => formatNumber(value, { maximumFractionDigits: Math.abs(value) < 10 ? 2 : 0 });
   const largest = Math.max(
     ...chart.rows.flatMap((row) => chart.series.map(({ key }) => Math.abs(Number(row[key]) || 0)))

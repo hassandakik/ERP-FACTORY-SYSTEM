@@ -1,5 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { formatFixed } from "@/lib/format";
+import { formatFixed, formatDateTime } from "@/lib/format";
 import { voidAsync } from "@shared/voidAsync";
 import { renderInvoiceSearch } from "./renderInvoiceSearch";
 import { useMemo, useRef, useState } from "react";
@@ -190,7 +190,7 @@ export default function FactoryFinalizedSaleReturns() {
               {filteredHistory.slice((currentHistoryPage - 1) * 100, currentHistoryPage * 100).map((row, index) => (
                 <tr key={row.returnBatch + row.articleCode + index}>
                   <td className="p-2">
-                    {new Date(row.returnedAt).toLocaleString()}
+                    {formatDateTime(row.returnedAt)}
                     <div>
                       {row.invoiceNumber} / {row.containerNumber}
                     </div>
@@ -243,8 +243,7 @@ function renderSaleReturnsHistory(
       columns={[
         {
           header: copy.dateInvoice,
-          value: (row) =>
-            new Date(row.returnedAt).toLocaleString() + " " + row.invoiceNumber + " / " + row.containerNumber,
+          value: (row) => formatDateTime(row.returnedAt) + " " + row.invoiceNumber + " / " + row.containerNumber,
         },
         { header: copy.name, value: (row) => row.productName },
         { header: copy.articleCode, value: (row) => row.articleCode },

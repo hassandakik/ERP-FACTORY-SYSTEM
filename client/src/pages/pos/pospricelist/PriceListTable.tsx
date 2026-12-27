@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 /**
  * Price list body: stats pills, the item table with its inline price editor,
  * and the empty/loading/error states.
@@ -15,7 +16,6 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { StockMovementDialog } from "@/pages/location-inventory/StockMovementDialog";
-import { formatQty } from "./utils";
 import type {
   StockMovementItem,
   StockMovementMonth,
@@ -26,6 +26,8 @@ import { MasterPriceCells, SingleLocationPriceCell, StatsBar, EmptyState } from 
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 import { PriceColumnHeadings } from "./PriceColumnHeadings";
+
+const DASH_WHEN_NONE = { maximumFractionDigits: 3, zero: "—", placeholder: "—" };
 
 function ItemsTable({ model }: { model: PosPriceListModel }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
@@ -135,7 +137,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                       className="text-end text-sm text-muted-foreground tabular-nums"
                       data-testid={`text-total-qty-${item.stockItemId}`}
                     >
-                      {formatQty(item.totalQuantity ?? "0")}
+                      {formatNumber(item.totalQuantity ?? "0", DASH_WHEN_NONE)}
                     </TableCell>
                   </>
                 ) : (
@@ -156,14 +158,14 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                       className="text-end text-sm tabular-nums"
                       data-testid={`text-qty-sold-${item.stockItemId}`}
                     >
-                      {formatQty(item.qtySold ?? "0")}
+                      {formatNumber(item.qtySold ?? "0", DASH_WHEN_NONE)}
                     </TableCell>
                     <SingleLocationPriceCell model={model} item={item} />
                     <TableCell
                       className="text-end hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
                       data-testid={`text-qty-${item.stockItemId}`}
                     >
-                      {formatQty(item.quantity)}
+                      {formatNumber(item.quantity, DASH_WHEN_NONE)}
                     </TableCell>
                   </>
                 )}

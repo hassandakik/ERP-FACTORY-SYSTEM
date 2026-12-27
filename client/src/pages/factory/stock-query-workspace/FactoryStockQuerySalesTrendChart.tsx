@@ -1,6 +1,7 @@
+import { formatNumber } from "@/lib/format";
 // Extracted from ./FactoryStockQueryWorkspaceSection.tsx
 import { ChartNoAxesColumnIncreasing } from "lucide-react";
-import { fmt, useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
+import { useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
 
@@ -24,7 +25,7 @@ export function FactoryStockQuerySalesTrendChart({
               className="flex min-w-9 flex-1 flex-col items-center justify-end gap-1"
               title={t("factory-stock.bales9", { day: String(day), qty: String(qty) })}
             >
-              <span className="text-[10px] text-muted-foreground">{fmt(qty)}</span>
+              <span className="text-[10px] text-muted-foreground">{formatNumber(qty)}</span>
               <div
                 className="w-full max-w-14 rounded-t bg-primary"
                 style={{ height: `${Math.max(4, Math.round((qty / maxTrend) * 112))}px` }}

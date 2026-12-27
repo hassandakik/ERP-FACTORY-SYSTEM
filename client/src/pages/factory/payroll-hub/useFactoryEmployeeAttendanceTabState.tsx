@@ -71,15 +71,6 @@ export function generateDateRange(start: string, end: string): string[] {
   return dates;
 }
 
-export function formatDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export function SummaryCard({
   icon,
   label,

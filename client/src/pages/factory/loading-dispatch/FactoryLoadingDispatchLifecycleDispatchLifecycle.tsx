@@ -1,3 +1,4 @@
+import { formatOrDash } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
@@ -17,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryStatusLabel } from "@shared/factoryStatusPresentation";
-import { errorMessage, fmt, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
+import { errorMessage, useFactoryLoadingDispatchLifecycleState } from "./useFactoryLoadingDispatchLifecycleState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, FactoryLoadingMessage, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 
@@ -127,8 +128,8 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <p className="text-muted-foreground">
                   {tNode("factory-loading.balesKg3", {
                     closedAt: formatDisplayDateTime(closure.closedAt),
-                    fmt: fmt(closure.summary?.verifiedBales),
-                    fmt2: fmt(closure.summary?.verifiedWeightKg, 3),
+                    fmt: formatOrDash(closure.summary?.verifiedBales),
+                    fmt2: formatOrDash(closure.summary?.verifiedWeightKg),
                   })}
                 </p>
                 {closure.approvedWithDiscrepancies && (
@@ -210,40 +211,35 @@ function renderClosureSummary(
   latest: ReturnType<typeof useFactoryLoadingDispatchLifecycleState>["latest"],
   formatDisplayDateTime: (date: Date | string) => string
 ) {
+  if (compact || status !== "CLOSED" || !latest) return null;
+  const { verifiedBales, verifiedWeightKg } = latest.summary ?? {};
   return (
-    !compact &&
-    status === "CLOSED" &&
-    latest && (
-      <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
-        <p className="flex items-center gap-1.5 font-semibold">
-          <CheckCircle2 className="h-4 w-4" />{" "}
+    <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
+      <p className="flex items-center gap-1.5 font-semibold">
+        <CheckCircle2 className="h-4 w-4" />{" "}
+        <FactoryLoadingMessage k="factory-loading.completedBy" params={{ closedByUsername: latest.closedByUsername }} />
+      </p>
+      <p>
+        <FactoryLoadingMessage
+          k="factory-loading.closure3"
+          params={{ closedAt: formatDisplayDateTime(latest.closedAt), revision: latest.revision }}
+        />
+      </p>
+      <p>
+        <FactoryLoadingMessage
+          k="factory-loading.verifiedBalesKg"
+          params={{ fmt: formatOrDash(verifiedBales), fmt2: formatOrDash(verifiedWeightKg) }}
+        />
+      </p>
+      {latest.approvedWithDiscrepancies && (
+        <p className="font-semibold">
           <FactoryLoadingMessage
-            k="factory-loading.completedBy"
-            params={{ closedByUsername: latest.closedByUsername }}
+            k="factory-loading.discrepancyApproval"
+            params={{ discrepancyReason: latest.discrepancyReason }}
           />
         </p>
-        <p>
-          <FactoryLoadingMessage
-            k="factory-loading.closure3"
-            params={{ closedAt: formatDisplayDateTime(latest.closedAt), revision: latest.revision }}
-          />
-        </p>
-        <p>
-          <FactoryLoadingMessage
-            k="factory-loading.verifiedBalesKg"
-            params={{ fmt: fmt(latest.summary?.verifiedBales), fmt2: fmt(latest.summary?.verifiedWeightKg, 3) }}
-          />
-        </p>
-        {latest.approvedWithDiscrepancies && (
-          <p className="font-semibold">
-            <FactoryLoadingMessage
-              k="factory-loading.discrepancyApproval"
-              params={{ discrepancyReason: latest.discrepancyReason }}
-            />
-          </p>
-        )}
-      </div>
-    )
+      )}
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-import { weekdayName } from "@/lib/format/dates";
+import { weekdayName, formatDateTime } from "@/lib/format/dates";
 import { TIMEZONES } from "./ExportCenterConstants.ts";
 import { NpSettings } from "./ExportCenterTypes.ts";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
@@ -23,7 +23,7 @@ export function fmtBytes(bytes?: number): string {
 
 export function fmtTime(iso?: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString();
+  return formatDateTime(iso);
 }
 
 export function runTypeLabel(t: string): string {
