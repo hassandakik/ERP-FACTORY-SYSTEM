@@ -101,6 +101,26 @@ describe("ERP release information", () => {
     }
   });
 
+  it("announces the syncing text it shows beside the version", () => {
+    const meta = document.createElement("meta");
+    meta.name = "dakzo-release";
+    meta.content = JSON.stringify({
+      version: "3.56.5",
+      commit: "b".repeat(40),
+      syncing: true,
+      historyCommit: "a".repeat(40),
+    });
+    document.head.appendChild(meta);
+    try {
+      renderWithQueryClient();
+      const trigger = screen.getByTestId("button-release-information");
+      expect(trigger).toHaveTextContent("v3.56.5 · Syncing");
+      expect(trigger).toHaveAccessibleName("v3.56.5 · Syncing, release history");
+    } finally {
+      meta.remove();
+    }
+  });
+
   it("reads the build identity from the index.html meta tag", () => {
     const meta = document.createElement("meta");
     meta.name = "dakzo-release";
