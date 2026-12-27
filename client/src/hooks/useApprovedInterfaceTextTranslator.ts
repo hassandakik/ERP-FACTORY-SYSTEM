@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 type TranslateApprovedInterfaceText = (value: string, language: ApplicationLanguage) => string | null;
@@ -28,5 +28,8 @@ export function useApprovedInterfaceTextTranslator(language: ApplicationLanguage
     };
   }, [language, translate]);
 
-  return (value) => (language === "en" || !translate ? null : translate(value, language));
+  return useCallback(
+    (value: string) => (language === "en" || !translate ? null : translate(value, language)),
+    [language, translate]
+  );
 }

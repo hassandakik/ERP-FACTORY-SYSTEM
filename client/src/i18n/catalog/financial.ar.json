@@ -263,5 +263,7 @@
   "financial.voucherEntry": "قيد السند",
   "financial.vouchers": "السندات",
   "financial.wholeMonthBudget": "ميزانية الشهر الكامل",
-  "financial.writesAnalytical": "يكتب هذا سجلات توزيع تحليلي لجميع المصادر ({candidateCount}). ولا يمكنه تغيير السندات المرحّلة. لا تُستبدل التخصيصات الموجودة أبدًا."
+  "financial.writesAnalytical": "يكتب هذا سجلات توزيع تحليلي لجميع المصادر ({candidateCount}). ولا يمكنه تغيير السندات المرحّلة. لا تُستبدل التخصيصات الموجودة أبدًا.",
+  "financial.expenseSeries": "المصروف",
+  "financial.inventorySeparate": "المخزون (منفصل)"
 }

@@ -1,3 +1,5 @@
+import { shellCatalog } from "@/i18n/catalog/shell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { useEffect, type ReactNode } from "react";
 import { ToastErrorHelp } from "@/components/error-help/ToastErrorHelp";
 import { clearAllToasts, useToast } from "@/hooks/use-toast";
@@ -9,6 +11,7 @@ const plainText = (...parts: ReactNode[]) => parts.filter((part) => typeof part 
 
 export function Toaster() {
   const { toasts } = useToast();
+  const { t } = useModuleTranslation(shellCatalog);
 
   useEffect(() => {
     window.addEventListener(COMPANY_WORKSPACE_TRANSITION_EVENT, clearAllToasts);
@@ -16,7 +19,7 @@ export function Toaster() {
   }, []);
 
   return (
-    <ToastProvider>
+    <ToastProvider label={t("shell.notification")}>
       {toasts.map(function ({ id, title, description, action, shownAt, ...props }) {
         return (
           // An error stays until it is closed or replaced, so there is time to read it.
@@ -33,7 +36,7 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label={t("shell.notificationsHotkey")} />
     </ToastProvider>
   );
 }

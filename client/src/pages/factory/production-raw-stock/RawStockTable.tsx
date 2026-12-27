@@ -15,7 +15,7 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
 import { rawStockColumns } from "./rawStockColumns";
 import { renderTableHeader } from "./rawStockTableHeadings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
+import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 export type { RawStockRow } from "./RawStockTableHeader";
 
 interface RawStockTableProps {
@@ -56,12 +56,12 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
   const groupedStock = useMemo(() => {
     const groups: Record<string, RawStockRow[]> = {};
     shownStock.forEach((r) => {
-      const cat = r.categoryName || factoryRawText("factory-raw.uncategorized");
+      const cat = r.categoryName || t("factory-raw.uncategorized");
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(r);
     });
     return groups;
-  }, [shownStock]);
+  }, [shownStock, t]);
 
   const categories = useMemo(() => Object.keys(groupedStock).sort(), [groupedStock]);
 

@@ -294,5 +294,11 @@
   "daybook.was": "السابق",
   "daybook.yes": "نعم",
   "daybook.zeroValueStock": "استلام مخزون بقيمة صفرية. لا يوجد ترحيل مالي ولا تغيير في رصيد المورد.",
-  "daybook.postedRowAmount": "مبلغ السطر المرحّل"
+  "daybook.postedRowAmount": "مبلغ السطر المرحّل",
+  "daybook.reference": "المرجع",
+  "daybook.photo": "الصورة",
+  "daybook.itemVariant": "الصنف / النوع",
+  "daybook.quantity": "الكمية",
+  "daybook.unitCost": "تكلفة الوحدة",
+  "daybook.totalCost": "إجمالي التكلفة"
 }

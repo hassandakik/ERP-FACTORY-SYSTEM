@@ -263,5 +263,7 @@
   "financial.voucherEntry": "Écriture de la pièce",
   "financial.vouchers": "Pièces comptables",
   "financial.wholeMonthBudget": "Budget du mois entier",
-  "financial.writesAnalytical": "Ceci écrit des répartitions analytiques pour les {candidateCount} sources. Les pièces comptabilisées ne peuvent pas être modifiées. Les affectations existantes ne sont jamais écrasées."
+  "financial.writesAnalytical": "Ceci écrit des répartitions analytiques pour les {candidateCount} sources. Les pièces comptabilisées ne peuvent pas être modifiées. Les affectations existantes ne sont jamais écrasées.",
+  "financial.expenseSeries": "Charge",
+  "financial.inventorySeparate": "Stock (séparé)"
 }

@@ -356,6 +356,17 @@
   "shell.yourChangesHaveBeen": "تم حفظ تغييراتك.",
   "shell.errorHelp": "كيفية حل هذا الخطأ",
   "shell.errorReason": "السبب: {reason}",
+  "shell.newVersionReady": "يتوفر إصدار جديد من التطبيق.",
+  "shell.reconnectingToYourSession": "جارٍ إعادة الاتصال بجلستك",
+  "shell.notificationsHotkey": "الإشعارات (F8)",
+  "shell.serverErrorTryAgain": "خطأ في الخادم ({status}). يرجى المحاولة مرة أخرى.",
+  "shell.requestFailedStatus": "فشل الطلب ({status})",
+  "shell.stockAllocationLoadFailed": "تعذّر تحميل بيانات تخصيص المخزون كاملة",
+  "shell.requestFailed": "فشل الطلب",
   "shell.reportBuilder": "منشئ التقارير",
-  "shell.reportStorageUnavailable": "لم يتم إعداد تخزين التقارير على الخادم بعد، لذلك لا يمكن استيراد المصنفات ولا إنشاء التقارير أو معاينتها أو تنزيلها. يجب على المسؤول إضافة قرص التخزين الخاص ومفتاح التشفير."
+  "shell.reportStorageUnavailable": "لم يتم إعداد تخزين التقارير على الخادم بعد، لذلك لا يمكن استيراد المصنفات ولا إنشاء التقارير أو معاينتها أو تنزيلها. يجب على المسؤول إضافة قرص التخزين الخاص ومفتاح التشفير.",
+  "shell.notification": "إشعار",
+  "shell.staleUpdateTitle": "يلزم تحديث التطبيق",
+  "shell.staleUpdateText": "تعذّر على المتصفح تحميل أحدث ملفات التطبيق. تحقق من اتصالك ثم حدّث الصفحة مرة واحدة.",
+  "shell.productsLoadedScroll": "تم تحميل {loadedCount} من {total} منتجًا · مرّر لتحميل المزيد"
 }

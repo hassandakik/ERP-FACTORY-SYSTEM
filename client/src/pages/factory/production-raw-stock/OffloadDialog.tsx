@@ -158,7 +158,7 @@ export function OffloadDialog({
                                 })
                               : mt("factory-raw.selectContainer2");
                           })()
-                        : "Select container..."}
+                        : mt("factory-raw.selectContainer2")}
                     </span>
                     <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>

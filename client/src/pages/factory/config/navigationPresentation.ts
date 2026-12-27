@@ -1,4 +1,5 @@
-import { finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
+import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
+import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { shellText } from "@/i18n/catalog/shell";
 
 /**
@@ -74,7 +75,9 @@ export const FACTORY_OTHERS_NAV_LINKS = [
     iconKey: "productComparison",
   },
   {
-    title: finalizedSaleReturnCopy.en.tabLabel,
+    get title() {
+      return getFinalizedSaleReturnCopy(getInterfaceLanguage()).tabLabel;
+    },
     url: "/factory/others?tab=sale-returns",
     accessKey: "factory/production-report",
     iconKey: "saleReturns",

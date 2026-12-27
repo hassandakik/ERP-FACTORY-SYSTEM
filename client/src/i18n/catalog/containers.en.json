@@ -46,6 +46,8 @@
   "containers.containerTracking": "Container Tracking",
   "containers.couldNotDetectColumns": "Could not detect columns. Use headers \"barcode\" and \"price\", or put barcodes in column A and prices in column B.",
   "containers.couldNotReadExcelFile": "Could not read Excel file: {message}",
+  "containers.countNotFound": "{count} not found",
+  "containers.countNotInContainer": "{count} not in this container",
   "containers.currentRate": "Current Rate",
   "containers.customer": "Customer",
   "containers.customerIsRequired": "Customer is required",
@@ -135,6 +137,7 @@
   "containers.po": "· PO {subName}",
   "containers.previewFailed": "Preview failed",
   "containers.price": "price",
+  "containers.priceImportColumns": "Columns: {barcode} and {price} (or A/B if no headers)",
   "containers.pricesUpdated": "Prices updated",
   "containers.processing": "Processing...",
   "containers.purchaseOrder": "The purchase order and associated data have been removed",
@@ -199,5 +202,6 @@
   "containers.view": "View",
   "containers.viewOffload": "View Offload",
   "containers.viewPo": "View PO",
-  "containers.voucherSynced": "Voucher Synced"
+  "containers.voucherSynced": "Voucher Synced",
+  "containers.unknown": "Unknown"
 }

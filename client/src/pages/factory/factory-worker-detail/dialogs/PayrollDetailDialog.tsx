@@ -5,6 +5,7 @@ import { formatUsdOrZero } from "@/lib/moneyDisplay";
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { statusLabel } from "../../factoryattendance/machine/machineAttendanceLabels";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import type { useFactoryWorkerDetailModel } from "../../factoryworkerdetail/useFactoryWorkerDetailModel";
@@ -199,7 +200,7 @@ export function PayrollDetailDialog({
                   columns={PAYROLL_DETAIL_DIALOG_COLUMNS}
                   rows={payrollDetail.attendance.map((att) => {
                     const d = new Date(att.attendanceDate + "T00:00:00");
-                    const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
+                    const dayName = d.toLocaleDateString(interfaceLocale(), { weekday: "short" });
                     const statusColors: Record<string, string> = {
                       Present: "text-success-soft-foreground",
                       Late: "text-warning-soft-foreground",

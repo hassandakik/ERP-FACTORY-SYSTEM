@@ -194,7 +194,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
               </TableHead>
               <TableHead className="text-end">{t("factory-books.count")}</TableHead>
               <TableHead className="text-end">
-                {showAmounts ? "Total" : <span className="sr-only">{t("factory-books.actions")}</span>}
+                {showAmounts ? t("factory-books.total") : <span className="sr-only">{t("factory-books.actions")}</span>}
               </TableHead>
             </TableRow>
           </TableHeader>

@@ -1,8 +1,8 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 /** What the records can and cannot prove about a past date. */
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { HistoricalAccountingSection } from "./useHistoricalAccountingState";
-import { prettify } from "./HistoricalAccountingHeader";
 import type { HistoricalState, SelectedReport } from "./useHistoricalAccountingState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { historicalCatalog } from "@/i18n/catalog/historical";
@@ -24,7 +24,7 @@ export function PostingChronologyCard({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {Object.entries(selected.postingEvidence.totals).map(([k, v]) => (
             <div key={k}>
-              <p className="text-xs text-muted-foreground">{prettify(k)}</p>
+              <p className="text-xs text-muted-foreground">{codeLabel(k)}</p>
               <p className="font-semibold tabular-nums">{v}</p>
             </div>
           ))}
@@ -97,8 +97,8 @@ export function EvidenceLimitationsCard({ links, selected }: Pick<HistoricalStat
         <div className="space-y-1">
           {Object.entries(selected.sourceAvailability).map(([name, state]) => (
             <div key={name} className="flex flex-wrap gap-2 justify-between border-b py-1 text-sm">
-              <span className="font-medium">{prettify(name)}</span>
-              <span className="text-muted-foreground">{prettify(state)}</span>
+              <span className="font-medium">{codeLabel(name)}</span>
+              <span className="text-muted-foreground">{codeLabel(state)}</span>
             </div>
           ))}
         </div>

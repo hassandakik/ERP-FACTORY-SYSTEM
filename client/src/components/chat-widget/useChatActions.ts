@@ -1,8 +1,31 @@
+import { chatText } from "@/i18n/catalog/chat";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { StockAdjustmentDraft, StockItemDraft, PriceUpdateDraft, FilePatchDraft } from "./chatWidgetTypes";
 import { useChatSendAndConfirmActions, type ChatActionsState } from "./useChatSendAndConfirmActions";
 import { API } from "@/lib/api/endpoints";
+
+const priceUpdatedMessage = (resolved: PriceUpdateDraft) =>
+  chatText(resolved.followerCount > 0 ? "chat.priceCascadedMessage" : "chat.priceUpdatedMessage", {
+    item: resolved.stockItemName,
+    price: resolved.newPrice,
+    location: resolved.locationName,
+    count: resolved.followerCount,
+  });
+
+const adjustmentCreatedMessage = (resolved: StockAdjustmentDraft, adjType: string) =>
+  chatText("chat.adjustmentCreatedMessage", {
+    type: adjType,
+    date: resolved.date,
+    location: resolved.locationName,
+  });
+
+const stockItemCreatedMessage = (resolved: StockItemDraft) =>
+  chatText("chat.stockItemCreatedMessage", {
+    name: resolved.name,
+    code: resolved.code,
+    group: resolved.stockGroupName ?? "",
+  });
 
 export function useChatActions(state: ChatActionsState) {
   const {
@@ -43,11 +66,9 @@ export function useChatActions(state: ChatActionsState) {
         })),
       });
       setPendingStockAdj(null);
-      sendMutation.mutate(
-        `Stock adjustment created: ${adjType} voucher on ${resolved.date} at ${resolved.locationName}`
-      );
+      sendMutation.mutate(adjustmentCreatedMessage(resolved, adjType));
     } catch (err) {
-      sendMutation.mutate(`Stock adjustment failed: ${getErrorDetails(err).message}`);
+      sendMutation.mutate(chatText("chat.adjustmentFailedMessage", { error: getErrorDetails(err).message }));
     }
   };
 
@@ -63,11 +84,9 @@ export function useChatActions(state: ChatActionsState) {
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setPendingStockItem(null);
-      sendMutation.mutate(
-        `Stock item "${resolved.name}" (${resolved.code}) created successfully in group "${resolved.stockGroupName}".`
-      );
+      sendMutation.mutate(stockItemCreatedMessage(resolved));
     } catch (err) {
-      sendMutation.mutate(`Failed to create stock item: ${getErrorDetails(err).message}`);
+      sendMutation.mutate(chatText("chat.stockItemFailedMessage", { error: getErrorDetails(err).message }));
     }
   };
 
@@ -81,15 +100,9 @@ export function useChatActions(state: ChatActionsState) {
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list"] });
       setPendingPriceUpdate(null);
-      const cascadeNote =
-        resolved.followerCount > 0
-          ? ` (cascaded to ${resolved.followerCount} follower location${resolved.followerCount !== 1 ? "s" : ""})`
-          : "";
-      sendMutation.mutate(
-        `Price updated: "${resolved.stockItemName}" set to ${resolved.newPrice} for "${resolved.locationName}"${cascadeNote}.`
-      );
+      sendMutation.mutate(priceUpdatedMessage(resolved));
     } catch (err) {
-      sendMutation.mutate(`Failed to update price: ${getErrorDetails(err).message}`);
+      sendMutation.mutate(chatText("chat.priceFailedMessage", { error: getErrorDetails(err).message }));
     }
   };
 
@@ -104,7 +117,7 @@ export function useChatActions(state: ChatActionsState) {
       });
       setAppliedPatchFiles((prev) => new Set([...prev, patch.filePath]));
     } catch (err) {
-      sendMutation.mutate(`Failed to apply patch: ${getErrorDetails(err).message}`);
+      sendMutation.mutate(chatText("chat.patchFailedMessage", { error: getErrorDetails(err).message }));
     }
   };
 

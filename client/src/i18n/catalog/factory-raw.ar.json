@@ -179,6 +179,7 @@
   "factory-raw.costKg": "التكلفة / كغ",
   "factory-raw.costKg2": "التكلفة/كغ",
   "factory-raw.costKgUsd": "التكلفة/كغ (دولار)",
+  "factory-raw.costMethodNote": "الطريقة  •  تكلفة الكيلوغرام = مجموع التكلفة الإجمالية المخزّنة للدفعات ÷ مجموع الكيلوغرامات الأصلية للدفعات. تُميَّز الصفوف ذات التكلفة أو الوزن الصفري. لا يُعاد تسعير أي قيم تاريخية.",
   "factory-raw.costPerKg": "التكلفة لكل كغ ($)",
   "factory-raw.costPerKg2": "التكلفة لكل كغ",
   "factory-raw.costReviewFlags": "تنبيهات مراجعة التكلفة",

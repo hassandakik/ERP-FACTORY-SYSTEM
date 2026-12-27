@@ -42,7 +42,7 @@ function baleFieldsFromLookup(data: ReferenceLookup) {
   const { baleInfo, product, labelPrint } = data;
   return {
     articleCode: product?.articleCode || labelPrint?.articleCode || baleInfo?.articleCode || "",
-    productName: baleInfo?.productName || product?.name || "Unknown",
+    productName: baleInfo?.productName || product?.name || factoryProductionText("factory-production.unknown"),
     weightKg: parseFloat(baleInfo?.weightKg || labelPrint?.approxWeightKg || "0"),
     status: baleInfo?.status || "",
     isInLoadingOrder: baleInfo?.isInLoadingOrder === true,

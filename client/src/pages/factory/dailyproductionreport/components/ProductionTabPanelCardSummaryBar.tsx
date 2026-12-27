@@ -242,9 +242,7 @@ export function ProductionTabPanelExpandableCardSection({
     <ExpandableCard
       title={t("factory-production.mixBatches")}
       badge={
-        isLoading
-          ? undefined
-          : `${data?.rawMaterial.totalBatches ?? 0} ${(data?.rawMaterial.totalBatches ?? 0) === 1 ? "batch" : "batches"}`
+        isLoading ? undefined : t("factory-production.mixBatchCount", { count: data?.rawMaterial.totalBatches ?? 0 })
       }
       icon={FlaskConical}
       testId="card-mix-breakdown"

@@ -104,7 +104,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       const exportRows = isDrillMode ? searched.filter((row) => row.stockGroupId === selectedGroupId) : searched;
       const data = exportRows.map((row) => ({
         "Item Name": row.stockItemName,
-        "Stock Group": row.stockGroupName || "Uncategorized",
+        "Stock Group": groupLabel(row.stockGroupName),
         "OTW Qty": row.otwQty,
         "In-Hand Qty": row.inHandQty,
         "Total Qty": row.totalQty,
@@ -130,7 +130,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
           { label: stockotwText("stockotw.search"), value: search || stockotwText("stockotw.all") },
           {
             label: stockotwText("stockotw.stockGroup"),
-            value: isDrillMode ? drillGroup?.stockGroupName || "Uncategorized" : stockotwText("stockotw.all"),
+            value: isDrillMode ? groupLabel(drillGroup?.stockGroupName) : stockotwText("stockotw.all"),
           },
         ],
         sheets: [
@@ -252,7 +252,7 @@ function useStockGroups(filteredAll: ReturnType<ReturnType<typeof useCombinedInv
       } else {
         groupMap.set(k, {
           stockGroupId: row.stockGroupId,
-          stockGroupName: row.stockGroupName || "Uncategorized",
+          stockGroupName: groupLabel(row.stockGroupName),
           itemCount: 1,
           otwQty: row.otwQty,
           inHandQty: row.inHandQty,
@@ -265,4 +265,8 @@ function useStockGroups(filteredAll: ReturnType<ReturnType<typeof useCombinedInv
 
     return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
   }, [filteredAll]);
+}
+
+function groupLabel(name: string | null | undefined) {
+  return name || stockotwText("stockotw.uncategorized");
 }

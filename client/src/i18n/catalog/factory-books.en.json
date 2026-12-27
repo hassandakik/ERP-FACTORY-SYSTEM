@@ -503,5 +503,8 @@
   "factory-books.workerPhoto": "Worker Photo",
   "factory-books.workingDays": "Working Days",
   "factory-books.writtenOffValue": "Written Off Value",
-  "factory-books.yes": "Yes"
+  "factory-books.yes": "Yes",
+  "factory-books.fxPaymentDeleted": "FX payment deleted",
+  "factory-books.eurRestoredUsdReversed": "EUR restored; USD posting and FX gain/loss reversed.",
+  "factory-books.factoryOperatingExpense": "Factory operating expense"
 }

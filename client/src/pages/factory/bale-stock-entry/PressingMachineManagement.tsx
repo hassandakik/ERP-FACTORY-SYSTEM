@@ -175,7 +175,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
             </Button>
           </>
         ) : (
-          "Preparing your pressing scanner…"
+          mt("factory-production.preparingPressingScanner")
         )}
       </div>
     );

@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,7 +44,9 @@ function RentalScheduleCard({ rent, rentalModule, scope }: { rent: RentalView; r
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {Object.entries(rent.totals).map(([key, value]) => (
             <div key={key}>
-              <p className="text-muted-foreground">{key.replace(/([A-Z])/g, " $1")}</p>
+              <p className="text-muted-foreground">
+                <CodeLabel code={key} />
+              </p>
               <p className="font-semibold tabular-nums">
                 {value} {rent.currency}
               </p>

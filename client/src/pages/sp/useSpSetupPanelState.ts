@@ -1,5 +1,4 @@
 // Extracted from ./SpSetupPanel.tsx
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
@@ -87,7 +86,7 @@ export function useSpSetupPanelState() {
       }
 
       toast({
-        title: releaseDebtEnglish("Golden Coast accounting setup complete"),
+        title: t("sp.goldenCoastSetupComplete"),
         description: messages.join(" ") || t("sp.goldenCoastAndHadi"),
       });
     },

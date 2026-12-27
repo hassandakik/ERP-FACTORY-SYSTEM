@@ -1,0 +1,332 @@
+[
+  {
+    "en": "How to use ${title}.",
+    "ar": "كيفية استخدام {{0}}.",
+    "fr": "Comment utiliser {{0}}."
+  },
+  {
+    "en": "Open ${title} from the sidebar and confirm the company shown at the top is the one you mean to work in.",
+    "ar": "افتح {{0}} من الشريط الجانبي وتأكد من أن الشركة المعروضة في الأعلى هي التي تريد العمل فيها.",
+    "fr": "Ouvrez {{0}} depuis la barre latérale et vérifiez que la société affichée en haut est bien celle voulue."
+  },
+  {
+    "en": "Use the tabs to switch between the sections you have access to: ${tabs}.",
+    "ar": "استخدم علامات التبويب للتنقل بين الأقسام المتاحة لك: {{0}}.",
+    "fr": "Utilisez les onglets pour passer d’une section accessible à l’autre : {{0}}."
+  },
+  {
+    "en": "People",
+    "ar": "الأشخاص",
+    "fr": "Personnes"
+  },
+  {
+    "en": "Sign in with the credentials your administrator provided.",
+    "ar": "سجّل الدخول ببيانات الدخول التي زوّدك بها المسؤول.",
+    "fr": "Connectez-vous avec les identifiants fournis par votre administrateur."
+  },
+  {
+    "en": "Use the company selector to confirm which company you are working in.",
+    "ar": "استخدم محدد الشركة للتأكد من الشركة التي تعمل فيها.",
+    "fr": "Utilisez le sélecteur de société pour vérifier dans quelle société vous travaillez."
+  },
+  {
+    "en": "Select the ERP or Factory Mode and review the pages in the sidebar.",
+    "ar": "اختر وضع ERP أو وضع المصنع وراجع الصفحات في الشريط الجانبي.",
+    "fr": "Choisissez le mode ERP ou Usine et parcourez les pages de la barre latérale."
+  },
+  {
+    "en": "Use only pages your administrator has enabled for your account.",
+    "ar": "استخدم فقط الصفحات التي فعّلها المسؤول لحسابك.",
+    "fr": "N’utilisez que les pages activées par votre administrateur pour votre compte."
+  },
+  {
+    "en": "Open Overview in Factory Mode.",
+    "ar": "افتح نظرة عامة في وضع المصنع.",
+    "fr": "Ouvrez Vue d’ensemble en mode Usine."
+  },
+  {
+    "en": "Review the available production summaries and their reporting period.",
+    "ar": "راجع ملخصات الإنتاج المتاحة وفترة التقرير الخاصة بها.",
+    "fr": "Examinez les synthèses de production disponibles et leur période."
+  },
+  {
+    "en": "Use the sidebar to open the related production or inventory workflow.",
+    "ar": "استخدم الشريط الجانبي لفتح مسار الإنتاج أو المخزون المرتبط.",
+    "fr": "Utilisez la barre latérale pour ouvrir le processus de production ou de stock associé."
+  },
+  {
+    "en": "Open Stock Entry and confirm the selected production context.",
+    "ar": "افتح إدخال المخزون وتأكد من سياق الإنتاج المحدد.",
+    "fr": "Ouvrez Entrée de stock et vérifiez le contexte de production sélectionné."
+  },
+  {
+    "en": "Review the worker, product and quantity fields before making an entry.",
+    "ar": "راجع حقول العامل والمنتج والكمية قبل إدخال أي شيء.",
+    "fr": "Vérifiez les champs ouvrier, produit et quantité avant toute saisie."
+  },
+  {
+    "en": "In a training company, enter sample production and review its result.",
+    "ar": "في شركة تدريبية، أدخل إنتاجًا تجريبيًا وراجع نتيجته.",
+    "fr": "Dans une société de formation, saisissez une production d’exemple et examinez le résultat."
+  },
+  {
+    "en": "Never finalize real production during a training demonstration.",
+    "ar": "لا تُنهِ إنتاجًا حقيقيًا أثناء عرض تدريبي أبدًا.",
+    "fr": "Ne finalisez jamais une production réelle pendant une démonstration de formation."
+  },
+  {
+    "en": "Open Raw Materials and select the relevant section.",
+    "ar": "افتح المواد الخام واختر القسم المناسب.",
+    "fr": "Ouvrez Matières premières et choisissez la section concernée."
+  },
+  {
+    "en": "Verify supplier, received weight, currency and expense allocation before recording a receipt.",
+    "ar": "تحقق من المورد والوزن المستلم والعملة وتوزيع المصاريف قبل تسجيل الاستلام.",
+    "fr": "Vérifiez le fournisseur, le poids reçu, la devise et la répartition des frais avant d’enregistrer une réception."
+  },
+  {
+    "en": "Review the resulting average cost and inventory value in the training company.",
+    "ar": "راجع متوسط التكلفة وقيمة المخزون الناتجين في الشركة التدريبية.",
+    "fr": "Examinez le coût moyen et la valeur du stock obtenus dans la société de formation."
+  },
+  {
+    "en": "Open Bale Explorer.",
+    "ar": "افتح مستكشف البالات.",
+    "fr": "Ouvrez l’explorateur de balles."
+  },
+  {
+    "en": "Use the available product, barcode or history search.",
+    "ar": "استخدم البحث المتاح بالمنتج أو الباركود أو السجل.",
+    "fr": "Utilisez la recherche par produit, code-barres ou historique."
+  },
+  {
+    "en": "Review the selected bale details and related production information.",
+    "ar": "راجع تفاصيل البالة المحددة ومعلومات الإنتاج المرتبطة بها.",
+    "fr": "Examinez les détails de la balle sélectionnée et les informations de production associées."
+  },
+  {
+    "en": "Open Containers.",
+    "ar": "افتح الحاويات.",
+    "fr": "Ouvrez Conteneurs."
+  },
+  {
+    "en": "Locate a sample container and review its details.",
+    "ar": "ابحث عن حاوية تجريبية وراجع تفاصيلها.",
+    "fr": "Repérez un conteneur d’exemple et examinez ses détails."
+  },
+  {
+    "en": "Review the loading and verification stages; use a disposable training container for changes.",
+    "ar": "راجع مرحلتي التحميل والتحقق؛ واستخدم حاوية تدريبية مؤقتة لإجراء التغييرات.",
+    "fr": "Examinez les étapes de chargement et de vérification ; utilisez un conteneur de formation jetable pour les modifications."
+  },
+  {
+    "en": "Confirm quantities and status before any real finalization.",
+    "ar": "تأكد من الكميات والحالة قبل أي إنهاء حقيقي.",
+    "fr": "Confirmez les quantités et le statut avant toute finalisation réelle."
+  },
+  {
+    "en": "Open Stock Allocation and use filters to find the sample items.",
+    "ar": "افتح تخصيص المخزون واستخدم الفلاتر للعثور على الأصناف التجريبية.",
+    "fr": "Ouvrez Allocation de stock et utilisez les filtres pour trouver les articles d’exemple."
+  },
+  {
+    "en": "Review item quantities, assigned customer and agreed prices.",
+    "ar": "راجع كميات الأصناف والعميل المعيّن والأسعار المتفق عليها.",
+    "fr": "Vérifiez les quantités, le client affecté et les prix convenus."
+  },
+  {
+    "en": "In a training company, inspect the create/edit proforma flow and check totals.",
+    "ar": "في شركة تدريبية، اطّلع على خطوات إنشاء البروفرما وتعديلها وتحقق من الإجماليات.",
+    "fr": "Dans une société de formation, parcourez la création et la modification d’un proforma et vérifiez les totaux."
+  },
+  {
+    "en": "Open Invoicing and choose the relevant section.",
+    "ar": "افتح الفوترة واختر القسم المناسب.",
+    "fr": "Ouvrez Facturation et choisissez la section concernée."
+  },
+  {
+    "en": "Review sample invoice items, quantities, customer and prices.",
+    "ar": "راجع أصناف الفاتورة التجريبية وكمياتها والعميل والأسعار.",
+    "fr": "Vérifiez les articles, quantités, client et prix d’une facture d’exemple."
+  },
+  {
+    "en": "Understand verification and finalization before posting any live transaction.",
+    "ar": "افهم التحقق والإنهاء قبل ترحيل أي معاملة حقيقية.",
+    "fr": "Comprenez la vérification et la finalisation avant de comptabiliser une transaction réelle."
+  },
+  {
+    "en": "Open Payroll & Benefits.",
+    "ar": "افتح الرواتب والمزايا.",
+    "fr": "Ouvrez Paie et avantages."
+  },
+  {
+    "en": "Select the worker or attendance section available to your role.",
+    "ar": "اختر قسم العمال أو الحضور المتاح لدورك.",
+    "fr": "Choisissez la section ouvriers ou présence accessible à votre rôle."
+  },
+  {
+    "en": "Review sample entries and the relevant approval requirements.",
+    "ar": "راجع الإدخالات التجريبية ومتطلبات الموافقة المرتبطة بها.",
+    "fr": "Examinez les saisies d’exemple et les approbations requises."
+  },
+  {
+    "en": "Use the training company for payroll changes, not the live ledger.",
+    "ar": "استخدم الشركة التدريبية لتغييرات الرواتب، لا الدفتر الفعلي.",
+    "fr": "Utilisez la société de formation pour les modifications de paie, pas le grand livre réel."
+  },
+  {
+    "en": "Open Accounts and select a sample account.",
+    "ar": "افتح الحسابات واختر حسابًا تجريبيًا.",
+    "fr": "Ouvrez Comptes et choisissez un compte d’exemple."
+  },
+  {
+    "en": "Review its balance and the date filters.",
+    "ar": "راجع رصيده وفلاتر التاريخ.",
+    "fr": "Vérifiez son solde et les filtres de date."
+  },
+  {
+    "en": "Open the corresponding voucher or statement where you have permission.",
+    "ar": "افتح السند أو كشف الحساب المقابل إذا كانت لديك الصلاحية.",
+    "fr": "Ouvrez la pièce ou le relevé correspondant si vous y êtes autorisé."
+  },
+  {
+    "en": "Never create a balancing entry merely to demonstrate the interface.",
+    "ar": "لا تنشئ قيد موازنة لمجرد عرض الواجهة أبدًا.",
+    "fr": "Ne créez jamais une écriture d’équilibrage uniquement pour montrer l’interface."
+  },
+  {
+    "en": "Open Analytics and select a reporting period.",
+    "ar": "افتح التحليلات واختر فترة التقرير.",
+    "fr": "Ouvrez Analyses et choisissez une période."
+  },
+  {
+    "en": "Check the displayed KPI definitions before comparing values.",
+    "ar": "تحقق من تعريفات مؤشرات الأداء المعروضة قبل مقارنة القيم.",
+    "fr": "Vérifiez les définitions des indicateurs affichés avant de comparer les valeurs."
+  },
+  {
+    "en": "Use filters to inspect the same metric for another period.",
+    "ar": "استخدم الفلاتر لعرض المؤشر نفسه لفترة أخرى.",
+    "fr": "Utilisez les filtres pour consulter le même indicateur sur une autre période."
+  },
+  {
+    "en": "Open Tracking from the ERP sidebar.",
+    "ar": "افتح التتبع من الشريط الجانبي لنظام ERP.",
+    "fr": "Ouvrez Suivi depuis la barre latérale de l’ERP."
+  },
+  {
+    "en": "Choose the available tracking section.",
+    "ar": "اختر قسم التتبع المتاح.",
+    "fr": "Choisissez la section de suivi disponible."
+  },
+  {
+    "en": "Use search and filters to locate the relevant record.",
+    "ar": "استخدم البحث والفلاتر للعثور على السجل المطلوب.",
+    "fr": "Utilisez la recherche et les filtres pour trouver l’enregistrement voulu."
+  },
+  {
+    "en": "Open Inventory.",
+    "ar": "افتح المخزون.",
+    "fr": "Ouvrez Stock."
+  },
+  {
+    "en": "Select the available inventory view or location filter.",
+    "ar": "اختر عرض المخزون أو فلتر الموقع المتاح.",
+    "fr": "Choisissez la vue de stock ou le filtre d’emplacement disponible."
+  },
+  {
+    "en": "Review quantities and item details before any stock movement.",
+    "ar": "راجع الكميات وتفاصيل الأصناف قبل أي حركة مخزون.",
+    "fr": "Vérifiez les quantités et les détails des articles avant tout mouvement de stock."
+  },
+  {
+    "en": "Open POS in a training company.",
+    "ar": "افتح نقطة البيع في شركة تدريبية.",
+    "fr": "Ouvrez le PDV dans une société de formation."
+  },
+  {
+    "en": "Find sample items and review quantity and price.",
+    "ar": "ابحث عن أصناف تجريبية وراجع الكمية والسعر.",
+    "fr": "Trouvez des articles d’exemple et vérifiez la quantité et le prix."
+  },
+  {
+    "en": "Review the confirmation stage without creating live sales.",
+    "ar": "راجع مرحلة التأكيد دون إنشاء مبيعات حقيقية.",
+    "fr": "Examinez l’étape de confirmation sans créer de ventes réelles."
+  },
+  {
+    "en": "Open Vouchers and locate a sample voucher.",
+    "ar": "افتح السندات وابحث عن سند تجريبي.",
+    "fr": "Ouvrez Pièces et repérez une pièce d’exemple."
+  },
+  {
+    "en": "Review its account, debit, credit and date.",
+    "ar": "راجع الحساب والمدين والدائن والتاريخ.",
+    "fr": "Vérifiez son compte, son débit, son crédit et sa date."
+  },
+  {
+    "en": "Use the disposable training company to practice voucher creation.",
+    "ar": "استخدم الشركة التدريبية المؤقتة للتدرب على إنشاء السندات.",
+    "fr": "Utilisez la société de formation jetable pour vous exercer à créer des pièces."
+  },
+  {
+    "en": "Check the resulting Daybook and account balances in the training company.",
+    "ar": "تحقق من دفتر اليومية وأرصدة الحسابات الناتجة في الشركة التدريبية.",
+    "fr": "Vérifiez le journal quotidien et les soldes obtenus dans la société de formation."
+  },
+  {
+    "en": "Open Daybook.",
+    "ar": "افتح دفتر اليومية.",
+    "fr": "Ouvrez le journal quotidien."
+  },
+  {
+    "en": "Set a date range and find a sample transaction.",
+    "ar": "حدد نطاق التاريخ وابحث عن معاملة تجريبية.",
+    "fr": "Définissez une plage de dates et trouvez une transaction d’exemple."
+  },
+  {
+    "en": "Open the corresponding voucher or account details when available.",
+    "ar": "افتح تفاصيل السند أو الحساب المقابل عند توفرها.",
+    "fr": "Ouvrez les détails de la pièce ou du compte correspondant s’ils sont disponibles."
+  },
+  {
+    "en": "Open Sales Report and select the reporting period.",
+    "ar": "افتح تقرير المبيعات واختر فترة التقرير.",
+    "fr": "Ouvrez Rapport des ventes et choisissez la période."
+  },
+  {
+    "en": "Apply the available filters.",
+    "ar": "طبّق الفلاتر المتاحة.",
+    "fr": "Appliquez les filtres disponibles."
+  },
+  {
+    "en": "Check displayed quantities and totals against the selected scope.",
+    "ar": "تحقق من الكميات والإجماليات المعروضة مقارنةً بالنطاق المحدد.",
+    "fr": "Comparez les quantités et totaux affichés au périmètre sélectionné."
+  },
+  {
+    "en": "Use the search box, date range and filters to narrow the records on screen.",
+    "ar": "استخدم مربع البحث ونطاق التاريخ والفلاتر لتضييق السجلات المعروضة.",
+    "fr": "Utilisez la recherche, la plage de dates et les filtres pour restreindre les enregistrements affichés."
+  },
+  {
+    "en": "Open a record to see its full details and history before you change anything.",
+    "ar": "افتح السجل لعرض تفاصيله الكاملة وسجله قبل تغيير أي شيء.",
+    "fr": "Ouvrez un enregistrement pour voir tous ses détails et son historique avant toute modification."
+  },
+  {
+    "en": "Check every amount, quantity and date before saving; saved entries post to stock or accounts.",
+    "ar": "تحقق من كل مبلغ وكمية وتاريخ قبل الحفظ؛ فالإدخالات المحفوظة تُرحَّل إلى المخزون أو الحسابات.",
+    "fr": "Vérifiez chaque montant, quantité et date avant d’enregistrer ; les saisies sont comptabilisées en stock ou en comptes."
+  },
+  {
+    "en": "Sales & Loading",
+    "ar": "المبيعات والتحميل",
+    "fr": "Ventes et chargement"
+  },
+  {
+    "en": "Supplier Returns",
+    "ar": "مرتجعات الموردين",
+    "fr": "Retours fournisseurs"
+  }
+]

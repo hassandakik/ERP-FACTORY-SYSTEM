@@ -1165,5 +1165,14 @@
   "factory-sales.youCanRestoreThem": "Vous pouvez les restaurer depuis la liste des clients supprimés.",
   "factory-sales.yourChoicesAreSaved": "Vos choix sont enregistrés sur cet appareil.",
   "factory-sales.yourRoleCanCreate": "Votre rôle permet de créer des lots de balles et des brouillons de commande, mais pas de proformas.",
-  "factory-sales.zeroBalance": "Solde nul"
+  "factory-sales.zeroBalance": "Solde nul",
+  "factory-sales.recoverBales_one": "Récupérer {count} balle",
+  "factory-sales.recoverBales_other": "Récupérer {count} balles",
+  "factory-sales.addContainersCount_one": "Ajouter {count} conteneur",
+  "factory-sales.addContainersCount_other": "Ajouter {count} conteneurs",
+  "factory-sales.linkContainersCount_one": "Lier {count} conteneur",
+  "factory-sales.linkContainersCount_other": "Lier {count} conteneurs",
+  "factory-sales.closeProformaAction": "Clôturer le proforma",
+  "factory-sales.yesCancelIt": "Oui, l’annuler",
+  "factory-sales.importedProforma": "Proforma importé"
 }

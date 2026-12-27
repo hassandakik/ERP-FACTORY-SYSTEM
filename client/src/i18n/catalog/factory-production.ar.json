@@ -1633,5 +1633,18 @@
   "factory-production.youHaveLocallyStored_other": "لديك {count} عملية مسح محفوظة محليًا من جلسة سابقة",
   "factory-production.yourLocallyStoredScans": "تم مسح عمليات المسح المخزنة محليًا.",
   "factory-production.yyyyMmDdOr": "YYYY-MM-DD أو MM/DD/YYYY",
-  "factory-production.zebraRawIsMonochrome": "وضع Zebra RAW أحادي اللون؛ استخدم طابعة ملوّنة للاحتفاظ بلوحة الشعار وعلامات الأولوية."
+  "factory-production.zebraRawIsMonochrome": "وضع Zebra RAW أحادي اللون؛ استخدم طابعة ملوّنة للاحتفاظ بلوحة الشعار وعلامات الأولوية.",
+  "factory-production.saveDaySchedule": "حفظ جدول {day}",
+  "factory-production.selectedAccount": "الحساب المحدد",
+  "factory-production.preparingPressingScanner": "جارٍ تجهيز ماسح الكبس…",
+  "factory-production.unknown": "غير معروف",
+  "factory-production.expandCategory": "توسيع {category}",
+  "factory-production.collapseCategory": "طي {category}",
+  "factory-production.mixBatchCount_one": "دفعة واحدة",
+  "factory-production.mixBatchCount_other": "{count} دفعة",
+  "factory-production.mixBatchCount_two": "دفعتان",
+  "factory-production.mixBatchCount_few": "{count} دفعات",
+  "factory-production.noneCapital": "لا يوجد",
+  "factory-production.exportLegend": "الأخضر = أعلى شهر     |     الأحمر = أدنى شهر     |     انقر على الأعداد = لاستعراض أوراق العمل داخل ملف Excel هذا",
+  "factory-production.exportSnapshotNote": "هذه الورقة جزء من لقطة الإنتاج المصدّرة. انقر على الكميات المسطّرة لفتح ورقة العمل التالية."
 }

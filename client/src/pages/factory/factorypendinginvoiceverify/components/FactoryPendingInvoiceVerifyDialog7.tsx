@@ -109,10 +109,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                 </Button>
                 <Button
                   onClick={() => {
-                    const refs = recoverInput
-                      .split("\n")
-                      .map((r) => r.trim())
-                      .filter(Boolean);
+                    const refs = enteredReferences(recoverInput);
                     if (refs.length === 0) return;
                     recoverBalesMutation.mutate(refs);
                   }}
@@ -121,8 +118,8 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
                 >
                   <RefreshCw className={`me-2 h-4 w-4 ${recoverBalesMutation.isPending ? "animate-spin" : ""}`} />
                   {recoverBalesMutation.isPending
-                    ? "Recovering…"
-                    : `Recover ${recoverInput.split("\n").filter((r) => r.trim()).length} Bale(s)`}
+                    ? t("factory-sales.recovering")
+                    : t("factory-sales.recoverBales", { count: enteredReferences(recoverInput).length })}
                 </Button>
               </div>
             </>
@@ -131,4 +128,12 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
       </DialogContent>
     </Dialog>
   );
+}
+
+/** One bale reference per line. */
+function enteredReferences(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }

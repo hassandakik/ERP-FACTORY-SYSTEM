@@ -4,6 +4,7 @@
  * Extracted from FactoryAttendance.tsx during the Phase 4 god-file split.
  */
 import { formatDate } from "@/lib/format";
+import { formatNamedDate } from "@/lib/format/namedDates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -121,7 +122,7 @@ export function PerWorkerView() {
                 <WorkerDaysHeader />
                 <tbody>
                   {dates.map((date, idx) => {
-                    const dayName = new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long" });
+                    const dayName = formatNamedDate(date, "weekday");
                     const isChecked = checkedDates[date] ?? false;
                     const isFriday = new Date(date + "T00:00:00").getDay() === 5;
                     const isSaturday = new Date(date + "T00:00:00").getDay() === 6;

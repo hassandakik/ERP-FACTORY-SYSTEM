@@ -592,5 +592,6 @@
   "factory-containers.wtFromContainer": "الوزن من الحاوية",
   "factory-containers.yesDelete": "نعم، احذف",
   "factory-containers.youCanEnterA": "يمكنك إدخال سعر مخصص للبالة في النموذج أو في معاينة الاستيراد.",
-  "factory-containers.yourRoleCannotCreate": "دورك لا يسمح بإنشاء حاويات المصنع."
+  "factory-containers.yourRoleCannotCreate": "دورك لا يسمح بإنشاء حاويات المصنع.",
+  "factory-containers.brokerNumber": "الوسيط رقم {id}"
 }

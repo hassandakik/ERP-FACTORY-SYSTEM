@@ -8,7 +8,8 @@ import { usePaginatedDaybookVouchers } from "./usePaginatedDaybookVouchers";
 import { filterDaybookVouchers } from "./daybookRowOrdering";
 import { useDaybookFiltersModel } from "./DaybookFiltersModel";
 import { API } from "@/lib/api/endpoints";
-import { daybookText } from "@/i18n/catalog/daybook";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { daybookCatalog, daybookText } from "@/i18n/catalog/daybook";
 
 type FiltersModel = ReturnType<typeof useDaybookFiltersModel>;
 
@@ -43,6 +44,7 @@ function useDaybookOverviewStats(
   filteredVouchers: PaginatedVouchers["vouchers"],
   voucherSummary: PaginatedVouchers["summary"]
 ) {
+  const { t } = useModuleTranslation(daybookCatalog);
   // Summary amounts/counts come from the same company-scoped, filtered voucher API.
   // Legacy list responses have no global summary, so their fallback is explicitly page-scoped.
   return useMemo(() => {
@@ -52,9 +54,9 @@ function useDaybookOverviewStats(
       value: voucherSummary?.totalAmount ?? loadedValue,
       active: voucherSummary?.active ?? filteredVouchers.filter((voucher) => !voucher.optional).length,
       optional: voucherSummary?.optional ?? filteredVouchers.filter((voucher) => voucher.optional).length,
-      scope: voucherSummary ? daybookText("daybook.selectedFilters") : daybookText("daybook.loadedPage"),
+      scope: voucherSummary ? t("daybook.selectedFilters") : t("daybook.loadedPage"),
     };
-  }, [filteredVouchers, voucherSummary]);
+  }, [filteredVouchers, voucherSummary, t]);
 }
 
 export function useDaybookRows(user: { user: { user?: DaybookUser | null }["user"] }["user"]) {

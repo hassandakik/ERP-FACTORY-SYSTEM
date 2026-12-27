@@ -5,7 +5,21 @@ import type { ComputedRow } from "./types";
 import { STATUS_OPTIONS } from "./utils";
 import { useSupplierProfitCheckState } from "./useSupplierProfitCheckState";
 import { useSupplierProfitCheckItemEditing } from "./useSupplierProfitCheckItemEditing";
-import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
+
+function useStatusFilterLabel(activeStatuses: readonly string[]) {
+  const { t } = useModuleTranslation(supplierprofitcheckCatalog);
+  return useMemo(
+    () =>
+      activeStatuses.length === 0
+        ? t("supplierprofitcheck.allStatuses")
+        : activeStatuses.length === 1
+          ? (STATUS_OPTIONS.find((status) => status.value === activeStatuses[0])?.label ?? activeStatuses[0])
+          : t("supplierprofitcheck.statusCount", { count: activeStatuses.length }),
+    [activeStatuses, t]
+  );
+}
 
 export function useSupplierProfitCheckStatusFilter(
   setActiveStatuses: Pick<
@@ -187,15 +201,7 @@ export function useSupplierProfitCheckStatusFilter(
       ),
     [setActiveStatuses]
   );
-  const statusFilterLabel = useMemo(
-    () =>
-      activeStatuses.length === 0
-        ? supplierprofitcheckText("supplierprofitcheck.allStatuses")
-        : activeStatuses.length === 1
-          ? (STATUS_OPTIONS.find((status) => status.value === activeStatuses[0])?.label ?? activeStatuses[0])
-          : supplierprofitcheckText("supplierprofitcheck.statusCount", { count: activeStatuses.length }),
-    [activeStatuses]
-  );
+  const statusFilterLabel = useStatusFilterLabel(activeStatuses);
   const filteredRows = useMemo(
     () =>
       computedRows.filter((row) => {

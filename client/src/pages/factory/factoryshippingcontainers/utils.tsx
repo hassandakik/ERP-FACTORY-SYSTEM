@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { labelSet } from "@/i18n/labelSet";
 /**
  * Pure helpers and lookup tables for the FactoryShippingContainers page.
@@ -26,7 +27,7 @@ export const STATUS_LABEL: Record<string, string> = labelSet(
 );
 
 export function statusLabel(s: string) {
-  return STATUS_LABEL[s] ?? s.replace(/_/g, " ").toLowerCase();
+  return STATUS_LABEL[s] ?? codeLabel(s);
 }
 
 /** StatusBadge kind for a shipping row; pending verification reads (and is coloured) as Verified. */

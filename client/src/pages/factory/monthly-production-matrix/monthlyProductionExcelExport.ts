@@ -125,8 +125,7 @@ export function buildMonthlyProductionExcelWorkbook(
 
   worksheet.mergeCells("A3:" + lastColumn + "3");
   const legendCell = worksheet.getCell("A3");
-  legendCell.value =
-    "GREEN = highest month     |     RED = lowest month     |     CLICK COUNTS = explore worksheets inside this Excel file";
+  legendCell.value = factoryProductionText("factory-production.exportLegend");
   legendCell.font = { name: "Aptos", size: 9, italic: true, color: { argb: PALETTE.subdued } };
   legendCell.alignment = { vertical: "middle", indent: 1 };
   worksheet.getRow(3).height = 22;

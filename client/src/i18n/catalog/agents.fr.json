@@ -156,5 +156,6 @@
   "agents.useAddAccountTo": "Utilisez Ajouter un compte pour épingler un compte comme agent",
   "agents.useAddAccountTo2": "Utilisez Ajouter un compte pour choisir des comptes de différentes sociétés.",
   "agents.youCannotChangeShared": "Vous ne pouvez pas modifier les sélections partagées.",
-  "agents.zeroBalanceAccountsHidden": "Comptes à solde nul masqués"
+  "agents.zeroBalanceAccountsHidden": "Comptes à solde nul masqués",
+  "agents.upTo": "Jusqu’au {toDate}"
 }

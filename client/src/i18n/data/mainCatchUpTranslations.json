@@ -14623,5 +14623,465 @@
     "en": "Corrupted supplier import receipt line",
     "ar": "سطر استلام استيراد المورد تالف",
     "fr": "Ligne de réception d’import fournisseur corrompue"
+  },
+  {
+    "en": "Finalized Sale Returns",
+    "ar": "مرتجعات البيع النهائي",
+    "fr": "Retours de ventes finalisées"
+  },
+  {
+    "en": "POS & Dispatch",
+    "ar": "نقطة البيع والإرسال",
+    "fr": "PDV et expédition"
+  },
+  {
+    "en": "Invoices & Loading",
+    "ar": "الفواتير والتحميل",
+    "fr": "Factures et chargement"
+  },
+  {
+    "en": "Create Master Data",
+    "ar": "إنشاء البيانات الأساسية",
+    "fr": "Créer des données de base"
+  },
+  {
+    "en": "Create Property",
+    "ar": "إنشاء عقار",
+    "fr": "Créer un bien"
+  },
+  {
+    "en": "Pressing Machines",
+    "ar": "ماكينات الكبس",
+    "fr": "Machines de pressage"
+  },
+  {
+    "en": "We have more than we owe",
+    "ar": "ما نملكه أكثر مما علينا",
+    "fr": "Nous possédons plus que nous ne devons"
+  },
+  {
+    "en": "We owe more than we have",
+    "ar": "ما علينا أكثر مما نملكه",
+    "fr": "Nous devons plus que nous ne possédons"
+  },
+  {
+    "en": "Golden Coast is not configured",
+    "ar": "لم يتم إعداد Golden Coast",
+    "fr": "Golden Coast n’est pas configurée"
+  },
+  {
+    "en": "Edit these vouchers in the Daybook to correct the imbalance, ensuring total debits equal total credits.",
+    "ar": "عدّل هذه السندات في دفتر اليومية لتصحيح عدم التوازن، وتأكد من تساوي إجمالي المدين وإجمالي الدائن.",
+    "fr": "Modifiez ces pièces dans le journal quotidien pour corriger le déséquilibre, en veillant à ce que le total des débits soit égal au total des crédits."
+  },
+  {
+    "en": "Red (#5)",
+    "ar": "أحمر (#5)",
+    "fr": "Rouge (#5)"
+  },
+  {
+    "en": "Unpaired or mismatched intercompany balances remain visible",
+    "ar": "تبقى أرصدة ما بين الشركات غير المقترنة أو غير المتطابقة ظاهرة",
+    "fr": "Les soldes intersociétés non appariés ou discordants restent visibles"
+  },
+  {
+    "en": "Gross trial balance does not reconcile to zero",
+    "ar": "ميزان المراجعة الإجمالي لا يتسوى إلى صفر",
+    "fr": "La balance générale brute ne s’équilibre pas à zéro"
+  },
+  {
+    "en": "The posted trial balance is out by USD ${amount}",
+    "ar": "ميزان المراجعة المرحّل غير متوازن بفرق USD {{0}}",
+    "fr": "La balance générale comptabilisée présente un écart de USD {{0}}"
+  },
+  {
+    "en": "Unresolved canonical trial balance difference: USD ${amount}",
+    "ar": "فرق غير محسوم في ميزان المراجعة المعتمد: USD {{0}}",
+    "fr": "Écart non résolu de la balance générale de référence : USD {{0}}"
+  },
+  {
+    "en": "Trial balance/balance sheet discrepancy: USD ${amount}; no balancing entry generated.",
+    "ar": "فرق بين ميزان المراجعة والميزانية العمومية: USD {{0}}؛ لم يُنشأ أي قيد موازنة.",
+    "fr": "Écart entre la balance générale et le bilan : USD {{0}} ; aucune écriture d’équilibrage générée."
+  },
+  {
+    "en": "${count} documents are already dated on or after ${date}",
+    "ar": "{{0}} مستندات مؤرخة بالفعل في {{1}} أو بعده",
+    "fr": "{{0}} documents sont déjà datés du {{1}} ou après"
+  },
+  {
+    "en": "Intercompany sales, COGS, income/expense, investment-in-subsidiary and equity eliminations require source-document mapping; NOT automatically posted or assumed",
+    "ar": "تتطلب استبعادات مبيعات ما بين الشركات وتكلفة البضاعة المباعة والإيرادات والمصروفات والاستثمار في الشركات التابعة وحقوق الملكية ربطها بالمستندات الأصلية؛ ولا تُرحَّل أو تُفترض تلقائيًا",
+    "fr": "Les éliminations des ventes intersociétés, du coût des ventes, des produits et charges, des titres de filiales et des capitaux propres exigent un rattachement aux documents sources ; elles ne sont NI comptabilisées NI supposées automatiquement"
+  },
+  {
+    "en": "Financial statements remain provisional; as-of historical openings may have been subsequently edited",
+    "ar": "تبقى القوائم المالية مؤقتة؛ فقد تكون الأرصدة الافتتاحية التاريخية عُدّلت لاحقًا",
+    "fr": "Les états financiers restent provisoires ; les soldes d’ouverture historiques ont pu être modifiés depuis"
+  },
+  {
+    "en": "Unpaired or multi-company account relationships cannot be safely journal-matched",
+    "ar": "لا يمكن مطابقة قيود علاقات الحسابات غير المقترنة أو متعددة الشركات بأمان",
+    "fr": "Les relations de comptes non appariées ou multisociétés ne peuvent pas être rapprochées de façon sûre"
+  },
+  {
+    "en": "One canonical company-scoped trial-balance read per selected company; historical booked USD debit positive, including master openings.",
+    "ar": "قراءة معتمدة واحدة لميزان المراجعة لكل شركة محددة؛ بقيم USD التاريخية المرحّلة، والمدين موجب، شاملة الأرصدة الافتتاحية الأساسية.",
+    "fr": "Une seule lecture de référence de la balance générale par société sélectionnée ; montants USD historiques comptabilisés, débit positif, soldes d’ouverture inclus."
+  },
+  {
+    "en": "Only verified two-company same-pair intercompany receivable/payable opposite balances are offset through read-only matched debit/credit presentation entries. No posted vouchers.",
+    "ar": "لا تُقاصّ إلا أرصدة الذمم المدينة والدائنة المتقابلة والمتحقق منها بين الشركتين نفسيهما، عبر قيود عرض مدينة ودائنة للقراءة فقط. لا تُرحَّل أي سندات.",
+    "fr": "Seuls les soldes intersociétés opposés et vérifiés (créances/dettes) d’une même paire de sociétés sont compensés, par des écritures de présentation en lecture seule. Aucune pièce comptabilisée."
+  },
+  {
+    "en": "Every residual and unpaired external or ambiguous relationship remains visible; unsupported matching is excluded rather than forced to zero.",
+    "ar": "تبقى كل الفروق المتبقية والعلاقات الخارجية غير المقترنة أو الملتبسة ظاهرة؛ وتُستبعد المطابقة غير المدعومة بدل إجبارها على الصفر.",
+    "fr": "Tout résidu et toute relation externe non appariée ou ambiguë restent visibles ; un rapprochement non étayé est exclu plutôt que forcé à zéro."
+  },
+  {
+    "en": "Income, internal sales/profits, intercompany COGS, stock profit and fixed-asset/ownership eliminations are not certified by balance-pair matching.",
+    "ar": "مطابقة الأرصدة الثنائية لا تعتمد استبعادات الإيرادات أو المبيعات والأرباح الداخلية أو تكلفة البضاعة المباعة بين الشركات أو ربح المخزون أو الأصول الثابتة والملكية.",
+    "fr": "Le rapprochement par paires de soldes ne certifie pas les éliminations de produits, de ventes et profits internes, de coût des ventes intersociétés, de profit sur stock ni d’immobilisations et de participations."
+  },
+  {
+    "en": "Company functional/base currency must be USD; historical FX readiness is reported. No revaluation or foreign-currency restatement is written.",
+    "ar": "يجب أن تكون العملة الأساسية للشركة USD؛ وتُعرض جاهزية أسعار الصرف التاريخية. لا تُسجَّل أي إعادة تقييم أو تحويل للعملات الأجنبية.",
+    "fr": "La devise de base de la société doit être l’USD ; l’état des taux historiques est indiqué. Aucune réévaluation ni conversion de devises n’est enregistrée."
+  },
+  {
+    "en": "Selected active authorized companies only, independently scoped with each company RLS, no accidental group company inclusion.",
+    "ar": "الشركات النشطة المصرّح بها والمحددة فقط، ولكل شركة نطاق وصول مستقل، دون إدراج أي شركة من المجموعة بالخطأ.",
+    "fr": "Uniquement les sociétés actives, autorisées et sélectionnées, chacune avec son propre périmètre d’accès, sans inclusion accidentelle d’une société du groupe."
+  },
+  {
+    "en": "Not the existing Group Net Position. That management report has different company/type exclusions and presentation FX rules; no second elimination is applied to it.",
+    "ar": "ليس هذا تقرير صافي مركز المجموعة الحالي. فلذلك التقرير الإداري استثناءات مختلفة للشركات والأنواع وقواعد مختلفة لعملة العرض؛ ولا يُطبَّق عليه استبعاد ثانٍ.",
+    "fr": "Il ne s’agit pas de la Position nette du groupe existante. Ce rapport de gestion a d’autres exclusions de sociétés et de types et d’autres règles de change ; aucune seconde élimination ne lui est appliquée."
+  },
+  {
+    "en": "P&L totals use posted period activity from fromDate to asOfDate. Balance sheet and trial balance use booked USD balances through asOfDate.",
+    "ar": "تستخدم إجماليات الأرباح والخسائر الحركة المرحّلة من تاريخ البداية حتى تاريخ التقرير. وتستخدم الميزانية العمومية وميزان المراجعة أرصدة USD المرحّلة حتى تاريخ التقرير.",
+    "fr": "Les totaux du compte de résultat utilisent les mouvements comptabilisés entre la date de début et la date d’arrêté. Le bilan et la balance générale utilisent les soldes USD comptabilisés jusqu’à la date d’arrêté."
+  },
+  {
+    "en": "Informational consolidation workpaper, NOT a legally certified consolidated set of financial statements.",
+    "ar": "ورقة عمل توحيد للاطلاع فقط، وليست قوائم مالية موحّدة معتمدة قانونيًا.",
+    "fr": "Document de travail de consolidation à titre d’information, et NON des états financiers consolidés légalement certifiés."
+  },
+  {
+    "en": "Read-only audit of explicit Cash/Loan transfer source vouchers and their linked ledger account lines. Other intercompany POS, parent credits, rental links and cross-company invoices are reconciled by account pair but require independent source-specific certification. No vouchers were changed.",
+    "ar": "تدقيق للقراءة فقط لسندات تحويل النقد والقروض الصريحة وسطور الحسابات المرتبطة بها. أما نقطة البيع بين الشركات واعتمادات الشركة الأم وروابط الإيجار والفواتير بين الشركات فتُسوّى حسب زوج الحسابات، لكنها تحتاج إلى اعتماد مستقل لكل مصدر. لم يتغير أي سند.",
+    "fr": "Audit en lecture seule des pièces de transfert de caisse et de prêt et des lignes de compte associées. Les autres flux intersociétés (PDV, avoirs de la société mère, liens de location, factures entre sociétés) sont rapprochés par paire de comptes mais exigent une certification propre à chaque source. Aucune pièce n’a été modifiée."
+  },
+  {
+    "en": "No immutable historical versions of edited vouchers, voucher entries and master opening amounts for a system-time reconstruction",
+    "ar": "لا توجد نسخ تاريخية ثابتة للسندات المعدّلة وقيودها والأرصدة الافتتاحية الأساسية لإعادة بناء حالة النظام في وقت سابق",
+    "fr": "Aucune version historique immuable des pièces modifiées, de leurs écritures et des soldes d’ouverture ne permet de reconstituer l’état passé du système"
+  },
+  {
+    "en": "No complete historical versioning of Factory production costs, rental contract terms or group intercompany ownership links",
+    "ar": "لا يوجد سجل تاريخي كامل لتكاليف إنتاج المصنع أو شروط عقود الإيجار أو روابط الملكية بين شركات المجموعة",
+    "fr": "Aucun historique complet des coûts de production de l’usine, des conditions des contrats de location ni des liens de participation du groupe"
+  },
+  {
+    "en": "Operational valuations are separate comparison memos and have NOT been added to the posted asset or net-position totals.",
+    "ar": "التقييمات التشغيلية مذكرات مقارنة منفصلة، ولم تُضف إلى إجماليات الأصول المرحّلة أو صافي المركز.",
+    "fr": "Les valorisations opérationnelles sont des notes de comparaison distinctes et n’ont PAS été ajoutées aux totaux d’actifs comptabilisés ni à la position nette."
+  },
+  {
+    "en": "The Cost/Selling switch on the Factory Net Position management report does not revalue statutory stock accounts or historical COGS.",
+    "ar": "مفتاح التكلفة/البيع في تقرير صافي مركز المصنع الإداري لا يعيد تقييم حسابات المخزون النظامية أو تكلفة البضاعة المباعة التاريخية.",
+    "fr": "Le sélecteur Coût/Vente du rapport de gestion Position nette de l’usine ne réévalue ni les comptes de stock officiels ni le coût des ventes historique."
+  },
+  {
+    "en": "This is a single selected company. Intercompany receivables, loans, inventory profit and investment eliminations have not been removed.",
+    "ar": "هذه شركة واحدة محددة. لم تُستبعد الذمم المدينة بين الشركات ولا القروض ولا ربح المخزون ولا الاستثمارات.",
+    "fr": "Il s’agit d’une seule société sélectionnée. Les créances intersociétés, prêts, profits sur stock et participations n’ont pas été éliminés."
+  },
+  {
+    "en": "Pending Factory freight, unfinalized customer orders and expected rental charges are not posted income or debts in this view.",
+    "ar": "شحن المصنع المعلّق وطلبات العملاء غير النهائية ورسوم الإيجار المتوقعة ليست إيرادات أو ديونًا مرحّلة في هذا العرض.",
+    "fr": "Le fret d’usine en attente, les commandes clients non finalisées et les loyers attendus ne sont pas des produits ni des dettes comptabilisés dans cette vue."
+  },
+  {
+    "en": "Operational stock comparison not loaded; select 'Load operational stock comparison' to fetch it separately from the booked ledger.",
+    "ar": "لم تُحمَّل مقارنة المخزون التشغيلي؛ اختر «تحميل مقارنة المخزون التشغيلي» لجلبها منفصلة عن الدفتر المرحّل.",
+    "fr": "Comparaison du stock opérationnel non chargée ; choisissez « Charger la comparaison du stock opérationnel » pour l’obtenir séparément du grand livre comptabilisé."
+  },
+  {
+    "en": "Legacy compatibility-ready does not prove historical FX backfill or audited base amounts.",
+    "ar": "الجاهزية في وضع التوافق القديم لا تثبت استكمال أسعار الصرف التاريخية أو تدقيق المبالغ الأساسية.",
+    "fr": "L’état « compatible avec l’ancien système » ne prouve ni la reprise des taux historiques ni l’audit des montants de base."
+  },
+  {
+    "en": "Report uses current master opening balances and classifications with historical effective-date postings; it is not an immutable past system-state snapshot.",
+    "ar": "يستخدم التقرير الأرصدة الافتتاحية والتصنيفات الحالية مع القيود حسب تاريخها الفعلي؛ وهو ليس لقطة ثابتة لحالة النظام السابقة.",
+    "fr": "Le rapport utilise les soldes d’ouverture et classements actuels avec les écritures à leur date d’effet ; ce n’est pas un instantané immuable de l’état passé du système."
+  },
+  {
+    "en": "Cash-flow labels only cover single-counterparty vouchers. All other cash movements remain explicitly unclassified instead of inferred.",
+    "ar": "تغطي تسميات التدفق النقدي السندات ذات الطرف المقابل الواحد فقط. وتبقى كل الحركات النقدية الأخرى غير مصنّفة صراحةً بدل تخمينها.",
+    "fr": "Les libellés de flux de trésorerie ne couvrent que les pièces à contrepartie unique. Tous les autres mouvements restent explicitement non classés plutôt que déduits."
+  },
+  {
+    "en": "Income and expense subtotals use source ledger codes/types; missing source attribution and unposted operating inventory/charges are not generated into GL.",
+    "ar": "تستخدم المجاميع الفرعية للإيرادات والمصروفات رموز الدفتر وأنواعه الأصلية؛ ولا تُنشأ في دفتر الأستاذ قيود للمصادر المفقودة أو للمخزون والرسوم التشغيلية غير المرحّلة.",
+    "fr": "Les sous-totaux de produits et charges utilisent les codes et types du grand livre source ; aucune écriture n’est générée pour les origines manquantes ni pour les stocks et frais non comptabilisés."
+  },
+  {
+    "en": "For closed fiscal years, balance-sheet earnings include posted closing movements; period P&L excludes fiscal-close journals.",
+    "ar": "للسنوات المالية المقفلة، تشمل أرباح الميزانية العمومية حركات الإقفال المرحّلة؛ وتستثني أرباح وخسائر الفترة قيود الإقفال المالي.",
+    "fr": "Pour les exercices clôturés, le résultat au bilan inclut les mouvements de clôture comptabilisés ; le compte de résultat de la période exclut les écritures de clôture."
+  },
+  {
+    "en": "All statements use company-owned, live, nonoptional, posted voucher entries and their original historical USD base, plus existing opening balances. No expected invoices or stock profit values are fabricated.",
+    "ar": "تستخدم كل القوائم قيود السندات المرحّلة الفعلية غير الاختيارية للشركة وبأساسها التاريخي الأصلي بـ USD، إضافة إلى الأرصدة الافتتاحية القائمة. ولا تُختلق فواتير متوقعة أو قيم ربح للمخزون.",
+    "fr": "Tous les états utilisent les écritures comptabilisées, actives et non optionnelles de la société, à leur valeur USD historique d’origine, plus les soldes d’ouverture existants. Aucune facture attendue ni profit sur stock n’est inventé."
+  },
+  {
+    "en": "Balance sheet includes fiscal closing journals in retained earnings; period P&L excludes them via canonical excludeFiscalClose rule.",
+    "ar": "تشمل الميزانية العمومية قيود الإقفال المالي ضمن الأرباح المحتجزة؛ وتستثنيها أرباح وخسائر الفترة وفق القاعدة المعتمدة.",
+    "fr": "Le bilan inclut les écritures de clôture dans les résultats non distribués ; le compte de résultat de la période les exclut selon la règle de référence."
+  },
+  {
+    "en": "Direct cash classification is provisional and requires voucher source review, particularly split payments, capital expenditure, dividends, loan servicing, FX translation and internal cash transfers. Unclassified is included in cash movement, never silently discarded.",
+    "ar": "تصنيف النقد المباشر مؤقت ويتطلب مراجعة السندات الأصلية، خصوصًا الدفعات المجزأة والنفقات الرأسمالية وتوزيعات الأرباح وخدمة القروض وتحويل العملات والتحويلات النقدية الداخلية. ويُدرج غير المصنّف ضمن حركة النقد ولا يُحذف دون إشعار.",
+    "fr": "Le classement direct de la trésorerie est provisoire et exige une revue des pièces sources, notamment paiements fractionnés, investissements, dividendes, service de la dette, conversion de devises et transferts internes. Le non-classé est inclus dans les mouvements de trésorerie, jamais écarté en silence."
+  },
+  {
+    "en": "USD booked historic base only. No present-day FX revaluation of historical invoice, cost, expense or sales amounts.",
+    "ar": "بالأساس التاريخي المرحّل بـ USD فقط. لا يُعاد تقييم مبالغ الفواتير أو التكاليف أو المصروفات أو المبيعات التاريخية بأسعار الصرف الحالية.",
+    "fr": "Base USD historique comptabilisée uniquement. Aucune réévaluation au taux actuel des montants historiques de factures, coûts, charges ou ventes."
+  },
+  {
+    "en": "Factory raw, work in progress and finished goods must be included only via posted GL and not current operational Factory valuation added a second time.",
+    "ar": "يجب إدراج المواد الخام والإنتاج تحت التشغيل والبضاعة التامة للمصنع عبر دفتر الأستاذ المرحّل فقط، دون إضافة التقييم التشغيلي الحالي للمصنع مرة ثانية.",
+    "fr": "Les matières premières, en-cours et produits finis de l’usine doivent être inclus uniquement via le grand livre comptabilisé, sans ajouter une seconde fois la valorisation opérationnelle actuelle."
+  },
+  {
+    "en": "Company standalone statement only. Internal revenue, loans, shared costs, unrealized group stock profit and investment/equity eliminations must be reviewed in the Phase 9 provisional consolidation workpaper.",
+    "ar": "قائمة مالية للشركة منفردة فقط. يجب مراجعة استبعادات الإيرادات الداخلية والقروض والتكاليف المشتركة وربح مخزون المجموعة غير المحقق والاستثمارات وحقوق الملكية في ورقة عمل التوحيد المؤقتة (المرحلة 9).",
+    "fr": "État de la société seule. Les éliminations de produits internes, prêts, coûts partagés, profits latents sur stocks du groupe et participations/capitaux propres doivent être examinées dans le document de consolidation provisoire (phase 9)."
+  },
+  {
+    "en": "Historical as-of data is a retrospective view of currently surviving ledger records, not an immutable system-time proof of what existed on the selected date. Missing legacy FX and mutable openings are unverified.",
+    "ar": "البيانات التاريخية عرض بأثر رجعي لسجلات الدفتر الموجودة حاليًا، وليست إثباتًا ثابتًا لما كان موجودًا في التاريخ المحدد. أسعار الصرف القديمة المفقودة والأرصدة الافتتاحية القابلة للتعديل غير متحقق منها.",
+    "fr": "Les données historiques sont une vue rétrospective des écritures existant aujourd’hui, et non une preuve immuable de ce qui existait à la date choisie. Les anciens taux manquants et les ouvertures modifiables ne sont pas vérifiés."
+  },
+  {
+    "en": "Reported net assets are posted assets less posted liabilities, NOT the original management 'what we have minus what we owe plus selling inventory' figure.",
+    "ar": "صافي الأصول المعروض هو الأصول المرحّلة ناقص الالتزامات المرحّلة، وليس الرقم الإداري الأصلي «ما نملكه ناقص ما علينا زائد المخزون بسعر البيع».",
+    "fr": "L’actif net présenté est l’actif comptabilisé moins le passif comptabilisé, et NON le chiffre de gestion « ce que nous avons moins ce que nous devons plus le stock au prix de vente »."
+  },
+  {
+    "en": "Unrecognized stock profit, future loading revenue, expected offload freight, bank/tenant/supplier memos and booked intercompany balances are not implied reserves.",
+    "ar": "ربح المخزون غير المعترف به وإيرادات التحميل المستقبلية وشحن التفريغ المتوقع ومذكرات البنوك والمستأجرين والموردين وأرصدة ما بين الشركات المرحّلة ليست احتياطيات ضمنية.",
+    "fr": "Le profit sur stock non constaté, les produits de chargement futurs, le fret de déchargement attendu, les notes banque/locataire/fournisseur et les soldes intersociétés comptabilisés ne sont pas des réserves implicites."
+  },
+  {
+    "en": "An 'as-of' accounting dashboard is a retrospective view of surviving accounting sources. Master opening and management hierarchy history may not reflect exactly what users knew on that date.",
+    "ar": "لوحة المحاسبة «حتى تاريخ» عرض بأثر رجعي للمصادر المحاسبية الموجودة. وقد لا يعكس سجل الأرصدة الافتتاحية والهيكل الإداري ما كان المستخدمون يعرفونه في ذلك التاريخ تمامًا.",
+    "fr": "Un tableau de bord comptable « à date » est une vue rétrospective des sources comptables existantes. L’historique des ouvertures et de la hiérarchie peut ne pas refléter exactement ce que les utilisateurs savaient à cette date."
+  },
+  {
+    "en": "Deployed full source SHA unavailable: set UNIFIED_ACCOUNTING_RELEASE_SHA or use Render full commit SHA before certification",
+    "ar": "معرّف SHA الكامل للنسخة المنشورة غير متاح: عيّن UNIFIED_ACCOUNTING_RELEASE_SHA أو استخدم SHA الكامل من Render قبل الاعتماد",
+    "fr": "SHA complet de la version déployée indisponible : définissez UNIFIED_ACCOUNTING_RELEASE_SHA ou utilisez le SHA complet de Render avant la certification"
+  },
+  {
+    "en": "Metadata matches/allocations reference voucher lines ON DELETE RESTRICT, but existing voucher edit flows replace voucher lines; certify compatibility before any metadata pilot",
+    "ar": "ترتبط المطابقات والتخصيصات بسطور السندات وتمنع حذفها، بينما يستبدل تعديل السندات الحالي تلك السطور؛ تحقق من التوافق قبل أي تجربة",
+    "fr": "Les rapprochements et affectations empêchent la suppression des lignes de pièce, alors que la modification d’une pièce remplace ces lignes ; certifiez la compatibilité avant tout pilote"
+  },
+  {
+    "en": "Source code, CI and accounting evidence references must be independently reviewed by Claude and the accounting team; entering a link here does not verify its content.",
+    "ar": "يجب أن يراجع Claude وفريق المحاسبة مراجع الكود وCI والأدلة المحاسبية بشكل مستقل؛ فإدخال رابط هنا لا يتحقق من محتواه.",
+    "fr": "Les références au code source, à la CI et aux preuves comptables doivent être revues indépendamment par Claude et l’équipe comptable ; saisir un lien ici ne vérifie pas son contenu."
+  },
+  {
+    "en": "Legacy historical FX compatibility-ready does not establish immutable historical USD rates.",
+    "ar": "الجاهزية في وضع التوافق القديم لأسعار الصرف لا تثبت أسعار USD تاريخية ثابتة.",
+    "fr": "L’état « compatible » des anciens taux de change n’établit pas de taux USD historiques immuables."
+  },
+  {
+    "en": "P&L, ERP/Factory inventory and rental sources are provisional until real source reconciliation.",
+    "ar": "مصادر الأرباح والخسائر ومخزون ERP والمصنع والإيجارات مؤقتة حتى تتم التسوية مع المصادر الفعلية.",
+    "fr": "Les sources du compte de résultat, des stocks ERP/usine et des locations sont provisoires jusqu’au rapprochement réel des sources."
+  },
+  {
+    "en": "The pilot only enables newly added metadata writes. Realized FX, reviewed fiscal closing and inventory cutover remain separately blocked.",
+    "ar": "تتيح التجربة تسجيل البيانات الوصفية المضافة حديثًا فقط. ويبقى فرق الصرف المحقق والإقفال المالي المراجَع والتحويل إلى الجرد المستمر محظورًا كلٌّ على حدة.",
+    "fr": "Le pilote n’active que l’écriture des nouvelles métadonnées. Le change réalisé, la clôture revue et la bascule d’inventaire restent bloqués séparément."
+  },
+  {
+    "en": "Existing ERP/Factory posting, voucher lifecycle and legacy workflows are not rerouted or migrated by this release gate.",
+    "ar": "لا تغيّر بوابة الإصدار هذه مسار الترحيل الحالي في ERP والمصنع أو دورة حياة السندات أو مسارات العمل القديمة ولا ترحّلها.",
+    "fr": "Ce contrôle de version ne redirige ni ne migre la comptabilisation ERP/usine, le cycle de vie des pièces ou les anciens processus."
+  },
+  {
+    "en": "Perpetual inventory global posting gate remains FALSE and must not be enabled by this rollout.",
+    "ar": "تبقى بوابة ترحيل الجرد المستمر العامة متوقفة، ويجب ألا يفعّلها هذا الإطلاق.",
+    "fr": "Le contrôle global de comptabilisation de l’inventaire permanent reste désactivé et ne doit pas être activé par ce déploiement."
+  },
+  {
+    "en": "Structural prerequisites detected. Functional, permission, FX and accounting regression certification is still required before release.",
+    "ar": "تم العثور على المتطلبات الهيكلية. ما زال يلزم اعتماد اختبارات الوظائف والصلاحيات وأسعار الصرف والمحاسبة قبل الإصدار.",
+    "fr": "Prérequis structurels détectés. La certification fonctionnelle, des autorisations, du change et de la comptabilité reste requise avant la mise en service."
+  },
+  {
+    "en": "PERPETUAL_INVENTORY_POSTING_READY is false: no cut-over can be applied",
+    "ar": "ترحيل الجرد المستمر غير مفعّل (PERPETUAL_INVENTORY_POSTING_READY): لا يمكن تطبيق أي تحويل",
+    "fr": "La comptabilisation de l’inventaire permanent est désactivée (PERPETUAL_INVENTORY_POSTING_READY) : aucune bascule possible"
+  },
+  {
+    "en": "Periodic or Supplier Partner ledger: stock is not expected in the perpetual Inventory control account",
+    "ar": "دفتر بالجرد الدوري أو لشريك مورّد: لا يُتوقع وجود المخزون في حساب مراقبة الجرد المستمر",
+    "fr": "Grand livre périodique ou partenaire fournisseur : le stock n’est pas attendu dans le compte de contrôle de l’inventaire permanent"
+  },
+  {
+    "en": "Periodic inventory: no linked perpetual journal required before cutover",
+    "ar": "جرد دوري: لا يلزم قيد جرد مستمر مرتبط قبل التحويل",
+    "fr": "Inventaire périodique : aucune écriture d’inventaire permanent requise avant la bascule"
+  },
+  {
+    "en": "Perpetual inventory cutover is not applied. Factory daily stock journal not required.",
+    "ar": "لم يُطبَّق التحويل إلى الجرد المستمر. قيد مخزون المصنع اليومي غير مطلوب.",
+    "fr": "La bascule vers l’inventaire permanent n’est pas appliquée. L’écriture quotidienne de stock de l’usine n’est pas requise."
+  },
+  {
+    "en": "Perpetual inventory posting gate is disabled; no opening or daily journals were activated.",
+    "ar": "بوابة ترحيل الجرد المستمر متوقفة؛ لم تُفعَّل أي قيود افتتاحية أو يومية.",
+    "fr": "La comptabilisation de l’inventaire permanent est désactivée ; aucune écriture d’ouverture ou quotidienne n’a été activée."
+  },
+  {
+    "en": "DRAFT/LOADING/PENDING_VERIFICATION/VERIFIED orders are not customer invoices or settled freight.",
+    "ar": "الطلبات في حالة مسودة أو تحميل أو بانتظار التحقق أو متحقق منها ليست فواتير عملاء ولا شحنًا مسوّى.",
+    "fr": "Les commandes en brouillon, en chargement, en attente de vérification ou vérifiées ne sont ni des factures clients ni du fret réglé."
+  },
+  {
+    "en": "Invoice source date is COALESCE(finalized_at,created_at) in the existing Factory posting writer; do not use loading-start dates.",
+    "ar": "تاريخ الفاتورة هو تاريخ الإنهاء، أو تاريخ الإنشاء إن لم يوجد؛ لا تستخدم تواريخ بدء التحميل.",
+    "fr": "La date de facture est la date de finalisation ou, à défaut, la date de création ; n’utilisez pas les dates de début de chargement."
+  },
+  {
+    "en": "Freight/charges cannot reach customer statements until order FINALIZED; independently posted charge vouchers are counted once.",
+    "ar": "لا تظهر رسوم الشحن والرسوم الأخرى في كشوف العملاء حتى يصبح الطلب نهائيًا؛ وتُحتسب سندات الرسوم المرحّلة بشكل مستقل مرة واحدة.",
+    "fr": "Le fret et les frais n’apparaissent sur les relevés clients qu’une fois la commande finalisée ; les pièces de frais comptabilisées séparément sont comptées une seule fois."
+  },
+  {
+    "en": "Factory raw = available kg × verified USD landed cost; WIP = unconsumed mix + pending pressing bales; Finished = bales at recorded USD cost.",
+    "ar": "المواد الخام = الكيلوغرامات المتاحة × تكلفة الوصول المتحقق منها بـ USD؛ تحت التشغيل = الخلطة غير المستهلكة + البالات بانتظار الكبس؛ التامة = البالات بتكلفتها المسجلة بـ USD.",
+    "fr": "Matières premières = kg disponibles × coût de revient USD vérifié ; en-cours = mélange non consommé + balles en attente de pressage ; produits finis = balles au coût USD enregistré."
+  },
+  {
+    "en": "Existing per-company daily GL-FACTORY-STOCK is the only stock consolidation writer; waste, cascade and production differences keep distinct offset accounts.",
+    "ar": "قيد مخزون المصنع اليومي لكل شركة (GL-FACTORY-STOCK) هو المصدر الوحيد لتجميع المخزون؛ وتبقى للهالك والتسلسل وفروق الإنتاج حسابات مقابلة منفصلة.",
+    "fr": "L’écriture quotidienne GL-FACTORY-STOCK de chaque société est la seule à consolider le stock ; déchets, cascade et écarts de production gardent des comptes de contrepartie distincts."
+  },
+  {
+    "en": "Incremental receipt events have native and USD frozen cost snapshots; missing USD values require review, never guessed rate.",
+    "ar": "لكل استلام إضافي تكلفة مثبتة بالعملة الأصلية وبـ USD؛ وتتطلب قيم USD المفقودة مراجعة ولا يُخمَّن السعر أبدًا.",
+    "fr": "Chaque réception partielle conserve un coût figé en devise d’origine et en USD ; les valeurs USD manquantes exigent une revue, jamais un taux deviné."
+  },
+  {
+    "en": "ERP bale mirrors are excluded from ERP Inventory to avoid double valuation of Factory finished goods.",
+    "ar": "تُستثنى نسخ البالات في ERP من مخزون ERP لتجنب تقييم بضاعة المصنع التامة مرتين.",
+    "fr": "Les copies de balles dans l’ERP sont exclues du stock ERP afin de ne pas valoriser deux fois les produits finis de l’usine."
+  },
+  {
+    "en": "The existing perpetual activation gate remains false; this report never creates opening balances or vouchers.",
+    "ar": "تبقى بوابة تفعيل الجرد المستمر متوقفة؛ ولا ينشئ هذا التقرير أي أرصدة افتتاحية أو سندات.",
+    "fr": "L’activation de l’inventaire permanent reste désactivée ; ce rapport ne crée jamais de soldes d’ouverture ni de pièces."
+  },
+  {
+    "en": "Historical Factory raw/mix/bale cost reconstruction cannot be inferred from current overwritten cost rows.",
+    "ar": "لا يمكن استنتاج تكاليف المواد الخام والخلطات والبالات التاريخية من سطور التكلفة الحالية المستبدلة.",
+    "fr": "Les coûts historiques des matières, mélanges et balles ne peuvent pas être déduits des lignes de coût actuelles, qui ont été remplacées."
+  },
+  {
+    "en": "Unfinalized/verified/loading orders remain operational and do not create customer receivables.",
+    "ar": "تبقى الطلبات غير النهائية أو المتحقق منها أو قيد التحميل تشغيلية ولا تنشئ ذممًا مدينة على العملاء.",
+    "fr": "Les commandes non finalisées, vérifiées ou en chargement restent opérationnelles et ne créent pas de créances clients."
+  },
+  {
+    "en": "Historical FX is in legacy compatibility mode. No missing-row finding is NOT proof that older transactions had the correct original USD book values.",
+    "ar": "أسعار الصرف التاريخية في وضع التوافق القديم. وعدم العثور على سطور مفقودة ليس إثباتًا على أن المعاملات القديمة كانت بقيم USD الدفترية الأصلية الصحيحة.",
+    "fr": "Le change historique est en mode de compatibilité. L’absence de lignes manquantes ne prouve PAS que les anciennes transactions avaient les bonnes valeurs comptables USD d’origine."
+  },
+  {
+    "en": "Unified accounting foundation",
+    "ar": "أساس المحاسبة الموحدة",
+    "fr": "Socle de la comptabilité unifiée"
+  },
+  {
+    "en": "Double-entry posting and voucher lifecycle",
+    "ar": "الترحيل بالقيد المزدوج ودورة حياة السندات",
+    "fr": "Comptabilisation en partie double et cycle de vie des pièces"
+  },
+  {
+    "en": "Party open-item reconciliation",
+    "ar": "تسوية البنود المفتوحة للأطراف",
+    "fr": "Rapprochement des postes ouverts des tiers"
+  },
+  {
+    "en": "Bank and cash reconciliation",
+    "ar": "تسوية البنك والصندوق",
+    "fr": "Rapprochement bancaire et de caisse"
+  },
+  {
+    "en": "Historical multi-currency",
+    "ar": "العملات المتعددة التاريخية",
+    "fr": "Multidevise historique"
+  },
+  {
+    "en": "ERP inventory and cost of goods sold",
+    "ar": "مخزون ERP وتكلفة البضاعة المباعة",
+    "fr": "Stock ERP et coût des ventes"
+  },
+  {
+    "en": "Factory production and containers",
+    "ar": "إنتاج المصنع والحاويات",
+    "fr": "Production et conteneurs de l’usine"
+  },
+  {
+    "en": "Rental accounting",
+    "ar": "محاسبة الإيجارات",
+    "fr": "Comptabilité locative"
+  },
+  {
+    "en": "Intercompany and consolidation",
+    "ar": "ما بين الشركات والتوحيد",
+    "fr": "Intersociétés et consolidation"
+  },
+  {
+    "en": "Professional financial statements",
+    "ar": "القوائم المالية الاحترافية",
+    "fr": "États financiers professionnels"
+  },
+  {
+    "en": "Cost centers (main's Cost Centers module)",
+    "ar": "مراكز التكلفة (وحدة مراكز التكلفة الرئيسية)",
+    "fr": "Centres de coûts (module principal Centres de coûts)"
+  },
+  {
+    "en": "Fiscal closing and audit review",
+    "ar": "الإقفال المالي ومراجعة التدقيق",
+    "fr": "Clôture d’exercice et revue d’audit"
+  },
+  {
+    "en": "Unified net position dashboard",
+    "ar": "لوحة صافي المركز الموحدة",
+    "fr": "Tableau de bord unifié de la position nette"
+  },
+  {
+    "en": "Integration, permissions and rollout",
+    "ar": "التكامل والصلاحيات والإطلاق",
+    "fr": "Intégration, autorisations et déploiement"
+  },
+  {
+    "en": "Compare production with targets by item, review categories and bale counts by worker, and track daily trends.",
+    "ar": "قارن الإنتاج بالأهداف حسب الصنف، وراجع الفئات وعدد البالات لكل عامل، وتابع الاتجاهات اليومية.",
+    "fr": "Comparez la production aux objectifs par article, examinez les catégories et le nombre de balles par ouvrier, et suivez les tendances quotidiennes."
   }
 ]

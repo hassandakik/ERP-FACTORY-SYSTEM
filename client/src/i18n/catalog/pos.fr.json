@@ -1088,5 +1088,18 @@
   "pos.whatsappSendFailed2": "Échec de l’envoi WhatsApp",
   "pos.whatsappSendFailedHttp": "Échec de l’envoi WhatsApp (HTTP {status})",
   "pos.youCanOnlyResend": "Vous ne pouvez renvoyer que vos propres ventes",
-  "pos.youDoNotHave": "Vous n’êtes pas autorisé à modifier cette vente."
+  "pos.youDoNotHave": "Vous n’êtes pas autorisé à modifier cette vente.",
+  "pos.lineAdjust.noDiscount": "Aucune remise",
+  "pos.lineAdjust.discountPercent": "Remise %",
+  "pos.lineAdjust.discountPerUnit": "Remise par unité",
+  "pos.lineAdjust.priceOverride": "Prix modifié",
+  "pos.goldenCoastReadinessCheckFailed": "Impossible de vérifier la préparation du PDV Golden Coast",
+  "pos.supplierPartnerStockFailed": "Impossible de charger le stock du partenaire fournisseur",
+  "pos.unknownItem": "Article inconnu",
+  "pos.goldenCoastReadinessUnverified": "Impossible de vérifier la préparation comptable du PDV Golden Coast.",
+  "pos.resolveGoldenCoastSetup": "Corrigez la configuration comptable de Golden Coast avant de comptabiliser des ventes.",
+  "pos.posTransferOrders.orderCount_one": "{count} commande",
+  "pos.posTransferOrders.orderCount_two": "{count} commandes",
+  "pos.posTransferOrders.orderCount_few": "{count} commandes",
+  "pos.posTransferOrders.orderCount_other": "{count} commandes"
 }

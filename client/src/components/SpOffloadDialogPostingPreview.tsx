@@ -241,5 +241,5 @@ function chargeCreditLabel(
     const agent = sp.parentAgents.find((x) => String(x.ledger_account_id) === c.parentAgentAccountId);
     return agent ? `${label} (via ${agent.account_name})` : label;
   }
-  return `${costs.costClrAcct?.name ?? "Cost Clearing"} — freight`;
+  return `${costs.costClrAcct?.name ?? offloadText("offload.costClearing")} — freight`;
 }

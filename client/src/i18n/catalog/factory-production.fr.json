@@ -1617,5 +1617,16 @@
   "factory-production.youHaveLocallyStored_other": "Vous avez {count} scans enregistrés localement d’une session précédente",
   "factory-production.yourLocallyStoredScans": "Vos scans enregistrés localement ont été effacés.",
   "factory-production.yyyyMmDdOr": "YYYY-MM-DD ou MM/DD/YYYY",
-  "factory-production.zebraRawIsMonochrome": "Zebra RAW est monochrome ; utilisez une imprimante couleur pour conserver le logo et les marques de priorité."
+  "factory-production.zebraRawIsMonochrome": "Zebra RAW est monochrome ; utilisez une imprimante couleur pour conserver le logo et les marques de priorité.",
+  "factory-production.saveDaySchedule": "Enregistrer le planning de {day}",
+  "factory-production.selectedAccount": "compte sélectionné",
+  "factory-production.preparingPressingScanner": "Préparation de votre scanner de pressage…",
+  "factory-production.unknown": "Inconnu",
+  "factory-production.expandCategory": "Développer {category}",
+  "factory-production.collapseCategory": "Réduire {category}",
+  "factory-production.mixBatchCount_one": "{count} lot",
+  "factory-production.mixBatchCount_other": "{count} lots",
+  "factory-production.noneCapital": "Aucun",
+  "factory-production.exportLegend": "VERT = mois le plus élevé     |     ROUGE = mois le plus bas     |     CLIQUEZ SUR LES NOMBRES = parcourir les feuilles de ce fichier Excel",
+  "factory-production.exportSnapshotNote": "Cette feuille fait partie de l’instantané de production exporté. Cliquez sur les quantités soulignées pour ouvrir la feuille suivante."
 }

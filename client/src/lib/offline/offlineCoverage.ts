@@ -260,8 +260,6 @@ export function offlineAvailability(method: string, path: string): OfflineAvaila
   return {
     available: false,
     category: rule?.category ?? "not-reviewed",
-    reason:
-      rule?.reason ??
-      "This action has not been made safe to save offline: the server must check it when it happens. Try again when you are back online.",
+    reason: rule?.reason ?? panelsText("panels.actionNotSafeOffline"),
   };
 }

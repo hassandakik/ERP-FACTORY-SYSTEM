@@ -162,7 +162,7 @@ export default function FactoryInsurance() {
               disabled={deleteMutation.isPending}
               data-testid="button-confirm-delete"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("factory-payroll.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

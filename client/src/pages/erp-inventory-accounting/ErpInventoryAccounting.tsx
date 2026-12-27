@@ -1,3 +1,5 @@
+import { AuditCounts } from "./AuditCounts";
+import { CodeLabel, codeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 /**
@@ -40,7 +42,7 @@ export default function ErpInventoryAccounting() {
               },
               {
                 label: t("erp-inventory-accounting.status"),
-                value: status === "all" ? t("erp-inventory-accounting.all") : status.replaceAll("_", " "),
+                value: status === "all" ? t("erp-inventory-accounting.all") : codeLabel(status),
               },
             ]}
             rows={rows}
@@ -58,7 +60,7 @@ export default function ErpInventoryAccounting() {
                 value: (row) => row.postedStockMovement,
                 type: "number",
               },
-              { header: t("erp-inventory-accounting.auditStatus"), value: (row) => row.status.replaceAll("_", " ") },
+              { header: t("erp-inventory-accounting.auditStatus"), value: (row) => codeLabel(row.status) },
               { header: t("erp-inventory-accounting.note"), value: (row) => row.note },
             ]}
             resource="erp.accounts"
@@ -132,16 +134,7 @@ export default function ErpInventoryAccounting() {
             <CardTitle>{t("erp-inventory-accounting.sourceLinkedAccountingJournals")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
-              {Object.entries(current.summary)
-                .filter(([key]) => key !== "truncated")
-                .map(([key, value]) => (
-                  <div key={key}>
-                    <p className="text-xs text-muted-foreground">{key}</p>
-                    <p className="text-lg font-semibold tabular-nums">{String(value)}</p>
-                  </div>
-                ))}
-            </div>
+            <AuditCounts summary={current.summary} />
             <div className="flex flex-wrap items-end gap-2">
               <DocumentKindFilter kind={kind} setKind={setKind} />
               <div>
@@ -156,7 +149,7 @@ export default function ErpInventoryAccounting() {
                       ["posted", "review", "missing", "cost_mismatch", "date_mismatch", "expected_periodic"] as Status[]
                     ).map((k) => (
                       <SelectItem key={k} value={k}>
-                        {k.replaceAll("_", " ")}
+                        <CodeLabel code={k} />
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -200,7 +193,7 @@ export default function ErpInventoryAccounting() {
                       </td>
                       <td className="p-2 text-end tabular-nums">{row.postedStockMovement ?? "—"}</td>
                       <td className="p-2">
-                        {row.status.replaceAll("_", " ")}
+                        <CodeLabel code={row.status} />
                         <p className="text-xs text-muted-foreground">{row.note}</p>
                       </td>
                     </tr>

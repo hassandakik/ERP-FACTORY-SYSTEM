@@ -149,13 +149,13 @@ function printBulkBonus(
   const total = employeeStaff.reduce((s, e) => s + parseFloat(bulkBonusAmounts[e.id] || "0"), 0);
   printDocument(
     `
-    <html><head><title>Bulk Bonus — ${bulkBonusDate}</title>
+    <html><head><title>${payrollText("payroll.bulkBonusDeposit")} — ${bulkBonusDate}</title>
     <style>body{font-family:sans-serif;padding:24px}h2{margin-bottom:8px}ul{list-style:none;padding:0}li{padding:6px 0;border-bottom:1px solid #eee}.total{font-weight:bold;margin-top:12px}</style>
     </head><body>
-    <h2>Bulk Bonus Deposit</h2>
-    <p>Date: ${bulkBonusDate}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${bulkBonusNotes}` : ""}</p>
+    <h2>${payrollText("payroll.bulkBonusDeposit")}</h2>
+    <p>${payrollText("payroll.printDate", { date: bulkBonusDate })}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${bulkBonusNotes}` : ""}</p>
     <ul>${rows.map((r) => `<li>${r}</li>`).join("")}</ul>
-    <p class="total">Total: $${total.toFixed(2)}</p>
+    <p class="total">${payrollText("payroll.printTotal", { amount: `$${total.toFixed(2)}` })}</p>
     </body></html>
   `,
     { onBlocked: () => env.toast(POPUP_BLOCKED_TOAST) }

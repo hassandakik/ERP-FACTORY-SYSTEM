@@ -7,7 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
+import { SpMessage, spText } from "@/i18n/catalog/sp";
 import { apiRequest } from "@/lib/queryClient";
 
 export function makeRequestId(prefix: string): string {
@@ -26,7 +26,7 @@ export function money(value: unknown): string {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
-  return releaseDebtEnglish("The request failed. Refresh readiness and try again.");
+  return spText("sp.requestFailedRefresh");
 }
 
 export async function readJson<T>(url: string): Promise<T> {
@@ -66,7 +66,7 @@ export function ReadinessState({
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        {releaseDebtEnglish("Checking live readiness…")}
+        <SpMessage k="sp.checkingLiveReadiness" />
       </div>
     );
   }

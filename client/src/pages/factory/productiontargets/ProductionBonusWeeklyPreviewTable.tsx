@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 // Extracted from ./ProductionBonusWeeklyPreviewPanel.tsx
@@ -50,8 +51,6 @@ export interface ReviewsResponse {
   reviews: RecordedReview[];
 }
 
-const formatReason = (issue: string) => issue.replaceAll("_", " ").toLowerCase();
-
 export function ProductionBonusWeeklyPreviewTable({
   data,
   totalEligible,
@@ -99,7 +98,7 @@ export function ProductionBonusWeeklyPreviewTable({
         <ErrorText role="alert" className="flex items-start gap-2 text-xs text-destructive">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {tNode("factory-production.weeklyAmountsAreBlocked", {
-            globalIssues: data.globalIssues.map(formatReason).join(", "),
+            globalIssues: data.globalIssues.map(codeLabel).join(", "),
           })}
         </ErrorText>
       )}
@@ -130,7 +129,7 @@ export function ProductionBonusWeeklyPreviewTable({
                           {t("factory-production.categories")}{" "}
                           {worker.categories
                             .map((item) => item.categoryLabel + " (" + item.creditedBales + ")")
-                            .join(", ") || "None"}
+                            .join(", ") || t("factory-production.noneCapital")}
                         </p>
                       </div>
                     </details>
@@ -175,7 +174,7 @@ export function ProductionBonusWeeklyPreviewTable({
                       )}
                     {worker.reasons.length > 0 && (
                       <p className="mt-1 max-w-[260px] text-xs text-destructive">
-                        {worker.reasons.map(formatReason).join(", ")}
+                        {worker.reasons.map(codeLabel).join(", ")}
                       </p>
                     )}
                   </td>

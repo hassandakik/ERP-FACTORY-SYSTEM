@@ -1,7 +1,6 @@
 import { ErrorState } from "@/components/ui/page-state";
 import { renderMissingLinks, renderAccountStatus, countSetupIssues } from "./spSetupStatus";
 
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -114,7 +113,7 @@ function SpSetupCards({
         <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <CardTitle className="text-base">{releaseDebtEnglish("Golden Coast Accounting Readiness")}</CardTitle>
+              <CardTitle className="text-base">{t("sp.goldenCoastAccountingReadiness")}</CardTitle>
               <CardDescription className="text-xs mt-1">
                 {tNode("sp.ofBalanceSheetRoles", {
                   configuredRoleCount: goldenCoast?.configuredRoleCount ?? 0,
@@ -183,7 +182,7 @@ function SpSetupCards({
             <div className="rounded-md border p-3 space-y-2" data-testid="gc-phase13-intercompany-readiness">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
-                  <ArrowLeftRight className="h-4 w-4" /> {releaseDebtEnglish("HADI intercompany pair")}
+                  <ArrowLeftRight className="h-4 w-4" /> {t("sp.hadiIntercompanyPair")}
                 </div>
                 <span className="text-xs text-muted-foreground">{phase13.parentCompanyName}</span>
               </div>
@@ -191,11 +190,7 @@ function SpSetupCards({
               {phase13.hadiAccount ? (
                 <IntercompanyReadinessRow account={phase13.hadiAccount} />
               ) : (
-                <p className="text-xs text-warning-soft-foreground">
-                  {releaseDebtEnglish(
-                    "HADI-side readiness needs parent-company authorization. Re-run Golden Coast setup to verify and repair it."
-                  )}
-                </p>
+                <p className="text-xs text-warning-soft-foreground">{t("sp.hadiReadinessNeedsAuthorization")}</p>
               )}
               <SetupBlockers blockers={phase13.blockers} />
             </div>

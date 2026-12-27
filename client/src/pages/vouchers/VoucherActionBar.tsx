@@ -10,17 +10,12 @@ import { VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActio
 import { useVoucherShortcuts, voucherShortcutLabels } from "./useVoucherShortcuts";
 import { voucherStickyActionsProps } from "./voucherStickyScrollContainer";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { vouchersCatalog } from "@/i18n/catalog/vouchers";
+import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 
 /** The one pair of save labels every voucher form uses. */
-export const VOUCHER_SAVE_LABEL = "Save Voucher";
-export const VOUCHER_UPDATE_LABEL = "Update Voucher";
-export const VOUCHER_SAVING_LABEL = "Saving…";
-export const VOUCHER_UPDATING_LABEL = "Updating…";
-
 export function voucherSaveLabel(isEditing: boolean, saving = false): string {
-  if (saving) return isEditing ? VOUCHER_UPDATING_LABEL : VOUCHER_SAVING_LABEL;
-  return isEditing ? VOUCHER_UPDATE_LABEL : VOUCHER_SAVE_LABEL;
+  if (saving) return vouchersText(isEditing ? "vouchers.updatingVoucher" : "vouchers.savingVoucher");
+  return vouchersText(isEditing ? "vouchers.updateVoucher" : "vouchers.saveVoucher");
 }
 
 export interface VoucherActionBarProps {
@@ -140,7 +135,7 @@ export function VoucherActionBar({
         onClick={onSave}
         disabled={disabled || saving}
         aria-busy={saving || undefined}
-        title={`${label} (${keys.save})`}
+        title={t(isEditing ? "vouchers.updateVoucherShortcut" : "vouchers.saveVoucherShortcut", { keys: keys.save })}
         aria-keyshortcuts="Control+Enter Meta+Enter"
         className={cn("voucher-save-button", saveClassName)}
         data-voucher-save=""

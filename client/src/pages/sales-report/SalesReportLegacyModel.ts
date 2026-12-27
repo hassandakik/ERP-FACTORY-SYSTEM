@@ -1,10 +1,11 @@
 // Extracted from ./SalesReportLegacy.tsx: state, queries and handlers for SalesReport.
+import { formatDatePattern } from "@/lib/format/dates";
 import { useMemo, useEffect } from "react";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import type { DailySummary, SalesCogsReconciliation } from "../salesreportlegacy/types";
 import { EMPTY_SALES_REPORT_TOTALS, fetchSalesReportRows } from "@/lib/salesReportBandwidthClient";
 import { exportSalesReportExcel } from "../salesreportlegacy/exportExcel";
@@ -70,7 +71,7 @@ export function useSalesReportLegacyModel() {
           grouping === "daily"
             ? formatDisplayDate(parseISO(group.dateKey))
             : grouping === "monthly"
-              ? format(parseISO(`${group.dateKey}-01`), "MMMM yyyy")
+              ? formatDatePattern(parseISO(`${group.dateKey}-01`), "MMMM yyyy")
               : group.dateKey,
       })),
     [activeSummary?.groups, grouping, formatDisplayDate]

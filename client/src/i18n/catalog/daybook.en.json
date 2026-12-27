@@ -294,5 +294,11 @@
   "daybook.was": "Was",
   "daybook.yes": "Yes",
   "daybook.zeroValueStock": "Zero-value stock receipt. No financial posting or supplier balance change.",
-  "daybook.postedRowAmount": "Posted Row Amount"
+  "daybook.postedRowAmount": "Posted Row Amount",
+  "daybook.reference": "Reference",
+  "daybook.photo": "Photo",
+  "daybook.itemVariant": "Item / Variant",
+  "daybook.quantity": "Quantity",
+  "daybook.unitCost": "Unit cost",
+  "daybook.totalCost": "Total cost"
 }

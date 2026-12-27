@@ -44,5 +44,6 @@
   "barcode-manager.theseBarcodesScanned": "Ces codes-barres ont été scannés et ajoutés au stock",
   "barcode-manager.tryAgain": "Réessayer",
   "barcode-manager.unableToLoadBarcodes": "Impossible de charger les codes-barres",
-  "barcode-manager.usedBarcodes": "Codes-barres utilisés ({count})"
+  "barcode-manager.usedBarcodes": "Codes-barres utilisés ({count})",
+  "barcode-manager.barcodeLabels": "Étiquettes code-barres"
 }

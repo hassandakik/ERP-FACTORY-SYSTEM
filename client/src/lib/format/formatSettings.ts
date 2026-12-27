@@ -41,6 +41,11 @@ export function setFormatSettings(next: FormatSettingsOverride): void {
   }
 }
 
+/** Locale of the interface language for `toLocaleDateString`, so month and day names are translated. */
+export function interfaceLocale(): string {
+  return numberLocale(currentSettings.language);
+}
+
 export function getFormatSettings(): FormatSettings {
   return currentSettings;
 }

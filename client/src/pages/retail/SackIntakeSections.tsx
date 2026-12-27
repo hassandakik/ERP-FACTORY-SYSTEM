@@ -1,3 +1,4 @@
+import { CodeLabel } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { SackProductionCost } from "./SackProductionCost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -178,7 +179,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
               id: "status",
               header: t("retail.status"),
               className: "capitalize",
-              cell: (row) => row.status.replaceAll("_", " "),
+              cell: (row) => <CodeLabel code={row.status} />,
             },
             { id: "supplier", header: t("retail.supplier2"), cell: (row) => supplierName(row.supplierId) },
             { id: "location", header: t("retail.location"), cell: (row) => locationName(row.locationId) },

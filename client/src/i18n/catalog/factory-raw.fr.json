@@ -177,6 +177,7 @@
   "factory-raw.costKg": "Coût / kg",
   "factory-raw.costKg2": "Coût/kg",
   "factory-raw.costKgUsd": "Coût/kg (USD)",
+  "factory-raw.costMethodNote": "MÉTHODE  •  Coût par kg = Σ coût total enregistré des lots ÷ Σ kg d’origine des lots. Les lignes à coût ou poids nul sont signalées. Aucune valeur historique n’est réévaluée.",
   "factory-raw.costPerKg": "Coût par kg ($)",
   "factory-raw.costPerKg2": "Coût par kg",
   "factory-raw.costReviewFlags": "Alertes de coût à vérifier",

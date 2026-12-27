@@ -1,4 +1,5 @@
 // Extracted from ./CashBankReconciliation.tsx
+import { codeLabel } from "@/components/CodeLabel";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import { type BookEntry } from "./CashBankReconciliationTypes";
@@ -42,10 +43,10 @@ export function CashBankReconciliationHeader({
             { header: t("cash-bank-reconciliation.date"), value: (line) => line.date },
             { header: t("cash-bank-reconciliation.reference"), value: (line) => line.reference || line.description },
             { header: t("cash-bank-reconciliation.amount"), value: (line) => line.amount, type: "number" },
-            { header: t("cash-bank-reconciliation.status"), value: (line) => line.status },
+            { header: t("cash-bank-reconciliation.status"), value: (line) => codeLabel(line.status) },
             {
               header: t("cash-bank-reconciliation.review"),
-              value: (line) => line.reviewCategory?.replaceAll("_", " "),
+              value: (line) => (line.reviewCategory ? codeLabel(line.reviewCategory) : null),
             },
             { header: t("cash-bank-reconciliation.matchedVoucher"), value: (line) => line.matchedVoucherNumber },
           ]}

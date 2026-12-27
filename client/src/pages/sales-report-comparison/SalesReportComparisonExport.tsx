@@ -33,7 +33,7 @@ export function SalesReportComparisonExport({
             type: "number" as const,
           },
           {
-            header: `${c.name} Av Price`,
+            header: t("sales-report.avgPriceOf", { name: c.name }),
             value: (row: ItemRow) => {
               const entry = row.byCompany[c.code];
               return entry && entry.totalQty ? projection.amount(entry.totalSales / entry.totalQty) : null;
@@ -42,7 +42,7 @@ export function SalesReportComparisonExport({
             numberFormatOptions: { currencyCode: projection.currencyCode },
           },
           {
-            header: `${c.name} Profit`,
+            header: t("sales-report.profitOf", { name: c.name }),
             value: (row: ItemRow) => projection.amount(row.byCompany[c.code]?.costProfit),
             type: "money" as const,
             numberFormatOptions: { currencyCode: projection.currencyCode },

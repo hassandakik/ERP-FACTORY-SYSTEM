@@ -294,5 +294,11 @@
   "daybook.was": "Avant",
   "daybook.yes": "Oui",
   "daybook.zeroValueStock": "Réception de stock à valeur nulle. Aucune écriture comptable ni modification du solde fournisseur.",
-  "daybook.postedRowAmount": "Montant de la ligne comptabilisée"
+  "daybook.postedRowAmount": "Montant de la ligne comptabilisée",
+  "daybook.reference": "Référence",
+  "daybook.photo": "Photo",
+  "daybook.itemVariant": "Article / Variante",
+  "daybook.quantity": "Quantité",
+  "daybook.unitCost": "Coût unitaire",
+  "daybook.totalCost": "Coût total"
 }

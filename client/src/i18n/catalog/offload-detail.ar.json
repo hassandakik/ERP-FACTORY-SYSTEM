@@ -78,5 +78,6 @@
   "offload-detail.updateFailed": "فشل التحديث",
   "offload-detail.usd": "{number} — USD {amount}",
   "offload-detail.verifiedRemaining": "الوحدات المتبقية المتحقق منها",
-  "offload-detail.vouchersUpdatedSince": "عُدّلت السندات منذ التفريغ"
+  "offload-detail.vouchersUpdatedSince": "عُدّلت السندات منذ التفريغ",
+  "offload-detail.accountEntry": "قيد حساب"
 }

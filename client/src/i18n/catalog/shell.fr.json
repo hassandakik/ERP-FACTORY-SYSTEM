@@ -356,6 +356,17 @@
   "shell.yourChangesHaveBeen": "Vos modifications ont été enregistrées.",
   "shell.errorHelp": "Comment corriger cette erreur",
   "shell.errorReason": "Raison : {reason}",
+  "shell.newVersionReady": "Une nouvelle version de l’application est prête.",
+  "shell.reconnectingToYourSession": "Reconnexion à votre session",
+  "shell.notificationsHotkey": "Notifications (F8)",
+  "shell.serverErrorTryAgain": "Erreur du serveur ({status}). Veuillez réessayer.",
+  "shell.requestFailedStatus": "Échec de la demande ({status})",
+  "shell.stockAllocationLoadFailed": "Impossible de charger toutes les données d’allocation de stock",
+  "shell.requestFailed": "Échec de la requête",
   "shell.reportBuilder": "Générateur de rapports",
-  "shell.reportStorageUnavailable": "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement."
+  "shell.reportStorageUnavailable": "Le stockage des rapports n’est pas encore configuré sur le serveur : les classeurs ne peuvent pas être importés et les rapports ne peuvent pas être générés, prévisualisés ou téléchargés. Un administrateur doit ajouter le disque de stockage privé et la clé de chiffrement.",
+  "shell.notification": "Notification",
+  "shell.staleUpdateTitle": "Mise à jour de l’application requise",
+  "shell.staleUpdateText": "Le navigateur n’a pas pu charger les derniers fichiers de l’application. Vérifiez votre connexion, puis actualisez une fois.",
+  "shell.productsLoadedScroll": "{loadedCount} produits chargés sur {total} · faites défiler pour en charger plus"
 }

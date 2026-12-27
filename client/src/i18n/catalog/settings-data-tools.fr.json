@@ -260,5 +260,6 @@
   "settings-data-tools.yesRestore": "Oui, le restaurer",
   "settings-data-tools.noItemsToTransfer": "Aucun article à transférer",
   "settings-data-tools.applyTransferItems_one": "Appliquer le transfert ({count} article)",
-  "settings-data-tools.applyTransferItems_other": "Appliquer le transfert ({count} articles)"
+  "settings-data-tools.applyTransferItems_other": "Appliquer le transfert ({count} articles)",
+  "settings-data-tools.unknown": "Inconnu"
 }

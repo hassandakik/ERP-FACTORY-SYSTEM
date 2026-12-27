@@ -1,3 +1,4 @@
+import { codeLabel } from "@/components/CodeLabel";
 import type { ReactNode } from "react";
 // Extracted from ./FactoryLoadingDispatchReport.tsx
 import { kg, qty } from "./useFactoryLoadingDispatchReportState";
@@ -108,7 +109,7 @@ function ArticleRow({ row: a }: { row: DispatchArticleRow }) {
       <td className="px-2 py-2 text-end font-mono">{qty(a.missingQty)}</td>
       <td className="px-2 py-2 text-end font-mono">{qty(a.extraQty)}</td>
       <td className="px-2 py-2 text-end font-mono">{kg(a.scannedWeightKg)}</td>
-      <td className="px-2 py-2">{a.status}</td>
+      <td className="px-2 py-2">{codeLabel(a.status)}</td>
     </tr>
   );
 }

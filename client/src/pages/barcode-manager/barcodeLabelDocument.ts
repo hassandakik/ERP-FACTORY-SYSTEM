@@ -1,3 +1,4 @@
+import { barcodeManagerText } from "@/i18n/catalog/barcode-manager";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./useBarcodeManagerState.ts
 export interface PendingBarcode {
@@ -17,7 +18,7 @@ export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Barcode Labels</title>
+        <title>${barcodeManagerText("barcode-manager.barcodeLabels")}</title>
         ${labelStyles}
       </head>
       <body>

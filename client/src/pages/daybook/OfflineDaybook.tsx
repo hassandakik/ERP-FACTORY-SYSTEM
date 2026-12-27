@@ -80,13 +80,7 @@ export function OfflineDaybook({
               showDensityControl={false}
               scrollLabel={t("daybook.savedDaybookEntries")}
             >
-              <TableHeader>
-                <TableRow>
-                  {["Date", "Type", "Reference", "Description", "Status"].map((column) => (
-                    <TableHead key={column}>{column}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
+              <SavedDaybookHead />
               <TableBody>
                 {current.rows.map((row, index) => (
                   <TableRow key={index}>
@@ -122,4 +116,23 @@ function savedRangeLabel(item: NonNullable<ReturnType<typeof parseSavedDaybook>>
     pageSize: item.pageSize,
     value2: item.hidden ? ` ${daybookText("daybook.historicalTransfersHidden")}` : "",
   });
+}
+
+function SavedDaybookHead() {
+  const { t } = useModuleTranslation(daybookCatalog);
+  return (
+    <TableHeader>
+      <TableRow>
+        {[
+          t("daybook.date"),
+          t("daybook.type"),
+          t("daybook.reference"),
+          t("daybook.description"),
+          t("daybook.status"),
+        ].map((column) => (
+          <TableHead key={column}>{column}</TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
 }

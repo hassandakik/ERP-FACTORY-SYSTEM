@@ -247,7 +247,7 @@ function addSupplierSource(
       weightKg: srcWeight,
       costPerKg: isCompleted && srcWeight > 0 ? savedUsd / srcWeight : currentRate,
       totalCost: isCompleted ? savedUsd : srcWeight * currentRate,
-      label: src.supplierName || `Supplier #${supplierId}`,
+      label: src.supplierName || mixbatchesText("mixbatches.supplierNumber", { id: String(supplierId) }),
       availableKg: currentRemaining + srcWeight,
     });
   }

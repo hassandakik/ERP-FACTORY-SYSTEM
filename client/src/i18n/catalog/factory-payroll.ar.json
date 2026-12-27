@@ -566,5 +566,18 @@
   "factory-payroll.workers_one": "{count} عامل",
   "factory-payroll.workers_other": "{count} عامل",
   "factory-payroll.workers_two": "عاملان",
-  "factory-payroll.year": "السنة"
+  "factory-payroll.year": "السنة",
+  "factory-payroll.recordAdvances_one": "تسجيل سلفة واحدة",
+  "factory-payroll.recordAdvances_other": "تسجيل {count} سلفة",
+  "factory-payroll.recordAdvances_two": "تسجيل سلفتين",
+  "factory-payroll.recordAdvances_few": "تسجيل {count} سلف",
+  "factory-payroll.nothingToChange": "لا شيء لتغييره",
+  "factory-payroll.confirmUpdateRecords_one": "تأكيد — تحديث سجل واحد",
+  "factory-payroll.confirmUpdateRecords_other": "تأكيد — تحديث {count} سجل",
+  "factory-payroll.confirmUpdateRecords_two": "تأكيد — تحديث سجلين",
+  "factory-payroll.confirmUpdateRecords_few": "تأكيد — تحديث {count} سجلات",
+  "factory-payroll.confirmPostEntries_one": "تأكيد — ترحيل {total} (قيد واحد)",
+  "factory-payroll.confirmPostEntries_other": "تأكيد — ترحيل {total} ({count} قيد)",
+  "factory-payroll.confirmPostEntries_two": "تأكيد — ترحيل {total} (قيدان)",
+  "factory-payroll.confirmPostEntries_few": "تأكيد — ترحيل {total} ({count} قيود)"
 }

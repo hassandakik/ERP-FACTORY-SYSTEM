@@ -1237,5 +1237,16 @@
   "factory-loading.yesGenerateInvoice": "Oui, générer la facture",
   "factory-loading.yesMarkAsDone": "Oui, marquer comme fait",
   "factory-loading.youCanReviewMissing": "Vous pouvez examiner les balles manquantes maintenant. Pour les retirer du chargement en attente, terminez d’abord tous les trajets ouverts.",
-  "factory-loading.youMustPhysicallyVerify": "Vous devez vérifier physiquement au moins une balle avant de terminer cette expédition."
+  "factory-loading.youMustPhysicallyVerify": "Vous devez vérifier physiquement au moins une balle avant de terminer cette expédition.",
+  "factory-loading.addBales_one": "Ajouter {count} balle",
+  "factory-loading.addBales_other": "Ajouter {count} balles",
+  "factory-loading.importing": "Importation…",
+  "factory-loading.wasteDisposalRecord": "Bordereau d’élimination des déchets",
+  "factory-loading.wasteDispatchLine": "N° d’expédition : {number} | Date : {date}",
+  "factory-loading.wasteNote": "Remarque : {note}",
+  "factory-loading.wasteReference": "Référence",
+  "factory-loading.wasteProduct": "Produit",
+  "factory-loading.wasteWeight": "Poids (kg)",
+  "factory-loading.wasteCost": "Coût passé en perte",
+  "factory-loading.wasteTotalBales": "TOTAL — balles : {count}"
 }

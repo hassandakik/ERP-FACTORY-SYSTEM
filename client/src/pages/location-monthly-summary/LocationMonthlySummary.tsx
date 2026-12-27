@@ -22,10 +22,10 @@ import { monthlySummaryCatalog, monthlySummaryText } from "@/i18n/catalog/monthl
 
 const blankZero = (value: unknown) => toSafeNumber(value) || null;
 const exportGroups = [
-  ["Opening", "opening"],
-  ["Stock In", "inward"],
-  ["Stock Out", "outward"],
-  ["Closing", "closing"],
+  ["opening", "opening"],
+  ["stockIn", "inward"],
+  ["stockOut", "outward"],
+  ["closing", "closing"],
 ] as const;
 
 export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportColumn<MonthlyData>[] {
@@ -33,7 +33,10 @@ export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportC
     { header: monthlySummaryText("monthly-summary.month"), value: (month) => month.monthName },
     ...exportGroups.flatMap(([label, key]): RowsExportColumn<MonthlyData>[] => [
       {
-        header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSoldQty") : `${label} Qty`,
+        header:
+          key === "outward"
+            ? monthlySummaryText("monthly-summary.stockOutSoldQty")
+            : monthlySummaryText(`monthly-summary.${label}Qty`),
         value: (month) => blankZero(month[`${key}Qty`]),
         type: "number",
       },
@@ -41,12 +44,18 @@ export function buildLocationMonthlyExportColumns(posUser: boolean): RowsExportC
         ? []
         : [
             {
-              header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSellingPrice") : `${label} Rate`,
+              header:
+                key === "outward"
+                  ? monthlySummaryText("monthly-summary.stockOutSellingPrice")
+                  : monthlySummaryText(`monthly-summary.${label}Rate`),
               value: (month: MonthlyData) => blankZero(month[`${key}Rate`]),
               type: "number" as const,
             },
             {
-              header: key === "outward" ? monthlySummaryText("monthly-summary.stockOutSalesValue") : `${label} Value`,
+              header:
+                key === "outward"
+                  ? monthlySummaryText("monthly-summary.stockOutSalesValue")
+                  : monthlySummaryText(`monthly-summary.${label}Value`),
               value: (month: MonthlyData) => blankZero(month[`${key}Value`]),
               type: "number" as const,
             },

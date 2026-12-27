@@ -1,3 +1,4 @@
+import { renderCode } from "@/components/CodeLabel";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
@@ -151,7 +152,7 @@ export default function FactoryLoadingDispatchReport() {
                 <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
                   <DataTable
                     columns={[
-                      { id: "event", header: t("factory-loading.event"), cell: (a) => a.eventType.replace(/_/g, " ") },
+                      { id: "event", header: t("factory-loading.event"), cell: (a) => renderCode(a.eventType) },
                       { id: "operator", header: t("factory-loading.operator"), cell: (a) => a.actorUsername },
                       {
                         id: "date",

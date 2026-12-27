@@ -1,4 +1,5 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
+import { CodeLabel } from "@/components/CodeLabel";
 import { AlertTriangle, CalendarDays, CheckSquare, ChevronDown, ChevronUp, Square, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -267,7 +268,7 @@ function cleanupColumns(
       id: "status",
       header: factoryRawText("factory-raw.status"),
       className: "text-sm text-muted-foreground",
-      cell: (bale) => (bale.status || "-").replace(/_/g, " "),
+      cell: (bale) => <CodeLabel code={bale.status} />,
     },
     {
       id: "weight",

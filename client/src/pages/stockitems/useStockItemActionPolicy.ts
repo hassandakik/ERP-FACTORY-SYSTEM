@@ -1,3 +1,4 @@
+import { stockItemsText } from "@/i18n/catalog/stock-items";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useQuery } from "@tanstack/react-query";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
@@ -28,5 +29,5 @@ export type StockItemActionPolicy = NonNullable<ReturnType<typeof stockItemActio
 /** Preserve existing role restrictions; never use this UI hint to grant access. */
 export function restrictStockRecordChanges(base: ExistingRecordChangeAccess, allowed: boolean | undefined) {
   if (allowed !== false) return base;
-  return { ...base, allowed: false, reason: base.reason ?? "Your user type does not allow this operation." };
+  return { ...base, allowed: false, reason: base.reason ?? stockItemsText("stock-items.userTypeNotAllowed") };
 }

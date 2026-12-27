@@ -239,7 +239,7 @@ describe("attributing an expense", () => {
     expect(attribute()).toBeDisabled();
     await fill(screen.getByRole("textbox", { name: "Posted voucher ID" }), "61");
     await fill(screen.getByRole("textbox", { name: "Allocated USD base amount" }), "125.00");
-    await choose(page, screen.getByRole("combobox", { name: "Expense category" }), "Property Tax");
+    await choose(page, screen.getByRole("combobox", { name: "Expense category" }), "Property tax");
     await fill(screen.getByRole("textbox", { name: "Explanation / property work details" }), " 2026 tax ");
     await page.user.click(attribute());
     expect(await screen.findByText("Allocations exceed the voucher's expense")).toBeInTheDocument();

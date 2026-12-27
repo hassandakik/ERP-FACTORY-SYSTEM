@@ -92,7 +92,7 @@ export function FactoryStockAllocationV5Dialog2({ model }: { model: Model }) {
                 {t("factory-sales.saving")}
               </>
             ) : (
-              "Save"
+              t("factory-sales.save")
             )}
           </Button>
         </DialogFooter>

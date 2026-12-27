@@ -1167,5 +1167,20 @@
   "factory-sales.youCanRestoreThem": "يمكنك استعادتهم من قائمة العملاء المحذوفين.",
   "factory-sales.yourChoicesAreSaved": "تُحفظ اختياراتك على هذا الجهاز.",
   "factory-sales.yourRoleCanCreate": "يسمح دورك بإنشاء دفعات بالات ومسودات طلبيات، وليس بروفرمات.",
-  "factory-sales.zeroBalance": "رصيد صفري"
+  "factory-sales.zeroBalance": "رصيد صفري",
+  "factory-sales.recoverBales_one": "استعادة بالة واحدة",
+  "factory-sales.recoverBales_other": "استعادة {count} بالة",
+  "factory-sales.recoverBales_two": "استعادة بالتين",
+  "factory-sales.recoverBales_few": "استعادة {count} بالات",
+  "factory-sales.addContainersCount_one": "إضافة حاوية واحدة",
+  "factory-sales.addContainersCount_other": "إضافة {count} حاوية",
+  "factory-sales.addContainersCount_two": "إضافة حاويتين",
+  "factory-sales.addContainersCount_few": "إضافة {count} حاويات",
+  "factory-sales.linkContainersCount_one": "ربط حاوية واحدة",
+  "factory-sales.linkContainersCount_other": "ربط {count} حاوية",
+  "factory-sales.linkContainersCount_two": "ربط حاويتين",
+  "factory-sales.linkContainersCount_few": "ربط {count} حاويات",
+  "factory-sales.closeProformaAction": "إغلاق البروفرما",
+  "factory-sales.yesCancelIt": "نعم، ألغِها",
+  "factory-sales.importedProforma": "بروفرما مستوردة"
 }

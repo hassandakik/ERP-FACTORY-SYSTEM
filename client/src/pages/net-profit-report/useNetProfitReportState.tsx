@@ -15,7 +15,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { StatCard, statToneFromClass } from "@/components/StatCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { netProfitReportCatalog, netProfitReportText } from "@/i18n/catalog/net-profit-report";
+import { netProfitReportCatalog } from "@/i18n/catalog/net-profit-report";
 
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
@@ -177,12 +177,12 @@ export function useNetProfitReportState() {
     }
     if (period === "custom_range") {
       if (customFromDate && customToDate) return `${customFromDate} — ${customToDate}`;
-      if (customFromDate) return netProfitReportText("net-profit-report.from", { customFromDate });
-      if (customToDate) return netProfitReportText("net-profit-report.until", { customToDate });
-      return netProfitReportText("net-profit-report.customRange");
+      if (customFromDate) return t("net-profit-report.from", { customFromDate });
+      if (customToDate) return t("net-profit-report.until", { customToDate });
+      return t("net-profit-report.customRange");
     }
     return PERIODS.find((p) => p.value === period)?.label || "This Month";
-  }, [period, specificMonth, specificYear, customFromDate, customToDate]);
+  }, [period, specificMonth, specificYear, customFromDate, customToDate, t]);
 
   const queryParams = useMemo(() => buildQueryParams(startDate, endDate), [startDate, endDate]);
 

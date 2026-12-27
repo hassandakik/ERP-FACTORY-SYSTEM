@@ -1,3 +1,4 @@
+import { panelsText } from "@/i18n/catalog/panels";
 import { getErrorDetails } from "@shared/errorUtils";
 import { offlineWritesBlocked } from "./offline/coldStartState";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "./featureFlags";
@@ -130,7 +131,7 @@ export async function runSync(): Promise<void> {
       `Sync done: ${successCount} ok, ${failCount} failed${conflictDetected ? ", conflicts detected" : ""}`
     );
   } catch (err) {
-    const msg = getErrorDetails(err).optionalMessage || "Sync error";
+    const msg = getErrorDetails(err).optionalMessage || panelsText("panels.syncError");
     await upsertGlobalSyncState({ status: "error", errorMessage: msg });
     emitSyncEvent({ syncing: false, error: msg });
     await appendSyncLog("error", `Sync error: ${msg}`);

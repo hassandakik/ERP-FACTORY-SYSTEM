@@ -207,7 +207,7 @@ function DiffBody({ diffLines }: { diffLines: DiffLine[] }) {
         {diffSegments(diffLines).map((seg, si) =>
           seg.isSkip ? (
             <div key={`skip-${si}`} className="px-3 py-0.5 text-muted-foreground/50 bg-muted/20 text-xs select-none">
-              ... {seg.count} unchanged {seg.count === 1 ? "line" : "lines"} ...
+              {t("chat.unchangedLines", { count: seg.count })}
             </div>
           ) : (
             <DiffRow key={seg.item.idx} line={seg.item} />

@@ -41,7 +41,7 @@ export const posDaybookKinds: Record<Field, HeaderKind> = {
 };
 
 export function posDaybookType(voucher: Voucher) {
-  return voucher.voucherType === "Sales" ? "Sale" : "Transfer";
+  return voucher.voucherType === "Sales" ? posText("pos.sale") : posText("pos.transfer");
 }
 
 export function posDaybookLocation(voucher: Voucher) {

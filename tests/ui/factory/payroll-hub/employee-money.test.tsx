@@ -355,6 +355,9 @@ describe("payroll run", () => {
     up = false;
     await click(page, "button-recalculate-payroll");
     expect(await screen.findByText("Preview failed")).toBeInTheDocument();
+    // The general "could not be loaded" notice, shown after 300 ms, does not take its place.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByText("Preview failed")).toBeInTheDocument();
     expect(screen.getByTestId("input-payroll-amount-1")).toHaveValue("400.00");
     expect(Object.fromEntries(page.api.callsTo("GET", PREVIEW).at(-1)?.query ?? [])).toEqual({
       startDate: "2026-05-01",

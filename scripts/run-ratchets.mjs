@@ -102,6 +102,9 @@ export const ZERO_RULE_CHECKS = {
   },
   "zero: untested sensitive write routes": { commands: [[node, "scripts/audit-write-route-coverage.mjs"]] },
   "zero: orphaned scripts": { commands: [[node, "scripts/audit-script-inventory.mjs"]] },
+  "zero: untranslated interface text": {
+    commands: [[node, "scripts/audit-i18n-coverage.mjs"], vitest("tests/i18n-coverage.test.ts")],
+  },
   "zero: conflicting translations": {
     commands: [[node, "scripts/audit-i18n-terminology.mjs"], vitest("tests/i18n-terminology-glossary.test.ts")],
   },

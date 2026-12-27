@@ -193,7 +193,7 @@ export async function submitPosSale({
       readinessResponse.status !== 409 || readiness?.code !== "GC_PHASE6_NOT_CONFIGURED";
     if (matchesReadinessResponse()) {
       const resolveReadinessMessageUnableVerify = () =>
-        readiness?.message || "Unable to verify Golden Coast POS accounting readiness.";
+        readiness?.message || posText("pos.goldenCoastReadinessUnverified");
       throw new Error(resolveReadinessMessageUnableVerify());
     }
     const resolveSpBody = () => supplierPartnerSaleBody(saleData);

@@ -1,3 +1,4 @@
+import { interfaceLocale } from "@/lib/format/formatSettings";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link } from "wouter";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -20,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -34,23 +34,35 @@ import {
 } from "./contracts";
 import { ReadinessState, errorMessage, makeRequestId, money, readJson, useReadinessInvalidation } from "./shared";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { spCatalog } from "@/i18n/catalog/sp";
+import { spCatalog, SpMessage, type SpMessageKey } from "@/i18n/catalog/sp";
 
 function monthLabel(periodMonth: string): string {
   const [year, month] = periodMonth.split("-").map(Number);
   if (!year || !month) return periodMonth;
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(interfaceLocale(), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
 }
 
+/** Where the split was posted: the journal voucher, or the ledger when the server named none. */
+function splitPostedText(
+  t: ReturnType<typeof useModuleTranslation<SpMessageKey>>["t"],
+  periodMonth: string,
+  voucher: MutationResult["voucher"]
+) {
+  const reference = voucher?.voucherNumber ?? voucher?.id;
+  return reference
+    ? t("sp.splitPosted", { periodMonth, voucher: String(reference) })
+    : t("sp.splitPostedInLedger", { periodMonth });
+}
+
 /** Which date to choose. */
 function CloseDateHint() {
   return (
     <p className="text-sm text-muted-foreground" data-testid="sp-quick-close-date-hint">
-      {releaseDebtEnglish("Choose a valid From and To date to enable the monthly split.")}
+      <SpMessage k="sp.chooseValidSplitDates" />
     </p>
   );
 }
@@ -86,7 +98,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
   const closeMutation = useMutation({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (!reviewCurrent) throw new Error("Review the current monthly split before posting.");
+      if (!reviewCurrent) throw new Error(t("sp.reviewCurrentSplit"));
       const response = await apiRequest("POST", PHASE11_CLOSE, {
         periodMonth,
         clientRequestId: requestId,
@@ -107,15 +119,13 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
       // Keep the report's period visibly current after the server closes it.
       void readinessQuery.refetch();
       toast({
-        title: releaseDebtEnglish("Monthly close finalized"),
-        description: releaseDebtEnglish(
-          `The ${periodMonth} split was posted as journal voucher ${result.voucher?.voucherNumber ?? result.voucher?.id ?? "in the ledger"}.`
-        ),
+        title: t("sp.monthlyCloseFinalized"),
+        description: splitPostedText(t, periodMonth, result.voucher),
       });
     },
     onError: (error: ClientErrorLike) => {
       toast({
-        title: releaseDebtEnglish("Monthly close failed"),
+        title: t("sp.monthlyCloseFailed"),
         description: errorMessage(error),
         variant: "destructive",
       });
@@ -131,12 +141,8 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
       <div className="space-y-3" data-testid="sp-quick-monthly-close">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium">
-              {releaseDebtEnglish("Split selected month")}: {monthLabel(periodMonth)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {releaseDebtEnglish("The split uses posted ledger activity for the selected month.")}
-            </p>
+            <p className="text-sm font-medium">{t("sp.splitSelectedMonth", { month: monthLabel(periodMonth) })}</p>
+            <p className="text-xs text-muted-foreground">{t("sp.splitUsesPostedLedger")}</p>
           </div>
           {recordChanges.allowed && (
             <Button
@@ -151,7 +157,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
               ) : (
                 <CalendarCheck2 className="me-1 h-3.5 w-3.5" />
               )}
-              {releaseDebtEnglish("Split")}
+              {t("sp.split")}
             </Button>
           )}
         </div>
@@ -160,12 +166,8 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
           loading={readinessQuery.isLoading}
           error={readinessQuery.error}
           ready={phase11?.ready === true}
-          readyText={releaseDebtEnglish("This month is ready for the ledger-derived split.")}
-          blockedText={releaseDebtEnglish(
-            phase11?.alreadyClosed
-              ? "This month has already been split."
-              : "This month is not ready to split. Review the server response before continuing."
-          )}
+          readyText={t("sp.monthReadyForSplit")}
+          blockedText={phase11?.alreadyClosed ? t("sp.monthAlreadySplit") : t("sp.monthNotReadyToSplit")}
         />
 
         {phase11?.plan && <MonthlyClosePlan plan={phase11.plan} />}
@@ -205,18 +207,14 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {releaseDebtEnglish("Split")} {monthLabel(periodMonth)}?
-            </DialogTitle>
-            <DialogDescription>
-              {releaseDebtEnglish("Confirm the 50/50 monthly close based on the posted ledger amounts below.")}
-            </DialogDescription>
+            <DialogTitle>{t("sp.splitMonthQuestion", { month: monthLabel(periodMonth) })}</DialogTitle>
+            <DialogDescription>{t("sp.confirmMonthlyClose")}</DialogDescription>
           </DialogHeader>
           {reviewedPlan && <MonthlyClosePlan plan={reviewedPlan} />}
           {!reviewCurrent && !closeMutation.isPending && <p role="alert">{t("sp.closeThisDialogAnd")}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReviewedPlan(undefined)} disabled={closeMutation.isPending}>
-              {releaseDebtEnglish("Cancel")}
+              {t("sp.cancel")}
             </Button>
             {recordChanges.allowed && (
               <Button
@@ -225,7 +223,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
                 data-testid="button-sp-confirm-split"
               >
                 {closeMutation.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
-                {releaseDebtEnglish("Confirm split")}
+                {t("sp.confirmSplit")}
               </Button>
             )}
           </DialogFooter>
@@ -236,12 +234,12 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
 }
 
 function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]> }) {
-  const { tNode } = useModuleTranslation(spCatalog);
+  const { t, tNode } = useModuleTranslation(spCatalog);
   const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
       <div>
-        <span className="text-muted-foreground">{releaseDebtEnglish("Net profit / loss")}</span>
+        <span className="text-muted-foreground">{t("sp.netProfitLoss")}</span>
         <p className="font-semibold tabular-nums">
           {money(plan.netProfitLossUsd)}
           <span className="block text-xs text-muted-foreground">
@@ -250,7 +248,7 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
         </p>
       </div>
       <div>
-        <span className="text-muted-foreground">{releaseDebtEnglish("Fresh Start share")}</span>
+        <span className="text-muted-foreground">{t("sp.freshStartShare")}</span>
         <p className="font-semibold tabular-nums">
           {money(plan.freshStartShareUsd)}
           <span className="block text-xs text-muted-foreground">
@@ -259,7 +257,7 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
         </p>
       </div>
       <div>
-        <span className="text-muted-foreground">{releaseDebtEnglish("Hassan share")}</span>
+        <span className="text-muted-foreground">{t("sp.hassanShare")}</span>
         <p className="font-semibold tabular-nums">
           {money(plan.hassanShareUsd)}
           <span className="block text-xs text-muted-foreground">
