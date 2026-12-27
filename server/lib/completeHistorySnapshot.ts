@@ -111,10 +111,7 @@ export async function serveCompleteHistory<T>(
       entry = { scope, companyId: context.companyId, ...frozen, bytes, expires: Date.now() + IDLE_MS };
       entries.set(id, entry);
       prune(Date.now());
-      if (entry.items.length > limit) {
-        const owner = JSON.stringify({ scope, companyId: entry.companyId, bytes });
-        await sharedListSnapshots.save(id, `[${owner},${encoded}]`, IDLE_MS);
-      }
+      await shareSnapshot(id, entry, encoded, limit);
       snapshotToken = encodeContinuousCursor(scope, { id } satisfies Token);
     } finally {
       activeLoads--;
@@ -152,6 +149,13 @@ export function sendHistoryCapacityError(res: Response, error: unknown): boolean
   if (!(error instanceof HistoryCapacityError)) return false;
   res.status(413).json({ message: error.message });
   return true;
+}
+
+/** Stores a snapshot of more than one page for the other servers. */
+async function shareSnapshot(id: string, entry: Entry, encoded: string, limit: number): Promise<void> {
+  if (entry.items.length <= limit) return;
+  const { scope, companyId, bytes } = entry;
+  await sharedListSnapshots.save(id, `[${JSON.stringify({ scope, companyId, bytes })},${encoded}]`, IDLE_MS);
 }
 
 /** The snapshot in this server's memory, or the copy of the server that loaded it. */
