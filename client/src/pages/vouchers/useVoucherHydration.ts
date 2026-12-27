@@ -6,6 +6,8 @@ import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { UseVoucherHydrationProps } from "./useVoucherHydrationTypes";
 import { rememberHydratedVoucherVersion } from "@/lib/voucherEditVersion";
 
+const blankEntry = () => ({ accountType: "ledger" as const, accountId: 0, accountName: "", amount: "" });
+
 export function useVoucherHydration({
   voucherToEdit,
   allAccounts,
@@ -81,17 +83,7 @@ export function useVoucherHydration({
       paymentAccountName: paymentName,
       paymentAccountNarration: paymentEntry.narration || "",
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
-      entries:
-        formEntries.length > 0
-          ? formEntries
-          : [
-              {
-                accountType: "ledger",
-                accountId: 0,
-                accountName: "",
-                amount: "",
-              },
-            ],
+      entries: formEntries.length > 0 ? formEntries : [blankEntry()],
       notes: voucherToEdit.description || "",
       optional: voucherToEdit.optional || false,
     });
