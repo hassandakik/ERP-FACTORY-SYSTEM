@@ -23,6 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { refreshDocumentStatusAfterDelete } from "../../../services/factory/docs-users/refreshDocumentStatusAfterDelete";
 
 const createContainerDocTypeInput = {
   query: emptyQuery,
@@ -198,17 +199,7 @@ export function registerContainerDocumentUploadRoutes(app: Express) {
           createdBy: req.session.userId || undefined,
         });
 
-        const allDocs = await db
-          .select()
-          .from(containerDocuments)
-          .where(eq(containerDocuments.containerId, containerId));
-        const allDocTypes = await db.select().from(containerDocumentTypes);
-        const requiredTypes = allDocTypes.filter((dt) => dt.isRequired);
-        const uploadedTypeIds = new Set(allDocs.map((d) => d.docTypeId));
-        const allComplete = requiredTypes.length > 0 && requiredTypes.every((rt) => uploadedTypeIds.has(rt.id));
-        await db.update(containers).set({ docReceived: allComplete }).where(eq(containers.id, containerId));
-
-        res.json({ success: true });
+        res.json(await refreshDocumentStatusAfterDelete(containerId));
       } catch (error: unknown) {
         sendHttpError(res, error);
       }

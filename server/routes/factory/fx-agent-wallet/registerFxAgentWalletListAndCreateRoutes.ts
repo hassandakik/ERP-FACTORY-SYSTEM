@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { registerFactoryFxAgentSettlementRoutes } from "./fxAgentWalletSettlementRoutes";
 import { registerFactoryFxAgentReversalRoutes } from "./fxAgentWalletReversalRoutes";
 import { registerFactoryFxAgentStatementRoutes } from "./fxAgentWalletStatementRoutes";
-import { sql } from "drizzle-orm";
+
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
@@ -11,7 +11,6 @@ import { activateWalletInput } from "./fxAgentWalletRouteSchemas";
 import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 
-import { ledgerPostingLeafCondition } from "../../../services/accounting/postableLedgerAccountPolicy";
 import {
   fxAgentTablesExist,
   getFxAgentWalletSnapshot,
@@ -20,6 +19,7 @@ import {
 import { company, dateOf } from "./fxAgentWalletRoutesHelpers";
 import { DATE, ROLES, configRate } from "../../../services/factory/fx-agent-wallet/fxAgentWalletHelpers";
 import { createFxAgentWallet } from "../../../services/factory/fx-agent-wallet/createFxAgentWallet";
+import { loadFxAgentWalletList } from "../../../services/factory/fx-agent-wallet/loadFxAgentWalletList";
 
 export function registerFxAgentWalletListAndCreateRoutes(app: Express) {
   registerFactoryFxAgentSettlementRoutes(app);
@@ -35,23 +35,7 @@ export function registerFxAgentWalletListAndCreateRoutes(app: Express) {
       const currentRate = await configRate(cid, asOf);
       const wallets = await loadFxAgentWallets(cid, asOf);
       const snapshots = await Promise.all(wallets.map((w) => getFxAgentWalletSnapshot(w, asOf, db, currentRate)));
-      const accounts = await db.execute(sql`
-        SELECT id, name, code, account_type AS "accountType" FROM ledger_accounts
-        WHERE company_id = ${cid} AND deleted_at IS NULL AND active = true
-        AND account_type NOT IN ('Income','Indirect Income','Expense','Indirect Expense','Direct Expense','Equity','Profit','Cash','Bank')
-        AND ${ledgerPostingLeafCondition(cid)}
-        ORDER BY name LIMIT 1200`);
-      const supplierChoices = await db.execute(sql`
-        SELECT id, name FROM factory_suppliers
-        WHERE company_id = ${cid} AND is_active = true ORDER BY name LIMIT 1200`);
-      res.json({
-        setupRequired: false,
-        asOf,
-        currentRate,
-        wallets: snapshots,
-        candidates: accounts.rows,
-        factorySuppliers: supplierChoices.rows,
-      });
+      res.json(await loadFxAgentWalletList({ cid, asOf, currentRate, snapshots }));
     } catch (error) {
       res.status(400).json({ message: getErrorMessage(error) });
     }

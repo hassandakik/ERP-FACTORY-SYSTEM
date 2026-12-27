@@ -10,7 +10,7 @@ import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { sendBoundedList, sendCompleteList } from "../../../lib/sqlListPage";
 import { requireAuth } from "../../../auth";
-import { eq, and, desc, sql, count } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledgerAccounts } from "@shared/schema";
 import { getFactoryCompanyId, writeDaybookEntry } from "./helpers";
@@ -23,6 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { loadAdvanceRepaymentsPage } from "../../../services/payroll/worker-stats-advances/loadAdvanceRepaymentsPage";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -58,38 +59,7 @@ export function registerWorkerAdvancesRoutes(app: Express) {
       }
       if (workerId !== null) conditions.push(eq(factoryAdvanceRepayments.workerId, workerId));
 
-      const repaymentsFrom = () =>
-        db
-          .select({ n: count() })
-          .from(factoryAdvanceRepayments)
-          .innerJoin(factoryWorkerAdvances, eq(factoryAdvanceRepayments.advanceId, factoryWorkerAdvances.id))
-          .innerJoin(factoryWorkers, eq(factoryAdvanceRepayments.workerId, factoryWorkers.id))
-          .where(and(...conditions));
-      const pageOfRepayments = (limit: number, offset: number) =>
-        db
-          .select({
-            id: factoryAdvanceRepayments.id,
-            advanceId: factoryAdvanceRepayments.advanceId,
-            workerId: factoryAdvanceRepayments.workerId,
-            repaymentDate: factoryAdvanceRepayments.repaymentDate,
-            amount: factoryAdvanceRepayments.amount,
-            cashAccountId: factoryAdvanceRepayments.cashAccountId,
-            notes: factoryAdvanceRepayments.notes,
-            createdAt: factoryAdvanceRepayments.createdAt,
-            advanceDate: factoryWorkerAdvances.advanceDate,
-            advanceAmount: factoryWorkerAdvances.amount,
-            advanceRemainingBalance: factoryWorkerAdvances.remainingBalance,
-            workerName: factoryWorkers.fullName,
-            cashAccountName: ledgerAccounts.name,
-          })
-          .from(factoryAdvanceRepayments)
-          .innerJoin(factoryWorkerAdvances, eq(factoryAdvanceRepayments.advanceId, factoryWorkerAdvances.id))
-          .innerJoin(factoryWorkers, eq(factoryAdvanceRepayments.workerId, factoryWorkers.id))
-          .leftJoin(ledgerAccounts, eq(factoryAdvanceRepayments.cashAccountId, ledgerAccounts.id))
-          .where(and(...conditions))
-          .orderBy(desc(factoryAdvanceRepayments.repaymentDate), desc(factoryAdvanceRepayments.id))
-          .limit(limit)
-          .offset(offset);
+      const { pageOfRepayments, repaymentsFrom } = await loadAdvanceRepaymentsPage(conditions);
 
       return await sendBoundedList(req, res, {
         rows: pageOfRepayments,

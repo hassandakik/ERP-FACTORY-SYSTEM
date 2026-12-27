@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { bankAccounts, companies, ledgerAccounts, locations } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { companies } from "@shared/schema";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { db } from "../../db";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -13,11 +13,11 @@ import {
   privilegedRequestBudget,
 } from "../../middleware/privilegedEndpointSecurity";
 import {
-  GOLDEN_COAST_PHASE1_LEDGER_SUBTYPES,
   GoldenCoastPhase1InputError,
   buildGoldenCoastPhase1Preview,
 } from "../../services/accounting/golden-coast-posting/goldenCoastPosting";
 import { respondGoldenCoastPhase1Retired } from "../goldenCoastLegacyPostingRetirement";
+import { loadPhase1Accounts } from "../../services/golden-coast-accounting/loadPhase1Accounts";
 
 /*
  * Phase 1 setup-accounts and post are retired: goldenCoastLegacyPostingRetirement
@@ -72,70 +72,7 @@ async function handlePhase1Accounts(req: Request, res: Response): Promise<void> 
     const companyId = selectedCompanyId(req);
     await assertGoldenCoastAccountingCompany(companyId);
 
-    const [phase1Ledgers, cashLedgers, banks, companyLocations] = await Promise.all([
-      db
-        .select({
-          id: ledgerAccounts.id,
-          code: ledgerAccounts.code,
-          name: ledgerAccounts.name,
-          accountType: ledgerAccounts.accountType,
-          subType: ledgerAccounts.subType,
-        })
-        .from(ledgerAccounts)
-        .where(
-          and(
-            eq(ledgerAccounts.companyId, companyId),
-            eq(ledgerAccounts.active, true),
-            isNull(ledgerAccounts.deletedAt),
-            inArray(ledgerAccounts.subType, GOLDEN_COAST_PHASE1_LEDGER_SUBTYPES)
-          )
-        ),
-      db
-        .select({
-          id: ledgerAccounts.id,
-          code: ledgerAccounts.code,
-          name: ledgerAccounts.name,
-          accountType: ledgerAccounts.accountType,
-          subType: ledgerAccounts.subType,
-        })
-        .from(ledgerAccounts)
-        .where(
-          and(
-            eq(ledgerAccounts.companyId, companyId),
-            eq(ledgerAccounts.active, true),
-            isNull(ledgerAccounts.deletedAt),
-            inArray(ledgerAccounts.accountType, ["Cash", "Bank"])
-          )
-        ),
-      db
-        .select({
-          id: bankAccounts.id,
-          code: bankAccounts.code,
-          name: bankAccounts.name,
-          bankName: bankAccounts.bankName,
-        })
-        .from(bankAccounts)
-        .where(
-          and(eq(bankAccounts.companyId, companyId), eq(bankAccounts.active, true), isNull(bankAccounts.deletedAt))
-        ),
-      db
-        .select({ id: locations.id, code: locations.code, name: locations.name })
-        .from(locations)
-        .where(and(eq(locations.companyId, companyId), eq(locations.active, true), isNull(locations.deletedAt))),
-    ]);
-
-    const foundSubTypes = new Set(phase1Ledgers.map((account) => account.subType).filter(Boolean));
-    const missingRequiredSubTypes = GOLDEN_COAST_PHASE1_LEDGER_SUBTYPES.filter(
-      (subType) => !foundSubTypes.has(subType)
-    );
-
-    res.json({
-      ledgerAccounts: phase1Ledgers,
-      cashLedgerAccounts: cashLedgers,
-      bankAccounts: banks,
-      locations: companyLocations,
-      missingRequiredSubTypes,
-    });
+    res.json(await loadPhase1Accounts(companyId));
   } catch (error: unknown) {
     if (error instanceof GoldenCoastPhase1InputError) {
       res.status(400).json({ message: error.message, code: "GC_PHASE1_INPUT_INVALID" });

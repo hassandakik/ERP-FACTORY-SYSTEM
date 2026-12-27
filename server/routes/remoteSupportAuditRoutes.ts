@@ -1,14 +1,15 @@
 import { punctuationInsensitiveSearch } from "../lib/searchNormalization";
 import type { Express } from "express";
-import { and, desc, eq, gte, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, lte, or } from "drizzle-orm";
 import { auditLog } from "@shared/schema";
 import { requireAuth } from "../auth";
-import { db } from "../db";
+
 import { sendHttpError } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireActionAccess } from "../lib/permissionMiddleware";
 import { getSessionCompanyId } from "../lib/requestContext";
 import { defined } from "@shared/defined";
+import { loadRemoteSupportAuditPage } from "../services/loadRemoteSupportAuditPage";
 
 const auditPermission = requireActionAccess("remote_support_audit");
 const MAX_PAGE_SIZE = 100;
@@ -51,31 +52,7 @@ export function registerRemoteSupportAuditRoutes(app: Express): void {
           : []),
       ];
       const whereClause = and(...conditions);
-      const [logs, countRows] = await Promise.all([
-        db
-          .select({
-            id: auditLog.id,
-            userId: auditLog.userId,
-            username: auditLog.username,
-            companyId: auditLog.companyId,
-            action: auditLog.action,
-            tableName: auditLog.tableName,
-            recordId: auditLog.recordId,
-            recordIdentifier: auditLog.recordIdentifier,
-            changes: auditLog.changes,
-            createdAt: auditLog.createdAt,
-          })
-          .from(auditLog)
-          .where(whereClause)
-          .orderBy(desc(auditLog.createdAt))
-          .limit(pageSize)
-          .offset((page - 1) * pageSize),
-        db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(auditLog)
-          .where(whereClause),
-      ]);
-      const total = countRows[0]?.count ?? 0;
+      const { logs, total } = await loadRemoteSupportAuditPage({ whereClause, pageSize, page });
       res.setHeader("Cache-Control", "no-store");
       res.json({
         logs,

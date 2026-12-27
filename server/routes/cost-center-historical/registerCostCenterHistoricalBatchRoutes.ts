@@ -24,6 +24,7 @@ import {
   lockSources,
 } from "../../services/cost-center-historical/costCenterHistoricalInsertApplied";
 import { parseUuid } from "./costCenterHistoricalRoutesHelpers";
+import { loadHistoricalBatch } from "../../services/cost-center-historical/loadHistoricalBatch";
 
 export function registerCostCenterHistoricalBatchRoutes(app: Express, prefix: string) {
   app.post(prefix + "/historical/preview", requireAuth, validateRequest(historicalPreviewInput), async (req, res) => {
@@ -193,25 +194,7 @@ export function registerCostCenterHistoricalBatchRoutes(app: Express, prefix: st
     try {
       const current = await actor(req);
       const batchId = parseUuid(req.params.batchId);
-      const batch = await pool.query(
-        'SELECT id,status,source_kind AS "sourceKind",candidate_count AS "candidateCount",' +
-          'source_hash AS "sourceHash",request_snapshot AS "request",' +
-          'source_snapshot AS "sources",created_by AS "createdBy",' +
-          'created_at AS "createdAt",expires_at AS "expiresAt",' +
-          'applied_at AS "appliedAt",applied_by AS "appliedBy"' +
-          " FROM cost_center_historical_batches WHERE company_id=$1 AND id=$2",
-        [current.companyId, batchId]
-      );
-      if (!batch.rowCount) throw new HistoryError(404, "Historical batch not found");
-      const items = await pool.query(
-        'SELECT source_kind AS "sourceKind",source_id AS "sourceId",' +
-          'source_native::text AS "sourceNative",source_usd::text AS "sourceUsd",' +
-          'allocated_native::text AS "allocatedNative",allocated_usd::text AS "allocatedUsd"' +
-          " FROM cost_center_historical_batch_items WHERE company_id=$1 AND batch_id=$2" +
-          " ORDER BY source_id LIMIT 100",
-        [current.companyId, batchId]
-      );
-      res.json({ batch: batch.rows[0], items: items.rows });
+      res.json(await loadHistoricalBatch({ current, batchId }));
     } catch (e) {
       errorResponse(res, e);
     }
