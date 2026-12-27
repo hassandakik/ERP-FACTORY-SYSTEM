@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
+import { loadFactoryLoadingDispatchComparisonSnapshot } from "../../../../services/factory/customer-orders/loadingDispatchComparisonData";
 import {
   evaluate,
   getScope,

@@ -2,7 +2,8 @@
 import { sumMoney, toMoney } from "../../../../lib/money";
 import { factorySuppliers } from "@shared/schema";
 import { isPayableContainer, resolveDisplayFx } from "./_helpers";
-import { ZERO, loadSuppliersWithBalancesData } from "./loadSuppliersWithBalancesData";
+import { loadSuppliersWithBalancesData } from "./loadSuppliersWithBalancesData";
+import { ZERO } from "../../../../services/factory/suppliers/balance/loadSuppliersWithBalancesData";
 
 export function computeSupplierContainerTotals(
   containers: Pick<

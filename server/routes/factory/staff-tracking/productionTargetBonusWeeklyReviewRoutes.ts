@@ -11,7 +11,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
-import { loadWeeklyFlatBonusProposal } from "./productionTargetBonusWeeklyPreviewRoutes";
+import { loadWeeklyFlatBonusProposal } from "../../../services/factory/staff-tracking/productionTargetBonusWeeklyPreviewData";
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../services/factory/weeklyBonusReviewSnapshot";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";

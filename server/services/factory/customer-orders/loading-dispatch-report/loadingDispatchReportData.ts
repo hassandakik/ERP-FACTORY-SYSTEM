@@ -1,0 +1,283 @@
+/**
+ * Read-only Factory truck dispatch reporting.
+ *
+ * Open/reopened trips: current loading vs verified evidence.
+ * Closed trips: use frozen close-time comparison AND frozen bale manifest.
+ * Never substitute newer scanner data for a signed historical report.
+ */
+import { sql } from "drizzle-orm";
+import { db } from "../../../../db";
+import { resultRows } from "../../../../lib/queryResult";
+import {
+  compareFactoryLoadingDispatch,
+  type ComparisonScan,
+  type LoadingDispatchComparison,
+} from "../loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonData";
+import { defined } from "@shared/defined";
+import {
+  archivedManifest,
+  historicalMetadata,
+  addReportNotices,
+  closureFromRecord,
+  reportLoading,
+  str,
+  toAudit,
+  toTrip,
+  type Raw,
+} from "./loadingDispatchReportRows";
+
+export type DispatchReportSource = "LIVE" | "CLOSURE";
+export interface DispatchReportTrip {
+  id: string;
+  dispatchNumber: number;
+  status: string;
+  truckPlate: string | null;
+  driverName: string | null;
+  destination: string | null;
+  notes: string | null;
+  containerNumberSnapshot: string | null;
+  createdByUsername: string | null;
+  createdAt: string | null;
+  closedAt: string | null;
+  closedByUsername: string | null;
+}
+export interface DispatchReportClosure {
+  id: string;
+  revision: number;
+  fingerprint: string;
+  closedAt: string;
+  closedByUsername: string;
+  approvedWithDiscrepancies: boolean;
+  discrepancyReason: string | null;
+  reopenedAt: string | null;
+  reopenedByUsername: string | null;
+  reopenReason: string | null;
+}
+export interface DispatchReportAudit {
+  id: string;
+  dispatchId: string;
+  eventType: string;
+  actorUsername: string;
+  createdAt: string;
+  details: Record<string, unknown>;
+}
+export interface DispatchReport {
+  source: DispatchReportSource;
+  generatedAt: string;
+  loading: {
+    orderId: number;
+    companyName: string;
+    customerName: string | null;
+    proformaName: string | null;
+    containerNumber: string | null;
+    status: string;
+  };
+  trip: DispatchReportTrip | null;
+  closure: DispatchReportClosure | null;
+  comparison: LoadingDispatchComparison;
+  scans: ComparisonScan[];
+  manifestAvailable: boolean;
+  notices: string[];
+  audit: DispatchReportAudit[];
+  auditTruncated: boolean;
+}
+
+const results = (r: unknown): Raw[] => resultRows(r);
+
+export class DispatchReportError extends Error {
+  constructor(
+    readonly httpStatus: number,
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+export async function loadFactoryDispatchReport(input: {
+  companyId: number;
+  orderId: number;
+  dispatchId?: number;
+  closureId?: number;
+}): Promise<DispatchReport> {
+  return db.transaction(async (tx) => {
+    // One consistent snapshot prevents summary, articles and manifests
+    // from describing different moments while two scanners are active.
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
+    const snapshot = await loadFactoryLoadingDispatchComparisonSnapshot(
+      tx,
+      input.companyId,
+      input.orderId,
+      input.dispatchId
+    );
+    if (!snapshot) {
+      throw new DispatchReportError(404, "LOADING_NOT_FOUND", "Loading not found in the active company");
+    }
+    if ("notFoundTrip" in snapshot) {
+      throw new DispatchReportError(404, "DISPATCH_NOT_FOUND", "Dispatch not found for this loading");
+    }
+
+    const metadataRows = results(
+      await tx.execute(sql`
+      SELECT co.id, co.status, co.container_number AS "containerNumber",
+             c.legal_name AS "customerName", p.name AS "proformaName",
+             cmp.name AS "companyName"
+        FROM customer_orders co
+        LEFT JOIN customers c ON c.id = co.customer_id AND c.company_id = co.company_id
+        LEFT JOIN customer_proformas p ON p.id = co.proforma_id_used AND p.company_id = co.company_id
+        JOIN companies cmp ON cmp.id = co.company_id
+       WHERE co.company_id = ${input.companyId} AND co.id = ${input.orderId}
+       LIMIT 1
+    `)
+    );
+    const meta = metadataRows[0];
+    if (!meta) throw new DispatchReportError(404, "LOADING_NOT_FOUND", "Loading not found");
+
+    const tripRows = results(
+      await tx.execute(sql`
+      SELECT id, dispatch_number AS "dispatchNumber", status,
+             truck_plate AS "truckPlate", driver_name AS "driverName",
+             destination, notes,
+             container_number_snapshot AS "containerNumberSnapshot",
+             created_by_username AS "createdByUsername",
+             created_at AS "createdAt", closed_at AS "closedAt",
+             closed_by_user_id AS "closedByUserId"
+        FROM factory_loading_dispatches
+       WHERE company_id = ${input.companyId} AND order_id = ${input.orderId}
+         AND status <> 'CANCELLED'
+       ORDER BY dispatch_number
+    `)
+    );
+
+    const selected = selectDispatch(tripRows, input);
+    let trip = selected ? toTrip(selected) : null;
+
+    const notices: string[] = [];
+    let source: DispatchReportSource = "LIVE";
+    let closure: DispatchReportClosure | null = null;
+    let frozenComparison: LoadingDispatchComparison | null = null;
+    let frozenScans: ComparisonScan[] | null = null;
+    let manifestAvailable = true;
+    let archivedLoading: Raw | null = null;
+    if (input.closureId !== undefined && !selected) {
+      throw new DispatchReportError(400, "CLOSURE_REQUIRES_TRIP", "A historical closure must specify its truck");
+    }
+    const matchesClosureId = () => selected && (str(selected.status) === "CLOSED" || input.closureId !== undefined);
+    if (matchesClosureId()) {
+      const closeRows = results(
+        await tx.execute(sql`
+        SELECT id, revision, close_fingerprint AS "fingerprint",
+               comparison_snapshot AS "comparison",
+               manifest_snapshot AS "manifest", truck_snapshot AS "truck",
+               closed_at AS "closedAt", closed_by_username AS "closedByUsername",
+               approved_with_discrepancies AS "approvedWithDiscrepancies",
+               discrepancy_reason AS "discrepancyReason",
+               reopened_at AS "reopenedAt",
+               reopened_by_username AS "reopenedByUsername",
+               reopen_reason AS "reopenReason"
+          FROM factory_loading_dispatch_closure_history
+         WHERE company_id = ${input.companyId} AND order_id = ${input.orderId}
+           AND dispatch_id = ${defined(input.dispatchId, "selected trip dispatch id")}
+           AND (${input.closureId ?? null}::bigint IS NULL OR id = ${input.closureId ?? null})
+         ORDER BY revision DESC LIMIT 1
+      `)
+      );
+
+      source = "CLOSURE";
+      ({ closure, frozenComparison, frozenScans, manifestAvailable, archivedLoading, trip } = readArchive(
+        closeRows[0],
+        trip,
+        input.dispatchId,
+        notices
+      ));
+    }
+
+    const comparison =
+      frozenComparison ??
+      compareFactoryLoadingDispatch({
+        loaded: snapshot.loaded,
+        scans: snapshot.scans,
+        expectedBales: snapshot.expectedBales,
+        expectedArticles: snapshot.expectedArticles,
+        trips: snapshot.trips,
+        ...(selected ? { selectedDispatchId: String(selected.id) } : {}),
+      });
+
+    const scans =
+      frozenScans ??
+      (selected ? snapshot.scans.filter((s) => s.dispatchId === str(selected.id)) : snapshot.scans)
+        .slice()
+        .sort((a, b) => a.scannedAt.localeCompare(b.scannedAt) || a.scanId.localeCompare(b.scanId));
+
+    // The activity log is contextual, not a replacement for historical
+    // closure evidence. Limit large exports explicitly and disclose it.
+    const auditRows = results(
+      await tx.execute(sql`
+      SELECT id, dispatch_id AS "dispatchId", event_type AS "eventType",
+             actor_username AS "actorUsername", created_at AS "createdAt",
+             event_data AS "details"
+        FROM factory_loading_dispatch_events
+       WHERE company_id = ${input.companyId} AND order_id = ${input.orderId}
+         AND (${input.dispatchId ?? null}::bigint IS NULL OR dispatch_id = ${input.dispatchId ?? null})
+       ORDER BY id DESC
+       LIMIT 10001
+    `)
+    );
+    const auditTruncated = auditRows.length > 10000;
+    const audit = auditRows.slice(0, 10000).map(toAudit);
+    addReportNotices(notices, auditTruncated, source, closure);
+    return {
+      source,
+      generatedAt: new Date().toISOString(),
+      loading: reportLoading(input.orderId, archivedLoading, meta),
+      trip,
+      closure,
+      comparison,
+      scans,
+      manifestAvailable,
+      notices,
+      audit,
+      auditTruncated,
+    };
+  });
+}
+
+function selectDispatch(tripRows: Raw[], input: { dispatchId?: number }) {
+  const selected =
+    input.dispatchId === undefined ? null : (tripRows.find((t) => str(t.id) === String(input.dispatchId)) ?? null);
+  if (input.dispatchId !== undefined && !selected) {
+    throw new DispatchReportError(404, "DISPATCH_NOT_FOUND", "Trip not found for this loading");
+  }
+  return selected;
+}
+function readArchive(
+  record: Raw | undefined,
+  trip: DispatchReportTrip | null,
+  dispatchId: number | undefined,
+  notices: string[]
+) {
+  if (!record) {
+    throw new DispatchReportError(404, "CLOSURE_NOT_FOUND", "No matching completed dispatch report exists");
+  }
+  const closure = closureFromRecord(record);
+  const frozenComparison = record.comparison as LoadingDispatchComparison;
+  if (!frozenComparison || !frozenComparison.summary || !Array.isArray(frozenComparison.articles)) {
+    throw new DispatchReportError(409, "CLOSURE_SNAPSHOT_UNAVAILABLE", "This historical comparison is incomplete");
+  }
+
+  const metadata = historicalMetadata(record, trip, closure, notices);
+  let frozenScans: ComparisonScan[];
+  let manifestAvailable = true;
+  if (Array.isArray(record.manifest)) {
+    frozenScans = archivedManifest(record.manifest, dispatchId, metadata.trip?.dispatchNumber ?? 0);
+  } else {
+    // Do not misrepresent live rows as an archived manifest.
+    frozenScans = [];
+    manifestAvailable = false;
+    notices.push(
+      "Bale-level historical manifest was not saved for this earlier closure. Its historical item comparison remains available."
+    );
+  }
+  return { closure, frozenComparison, frozenScans, manifestAvailable, ...metadata };
+}

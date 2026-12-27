@@ -4,9 +4,9 @@ import { sql } from "drizzle-orm";
 import { sqlArray } from "../../../lib/sqlArray";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
-import { pn } from "../migration-rehearsal/spMigrationRehearsalCommon";
-import { invalidateCutoverLockCache } from "../shared/spMigrationCutoverState";
-import { backfillLegacyCutoverStockDeltaKeys } from "../migration-rehearsal/spMigrationFinalCutoverInventory";
+import { pn } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
+import { invalidateCutoverLockCache } from "../../../services/sp/shared/spMigrationCutoverState";
+import { backfillLegacyCutoverStockDeltaKeys } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverInventory";
 import { latestCutoverBlocksCompany } from "../../../services/sp/migration-rehearsal/spMigrationFinalCutoverPolicy";
 import { firstRow } from "../../../lib/queryResult";
 

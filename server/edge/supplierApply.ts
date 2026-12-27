@@ -20,8 +20,8 @@ import type { PoolClient } from "pg";
 import { ZodError } from "zod";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createSupplierTx, updateSupplierTx, type SupplierPatch } from "../routes/suppliers/supplierService";
-import { SupplierRouteError } from "../routes/suppliers/supplierErrors";
-import { supplierEditValue } from "../routes/suppliers/supplierPcCapture";
+import { SupplierRouteError } from "../services/suppliers/supplierErrors";
+import { supplierEditValue } from "../services/suppliers/supplierPcCapture";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_SUPPLIER_DUPLICATE_CONFLICT,

@@ -11,6 +11,7 @@ import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPosi
 import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
+import { otwLine } from "../../services/stats/computeNetPositionFigures";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
@@ -137,15 +138,6 @@ async function loadCompanyName(req: import("express").Request, companyId: number
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
   return { company, toDate, fromDate, companyName };
-}
-
-function otwLine(stockOtwValue: number) {
-  return {
-    name: "Stock On The Way",
-    code: "STOCK_OTW",
-    value: stockOtwValue,
-    category: "Stock OTW",
-  };
 }
 function missingCompanyResponse(res: Response) {
   return {

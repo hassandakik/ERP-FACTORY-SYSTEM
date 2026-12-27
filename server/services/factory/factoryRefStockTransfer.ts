@@ -5,7 +5,7 @@ import { type FactoryTransferConfirm, type FactoryTransferReceipt } from "@share
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { toMoney } from "../../lib/money";
-import { lockPriorityScanQueueTx } from "../../routes/factory/bales/baleStatusWriteGuards";
+import { lockPriorityScanQueueTx } from "./bales/baleStatusWriteGuards";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { writeAuditEvent } from "../audit/auditService";
 import { moveTransferLegConservedTx, reverseTransferLegExactTx } from "../inventory/conservedStockTransfer";

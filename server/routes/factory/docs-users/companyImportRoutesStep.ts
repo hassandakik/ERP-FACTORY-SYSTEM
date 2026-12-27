@@ -5,7 +5,11 @@ import { eq, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { unbalancedImportedVouchers, IMPORT_UNBALANCED_VOUCHERS_MESSAGE } from "./companyImportValidation";
 import type { Request, Response } from "express";
-import type { CompanyExportPayload, DynamicTable, ImportRow } from "./companyImportRoutes";
+import type {
+  CompanyExportPayload,
+  DynamicTable,
+  ImportRow,
+} from "../../../services/factory/docs-users/companyImportData";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export async function companyImportRoutesStep({ req, res }: { req: Request; res: Response }) {

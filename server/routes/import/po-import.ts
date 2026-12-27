@@ -25,7 +25,10 @@ import {
   runWithVerifiedParentCompanyScope,
 } from "../../services/security/parentCompanyPostingScope";
 import { nativePurchaseOrderFields } from "./poImportZambia";
-import { FactoryTripPoReceiptError, completeFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import {
+  FactoryTripPoReceiptError,
+  completeFactoryTripPoReceipt,
+} from "../../services/import/factoryDispatchPoImportReceipt";
 
 import { registerPoImportValidateRoute } from "./po-import-validate";
 import { poImportStep, poImportChargePlan } from "./poImportStep";

@@ -1,8 +1,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
 import { db } from "../../db";
-import { buildInventoryConditions } from "../../routes/inventory/inventoryQueryService";
-import type { InventoryListFilters } from "../../routes/inventory/inventoryRequestContext";
+import { buildInventoryConditions } from "../inventory/inventoryQueryService";
+import type { InventoryListFilters } from "../inventory/inventoryInput";
 
 export const OFFLINE_INVENTORY_PAGES_BASIS = "offline-inventory-pages-v1";
 const MAX_ROWS = 5_000;

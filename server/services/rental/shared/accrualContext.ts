@@ -1,4 +1,4 @@
-// Extracted from server/routes/rental/shared/accrual.ts: a stage of postRentAccrualForCompany.
+// Extracted from server/services/rental/shared/accrual.ts: a stage of postRentAccrualForCompany.
 import { db } from "../../../db";
 import { getUtcTodayString, isRentalPeriodDue, isKitweCalendarMonthContract } from "../rentalPeriodService";
 import { propertyUnits, propertyContracts } from "@shared/schema";

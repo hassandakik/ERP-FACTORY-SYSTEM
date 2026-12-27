@@ -17,7 +17,7 @@ import { toMoney } from "../../../lib/money";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBales } from "@shared/schema";
 
 export async function recordBaleReentry(

@@ -13,6 +13,7 @@ import { assertCompaniesAccess, getCompanyAccessContext } from "../../security/c
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "../../services/admin/accountMigrationControlReferences";
 import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
+import { respondWithError } from "./getOrCreateMigrationClearingAccount";
 import {
   AccountMigrationRoundTripConflict,
   applyDatabaseScope,
@@ -21,9 +22,7 @@ import {
   idArray,
   lockCompanies,
   migrationClearingCode,
-  positiveInt,
-  respondWithError,
-} from "./getOrCreateMigrationClearingAccount";
+} from "../../services/admin/getOrCreateMigrationClearingAccount";
 import {
   finishRoundTripReturnTx,
   loadRoundTripReturnTx,
@@ -33,6 +32,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { undoAccountMigrationInput } from "./accountMigrationWriteSchemas";
 import { insertReturnedEntriesTx } from "../../services/admin/accountMigrationReturnEntries";
 import { updateVoucherEntriesTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { parseId } from "../../lib/parseId";
 
 /**
  * Intercepts the normal account-migration undo only when the account received
@@ -63,8 +63,8 @@ export function registerAccountMigrationRoundTripRoutes(app: Express) {
           : null
       );
       const movedVoucherIds = idArray(req.body?.movedVoucherIds, true);
-      const srcCompanyId = positiveInt(req.body?.srcCompanyId);
-      const destCompanyId = positiveInt(req.body?.destCompanyId);
+      const srcCompanyId = parseId(req.body?.srcCompanyId);
+      const destCompanyId = parseId(req.body?.destCompanyId);
       if (!accountIds || !movedVoucherIds || !srcCompanyId || !destCompanyId) return next();
 
       try {

@@ -7,11 +7,8 @@ import { editPostedFactoryVoucherTx, type FactoryVoucherEditActor } from "../fac
 import { usdLineAmounts } from "../factory/factory-voucher-posting/factoryVoucherPosting";
 import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import { loadFundedContainer } from "../../routes/sp/loadFundedContainer";
-import { GoldenCoastPhase8RouteError } from "../../routes/sp/spGoldenCoastRouteSupport";
-import {
-  assertPhase8Ready,
-  resolveRoleAccounts,
-} from "../../routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
+import { GoldenCoastPhase8RouteError } from "./spGoldenCoastSupport";
+import { assertPhase8Ready, resolveRoleAccounts } from "./spGoldenCoastContainerOffloadValidateFundingAccount";
 import type { freshStartRevision } from "../../routes/sp/golden-coast-container-offload/spGoldenCoastContainerOffloadRequestSchemas";
 
 type Revision = z.infer<typeof freshStartRevision>;

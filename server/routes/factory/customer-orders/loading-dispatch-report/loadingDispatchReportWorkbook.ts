@@ -10,7 +10,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
  */
 import type ExcelJS from "exceljs";
 import { createWorkbook } from "../../../../excelHelper";
-import type { DispatchReport } from "./loadingDispatchReportData";
+import type { DispatchReport } from "../../../../services/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 
 function safeCell(input: unknown): string | number | null {
   if (input === null || input === undefined) return null;

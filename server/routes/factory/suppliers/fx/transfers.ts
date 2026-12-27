@@ -15,7 +15,7 @@ import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factorySuppliers,
   factoryContainers,

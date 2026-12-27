@@ -16,7 +16,8 @@ import { receiveLinkedTrade } from "../../services/intercompany/receipt";
 import { correctLinkedReceipt } from "../../services/intercompany/correctLinkedReceipt";
 import { requireReceivingPairPermission } from "../../services/intercompany/receivingAccess";
 import { assertTradeAccess, IntercompanyEditError, withTradeScope } from "../../services/intercompany/tradeSync";
-import { actor, lifecycleList } from "./intercompany-receiving-helpers";
+import { actor } from "./intercompany-receiving-helpers";
+import { lifecycleList } from "../../services/import/intercompany-receiving-helpers";
 import { fail } from "./intercompanyLifecycleErrors";
 
 const id = z.number().int().positive();

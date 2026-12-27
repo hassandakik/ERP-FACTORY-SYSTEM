@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
 import { db } from "../server/db";
-import { repairStandalonePurchaseOrderAccounting } from "../server/routes/containers/accounting/standalone-po-repair";
+import { repairStandalonePurchaseOrderAccounting } from "../server/services/containers/accounting/standalone-po-repair";
 import { storage } from "../server/storage";
 import * as schema from "../shared/schema";
 import { companyScopedSuppliers } from "../shared/schema/supplierCompanyScope";

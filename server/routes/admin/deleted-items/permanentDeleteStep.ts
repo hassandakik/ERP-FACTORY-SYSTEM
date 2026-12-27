@@ -3,7 +3,12 @@ import { db, type DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit";
 import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { isInDeletedItems, PERMANENT_DELETE_ROLES, snapshotRow, rowIdentifier } from "./permanent-delete-helpers";
+import {
+  isInDeletedItems,
+  PERMANENT_DELETE_ROLES,
+  snapshotRow,
+  rowIdentifier,
+} from "../../../services/admin/deleted-items/permanent-delete-helpers";
 import type { Request, Response } from "express";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

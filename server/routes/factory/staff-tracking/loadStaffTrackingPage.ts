@@ -12,13 +12,11 @@ import {
   loadActiveProductionWorkerLinks,
 } from "../../../services/factory/production-worker-links/productionWorkerLinks";
 import { joinedByPeriodEnd, type SavedTrackingRow } from "./factoryStaffTrackingValueHelpers";
+import { canAccessTrackingPage, getFactoryCompanyId, parseTrackingQuery } from "./factoryStaffTrackingQueries";
 import {
-  canAccessTrackingPage,
-  getFactoryCompanyId,
   loadClosure,
   loadWorkerGroupNames,
-  parseTrackingQuery,
-} from "./factoryStaffTrackingQueries";
+} from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 
 export async function loadStaffTrackingPage(req: Request, res: Response) {
   const companyId = getFactoryCompanyId(req);

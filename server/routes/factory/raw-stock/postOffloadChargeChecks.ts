@@ -8,7 +8,7 @@ import { getClientDate } from "../../../lib/dateUtils";
 import type { Request, Response } from "express";
 
 import { resolveStoredFxRate, UnresolvedExchangeRateError } from "../../../services/factory/currencyConversion";
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 
 export async function loadChargeContainer(
   companyId: number,

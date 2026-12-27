@@ -1,5 +1,5 @@
 // Extracted from ./registerStockEntryRoute.ts
-import { automaticPriorityModeEnabled } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { automaticPriorityModeEnabled } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { resolveStockEntryProductionAttributions } from "../../../services/factory/stockEntryProductionAttribution";
 import { stockEntryCutoverTx } from "../../../services/factory/stockImportPolicy";

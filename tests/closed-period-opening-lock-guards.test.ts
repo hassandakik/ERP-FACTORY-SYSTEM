@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { findOrCreateLedgerAccount } from "../server/routes/rental/shared/ledger";
+import { findOrCreateLedgerAccount } from "../server/services/rental/shared/rentalLedgerAccounts";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import {
   LEDGER_ACCOUNT_PARENT_FK,

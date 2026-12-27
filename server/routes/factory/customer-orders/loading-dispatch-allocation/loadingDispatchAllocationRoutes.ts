@@ -24,7 +24,7 @@ import {
   str,
   supervisor,
 } from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationRoutesParsePlan";
-import { readSource } from "./loadingDispatchAllocationRoutesReadSource";
+import { readSource } from "../../../../services/factory/customer-orders/loading-dispatch-allocation/loadingDispatchAllocationReadSource";
 import { buildOverview } from "./loadingDispatchAllocationRoutesBuildOverview";
 import { z } from "zod";
 import { emptyQuery, positiveIntParam, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";

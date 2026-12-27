@@ -1,7 +1,7 @@
 import { prepareFreightPayer, changesGoods } from "./containerUpdatePostingInputs";
 // Extracted from ./update.ts: works out which freight, goods and commission vouchers a container update must re-sync.
 import { db } from "../../../db";
-import { getOrCreateLedgerAccount } from "../helpers/_helpers";
+import { getOrCreateLedgerAccount } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { vouchers } from "@shared/schema";
 import { eq, and, or, ilike, isNull } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";

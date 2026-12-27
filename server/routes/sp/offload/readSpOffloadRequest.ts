@@ -4,16 +4,7 @@ import { db } from "../../../db";
 import { eq, and, isNull } from "drizzle-orm";
 import { locations } from "@shared/schema";
 import { requireSpCompany, getSpAccount } from "../spHelpers";
-
-export type SpOffloadChargeLine = {
-  amountUsd?: unknown;
-  chargeType: string;
-  description?: string;
-  prepaidChargeId?: string;
-  parentAgentAccountId?: string;
-  creditLedgerAccountId?: string;
-  creditBankAccountId?: string;
-};
+import type { SpOffloadChargeLine } from "../../../services/sp/offload/spOffloadTypes";
 
 export async function readSpOffloadRequest(req: Request, res: Response) {
   const companyId = await requireSpCompany(req, res);

@@ -1,5 +1,5 @@
 // Extracted from ./costCenterRoutes.ts
-import { splitList } from "./costCenterRoutesSourceInCompany";
+import { splitList } from "../../services/cost-center/costCenterSources";
 import type { PoolClient } from "pg";
 
 export async function snapshotCostCenterAllocations(

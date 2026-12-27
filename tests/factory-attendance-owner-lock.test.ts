@@ -15,7 +15,8 @@ vi.mock("../server/routes/helpers/passwordHelpers", () => ({
   verifyPasswordBcryptOnly: passwordCheckMock,
 }));
 
-import { factoryAttendanceToday, requireAttendanceEditApproval } from "../server/routes/factory/attendanceEditPolicy";
+import { requireAttendanceEditApproval } from "../server/routes/factory/attendanceEditPolicy";
+import { factoryAttendanceToday } from "../server/services/factory/attendanceEditPolicy";
 
 function pastAttendanceDate(): string {
   return "2024-12-29"; // Previous month's Sunday must also be locked.

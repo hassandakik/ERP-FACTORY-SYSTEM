@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { factoryOffloadAdditionalCharges, factorySuppliers } from "../../../../shared/schema";
 import { cascadeContainerCostChange } from "../raw-stock-cost-cascade/rawStockCostCascade";
 import { computeCorrectContainerCost } from "../raw-stock-recalc";
-import { writeDaybookEntry } from "../../../routes/factory/helpers/_helpers";
+import { writeDaybookEntry } from "../helpers/factoryRecordHelpers";
 import { updateContainerCost } from "./legacy-links";
 import { loadActiveCharges } from "./loaders";
 import { assertChargePostingDestination } from "./guards";

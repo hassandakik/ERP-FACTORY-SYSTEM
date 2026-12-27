@@ -7,7 +7,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: vi.fn(),
 }));
 
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({
   getSupplierBalanceForContext: vi.fn(),
   resolveParentCompanyId: vi.fn(),
 }));
@@ -29,7 +29,10 @@ vi.mock("../server/services/suppliers/supplierRepository", () => ({
   },
 }));
 
-import { getSupplierBalanceForContext, resolveParentCompanyId } from "../server/routes/helpers/supplierBalanceHelpers";
+import {
+  getSupplierBalanceForContext,
+  resolveParentCompanyId,
+} from "../server/services/helpers/supplierBalanceContext";
 import { supplierRepository } from "../server/services/suppliers/supplierRepository";
 import { supplierService } from "../server/routes/suppliers/supplierService";
 

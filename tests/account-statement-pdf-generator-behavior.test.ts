@@ -72,7 +72,7 @@ vi.mock("../server/services/factory/customers-core/heldUnfinalizedCustomerCharge
     })),
   };
 });
-vi.mock("../server/routes/helpers/supplierBalanceHelpers", () => ({
+vi.mock("../server/services/helpers/supplierBalanceContext", () => ({
   isParentCompanyContext: vi.fn(async () => true),
 }));
 vi.mock("drizzle-orm", () => ({

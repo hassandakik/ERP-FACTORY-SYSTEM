@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { factoryAttendanceToday } from "../server/services/factory/attendanceEditPolicy";
 
 const BASE = "/api/factory/attendance";
 

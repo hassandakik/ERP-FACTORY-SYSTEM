@@ -12,7 +12,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { buildVoucherPage, filterAndSortVouchers, parseVoucherListQuery } from "./voucherListPaging";
-import { buildUnifiedSupplierLedger } from "./unifiedSupplierLedger";
+import { buildUnifiedSupplierLedger } from "../../services/vouchers/unifiedSupplierLedger";
 import {
   assertActiveCompanyAccess,
   getAccessibleCompanyIds,

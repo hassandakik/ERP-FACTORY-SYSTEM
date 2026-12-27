@@ -12,14 +12,14 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 
 import { stockItems } from "@shared/schema";
+import { registerClosingStockSummaryRoutes } from "./registerClosingStockSummaryRoutes";
 import {
-  registerClosingStockSummaryRoutes,
   NO_STOCK,
   averageRate,
   countedInventoryByItem,
   type StockTotal,
-} from "./registerClosingStockSummaryRoutes";
-export { TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE } from "./registerClosingStockSummaryRoutes";
+} from "../../services/reports/closingStockSummaryData";
+export { TRANSFER_CLOSING_STOCK_RETIRED_MESSAGE } from "../../services/reports/closingStockSummaryData";
 import { registerClosingStockCarryForwardRoutes } from "./registerClosingStockCarryForwardRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

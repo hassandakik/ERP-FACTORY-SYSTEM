@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { factoryAttendanceToday } from "../server/services/factory/attendanceEditPolicy";
 import { createHmdFactoryMutationBindings } from "../server/services/hmdConnector/factoryMutationBindings";
 import { auditLog, companies, factoryAttendance, factoryWorkers, userCompanyRoles, users } from "../shared/schema";
 import { createPhase9Factory, ERP_COMMIT } from "hmd-system-connector/factory";

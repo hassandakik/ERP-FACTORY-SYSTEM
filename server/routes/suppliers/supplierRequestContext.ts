@@ -1,16 +1,8 @@
 import type { Request } from "express";
-
 import { requestRole } from "../../services/accounting/account/accountHistoryPolicy";
-
-import { SupplierRouteError } from "./supplierErrors";
+import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
 import { getSessionUserId } from "../../lib/requestContext";
-
-export interface SupplierAuditActor {
-  userId: string;
-  username: string;
-  /** The acting role, for the account-history rules (wave 16 B). */
-  role?: string | null;
-}
+import type { SupplierAuditActor } from "../../services/suppliers/supplierInput";
 
 export function getActiveSupplierCompanyId(req: Request): number {
   const companyId = Number(req.session?.currentCompanyId);
@@ -27,14 +19,6 @@ export function enforceSupplierCompanyQuery(req: Request, companyId: number): vo
   if (!Number.isInteger(requestedCompanyId) || requestedCompanyId !== companyId) {
     throw new SupplierRouteError(403, "Supplier access is limited to the active company");
   }
-}
-
-export function parseSupplierId(value: string): number {
-  const supplierId = Number.parseInt(value, 10);
-  if (!Number.isInteger(supplierId) || supplierId <= 0) {
-    throw new SupplierRouteError(400, "Invalid supplier ID");
-  }
-  return supplierId;
 }
 
 export function getSupplierAuditActor(req: Request): SupplierAuditActor {

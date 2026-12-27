@@ -38,7 +38,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
 
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
-import { findOrCreateLedgerAccount } from "../../routes/rental/shared/ledger";
+import { findOrCreateLedgerAccount } from "./shared/rentalLedgerAccounts";
 import { writeAuditEvent } from "../audit";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";

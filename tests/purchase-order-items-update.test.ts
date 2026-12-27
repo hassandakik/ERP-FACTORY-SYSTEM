@@ -91,7 +91,7 @@ vi.mock("../server/services/accounting/perpetualInventory/stockReceipts", () => 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
-vi.mock("../server/routes/containers/containerHelpers", () => ({
+vi.mock("../server/services/containers/containerHelpers", () => ({
   syncIntercoParentVoucher: harness.syncIntercoParentVoucher,
 }));
 vi.mock("../server/lib/logger", () => ({

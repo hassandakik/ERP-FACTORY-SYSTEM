@@ -1,5 +1,4 @@
 import { effectiveCustomFactoryPages } from "../../../services/security/customFactoryPageAccess";
-// Extracted from ./usersAccessRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
@@ -24,16 +23,7 @@ import {
 } from "../../../services/factory/docs-users/usersAccessRoutesLoadCompanyMembership";
 import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-
-function groupPageKeysByUser(access: Array<{ userId: string; pageKey: string }>): Map<string, string[]> {
-  const accessMap = new Map<string, string[]>();
-  access.forEach((entry) => {
-    const pages = accessMap.get(entry.userId);
-    if (pages) pages.push(entry.pageKey);
-    else accessMap.set(entry.userId, [entry.pageKey]);
-  });
-  return accessMap;
-}
+import { groupPageKeysByUser } from "../../../services/factory/docs-users/factoryUsersAccessData";
 
 export function registerFactoryUsersAccessRoutes(app: Express) {
   // ───────────────────────────────────────────────

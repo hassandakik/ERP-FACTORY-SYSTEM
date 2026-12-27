@@ -4,9 +4,9 @@ import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
-import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
+import { reversePriorityAllocationForDeletedBaleTx } from "../../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,

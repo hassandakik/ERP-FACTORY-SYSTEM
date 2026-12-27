@@ -13,14 +13,13 @@ import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTracking
 import { requireAttendanceEditApproval } from "../attendanceEditPolicy";
 
 import { type NormalizedTrackingRow, type PeriodType, type TrackingPage } from "./factoryStaffTrackingValueHelpers";
+import { canAccessTrackingPage, getFactoryCompanyId } from "./factoryStaffTrackingQueries";
 import {
-  canAccessTrackingPage,
-  getFactoryCompanyId,
   ISO_DATE,
   loadClosure,
   PAGE_TYPES,
   PERIOD_TYPES,
-} from "./factoryStaffTrackingQueries";
+} from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 
 export async function validateStaffTrackingBulkRequest(req: Request, res: Response) {
   const companyId = getFactoryCompanyId(req);

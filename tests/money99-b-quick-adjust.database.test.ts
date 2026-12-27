@@ -8,7 +8,7 @@ import {
   planQuickAdjustmentCoreTx,
   QuickAdjustmentInvariantError,
   type QuickAdjustmentPlanInput,
-} from "../server/routes/inventory/inventoryQuickAdjustCore";
+} from "../server/services/inventory/inventoryQuickAdjustCore";
 import { startPerpetualInventory } from "./helpers/characterizationStock";
 import { failStatements, stockRows } from "./helpers/money99bStock";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";

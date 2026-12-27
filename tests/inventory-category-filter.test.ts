@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import express, { type NextFunction, type Request, type Response } from "express";
 import request from "supertest";
 import { db } from "../server/db";
-import { getInventoryPage } from "../server/routes/inventory/inventoryQueryService";
+import { getInventoryPage } from "../server/services/inventory/inventoryQueryService";
 import { registerCommonInventoryPerformanceRoutes } from "../server/routes/location/commonInventoryPerformanceRoutes";
 import { registerInventoryListRoutes } from "../server/routes/inventory/inventoryListRoutes";
 import { companies, inventory, locations, stockCategories, stockItems } from "../shared/schema";

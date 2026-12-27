@@ -14,7 +14,7 @@ import {
   previewForResponse,
   auditSafeIdList,
   buildPreview,
-} from "./factoryArabicTranslationRoutesHelpers";
+} from "../../../services/factory/bilingual-catalog/factoryArabicTranslationHelpers";
 
 type TranslationPreviewRow = TranslationPreviewEnvelope["rows"][number];
 

@@ -28,7 +28,6 @@ import {
   idArray,
   lockCompanies,
   migrationClearingCode,
-  positiveInt,
   resolveAccountMigrationDatabaseScope,
   respondWithError,
   type SplitVoucherSnapshot,
@@ -42,6 +41,7 @@ import {
   insertVoucherEntriesTx,
   updateVoucherEntriesTx,
 } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
+import { parseId } from "../../lib/parseId";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(
@@ -51,8 +51,8 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
     validateRequest(executeAccountMigrationInput),
     async (req: Request, res: Response) => {
       const accountIds = idArray(req.body?.accountIds);
-      const srcCompanyId = positiveInt(req.body?.srcCompanyId);
-      const destCompanyId = positiveInt(req.body?.destCompanyId);
+      const srcCompanyId = parseId(req.body?.srcCompanyId);
+      const destCompanyId = parseId(req.body?.destCompanyId);
       if (!accountIds || !srcCompanyId || !destCompanyId) {
         return res.status(400).json({ message: "Valid accountIds, srcCompanyId and destCompanyId are required." });
       }

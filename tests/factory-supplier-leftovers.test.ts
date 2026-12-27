@@ -31,8 +31,8 @@ import { loadPartyMemoLines } from "../server/services/accounting/balances/unpos
 import { getPartyBalances } from "../server/services/accounting/balances/ledgerBalanceEngine";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import { syncContainerCommissionJournalTx } from "../server/services/factory/containerCommissionJournal";
-import { getSupplierBalanceForContext } from "../server/routes/helpers/supplierBalanceHelpers";
-import { buildUnifiedSupplierLedger } from "../server/routes/vouchers/unifiedSupplierLedger";
+import { getSupplierBalanceForContext } from "../server/services/helpers/supplierBalanceContext";
+import { buildUnifiedSupplierLedger } from "../server/services/vouchers/unifiedSupplierLedger";
 import { registerRawStockOpeningBalanceRoutes } from "../server/routes/factory/raw-stock/opening-balance/crud";
 import { registerPosSaleWriteRoutes } from "../server/routes/factory/employee-pos/pos-financial/sale-write";
 import { registerPosSaleDeleteRoutes } from "../server/routes/factory/employee-pos/pos-financial/sale-delete";

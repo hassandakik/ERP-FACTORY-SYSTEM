@@ -15,7 +15,10 @@ import { factoryBaleProductImages } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
 import { deleteUploadedImage, imageUpload, saveUploadedImage } from "../../../services/uploadedImageStore";
 import { validateRequest } from "../../../lib/validateRequest";
-import { deleteFactoryByIdInput, uploadProductImageInput } from "./factoryProductRouteSchemas";
+import {
+  deleteFactoryByIdInput,
+  uploadProductImageInput,
+} from "../../../services/factory/products/factoryProductSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { sendBoundedList } from "../../../lib/sqlListPage";
 

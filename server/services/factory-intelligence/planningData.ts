@@ -2,12 +2,8 @@
 import { sql } from "drizzle-orm";
 import { db, pool } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import {
-  type ItemMarketAnalysisContext,
-  type ItemMarketCompany,
-  reportLocations,
-  selectItemMarketCompanies,
-} from "../../routes/stats/itemMarketAnalysisCompanySections";
+import { type ItemMarketAnalysisContext, reportLocations } from "../../routes/stats/itemMarketAnalysisCompanySections";
+import { type ItemMarketCompany, selectItemMarketCompanies } from "../stats/itemMarketAnalysisCompanySections";
 import { CompanyAccessError, getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { StockInSalesLocationAccessError } from "../reports/stockInSalesLocationAccess";
 import { mhdIdentitySql } from "../reports/mhdIdentityQuery";

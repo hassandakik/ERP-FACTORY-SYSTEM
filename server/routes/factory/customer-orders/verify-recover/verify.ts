@@ -11,7 +11,7 @@ import { logger } from "../../../../lib/logger";
 import { sendWhatsAppFileToChatIdPos } from "../../../../services/whatsappService";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import {
   factoryBales,
   customerOrders,

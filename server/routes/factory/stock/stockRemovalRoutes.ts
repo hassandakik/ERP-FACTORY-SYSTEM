@@ -14,7 +14,7 @@ import { requireAuth } from "../../../auth";
 // (wave 11) for the valued bales it removes, in the same transaction.
 import { deletePhysicalFactoryBalesTx } from "./physicalBaleDeletion";
 import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
-import { verifySupervisorPassword } from "../helpers/_helpers";
+import { verifySupervisorPassword } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBales, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, sql, isNull, asc } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";

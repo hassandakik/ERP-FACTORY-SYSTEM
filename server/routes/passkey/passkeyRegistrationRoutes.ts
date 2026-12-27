@@ -2,54 +2,17 @@
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { generateRegistrationOptions, verifyRegistrationResponse } from "@simplewebauthn/server";
-import { isoBase64URL } from "@simplewebauthn/server/helpers";
-import { db } from "../../db";
-import { sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
-import { z } from "zod";
-import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { credentialEnvelope, getRpID, getRpOrigins, requireFreshPasswordProof } from "./passkeyRoutesHelpers";
+import { validateRequest } from "../../lib/validateRequest";
+import { getRpID, getRpOrigins, requireFreshPasswordProof } from "./passkeyRoutesHelpers";
 import { getSessionUserId } from "../../lib/requestContext";
 import { raiseAccountSecurityAlert } from "../../services/security/accountSecurityAlerts";
-
-const registerOptionsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
-
-const registerVerifyInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    ...credentialEnvelope,
-    response: z.strictObject({
-      clientDataJSON: z.string(),
-      attestationObject: z.string(),
-      authenticatorData: z.string().optional(),
-      transports: z.array(z.string()).optional(),
-      publicKeyAlgorithm: z.number().optional(),
-      publicKey: z.string().optional(),
-    }),
-    deviceName: z.string().nullable().optional(),
-  }),
-} satisfies RequestSchemas;
-
-/** The user's passkeys, so the browser does not register the same authenticator twice. */
-async function existingPasskeys(userId: string | number): Promise<{ id: string; type: "public-key" }[]> {
-  const existingCreds = await db.execute(sql`SELECT credential_id FROM passkey_credentials WHERE user_id = ${userId}`);
-  return existingCreds.rows.map((row) => ({ id: row.credential_id as string, type: "public-key" as const }));
-}
-
-async function savePasskey(
-  userId: string | number,
-  credential: { id: string; publicKey: Uint8Array<ArrayBuffer>; counter: number },
-  body: { deviceName?: string | null; response?: { transports?: string[] } }
-) {
-  const publicKey = isoBase64URL.fromBuffer(credential.publicKey);
-  const deviceName = body.deviceName || null;
-  const transports = JSON.stringify(body.response?.transports || []);
-  await db.execute(sql`
-    INSERT INTO passkey_credentials (user_id, credential_id, public_key, counter, device_name, transports, created_at)
-    VALUES (${userId}, ${credential.id}, ${publicKey}, ${credential.counter}, ${deviceName}, ${transports}, NOW())
-    ON CONFLICT (credential_id) DO NOTHING
-  `);
-}
+import {
+  registerOptionsInput,
+  existingPasskeys,
+  registerVerifyInput,
+  savePasskey,
+} from "../../services/passkey/passkeyRegistrationData";
 
 export function registerPasskeyRegistrationRoutes(app: Express) {
   // ── Registration options (logged-in user adding a passkey) ───────────────

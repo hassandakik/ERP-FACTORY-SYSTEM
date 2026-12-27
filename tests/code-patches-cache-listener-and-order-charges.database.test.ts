@@ -16,7 +16,7 @@ import {
   journalRate,
   journalTotals,
   syncJournalToOrderCharge,
-} from "../server/routes/vouchers/syncJournalToOrderCharge";
+} from "../server/services/vouchers/syncJournalToOrderCharge";
 import {
   isSameManualCashLifecycle,
   parseSettlementSourceId,

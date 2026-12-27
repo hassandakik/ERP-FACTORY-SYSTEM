@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T08:15:04.938Z",
+  "changes": [
+    "Business rules in Factory, Supplier Partner, rental, voucher and reporting screens are now kept separate from the code that receives web requests. Nothing changes in how the screens work."
+  ]
+}

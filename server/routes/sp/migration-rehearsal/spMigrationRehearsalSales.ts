@@ -2,20 +2,22 @@ import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
+import { validateMigrationPair } from "./spMigrationRehearsalCommon";
 import {
   pn,
-  validateMigrationPair,
+  failRun,
+  loadTargetAccounts,
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
+import {
   requireCompletedAction,
   createRun,
   completeRun,
-  failRun,
   trackRow,
   linkSourceRow,
   loadStockItemMap,
-  loadTargetAccounts,
   loadSourceAccounts,
   getSuspenseReview,
-} from "./spMigrationRehearsalCommon";
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 import {
   copiedLineValues,

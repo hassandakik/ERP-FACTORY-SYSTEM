@@ -1,6 +1,6 @@
 // Extracted from ./costCenterRoutes.ts
 import { toMoney, sumMoney } from "../../lib/money";
-import { ApiError, sourceInCompany, sourceTreatment } from "./costCenterRoutesSourceInCompany";
+import { ApiError, sourceInCompany, sourceTreatment } from "../../services/cost-center/costCenterSources";
 import type { PoolClient } from "pg";
 
 export async function validateCostCenterAllocationSplits(

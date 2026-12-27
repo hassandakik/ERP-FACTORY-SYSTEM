@@ -11,7 +11,7 @@ import { withVerifiedFactoryOriginForEnrollment } from "../server/services/inter
 import {
   reserveVerifiedFactoryTripPoReceiptTx,
   canonicalFactoryTripPayloadFingerprint,
-} from "../server/routes/import/factoryDispatchPoImportReceipt";
+} from "../server/services/import/factoryDispatchPoImportReceipt";
 import { defined } from "@shared/defined";
 
 function binary(

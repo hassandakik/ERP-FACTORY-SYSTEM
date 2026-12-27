@@ -20,7 +20,7 @@ import {
   goldenCoastPhase6SourceId,
   planGoldenCoastPhase6SpecialLocationDeduction,
 } from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
-import { resolveGoldenCoastAutomaticHadiPair } from "./goldenCoastAutoHadi";
+import { resolveGoldenCoastAutomaticHadiPair } from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi";
 import { requireGoldenCoastCompany } from "../requireGoldenCoastCompany";
 import {
   GoldenCoastPhase6RouteError,
@@ -28,7 +28,7 @@ import {
   resolvePhase6Accounts,
   type DatabaseTransaction,
   type Phase6ResolvedAccounts,
-} from "./ensureCurrentInventoryLots";
+} from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
 import { defined } from "@shared/defined";
 
 export async function consumeFifoLot(

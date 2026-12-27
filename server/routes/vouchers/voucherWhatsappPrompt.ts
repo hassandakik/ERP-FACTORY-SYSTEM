@@ -1,5 +1,5 @@
 import { normalizeWhatsAppStatementAccountType } from "@shared/whatsappStatementAccountType";
-import { checkAccountWhatsAppRule } from "../factoryWhatsappRoutes";
+import { checkAccountWhatsAppRule } from "../../services/factoryWhatsappData";
 
 type Candidate = { accountId?: unknown; accountType?: unknown; type?: unknown };
 
@@ -15,9 +15,10 @@ export async function checkVoucherWhatsAppPrompt(opts: {
   const entries = Array.isArray(opts.entries)
     ? opts.entries.filter((entry): entry is Candidate => !!entry && typeof entry === "object")
     : [];
-  const firstLedgerDebit = opts.voucherType === "Journal"
-    ? entries.find((entry) => entry.accountType === "ledger" && entry.type === "DR")
-    : undefined;
+  const firstLedgerDebit =
+    opts.voucherType === "Journal"
+      ? entries.find((entry) => entry.accountType === "ledger" && entry.type === "DR")
+      : undefined;
   const candidates = [opts.preferred, firstLedgerDebit, ...entries];
   const seen = new Set<string>();
   for (const entry of candidates) {

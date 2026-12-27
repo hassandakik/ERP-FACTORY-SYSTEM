@@ -24,7 +24,7 @@ import { requireAuth } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { toMoney } from "../../../lib/money";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBaleProducts, factoryBales, factoryBaleSequences, factoryBaleImportBatches } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";

@@ -1,5 +1,6 @@
 // Extracted from ./costCenterRoutes.ts
-import { audit, splitList } from "./costCenterRoutesSourceInCompany";
+import { audit } from "./costCenterRoutesSourceInCompany";
+import { splitList } from "../../services/cost-center/costCenterSources";
 import type { PoolClient } from "pg";
 import type { snapshotCostCenterAllocations } from "./snapshotCostCenterAllocations";
 import type { validateCostCenterAllocationSplits } from "./validateCostCenterAllocationSplits";

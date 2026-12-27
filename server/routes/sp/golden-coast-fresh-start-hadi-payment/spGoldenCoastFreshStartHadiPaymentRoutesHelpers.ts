@@ -15,7 +15,7 @@ import {
   resolveAccounts,
   resolvePair,
   type DatabaseTransaction,
-} from "./spGoldenCoastFreshStartHadiPaymentRoutesResolvePair";
+} from "../../../services/sp/golden-coast-fresh-start-hadi-payment/spGoldenCoastFreshStartHadiPaymentResolvePair";
 
 export async function balancesForPayment(
   tx: DatabaseTransaction,

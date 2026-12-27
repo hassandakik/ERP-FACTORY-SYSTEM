@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { balanceRepairState, seedBalanceRepair } from "./helpers/balanceRepairFixture";
-import { snapshotFingerprint } from "../server/routes/balance-repair/repairRun";
+import { snapshotFingerprint } from "../server/services/balance-repair/repairRunHelpers";
 
 const UNDO = "/api/admin/repair-balances/undo";
 

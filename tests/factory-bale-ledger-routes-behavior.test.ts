@@ -38,7 +38,9 @@ const harness = vi.hoisted(() => {
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInventory }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
+  writeDaybookEntry: harness.writeDaybookEntry,
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/lib/queryResult", () => ({
   resultRows: (value: unknown) => (value as { rows?: unknown[] } | null)?.rows ?? [],

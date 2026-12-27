@@ -1,6 +1,6 @@
 import { commercialModules } from "./moduleCommercial";
 import { postingDay, ledger, pair, journal } from "./modulePosting";
-import { generateDispatchInvoiceTx } from "../../routes/factory/dispatch-batches/generateDispatchInvoiceTx";
+import { generateDispatchInvoiceTx } from "../factory/dispatch-batches/generateDispatchInvoiceTx";
 import { factoryInvoiceVoucherNumber } from "../accounting/perpetualInventory/factoryInvoice";
 import type { PoolClient } from "pg";
 import Decimal from "decimal.js";

@@ -23,7 +23,7 @@ import {
   stockAdjustmentItems,
 } from "@shared/schema";
 import { toMoney } from "../../lib/money";
-import { countedInventoryByItem, ZERO, addStock, averageRate } from "./registerClosingStockSummaryRoutes";
+import { countedInventoryByItem, ZERO, addStock, averageRate } from "../../services/reports/closingStockSummaryData";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 // The handler passes asOfDate to new Date() when it is truthy.

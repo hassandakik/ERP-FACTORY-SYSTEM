@@ -9,7 +9,10 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { customerOrders } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
-import { linkOrderProformaAtomically, LinkOrderProformaError } from "./linkProformaAtomic";
+import {
+  linkOrderProformaAtomically,
+  LinkOrderProformaError,
+} from "../../../../services/factory/customer-orders/order-crud/linkProformaAtomic";
 import { z } from "zod";
 import {
   emptyBody,

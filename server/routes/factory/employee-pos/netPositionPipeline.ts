@@ -7,18 +7,12 @@ import { computeNetPositionInventory } from "../../../services/factory/employee-
 import { loadRefSacNetPosition } from "../../../services/factory/refSacStockReport";
 import { toMoney } from "../../../lib/money";
 import type { Request } from "express";
-import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
-import type { loadNetPositionConfigFx } from "../../../services/factory/employee-pos/netPositionLedgerBalances";
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
-
-type ComputeNetPositionSupplierBalancesResult = Awaited<ReturnType<typeof computeNetPositionSupplierBalances>>;
-type LoadNetPositionConfigFxResult = Awaited<ReturnType<typeof loadNetPositionConfigFx>>;
-
-/** The live report counts the Ref Sac stock on top; a historical one leaves the value as computed. */
-function withCurrentRefSacStock(value: number, refSacStock: Awaited<ReturnType<typeof loadRefSacNetPosition>>): number {
-  if (refSacStock?.basis !== "current") return value;
-  return toMoney(value).plus(refSacStock.includedSellingUsd).toNumber();
-}
+import {
+  type LoadNetPositionConfigFxResult,
+  type ComputeNetPositionSupplierBalancesResult,
+  withCurrentRefSacStock,
+} from "../../../services/factory/employee-pos/netPositionPipeline";
 
 export async function loadFactoryNetPositionPipeline({
   req,

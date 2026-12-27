@@ -10,7 +10,7 @@ import {
   loadGoldenCoastAccounts,
   loadGoldenCoastSettings,
   loadCompanyAccountNames,
-} from "./golden-coast-setup/spGoldenCoastSetupRoutes";
+} from "../../services/sp/golden-coast-setup/spGoldenCoastSetupRoutesResolveCompanyPair";
 import { summarizeGoldenCoastAccountSetup } from "../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";

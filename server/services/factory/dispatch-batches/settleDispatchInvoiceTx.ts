@@ -5,7 +5,7 @@ import { sqlArray } from "../../../lib/sqlArray";
 import { resultRows } from "../../../lib/queryResult";
 import { syncFactoryInvoiceTx } from "../../accounting/perpetualInventory/factoryInvoice";
 import type { DispatchInvoiceBatch } from "./loadDispatchInvoiceBatchTx";
-import type { DispatchInvoiceOrder } from "../../../routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx";
+import type { DispatchInvoiceOrder } from "./insertDispatchInvoiceOrderTx";
 
 /**
  * Steps 10–14 of the generate-invoice transaction, after the order lines and

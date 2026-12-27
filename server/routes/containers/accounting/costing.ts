@@ -17,7 +17,7 @@ import { db } from "../../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
 import { purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { syncIntercoParentVoucher } from "../containerHelpers";
+import { syncIntercoParentVoucher } from "../../../services/containers/containerHelpers";
 import { toMoney } from "../../../lib/money";
 import {
   retireVouchersTx,

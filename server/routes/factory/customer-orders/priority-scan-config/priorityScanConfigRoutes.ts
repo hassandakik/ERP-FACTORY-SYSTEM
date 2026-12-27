@@ -17,16 +17,15 @@ import {
   rewriteActivePriorityQueue,
 } from "../../../../services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders } from "@shared/schema";
+import { canManagePriorityPosition, sendPriorityConflict } from "./disableStalePriorityScanConfigs";
 import {
   PRIORITY_SCAN_ORDER_PATH,
   PriorityScanConfigError,
-  canManagePriorityPosition,
   disableStalePriorityScanConfigs,
   normalizeColor,
   parsePriority,
-  sendPriorityConflict,
   uniqueConstraint,
-} from "./disableStalePriorityScanConfigs";
+} from "../../../../services/factory/customer-orders/priority-scan-config/disableStalePriorityScanConfigs";
 import { registerPriorityPrintPreflightRoutes } from "./registerPriorityPrintPreflightRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";

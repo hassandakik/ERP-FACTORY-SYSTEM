@@ -4,12 +4,12 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 
 import { db, type DbTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
-import { getSupplierBalanceForContext, resolveParentCompanyId } from "../helpers/supplierBalanceHelpers";
-import { SupplierRouteError } from "./supplierErrors";
-import type { SupplierAuditActor } from "./supplierRequestContext";
+import { getSupplierBalanceForContext, resolveParentCompanyId } from "../../services/helpers/supplierBalanceContext";
+import { SupplierRouteError } from "../../services/suppliers/supplierErrors";
+import type { SupplierAuditActor } from "../../services/suppliers/supplierInput";
 import { supplierRepository } from "../../services/suppliers/supplierRepository";
 import { parseSupplierStockGroupId, parseUpdateSupplierInput } from "./supplierValidation";
-import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "./supplierPcCapture";
+import { capturePcSupplierCreateTx, capturePcSupplierUpdateTx } from "../../services/suppliers/supplierPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";
 import { createSupplierTx, updateSupplierTx } from "./supplierServiceHelpers";
 export { createSupplierTx, updateSupplierTx, type SupplierPatch } from "./supplierServiceHelpers";

@@ -15,10 +15,15 @@ import { propertyMonthlyLedger, propertyContracts } from "../../../shared/schema
 import { eq, and, sql } from "drizzle-orm";
 
 import { resultRows } from "../../lib/queryResult";
-import { loadRunForUndo, markRunUndone, RepairRunRefusal } from "./repairRun";
+import { markRunUndone } from "./repairRun";
+import { loadRunForUndo, RepairRunRefusal } from "../../services/balance-repair/repairRunHelpers";
 import { retiredVoucherNumber } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../services/audit";
-import { assertUndoInCompany, ORPHAN_RETIREMENT_REASON, UndoOutsideCompanyError } from "./undoScope";
+import {
+  assertUndoInCompany,
+  ORPHAN_RETIREMENT_REASON,
+  UndoOutsideCompanyError,
+} from "../../services/balance-repair/undoScope";
 import { registerPaymentReallocationRoutes } from "./registerPaymentReallocationRoutes";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import { knownError, knownErrorReply } from "../../lib/knownErrorReply";

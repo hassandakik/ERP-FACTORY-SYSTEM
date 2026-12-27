@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isSupplierVisibleToCompany } from "../server/routes/helpers/supplierBalanceHelpers";
+import { isSupplierVisibleToCompany } from "../server/services/helpers/supplierBalanceContext";
 
 /**
  * The account pickers (/api/accounts/all and /api/accounts/voucher-sidebar)

@@ -15,7 +15,7 @@ import { retireVouchersTx } from "../server/services/accounting/voucher-retireme
 import { postScheduledGroup } from "../server/services/rental/rentalPaymentPostingServicePostScheduledGroup";
 import { hashGroupId } from "../server/services/rental/rentalPaymentPostingServiceTypes";
 import { writeAuditEvent } from "../server/services/audit";
-import { postKitweAccrualVerification } from "../server/routes/rental/shared/accrual";
+import { postKitweAccrualVerification } from "../server/services/rental/shared/accrual";
 import { getDuePeriods, getRentalBillingDay, getRentalPeriodDueDate } from "../server/services/rental/rentalPeriodService";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
 

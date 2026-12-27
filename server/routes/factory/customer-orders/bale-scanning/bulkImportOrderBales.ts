@@ -3,7 +3,7 @@ import type { DbTransaction } from "../../../../db";
 // Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
 import { db } from "../../../../db";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { normalizeLoadingArticleCode } from "../../../../services/factory/customer-orders/bale-scanning/proformaScanPolicy";
 import { getProformaCapacitySnapshot } from "../../../../services/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../../../../services/factory/customer-orders/proformaCapacityConcurrency";
@@ -11,7 +11,10 @@ import { evaluateProformaArticleCapacity } from "../../../../services/factory/cu
 import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { resultRows, firstRow } from "../../../../lib/queryResult";
-import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
+import {
+  resolveScannedBalePrice,
+  type ScannedBaleProformaPrice,
+} from "../../../../services/factory/customer-orders/bale-scanning/scannedBalePrice";
 import { bulkImportStep } from "./bulkImportStep";
 import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
 import { isBaleOnOrderTx } from "./orderBaleMembershipTx";

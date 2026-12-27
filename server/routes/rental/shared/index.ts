@@ -6,6 +6,7 @@
  * has to hold, since these are declarations rather than ordered registrations.
  */
 export * from "./ledger";
-export * from "./auto-transfer";
+export * from "../../../services/rental/shared/rentalLedgerAccounts";
+export * from "../../../services/rental/shared/auto-transfer";
 export * from "../../../services/rental/shared/monthly-rows";
-export * from "./accrual";
+export * from "../../../services/rental/shared/accrual";

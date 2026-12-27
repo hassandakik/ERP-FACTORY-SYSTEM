@@ -11,8 +11,8 @@ import {
   completeFactoryTripPoReceipt,
   inspectFactoryTripPoReceipt,
   reserveFactoryTripPoReceipt,
-} from "../server/routes/import/factoryDispatchPoImportReceipt";
-import { parseFactoryTripPoIdentity } from "../server/routes/import/factoryDispatchPoImportGuard";
+} from "../server/services/import/factoryDispatchPoImportReceipt";
+import { parseFactoryTripPoIdentity } from "../server/services/import/factoryDispatchPoImportGuard";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { defined } from "@shared/defined";

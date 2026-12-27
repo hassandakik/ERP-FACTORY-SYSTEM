@@ -8,8 +8,8 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
 import type { Response } from "express";
 import PDFDocument from "pdfkit";
 import { toMoney } from "../../lib/money";
-import { ReportError, type Filters, type Scope } from "./costCenterReportingRoutesReversalPairSql";
-import { activityData, summaryData } from "./costCenterReportingRoutesSummaryData";
+import { ReportError, type Filters, type Scope } from "../../services/cost-center-reporting/reversalPairSql";
+import { activityData, summaryData } from "../../services/cost-center-reporting/costCenterReportingSummaryData";
 
 /** Each exported item's values in column order, as text (missing values are empty). */
 function exportRowValues(items: object[], cols: string[]): string[][] {

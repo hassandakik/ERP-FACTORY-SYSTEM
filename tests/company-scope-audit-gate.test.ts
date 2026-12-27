@@ -35,7 +35,7 @@ describe("company-scope audit gate", () => {
     expect(report).toMatchObject({ findingCount: 0, staleReviews: [] });
     expect(report.reviewedFiles).toEqual(
       expect.arrayContaining([
-        "server/routes/import/factoryDispatchPoImportReceipt.ts",
+        "server/services/import/factoryDispatchPoImportReceipt.ts",
         "server/services/factory/assertHardenedFinancialSchemaTx.ts",
       ])
     );

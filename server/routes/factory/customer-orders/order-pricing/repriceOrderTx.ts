@@ -6,7 +6,7 @@ import type { Request, Response } from "express";
 import type Decimal from "decimal.js";
 import { db, type DbTransaction } from "../../../../db";
 import { orderAnswer } from "../bookingInfo";
-import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { recalculateOrderTotals } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { customerOrderBales, customerOrderCharges, customerOrderLines, customerOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { moneyString, toMoney } from "../../../../lib/money";

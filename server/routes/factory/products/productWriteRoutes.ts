@@ -19,9 +19,16 @@ import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { pickEditableProductFields, productWriteFailure } from "../../../services/factory/products/productWriteHelpers";
 import { resolveNewProductCodes } from "../../../services/factory/products/productArticleCodes";
-import { insertProductWithCodeRetry, productCreationAuthorizationError, productNameTaken } from "./productCreation";
+import {
+  insertProductWithCodeRetry,
+  productCreationAuthorizationError,
+  productNameTaken,
+} from "../../../services/factory/products/productCreation";
 import { validateRequest } from "../../../lib/validateRequest";
-import { createFactoryProductInput, updateFactoryProductInput } from "./factoryProductRouteSchemas";
+import {
+  createFactoryProductInput,
+  updateFactoryProductInput,
+} from "../../../services/factory/products/factoryProductSchemas";
 
 export function registerFactoryProductWriteRoutes(app: Express) {
   app.post(

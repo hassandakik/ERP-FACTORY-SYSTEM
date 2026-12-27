@@ -1,4 +1,7 @@
-import { upsertChargeMapping, type ChargeCandidate } from "./spMigrationRehearsalCharges";
+import {
+  upsertChargeMapping,
+  type ChargeCandidate,
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCharges";
 export async function mapContainerCharges(
   chargeCandidates: ChargeCandidate[],
   context: Omit<Parameters<typeof upsertChargeMapping>[0], "candidate">

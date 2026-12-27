@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { findReplayedAutomaticTransfer } from "../server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiFindReplayedAutomaticTransfer";
+import { findReplayedAutomaticTransfer } from "../server/services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadiFindReplayedAutomaticTransfer";
 import {
   ensureCurrentInventoryLots,
   resolvePhase6Accounts,
-} from "../server/routes/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
+} from "../server/services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
 import {
   gcSalesCashSignedBalance,
   listCashAccounts,
@@ -14,8 +14,8 @@ import {
 import {
   creditBalance,
   resolveAccounts,
-} from "../server/routes/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance";
-import { resolveRoleAccounts } from "../server/routes/sp/spGoldenCoastContainerOffloadRoutesValidateFundingAccount";
+} from "../server/services/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementCreditBalance";
+import { resolveRoleAccounts } from "../server/services/sp/spGoldenCoastContainerOffloadValidateFundingAccount";
 import { loadGoldenCoastSettlementForDelete } from "../server/services/vouchers/loadGoldenCoastSettlementForDelete";
 import { goldenCoastPhase7IdempotencyKey } from "../server/services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransferHelpers";
 import { clearLots, setupGoldenCoastPhase5Fixture, type GoldenCoastPhase5Fixture } from "./helpers/goldenCoastFixture";

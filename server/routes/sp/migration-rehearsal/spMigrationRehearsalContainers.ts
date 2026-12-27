@@ -2,23 +2,21 @@ import { mapContainerCharges } from "./mapContainerCharges";
 import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
+import { pn, resolveSupplier } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 import {
-  pn,
   money,
   trackRow,
   linkSourceRow,
-  resolveSupplier,
   findExistingContainerLink,
-} from "./spMigrationRehearsalCommon";
-import { getContainerChargeCandidates, getSourceContainerLines } from "./spMigrationRehearsalCharges";
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommon";
+import {
+  getContainerChargeCandidates,
+  getSourceContainerLines,
+} from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCharges";
 
 import { resultRows, firstRow } from "../../../lib/queryResult";
-import {
-  containersFail,
-  containersFinish,
-  containersLoad,
-  containersStart,
-} from "./spMigrationRehearsalContainersSteps";
+import { containersFail, containersFinish, containersStart } from "./spMigrationRehearsalContainersSteps";
+import { containersLoad } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalContainersSteps";
 import {
   updateRehearsalSupplier,
   readRehearsalPurchaseOrder,

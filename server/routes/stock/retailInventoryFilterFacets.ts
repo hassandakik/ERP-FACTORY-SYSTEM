@@ -1,20 +1,32 @@
 import { pool } from "../../db";
-import { buildCatalogWhere, type parseCatalogQuery } from "../buildCatalogWhere";
+import type { parseCatalogQuery } from "../buildCatalogWhere";
+import { buildCatalogWhere } from "../../services/retail-fashion/retailCatalogFilters";
 
 /** Attribute choices use the exact same variant/stock predicate as the paginated catalog.
  * The query is not paginated, and never widens a location to the whole company. */
 export async function readInventoryFilterFacets(companyId: number, query: ReturnType<typeof parseCatalogQuery>) {
-  const where = buildCatalogWhere(companyId, {
-    ...query, search: "", color: "", size: "", category: "", brandId: undefined,
-    noBrand: false, photoStatus: "all",
-  }, true);
+  const where = buildCatalogWhere(
+    companyId,
+    {
+      ...query,
+      search: "",
+      color: "",
+      size: "",
+      category: "",
+      brandId: undefined,
+      noBrand: false,
+      photoStatus: "all",
+    },
+    true
+  );
   const result = await pool.query<{
     colors: string[] | null;
     sizes: string[] | null;
     categories: string[] | null;
     brand_keys: string[] | null;
     has_uncategorized: boolean | null;
-  }>(`
+  }>(
+    `
     WITH matching AS (
       SELECT match_variant.color, match_variant.size, NULLIF(BTRIM(p.category), '') AS category,
              CASE WHEN p.brand_id IS NULL OR b.is_no_brand = true THEN 'none'
@@ -30,7 +42,9 @@ export async function readInventoryFilterFacets(companyId: number, query: Return
            array_agg(DISTINCT category ORDER BY category) FILTER (WHERE category IS NOT NULL) AS categories,
            array_agg(DISTINCT brand_key ORDER BY brand_key) AS brand_keys,
            bool_or(category IS NULL) AS has_uncategorized
-    FROM matching`, where.params);
+    FROM matching`,
+    where.params
+  );
   const row = result.rows[0];
   return {
     colors: row?.colors ?? [],

@@ -13,8 +13,8 @@ import {
   findReplayedSettlement,
   gcSalesCashDebitBalance,
   listPaymentAccounts,
-} from "../server/routes/sp/golden-coast-cash-settlement/findReplayedSettlement";
-import type { DatabaseTransaction } from "../server/routes/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementRoutesValidatePaymentAccount";
+} from "../server/services/sp/golden-coast-cash-settlement/findReplayedSettlement";
+import type { DatabaseTransaction } from "../server/services/sp/golden-coast-cash-settlement/spGoldenCoastSalesCashSettlementValidatePaymentAccount";
 import {
   goldenCoastPhase10IdempotencyKey,
   type GoldenCoastPhase10SettlementInput,

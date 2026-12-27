@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { logger } from "../../lib/logger";
-import { getCompanyCutoverLock } from "./shared/spMigrationCutoverState";
+import { getCompanyCutoverLock } from "../../services/sp/shared/spMigrationCutoverState";
 
 const installedApps = new WeakSet<object>();
 

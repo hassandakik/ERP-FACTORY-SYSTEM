@@ -6,7 +6,7 @@
  * pool.
  */
 import { describe, expect, it } from "vitest";
-import { reserveFactoryTripPoReceipt } from "../server/routes/import/factoryDispatchPoImportReceipt";
+import { reserveFactoryTripPoReceipt } from "../server/services/import/factoryDispatchPoImportReceipt";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 describe("Factory dispatch PO import receipt reservation", () => {

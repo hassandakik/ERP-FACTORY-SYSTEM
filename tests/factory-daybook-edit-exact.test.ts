@@ -33,7 +33,7 @@ interface DbStub {
 
 const h = vi.hoisted(() => ({ d: null as DaybookFixture | null, writes: [] as unknown[] }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
   writeDaybookEntry: async (_d: unknown, e: unknown) => void h.writes.push(["daybook", e]),
   recalculateContainerCosts: async () => defined(h.d, "h.d").recalc,
 }));

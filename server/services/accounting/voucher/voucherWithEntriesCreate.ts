@@ -15,10 +15,10 @@ import { db, type DbTransaction } from "../../../db";
 import { captureEdgeVoucherTx } from "../../../edge/edgeVoucherOutbox";
 // Upward imports kept from the original route step; relocating server/routes/helpers
 // into services is a separate audit item (A6).
-import { logAudit } from "../../../routes/helpers/auditWriteAdapter";
+import { logAudit } from "../../helpers/auditWriteAdapter";
 import { buildVoucherChangesForCreate, snapshotVoucherEntries } from "../../helpers/auditHelpers";
 import { syncEmployeeBalancesFromEntries } from "../../helpers/employeeHelpers";
-import { getCurrentExchangeRate } from "../../../routes/helpers/exchangeRateHelpers";
+import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import { type PostingActor } from "../centralPostingEngine";
 import { postManualVoucherTx } from "../erp-voucher-posting/erpVoucherPosting";

@@ -15,10 +15,10 @@ import {
   planGoldenCoastPhase6SpecialLocationDeduction,
 } from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
 import { adjustSpInventoryAtomic } from "../../../services/sp/spInventoryIntegrity";
-import { getCurrentExchangeRate } from "../../helpers/exchangeRateHelpers";
+import { getCurrentExchangeRate } from "../../../services/helpers/exchangeRateHelpers";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../../../services/accounting/golden-coast/goldenCoastCutoverFifo";
-import { postGoldenCoastAutomaticHadiCollectionTx } from "./goldenCoastAutoHadi";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { postGoldenCoastAutomaticHadiCollectionTx } from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi";
+import { isGoldenCoastCompany } from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import {
   GoldenCoastPhase6RouteError,
   PHASE6_MAX_SALE_LINES,
@@ -28,7 +28,7 @@ import {
   resolvePhase6Accounts,
   resolveSpecialLocationConfig,
   type PersistedPostingResult,
-} from "./ensureCurrentInventoryLots";
+} from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
 import {
   consumeFifoLot,
   findReplayedSale,
@@ -107,17 +107,15 @@ export async function postGoldenCoastPosSale(
               actor,
             })
           : null;
-      const resolveAutomaticHadiCollectionPostings = () => automaticHadiCollection
+      const resolveAutomaticHadiCollectionPostings = () =>
+        automaticHadiCollection
           ? automaticHadiCollection.postings.map((item) => ({
               role: `hadi_collection_${item.role}`,
               voucher: item.voucher,
               entries: item.entries,
             }))
           : [];
-      const postings = [
-        ...replayed,
-        ...(resolveAutomaticHadiCollectionPostings()),
-      ];
+      const postings = [...replayed, ...resolveAutomaticHadiCollectionPostings()];
       return {
         replayed: true as const,
         postings,
@@ -179,7 +177,7 @@ export async function postGoldenCoastPosSale(
         username: req.session.username || "unknown",
         reason: "Golden Coast special-location deduction",
       });
-      const resolveExchangeRate = () => exchangeRate != null ? String(exchangeRate) : null;
+      const resolveExchangeRate = () => (exchangeRate != null ? String(exchangeRate) : null);
       const deductionRequest = buildGoldenCoastPhase6SpecialLocationDeductionPosting({
         plan: deductionPlan,
         gcSalesCashAccountId: accounts.gcSalesCashAccountId,

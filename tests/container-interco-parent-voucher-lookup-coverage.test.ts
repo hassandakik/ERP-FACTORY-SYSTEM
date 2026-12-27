@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { storage } from "../server/storage";
-import { containerHelpersStep } from "../server/routes/containers/containerHelpersStep";
+import { containerHelpersStep } from "../server/services/containers/containerHelpersStep";
 
 type StepInput = Parameters<typeof containerHelpersStep>[0];
 

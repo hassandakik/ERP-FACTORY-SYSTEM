@@ -4,15 +4,15 @@ import {
   postBalancedVoucherTx,
   type PostingActor,
 } from "../../services/accounting";
-import { withTransferCompanies } from "./transferRequestContext";
+import { withTransferCompanies } from "../../services/transfers/transferCompanyAccess";
 import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
 } from "../../services/accounting/zambia/zambiaIntercompanyTransfer";
-import { TransferRouteError } from "./transferErrors";
+import { TransferRouteError } from "../../services/transfers/transferErrors";
 import { transferRepository } from "../../services/transfers/transferRepository";
-import { parseInterCompanyTransferInput } from "./transferValidation";
-import { usdTransferVoucherNumber } from "./usdTransferVoucherNumber";
+import { parseInterCompanyTransferInput } from "../../services/transfers/transferValidation";
+import { usdTransferVoucherNumber } from "../../services/transfers/usdTransferVoucherNumber";
 
 const postingDependencies = createDatabasePostingDependencies();
 

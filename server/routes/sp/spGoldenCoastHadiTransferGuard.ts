@@ -18,8 +18,8 @@ import {
   type GoldenCoastPhase7PostingRole,
 } from "../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
-import { getCurrentExchangeRate } from "../helpers/exchangeRateHelpers";
-import { isGoldenCoastCompany } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { getCurrentExchangeRate } from "../../services/helpers/exchangeRateHelpers";
+import { isGoldenCoastCompany } from "../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 import { requireSpCompany } from "./spHelpers";
 import {
   GOLDEN_COAST_PHASE16_LEGACY_HADI_PATH,
@@ -35,7 +35,7 @@ import {
   validateCashAccount,
   type PersistedPostingResult,
 } from "../../services/sp/goldenCoastLegacyHadiRetiredPayload";
-import { findReplay, trackedHadiSalesCash } from "./spGoldenCoastHadiTransferGuardFindReplay";
+import { findReplay, trackedHadiSalesCash } from "../../services/sp/spGoldenCoastHadiTransferGuardFindReplay";
 import { validateRequest } from "../../lib/validateRequest";
 import { phase7TransferInput } from "./request-schemas/spGoldenCoastTransferSchemas";
 export {

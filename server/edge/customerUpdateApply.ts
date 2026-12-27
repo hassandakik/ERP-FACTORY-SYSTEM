@@ -14,7 +14,7 @@
 import type { PoolClient } from "pg";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCustomerTx, type CustomerPatch } from "../routes/customers/customerService";
-import { CustomerRouteError } from "../routes/customers/customerErrors";
+import { CustomerRouteError } from "../services/customers/customerErrors";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_CUSTOMER_EDIT_CLASH_CONFLICT,

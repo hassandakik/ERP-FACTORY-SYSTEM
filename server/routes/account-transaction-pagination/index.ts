@@ -9,10 +9,11 @@ import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { getCustomerByLedgerId } from "../../lib/factoryCustomerLedger";
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import type { StatementPage } from "./_helpers";
-import { dateContext, exposePaginationHeaders, parseContinuousWindow, PAGE_SIZES, wantsContinuous } from "./_helpers";
-import { runVoucherEntryStatement } from "./voucherEntryStatement";
-import { runCustomerBalanceStatement } from "./customerBalanceStatement";
+import type { StatementPage } from "../../services/account-transaction-pagination/_helpersTypes";
+import { dateContext, exposePaginationHeaders, parseContinuousWindow, wantsContinuous } from "./_helpers";
+import { PAGE_SIZES } from "../../services/account-transaction-pagination/statementPages";
+import { runVoucherEntryStatement } from "../../services/account-transaction-pagination/voucherEntryStatement";
+import { runCustomerBalanceStatement } from "../../services/account-transaction-pagination/customerBalanceStatement";
 import { readPropertiesFreightStatement } from "../../services/intercompany/read-freight-statement/readPropertiesFreightStatement";
 import { ContinuousCursorError } from "../../lib/continuousCursor";
 

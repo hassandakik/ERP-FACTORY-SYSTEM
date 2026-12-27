@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { requireFactoryTabAccess } from "../../../../lib/factoryAccessControl";
-import { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
+import { loadFactoryLoadingDispatchComparisonSnapshot } from "../../../../services/factory/customer-orders/loadingDispatchComparisonData";
 import { evaluate, getScope, refusal, sendFailure } from "./loadingDispatchLifecycleHelpers";
 
 export const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");

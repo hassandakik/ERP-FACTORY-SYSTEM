@@ -8,7 +8,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deductReceivedInput, updateCostInput } from "./rawStockWriteRouteSchemas";
 import { FACTORY_RAW_COST_UPDATE_RETIRED_MESSAGE } from "../../../services/factory/bale-recost/baleRecost";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { FactoryFxRateRequiredError, factoryDocumentRate } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryContainers, factoryRawStock, factoryRawMaterialAdjustments } from "@shared/schema";

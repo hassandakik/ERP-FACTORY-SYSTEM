@@ -11,6 +11,7 @@ import { toMoney } from "../../../lib/money";
 import { ZERO, amountOrZero, type SupplierStock } from "./rawStockReceiptRoutesTypes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
+import { accumulatePreviousCost } from "../../../services/factory/raw-stock/loadRawStockSupplierMap";
 
 export async function loadRawStockSupplierMap(req: Request, res: Response) {
   const companyId = getCompanyId(req);
@@ -147,27 +148,6 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     updateSupplierMap();
   }
   return { done: false as const, companyId, supplierCategoryMap, supplierLockedRateMap, results, supplierMap };
-}
-
-function accumulatePreviousCost(
-  existing: SupplierStock,
-  received: Decimal,
-  costPerKg: Decimal,
-  costPerKgUsd: Decimal,
-  used: Decimal
-) {
-  const prevTotalCost = existing._totalReceived.times(existing._avgCostPerKg);
-  const newTotalCost = received.times(costPerKg);
-  const prevTotalCostUsd = existing._totalReceived.times(existing._avgCostPerKgUsd);
-  const newTotalCostUsd = received.times(costPerKgUsd);
-  existing._totalReceived = existing._totalReceived.plus(received);
-  existing._totalUsed = existing._totalUsed.plus(used);
-  existing._avgCostPerKg = existing._totalReceived.gt(0)
-    ? prevTotalCost.plus(newTotalCost).div(existing._totalReceived)
-    : ZERO;
-  existing._avgCostPerKgUsd = existing._totalReceived.gt(0)
-    ? prevTotalCostUsd.plus(newTotalCostUsd).div(existing._totalReceived)
-    : ZERO;
 }
 
 function getCompanyId(req: Request) {

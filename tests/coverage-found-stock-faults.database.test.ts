@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
 import { utcToday } from "../server/lib/dateUtils";
-import { planQuickAdjustmentCoreTx } from "../server/routes/inventory/inventoryQuickAdjustCore";
+import { planQuickAdjustmentCoreTx } from "../server/services/inventory/inventoryQuickAdjustCore";
 import { replayAuthorizationContext } from "../server/services/accounting/shared/replayAuthorizationContext";
 import { updateStockAdjustmentItem, updateStockTransferItem } from "../server/storage/stock-ops/cost-prices";
 import { stockRows } from "./helpers/money99bStock";

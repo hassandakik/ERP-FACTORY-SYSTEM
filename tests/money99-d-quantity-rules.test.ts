@@ -19,10 +19,10 @@ import { defaultPlanName } from "../server/routes/factory/stock-allocation-v5/co
 import { verifyWeight } from "../server/routes/factory/stock/stockEntryValues";
 import { parseLocationIdQuery } from "../server/routes/factory/stock/stockQueryRouteHelpers";
 import { computeSettlementCurrencyGroups } from "../server/services/factory/suppliers/balance/computeSettlementCurrencyGroups";
-import { canonicalFactoryTripPayloadFingerprint } from "../server/routes/import/factoryDispatchPoImportReceipt";
-import type { PoImportPreviewItem } from "../server/routes/import/po-import-preview";
+import { canonicalFactoryTripPayloadFingerprint } from "../server/services/import/factoryDispatchPoImportReceipt";
+import type { PoImportPreviewItem } from "../server/services/import/po-import-preview";
 import { buildMovementDrill } from "../server/routes/inventory-movement/buildMovementDrill";
-import { parseQuickAdjustmentInput } from "../server/routes/inventory/inventoryRequestContext";
+import { parseQuickAdjustmentInput } from "../server/services/inventory/inventoryInput";
 import { offlineDaybookRow } from "../server/routes/voucher/daybookPaginationModels";
 import { rows } from "../server/routes/vouchers/adminPostUpdateStockTransferRevisionRouteHelpers";
 import { toMoney } from "../server/lib/money";

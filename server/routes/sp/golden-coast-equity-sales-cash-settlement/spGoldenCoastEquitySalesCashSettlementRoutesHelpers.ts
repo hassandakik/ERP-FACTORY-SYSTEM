@@ -16,7 +16,7 @@ import {
   conservativePayable,
   creditBalance,
   resolveAccounts,
-} from "./spGoldenCoastEquitySalesCashSettlementRoutesCreditBalance";
+} from "../../../services/sp/golden-coast-equity-sales-cash-settlement/spGoldenCoastEquitySalesCashSettlementCreditBalance";
 
 export const respondKnownError = knownErrorReply(
   [

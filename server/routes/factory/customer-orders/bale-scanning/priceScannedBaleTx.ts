@@ -9,7 +9,7 @@ import { evaluateProformaArticleCapacity } from "../../../../services/factory/cu
 import { customerProformaLines } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { resultRows } from "../../../../lib/queryResult";
-import { resolveScannedBalePrice } from "./scannedBalePrice";
+import { resolveScannedBalePrice } from "../../../../services/factory/customer-orders/bale-scanning/scannedBalePrice";
 import type { BaleScanContext, BaleScanStop, BaleScanTx, ScannedLoadingBale } from "./orderBaleScanTypes";
 
 /** Prices the bale for this order and applies the proforma capacity rules. */

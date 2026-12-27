@@ -14,7 +14,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { updateActiveJournalTx } from "./updateActiveJournalTx";
+import { updateActiveJournalTx } from "../../services/vouchers/updateActiveJournalTx";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "../../services/vouchers/journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";

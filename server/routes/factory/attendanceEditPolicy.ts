@@ -5,18 +5,14 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users, userCompanyRoles } from "@shared/schema";
 import { verifyPasswordBcryptOnly } from "../helpers/passwordHelpers";
-import { factoryLocalDate, isCurrentFactoryMonthToDate } from "@shared/factoryLocalDate";
-
-/** Server-enforced Beirut calendar date, including DST changes. */
-export function factoryAttendanceToday(): string {
-  return factoryLocalDate();
-}
-
-export function isValidAttendanceDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
+import { isCurrentFactoryMonthToDate } from "@shared/factoryLocalDate";
+import {
+  factoryAttendanceToday,
+  type AttendanceAdminCredentials,
+  type AttendanceApprover,
+  isValidAttendanceDate,
+  lacksAdminAccess,
+} from "../../services/factory/attendanceEditPolicy";
 
 /**
  * Step-up password verification is deliberately online-only and rate limited.
@@ -45,17 +41,6 @@ export const attendanceApprovalRateLimiter = rateLimit({
       message: "Too many attendance Admin approval attempts. Try again later.",
     }),
 });
-
-export type AttendanceAdminCredentials = {
-  adminUsername?: unknown;
-  adminPassword?: unknown;
-};
-
-export type AttendanceApprover = {
-  id: string;
-  username: string;
-  authorizationMethod: "admin_password" | "authenticated_role";
-};
 
 /**
  * Returns undefined after sending a rejection, null for same-day records,
@@ -139,8 +124,4 @@ export async function requireAttendanceEditApproval(
     return undefined;
   }
   return { id: admin.id, username: admin.username, authorizationMethod: "admin_password" };
-}
-
-function lacksAdminAccess(admin: { id: string; username: string; password: string; active: boolean; role: string }) {
-  return !admin || !admin.active || !hasRolePermission(admin.role, "company.admin");
 }

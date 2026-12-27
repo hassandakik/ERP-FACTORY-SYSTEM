@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
-import { findOrCreateLedgerAccount } from "../server/routes/rental/shared/ledger";
+import { findOrCreateLedgerAccount } from "../server/services/rental/shared/rentalLedgerAccounts";
 import { allocateRentalPaymentGroup } from "../server/services/rental/allocateRentalPaymentGroup";
 import { postScheduledGroup } from "../server/services/rental/rentalPaymentPostingServicePostScheduledGroup";
 import { rowInserter } from "./helpers/insertRow";

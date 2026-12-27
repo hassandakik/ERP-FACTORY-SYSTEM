@@ -34,7 +34,7 @@ import { moneyString, parseMoneyInput } from "../../lib/money";
 import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
-export { resolveBonusSalesCompanyId } from "./registerPayrollBonusCalculationRoutes";
+export { resolveBonusSalesCompanyId } from "../../services/erp-payroll/payrollBonusCalculationData";
 
 export interface BonusLocationOption {
   id: number;

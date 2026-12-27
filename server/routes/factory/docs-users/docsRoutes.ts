@@ -10,7 +10,7 @@ import { sendHttpError } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { sanitiseFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
-import { verifySupervisorPassword } from "../helpers/_helpers";
+import { verifySupervisorPassword } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { users, userCompanyRoles, containerDocumentTypes, containerDocuments } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";

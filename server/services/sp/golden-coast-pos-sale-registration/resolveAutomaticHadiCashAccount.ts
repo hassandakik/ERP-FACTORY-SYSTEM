@@ -1,4 +1,4 @@
-// Extracted from server/routes/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi.ts to keep that module under the source-size cap.
+// Extracted from server/services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi.ts to keep that module under the source-size cap.
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { accountingPostingRequests, bankAccounts, ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";

@@ -36,7 +36,7 @@ import { createCustomerTx } from "../server/routes/customers/customerService";
 import { translatePhase9PcRecords } from "../server/edge/pcRecordMap.mjs";
 import { pcRecordKey, resolveConflict } from "../scripts/pc-sync/local/outbox.mjs";
 import { readPhase9PcRecordMapping } from "../server/edge/pcRecordMap.mjs";
-import { capturePcCustomerCreateTx } from "../server/routes/customers/customerPcCapture";
+import { capturePcCustomerCreateTx } from "../server/services/customers/customerPcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";

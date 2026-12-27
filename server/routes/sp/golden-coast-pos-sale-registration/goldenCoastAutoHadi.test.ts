@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { GoldenCoastPhase6AutoHadiError, selectGoldenCoastAutomaticHadiCashAccount } from "./goldenCoastAutoHadi";
+import {
+  GoldenCoastPhase6AutoHadiError,
+  selectGoldenCoastAutomaticHadiCashAccount,
+} from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi";
 
 describe("Golden Coast Phase 6 automatic HADI cash routing", () => {
   it("prefers the single active HADI Cash ledger over bank fallbacks", () => {

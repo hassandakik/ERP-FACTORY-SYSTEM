@@ -8,7 +8,7 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyMonthlyLedger } from "@shared/schema";
 import { contractBillingSchedule, expectedDueAsOf } from "./contractBillingSchedule";
 import { toMoney } from "../../../lib/money";
-import type { RentalModule } from "../shared/ledger";
+import type { RentalModule } from "../../../services/rental/shared/rentalLedgerAccounts";
 import { loadRentalPaymentTotals } from "../../../services/rental/units-contracts/loadRentalPaymentTotals";
 
 /**

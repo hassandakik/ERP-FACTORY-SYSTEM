@@ -23,7 +23,7 @@ import {
   sendVoucherCorrectionRefusal,
 } from "../../services/accounting/voucherCorrection";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { journalBaseTotal, journalRate, journalTotals } from "./syncJournalToOrderCharge";
+import { journalBaseTotal, journalRate, journalTotals } from "../../services/vouchers/syncJournalToOrderCharge";
 import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";

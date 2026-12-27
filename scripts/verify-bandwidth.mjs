@@ -32,11 +32,11 @@ const accountingGuard = read("client/src/lib/accountingRequestFetchGuard.ts");
 const apiBridge = read("server/runtime/apiPagination.mjs");
 const inventoryRoutes = [
   read("server/routes/inventory/inventoryRoutes.ts"),
-  read("server/routes/inventory/inventoryQueryService.ts"),
+  read("server/services/inventory/inventoryQueryService.ts"),
 ].join("\n");
 const readMicrocache = read("server/routes/performance/readMicrocache.ts");
 const supplierBatcher = read("server/services/performance/supplierVoucherEntryBatcher.ts");
-const supplierBalanceHelpers = read("server/routes/helpers/supplierBalanceHelpers.ts");
+const supplierBalanceHelpers = read("server/services/helpers/supplierBalanceContext.ts");
 
 requireText(serviceWorker, "HASHED_ASSET_RE", "Hashed production assets must be identified.");
 requireText(serviceWorker, "cacheFirstHashedAsset(request, event)", "Hashed assets must use cache-first loading.");

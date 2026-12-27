@@ -1,4 +1,4 @@
-import type { Offer } from "./productionBonusCheckoutRoutesCreditedCategories";
+import type { Offer } from "../../../services/factory/staff-tracking/productionBonusCreditedCategories";
 // Extracted from ./productionBonusCheckoutRoutes.ts
 import type { Express, Request, Response } from "express";
 import { bonusServerText } from "../../../i18n/productionBonusCheckoutMessages";
@@ -11,8 +11,9 @@ import { errorStatus, translateDatabaseError } from "../../../lib/httpHandlers";
 import { targetBonusValidRange } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { postTargetBonusPaymentsInTransaction } from "../../../services/factory/target-bonus-payment/targetBonusPaymentService";
 import { parseTargetBonusPaymentCommand } from "../../../services/factory/targetBonusPaymentPolicy";
-import { actor, allowed, company, fail, guard, rows, usd } from "./productionBonusCheckoutRoutesCreditedCategories";
-import { calculateOffers } from "./productionBonusCheckoutRoutesCalculateOffers";
+import { actor, allowed, company } from "./productionBonusCheckoutRoutesCreditedCategories";
+import { fail, guard, rows, usd } from "../../../services/factory/staff-tracking/productionBonusCreditedCategories";
+import { calculateOffers } from "../../../services/factory/staff-tracking/productionBonusCheckoutCalculateOffers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 

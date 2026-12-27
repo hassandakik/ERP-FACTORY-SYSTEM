@@ -20,7 +20,7 @@ import {
   loadCombinedInvoicePlanTx,
   finalizeCombinedInvoiceTx,
   type CombinedInvoiceScope,
-} from "./loadingDispatchCombinedInvoiceService";
+} from "../../../../services/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { finalizeCombinedInvoiceInput } from "../shared/loadingDispatchWriteSchemas";
 import { sendHttpError } from "../../../../lib/httpHandlers";

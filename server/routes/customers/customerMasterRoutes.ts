@@ -3,7 +3,8 @@ import type { Express } from "express";
 
 import { requireAuth, requireNonPOS } from "../../auth";
 import { sendCustomerRouteError } from "./customerErrors";
-import { getActiveCustomerCompanyId, getCustomerAuditActor, parseCustomerId } from "./customerRequestContext";
+import { getActiveCustomerCompanyId, getCustomerAuditActor } from "./customerRequestContext";
+import { parseCustomerId } from "../../services/customers/customerInput";
 import { customerService } from "./customerService";
 import { logger } from "../../lib/logger";
 import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";

@@ -77,7 +77,7 @@ vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
 vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal", () => ({
   matchGoldenCoastOwnerWithdrawalJournal: async () => null,
 }));
-vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
+vi.mock("../server/services/vouchers/centralJournalCreateHelpers", () => ({
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM: "GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM",
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE: "Confirm the template",
   syncJournalToOrderCharge: async () => undefined,
@@ -93,7 +93,7 @@ vi.mock("../server/services/accounting/journalVoucherPosting", () => ({
   checkJournalVoucherInput: () => undefined,
   JournalVoucherInputError: class extends Error {},
 }));
-vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
+vi.mock("../server/services/factoryWhatsappData", () => ({
   checkAccountWhatsAppRule: async () => ({ prompt: false }),
 }));
 // These dependencies own the accounting transactions. The real route still

@@ -23,17 +23,17 @@ import {
 } from "../../../services/accounting/golden-coast/goldenCoastExistingPositionCarryForward";
 import { GOLDEN_COAST_CUTOVER_DATE } from "../../../services/accounting/golden-coast/goldenCoastCutoverFifo";
 import { requireSpCompany } from "../spHelpers";
-import { isGoldenCoastCompany } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import { isGoldenCoastCompany } from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
+import { recordCarryForwardAudit } from "./spGoldenCoastExistingPositionCarryForwardRoutesHelpers";
 import {
   loadInventory,
   loadOtwContainers,
   loadExistingVoucher,
   loadExistingPhase3Voucher,
   loadExistingBridge,
-  recordCarryForwardAudit,
   type DatabaseTransaction,
   type PersistedPostingResult,
-} from "./spGoldenCoastExistingPositionCarryForwardRoutesHelpers";
+} from "../../../services/sp/golden-coast-existing-position-carry-forward/spGoldenCoastExistingPositionCarryForwardHelpers";
 import { z } from "zod";
 import { validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { spWriteFields } from "../request-schemas/spRequestSchemas";

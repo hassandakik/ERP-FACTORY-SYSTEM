@@ -9,7 +9,9 @@ import type { Request, Response } from "express";
 const state = vi.hoisted(() => ({ updates: [] as Array<Record<string, unknown>> }));
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: async () => undefined }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({
+  recalculateOrderTotals: async () => undefined,
+}));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const rowsFor = (table: never) => {

@@ -6,7 +6,7 @@
  */
 import Decimal from "decimal.js";
 import { assertApprovedZmwVoucherRate } from "./zambiaVoucherRatePolicy";
-import { TransferRouteError } from "../../../routes/transfers/transferErrors";
+import { TransferRouteError } from "../../transfers/transferErrors";
 import { sha256Hex } from "../../../lib/sha256";
 
 /**

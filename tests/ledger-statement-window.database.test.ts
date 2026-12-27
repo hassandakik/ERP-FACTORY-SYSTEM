@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import { expect, it } from "vitest";
 import { pool } from "../server/db";
 import { runWithPinnedDbClient } from "../server/lib/pinnedDbClient";
-import { runVoucherEntryStatement } from "../server/routes/account-transaction-pagination/voucherEntryStatement";
+import { runVoucherEntryStatement } from "../server/services/account-transaction-pagination/voucherEntryStatement";
 import { defined } from "@shared/defined";
 
 async function seedStatement(client: PoolClient) {

@@ -6,10 +6,7 @@ import { connectorTransaction } from "./connectorTransaction";
 import { writeAuditEvent } from "../audit";
 import { factoryBales, customerProformas } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
-import {
-  deletePreStockBalesAsActorTx,
-  lockPriorityScanQueueTx,
-} from "../../routes/factory/bales/baleStatusWriteGuards";
+import { deletePreStockBalesAsActorTx, lockPriorityScanQueueTx } from "../factory/bales/baleStatusWriteGuards";
 import { correctBaleWeightTx } from "../../routes/factory/bales/registerBaleWorkerAndWeightRoutes";
 import { isValueNeutralBaleDelete } from "../factory/baleStatusPolicy";
 import { saveProformaTx } from "../../routes/factory/customer-proformas/proformas";

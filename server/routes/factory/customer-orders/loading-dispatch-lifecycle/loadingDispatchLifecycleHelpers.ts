@@ -11,7 +11,7 @@ import { resultRows } from "../../../../lib/queryResult";
 import { logger } from "../../../../lib/logger";
 import { compareFactoryLoadingDispatch } from "../../../../services/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 import { assessFactoryLoadingDispatchClose } from "./loadingDispatchClosePolicy";
-import type { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
+import type { loadFactoryLoadingDispatchComparisonSnapshot } from "../../../../services/factory/customer-orders/loadingDispatchComparisonData";
 import { sha256Hex } from "../../../../lib/sha256";
 import { sendHttpError } from "../../../../lib/httpHandlers";
 

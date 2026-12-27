@@ -15,7 +15,7 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createAndPrintInput } from "./balesPressingRoutesSchemas";
 
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { registerFactoryMixBatchRoutes } from "../mix-batches";

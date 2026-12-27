@@ -11,11 +11,11 @@ import { requireAuth } from "../../auth";
 import { buildMovementDrill } from "./buildMovementDrill";
 
 import { dayBefore, fetchStockMovements } from "./_helpers";
+import { registerInventoryMovementSummaryRoutes } from "./registerInventoryMovementSummaryRoutes";
 import {
-  registerInventoryMovementSummaryRoutes,
   inventoryMovementLimiter,
   getInventoryMovementBalanceAsOf,
-} from "./registerInventoryMovementSummaryRoutes";
+} from "../../services/inventory-movement/inventoryMovementSummaryData";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
 function resolveDrillDates({

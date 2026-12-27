@@ -13,7 +13,7 @@ import {
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   resolvePriorityScanArticleTarget,
 } from "../server/services/factory/customer-orders/priority-scan-queue/priorityScanQueue";
-import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { reversePriorityAllocationForDeletedBaleTx } from "../server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
 

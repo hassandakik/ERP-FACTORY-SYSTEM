@@ -14,7 +14,8 @@ import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines } from "@shared/schema";
 import { syncProformaReservations } from "../../../services/factory/stock-allocation-v2/_stockReservationHelper";
 
-import { buildLoadingSummary, getCompanyId } from "./_helpers";
+import { getCompanyId } from "./_helpers";
+import { buildLoadingSummary } from "../../../services/factory/invoice-loading/invoiceLoadingRecords";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";

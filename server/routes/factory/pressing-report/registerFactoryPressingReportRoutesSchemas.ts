@@ -2,7 +2,10 @@
 import { z } from "zod";
 import { pressingSavedViewSchema } from "@shared/pressingReportContracts";
 import { emptyBody, emptyQuery, stringIdParams, type RequestSchemas } from "../../../lib/validateRequest";
-import { pressingTargetKgSchema, pressingWeeklyScheduleInputSchema } from "./pressingHourlyTargetRules";
+import {
+  pressingTargetKgSchema,
+  pressingWeeklyScheduleInputSchema,
+} from "../../../services/factory/pressing-report/pressingHourlyTargetRules";
 
 const pressingCalendarDay = z
   .string()

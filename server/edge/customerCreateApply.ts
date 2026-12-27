@@ -24,7 +24,7 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createCustomerTx } from "../routes/customers/customerService";
-import { CustomerRouteError } from "../routes/customers/customerErrors";
+import { CustomerRouteError } from "../services/customers/customerErrors";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_CUSTOMER_DUPLICATE_CONFLICT, type Phase9CustomerCreateFields } from "./customerCreateEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";

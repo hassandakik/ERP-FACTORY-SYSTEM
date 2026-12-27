@@ -13,7 +13,7 @@ import { dispatchNotification } from "../../../../lib/notificationService";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../helpers/_helpers";
+import { writeDaybookEntry } from "../../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBales, customerOrders, customerOrderBales, locations, factoryDaybookEntries } from "@shared/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { freezeCanonicalInvoiceDocument } from "../../../../services/invoice-document/factoryInvoiceDocumentService";

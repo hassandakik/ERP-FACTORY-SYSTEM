@@ -13,11 +13,11 @@ import {
 
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
-import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { allocateAutomaticPriorityBaleTx } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { recordAutomaticDailyScansTx } from "../../../services/factory/daily-scan/factoryDailyScanPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryMixBatches, stockItems } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";

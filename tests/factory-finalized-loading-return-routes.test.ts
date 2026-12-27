@@ -104,7 +104,7 @@ vi.mock("../server/lib/httpHandlers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/lib/httpHandlers")>()),
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: h.recalc }));
+vi.mock("../server/services/factory/helpers/factoryRecordHelpers", () => ({ recalculateOrderTotals: h.recalc }));
 vi.mock("../server/services/factory/customer-orders/shared/orderChargeLedger", () => ({
   lockCustomerOrderTx: h.lockOrder,
   syncOrderTotalsTx: h.syncTotals,
@@ -113,7 +113,7 @@ vi.mock("../server/services/factory/dispatchTripFinancialGuards", () => ({
   hasAnyPhysicalDispatchTx: h.physicalDispatch,
   hasLiveFinancialTripTx: h.postedTrip,
 }));
-vi.mock("../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation", () => ({
+vi.mock("../server/services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation", () => ({
   reversePriorityAllocationForDeletedBaleTx: h.priorityUndo,
 }));
 vi.mock("../server/services/factory/customer-orders/priority-scan-queue/priorityScanQueue", () => ({

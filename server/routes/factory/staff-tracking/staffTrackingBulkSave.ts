@@ -8,8 +8,11 @@ import {
 } from "../../../services/factory/productionBonusCategoryCapture";
 import { resultRows } from "../../../lib/queryResult";
 import { sqlArray } from "../../../lib/sqlArray";
-import { logAudit } from "../../helpers/auditWriteAdapter";
-import { loadPreviousDailyCarry, loadProducedByWorker } from "./factoryStaffTrackingQueries";
+import { logAudit } from "../../../services/helpers/auditWriteAdapter";
+import {
+  loadPreviousDailyCarry,
+  loadProducedByWorker,
+} from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 import type { validateStaffTrackingBulkRequest } from "./validateStaffTrackingBulkRequest";
 
 /** The validated bulk request. */

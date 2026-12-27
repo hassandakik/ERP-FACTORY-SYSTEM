@@ -14,7 +14,7 @@ import { db } from "../../../db";
 import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { requireAuth } from "../../../auth";
 import { adjustInventory } from "../../../inventoryHelper";
-import { writeDaybookEntry } from "../helpers/_helpers";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
 import { factoryBaleProducts, factoryBales, stockItems } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";

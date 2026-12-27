@@ -1,7 +1,7 @@
 // Extracted from ./spMigrationFinalCutoverRoutesFinalizeCutover.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { pn } from "../migration-rehearsal/spMigrationRehearsalCommon";
+import { pn } from "../../../services/sp/migration-rehearsal/spMigrationRehearsalCommonHelpers";
 import { firstRow } from "../../../lib/queryResult";
 import { type TargetLiveActivity } from "./writeGuard";
 

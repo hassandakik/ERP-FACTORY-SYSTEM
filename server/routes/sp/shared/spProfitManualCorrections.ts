@@ -2,7 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
-import type { DbLike } from "../golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
+import type { DbLike } from "../../../services/sp/golden-coast-cutover-fifo/spGoldenCoastCutoverFifoHelpers";
 
 /**
  * Append-only, company/month-scoped developer profit corrections.

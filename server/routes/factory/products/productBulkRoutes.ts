@@ -15,7 +15,7 @@ import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
-import { bulkUpdatePricesInput, mergeProductsInput } from "./factoryProductRouteSchemas";
+import { bulkUpdatePricesInput, mergeProductsInput } from "../../../services/factory/products/factoryProductSchemas";
 import { registerProductBulkEditRoutes } from "./registerProductBulkEditRoutes";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { mergeFactoryProducts } from "../../../services/factory/mergeFactoryProducts";

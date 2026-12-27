@@ -8,8 +8,8 @@ import {
   enforceSupplierCompanyQuery,
   getActiveSupplierCompanyId,
   getSupplierAuditActor,
-  parseSupplierId,
 } from "./suppliers/supplierRequestContext";
+import { parseSupplierId } from "../services/suppliers/supplierInput";
 import { supplierService } from "./suppliers/supplierService";
 import { requireCreateOnlyVerifiedCreate } from "../services/security/createOnlyVerifiedCreates";
 import { validateRequest } from "../lib/validateRequest";

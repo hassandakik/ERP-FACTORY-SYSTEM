@@ -6,7 +6,7 @@ import {
   daybookColumnKinds,
   type DaybookColumnField,
 } from "@shared/daybookColumnHeaders";
-import type { DaybookBind } from "./daybookPaginationQueries";
+import type { DaybookBind } from "./daybookPaginationModels";
 import { defined } from "@shared/defined";
 
 const expressions: Record<DaybookColumnField, string> = {

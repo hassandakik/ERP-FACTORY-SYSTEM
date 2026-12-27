@@ -12,7 +12,7 @@ import {
   type TrackingPage,
   type TrackingStatus,
 } from "./factoryStaffTrackingValueHelpers";
-import { loadWorkerGroupNames, STATUSES } from "./factoryStaffTrackingQueries";
+import { loadWorkerGroupNames, STATUSES } from "../../../services/factory/staff-tracking/factoryStaffTrackingQueries";
 export async function loadStaff(companyId: number, page: TrackingPage, periodType: PeriodType, periodStart: string) {
   const { workerIds, workerJoinDates, employeeIds } = await trackingRoster(companyId);
   const workerGroupNames = await loadWorkerGroupNames(companyId);

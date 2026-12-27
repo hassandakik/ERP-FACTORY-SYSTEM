@@ -3,11 +3,8 @@ import { pool } from "../../db";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { matchMhdItems, type MhdIdentity } from "../reports/mhdItemMatching";
 import { mhdIdentitySql } from "../reports/mhdIdentityQuery";
-import {
-  reportLocations,
-  type ItemMarketAnalysisContext,
-  type ItemMarketCompany,
-} from "../../routes/stats/itemMarketAnalysisCompanySections";
+import { reportLocations, type ItemMarketAnalysisContext } from "../../routes/stats/itemMarketAnalysisCompanySections";
+import type { ItemMarketCompany } from "./itemMarketAnalysisCompanySections";
 
 export function readMhdMatches(context: ItemMarketAnalysisContext, companies: ItemMarketCompany[]) {
   const { activeCompanyId, companyIds, filters } = context;

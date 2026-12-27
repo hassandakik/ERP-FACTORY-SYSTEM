@@ -4,7 +4,6 @@ import { parseId } from "../../../../lib/parseId";
 import { db } from "../../../../db";
 import {
   factoryBaleProducts,
-  factoryBales,
   customerProformaLines,
   customerOrders,
   customerOrderBales,
@@ -13,6 +12,7 @@ import {
 import { eq, and, inArray } from "drizzle-orm";
 import { sendNoCompanySelected } from "../../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../../helpers/resolveActiveCompanyId";
+import { loadOrderBales } from "../../../../services/factory/customer-orders/pdf-export/loadOrderLoadingStatus";
 
 export async function loadOrderLoadingStatus(req: Request, res: Response) {
   const companyId = resolveActiveCompanyId(req);
@@ -92,24 +92,4 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
     }
   }
   return { done: false as const, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
-}
-
-function loadOrderBales() {
-  return db
-    .select({
-      id: customerOrderBales.id,
-      baleId: customerOrderBales.baleId,
-      orderBaleArticleCode: customerOrderBales.articleCode,
-      baleName: customerOrderBales.baleName,
-      baleArticleCode: factoryBales.articleCode,
-      baleProductId: factoryBales.productId,
-      baleProductName: factoryBales.productName,
-      baleReferenceNumber: factoryBales.referenceNumber,
-      baleCode: factoryBales.baleCode,
-      productArticleCode: factoryBaleProducts.articleCode,
-      productName: factoryBaleProducts.name,
-    })
-    .from(customerOrderBales)
-    .leftJoin(factoryBales, eq(customerOrderBales.baleId, factoryBales.id))
-    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id));
 }

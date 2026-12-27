@@ -13,7 +13,10 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { requireAuth } from "../../../auth";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createLoadingInput } from "./customerProformaRouteSchemas";
-import { createLoadingFromProformaAtomically, CreateLoadingFromProformaError } from "./createLoadingAtomic";
+import {
+  createLoadingFromProformaAtomically,
+  CreateLoadingFromProformaError,
+} from "../../../services/factory/customer-proformas/createLoadingAtomic";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 
 export function registerFactoryCustomerProformaLoadingRoutes(app: Express) {

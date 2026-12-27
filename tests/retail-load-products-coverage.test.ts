@@ -9,15 +9,15 @@ import type { PoolClient, QueryResult } from "pg";
 import type { Request } from "express";
 
 import { db } from "../server/db";
+import { filterProducts } from "../server/routes/retailRoutesLoadProducts";
 import {
   asNumber,
   assertUniqueBarcodes,
-  filterProducts,
   loadProducts,
   normalize,
   resolveBrand,
   validateLocations,
-} from "../server/routes/retailRoutesLoadProducts";
+} from "../server/services/retailLoadProducts";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { defined } from "@shared/defined";
 

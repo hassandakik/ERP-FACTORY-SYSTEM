@@ -9,8 +9,8 @@ import {
   attendanceWorkerConflict,
   loadAttendanceSheet,
   saveAttendanceBatchTx,
-} from "../../routes/factory-attendance/factoryAttendanceDailyBatch";
-import { factoryAttendanceToday } from "../../routes/factory/attendanceEditPolicy";
+} from "../factory-attendance/factoryAttendanceDailyBatch";
+import { factoryAttendanceToday } from "../factory/attendanceEditPolicy";
 import { writeAuditEvent } from "../audit/auditService";
 import { factoryAttendance } from "@shared/schema";
 import type { FactoryBinding } from "hmd-system-connector/factory";

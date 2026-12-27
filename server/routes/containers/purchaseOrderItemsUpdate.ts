@@ -7,7 +7,7 @@ import { containers, containerCharges, vouchers, voucherEntries } from "@shared/
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { HttpError } from "../../lib/httpHandlers";
-import { syncIntercoParentVoucher } from "./containerHelpers";
+import { syncIntercoParentVoucher } from "../../services/containers/containerHelpers";
 import { syncPurchaseOrderGitTx } from "../../services/accounting/perpetualInventory/stockReceipts";
 import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";

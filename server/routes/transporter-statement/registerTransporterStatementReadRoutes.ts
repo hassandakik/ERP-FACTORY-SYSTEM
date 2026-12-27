@@ -15,7 +15,7 @@ import {
   loadContainerPlates,
   loadTransporterPaymentTermsDays,
   loadTransporterStatementEntries,
-} from "./transporterStatementLedger";
+} from "../../services/transporter-statement/transporterStatementLedger";
 import { windowTransporterStatement } from "./transporterStatementPeriod";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 

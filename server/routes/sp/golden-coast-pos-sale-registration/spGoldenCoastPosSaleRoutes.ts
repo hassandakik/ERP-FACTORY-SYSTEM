@@ -7,11 +7,15 @@ import { GoldenCoastPhase5SaleError } from "../../../services/accounting/golden-
 import { GoldenCoastPhase6DeductionError } from "../../../services/accounting/golden-coast/goldenCoastSpecialLocationDeduction";
 import { GoldenCoastPhase7TransferError } from "../../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { respondToSpInventoryIntegrityError } from "../../../services/sp/spInventoryIntegrity";
-import { GoldenCoastPhase6AutoHadiError } from "./goldenCoastAutoHadi";
+import { GoldenCoastPhase6AutoHadiError } from "../../../services/sp/golden-coast-pos-sale-registration/goldenCoastAutoHadi";
 import { requireSpCompany } from "../spHelpers";
-import { GoldenCoastPhase6RouteError } from "./ensureCurrentInventoryLots";
+import { GoldenCoastPhase6RouteError } from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
 import { postGoldenCoastPosSale } from "./postGoldenCoastPosSale";
-export { PHASE6_READINESS_PATH, PHASE6_SALE_PATH, phase6RequestBudget } from "./ensureCurrentInventoryLots";
+export {
+  PHASE6_READINESS_PATH,
+  PHASE6_SALE_PATH,
+  phase6RequestBudget,
+} from "../../../services/sp/golden-coast-pos-sale-registration/ensureCurrentInventoryLots";
 export { handleReadiness } from "./spGoldenCoastPosSaleRoutesHandleReadiness";
 
 const respondKnownError = knownErrorReply([
