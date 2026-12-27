@@ -189,7 +189,7 @@ describe("barcode lookup page behavior", () => {
     expect(screen.getByTestId("bale-status")).toHaveTextContent("IN_STOCK");
     // Prefers the stock-entry date (08-10) over finalizedAt (08-11), formatted
     // the way the page formats dates.
-    expect(screen.getByText(`Date Produced:${new Date("2026-08-10").toLocaleDateString()}`)).toBeInTheDocument();
+    expect(screen.getByText("Date Produced:08/10/2026")).toBeInTheDocument();
   });
 
   it("auto-detects article mode and lists every matching bale reference", async () => {

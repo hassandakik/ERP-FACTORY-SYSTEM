@@ -5,7 +5,7 @@
  * early. These cases run the real provider with a seeded preference.
  */
 import React from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const apiRequest = vi.hoisted(() => vi.fn(async () => new Response("{}")));
@@ -14,6 +14,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => {
   return { ...actual, apiRequest };
 });
 
+import { formatDate } from "@/lib/format";
 import { DateFormatProvider, useDateFormat } from "@/contexts/DateFormatContext";
 
 function setup(dateFormat?: "MM/DD/YYYY" | "DD/MM/YYYY") {
@@ -32,6 +33,24 @@ function setup(dateFormat?: "MM/DD/YYYY" | "DD/MM/YYYY") {
 beforeEach(() => apiRequest.mockClear());
 
 describe("DateFormatContext", () => {
+  it("gives a screen that draws only once the saved format, not the default", () => {
+    const drawn: string[] = [];
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(["/api/user-preferences"], { dateFormat: "DD/MM/YYYY" });
+    function Screen() {
+      drawn.push(formatDate("2026-12-25"));
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <DateFormatProvider>
+          <Screen />
+        </DateFormatProvider>
+      </QueryClientProvider>
+    );
+    expect(new Set(drawn)).toEqual(new Set(["25/12/2026"]));
+  });
+
   it("defaults to MM/DD/YYYY and reads a bare date as a local calendar day", () => {
     const { result } = setup();
     expect(result.current.dateFormat).toBe("MM/DD/YYYY");

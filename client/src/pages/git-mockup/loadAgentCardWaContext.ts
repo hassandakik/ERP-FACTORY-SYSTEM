@@ -1,4 +1,5 @@
 // Extracted from ./agentCardWaSend.ts
+import { formatDate } from "@/lib/format";
 import { clientReallocate } from "./helpers";
 import type { AgentDutySummary, ApiAllocatedRow } from "./types";
 
@@ -9,7 +10,7 @@ export async function loadAgentCardWaContext(agent: AgentDutySummary, customOrde
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
-  const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const today = formatDate(new Date());
 
   const agentName = agent.agentName;
   const ledgerBalance = agent.ledgerBalance;

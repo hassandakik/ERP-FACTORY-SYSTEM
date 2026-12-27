@@ -1,3 +1,5 @@
+import { formatUsd } from "@/lib/moneyDisplay";
+import { formatDate } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchField } from "@/components/ui/search-field";
@@ -5,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Search, Package, Container, Loader2 } from "lucide-react";
-import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -64,9 +65,6 @@ export default function OffloadItemSearch() {
   const fmtQty = (v: string | number) =>
     formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
-  const fmtMoney = (v: string | number) =>
-    "$\u200b" + formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
   const renderErrorState = () =>
     searchTerm &&
     !isLoading &&
@@ -87,7 +85,7 @@ export default function OffloadItemSearch() {
             { header: t("stock-hub.container"), value: (row) => row.containerNumber },
             {
               header: t("stock-hub.offloadDate"),
-              value: (row) => (row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : ""),
+              value: (row) => (row.offloadDate ? formatDate(row.offloadDate) : ""),
             },
             { header: t("stock-hub.qty"), value: (row) => row.quantity, type: "number" },
             { header: t("stock-hub.priceBl"), value: (row) => row.rate, type: "number" },
@@ -133,7 +131,7 @@ export default function OffloadItemSearch() {
           <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
             <span className="text-muted-foreground">{t("stock-hub.totalValue")}</span>
             <span className="font-semibold" data-testid="stat-value">
-              {fmtMoney(totalValue)}
+              {formatUsd(totalValue, 0, 2)}
             </span>
           </div>
         </div>
@@ -186,11 +184,13 @@ export default function OffloadItemSearch() {
                       <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm">{row.containerNumber}</span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
-                      {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
+                      {row.offloadDate ? formatDate(row.offloadDate) : "—"}
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{fmtQty(row.quantity)}</td>
-                    <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">{fmtMoney(row.rate)}</td>
-                    <td className="px-4 py-3 text-end tabular-nums font-medium">{fmtMoney(row.lineTotal)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">
+                      {formatUsd(row.rate, 0, 2)}
+                    </td>
+                    <td className="px-4 py-3 text-end tabular-nums font-medium">{formatUsd(row.lineTotal, 0, 2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -201,7 +201,7 @@ export default function OffloadItemSearch() {
                   </td>
                   <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtQty(totalQty)}</td>
                   <td />
-                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtMoney(totalValue)}</td>
+                  <td className="px-4 py-2 text-end tabular-nums font-semibold">{formatUsd(totalValue, 0, 2)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>
@@ -220,7 +220,7 @@ export default function OffloadItemSearch() {
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <div>
                     <span className="text-foreground font-medium">{t("stock-hub.date")}</span>{" "}
-                    {row.offloadDate ? format(new Date(row.offloadDate), "dd MMM yyyy") : "—"}
+                    {row.offloadDate ? formatDate(row.offloadDate) : "—"}
                   </div>
                   <div>
                     <span className="text-foreground font-medium">{t("stock-hub.qty2")}</span> {fmtQty(row.quantity)} BL
@@ -228,15 +228,15 @@ export default function OffloadItemSearch() {
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t text-sm">
                   <span className="text-muted-foreground">
-                    {tNode("stock-hub.bl", { fmtMoney: fmtMoney(row.rate) })}
+                    {tNode("stock-hub.bl", { fmtMoney: formatUsd(row.rate, 0, 2) })}
                   </span>
-                  <span className="font-semibold">{fmtMoney(row.lineTotal)}</span>
+                  <span className="font-semibold">{formatUsd(row.lineTotal, 0, 2)}</span>
                 </div>
               </div>
             ))}
             <div className="border rounded-xl px-4 py-3 bg-muted/40 flex justify-between text-sm font-semibold">
               <span>{tNode("stock-hub.totalContainers", { count: Number(uniqueContainers), uniqueContainers })}</span>
-              <span>{fmtMoney(totalValue)}</span>
+              <span>{formatUsd(totalValue, 0, 2)}</span>
             </div>
           </div>
         </>

@@ -5,14 +5,15 @@
  * boundary; recipients and settings use PostgreSQL inside one rolled-back
  * transaction per test.
  */
+import { existsSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { Response as AgentResponse } from "superagent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   companies: vi.fn(),
   archive: vi.fn(),
-  stream: vi.fn(),
   artifact: vi.fn(),
   send: vi.fn(),
   createRun: vi.fn(async () => 77),
@@ -27,7 +28,6 @@ vi.mock("../server/services/export-data", async (importOriginal) => ({
 vi.mock("../server/helpers/temporaryExportArchive", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createTemporaryExportArchive: h.archive,
-  streamTemporaryExportArchive: h.stream,
 }));
 vi.mock("../server/helpers/scheduledExportArtifact", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -61,7 +61,17 @@ interface ExportJobBody {
   steps?: Array<{ message: string }>;
 }
 
-const missingZip = () => path.join(os.tmpdir(), `erp-export-never-created-${process.pid}-${Date.now()}.zip`);
+function writtenZip(content: string): string {
+  const filePath = path.join(os.tmpdir(), `erp-export-test-${process.pid}-${Date.now()}.zip`);
+  writeFileSync(filePath, content);
+  return filePath;
+}
+
+const bytes = (res: AgentResponse, done: (error: Error | null, body: Buffer) => void) => {
+  const parts: Buffer[] = [];
+  res.on("data", (part: Buffer) => parts.push(part));
+  res.on("end", () => done(null, Buffer.concat(parts)));
+};
 
 async function finishedJob(w: FactoryWorld, body: Record<string, unknown>) {
   const start = await w.agent.post("/api/export/start").send(body);
@@ -181,41 +191,42 @@ describe("export jobs", () => {
     });
   });
 
-  it("builds a download archive, streams it once and releases it", async () => {
+  it("builds a download archive and serves it until it expires", async () => {
     await withFactoryWorld(async (w) => {
+      const archivePath = writtenZip("zip-bytes");
       h.archive.mockImplementation(async (_id, _companies, _from, _to, progress) => {
         progress("building");
-        return { filePath: missingZip(), names: ["A.xlsx"], skipped: ["B"], bytesWritten: 2048 };
-      });
-      h.stream.mockImplementation(async (res: { status: (n: number) => { send: (b: string) => void } }) => {
-        res.status(200).send("zip-bytes");
+        return { filePath: archivePath, names: ["A.xlsx"], skipped: ["B"], bytesWritten: 9 };
       });
       const { jobId, job } = await finishedJob(w, { mode: "download", fromDate: "2026-01-01", toDate: "2026-01-31" });
-      expect(job).toMatchObject({ status: "done", hasZip: true, zipSizeBytes: 2048 });
+      expect(job).toMatchObject({ status: "done", hasZip: true, zipSizeBytes: 9 });
+      expect(existsSync(archivePath)).toBe(false);
       expect(defined(job.steps, "job.steps").map((s: { message: string }) => s.message)).toContain(
         "Skipped 1 companies: B"
       );
       expect(h.updateRun).toHaveBeenCalledWith(77, expect.objectContaining({ skippedCompanies: "B" }));
-      const download = await w.agent.get(`/api/export/download/${jobId}`);
-      expect(download.status).toBe(200);
-      expect(download.text).toBe("zip-bytes");
-      expect((await w.agent.get(`/api/export/download/${jobId}`)).status).toBe(400);
+      // A dropped download can be repeated.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const download = await w.agent.get(`/api/export/download/${jobId}`).buffer(true).parse(bytes);
+        expect(download.status).toBe(200);
+        expect(download.headers["content-disposition"]).toContain("DailyExport_");
+        expect(String(download.body)).toBe("zip-bytes");
+      }
     });
   });
 
-  it("fails an empty download archive and reports a stream failure as 500", async () => {
+  it("fails an empty download archive and one that cannot be read", async () => {
     await withFactoryWorld(async (w) => {
-      h.archive.mockResolvedValueOnce({ filePath: missingZip(), names: [], skipped: [], bytesWritten: 0 });
+      h.archive.mockResolvedValueOnce({ filePath: writtenZip(""), names: [], skipped: [], bytesWritten: 0 });
       const empty = await finishedJob(w, { mode: "download" });
       expect(empty.job.error).toMatch(/ZIP is empty/);
 
       h.finishRun.mockClear();
-      h.archive.mockResolvedValueOnce({ filePath: missingZip(), names: ["A"], skipped: [], bytesWritten: 10 });
-      h.stream.mockRejectedValueOnce(new Error("archive vanished"));
-      const { jobId } = await finishedJob(w, { mode: "download" });
-      const res = await w.agent.get(`/api/export/download/${jobId}`);
-      expect(res.status).toBe(500);
-      expect(res.body.message).toBe("archive vanished");
+      const missing = path.join(os.tmpdir(), `erp-export-never-created-${process.pid}.zip`);
+      h.archive.mockResolvedValueOnce({ filePath: missing, names: ["A"], skipped: [], bytesWritten: 10 });
+      const { jobId, job } = await finishedJob(w, { mode: "download" });
+      expect(job.error).toContain("ENOENT");
+      expect((await w.agent.get(`/api/export/download/${jobId}`)).status).toBe(400);
     });
   });
 

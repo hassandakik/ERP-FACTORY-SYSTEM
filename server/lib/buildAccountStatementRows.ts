@@ -11,6 +11,8 @@ export interface StatementPdfOptions {
   startDate?: string;
   endDate?: string;
   lang?: string;
+  /** Who asked for the file, for their date format; leave out for an automatic send. */
+  userId?: string;
 }
 
 export async function buildAccountStatementRows(opts: StatementPdfOptions) {

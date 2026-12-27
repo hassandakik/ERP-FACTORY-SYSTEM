@@ -5,7 +5,6 @@
  */
 
 import type { ContainerWithSupplier } from "./types";
-import { formatDatePattern } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
 
 export const STATUS_ACTIVE = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
@@ -40,16 +39,6 @@ export function num(v: string | null | undefined): number {
 export function fmtAmt(symbol: string, amount: number): string {
   if (amount === 0) return "—";
   return `${symbol} ${formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-export function fmtDate(d: string | null | undefined): string {
-  if (!d) return "—";
-  const plain = d.slice(0, 10);
-  const [y, m, day] = plain.split("-");
-  if (!y || !m || !day) return "—";
-  const month = parseInt(m, 10);
-  if (!(month >= 1 && month <= 12)) return `${day} ${m} ${y.slice(2)}`;
-  return `${day} ${formatDatePattern(new Date(2026, month - 1, 1), "MMM")} ${y.slice(2)}`;
 }
 
 export function containerCost(c: ContainerWithSupplier): { symbol: string; amount: number } {

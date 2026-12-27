@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { useAuditScans } from "./useAuditScans";
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -6,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,9 +18,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { AuditScan, BatchDetail, InvoicePreview } from "./types";
-import { fmt } from "./utils";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -140,7 +139,7 @@ export function useFactoryDispatchBatchDetailState() {
         invoiceNumber: String(d.invoiceNumber),
         totalBales: String(d.totalBales),
         currency: String(data?.batch.currency),
-        fmt: String(fmt(d.grandTotal)),
+        fmt: String(formatNumber(d.grandTotal)),
       }),
     }),
     onSaved: () => {

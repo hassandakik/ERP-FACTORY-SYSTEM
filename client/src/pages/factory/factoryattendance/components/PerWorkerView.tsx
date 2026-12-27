@@ -3,6 +3,7 @@
  *
  * Extracted from FactoryAttendance.tsx during the Phase 4 god-file split.
  */
+import { formatDate } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -133,13 +134,7 @@ export function PerWorkerView() {
                         {...activationProps(() => toggleDate(date), { role: null })}
                       >
                         <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
-                        <td className="px-4 py-3 font-medium">
-                          {new Date(date + "T00:00:00").toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </td>
+                        <td className="px-4 py-3 font-medium">{formatDate(date)}</td>
                         <td
                           className={`px-4 py-3 text-sm ${isFriday || isSaturday ? "text-muted-foreground italic" : isSunday ? "text-blue-600 dark:text-blue-400 font-medium" : "text-muted-foreground"}`}
                         >

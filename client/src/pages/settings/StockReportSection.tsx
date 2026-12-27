@@ -1,4 +1,4 @@
-import { weekdayName } from "@/lib/format/dates";
+import { weekdayName, formatDateTime } from "@/lib/format/dates";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -239,7 +239,7 @@ export function StockReportSection() {
 
           {cfg?.lastSentAt && (
             <p className="text-xs text-muted-foreground">
-              {tNode("settings.lastSent", { value: new Date(cfg.lastSentAt).toLocaleString() })}
+              {tNode("settings.lastSent", { value: formatDateTime(cfg.lastSentAt) })}
             </p>
           )}
 

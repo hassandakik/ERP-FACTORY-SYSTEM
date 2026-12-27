@@ -1,3 +1,4 @@
+import { formatDayMonth, formatTime } from "@/lib/format";
 import { useState, useEffect, useRef, useCallback, type RefObject } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, type UseMutationResult } from "@tanstack/react-query";
@@ -217,15 +218,7 @@ export function UserNotesPanel() {
 
   function formatUpdated(iso: string | null | undefined): string {
     if (!iso) return "";
-    try {
-      const d = new Date(iso);
-      return t("panels.savedAt", {
-        date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-        time: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-      });
-    } catch {
-      return "";
-    }
+    return t("panels.savedAt", { date: formatDayMonth(iso), time: formatTime(iso) });
   }
 
   const displayContent = draft ?? data?.content ?? "";

@@ -14,7 +14,7 @@ import { MutationResultPanel } from "./postoffloaddialog/components/MutationResu
 import { usePostOffloadDialogState } from "./usePostOffloadDialogState";
 import { PostOffloadDialogDialogSectionContent } from "./PostOffloadDialogDialogSectionContent";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { toIsoLocalDate, formatDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog } from "@/i18n/catalog/factory-containers";
 export function PostOffloadDialogDialogSection({
@@ -166,7 +166,7 @@ export function PostOffloadDialogDialogSection({
                               {tNode("factory-containers.undone", {
                                 currencyCode: charge.currencyCode,
                                 amount: parseFloat(charge.amount).toFixed(2),
-                                value: charge.deletedAt ? new Date(charge.deletedAt).toLocaleDateString() : "",
+                                value: charge.deletedAt ? formatDate(charge.deletedAt) : "",
                               })}
                             </span>
                           </div>

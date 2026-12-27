@@ -31,7 +31,6 @@ export function useFactoryPayrollDataModel() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   const factoryPayrollState = useFactoryPayrollState();
   const {
-    formatDisplayDate,
     toast,
     recordChanges,
     runOpen,
@@ -181,7 +180,6 @@ export function useFactoryPayrollDataModel() {
   });
 
   return {
-    formatDisplayDate,
     toast,
     recordChanges,
     runOpen,

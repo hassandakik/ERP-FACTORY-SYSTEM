@@ -5,6 +5,7 @@
  * normal form (so it goes through the server's checks) or discarded. Each
  * choice is recorded in the server audit log with the user's name.
  */
+import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ export function LegacyQueueRecoveryPanel() {
           {entries.map((entry) => (
             <li key={entry.id} className="rounded-md border p-3" data-testid={`row-legacy-entry-${entry.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>{new Date(entry.recordedAt).toLocaleString()}</span>
+                <span>{formatDateTime(entry.recordedAt)}</span>
                 <span className="font-medium">{entry.kind}</span>
                 <span>{entry.amount ?? "—"}</span>
               </div>

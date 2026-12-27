@@ -280,6 +280,12 @@ describe("Typing remotely", () => {
   it("explains what happened to a key in the watched tab", async () => {
     controlling();
     await capture();
+    // The field is drawn a moment before it starts listening for results.
+    await waitFor(() =>
+      expect(FakeSocket.sent).toContainEqual(
+        expect.objectContaining({ type: "remote-control:bind-keyboard-controller", sessionId: "s1" })
+      )
+    );
     const result = (status: string, reason: string | null, sessionId = "s1") =>
       deliver({ type: "remote-control:keyboard-result", result: { commandId: "k", sessionId, status, reason } });
     result("blocked", "form-submit-blocked", "other");

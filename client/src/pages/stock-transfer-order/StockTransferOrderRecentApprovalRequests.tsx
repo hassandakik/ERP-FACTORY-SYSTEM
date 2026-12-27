@@ -1,4 +1,5 @@
 // Extracted from ./StockTransferOrderApprovalRequestPanel.tsx
+import { formatDateTime } from "@/lib/format";
 import { AlertTriangle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,7 +99,7 @@ function ApprovalBatchSummary({
             value:
               batch.status === "approved" ? t("stock-transfer-order.approved") : t("stock-transfer-order.declined"),
             reviewedByPhone: batch.reviewedByPhone,
-            value2: new Date(batch.reviewedAt).toLocaleString(),
+            value2: formatDateTime(batch.reviewedAt),
           })}
         </span>
       )}

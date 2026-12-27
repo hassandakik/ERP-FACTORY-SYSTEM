@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { LookupLabelPrint } from "@/pages/barcodelookup/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { CheckCircle2, Package } from "lucide-react";
@@ -41,13 +42,7 @@ const PRINTED_AT_TO_SCANNED_COLUMNS: DataTableColumn<BarcodeArticleResultsRow>[]
     id: "printedAt",
     header: <BarcodelookupMessage k="barcodelookup.printed" />,
     className: "text-sm text-muted-foreground",
-    cell: ({ labelPrint }) =>
-      labelPrint.printedAt
-        ? (labelPrint.printedAt instanceof Date
-            ? labelPrint.printedAt
-            : new Date(labelPrint.printedAt)
-          ).toLocaleDateString()
-        : "—",
+    cell: ({ labelPrint }) => (labelPrint.printedAt ? formatDate(labelPrint.printedAt) : "—"),
   },
   {
     id: "status",

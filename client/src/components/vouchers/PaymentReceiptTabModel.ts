@@ -16,6 +16,9 @@ import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
+/** Tab accents as HSL channels, so callers can add their own opacity. */
+const ACCENT_HSL = { payment: "var(--primary)", receipt: "160 84% 39%" };
+
 /** A typed amount in USD for the account list, blank while there is no rate to convert it. */
 function usdText(money: VoucherMoney, amount: string): string {
   const usd = money.toUsd(parseFloat(amount));
@@ -123,11 +126,11 @@ export function usePaymentReceiptTabModel({
 
     // Tab-specific styling / labels
     const Icon = isPayment ? ArrowUpCircle : ArrowDownCircle;
-    const accentColor: "#f59e0b" | "#10b981" = isPayment ? "#f59e0b" : "#10b981";
-    return { fxUnsupportedEntries, Icon, accentColor };
+    const accentHsl = isPayment ? ACCENT_HSL.payment : ACCENT_HSL.receipt;
+    return { fxUnsupportedEntries, Icon, accentHsl };
   }
 
-  const { fxUnsupportedEntries, Icon, accentColor } = findUnsupportedEntries();
+  const { fxUnsupportedEntries, Icon, accentHsl } = findUnsupportedEntries();
   const title = isPayment ? t("vouchers.paymentVoucher") : t("vouchers.receiptVoucher");
   const { accountLabel, accountPlaceholder, accountTestId, activeTargetLabel } = paymentLabels(
     isPayment,
@@ -245,7 +248,7 @@ export function usePaymentReceiptTabModel({
     fxEurRequired,
     fxUnsupportedEntries,
     Icon,
-    accentColor,
+    accentHsl,
     title,
     accountLabel,
     accountPlaceholder,

@@ -1,3 +1,4 @@
+import { formatWeekdayDate } from "@/lib/format";
 import { CountryActivityKPI } from "@/components/CountryActivityKPI";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -234,16 +235,7 @@ export default function Dashboard() {
 }
 
 function TodayLine() {
-  return (
-    <p className="text-xs text-muted-foreground tabular-nums">
-      {new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })}
-    </p>
-  );
+  return <p className="text-xs text-muted-foreground tabular-nums">{formatWeekdayDate(new Date(), "long")}</p>;
 }
 
 function renderImportCycleBalance(

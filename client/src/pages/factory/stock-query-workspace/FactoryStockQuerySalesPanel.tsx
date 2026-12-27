@@ -1,23 +1,20 @@
+import { formatNumber } from "@/lib/format";
 // Extracted from ./FactoryStockQueryWorkspace.tsx
-import { useMemo } from "react";
+import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { workspaceSaleColumns } from "./factoryStockQueryColumnHeaders";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { ExcelDataTable } from "@/components/ui/data-table-excel";
 import { ArrowRight, Boxes, MapPin, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
-import { fmt, money } from "./useFactoryStockQueryWorkspaceState";
+import { money, type useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
 import {
   FactoryStockQueryWorkspaceSection,
   FactoryStockQuerySalesTrendChart,
   FactoryStockQuerySalesTable,
   FactoryStockQueryKpiCards,
 } from "./FactoryStockQueryWorkspaceSection";
-import type { useFactoryStockQueryWorkspaceState } from "./useFactoryStockQueryWorkspaceState";
-import type { Product } from "@/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
-import type { DisplayColumn } from "@/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState";
+import type { Product, DisplayColumn } from "@/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, FactoryStockMessage, factoryStockText } from "@/i18n/catalog/factory-stock";
 
@@ -137,8 +134,8 @@ export function FactoryStockQuerySalesPanel(props: FactoryStockQuerySalesPanelPr
                 id: "qty",
                 header: t("factory-stock.qty"),
                 numeric: true,
-                cell: (s) => fmt(s.qty),
-                footer: fmt(props.totalSold),
+                cell: (s) => formatNumber(s.qty),
+                footer: formatNumber(props.totalSold),
                 footerClassName: "font-semibold",
               },
               { id: "price", header: "Price/bale", numeric: true, cell: (s) => money(s.pricePerBale) },
@@ -203,14 +200,14 @@ export function FactoryStockQuerySalesPanel(props: FactoryStockQuerySalesPanelPr
                     id: "bales",
                     header: t("factory-stock.bales2"),
                     numeric: true,
-                    cell: (l) => fmt(l.bales),
+                    cell: (l) => formatNumber(l.bales),
                     excelFilter: { label: t("factory-stock.bales2"), kind: "number", value: (l) => l.bales },
                   },
                   {
                     id: "kg",
                     header: "KG",
                     numeric: true,
-                    cell: (l) => fmt(l.kg),
+                    cell: (l) => formatNumber(l.kg),
                     excelFilter: { label: "KG", kind: "number", value: (l) => l.kg },
                   },
                 ]}
@@ -266,10 +263,10 @@ function renderFactoryStockQuerySalesPanelDiv(selected: Product) {
           <Warehouse className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.currentInventory" />
         </p>
         <p className="mt-1 text-xl font-bold">
-          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: fmt(selected.kg) }} />
+          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: formatNumber(selected.kg) }} />
         </p>
         <p className="text-xs text-muted-foreground">
-          <FactoryStockMessage k="factory-stock.availableBales" params={{ fmt: fmt(selected.bales) }} />
+          <FactoryStockMessage k="factory-stock.availableBales" params={{ fmt: formatNumber(selected.bales) }} />
         </p>
       </div>
       <div className="rounded-xl border bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
@@ -277,10 +274,10 @@ function renderFactoryStockQuerySalesPanelDiv(selected: Product) {
           <ShoppingCart className="h-4 w-4" /> <FactoryStockMessage k="factory-stock.soldInSelectedPeriod" />
         </p>
         <p className="mt-1 text-xl font-bold">
-          <FactoryStockMessage k="factory-stock.bales8" params={{ fmt: fmt(selected.soldBales) }} />
+          <FactoryStockMessage k="factory-stock.bales8" params={{ fmt: formatNumber(selected.soldBales) }} />
         </p>
         <p className="text-xs text-muted-foreground">
-          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: fmt(selected.soldKg) }} />
+          <FactoryStockMessage k="factory-stock.kg10" params={{ fmt: formatNumber(selected.soldKg) }} />
         </p>
       </div>
       <div className="rounded-xl border bg-primary/10 p-3">

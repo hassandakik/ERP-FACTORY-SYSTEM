@@ -17,7 +17,6 @@ export { ALL_SUPPORTED_ACTIONS } from "./AuditLogUtilsModel";
 export {
   BUSINESS_FIELD_LABELS,
   fieldLabel,
-  fmtDate,
   normalizeAuditChanges,
   securityActionSummary,
 } from "./normalizeAuditChanges";
