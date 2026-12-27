@@ -128,9 +128,9 @@ export function registerGitReportRoutes(app: Express) {
         query: continuousQueryIdentity(req),
       });
 
-      const applyContinuousOptions = () => {
+      const applyContinuousOptions = async () => {
         if (continuous && typeof req.query.cursor === "string" && req.query.cursor.trim()) {
-          const chunk = readGitContinuousSnapshot<
+          const chunk = await readGitContinuousSnapshot<
             ReturnType<typeof toGitCompactRow> | EnrichedContainer,
             unknown,
             unknown
@@ -149,7 +149,7 @@ export function registerGitReportRoutes(app: Express) {
         }
         return null;
       };
-      const applyContinuousOptionsResult = applyContinuousOptions();
+      const applyContinuousOptionsResult = await applyContinuousOptions();
       if (applyContinuousOptionsResult) return applyContinuousOptionsResult.value;
 
       const includeOffloaded = req.query.includeOffloaded === "true";
@@ -183,9 +183,9 @@ export function registerGitReportRoutes(app: Express) {
       const asOf = new Date().toISOString();
 
       if (continuous) {
-        const buildContinuousRows = () => {
+        const buildContinuousRows = async () => {
           const continuousRows = listingQuery.profile === "full" ? filtered : filtered.map(toGitCompactRow);
-          const chunk = createGitContinuousSnapshot({
+          const chunk = await createGitContinuousSnapshot({
             scope: continuousScope,
             rows: continuousRows,
             facets,
@@ -202,7 +202,7 @@ export function registerGitReportRoutes(app: Express) {
           }
           return;
         };
-        return buildContinuousRows();
+        return await buildContinuousRows();
       }
 
       const applyListingOptions = () => {
