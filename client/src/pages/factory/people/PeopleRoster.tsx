@@ -210,7 +210,7 @@ export function PeopleFilterButton({
       <Button
         variant={open || activeCount > 0 ? "default" : "outline"}
         onClick={onToggle}
-        className="relative h-10"
+        className="relative"
         aria-expanded={open}
         data-testid="button-toggle-filters"
       >
@@ -223,7 +223,7 @@ export function PeopleFilterButton({
         )}
       </Button>
       {activeCount > 0 && (
-        <Button variant="ghost" className="h-10 px-2 text-xs" onClick={onClear} data-testid="button-clear-filters">
+        <Button variant="ghost" className="px-2" onClick={onClear} data-testid="button-clear-filters">
           {t("factory-staff.clearFilters")}
         </Button>
       )}

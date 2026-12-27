@@ -73,9 +73,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
 function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, openProductChange: () => void) {
   return (
     <Button
-      size="sm"
       variant="outline"
-      className="h-9 rounded-lg border-border bg-white/70 font-medium dark:bg-slate-900/50"
       disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
       onClick={openProductChange}
       data-testid="button-change-product"
@@ -89,9 +87,8 @@ function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, 
 function renderSwapBaleButton(openSwap: () => void) {
   return (
     <Button
-      size="sm"
       variant="outline"
-      className="h-9 rounded-lg border-warning-soft-border bg-amber-50/70 font-medium hover:bg-warning-soft dark:bg-amber-500/10"
+      className="border-warning-soft-border hover:bg-warning-soft"
       onClick={openSwap}
       data-testid="button-swap-bale"
     >
@@ -125,9 +122,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
         renderSwapBaleButton(openSwap)}
       {baleInfo && canReturnToStock && (
         <Button
-          size="sm"
           variant="outline"
-          className="h-9 rounded-lg border-blue-400/50 bg-blue-50/60 font-medium hover:bg-blue-100 dark:border-blue-400/50 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
           onClick={() => model.setShowReturnToStockDialog(true)}
           data-testid="button-return-to-stock"
         >
@@ -137,9 +132,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
       )}
       {renderButtonChangeProduct(baleInfo, openProductChange)}
       <Button
-        size="sm"
         variant="destructive"
-        className="h-9 rounded-lg font-semibold shadow-sm shadow-red-500/15"
         disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
         onClick={() => model.setShowDeleteDialog(true)}
         data-testid="button-delete-bale-everywhere"
@@ -157,9 +150,7 @@ function RecoveryAction({ model, result }: ReferenceProps) {
   return (
     (result.legacyMissingRecord || baleInfo?.status === "DELETED" || baleInfo?.status === "REMOVED") && (
       <Button
-        size="sm"
         variant="outline"
-        className="h-9 rounded-lg border-blue-300/60 bg-white/70 font-medium dark:border-blue-400/30 dark:bg-slate-950/30"
         disabled={model.restoreDeletedMutation.isPending}
         onClick={() => model.setShowRestoreDeletedDialog(true)}
         data-testid="button-restore-deleted"

@@ -30,9 +30,8 @@ function PressingHourlyTargetsTitle({
         {data?.canEdit && (
           <Button
             type="button"
-            size="sm"
             variant="outline"
-            className="mt-2 h-11 gap-1.5 rounded-lg text-sm font-semibold"
+            className="mt-2 gap-1.5"
             onClick={openDailySchedule}
             data-testid="pressing-open-daily-schedule"
           >
@@ -94,28 +93,22 @@ export function PressingHourlyTargetsHeader({
             aria-label={mt("factory-production.hourlyTargetDate")}
             type="date"
             max={maxDay}
-            className="h-11 min-w-0 flex-1 rounded-lg border-border/70 bg-background text-base sm:w-[160px] sm:flex-none sm:text-sm"
+            className="h-9 min-w-0 flex-1 rounded-md border-border/70 bg-background text-base sm:w-[160px] sm:flex-none sm:text-sm"
             value={day || data?.day || ""}
             onChange={(event) => setDay(event.target.value)}
           />
         </BrowseDateNavigation>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-11 rounded-lg"
-          disabled={hourly.isFetching}
-          onClick={() => void hourly.refetch()}
-        >
+        <Button variant="outline" disabled={hourly.isFetching} onClick={() => void hourly.refetch()}>
           <RefreshCw className={"h-3.5 w-3.5 " + (hourly.isFetching ? "animate-spin" : "")} />
           <span className="sr-only">{mt("factory-production.refreshHourlyTargets")}</span>
         </Button>
         <RowsExportMenu
+          size="default"
           title={mt("factory-production.pressingHourlyTargets")}
           rows={hours}
           columns={pressingHourlyExportColumns({ data, configured, now, t })}
           period={{ from: day || data?.day || null }}
           resource="factory.production"
-          className="h-11 rounded-lg"
         />
       </div>
     </div>

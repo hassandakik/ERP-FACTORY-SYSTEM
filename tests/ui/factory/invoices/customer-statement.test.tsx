@@ -212,7 +212,7 @@ describe("Factory customer statement", () => {
     expect(alert).toHaveTextContent("Showing the last loaded statement.");
     expect(screen.getByTestId("text-current-balance")).toHaveTextContent("$1,000.50");
     reply = statement({ currentBalance: 20, balanceHistory: [] });
-    await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
+    await page.user.click(within(alert).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByTestId("text-current-balance")).toHaveTextContent("$20"));
     expect(screen.queryByRole("alert")).toBeNull();
   });

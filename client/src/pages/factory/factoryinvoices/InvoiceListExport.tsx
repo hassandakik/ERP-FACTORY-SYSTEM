@@ -147,12 +147,12 @@ export function InvoiceListExport({ orders, isColumnVisible, formatDisplayDate, 
   ];
   return (
     <RowsExportMenu
+      size="default"
       title={t("factory-sales.factoryInvoices")}
       rows={orders}
       columns={projectUsdMoneyColumns(columns, projection)}
       resource="factory.customer_orders"
       period={period}
-      className="h-9 rounded-lg text-xs"
       data-testid="button-export-invoices"
     />
   );

@@ -166,7 +166,7 @@ describe("trucks by location", () => {
     const page = openWorkbook(FLEET, {
       api: (api) => api.get("/api/git/containers", respond(403, { message: "Not allowed" })),
     });
-    const retry = await screen.findByRole("button", { name: "Retry" }, { timeout: 5000 });
+    const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 });
     page.api.get("/api/git/containers", report(FLEET));
     await page.user.click(retry);
     expect(await screen.findByTestId("git-truck-row-1")).toBeInTheDocument();

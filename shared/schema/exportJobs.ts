@@ -5,7 +5,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () =>
 
 export type ExportJobStep = { time: string; message: string; type: "info" | "success" | "error" | "warning" };
 
-/** Background exports someone is waiting for, with the finished file (migration 0122). */
+/** Background exports someone is waiting for, with the finished file (migration 0123). */
 export const exportJobs = pgTable(
   "export_jobs",
   {

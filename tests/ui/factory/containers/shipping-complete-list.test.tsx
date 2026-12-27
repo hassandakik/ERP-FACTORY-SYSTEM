@@ -43,7 +43,7 @@ describe("Shipping board: complete active list", () => {
     expect(await screen.findByText(/The full active shipping list could not be confirmed/)).toBeInTheDocument();
     expect(screen.queryByTestId("button-export-shipping")).toBeNull();
     const before = activeReads(page).length;
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     // Each read of an unconfirmed list re-reads once before giving up, so Retry makes two requests.
     await waitFor(() => expect(activeReads(page).length).toBe(before + 2));
   });

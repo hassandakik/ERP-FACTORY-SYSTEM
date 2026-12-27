@@ -56,7 +56,7 @@ tick (tests, a manual trigger) has no slot, so it only waits for no-overlap.
 
 | Assumption | Status |
 |---|---|
-| Export jobs (all-company ZIP, Group Net Position workbook) | **fixed**: progress and the finished file are in `export_jobs` (migration 0122, `server/services/exportJobs.ts`). The job still runs on the instance that started it; if that instance stops, its heartbeat goes stale and the job reads as failed after 2 minutes. |
+| Export jobs (all-company ZIP, Group Net Position workbook) | **fixed**: progress and the finished file are in `export_jobs` (migration 0123, `server/services/exportJobs.ts`). The job still runs on the instance that started it; if that instance stops, its heartbeat goes stale and the job reads as failed after 2 minutes. |
 | Undo of the container tracking imports | **fixed**: stored in `import_undo_snapshots` (migration 0121) by the import's own transaction (`server/services/importUndoSnapshots.ts`). |
 | POS temporary PDFs (`tempPdfStore`), container-tracking validation progress | **remaining**: per-process, short-lived; a follow-up request on another instance misses them. |
 | Remote support (screen feed, remote mouse/keyboard sessions, sequence maps) and WebSocket presence | **remaining**: bound to the socket's instance. Works when the controller and target connect to the same instance; needs the NOTIFY relay or sticky routing otherwise. |

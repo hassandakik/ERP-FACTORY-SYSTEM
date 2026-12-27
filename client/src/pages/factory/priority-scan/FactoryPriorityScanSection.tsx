@@ -67,7 +67,7 @@ export function FactoryPriorityScanSection({
       />
       <Button
         type="button"
-        className="h-12 shrink-0 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 sm:px-6"
+        className="h-12 shrink-0 px-4 sm:px-6"
         onClick={() => void handleScan()}
         disabled={scanning || !scanInput.trim() || !recordChanges.allowed}
         title={recordChanges.reason ?? undefined}

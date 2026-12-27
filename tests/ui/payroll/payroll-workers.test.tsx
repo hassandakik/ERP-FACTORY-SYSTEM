@@ -33,7 +33,10 @@ describe("the worker list", () => {
 
   it("invites the first worker, and leaves a view-only user without actions", async () => {
     const page = openPayroll("workers", { api: (api) => api.get("/api/employees", PEOPLE.slice(0, 3)) });
-    await page.user.click(await screen.findByRole("button", { name: "Add Worker" }));
+    // The toolbar and the empty list both offer it; this is the empty list's own button.
+    const addButtons = await screen.findAllByRole("button", { name: "Add Worker" });
+    expect(addButtons).toHaveLength(2);
+    await page.user.click(addButtons[1]);
     expect(screen.getByTestId("dialog-new-worker")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-cancel-new-worker"));
     page.unmount();

@@ -128,10 +128,10 @@ describe("swapping a bale", () => {
     await page.user.click(screen.getByTestId("button-swap-bale"));
     fill("input-swap-ref", "REF200012");
     await page.user.click(screen.getByTestId("button-lookup-swap-ref"));
-    expect(await screen.findByText(/This bale is not IN_STOCK/)).toBeInTheDocument();
+    expect(await screen.findByText(/This bale is not in stock/)).toBeInTheDocument();
     expect(screen.getByTestId("button-confirm-swap")).toBeDisabled();
     fill("input-swap-ref", "REF2");
-    expect(screen.queryByText(/This bale is not IN_STOCK/)).toBeNull();
+    expect(screen.queryByText(/This bale is not in stock/)).toBeNull();
     page.api.get("/api/lookup/reference/REF2", respond(404, { message: "Reference not found" }));
     await page.user.click(screen.getByTestId("button-lookup-swap-ref"));
     expect(await screen.findByText("Reference not found")).toBeInTheDocument();

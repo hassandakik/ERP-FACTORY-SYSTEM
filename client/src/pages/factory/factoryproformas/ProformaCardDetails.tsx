@@ -88,22 +88,15 @@ export function ProformaCardDetails({
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-blue-500/[0.06] px-4 py-3 dark:bg-blue-500/10 sm:px-5">
         {canEdit && <ChangeDestinationButton onAssignDestination={onAssignDestination} proforma={proforma} />}
         {canEdit && (
-          <Button
-            size="sm"
-            className="h-9 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-sm shadow-violet-500/20 hover:bg-blue-500 "
-            onClick={onAddLine}
-            data-testid={`button-add-line-${proforma.id}`}
-          >
+          <Button onClick={onAddLine} data-testid={`button-add-line-${proforma.id}`}>
             <Plus className="me-1.5 h-3.5 w-3.5" />
             {t("factory-sales.addItem")}
           </Button>
         )}
         {canEdit && (
           <Button
-            size="sm"
             variant="outline"
             onClick={() => navigate(invoicingProformaEditPath(proforma.id, customerId))}
-            className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
             data-testid={`button-edit-in-allocation-${proforma.id}`}
           >
             <Pencil className="me-1.5 h-3.5 w-3.5" />
@@ -111,11 +104,9 @@ export function ProformaCardDetails({
           </Button>
         )}
         <Button
-          size="sm"
           variant="outline"
           onClick={() => saveAgreedPricesMutation.mutate(proforma.id)}
           disabled={saveAgreedPricesMutation.isPending || !proforma.destination || !recordChanges.allowed}
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
           data-testid={`button-save-agreed-prices-${proforma.id}`}
           title={
             recordChangeReason ??
@@ -128,11 +119,9 @@ export function ProformaCardDetails({
           {t("factory-sales.saveAsAgreedPrices")}
         </Button>
         <Button
-          size="sm"
           variant="outline"
           onClick={() => applyAgreedPricesMutation.mutate(proforma.id)}
           disabled={applyAgreedPricesMutation.isPending || !proforma.destination || !recordChanges.allowed}
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
           data-testid={`button-apply-agreed-prices-${proforma.id}`}
           title={
             recordChangeReason ??
@@ -146,19 +135,16 @@ export function ProformaCardDetails({
         </Button>
 
         <Button
-          size="sm"
           variant="outline"
           onClick={() => applyCatalogPricesMutation.mutate(proforma.id)}
           disabled={applyCatalogPricesMutation.isPending || !recordChanges.allowed}
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
           data-testid={`button-apply-selling-prices-${proforma.id}`}
           title={recordChangeReason ?? t("factory-sales.setAllLinePrices")}
         >
           {t("factory-sales.applySellingPrice")}
         </Button>
         <ReportExportMenu
-          size="sm"
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
+          size="default"
           data-testid={`button-export-proforma-${proforma.id}`}
           options={[
             {
@@ -234,10 +220,8 @@ function ChangeDestinationButton({
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <Button
-      size="sm"
       variant="outline"
       onClick={() => onAssignDestination(proforma)}
-      className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
       data-testid={`button-link-proforma-destination-${proforma.id}`}
     >
       {proforma.destination ? t("factory-sales.changeDestination") : t("factory-sales.assignDestination")}

@@ -64,7 +64,7 @@ function NewFolderDialog({ request }: { request: FolderRequest }) {
       setName("");
       setOpen(false);
     },
-    errorTitle: t("settings-exports.failed"),
+    errorTitle: t("settings-exports.saveFailed"),
   });
 
   return (
@@ -103,7 +103,7 @@ function RenameFolderDialog({ request }: { request: FolderRequest }) {
     onSaved: () => {
       setOpen(false);
     },
-    errorTitle: t("settings-exports.failed"),
+    errorTitle: t("settings-exports.saveFailed"),
   });
 
   return (

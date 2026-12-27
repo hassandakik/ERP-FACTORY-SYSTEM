@@ -10,15 +10,11 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
   const { t } = useModuleTranslation(factorySalesCatalog);
   const renderCheckCircle2 = () => (
     <Button
-      size="sm"
       variant={m.appliedPrice === "sell" ? "secondary" : "outline"}
       onClick={m.applyCatalogSellingPrice}
       disabled={!m.productsQuery.data}
       data-testid="button-edit-v5-apply-sell-price"
-      className={cn(
-        "h-9 rounded-full px-4 text-xs font-semibold",
-        m.appliedPrice === "sell" && "ring-2 ring-violet-500/40"
-      )}
+      className={cn(m.appliedPrice === "sell" && "ring-2 ring-primary/40")}
     >
       {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
       {t("factory-sales.applySellPrice")}
@@ -30,7 +26,6 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
       variant={m.showZeroItems ? "secondary" : "outline"}
       onClick={() => m.setShowZeroItems((v) => !v)}
       data-testid="button-edit-v5-toggle-zero"
-      className="h-9 rounded-full px-4 text-xs font-semibold"
     >
       {m.showZeroItems
         ? t("factory-sales.hide0Stock", { zeroItemCount: String(m.zeroItemCount) })
@@ -51,7 +46,6 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
         {renderCheckCircle2()}
 
         <Button
-          size="sm"
           variant={m.appliedPrice === "customer" ? "secondary" : "outline"}
           onClick={m.applySavedAgreedPrices}
           disabled={
@@ -68,10 +62,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
                 ? t("factory-sales.applySavedAgreedPrice2", { count: String(m.customerPriceListQuery.data.length) })
                 : t("factory-sales.noAgreedPricesSaved2")
           }
-          className={cn(
-            "h-9 rounded-full px-4 text-xs font-semibold",
-            m.appliedPrice === "customer" && "ring-2 ring-violet-500/40"
-          )}
+          className={cn(m.appliedPrice === "customer" && "ring-2 ring-primary/40")}
         >
           {m.appliedPrice === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
           <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
@@ -93,7 +84,6 @@ function HideGarbageWipersButton({ m }: { m: ReturnType<typeof useEditProformaV5
       variant={m.showGarbageWipers ? "secondary" : "outline"}
       onClick={() => m.setShowGarbageWipers((v) => !v)}
       data-testid="button-edit-v5-toggle-garbage-wipers"
-      className="h-9 rounded-full px-4 text-xs font-semibold"
     >
       {m.showGarbageWipers
         ? t("factory-sales.hideGarbageWipers", { garbageWipersCount: String(m.garbageWipersCount) })
@@ -115,7 +105,6 @@ function renderNonPositiveWarning(m: {
           variant={m.hideNonPositive ? "default" : "outline"}
           onClick={() => m.setHideNonPositive((v) => !v)}
           data-testid="button-edit-v5-hide-non-positive"
-          className="h-9 rounded-full px-4 text-xs font-semibold"
         >
           {m.hideNonPositive ? (
             <FactorySalesMessage

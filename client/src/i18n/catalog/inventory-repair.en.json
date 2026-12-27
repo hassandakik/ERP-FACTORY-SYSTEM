@@ -100,7 +100,7 @@
   "inventory-repair.repairedRows": "Repaired {corrected} rows.",
   "inventory-repair.replayChangeTwoNon": "The replay can change two non-ledger asset calculations. Supplier liabilities, vouchers, cash/bank and every accounting ledger remain unchanged.",
   "inventory-repair.replayRate": "Replay rate",
-  "inventory-repair.retry": "Retry",
+  "inventory-repair.retry": "Try again",
   "inventory-repair.runInventoryAudit": "Run Inventory Audit",
   "inventory-repair.scanCoverageError": "Scan coverage error",
   "inventory-repair.staleTransferFlags": "Stale Transfer Flags",

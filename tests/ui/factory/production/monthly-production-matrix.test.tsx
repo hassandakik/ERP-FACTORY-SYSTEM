@@ -220,7 +220,7 @@ describe("Monthly production matrix", () => {
     const page = openMatrix({ matrix: respond(500, { message: "down" }) });
     expect(await screen.findByText(/Could not load monthly production\./)).toBeInTheDocument();
     page.api.get("/api/factory/monthly-production-matrix", MATRIX);
-    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    await page.user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Winter Coats")).toBeInTheDocument();
   });
 

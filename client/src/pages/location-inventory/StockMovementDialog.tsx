@@ -123,29 +123,18 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
           </div>
           <div className="flex items-center justify-end gap-2">
             {drillMonth ? (
-              <Button
-                variant="outline"
-                className="rounded-lg"
-                onClick={() => setDrillMonth(null)}
-                data-testid="button-sm-back-to-months"
-              >
+              <Button variant="outline" onClick={() => setDrillMonth(null)} data-testid="button-sm-back-to-months">
                 <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />
                 {t("location-inventory.backToMonths")}
               </Button>
             ) : (
-              <Button
-                variant="outline"
-                className="rounded-lg"
-                onClick={() => setStockMovementOpen(false)}
-                data-testid="button-sm-close"
-              >
+              <Button variant="outline" onClick={() => setStockMovementOpen(false)} data-testid="button-sm-close">
                 {t("location-inventory.close")}
               </Button>
             )}
 
             {stockMovementItem && (
               <Button
-                className="rounded-lg shadow-xs"
                 onClick={() => {
                   const locId = stockMovementItem.locationId;
                   const sid = stockMovementItem.stockItemId;

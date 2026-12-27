@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { ArrowLeft, UserX, UserCheck, Upload, DollarSign, Phone, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,15 +102,11 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
   );
   return (
     <div className="space-y-4">
-      <Button
-        aria-label={t("factory-staff.back")}
-        variant="ghost"
-        size="icon"
-        onClick={() => model.navigate("/factory/payroll-hub?section=workers")}
-        data-testid="button-back-workers"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-      </Button>
+      <PageHeader
+        title={model.worker.fullName}
+        onBack={() => model.navigate("/factory/payroll-hub?section=workers")}
+        backButtonTestId="button-back-workers"
+      />
 
       <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
         <div className="w-full lg:w-72 shrink-0 space-y-4">

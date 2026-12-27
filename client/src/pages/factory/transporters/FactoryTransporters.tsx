@@ -91,15 +91,11 @@ export default function FactoryTransporters() {
             }))}
             disabled={isLoading || transportersError || scopeError || headers.filteredRows.length === 0}
             resource="factory.accounting"
+            size="default"
             data-testid="button-export-transporters"
           />
           {canAddTransporter && (
-            <Button
-              onClick={() => setAddOpen(true)}
-              size="sm"
-              className="min-h-11"
-              data-testid="button-add-transporter"
-            >
+            <Button onClick={() => setAddOpen(true)} data-testid="button-add-transporter">
               <Plus className="h-4 w-4 me-1" /> {mt("factory-loading.addTransporter")}
             </Button>
           )}
@@ -179,14 +175,10 @@ function TransporterDirectorySummary({ transporters }: { transporters: Transport
 function TransportersSection() {
   const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <TruckIcon className="h-6 w-6 text-warning-soft-foreground" />
-      <div>
-        <PageHeader
-          title={mt("factory-loading.transporters")}
-          subtitle={mt("factory-loading.trackChargesAndPayments")}
-        />
-      </div>
-    </div>
+    <PageHeader
+      title={mt("factory-loading.transporters")}
+      subtitle={mt("factory-loading.trackChargesAndPayments")}
+      icon={<TruckIcon className="h-5 w-5" />}
+    />
   );
 }

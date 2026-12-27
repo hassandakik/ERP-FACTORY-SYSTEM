@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { GripVertical, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initialsBadgeBackground } from "@/lib/accessibleColor";
@@ -15,6 +15,7 @@ import {
   activeClasses,
   baseLinkClasses,
   inactiveClasses,
+  sidebarLinkIsActive,
   sidebarPathMatches,
   type NavIcon,
   type NavItem,
@@ -107,6 +108,7 @@ export function PinnedNavList({ items, color, onReorder, isVisible, testIdFor, t
   const { t } = useModuleTranslation(shellCatalog);
   const navigationLabel = useNavigationLabel();
   const [location] = useLocation();
+  const search = useSearch();
   const dragRef = useRef<string | null>(null);
 
   const visible = isVisible ? items.filter(isVisible) : items;
@@ -115,14 +117,12 @@ export function PinnedNavList({ items, color, onReorder, isVisible, testIdFor, t
   return (
     <div className="space-y-0.5 mb-2">
       {visible.map((item) => {
-        const isActive = sidebarPathMatches(location, item.url);
+        const isActive = sidebarLinkIsActive(location, search, item.url);
         const Icon = item.icon;
         return (
           <div
             key={item.url}
-            onDragOver={(e) => {
-              e.preventDefault();
-            }}
+            onDragOver={(e) => e.preventDefault()}
             onDrop={() => {
               const from = dragRef.current;
               if (from) onReorder(from, item.url);

@@ -75,7 +75,7 @@ function WasteDispatchPage() {
               type="date"
               value={dispatchDate}
               onChange={(event) => setDispatchDate(event.target.value)}
-              className="h-10 w-full rounded-lg border-border bg-slate-50/70 font-semibold tabular-nums focus-visible:ring-orange-500 dark:bg-slate-950/50"
+              className="h-10 w-full rounded-lg border-border bg-slate-50/70 font-semibold tabular-nums dark:bg-slate-950/50"
               data-testid="input-dispatch-date"
             />
           </div>
@@ -84,7 +84,7 @@ function WasteDispatchPage() {
               htmlFor="waste-dispatch-notes"
               className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              <MessageSquareText className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.notesOptional")}
+              <MessageSquareText className="h-4 w-4 text-primary" /> {t("factory-setup.notesOptional")}
             </label>
             <Textarea
               id="waste-dispatch-notes"
@@ -92,7 +92,7 @@ function WasteDispatchPage() {
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               rows={2}
-              className="min-h-16 resize-y rounded-lg border-border bg-slate-50/70 focus-visible:ring-orange-500 dark:bg-slate-950/50"
+              className="min-h-16 resize-y rounded-lg border-border bg-slate-50/70 dark:bg-slate-950/50"
               data-testid="input-notes"
             />
           </div>
@@ -101,7 +101,7 @@ function WasteDispatchPage() {
               htmlFor="waste-dispatch-scan"
               className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              <ScanLine className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.scanEnterRef")}
+              <ScanLine className="h-4 w-4 text-primary" /> {t("factory-setup.scanEnterRef")}
             </label>
             <div className="flex min-w-0 items-center gap-2">
               <div className="relative min-w-0 flex-1">
@@ -112,12 +112,12 @@ function WasteDispatchPage() {
                   onChange={(event) => setScanInput(event.target.value)}
                   onKeyDown={handleScan}
                   placeholder={t("factory-setup.ref123456Enter")}
-                  className="h-10 rounded-lg border-border bg-slate-50/70 ps-9 font-mono text-sm focus-visible:ring-orange-500 dark:bg-slate-950/50"
+                  className="h-10 rounded-lg border-border bg-slate-50/70 ps-9 font-mono text-sm dark:bg-slate-950/50"
                   data-testid="input-scan-ref"
                   autoComplete="off"
                 />
               </div>
-              <div className="shrink-0 rounded-lg border border-warning-soft-border bg-warning-soft p-0.5">
+              <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 p-0.5">
                 <MobileBarcodeScanner onScan={(code) => void scanReference(code)} />
               </div>
             </div>
@@ -127,16 +127,13 @@ function WasteDispatchPage() {
         <WasteBaleGroupTable model={model} />
 
         {selected.size > 0 && (
-          <Card className="overflow-hidden rounded-2xl border border-warning-soft-border bg-orange-50/70 shadow-sm dark:bg-orange-500/10">
+          <Card className="overflow-hidden rounded-2xl border border-primary/30 bg-primary/5 shadow-sm">
             <CardContent className="p-3">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-5">
                   <div className="flex items-center gap-2">
-                    <CheckSquare className="h-4 w-4 text-warning-soft-foreground" />
-                    <span
-                      className="text-sm font-semibold text-warning-soft-foreground"
-                      data-testid="text-selected-count"
-                    >
+                    <CheckSquare className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-semibold text-primary" data-testid="text-selected-count">
                       {tNode("factory-setup.balesSelected", { count: selected.size })}
                     </span>
                   </div>
@@ -200,7 +197,7 @@ function DispatchDateSection() {
       htmlFor="waste-dispatch-date"
       className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
     >
-      <CalendarDays className="h-4 w-4 text-warning-soft-foreground" /> {t("factory-setup.dispatchDate")}
+      <CalendarDays className="h-4 w-4 text-primary" /> {t("factory-setup.dispatchDate")}
     </label>
   );
 }
@@ -209,14 +206,14 @@ function renderWasteDispatch() {
   return (
     <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card  ">
       <div
-        className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-orange-400/15 text-orange-500/15 dark:text-orange-300/10 md:flex"
+        className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-primary/20 bg-primary/10 text-primary/15 md:flex"
         aria-hidden="true"
       >
         <Boxes className="h-40 w-40 stroke-[0.7]" />
       </div>
       <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
         <div
-          className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground shadow-sm sm:flex"
+          className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-sm sm:flex"
           aria-hidden="true"
         >
           <Trash2 className="h-6 w-6" />

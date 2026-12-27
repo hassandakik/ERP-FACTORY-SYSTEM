@@ -420,7 +420,7 @@
   "factory-payroll.repaymentType": "Repayment Type",
   "factory-payroll.repaymentsRecorded": "Repayments recorded",
   "factory-payroll.replaysAllPayrollDeductions": "Replays all payroll deductions and manual repayments in order to recalculate every Salary Deduction advance balance from scratch. Review the changes below before confirming.",
-  "factory-payroll.retry": "Retry",
+  "factory-payroll.retry": "Try again",
   "factory-payroll.reversalFailed": "Reversal failed",
   "factory-payroll.reverseAdvance": "Reverse Advance",
   "factory-payroll.reverseBonus": "Reverse Bonus",

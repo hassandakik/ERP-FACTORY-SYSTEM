@@ -37,7 +37,7 @@
   "cost-centers.loadingTotals": "Loading totals…",
   "cost-centers.manual": "Manual",
   "cost-centers.name": "Name",
-  "cost-centers.newCostCenter": "New Cost Center",
+  "cost-centers.newCostCenter": "Add Cost Center",
   "cost-centers.next": "Next",
   "cost-centers.noAllocatedTransactionsIn": "No allocated transactions in this date range.",
   "cost-centers.noMatchingCenters": "No matching centers. Create one to start tracking costs.",

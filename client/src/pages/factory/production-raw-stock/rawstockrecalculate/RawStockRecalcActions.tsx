@@ -36,7 +36,7 @@ export function RawStockRecalcActions({
             disabled={applyMutation.isPending}
             onClick={handleFixPartialOffloads}
             title={t("factory-raw.applyTheCorrectFixed")}
-            className="gap-2 text-blue-700 border-blue-400/50 hover:bg-blue-500/10"
+            className="gap-2"
           >
             <Layers className="h-3.5 w-3.5" />
             {applyMutation.isPending
@@ -49,7 +49,7 @@ export function RawStockRecalcActions({
         size="sm"
         disabled={selected.size === 0 || applyMutation.isPending}
         onClick={handleApply}
-        className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+        className="gap-2"
       >
         <CheckCircle2 className="h-3.5 w-3.5" />
         {applyMutation.isPending

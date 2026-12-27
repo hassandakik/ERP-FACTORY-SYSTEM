@@ -110,7 +110,7 @@
   "unified-accounting-dashboard.remainingLedgerResidual": "المتبقي في الأستاذ",
   "unified-accounting-dashboard.reservedOpenOrderBales": "{bales} بالات محجوزة/بأوامر مفتوحة و{bales2} بالات مباعة غير مفوترة مضمّنة بتكاليفها المسجلة، ولا يُعترف بها كتكلفة مبيعات قبل الإنهاء.",
   "unified-accounting-dashboard.residualAfterSeparatelyDisplay": "المتبقي بعد عرض الحسابات غير المصنّفة على حدة",
-  "unified-accounting-dashboard.retry": "إعادة المحاولة",
+  "unified-accounting-dashboard.retry": "حاول مرة أخرى",
   "unified-accounting-dashboard.salesRevenue": "إيرادات المبيعات",
   "unified-accounting-dashboard.selectedCompany": "الشركة المحددة",
   "unified-accounting-dashboard.sellingValuationIsAvailable": "التقييم بسعر البيع متاح في تقرير صافي مركز المصنع الحالي مع اختيار التكلفة/البيع المحفوظ. لا يُدرج هنا في القيمة الدفترية أو صافي الأصول أو تكلفة المبيعات التاريخية. قد تستخدم الشاشة الإدارية الأصلية شركة مصنع مختارة أو مثبتة على حدة؛ لا تقارن إجمالياتها بهذه اللوحة دون التحقق من ملكية الشركة.",

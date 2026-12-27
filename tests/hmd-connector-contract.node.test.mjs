@@ -8,6 +8,7 @@ import {
   verifyAttendanceDelta,
   verifyPrintSettingsAuthorizationDelta,
   verifyRouteGuardTightening,
+  verifyCompanyReach,
   verifyShopTillRefusals,
   verifySignInDelta,
   verifyFactoryIntelligenceDelta,
@@ -236,9 +237,95 @@ const tightenedRoutes = [
 ];
 /** These two rows only list the same roles in another order. */
 const reorderedRoutes = ["GET /api/retail/online-orders#1", "POST /api/retail/online-orders/:id/decision#1"];
+/** Routes that name the reach they already had: the user's own companies, or the active company's family. */
+const ownCompanyRoutes = [
+  "GET /api/properties/rental/auto-transfer-config#1",
+  "GET /api/erp/rental/auto-transfer-config#1",
+  "GET /api/factory/rental/auto-transfer-config#1",
+  "GET /api/accounts/supplier/:id/transactions#1",
+  "GET /api/inter-company-transfers#1",
+  "GET /api/company-accounts/:companyId#1",
+  "GET /api/simple-company-transfers#1",
+  "GET /api/containers/:id/purchase-orders#1",
+  "GET /api/purchase-orders/:id#1",
+  "GET /api/accounts/supplier/:id/transactions#2",
+  "GET /api/accounts/supplier/:id/transactions#3",
+  "GET /api/suppliers/:supplierId/purchase-orders#1",
+  "GET /api/suppliers/:supplierId/unified-ledger#1",
+  "GET /api/stats/group-net-position#1",
+  "GET /api/stats/group-net-position-excel#1",
+  "GET /api/reports/item-market-analysis/sale-prices#1",
+  "POST /api/reports/item-market-analysis/export-sale-prices#1",
+  "GET /api/reports/item-market-analysis#1",
+  "GET /api/reports/containers#1",
+  "GET /api/accounting/consolidation/companies#1",
+  "GET /api/accounting/consolidation/report#1",
+  "GET /api/accounting/consolidation/transfers#1",
+  "GET /api/dashboard/container-tracking#1",
+  "GET /api/admin/repair-balances/scan#1",
+  "POST /api/admin/repair-balances/apply#1",
+  "POST /api/admin/repair-balances/undo#1",
+  "GET /api/reports/net-position-monthly-excel#1",
+  "GET /api/git/transfer-wa-settings#1",
+  "GET /api/sp/migration/gc-preview#1",
+  "GET /api/intercompany-links#1",
+  "POST /api/intercompany-links#1",
+  "PUT /api/intercompany-links/:id#1",
+];
+const familyRoutes = [
+  "GET /api/supplier-profit-check/po-overrides#1",
+  "PUT /api/supplier-profit-check/po-overrides/bulk#1",
+  "PUT /api/supplier-profit-check/po-overrides#1",
+  "POST /api/containers/sync-all-vouchers#1",
+  "PATCH /api/containers/:id/offload#1",
+  "PATCH /api/containers/:id/offload#2",
+  "GET /api/accounts/all#1",
+  "GET /api/accounts/statement/export-excel#1",
+  "POST /api/sp/offload#1",
+  "POST /api/sp/offload#2",
+  "POST /api/sp/offload#3",
+  "GET /api/sp/parent-agents#1",
+  "POST /api/sp/offload#4",
+  "POST /api/sp/offloads/:id/reverse#1",
+  "GET /api/sp/reconciliation/offloads#1",
+  "GET /api/sp/reconciliation/charges#1",
+  "GET /api/sp/reconciliation/full#1",
+  "GET /api/sp/reconciliation/full/export.csv#1",
+];
+/** Today's rows, and the same rows before they named their reach. */
+function companyReachReview() {
+  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  return {
+    base: "fixture",
+    enabled: false,
+    changes: [...ownCompanyRoutes, ...familyRoutes].map((id) => {
+      const current = rows.get(id);
+      const { crossCompany, ...previous } = current;
+      assert.deepEqual(crossCompany, [familyRoutes.includes(id) ? "company-family" : "authorized-companies"], id);
+      return { id, previous, current };
+    }),
+    sources: [{ path: "config/route-access-manifest.json", blobSha: "3fe4c206c15d434747dce32bf440999af4aec8dd" }],
+  };
+}
+/** Reads today's files, with the route rules as they were before the reach was named. */
+const readBeforeReach = (() => {
+  let text;
+  return (file) => {
+    if (file !== "config/route-access-manifest.json") return read(file);
+    text ??= verifyCompanyReach(companyReachReview(), [shopTillReviewed], read).read(file);
+    return text;
+  };
+})();
+const rowsBeforeReach = () =>
+  new Map(JSON.parse(readBeforeReach("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+/** The rule file the shop till review left behind. */
+const shopTillReviewed = {
+  base: "fixture",
+  sources: [{ path: "config/route-access-manifest.json", blobSha: "66e92e775cb96ad5e87aa24b02a6e81c618176bc" }],
+};
 /** The reviewed rule change: today's row, and the same row before its role rule moved in front of the handler. */
 function tighteningReview() {
-  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  const rows = rowsBeforeReach();
   return {
     base: "fixture",
     enabled: false,
@@ -270,7 +357,7 @@ const shopTillRoutes = [
 ];
 /** Today's rows, and the same rows before shop till users were refused. */
 function shopTillReview() {
-  const rows = new Map(JSON.parse(read("config/route-access-manifest.json")).routes.map((row) => [row.id, row]));
+  const rows = rowsBeforeReach();
   return {
     base: "fixture",
     enabled: false,
@@ -283,7 +370,7 @@ function shopTillReview() {
       const guards = current.guards.replace("requireNonPOS > ", "");
       return { id, previous: { ...current, guards, roles: Object.keys(roles).length > 0 ? roles : "any" }, current };
     }),
-    sources: [{ path: "config/route-access-manifest.json", blobSha: "66e92e775cb96ad5e87aa24b02a6e81c618176bc" }],
+    sources: shopTillReviewed.sources,
   };
 }
 function check(
@@ -294,7 +381,8 @@ function check(
   account = accountTwoFactorReview,
   printSettings = printSettingsReview,
   tightening = tighteningReview(),
-  shopTill = shopTillReview()
+  shopTill = shopTillReview(),
+  reach = companyReachReview()
 ) {
   const lock = { erpCommit: "fixture", sources: structuredClone(sources) };
   const reconciliation = {
@@ -305,9 +393,10 @@ function check(
     reviewedGuardReplacements: 70,
   };
   const evidence = intelligenceReview.sourceChanges.map(({ path }) => [{ path, blobSha: sha }]);
-  // Newest first: shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
+  // Newest first: company reach, shop till refusals, rules moved in front of handlers, print settings approval, account two-step sign-in, two-step sign-in, then Factory Intelligence, then attendance.
   const older = [account, signIn, intelligence, delta];
-  const refused = verifyShopTillRefusals(shopTill, [tightening, printSettings, ...older], reader);
+  const reached = verifyCompanyReach(reach, [shopTill, tightening, printSettings, ...older], reader);
+  const refused = verifyShopTillRefusals(shopTill, [tightening, printSettings, ...older], reached.read);
   const tightened = verifyRouteGuardTightening(tightening, [printSettings, ...older], refused.read);
   const printing = verifyPrintSettingsAuthorizationDelta(printSettings, older, tightened.read);
   const accountSecured = verifyAccountTwoFactorDelta(account, [signIn, intelligence, delta], printing.read);
@@ -320,6 +409,7 @@ function check(
   printing.apply(lock, reconciliation);
   tightened.apply(lock, reconciliation);
   refused.apply(lock, reconciliation);
+  reached.apply(lock, reconciliation);
   return { reconciliation, evidence, lock };
 }
 test("attendance exclusions preserve the original manifests and reject changed scope", () => {
@@ -329,7 +419,9 @@ test("attendance exclusions preserve the original manifests and reject changed s
   assert.equal(reconciliation.reviewedGuardReplacements, 118);
   assert.deepEqual(
     new Set(lock.sources.map((entry) => entry.path + entry.blobSha)),
-    new Set([shopTillReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha))
+    new Set(
+      [companyReachReview().sources[0], printSettingsReview.sources[1]].map((entry) => entry.path + entry.blobSha)
+    )
   );
   assert.throws(() => check({ ...review, enabled: true }));
   assert.throws(() => check({ ...review, ids: ids.slice(1) }));
@@ -465,9 +557,37 @@ test("the shop till review only adds the POS refusal to its twelve routes", () =
     changed({ previous: { ...first.previous, permission: ["sales"] } }),
   ])
     assert.throws(
-      () => verifyShopTillRefusals({ ...good, ...edit }, [tighteningReview()], read),
+      () => verifyShopTillRefusals({ ...good, ...edit }, [tighteningReview()], readBeforeReach),
       JSON.stringify(Object.keys(edit))
     );
-  assert.throws(() => verifyShopTillRefusals(good, [], read));
+  assert.throws(() => verifyShopTillRefusals(good, [], readBeforeReach));
   assert.throws(() => check(review, (file) => read(file).replace('"deny":["POS"]', '"deny":[]')));
+});
+
+test("the company reach review only names the reach of its fifty routes", () => {
+  const good = companyReachReview();
+  const verify = (edit = {}) => verifyCompanyReach({ ...good, ...edit }, [shopTillReviewed], read);
+  assert.doesNotThrow(() => verify());
+  const [first, ...rest] = good.changes;
+  const changed = (edit) => ({ changes: [{ ...first, ...edit }, ...rest] });
+  const { current, previous } = first;
+  for (const edit of [
+    { enabled: true },
+    { base: "other" },
+    { sources: [] },
+    { changes: rest },
+    { changes: [...rest, rest[0]] },
+    changed({ id: "GET /api/vouchers#1" }),
+    changed({ current: { ...current, crossCompany: ["company-family"] } }),
+    changed({ current: { ...current, crossCompany: ["authorized-companies", "company-family"] } }),
+    changed({ current: { ...current, roles: "any", guards: "<anonymous>" } }),
+    changed({ current: { ...current, companyScope: "none" } }),
+    changed({ previous: { ...previous, crossCompany: current.crossCompany } }),
+    changed({ previous: { ...previous, permission: ["sales"] } }),
+    changed({ previous: { ...previous, guards: "<anonymous>" } }),
+  ])
+    assert.throws(() => verify(edit), JSON.stringify(Object.keys(edit)));
+  assert.throws(() =>
+    check(review, (file) => read(file).replace('"crossCompany":["company-family"]', '"crossCompany":[]'))
+  );
 });

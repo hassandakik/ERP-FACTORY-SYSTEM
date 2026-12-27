@@ -62,7 +62,7 @@ export function RawStockFullAuditTab({
               </p>
               <Button
                 size="sm"
-                className="shrink-0 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="shrink-0 gap-1.5"
                 disabled={applyAllSafeMutation.isPending}
                 onClick={handleApplyAllSafe}
               >
@@ -96,7 +96,7 @@ export function RawStockFullAuditTab({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-6 text-xs px-2 text-blue-600 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20"
+                          className="h-6 text-xs px-2"
                           disabled={autoApplyFxMutation.isPending}
                           onClick={() => autoApplyFxMutation.mutate([r.containerId])}
                         >

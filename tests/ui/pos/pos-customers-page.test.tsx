@@ -89,7 +89,7 @@ describe("POS customers", () => {
   it("creates a customer with an opening balance, sending the exact request", async () => {
     const page = openCustomers({ api: (api) => api.post("/api/pos/customers", respond(201, { id: 9 })) });
     await page.user.click(await screen.findByTestId("button-create-customer"));
-    const dialog = await screen.findByRole("dialog", { name: "Create New Customer" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
     await page.user.type(within(dialog).getByTestId("input-legal-name"), "Delta Stores");
     await page.user.type(within(dialog).getByTestId("input-phone"), "+260 96 222");
     await page.user.clear(within(dialog).getByTestId("input-opening-balance"));
@@ -112,7 +112,7 @@ describe("POS customers", () => {
   it("requires a name and sends nothing without one", async () => {
     const page = openCustomers();
     await page.user.click(await screen.findByTestId("button-create-customer"));
-    const dialog = await screen.findByRole("dialog", { name: "Create New Customer" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
     await page.user.click(within(dialog).getByTestId("button-submit-customer"));
     expect(await within(dialog).findByText("Customer name is required")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
@@ -123,17 +123,17 @@ describe("POS customers", () => {
       api: (api) => api.post("/api/pos/customers", respond(409, { message: "Customer already exists" })),
     });
     await page.user.click(await screen.findByTestId("button-create-customer"));
-    const dialog = await screen.findByRole("dialog", { name: "Create New Customer" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
     await page.user.type(within(dialog).getByTestId("input-legal-name"), "Ahmed Traders");
     await page.user.click(within(dialog).getByTestId("button-submit-customer"));
     expect(await screen.findByText("Customer already exists")).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Create New Customer" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add Customer" })).toBeInTheDocument();
   });
 
   it("hides opening balances from POS cashiers", async () => {
     const page = openCustomers({ role: "POS" });
     await page.user.click(await screen.findByTestId("button-create-customer"));
-    const dialog = await screen.findByRole("dialog", { name: "Create New Customer" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Customer" });
     expect(within(dialog).queryByTestId("input-opening-balance")).toBeNull();
     expect(within(dialog).getByTestId("input-legal-name")).toBeInTheDocument();
   });

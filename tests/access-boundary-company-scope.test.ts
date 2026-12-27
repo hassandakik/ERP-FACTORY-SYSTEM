@@ -173,6 +173,7 @@ describe("cross-company allowances", () => {
       [
         "account-migration-source",
         "authorized-companies",
+        "company-family",
         "developer-role-administration",
         "developer-user-location",
       ].sort()
@@ -450,7 +451,7 @@ describe("access boundary :companyId path parameter", () => {
   // matched route, so each case names a registered route that declares one.
   async function runParam(req: Request, raw: string) {
     if (req.path === "/api/vouchers") {
-      const path = `/api/company-accounts/${raw}`;
+      const path = `/api/git/agent-notes-bulk/${raw}`;
       Object.assign(req, { path, originalUrl: path });
     }
     const { res, next } = await runBoundary(req);
@@ -484,6 +485,19 @@ describe("access boundary :companyId path parameter", () => {
     expect(denied.next).not.toHaveBeenCalled();
   });
 
+  it("opens the transfer account list for another company the user belongs to, and no other", async () => {
+    harness.storage.getUserCompaniesWithRoles.mockResolvedValue([
+      { companyId: 10, role: "Manager" },
+      { companyId: 20, role: "Manager" },
+    ]);
+    const own = await runParam(request({ path: "/api/company-accounts/20" }), "20");
+    const foreign = await runParam(request({ path: "/api/company-accounts/30" }), "30");
+
+    expect(own.next).toHaveBeenCalledOnce();
+    expect(foreign.res.statusCode).toBe(403);
+    expect(foreign.next).not.toHaveBeenCalled();
+  });
+
   it("allows Developer path-company access only for user location administration", async () => {
     harness.getActiveCompanyPermissionContext.mockResolvedValue(
       canonicalContext({ role: "Developer", developerBypass: true })
@@ -499,7 +513,7 @@ describe("access boundary :companyId path parameter", () => {
     expect(allowed.next).toHaveBeenCalledOnce();
 
     const denied = await runParam(
-      request({ path: "/api/company-accounts/20", method: "GET", currentRole: "Developer" }),
+      request({ path: "/api/git/agent-notes-bulk/20", method: "GET", currentRole: "Developer" }),
       "20"
     );
     expect(denied.res.statusCode).toBe(403);

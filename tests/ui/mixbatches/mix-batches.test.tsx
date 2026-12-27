@@ -56,7 +56,7 @@ describe("the list", () => {
     expect(names()).toEqual(["Mix 3"]);
     await choose(page, "select-status-filter", "Completed");
     expect(screen.getByText("No batches with status: COMPLETED")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create First Batch" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add First Batch" })).toBeNull();
   });
 
   it("shows fifteen batches until asked for all", async () => {
@@ -74,7 +74,7 @@ describe("the list", () => {
     await page.user.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 8000 }));
     page.api.get(API, []);
     await page.user.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 8000 }));
-    await page.user.click(await screen.findByRole("button", { name: "Create First Batch" }, { timeout: 8000 }));
+    await page.user.click(await screen.findByRole("button", { name: "Add First Batch" }, { timeout: 8000 }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   }, 30000);
 

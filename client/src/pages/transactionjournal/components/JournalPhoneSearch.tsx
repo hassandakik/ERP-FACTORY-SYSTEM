@@ -29,7 +29,7 @@ export function JournalPhoneSearch({ model }: { model: TransactionJournalModel }
       <Button
         variant="default"
         size="icon"
-        className="shrink-0 rounded-lg bg-violet-600 text-white hover:bg-violet-700"
+        className="shrink-0"
         onClick={model.handleSearch}
         aria-label={t("mobileFilters.search")}
         data-testid="button-search"

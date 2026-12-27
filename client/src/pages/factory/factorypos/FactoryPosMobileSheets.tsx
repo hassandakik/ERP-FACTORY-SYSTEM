@@ -201,7 +201,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
             !!model.editSaleData?.hasRefSacs ||
             validRows.length === 0
           }
-          className="shrink-0 h-10 px-5"
+          className="shrink-0"
           data-testid="button-mobile-sticky-save"
         >
           {model.saleMutation.isPending ? (

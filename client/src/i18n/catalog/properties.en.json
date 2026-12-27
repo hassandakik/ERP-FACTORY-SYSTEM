@@ -106,7 +106,7 @@
   "properties.rentLedgerUpdatedNo": "Rent ledger updated. No cash moved.",
   "properties.rentPaymentHistory": "Rent Payment History ({count})",
   "properties.resetFailed": "Reset failed",
-  "properties.retry": "Retry",
+  "properties.retry": "Try again",
   "properties.reverseAccrualPosts": "Reverse this accrual (posts Dr Accrued Rent Payable / Cr Rent Expense)",
   "properties.reversePaymentS": "This will reverse {count} payment(s) totalling ${guaranteeAppliedTotal}. Are you sure?",
   "properties.reversing": "Reversing…",

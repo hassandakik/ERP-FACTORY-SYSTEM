@@ -105,7 +105,7 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 shrink-0 text-xs text-muted-foreground"
+            className="shrink-0 text-muted-foreground"
             onClick={() => m.setShowEffectiveDate(true)}
             data-testid="button-show-effective-date"
           >

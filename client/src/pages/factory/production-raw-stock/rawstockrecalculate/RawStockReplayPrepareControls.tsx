@@ -40,7 +40,7 @@ export function RawStockReplayPrepareControls({
                 t("factory-raw.prepareHistoricalCostReplay", { size: String(selectedSupplierIds.size) })
               );
             }}
-            className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="gap-2"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             {m.replayPrepareMutation.isPending

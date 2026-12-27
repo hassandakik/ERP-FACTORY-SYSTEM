@@ -68,14 +68,14 @@ export function ProductionBonusCheckoutPanelSection({
           <Input
             type="date"
             aria-label={t("paymentDate")}
-            className="h-10 w-full sm:w-[165px]"
+            className="h-9 w-full sm:w-[165px]"
             value={paymentDate}
             onChange={(event) => setPaymentDate(event.target.value)}
           />
         </label>
         {recordChanges.allowed && (
           <Button
-            className="h-10 sm:min-w-[170px]"
+            className="sm:min-w-[170px]"
             disabled={!chosen.length || !validRange || tooMany || pay.isPending}
             onClick={() => setConfirmPay(true)}
           >
@@ -119,7 +119,7 @@ export function ProductionBonusCheckoutFilters({
         onChange={(event) => setSearch(event.target.value)}
         aria-label={t("searchWorkers")}
         placeholder={t("searchWorkers")}
-        className="h-10 w-full lg:max-w-xs"
+        className="h-9 w-full lg:max-w-xs"
       />
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
@@ -128,19 +128,12 @@ export function ProductionBonusCheckoutFilters({
               type="button"
               size="sm"
               variant={!showAll ? "secondary" : "ghost"}
-              className="h-8"
               onClick={() => setShowAll(false)}
             >
               {t("showPayable")}
             </Button>
           )}
-          <Button
-            type="button"
-            size="sm"
-            variant={showAll ? "secondary" : "ghost"}
-            className="h-8"
-            onClick={() => setShowAll(true)}
-          >
+          <Button type="button" size="sm" variant={showAll ? "secondary" : "ghost"} onClick={() => setShowAll(true)}>
             {t("showEveryone")}
           </Button>
         </div>
@@ -206,7 +199,7 @@ export function ProductionBonusCheckoutPeriodControls({
             setManualSelected([]);
             setManualAmounts({});
           }}
-          className="h-10"
+          className="h-9"
         />
       </label>
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
@@ -221,7 +214,7 @@ export function ProductionBonusCheckoutPeriodControls({
             setManualSelected([]);
             setManualAmounts({});
           }}
-          className="h-10"
+          className="h-9"
         />
       </label>
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
@@ -233,7 +226,7 @@ export function ProductionBonusCheckoutPeriodControls({
             setSelected([]);
           }}
         >
-          <SelectTrigger className="h-10" aria-label={t("method")}>
+          <SelectTrigger className="h-9" aria-label={t("method")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -34,7 +34,7 @@ export function MixBatchCostExport({
         <Select value={exportPeriod} onValueChange={(v) => setExportPeriod(v as "month" | "all-time")}>
           <SelectTrigger
             aria-label={t("factory-raw.excelCostReportPeriod")}
-            className="h-10 min-w-0 rounded-xl text-sm font-semibold shadow-sm"
+            className="h-9 min-w-0 rounded-md text-sm font-semibold"
             data-testid="select-mix-batch-export-period"
           >
             <SelectValue />
@@ -57,19 +57,18 @@ export function MixBatchCostExport({
               value={exportMonth}
               onChange={(event) => setExportMonth(event.target.value)}
               aria-label={t("factory-raw.excelDashboardMonth")}
-              className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm font-semibold shadow-sm sm:w-40"
+              className="h-9 w-40 shrink-0 rounded-md border border-input bg-background px-3 text-sm font-semibold"
               data-testid="input-mix-batch-export-month"
             />
           </BrowseDateNavigation>
         )}
         <Button
           variant="outline"
-          size="sm"
           onClick={voidAsync(handleExportExcel)}
           disabled={
             isLoading || isExportingExcel || mixBatches.length === 0 || (exportPeriod === "month" && !exportMonth)
           }
-          className="h-10 gap-2 rounded-xl border-success-soft-border bg-success-soft font-bold text-success-soft-foreground shadow-sm hover:bg-success-soft"
+          className="gap-2 border-success-soft-border bg-success-soft text-success-soft-foreground hover:bg-success-soft"
           data-testid="button-export-mix-batch-cost-excel"
         >
           {isExportingExcel ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}

@@ -42,20 +42,15 @@ export default function FactoryBrokerVisualStatement() {
   return (
     <div className="p-4 space-y-4 w-full min-w-0 max-w-full">
       {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
-        <div>
-          <BrokerStatementPageHeader
-            allCurrencies={allCurrencies}
-            containerTotals={containerTotals}
-            formatDisplayDate={formatDisplayDate}
-            from={from}
-            paymentTotals={paymentTotals}
-            statement={statement}
-            to={to}
-          />
-        </div>
-      </div>
+      <BrokerStatementPageHeader
+        allCurrencies={allCurrencies}
+        containerTotals={containerTotals}
+        formatDisplayDate={formatDisplayDate}
+        from={from}
+        paymentTotals={paymentTotals}
+        statement={statement}
+        to={to}
+      />
 
       {/* Selectors */}
       <FactoryBrokerStatementFilters
@@ -132,7 +127,11 @@ function BrokerStatementPageHeader({
 }) {
   const { t } = useModuleTranslation(factorySuppliersCatalog);
   return (
-    <PageHeader title={t("factory-suppliers.brokerStatement")} subtitle={t("factory-suppliers.containerLevelViewOf")}>
+    <PageHeader
+      title={t("factory-suppliers.brokerStatement")}
+      subtitle={t("factory-suppliers.containerLevelViewOf")}
+      icon={<FileText className="h-5 w-5" />}
+    >
       <BrokerStatementExportMenu
         allCurrencies={allCurrencies}
         containerTotals={containerTotals}

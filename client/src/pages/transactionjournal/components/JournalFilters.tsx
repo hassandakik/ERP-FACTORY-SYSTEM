@@ -114,7 +114,7 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:text-violet-700 dark:hover:text-violet-300"
+                    className="gap-1.5 text-muted-foreground"
                     onClick={model.resetFilters}
                     data-testid="button-reset-filters"
                   >

@@ -39,6 +39,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
+import { withCompanyFamily } from "./companyFamilyScope";
 import type { EffectiveRouteAccess } from "./routeAccessManifest";
 import {
   requestPathOf,
@@ -46,6 +47,7 @@ import {
   collectSecondaryCompanyIds,
   logIsolationDenial,
   authorizePathCompanyId,
+  type ScopeCallbacks,
 } from "./companyScopeStageHelpers";
 
 /**
@@ -258,6 +260,7 @@ export async function establishCompanyScope(
     if (!decision) return;
 
     const databaseScope = await authorizeTenantScope(req, context, access, decision);
+    const rowScope = await withCompanyFamily(databaseScope, access);
     return runWithCompanyRequestRuntimeContext(
       {
         userId: context.userId,
@@ -268,7 +271,7 @@ export async function establishCompanyScope(
         method: req.method,
         path: req.path,
       },
-      () => runWithDatabaseScopeRuntimeContext(databaseScope, () => proceed(boundContext))
+      () => runWithDatabaseScopeRuntimeContext(rowScope, () => proceed(boundContext))
     );
   } catch (error) {
     if (error instanceof CompanyIsolationError) {
@@ -293,9 +296,3 @@ export async function establishCompanyScope(
     fail(error);
   }
 }
-
-type ScopeCallbacks = {
-  proceed: (context: ActiveCompanyPermissionContext) => void | Promise<void>;
-  fail: (error: unknown) => void;
-  onCompanyUnavailable?: () => void;
-};

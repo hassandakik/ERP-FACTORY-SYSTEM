@@ -17,7 +17,6 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import type { MyAccess } from "./factoryAccessGuard";
@@ -48,16 +47,6 @@ const FactoryBilingualDocumentActions = lazy(() =>
     default: module.FactoryBilingualDocumentActions,
   }))
 );
-const HistoricalReplaySafetyPanel = lazy(() =>
-  import("@/components/HistoricalReplaySafetyPanel").then((module) => ({
-    default: module.HistoricalReplaySafetyPanel,
-  }))
-);
-const HistoricalReplayNetEffectPanel = lazy(() =>
-  import("@/components/HistoricalReplayNetEffectPanel").then((module) => ({
-    default: module.HistoricalReplayNetEffectPanel,
-  }))
-);
 
 interface FactoryShellProps {
   user: ShellUser;
@@ -85,13 +74,10 @@ const factoryWorkspaceClasses = [
 ].join(" ");
 
 function factoryDocumentRoutes(currentLocation: string) {
-  const isRawStockRecalculateRoute =
-    currentLocation === "/factory/raw-stock/recalculate" ||
-    currentLocation.startsWith("/factory/raw-stock/recalculate?");
   const isBilingualDocumentRoute =
     /^\/factory\/sales\/pending-invoices\/\d+\/verify(?:\?|$)/.test(currentLocation) ||
     /^\/factory\/invoices\/\d+\/loading-scan(?:\?|$)/.test(currentLocation);
-  return { isRawStockRecalculateRoute, isBilingualDocumentRoute };
+  return { isBilingualDocumentRoute };
 }
 
 export function FactoryShell({
@@ -109,7 +95,7 @@ export function FactoryShell({
   useButtonClickFeedback(factoryContainerRef);
 
   const style = { "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" };
-  const { isRawStockRecalculateRoute, isBilingualDocumentRoute } = factoryDocumentRoutes(currentLocation);
+  const { isBilingualDocumentRoute } = factoryDocumentRoutes(currentLocation);
   useMainContentFocus(currentLocation);
   // Fades the trailing edge of tab strips that still hide tabs (data-scroll-overflow).
   useScrollOverflowProbe(factoryContainerRef);
@@ -156,14 +142,6 @@ export function FactoryShell({
                   <Suspense fallback={null}>
                     {language === "fr" ? <FactoryFrenchCatalogManager /> : null}
                     {isBilingualDocumentRoute ? <FactoryBilingualDocumentActions /> : null}
-                    <ErrorBoundary resetKey={`${currentLocation}:historical-replay-preview`}>
-                      {isRawStockRecalculateRoute ? (
-                        <>
-                          <HistoricalReplaySafetyPanel />
-                          <HistoricalReplayNetEffectPanel />
-                        </>
-                      ) : null}
-                    </ErrorBoundary>
                   </Suspense>
                   <WorkspacePermissionRouteGate role={user.role}>
                     <FactoryRoutes user={user} myAccess={myAccess} factoryDefaultPage={factoryDefaultPage} />

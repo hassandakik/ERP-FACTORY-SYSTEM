@@ -214,7 +214,7 @@
   "daybook.removedFromDaybook": "Retiré du journal",
   "daybook.removeName": "Retirer {name}",
   "daybook.removeThisPaymentFrom": "Retirer ce paiement du journal uniquement si son déchargement a été définitivement contrepassé ? Les enregistrements comptables seront conservés.",
-  "daybook.resetFilters": "Réinitialiser les filtres",
+  "daybook.resetFilters": "Effacer les filtres",
   "daybook.retailSup": "RETAIL-SUP-{receiptId}",
   "daybook.retry": "Réessayer",
   "daybook.rev": "Rév. n° {revisionNumber}",
