@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { loadFileDates } from "../../../../lib/fileDates";
 import { sendWorkbook } from "../../../../excelHelper";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../../lib/httpHandlers";
@@ -25,15 +26,15 @@ export function registerOrderLoadingStatusExportRoutes(app: Express) {
         if (orderLoadingStatus.done) return orderLoadingStatus.value;
         const { orderId, order, proformaMap, baleLinks, loadedMap, productNameMap } = orderLoadingStatus;
 
-        const loadingStatusRows = buildLoadingStatusRows({
+        const { rows } = buildLoadingStatusRows({
           proformaMap,
           loadedMap,
           productNameMap,
           order,
         });
-        const { rows } = loadingStatusRows;
 
-        const loadingStatusWorkbook = await writeLoadingStatusWorkbook({ order, orderId, rows });
+        const fileDates = await loadFileDates(req.session.userId);
+        const loadingStatusWorkbook = await writeLoadingStatusWorkbook({ order, orderId, rows, fileDates });
         const { workbook, DARK_BLUE, WHITE, LIGHT_GRAY, setFill } = loadingStatusWorkbook;
 
         // ── Second sheet: individual Bale References ──

@@ -1345,6 +1345,20 @@ column	public.exchange_rates.from_currency	{"type":"character varying(10)","notN
 column	public.exchange_rates.id	{"type":"integer","notNull":true,"default":"nextval('exchange_rates_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.exchange_rates.rate	{"type":"numeric(20,6)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.exchange_rates.to_currency	{"type":"character varying(10)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.content	{"type":"bytea","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.content_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.error	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.file_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.finished_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.heartbeat_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.id	{"type":"uuid","notNull":true,"default":"gen_random_uuid()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.kind	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.mode	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.size_bytes	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.started_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.started_by	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.status	{"type":"text","notNull":true,"default":"'running'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.export_jobs.steps	{"type":"jsonb","notNull":true,"default":"'[]'::jsonb","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.export_recipients.active	{"type":"boolean","notNull":true,"default":"true","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.export_recipients.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.export_recipients.email	{"type":"character varying(255)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -6931,6 +6945,10 @@ constraint	public.erp_worker_docs.erp_worker_docs_employee_id_fkey	{"type":"f","
 constraint	public.erp_worker_docs.erp_worker_docs_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.exchange_rates.exchange_rates_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.exchange_rates.exchange_rates_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.export_jobs.export_jobs_kind_check	{"type":"c","def":"CHECK (kind = ANY (ARRAY['all-companies'::text, 'workbook'::text]))","validated":true}
+constraint	public.export_jobs.export_jobs_mode_check	{"type":"c","def":"CHECK (mode = ANY (ARRAY['download'::text, 'email'::text]))","validated":true}
+constraint	public.export_jobs.export_jobs_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.export_jobs.export_jobs_status_check	{"type":"c","def":"CHECK (status = ANY (ARRAY['running'::text, 'done'::text, 'failed'::text]))","validated":true}
 constraint	public.export_recipients.export_recipients_email_key	{"type":"u","def":"UNIQUE (email)","validated":true}
 constraint	public.export_recipients.export_recipients_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.export_settings.export_settings_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9415,6 +9433,8 @@ index	public.exchange_rates_company_date_pair_unique	{"table":"public.exchange_r
 index	public.exchange_rates_company_idx	{"table":"public.exchange_rates","def":"CREATE INDEX exchange_rates_company_idx ON public.exchange_rates USING btree (company_id)","valid":true,"constraint":false}
 index	public.exchange_rates_date_idx	{"table":"public.exchange_rates","def":"CREATE INDEX exchange_rates_date_idx ON public.exchange_rates USING btree (effective_date)","valid":true,"constraint":false}
 index	public.exchange_rates_pkey	{"table":"public.exchange_rates","def":"CREATE UNIQUE INDEX exchange_rates_pkey ON public.exchange_rates USING btree (id)","valid":true,"constraint":true}
+index	public.export_jobs_pkey	{"table":"public.export_jobs","def":"CREATE UNIQUE INDEX export_jobs_pkey ON public.export_jobs USING btree (id)","valid":true,"constraint":true}
+index	public.export_jobs_started_by_idx	{"table":"public.export_jobs","def":"CREATE INDEX export_jobs_started_by_idx ON public.export_jobs USING btree (started_by)","valid":true,"constraint":false}
 index	public.export_recipients_email_key	{"table":"public.export_recipients","def":"CREATE UNIQUE INDEX export_recipients_email_key ON public.export_recipients USING btree (email)","valid":true,"constraint":true}
 index	public.export_recipients_pkey	{"table":"public.export_recipients","def":"CREATE UNIQUE INDEX export_recipients_pkey ON public.export_recipients USING btree (id)","valid":true,"constraint":true}
 index	public.export_settings_pkey	{"table":"public.export_settings","def":"CREATE UNIQUE INDEX export_settings_pkey ON public.export_settings USING btree (id)","valid":true,"constraint":true}
@@ -11849,6 +11869,7 @@ table	public.erp_supplier_return_lines	{"kind":"r","unlogged":false,"rls":true,"
 table	public.erp_user_page_access	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.erp_worker_docs	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.exchange_rates	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.export_jobs	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.export_recipients	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.export_settings	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_account_whatsapp_rules	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

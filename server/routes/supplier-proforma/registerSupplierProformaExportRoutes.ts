@@ -1,4 +1,5 @@
 // Extracted from ./supplierProformaRoutes.ts
+import { loadFileDates } from "../../lib/fileDates";
 import { solidFill } from "../../lib/excelSheet";
 import { sendWorkbook } from "../../excelHelper";
 import { parseId } from "../../lib/parseId";
@@ -128,11 +129,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
         ws.mergeCells(3, 1, 3, 4);
         ws.mergeCells(3, 5, 3, NUM_COLS);
         ws.getRow(3).height = 18;
-        const dateStr = new Date(proforma.createdAt).toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        });
+        const dateStr = (await loadFileDates(req.session.userId)).day(proforma.createdAt);
         const dateCell = ws.getCell(3, 1);
         dateCell.value = `Date: ${dateStr}`;
         dateCell.font = { size: 9, italic: true, color: { argb: "FF555566" } };

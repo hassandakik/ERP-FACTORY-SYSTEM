@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-27T12:09:15.196Z",
+  "changes": [
+    "Dates in the PDFs, Excel files and WhatsApp messages the server makes now follow the date format you chose in settings."
+  ]
+}

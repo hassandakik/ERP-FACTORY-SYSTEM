@@ -4,14 +4,14 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../../services/export-data";
 import { sendExportEmail } from "../../services/emailService";
-import { addStep, failJob, finishJob, finishJobWithFile } from "../../services/exportJobManager";
-import { createTemporaryExportArchive } from "../../helpers/temporaryExportArchive";
+import type { RunningExportJob } from "../../services/exportJobs";
+import { createTemporaryExportArchive, takeTemporaryExportArchive } from "../../helpers/temporaryExportArchive";
 import { createScheduledExportArtifact } from "../../helpers/scheduledExportArtifact";
 import { isEmailConfigError, retryAsync, type RetryResult } from "../../helpers/retryAsync";
 import { createExportRun, finishExportRun, updateExportRun } from "../../helpers/exportRunTracker";
 import type { startExportJob } from "./startExportJob";
 
-type ExportJob = Extract<ReturnType<typeof startExportJob>, { done: false }>["job"];
+type StartedExport = Extract<Awaited<ReturnType<typeof startExportJob>>, { done: false }>;
 
 export function runExportJobInBackground({
   mode,
@@ -19,21 +19,21 @@ export function runExportJobInBackground({
   fromDate,
   toDate,
   _t,
-}: Pick<Extract<ReturnType<typeof startExportJob>, { done: false }>, "mode" | "job" | "fromDate" | "toDate" | "_t">) {
+}: Pick<StartedExport, "mode" | "job" | "fromDate" | "toDate" | "_t">) {
   // Run async without blocking the response.
   void (async () => {
     const runType = mode === "email" ? "manual_email" : "manual_download";
     const runId = await createExportRun(runType);
 
     try {
-      addStep(job, "Fetching company list...", "info");
+      job.addStep("Fetching company list...", "info");
       const companies = await fetchAllCompanies();
       if (!companies || companies.length === 0) {
-        failJob(job, "No companies found");
+        await job.fail("No companies found");
         await finishExportRun(runId, { status: "failed", skippedReason: "No companies found." });
         return;
       }
-      addStep(job, `Found ${companies.length} company/companies to export`, "success");
+      job.addStep(`Found ${companies.length} company/companies to export`, "success");
 
       const dateLabel = utcToday();
 
@@ -43,22 +43,22 @@ export function runExportJobInBackground({
           companies,
           fromDate,
           toDate,
-          (msg, level) => addStep(job, msg, level ?? "info")
+          (msg, level) => job.addStep(msg, level ?? "info")
         );
 
         if (names.length === 0) {
           const msg = "ZIP is empty — no companies exported successfully. Nothing will be downloaded.";
-          failJob(job, msg);
+          await job.fail(msg);
           await finishExportRun(runId, { status: "failed", skippedReason: msg, companiesCount: companies.length });
           return;
         }
 
         if (skipped.length > 0) {
-          addStep(job, `Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
+          job.addStep(`Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
         }
 
         const sizeMB = (bytesWritten / 1024 / 1024).toFixed(1);
-        addStep(job, `ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
+        job.addStep(`ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
 
         await updateExportRun(runId, {
           companiesCount: companies.length,
@@ -67,8 +67,8 @@ export function runExportJobInBackground({
           skippedCompanies: skipped.join(", ") || null,
         });
 
-        finishJobWithFile(job, filePath, bytesWritten);
-        addStep(job, "Ready to download — starting download now", "success");
+        job.addStep("Ready to download — starting download now", "success");
+        await job.finish(await takeTemporaryExportArchive(filePath));
         logger.info("Export job completed", {
           module: "export",
           action: "start",
@@ -84,14 +84,14 @@ export function runExportJobInBackground({
         companies,
         fromDate,
         toDate,
-        (message, level) => addStep(job, message, level ?? "info")
+        (message, level) => job.addStep(message, level ?? "info")
       );
 
       try {
         const { attachment, names, skipped, sizeBytes } = artifact;
         if (names.length === 0 || sizeBytes <= 0) {
           const message = "ZIP is empty — no companies exported successfully. Nothing will be sent.";
-          failJob(job, message);
+          await job.fail(message);
           await finishExportRun(runId, {
             status: "failed",
             skippedReason: message,
@@ -101,11 +101,11 @@ export function runExportJobInBackground({
         }
 
         if (skipped.length > 0) {
-          addStep(job, `Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
+          job.addStep(`Skipped ${skipped.length} companies: ${skipped.join(", ")}`, "warning");
         }
 
         const sizeMB = (sizeBytes / 1024 / 1024).toFixed(1);
-        addStep(job, `ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
+        job.addStep(`ZIP archive ready — ${sizeMB} MB, ${names.length} companies`, "success");
 
         await updateExportRun(runId, {
           companiesCount: companies.length,
@@ -115,7 +115,7 @@ export function runExportJobInBackground({
         });
 
         await updateExportRun(runId, { emailAttempted: true });
-        addStep(job, "Sending email (up to 3 attempts, 30 s between retries)...", "info");
+        job.addStep("Sending email (up to 3 attempts, 30 s between retries)...", "info");
 
         const emailRes = await retryAsync({
           label: "ManualEmail",
@@ -125,7 +125,7 @@ export function runExportJobInBackground({
           isSuccess: (result) => result.success,
           shouldRetry: (result) => !result.error || !isEmailConfigError(result.error),
           onAttempt: (attempt) => {
-            if (attempt > 1) addStep(job, `Retry attempt ${attempt}/3...`, "info");
+            if (attempt > 1) job.addStep(`Retry attempt ${attempt}/3...`, "info");
           },
         });
         await reportEmailOutcome(job, runId, emailRes, _t);
@@ -139,7 +139,7 @@ export function runExportJobInBackground({
         durationMs: Date.now() - _t,
         error: err,
       });
-      failJob(job, getErrorMessage(err) || "Unexpected error");
+      await job.fail(getErrorMessage(err) || "Unexpected error");
       const buildFinishExportRunInput = () => ({
         status: "failed",
         skippedReason: getErrorMessage(err) || "Unexpected error",
@@ -153,14 +153,14 @@ export function runExportJobInBackground({
 
 /** Finishes the job and its run-history row from the email send outcome. */
 async function reportEmailOutcome(
-  job: ExportJob,
+  job: RunningExportJob,
   runId: Awaited<ReturnType<typeof createExportRun>>,
   emailRes: RetryResult<Awaited<ReturnType<typeof sendExportEmail>>>,
   _t: number
 ): Promise<void> {
   if (emailRes.result.success) {
-    addStep(job, `Email sent successfully to all recipients (attempt ${emailRes.attempts})`, "success");
-    finishJob(job);
+    job.addStep(`Email sent successfully to all recipients (attempt ${emailRes.attempts})`, "success");
+    await job.finish();
     logger.info("Export job completed", {
       module: "export",
       action: "start",
@@ -174,7 +174,7 @@ async function reportEmailOutcome(
     });
   } else {
     const errorMessage = emailRes.result.error || "Email send failed";
-    failJob(job, errorMessage);
+    await job.fail(errorMessage);
     logger.warn("Export job email failed", {
       module: "export",
       action: "start",

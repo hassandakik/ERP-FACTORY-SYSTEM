@@ -6,6 +6,7 @@
  * Layout: 5 columns — DATE | PARTICULARS | DEBIT | CREDIT | BALANCE
  */
 
+import { loadFileDates } from "./fileDates";
 import { sumMoney } from "./money";
 import { buildAccountStatementRows, type StatementPdfOptions } from "./buildAccountStatementRows";
 export type { StatementPdfOptions } from "./buildAccountStatementRows";
@@ -32,19 +33,14 @@ export interface StatementSourceEntry {
 
 export async function generateAccountStatementPdf(opts: StatementPdfOptions): Promise<Buffer> {
   const accountStatementRows = await buildAccountStatementRows(opts);
-  const { startDate, isSupplier, companyId, endDate, isRTL, accountName, openingBalance, t, rows, rowsWithBalance } =
-    accountStatementRows;
+  const { isSupplier, companyId, isRTL, openingBalance, t, rows, rowsWithBalance } = accountStatementRows;
 
   const accountStatementCompanyInfo = await loadAccountStatementCompanyInfo({ companyId });
-  const { companyName, logoUrl, fmtAmt } = accountStatementCompanyInfo;
+  const { fmtAmt } = accountStatementCompanyInfo;
   const accountStatementPdf = await renderAccountStatementPdf({
-    startDate,
-    endDate,
-    t,
-    isRTL,
-    accountName,
-    logoUrl,
-    companyName,
+    ...accountStatementRows,
+    ...accountStatementCompanyInfo,
+    fileDates: await loadFileDates(opts.userId),
   });
   const {
     fmtDate,
