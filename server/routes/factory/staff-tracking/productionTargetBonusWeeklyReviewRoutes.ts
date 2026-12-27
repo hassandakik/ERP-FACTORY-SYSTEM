@@ -15,6 +15,7 @@ import { loadWeeklyFlatBonusProposal } from "./productionTargetBonusWeeklyPrevie
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../services/factory/weeklyBonusReviewSnapshot";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 // parseDecision keeps its own checks and message; this fixes the shape the
 // weekly preview panel sends.
@@ -41,17 +42,12 @@ function fail(status: number, message: string): never {
   throw Object.assign(new Error(message), { status });
 }
 function errorResponse(res: Response, error: unknown): Response {
-  const code =
-    error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : 500;
-  if (code >= 500) logger.error("Production Targets weekly review failed", { error });
-  return res.status(code).json({
-    message:
-      code >= 500
-        ? "Could not process weekly Production Targets review"
-        : error instanceof Error
-          ? error.message
-          : "Invalid weekly bonus review",
-  });
+  if (error instanceof Error && "status" in error && typeof error.status === "number" && error.status < 500) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  logger.error("Production Targets weekly review failed", { error });
+  sendHttpError(res, error, apiError("TARGET_BONUS_WEEKLY_REVIEW_FAILED"));
+  return res;
 }
 type StoredReview = {
   id: number | string;

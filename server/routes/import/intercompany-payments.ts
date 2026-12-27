@@ -13,6 +13,7 @@ import {
   listPaymentRelationships,
 } from "../../services/intercompany/paymentQueries";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const id = z.coerce.number().int().positive();
 const amount = z
@@ -103,7 +104,7 @@ function fail(res: Response, error: unknown) {
       message: error.issues.map((x) => x.message).join("; "),
     });
   logger.error("Mirrored intercompany payment failed", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "IC_PAYMENT_INTERNAL",
     message: "No partial mirrored payment was saved. Correct the evidence and retry.",
   });

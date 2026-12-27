@@ -17,6 +17,7 @@ import { logger } from "../../lib/logger";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
 import { NormalVoucherMirrorError } from "../../services/intercompany/normalVoucherMatching";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const cash = z.object({ type: z.enum(["bank", "cash"]), id: z.number().int().positive() }).strict();
 const allocation = z
@@ -73,7 +74,7 @@ export function fail(res: HttpErrorResponse, error: unknown) {
   }
   if (isDuplicateTransferReference(error)) return res.status(409).json(DUPLICATE_TRANSFER_REFERENCE);
   logger.error("Normal voucher paired intercompany posting failed without writing either voucher", { error });
-  return res.status(500).json({
+  return sendHttpError(res, error, {
     code: "IC_VOUCHER_INTERNAL",
     message: "The paired voucher could not be posted. No partial intercompany transfer was saved.",
   });

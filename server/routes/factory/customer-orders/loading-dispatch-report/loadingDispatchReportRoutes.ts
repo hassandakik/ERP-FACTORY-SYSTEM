@@ -12,6 +12,7 @@ import { writeWorkbookToResponse } from "../../../../excelHelper";
 import { logger } from "../../../../lib/logger";
 import { loadFactoryDispatchReport, DispatchReportError } from "./loadingDispatchReportData";
 import { buildFactoryLoadingDispatchWorkbook } from "./loadingDispatchReportWorkbook";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 const access = requireFactoryTabAccess("factory/invoicing", "hide_invoicing_loadings_tab");
 
@@ -91,5 +92,5 @@ function handleSentResponse(res: Response, error: unknown) {
     return res.status(error.httpStatus).json({ code: error.code, message: error.message });
   }
   logger.error("Factory dispatch reporting failed", { error });
-  return res.status(500).json({ message: "Unable to generate dispatch report" });
+  return sendHttpError(res, error, { message: "Unable to generate dispatch report" });
 }

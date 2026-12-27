@@ -14,6 +14,7 @@ import { encryptToken } from "./_helpers";
 import { z } from "zod";
 import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 // The handler answers its own 400 when neither field is given.
 const updateGithubSettingsInput = {
@@ -53,8 +54,8 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
       const safeUrl = baseUrl.replace(/https?:\/\/[^@]+@/, "https://");
 
       res.json({ repoUrl: safeUrl, hasToken, configured: !!baseUrl });
-    } catch (_error: unknown) {
-      res.status(500).json({ message: "Internal server error" });
+    } catch (error: unknown) {
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   });
 
@@ -101,8 +102,8 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
         }
 
         res.json({ success: true });
-      } catch (_error: unknown) {
-        res.status(500).json({ message: "Internal server error" });
+      } catch (error: unknown) {
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

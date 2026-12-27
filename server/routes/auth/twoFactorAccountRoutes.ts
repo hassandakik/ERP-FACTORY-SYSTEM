@@ -43,6 +43,7 @@ import { storage } from "../../storage";
 import { requireFreshPasswordProof } from "../passkey/passkeyRoutesHelpers";
 import { rolesOfUser } from "./twoFactorChallenge";
 import { limitTwoFactorAttempts, TWO_FACTOR_ISSUER } from "./twoFactorRoutes";
+import { sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 
 /** How long a started setup waits for its first code. */
 export const TWO_FACTOR_SETUP_TTL_MS = 10 * 60 * 1000;
@@ -117,7 +118,7 @@ function forAccount(action: string, handler: AccountHandler) {
       await handler(req, res, account);
     } catch (error: unknown) {
       logger.error(`[Auth] Two-factor ${action} failed:`, { error });
-      res.status(500).json({ message: "Internal server error" });
+      sendHttpError(res, error, UNEXPECTED_FAILURE);
     }
   };
 }

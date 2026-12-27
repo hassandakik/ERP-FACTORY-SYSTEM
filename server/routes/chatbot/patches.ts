@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError, UNEXPECTED_FAILURE } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
@@ -150,7 +150,7 @@ export function registerChatbotPatchRoutes(app: Express) {
         res.json({ success: true, commitHash: result.commitHash, branch: result.branch });
       } catch (error: unknown) {
         logger.error("[Chatbot] git-push error:", { error: getErrorMessage(error) });
-        res.status(500).json({ message: "Internal server error" });
+        sendHttpError(res, error, UNEXPECTED_FAILURE);
       }
     }
   );

@@ -23,6 +23,7 @@ import {
   summarizeItemMarketSections,
   type ItemMarketAnalysisContext,
 } from "./itemMarketAnalysisCompanySections";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 /** Item market filters from the query string, or the 400 body for invalid filters. */
 function parseItemMarketAnalysisQuery(query: Request["query"]) {
@@ -117,7 +118,7 @@ export function registerItemMarketAnalysisRoutes(app: Express) {
         companyId: activeCompanyId,
         error,
       });
-      return res.status(500).json({ message: "Failed to generate item market analysis" });
+      return sendHttpError(res, error, { message: "Failed to generate item market analysis" });
     }
   });
 }

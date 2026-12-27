@@ -16,6 +16,7 @@ import {
   closeEnough,
   bypassAdminCompatibilityForPendingRevision,
 } from "./adminPostUpdateStockTransferRevisionRouteHelpers";
+import { sendHttpError } from "../../lib/httpHandlers";
 
 const revisionSchema = z.object({
   note: z.string().optional().nullable(),
@@ -272,11 +273,7 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
         if (error instanceof z.ZodError) {
           return res.status(400).json({ message: "Invalid revision data", errors: error.issues });
         }
-        const resolveMessage = () =>
-          error instanceof Error ? error.message : "Failed to save stock transfer revision";
-        return res.status(500).json({
-          message: resolveMessage(),
-        });
+        return sendHttpError(res, error);
       }
     }
   );

@@ -4,6 +4,7 @@ import { HttpError } from "../../../lib/httpError";
 import { logger } from "../../../lib/logger";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { assertMasterBaleAccess } from "../../../services/factory/masterBaleManagement";
+import { sendHttpError } from "../../../lib/httpHandlers";
 
 export function masterBaleRouteFailure(res: Response, error: unknown) {
   if (replyToPermissionContextError(res, error)) return;
@@ -17,7 +18,7 @@ export function masterBaleRouteFailure(res: Response, error: unknown) {
     return res.status(409).json({ message: "The requested sacks exceed the remaining master bale weight." });
   }
   logger.error("Master bale operation failed", { error });
-  return res.status(500).json({ message: "Unable to complete master bale operation." });
+  return sendHttpError(res, error, { message: "Unable to complete master bale operation." });
 }
 
 export async function masterBaleRouteContext(req: Request, expectedCompanyId: number, write = false) {

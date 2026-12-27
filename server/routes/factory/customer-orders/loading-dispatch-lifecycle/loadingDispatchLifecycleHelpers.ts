@@ -13,6 +13,7 @@ import { compareFactoryLoadingDispatch } from "../loading-dispatch-order-reconci
 import { assessFactoryLoadingDispatchClose } from "./loadingDispatchClosePolicy";
 import type { loadFactoryLoadingDispatchComparisonSnapshot } from "../loadingDispatchComparisonRoutes";
 import { sha256Hex } from "../../../../lib/sha256";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 
 export type Raw = Record<string, unknown>;
 export type RequestScope = {
@@ -69,7 +70,7 @@ export function sendFailure(res: Response, error: unknown, message: string) {
     return res.status(error.statusCode).json({ code: error.code, message: error.message });
   }
   logger.error(message, { error });
-  return res.status(500).json({ message: "Unable to process dispatch lifecycle request" });
+  return sendHttpError(res, error, { message: "Unable to process dispatch lifecycle request" });
 }
 
 export type LoadedSnapshot = NonNullable<Awaited<ReturnType<typeof loadFactoryLoadingDispatchComparisonSnapshot>>>;
