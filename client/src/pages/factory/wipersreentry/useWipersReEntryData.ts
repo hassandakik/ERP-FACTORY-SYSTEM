@@ -1,15 +1,16 @@
 // Extracted from ./useWipersReEntryPrinting.ts
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, type RefreshTargets } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import type { LabelData } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import type { FactoryBale, FactoryBaleProduct, FactoryCategory, Location } from "@shared/schema";
 import type { CartItem, CreatedBale } from "./types";
+import { useWipersCleanup } from "./useWipersCleanup";
 import { isWipers, isWipersBale } from "./utils";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import type { FactoryMyAccess } from "@shared/apiTypes";
@@ -20,7 +21,14 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+/** Everything new wiper bales change. */
+const WIPERS_STOCK_ENTRY_QUERIES: RefreshTargets = [
+  { queryKey: [API.factory.bales.path], refetchType: "active" },
+  ["/api/factory/bale-products?profile=picker"],
+  ["/api/factory/stock-entry/in-stock"],
+  [API.factory.mixBatches.path],
+];
+
 export function useWipersReEntryData() {
   const { t } = useModuleTranslation(factoryRawCatalog);
   const { selectedCompany } = useCompany();
@@ -155,7 +163,7 @@ export function useWipersReEntryData() {
     }
   };
 
-  const stockEntryMutation = useMutation({
+  const stockEntryMutation = useSaveAction({
     mutationFn: async () => {
       const items = cart.map((item) => ({
         productId: item.productId,
@@ -167,7 +175,15 @@ export function useWipersReEntryData() {
       const response = await modeApiRequest("POST", "/api/factory/stock-entry", body);
       return await response.json();
     },
-    onSuccess: (data) => {
+    invalidate: WIPERS_STOCK_ENTRY_QUERIES,
+    success: (data) => ({
+      title: t("factory-raw.balesCreated"),
+      description: t("factory-raw.balesEnteredUnder", {
+        count: String(data.bales?.length || 0),
+        entryDate: String(entryDate),
+      }),
+    }),
+    onSaved: (data) => {
       const designByArticle = new Map(cart.map((entry) => [entry.product.articleCode, entry.product.labelDesignColor]));
       setCreatedBales(
         (data.bales || []).map((bale: CreatedBale) => ({
@@ -177,44 +193,18 @@ export function useWipersReEntryData() {
       );
       setCart([]);
       setConfirmOpen(false);
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      toast({
-        title: t("factory-raw.balesCreated"),
-        description: t("factory-raw.balesEnteredUnder", {
-          count: String(data.bales?.length || 0),
-          entryDate: String(entryDate),
-        }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-raw.saveFailed") }),
+    errorTitle: t("factory-raw.saveFailed"),
   });
 
-  const cleanupMutation = useMutation({
-    mutationFn: async () => {
-      const baleIds = Array.from(cleanupSelectedIds);
-      const response = await modeApiRequest("POST", "/api/factory/stock-entry/remove", {
-        baleIds,
-        supervisorUsername,
-        supervisorPassword,
-        reason: "Wipers stock cleanup before re-entry",
-      });
-      return await response.json();
-    },
-    onSuccess: (data) => {
+  const cleanupMutation = useWipersCleanup(
+    { baleIds: Array.from(cleanupSelectedIds), supervisorUsername, supervisorPassword },
+    () => {
       setCleanupSelectedIds(new Set());
       setSupervisorUsername("");
       setSupervisorPassword("");
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      toast({
-        title: t("factory-raw.balesRemoved"),
-        description: t("factory-raw.balesRemovedFromStock", { removed: String(data.removed) }),
-      });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-raw.removalFailed") }),
-  });
+    }
+  );
   return {
     activeLocations,
     addToCart,

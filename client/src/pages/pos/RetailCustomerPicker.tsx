@@ -1,19 +1,17 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
 import {
   type QueryObserverRefetchErrorResult,
   type QueryObserverLoadingErrorResult,
-  useMutation,
   useQuery,
 } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { Search, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -49,8 +47,6 @@ export function RetailCustomerPicker({
   onSelect: (customer: Customer | null) => void;
 }) {
   const { t } = useModuleTranslation(posCatalog);
-
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const canCreateCustomer = useExistingRecordChangeAccess().canCreate("POST", "/api/pos/retail/customers");
   const customerPickerId = useId();
@@ -86,9 +82,13 @@ export function RetailCustomerPicker({
     staleTime: 10_000,
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: () => createRetailCustomer({ legalName: newName.trim(), phone: newPhone.trim() || undefined }),
-    onSuccess: (created) => {
+    success: (created) => ({
+      title: t("pos.retailCustomerPicker.customerCreated"),
+      description: `${created.legalName} (${created.code})`,
+    }),
+    onSaved: (created) => {
       // The Retail POS quick-create now also creates the canonical customer
       // ledger. Refresh Accounting -> Parties and Accounts before those pages
       // are revisited, so the new customer and zero opening show immediately.
@@ -99,12 +99,8 @@ export function RetailCustomerPicker({
       setNewPhone("");
       setTerm("");
       setOpen(false);
-      toast({
-        title: t("pos.retailCustomerPicker.customerCreated"),
-        description: `${created.legalName} (${created.code})`,
-      });
     },
-    onError: saveErrorToast(toast, { title: t("pos.retailCustomerPicker.couldNotCreateCustomer") }),
+    errorTitle: t("pos.retailCustomerPicker.couldNotCreateCustomer"),
   });
 
   if (customer) {

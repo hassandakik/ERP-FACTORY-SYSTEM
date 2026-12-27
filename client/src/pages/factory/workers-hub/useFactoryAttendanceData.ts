@@ -3,7 +3,7 @@ import { useAttendanceApproval } from "../factoryattendance/useAttendanceApprova
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -35,7 +35,6 @@ import {
 import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 // ── Per Worker View ────────────────────────────────────────────────────────────
 
@@ -109,7 +108,7 @@ export function useFactoryAttendanceData() {
 
   const attendanceWaGroupId = attendanceWhatsappSettings?.attendanceWhatsappGroupId ?? "";
 
-  const sendWhatsappImageMutation = useMutation({
+  const sendWhatsappImageMutation = useSaveAction({
     mutationFn: async () => {
       if (!attendanceReportRef.current) throw new Error(t("factory-staff.attendanceImageIsNot"));
 
@@ -131,10 +130,8 @@ export function useFactoryAttendanceData() {
       });
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-staff.attendanceImageSentTo") });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-staff.failedToSendWhatsapp") }),
+    success: t("factory-staff.attendanceImageSentTo"),
+    errorTitle: t("factory-staff.failedToSendWhatsapp"),
   });
 
   const saveMutation = useSaveAction({
@@ -143,11 +140,7 @@ export function useFactoryAttendanceData() {
         records: payload.records,
         ...payload.credentials,
       }),
-    invalidate: [
-      {
-        queryKey: companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate),
-      },
-    ],
+    invalidate: [companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate)],
     success: {
       title: t("factory-staff.attendanceSaved"),
       description: t("factory-staff.savedFor", { selectedDate: String(selectedDate) }),

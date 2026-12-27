@@ -15,7 +15,7 @@ import {
 import { withHistoryReadSnapshot } from "../../../../lib/withHistoryReadSnapshot";
 import { getActiveCompanyPermissionContext } from "../../../../services/security/activeCompanyPermissionContext";
 import { logger } from "../../../../lib/logger";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { customerOrders } from "@shared/schema";
 import {
   hasAnyPhysicalDispatchTx,
@@ -97,7 +97,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
       return res.json(result.rows);
     } catch (error) {
       logger.error("finalized loading returns search", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -144,7 +144,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
       });
     } catch (error) {
       logger.error("finalized loading returns invoice", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 
@@ -183,7 +183,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
       if (sendHistoryCapacityError(res, error)) return;
       if (replyToPermissionContextError(res, error)) return;
       logger.error("finalized loading returns history", { error });
-      return res.status(500).json({ message: getErrorMessage(error) });
+      return sendHttpError(res, error);
     }
   });
 }

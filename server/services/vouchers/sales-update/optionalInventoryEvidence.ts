@@ -21,10 +21,10 @@ import { eq } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
-import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
-import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
-import { assertPosOptionalSettlementSafeTx } from "../../../services/pos/posOptionalSafety";
-import { recalculateClosedPosShiftForOptionalToggleTx } from "../../../services/pos/posOptionalShift";
+import { syncStockAdjustmentInventoryTx } from "../../accounting/perpetualInventory/stockAdjustments";
+import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
+import { assertPosOptionalSettlementSafeTx } from "../../pos/posOptionalSafety";
+import { recalculateClosedPosShiftForOptionalToggleTx } from "../../pos/posOptionalShift";
 import { postOptionalToggleResidualTx, toggleVoucherStockTx, voucherInventoryLedgerTx } from "./optionalStockToggle";
 
 type VoucherRow = typeof vouchers.$inferSelect;

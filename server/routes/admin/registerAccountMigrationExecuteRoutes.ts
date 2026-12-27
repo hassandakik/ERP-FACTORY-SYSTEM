@@ -7,7 +7,7 @@ import {
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";
 import type { Express, Request, Response } from "express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
@@ -17,7 +17,7 @@ import {
   infrastructurePostingIdentity,
   insertInfrastructureVoucherTx,
 } from "../../services/accounting/infrastructureVoucherIdentity";
-import { ledgerAccounts, voucherEntries } from "@shared/schema";
+import { ledgerAccounts } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
 import { detachMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
 import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
@@ -38,6 +38,10 @@ import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } fr
 import { executePropertiesFreightHandoverTx } from "../../services/intercompany/propertiesFreightHandover";
 import { withTradeScope } from "../../services/intercompany/tradeSync";
 import { defined } from "@shared/defined";
+import {
+  insertVoucherEntriesTx,
+  updateVoucherEntriesTx,
+} from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(
@@ -227,9 +231,10 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
                 );
 
                 if (plan.selectedEntries.length > 0) {
-                  await tx
-                    .insert(voucherEntries)
-                    .values(destinationEntries(plan, destinationVoucher.id, sourceVoucher.voucherNumber));
+                  await insertVoucherEntriesTx(
+                    tx,
+                    destinationEntries(plan, destinationVoucher.id, sourceVoucher.voucherNumber)
+                  );
                 }
 
                 const clearing = clearingEntry(
@@ -238,22 +243,18 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
                   destinationClearingAccountId,
                   sourceVoucher.voucherNumber
                 );
-                if (clearing) await tx.insert(voucherEntries).values(clearing);
+                if (clearing) await insertVoucherEntriesTx(tx, clearing);
 
                 const remappedEntries = plan.selectedEntries.map((entry) => ({
                   entryId: entry.id,
                   originalLedgerAccountId: defined(entry.ledgerAccountId, "selected entry ledger account"),
                 }));
                 if (remappedEntries.length > 0) {
-                  await tx
-                    .update(voucherEntries)
-                    .set({ ledgerAccountId: sourceClearingAccountId })
-                    .where(
-                      inArray(
-                        voucherEntries.id,
-                        remappedEntries.map((entry) => entry.entryId)
-                      )
-                    );
+                  await updateVoucherEntriesTx(
+                    tx,
+                    remappedEntries.map((entry) => entry.entryId),
+                    { ledgerAccountId: sourceClearingAccountId }
+                  );
                 }
                 splitSnapshots.push({
                   sourceVoucherId: sourceVoucher.id,

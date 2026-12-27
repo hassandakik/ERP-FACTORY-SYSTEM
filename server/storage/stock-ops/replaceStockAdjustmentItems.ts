@@ -13,6 +13,7 @@ import {
 } from "../../services/inventory/value-exact-reversal/valueExactReversal";
 import { canonicalStockMovementAdapter, isProductionAdjustment } from "./updateStockTransfer";
 import type { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
+import { deleteLinesOfVoucherOnAccountsTx } from "../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 export async function replaceStockAdjustmentItems(
   { voucher }: Pick<Awaited<ReturnType<typeof lockStockAdjustmentVoucher>>, "voucher">,
@@ -47,9 +48,8 @@ export async function replaceStockAdjustmentItems(
       const absoluteQuantity = quantity.abs();
       // Wave 11: the exact value the line moved (legacy lines: their total).
       const storedTotalAmount = lineValueMoved({ valueMoved: oldItem.valueMoved, total: oldItem.totalAmount });
-      const resolveStoredRate = () => absoluteQuantity.gt(0)
-        ? storedTotalAmount.dividedBy(absoluteQuantity)
-        : toInventoryDecimal(oldItem.rate);
+      const resolveStoredRate = () =>
+        absoluteQuantity.gt(0) ? storedTotalAmount.dividedBy(absoluteQuantity) : toInventoryDecimal(oldItem.rate);
       const storedRate = resolveStoredRate();
       const wasProduction = isProductionAdjustment(existingAdjustment.adjustmentType, quantity);
       const reversal = {
@@ -65,8 +65,8 @@ export async function replaceStockAdjustmentItems(
         wasProduction ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal)
       );
       if (!absoluteQuantity.isZero()) {
-        const resolveFromLocationId = () => wasProduction ? existingAdjustment.locationId : undefined;
-        const resolveToLocationId = () => wasProduction ? undefined : existingAdjustment.locationId;
+        const resolveFromLocationId = () => (wasProduction ? existingAdjustment.locationId : undefined);
+        const resolveToLocationId = () => (wasProduction ? undefined : existingAdjustment.locationId);
         await postStockMovementTx(
           tx,
           {
@@ -108,14 +108,7 @@ export async function replaceStockAdjustmentItems(
       );
     const accountIdsToDelete = generatedAccounts.map((account) => account.id);
     if (accountIdsToDelete.length > 0) {
-      await tx
-        .delete(schema.voucherEntries)
-        .where(
-          and(
-            eq(schema.voucherEntries.voucherId, existingAdjustment.voucherId),
-            inArray(schema.voucherEntries.ledgerAccountId, accountIdsToDelete)
-          )
-        );
+      await deleteLinesOfVoucherOnAccountsTx(tx, existingAdjustment.voucherId, accountIdsToDelete);
     }
   }
 

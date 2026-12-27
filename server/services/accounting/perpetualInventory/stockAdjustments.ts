@@ -62,6 +62,8 @@ import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
 import { isPerpetualInventoryActive } from "./cutover";
 import { isSupplierPartnerCompany, systemAccountIdsTx } from "./linkedJournal";
 import { defined } from "@shared/defined";
+import { insertVoucherEntriesTx } from "../voucher-entry-writes/voucherEntryWrites";
+import { deleteGeneratedStockAdjustmentLinesTx } from "../voucher-entry-writes/voucherEntryRepairWrites";
 
 /** The voucher types the stock adjustment writers create. */
 export const STOCK_ADJUSTMENT_VOUCHER_TYPES: ReadonlySet<string> = new Set([
@@ -130,16 +132,16 @@ export async function syncStockAdjustmentInventoryTx(
   ).rows[0] as { reversed: boolean } | undefined;
   const backfillReversed = reversed?.reversed === true;
 
-  await tx.execute(sql`
-    DELETE FROM voucher_entries ve
-     USING ledger_accounts la, vouchers v
-     WHERE ve.voucher_id = ${voucherId} AND v.id = ve.voucher_id AND v.company_id = ${companyId}
-       AND la.id = ve.ledger_account_id AND la.company_id = ${companyId}
-       AND ((la.code = 'INVENTORY' AND ve.narration = ${STOCK_ADJUSTMENT_INVENTORY_NARRATION})
-         ${backfillReversed ? sql`` : sql`OR (la.code = 'INVENTORY' AND ve.narration LIKE ${STOCK_ADJUSTMENT_BACKFILL_NARRATION_PATTERN})`}
-         OR (la.code = 'INVENTORY_ADJUSTMENT' AND ve.narration = ${STOCK_ADJUSTMENT_VALUATION_NARRATION})
-         OR (la.code = 'COGS' AND ve.narration = ${STOCK_ADJUSTMENT_SETTLEMENT_NARRATION}))
-  `);
+  await deleteGeneratedStockAdjustmentLinesTx(
+    tx,
+    { companyId, voucherId },
+    {
+      inventory: STOCK_ADJUSTMENT_INVENTORY_NARRATION,
+      valuation: STOCK_ADJUSTMENT_VALUATION_NARRATION,
+      settlement: STOCK_ADJUSTMENT_SETTLEMENT_NARRATION,
+      backfillPattern: backfillReversed ? null : STOCK_ADJUSTMENT_BACKFILL_NARRATION_PATTERN,
+    }
+  );
 
   if (voucher.optional === true || voucher.deleted_at !== null) return null;
   if (!(await isPerpetualInventoryActive(tx, companyId, voucher.voucher_date))) return null;
@@ -157,10 +159,8 @@ export async function syncStockAdjustmentInventoryTx(
     `)
   ).rows as { debit: string; credit: string }[];
   // The inventory line takes the side the other lines leave open.
-  const resolveMoneyTotalsCreditMinus = () => toMoney(totals?.credit ?? 0)
-    .minus(toMoney(totals?.debit ?? 0));
-  const net = resolveMoneyTotalsCreditMinus()
-    .toDecimalPlaces(2);
+  const resolveMoneyTotalsCreditMinus = () => toMoney(totals?.credit ?? 0).minus(toMoney(totals?.debit ?? 0));
+  const net = resolveMoneyTotalsCreditMinus().toDecimalPlaces(2);
   // What the sub-ledger moved, when every line recorded it, and (wave 15) the
   // part of the difference that is a receipt's shortage settlement: a
   // production line is received at its document value (total_amount) and the
@@ -219,6 +219,6 @@ export async function syncStockAdjustmentInventoryTx(
     );
     entries.push(signedEntry(voucherId, adjustmentAccountId, difference, STOCK_ADJUSTMENT_VALUATION_NARRATION));
   }
-  await tx.insert(voucherEntries).values(entries);
+  await insertVoucherEntriesTx(tx, entries);
   return inventory.toFixed(2);
 }

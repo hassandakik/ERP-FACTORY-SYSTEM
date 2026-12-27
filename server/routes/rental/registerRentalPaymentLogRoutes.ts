@@ -1,7 +1,7 @@
 // Extracted from ./rentalPaymentsAccrualRoutes.ts to keep that module under the source-size cap.
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { ensureMonthlyForCompany, getCompanyId, type RentalModule } from "./shared";
 import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
@@ -43,7 +43,7 @@ export function registerRentalPaymentLogRoutes(
       );
       res.json(receiptAccounts.sort((a, b) => a.name.localeCompare(b.name)));
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -162,7 +162,7 @@ export function registerRentalPaymentLogRoutes(
       res.json(combinedPayments);
     } catch (e: unknown) {
       logger.error(`${tag} payments-log:`, { error: e });
-      res.status(500).json({ message: getErrorMessage(e) });
+      sendHttpError(res, e);
     }
   });
 
@@ -185,7 +185,7 @@ export function registerRentalPaymentLogRoutes(
         });
         res.json({ ok: true, asOf });
       } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
+        sendHttpError(res, e);
       }
     }
   );

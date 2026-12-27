@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { purchaseOrders } from "../shared/schema";
 import { db, type DbTransaction } from "../server/db";
 import { registerVoucherTransferOnlyRoutes } from "../server/routes/vouchers/transfer/transfer";
-import { validateVoucherWithEntriesUpdate } from "../server/routes/vouchers/transfer/validateVoucherWithEntriesUpdate";
+import { validateVoucherWithEntriesUpdate } from "../server/services/vouchers/transfer/validateVoucherWithEntriesUpdate";
 import { registerVoucherWithEntriesRoutes } from "../server/routes/vouchers/transfer/with-entries-parts";
 import { resolveCustomerLinkedLedgersTx } from "../server/services/accounting/centralGenericVoucherCreate";
 import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";

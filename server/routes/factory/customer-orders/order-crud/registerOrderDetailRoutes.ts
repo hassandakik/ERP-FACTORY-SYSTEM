@@ -4,7 +4,7 @@ import { orderDetailFields } from "./orderDetailFields";
 import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../../services/security/factoryReportReadAccess";
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
@@ -203,7 +203,7 @@ export function registerOrderDetailRoutes(app: Express) {
       res.json(buildMaskReportFieldsOrderResponse());
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 
@@ -228,7 +228,7 @@ function registerOrderUpdate(app: Express) {
         if (updated.length === 0) return res.status(404).json({ message: "Order not found" });
         res.json({ success: true });
       } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
+        sendHttpError(res, error);
       }
     }
   );

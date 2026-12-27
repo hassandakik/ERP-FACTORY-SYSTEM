@@ -1,7 +1,7 @@
 // Extracted from ./historicalReplayRoutesV4.ts to keep that module under the source-size cap.
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { requireAuth, requireRole } from "../../../auth";
 import { pool } from "../../../db";
@@ -156,7 +156,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
         res.json(preview);
       } catch (error: unknown) {
         logger.error("[historical-replay v4 preview] error:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) || "Failed to compute historical replay preview" });
+        sendHttpError(res, error);
       }
     }
   );

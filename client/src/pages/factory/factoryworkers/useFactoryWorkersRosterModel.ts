@@ -1,10 +1,8 @@
 // Extracted from ./useFactoryWorkersModel.tsx: roster filters, queries and worker state for the Factory Workers page.
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { emptyForm } from "./utils";
 import type { FactoryWorkerRecord } from "./useFactoryWorkersModel";
-import { isHandledGlobally, getErrorMessage } from "./factoryWorkerErrors";
 import { useFactoryWorkersRosterState } from "./useFactoryWorkersRosterState";
 import { useFactoryWorkersCategoryMutations } from "./useFactoryWorkersCategoryMutations";
 import { useFactoryWorkersCategoryEditor } from "./useFactoryWorkersCategoryEditor";
@@ -31,45 +29,40 @@ function workerToForm(w: FactoryWorkerRecord): WorkerForm {
 }
 
 function useWorkerSaveMutations({
-  toast,
   recordChanges,
   setCreateOpen,
   setEditingWorker,
   resetForm,
-}: Pick<RosterState, "toast" | "recordChanges" | "setCreateOpen" | "setEditingWorker"> & { resetForm: () => void }) {
+}: Pick<RosterState, "recordChanges" | "setCreateOpen" | "setEditingWorker"> & { resetForm: () => void }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (data: WorkerForm) => {
       const res = await factoryApiRequest("POST", API.factory.workers.path, { ...data });
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-staff.workerAdded") });
+    success: t("factory-staff.workerAdded"),
+    onSaved: () => {
       resetForm();
       setCreateOpen(false);
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: t("factory-staff.saveFailed"), description: getErrorMessage(err), variant: "destructive" });
-    },
+    errorTitle: t("factory-staff.saveFailed"),
+    errorFallback: t("factory-staff.anUnexpectedErrorOccurred"),
   });
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async ({ id, data }: { id: number; data: WorkerForm }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/workers/${id}`, { ...data });
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
-      toast({ title: t("factory-staff.workerUpdated") });
+    invalidate: [["/api/factory/worker-categories"]],
+    success: t("factory-staff.workerUpdated"),
+    onSaved: () => {
       resetForm();
       setEditingWorker(null);
     },
-    onError: (err: Error) => {
-      if (isHandledGlobally(err)) return;
-      toast({ title: t("factory-staff.updateFailed"), description: getErrorMessage(err), variant: "destructive" });
-    },
+    errorTitle: t("factory-staff.updateFailed"),
+    errorFallback: t("factory-staff.anUnexpectedErrorOccurred"),
   });
   return { createMutation, updateMutation };
 }
@@ -84,7 +77,6 @@ export function useFactoryWorkersRosterModel() {
 
   const factoryWorkersCategoryMutations = useFactoryWorkersCategoryMutations({
     setCategoryDialogOpen,
-    toast,
     recordChanges,
   });
   const { createCatMutation, updateCatMutation, deleteCatMutation } = factoryWorkersCategoryMutations;
@@ -108,7 +100,6 @@ export function useFactoryWorkersRosterModel() {
   const resetForm = () => setFormData({ ...emptyForm });
 
   const { createMutation, updateMutation } = useWorkerSaveMutations({
-    toast,
     recordChanges,
     setCreateOpen: factoryWorkersRosterState.setCreateOpen,
     setEditingWorker,

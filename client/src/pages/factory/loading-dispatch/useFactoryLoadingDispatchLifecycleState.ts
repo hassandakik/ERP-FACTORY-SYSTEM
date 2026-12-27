@@ -1,6 +1,7 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -207,7 +208,7 @@ export function useFactoryLoadingDispatchLifecycleState({
     },
   });
 
-  const reopenMutation = useMutation({
+  const reopenMutation = useSaveAction({
     mutationFn: async () => {
       if (!reopenOpen || !supervisory) throw new Error(t("factory-loading.supervisorConfirmationRequired"));
       const response = await apiRequest("POST", base + "/reopen", {
@@ -215,21 +216,16 @@ export function useFactoryLoadingDispatchLifecycleState({
       });
       return response.json() as Promise<{ status: string }>;
     },
-    onSuccess: () => {
+    success: {
+      title: t("factory-loading.dispatchReopened"),
+      description: t("factory-loading.thePreviousClosureRemains"),
+    },
+    onSaved: () => {
       setReopenOpen(false);
       invalidate();
-      toast({
-        title: t("factory-loading.dispatchReopened"),
-        description: t("factory-loading.thePreviousClosureRemains"),
-      });
     },
-    onError: (error) => {
-      toast({
-        title: t("factory-loading.dispatchNotReopened"),
-        description: errorMessage(error),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-loading.dispatchNotReopened"),
+    errorFallback: t("factory-loading.unexpectedServerError"),
   });
   const s = preview.data?.summary;
   const issues = preview.data?.issues ?? [];

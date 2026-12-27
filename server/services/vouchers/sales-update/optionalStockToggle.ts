@@ -24,25 +24,21 @@ import type { DbTransaction } from "../../../db";
 import { adjustInventory } from "../../../inventoryHelper";
 import { firstRow } from "../../../lib/queryResult";
 import { HttpError } from "../../../lib/httpHandlers";
-import { restorePosSaleInventoryForReversal } from "../../../services/pos/edit/reverseOriginalSaleInventory";
+import { restorePosSaleInventoryForReversal } from "../../pos/edit/reverseOriginalSaleInventory";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import {
-  postSaleCogsTx,
-  relievedValue,
-  removeSaleCogsTx,
-} from "../../../services/accounting/perpetualInventory/saleCogs";
+import { postSaleCogsTx, relievedValue, removeSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
 import {
   applyNoteLineInventoryTx,
   reverseNoteLineInventoryTx,
   type NoteType,
-} from "../../../services/inventory/creditNoteInventory";
+} from "../../inventory/creditNoteInventory";
 import {
   inventoryLedgerNetTx,
   postReversalResidualTx,
   saleCogsInventoryCreditTx,
   saleLineValuesTx,
   sumDecimals,
-} from "../../../services/inventory/value-exact-reversal/valueExactReversal";
+} from "../../inventory/value-exact-reversal/valueExactReversal";
 import { prepareVoucherStockToggle, type OptionalToggleVoucher, type ToggleContext } from "./prepareVoucherStockToggle";
 export type { OptionalToggleVoucher } from "./prepareVoucherStockToggle";
 

@@ -6,6 +6,7 @@
  */
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { queryClient, keyStartsWith } from "@/lib/queryClient";
 import type { LoadingOrderMutationsInput } from "./useLoadingOrderMutationsTypes";
@@ -47,24 +48,22 @@ export function useLoadingOrderMutations({
   const assertCanChange = () => {
     if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
   };
-  const removeBaleMutation = useMutation({
+  const removeBaleMutation = useSaveAction({
     mutationFn: async (baleId: number) => {
       assertCanChange();
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
-    onSuccess: () => {
+    invalidate: [
+      [API.factory.customerOrders.path, orderId, "bale-removals"],
+      { queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" },
+    ],
+    success: t("factory-loading.baleRemoved"),
+    onSaved: () => {
       void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
-      void queryClient.invalidateQueries({
-        queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
-      });
       refreshSharedLoadingQueues();
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/bale-stock-count"],
-        refetchType: "active",
-      });
       if (capacityProformaId) {
         void queryClient.invalidateQueries({
           queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId],
@@ -72,37 +71,36 @@ export function useLoadingOrderMutations({
         });
       }
       setBaleToDelete(null);
-      toast({ title: t("factory-loading.baleRemoved") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.removeFailed") }),
+    errorTitle: t("factory-loading.removeFailed"),
   });
 
-  const emptyContainerMutation = useMutation({
+  const emptyContainerMutation = useSaveAction({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales/empty`, {});
       return (await res.json()) as { removed: number };
     },
-    onSuccess: (data) => {
+    invalidate: [
+      [API.factory.customerOrders.path, orderId, "bale-removals"],
+      { queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" },
+    ],
+    success: (data) => ({
+      title: tr("containerEmptied"),
+      description: data.removed === 1 ? tr("oneBaleReturned") : tr("manyBalesReturned", { count: data.removed }),
+    }),
+    onSaved: () => {
       void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
-      void queryClient.invalidateQueries({
-        queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
-      });
       refreshSharedLoadingQueues();
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/bale-stock-count"],
-        refetchType: "active",
-      });
       if (capacityProformaId) {
         void queryClient.invalidateQueries({
           queryKey: ["/api/factory/customer-proformas/capacity", capacityProformaId],
           refetchType: "active",
         });
       }
-
       setShowEmptyContainerConfirm(false);
       setLastScannedRef(null);
       setShowLastScannedPopup(false);
@@ -110,14 +108,9 @@ export function useLoadingOrderMutations({
       setPendingBypassOverloadRef(null);
       setExpandedGroups(new Set());
       setScanCode("");
-
-      toast({
-        title: tr("containerEmptied"),
-        description: data.removed === 1 ? tr("oneBaleReturned") : tr("manyBalesReturned", { count: data.removed }),
-      });
       setTimeout(() => scannerRef.current?.focus(), 100);
     },
-    onError: saveErrorToast(toast, { title: tr("couldNotEmptyContainer") }),
+    errorTitle: tr("couldNotEmptyContainer"),
   });
 
   const bulkImportMutation = useMutation({
@@ -242,19 +235,19 @@ export function useLoadingOrderMutations({
     },
   });
 
-  const saveNoteMutation = useMutation({
+  const saveNoteMutation = useSaveAction({
     mutationFn: async (note: string) => {
       assertCanChange();
       await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/loading-note`, { note });
     },
-    onSuccess: () => {
+    success: t("factory-loading.noteSaved"),
+    onSaved: () => {
       void queryClient.invalidateQueries(
         { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );
-      toast({ title: t("factory-loading.noteSaved") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.failedToSaveNote") }),
+    errorTitle: t("factory-loading.failedToSaveNote"),
   });
 
   return {

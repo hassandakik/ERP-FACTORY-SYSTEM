@@ -1,11 +1,11 @@
 // Extracted from ./wasteDispatchBandwidthRoutes.ts
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import type { Express, Request } from "express";
+import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 
@@ -33,32 +33,40 @@ export function getCompanyId(req: Request): number | null {
 export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
   // History is loaded incrementally. Counts and totals always cover the ENTIRE
   // filtered history, not just the current 10-row batch.
-  app.get("/api/factory/waste-dispatch/history-summary", requireAuth, async (req, res) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return sendNoCompanySelected(res);
-      const startDate = String(req.query.startDate || "");
-      const endDate = String(req.query.endDate || "");
-      const hasInvalidHistoryUseYyyy = () =>
-        (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
-      if (hasInvalidHistoryUseYyyy()) {
-        return res.status(400).json({ message: "Invalid history date. Use YYYY-MM-DD." });
-      }
-      if (startDate && endDate && startDate > endDate) {
-        return res.status(400).json({ message: "From date must be on or before To date." });
-      }
+  app.get("/api/factory/waste-dispatch/history-summary", requireAuth, (req, res) =>
+    readWasteDispatchHistorySummary(req, res)
+  );
 
-      const page = positiveInt(req.query.page, 1, Number.MAX_SAFE_INTEGER);
-      const limit = positiveInt(req.query.limit, DEFAULT_HISTORY_PAGE_SIZE, MAX_HISTORY_PAGE_SIZE);
-      const offset = (page - 1) * limit;
-      // Dispatch dates are SQL DATE values; inclusive comparisons avoid timezone shifts.
-      const dateConditions = sql`
+  // Bale details are fetched only for the single dispatch the user expands or prints.
+  app.get("/api/factory/waste-dispatch/history/:id/bales", requireAuth, (req, res) => listWasteDispatchBales(req, res));
+}
+
+async function readWasteDispatchHistorySummary(req: Request, res: Response) {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
+    const startDate = String(req.query.startDate || "");
+    const endDate = String(req.query.endDate || "");
+    const hasInvalidHistoryUseYyyy = () =>
+      (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
+    if (hasInvalidHistoryUseYyyy()) {
+      return res.status(400).json({ message: "Invalid history date. Use YYYY-MM-DD." });
+    }
+    if (startDate && endDate && startDate > endDate) {
+      return res.status(400).json({ message: "From date must be on or before To date." });
+    }
+
+    const page = positiveInt(req.query.page, 1, Number.MAX_SAFE_INTEGER);
+    const limit = positiveInt(req.query.limit, DEFAULT_HISTORY_PAGE_SIZE, MAX_HISTORY_PAGE_SIZE);
+    const offset = (page - 1) * limit;
+    // Dispatch dates are SQL DATE values; inclusive comparisons avoid timezone shifts.
+    const dateConditions = sql`
         ${startDate ? sql`AND dispatch_date >= ${startDate}::date` : sql``}
         ${endDate ? sql`AND dispatch_date <= ${endDate}::date` : sql``}
       `;
 
-      const [pageRaw, totalsRaw] = await Promise.all([
-        db.execute(sql`
+    const [pageRaw, totalsRaw] = await Promise.all([
+      db.execute(sql`
           SELECT
             id,
             dispatch_number AS "dispatchNumber",
@@ -76,7 +84,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
           LIMIT ${limit}
           OFFSET ${offset}
         `),
-        db.execute(sql`
+      db.execute(sql`
           SELECT
             COUNT(*)::int AS "total",
             COALESCE(SUM(total_bales), 0)::float AS "bales",
@@ -86,63 +94,62 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
           WHERE company_id = ${companyId}
             ${dateConditions}
         `),
-      ]);
+    ]);
 
-      const rows = (Array.isArray(pageRaw) ? pageRaw : resultRows(pageRaw)) as Record<string, unknown>[];
-      const aggregateRows = (Array.isArray(totalsRaw) ? totalsRaw : resultRows(totalsRaw)) as Record<string, unknown>[];
-      const aggregate = aggregateRows[0];
-      const total = Number(aggregate?.total || 0);
-      const resolveTotals = () => ({
-        bales: Number(aggregate?.bales || 0),
-        weightKg: Number(aggregate?.weightKg || 0),
-        amount: Number(aggregate?.amount || 0),
-      });
-      res.json({
-        items: rows.map((row) => ({
-          ...row,
-          id: Number(row.id),
-          totalBales: Number(row.totalBales || 0),
-          totalWeightKg: Number(row.totalWeightKg || 0),
-          totalCostWrittenOff: Number(row.totalCostWrittenOff || 0),
-        })),
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages: Math.max(1, Math.ceil(total / limit)),
-        },
-        totals: resolveTotals(),
-      });
-    } catch (error: unknown) {
-      logger.error("Error fetching optimized waste dispatch history", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
+    const rows = (Array.isArray(pageRaw) ? pageRaw : resultRows(pageRaw)) as Record<string, unknown>[];
+    const aggregateRows = (Array.isArray(totalsRaw) ? totalsRaw : resultRows(totalsRaw)) as Record<string, unknown>[];
+    const aggregate = aggregateRows[0];
+    const total = Number(aggregate?.total || 0);
+    const resolveTotals = () => ({
+      bales: Number(aggregate?.bales || 0),
+      weightKg: Number(aggregate?.weightKg || 0),
+      amount: Number(aggregate?.amount || 0),
+    });
+    res.json({
+      items: rows.map((row) => ({
+        ...row,
+        id: Number(row.id),
+        totalBales: Number(row.totalBales || 0),
+        totalWeightKg: Number(row.totalWeightKg || 0),
+        totalCostWrittenOff: Number(row.totalCostWrittenOff || 0),
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+      totals: resolveTotals(),
+    });
+  } catch (error: unknown) {
+    logger.error("Error fetching optimized waste dispatch history", { error: getErrorMessage(error) });
+    sendHttpError(res, error);
+  }
+}
+
+async function listWasteDispatchBales(req: Request, res: Response) {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return sendNoCompanySelected(res);
+
+    const dispatchId = Number(req.params.id);
+    if (!Number.isFinite(dispatchId) || dispatchId < 1) {
+      return res.status(400).json({ message: "Invalid dispatch id" });
     }
-  });
 
-  // Bale details are fetched only for the single dispatch the user expands or prints.
-  app.get("/api/factory/waste-dispatch/history/:id/bales", requireAuth, async (req, res) => {
-    try {
-      const companyId = getCompanyId(req);
-      if (!companyId) return sendNoCompanySelected(res);
-
-      const dispatchId = Number(req.params.id);
-      if (!Number.isFinite(dispatchId) || dispatchId < 1) {
-        return res.status(400).json({ message: "Invalid dispatch id" });
-      }
-
-      const dispatchRaw = await db.execute(sql`
+    const dispatchRaw = await db.execute(sql`
         SELECT id
         FROM factory_bale_waste_dispatches
         WHERE id = ${dispatchId} AND company_id = ${companyId}
         LIMIT 1
       `);
-      const dispatchRows = (Array.isArray(dispatchRaw) ? dispatchRaw : resultRows(dispatchRaw)) as Record<
-        string,
-        unknown
-      >[];
-      if (dispatchRows.length === 0) return res.status(404).json({ message: "Dispatch not found" });
+    const dispatchRows = (Array.isArray(dispatchRaw) ? dispatchRaw : resultRows(dispatchRaw)) as Record<
+      string,
+      unknown
+    >[];
+    if (dispatchRows.length === 0) return res.status(404).json({ message: "Dispatch not found" });
 
-      const raw = await db.execute(sql`
+    const raw = await db.execute(sql`
         SELECT
           id,
           reference_number AS "referenceNumber",
@@ -154,19 +161,18 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
           AND waste_dispatch_id = ${dispatchId}
         ORDER BY id ASC
       `);
-      const rows = (Array.isArray(raw) ? raw : resultRows(raw)) as Record<string, unknown>[];
-      res.json({
-        bales: rows.map((row) => ({
-          id: Number(row.id),
-          referenceNumber: String(row.referenceNumber || ""),
-          productName: String(row.productName || ""),
-          weightKg: Number(row.weightKg || 0),
-          totalCost: Number(row.totalCost || 0),
-        })),
-      });
-    } catch (error: unknown) {
-      logger.error("Error fetching waste dispatch history details", { error: getErrorMessage(error) });
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+    const rows = (Array.isArray(raw) ? raw : resultRows(raw)) as Record<string, unknown>[];
+    res.json({
+      bales: rows.map((row) => ({
+        id: Number(row.id),
+        referenceNumber: String(row.referenceNumber || ""),
+        productName: String(row.productName || ""),
+        weightKg: Number(row.weightKg || 0),
+        totalCost: Number(row.totalCost || 0),
+      })),
+    });
+  } catch (error: unknown) {
+    logger.error("Error fetching waste dispatch history details", { error: getErrorMessage(error) });
+    sendHttpError(res, error);
+  }
 }

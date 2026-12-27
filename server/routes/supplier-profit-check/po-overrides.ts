@@ -11,7 +11,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { requireRole } from "../../auth";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
 import { validateRequest } from "../../lib/validateRequest";
 import {
   bulkOverridesInput,
@@ -101,20 +101,39 @@ async function upsertBulkRows(client: PoolClient, supplierId: number, rows: Bulk
 
 export function registerSupplierProfitPoOverrideRoutes(app: Express, officeOnly: RequestHandler[]) {
   const writeGuard = [...officeOnly, requireRole(...OVERRIDE_WRITER_ROLES)];
-  app.get("/api/supplier-profit-check/po-overrides", officeOnly, async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      const supplierId = Number(req.query.supplierId);
-      if (!Number.isInteger(supplierId) || supplierId <= 0) {
-        return res.status(400).json({ message: "supplierId required" });
-      }
-      if (!(await supplierBelongsToCompany(supplierId, companyId))) {
-        return res.status(404).json({ message: "Supplier not found" });
-      }
+  app.get("/api/supplier-profit-check/po-overrides", officeOnly, (req: Request, res: Response) =>
+    listPoOverrides(req, res)
+  );
 
-      const result = await pool.query(
-        `
+  app.put(
+    "/api/supplier-profit-check/po-overrides/bulk",
+    writeGuard,
+    validateRequest(bulkOverridesInput),
+    (req: Request, res: Response) => savePoOverridesInBulk(req, res)
+  );
+
+  app.put(
+    "/api/supplier-profit-check/po-overrides",
+    writeGuard,
+    validateRequest(overrideInput),
+    (req: Request, res: Response) => savePoOverride(req, res)
+  );
+}
+
+async function listPoOverrides(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return sendNoCompanySelected(res);
+    const supplierId = Number(req.query.supplierId);
+    if (!Number.isInteger(supplierId) || supplierId <= 0) {
+      return res.status(400).json({ message: "supplierId required" });
+    }
+    if (!(await supplierBelongsToCompany(supplierId, companyId))) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+
+    const result = await pool.query(
+      `
         SELECT
           spo.stock_item_id AS "stockItemId",
           spo.po_price AS "poPrice",
@@ -126,131 +145,122 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, officeOnly:
           AND si.deleted_at IS NULL
         ORDER BY spo.stock_item_id
       `,
-        [supplierId, companyId]
-      );
-      res.json(result.rows);
-    } catch (err: unknown) {
-      res.status(500).json({ message: getErrorMessage(err) });
+      [supplierId, companyId]
+    );
+    res.json(result.rows);
+  } catch (err: unknown) {
+    sendHttpError(res, err);
+  }
+}
+
+async function savePoOverridesInBulk(req: Request, res: Response) {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return sendNoCompanySelected(res);
+  try {
+    const supplierId = Number(req.body?.supplierId);
+    const overrides = req.body?.overrides;
+    const hasSupplierIdOverridesRequired = () =>
+      !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides);
+    if (hasSupplierIdOverridesRequired()) {
+      return res.status(400).json({ message: "supplierId and overrides required" });
     }
-  });
+    if (overrides.length > 5000) return res.status(400).json({ message: "Too many overrides" });
+    if (!(await supplierBelongsToCompany(supplierId, companyId))) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+    if (overrides.length === 0) return res.json({ ok: true });
 
-  app.put(
-    "/api/supplier-profit-check/po-overrides/bulk",
-    writeGuard,
-    validateRequest(bulkOverridesInput),
-    async (req: Request, res: Response) => {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
-      try {
-        const supplierId = Number(req.body?.supplierId);
-        const overrides = req.body?.overrides;
-        const hasSupplierIdOverridesRequired = () =>
-          !Number.isInteger(supplierId) || supplierId <= 0 || !Array.isArray(overrides);
-        if (hasSupplierIdOverridesRequired()) {
-          return res.status(400).json({ message: "supplierId and overrides required" });
-        }
-        if (overrides.length > 5000) return res.status(400).json({ message: "Too many overrides" });
-        if (!(await supplierBelongsToCompany(supplierId, companyId))) {
-          return res.status(404).json({ message: "Supplier not found" });
-        }
-        if (overrides.length === 0) return res.json({ ok: true });
-
-        const normalized = new Map<number, BulkOverrideRow>();
-        for (const row of overrides) {
-          const stockItemId = Number(row?.stockItemId);
-          if (!Number.isInteger(stockItemId) || stockItemId <= 0) {
-            return res.status(400).json({ message: "Invalid stockItemId in overrides" });
-          }
-          const hasPoPrice = Object.prototype.hasOwnProperty.call(row, "poPrice");
-          const hasAvgPrice = Object.prototype.hasOwnProperty.call(row, "avgPrice");
-          if (!hasPoPrice && !hasAvgPrice) {
-            return res.status(400).json({ message: "Each override requires poPrice and/or avgPrice" });
-          }
-          const buildSetInput = () => ({
-            stockItemId,
-            hasPoPrice,
-            hasAvgPrice,
-            poPrice: hasPoPrice ? normalizeNullablePrice(row.poPrice) : null,
-            avgPrice: hasAvgPrice ? normalizeNullablePrice(row.avgPrice) : null,
-          });
-          normalized.set(stockItemId, buildSetInput());
-        }
-        const stockItemIds = [...normalized.keys()];
-        const scopedItems = await pool.query(
-          `
+    const normalized = new Map<number, BulkOverrideRow>();
+    for (const row of overrides) {
+      const stockItemId = Number(row?.stockItemId);
+      if (!Number.isInteger(stockItemId) || stockItemId <= 0) {
+        return res.status(400).json({ message: "Invalid stockItemId in overrides" });
+      }
+      const hasPoPrice = Object.prototype.hasOwnProperty.call(row, "poPrice");
+      const hasAvgPrice = Object.prototype.hasOwnProperty.call(row, "avgPrice");
+      if (!hasPoPrice && !hasAvgPrice) {
+        return res.status(400).json({ message: "Each override requires poPrice and/or avgPrice" });
+      }
+      const buildSetInput = () => ({
+        stockItemId,
+        hasPoPrice,
+        hasAvgPrice,
+        poPrice: hasPoPrice ? normalizeNullablePrice(row.poPrice) : null,
+        avgPrice: hasAvgPrice ? normalizeNullablePrice(row.avgPrice) : null,
+      });
+      normalized.set(stockItemId, buildSetInput());
+    }
+    const stockItemIds = [...normalized.keys()];
+    const scopedItems = await pool.query(
+      `
         SELECT id
         FROM stock_items
         WHERE company_id = $1
           AND deleted_at IS NULL
           AND id = ANY($2::int[])
       `,
-          [companyId, stockItemIds]
-        );
-        if (scopedItems.rows.length !== stockItemIds.length) {
-          return res.status(400).json({ message: "One or more stock items are invalid for the active company" });
-        }
-        const client = await pool.connect();
-        try {
-          await client.query("BEGIN");
-          await upsertBulkRows(client, supplierId, [...normalized.values()]);
-          await client.query(
-            `
+      [companyId, stockItemIds]
+    );
+    if (scopedItems.rows.length !== stockItemIds.length) {
+      return res.status(400).json({ message: "One or more stock items are invalid for the active company" });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await upsertBulkRows(client, supplierId, [...normalized.values()]);
+      await client.query(
+        `
           DELETE FROM supplier_profit_po_overrides
           WHERE supplier_id = $1
             AND stock_item_id = ANY($2::int[])
             AND po_price IS NULL
             AND avg_price IS NULL
         `,
-            [supplierId, stockItemIds]
-          );
-          await client.query("COMMIT");
-        } catch (error) {
-          await client.query("ROLLBACK").catch(() => undefined);
-          throw error;
-        } finally {
-          client.release();
-        }
-        res.json({ ok: true });
-      } catch (err: unknown) {
-        const message = getErrorMessage(err);
-        const resolveStatus = () => (message.includes("Price must") ? 400 : 500);
-        const status = resolveStatus();
-        res.status(status).json({ message });
-      }
+        [supplierId, stockItemIds]
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
-  );
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    const message = getErrorMessage(err);
+    const resolveStatus = () => (message.includes("Price must") ? 400 : 500);
+    const status = resolveStatus();
+    res.status(status).json({ message });
+  }
+}
 
-  app.put(
-    "/api/supplier-profit-check/po-overrides",
-    writeGuard,
-    validateRequest(overrideInput),
-    async (req: Request, res: Response) => {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return sendNoCompanySelected(res);
+async function savePoOverride(req: Request, res: Response) {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return sendNoCompanySelected(res);
 
-      try {
-        const { supplierId: rawSupplierId, stockItemId: rawStockItemId } = req.body;
-        const supplierId = Number(rawSupplierId);
-        const stockItemId = Number(rawStockItemId);
-        if (!Number.isInteger(supplierId) || supplierId <= 0 || !Number.isInteger(stockItemId) || stockItemId <= 0) {
-          return res.status(400).json({ message: "supplierId and stockItemId required" });
-        }
-        const hasPoPrice = Object.prototype.hasOwnProperty.call(req.body, "poPrice");
-        const hasAvgPrice = Object.prototype.hasOwnProperty.call(req.body, "avgPrice");
-        if (!hasPoPrice && !hasAvgPrice) return res.status(400).json({ message: "No override field supplied" });
+  try {
+    const { supplierId: rawSupplierId, stockItemId: rawStockItemId } = req.body;
+    const supplierId = Number(rawSupplierId);
+    const stockItemId = Number(rawStockItemId);
+    if (!Number.isInteger(supplierId) || supplierId <= 0 || !Number.isInteger(stockItemId) || stockItemId <= 0) {
+      return res.status(400).json({ message: "supplierId and stockItemId required" });
+    }
+    const hasPoPrice = Object.prototype.hasOwnProperty.call(req.body, "poPrice");
+    const hasAvgPrice = Object.prototype.hasOwnProperty.call(req.body, "avgPrice");
+    if (!hasPoPrice && !hasAvgPrice) return res.status(400).json({ message: "No override field supplied" });
 
-        if (!(await supplierBelongsToCompany(supplierId, companyId))) {
-          return res.status(404).json({ message: "Supplier not found" });
-        }
-        if (!(await stockItemBelongsToCompany(stockItemId, companyId))) {
-          return res.status(404).json({ message: "Stock item not found" });
-        }
+    if (!(await supplierBelongsToCompany(supplierId, companyId))) {
+      return res.status(404).json({ message: "Supplier not found" });
+    }
+    if (!(await stockItemBelongsToCompany(stockItemId, companyId))) {
+      return res.status(404).json({ message: "Stock item not found" });
+    }
 
-        const poPrice = hasPoPrice ? normalizeNullablePrice(req.body.poPrice) : null;
-        const avgPrice = hasAvgPrice ? normalizeNullablePrice(req.body.avgPrice) : null;
+    const poPrice = hasPoPrice ? normalizeNullablePrice(req.body.poPrice) : null;
+    const avgPrice = hasAvgPrice ? normalizeNullablePrice(req.body.avgPrice) : null;
 
-        await pool.query(
-          `
+    await pool.query(
+      `
         INSERT INTO supplier_profit_po_overrides
           (supplier_id, stock_item_id, po_price, avg_price, updated_at)
         VALUES ($1, $2, $3, $4, now())
@@ -260,24 +270,22 @@ export function registerSupplierProfitPoOverrideRoutes(app: Express, officeOnly:
           avg_price = CASE WHEN $6::boolean THEN EXCLUDED.avg_price ELSE supplier_profit_po_overrides.avg_price END,
           updated_at = now()
       `,
-          [supplierId, stockItemId, poPrice, avgPrice, hasPoPrice, hasAvgPrice]
-        );
-        await pool.query(
-          `
+      [supplierId, stockItemId, poPrice, avgPrice, hasPoPrice, hasAvgPrice]
+    );
+    await pool.query(
+      `
         DELETE FROM supplier_profit_po_overrides
         WHERE supplier_id = $1
           AND stock_item_id = $2
           AND po_price IS NULL
           AND avg_price IS NULL
       `,
-          [supplierId, stockItemId]
-        );
-        res.json({ ok: true });
-      } catch (err: unknown) {
-        const message = getErrorMessage(err);
-        const status = message.includes("Price must") ? 400 : 500;
-        res.status(status).json({ message });
-      }
-    }
-  );
+      [supplierId, stockItemId]
+    );
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    const message = getErrorMessage(err);
+    const status = message.includes("Price must") ? 400 : 500;
+    res.status(status).json({ message });
+  }
 }

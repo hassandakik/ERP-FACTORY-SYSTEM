@@ -8218,22 +8218,6 @@
       "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
     },
     {
-      "id": "a20622e338eb9d535815",
-      "path": "server/services/scheduler/maintenancePurgeOldSoftDeletes.ts",
-      "kind": "query-text",
-      "context": "purgeOldSoftDeletes",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "placeholders",
-          "source": "server/services/scheduler/maintenance.ts:281 placeholders = ids.map((_, i) => `$${i+1}`).join(\",\")",
-          "validation": "only $n tokens from indices; ids array bound"
-        }
-      ],
-      "reason": "Only index-derived $n placeholders are interpolated; the ids are passed as bound values."
-    },
-    {
       "id": "a2220d0135b46b3d4576",
       "path": "tests/db-guards-row-level-security.test.ts",
       "kind": "query-text",

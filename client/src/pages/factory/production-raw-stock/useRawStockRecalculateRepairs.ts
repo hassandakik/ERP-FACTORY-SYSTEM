@@ -2,6 +2,7 @@ import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useRawStockRecalculate.ts to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import type {
   RecalcApplyResponse,
@@ -164,26 +165,23 @@ export function useRawStockRecalculateRepairs({
   };
 
   // ── Restore supplier rates from audit log ─────────────────────────────────
-  const restoreRatesMutation = useMutation({
+  const restoreRatesMutation = useSaveAction({
     mutationFn: createRestoreRatesRequest({ modeApiRequest }),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/supplier-rate/recompute-audit"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/source-cost-mismatches"] });
+    invalidate: [
+      [API.factory.rawStock.path],
+      ["/api/factory/raw-stock/recalc/preview"],
+      ["/api/factory/raw-stock/supplier-rate/recompute-audit"],
+      ["/api/factory/raw-stock/recalc/source-cost-mismatches"],
+    ],
+    success: (data) => ({
+      title: t("factory-raw.ratesRestored"),
+      description: t("factory-raw.restoredSupplierRateS", { restored: String(data.restored) }),
+    }),
+    onSaved: () => {
       setSelectedRestoreIds(new Set());
-      toast({
-        title: t("factory-raw.ratesRestored"),
-        description: t("factory-raw.restoredSupplierRateS", { restored: String(data.restored) }),
-      });
     },
-    onError: (err: unknown) => {
-      toast({
-        title: t("factory-raw.restoreFailed"),
-        description: getRawStockErrorMessage(err),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-raw.restoreFailed"),
+    errorFallback: t("factory-raw.anUnexpectedErrorOccurred"),
   });
 
   const handleRestoreAll = () => {

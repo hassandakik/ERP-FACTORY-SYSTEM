@@ -16,7 +16,7 @@ import {
  */
 import type { Express, Request, Response } from "express";
 import { requireSessionUserId } from "../../../../lib/sessionUser";
-import { getErrorMessage } from "../../../../lib/httpHandlers";
+import { sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { requireAuth, requireRole } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
@@ -58,7 +58,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[raw-stock recalc preview] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to compute recalculation preview" });
+        sendHttpError(res, err);
       }
     }
   );
@@ -85,7 +85,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
         res.json(rows);
       } catch (err: unknown) {
         logger.error("[raw-stock recalc mix-batches-preview] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to compute affected mix batches preview" });
+        sendHttpError(res, err);
       }
     }
   );

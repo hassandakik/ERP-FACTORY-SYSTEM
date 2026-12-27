@@ -1,4 +1,4 @@
-import { replacementCurrencyFields } from "./replacementCurrencyFields";
+import { replacementCurrencyFields } from "../../../services/vouchers/transfer/replacementCurrencyFields";
 import { syncReplacementPostingTx } from "../../../services/vouchers/transfer/syncReplacementPostingTx";
 // Extracted from ./with-entries.ts
 import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
@@ -26,12 +26,16 @@ import {
   type ReplacementEntryTargets,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
-import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
-import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
+import { validateVoucherWithEntriesUpdate } from "../../../services/vouchers/transfer/validateVoucherWithEntriesUpdate";
+import { guardVoucherWithEntriesCorrection } from "../../../services/vouchers/transfer/guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
 import { expectedVoucherVersion } from "../../../services/accounting/voucher/voucherEditVersion";
 import { sendIntercompanyTransferLegRefusal } from "../../../services/accounting/intercompanyTransferLegGuard";
+import {
+  deleteLinesOfVoucherTx,
+  insertVoucherEntriesReturningTx,
+} from "../../../services/accounting/voucher-entry-writes/voucherEntryWrites";
 
 /** An absent location is unchanged; null clears it. */
 async function setVoucherLocation(voucherUpdates: VoucherUpdate, locationId: number | null | undefined) {
@@ -146,7 +150,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             existingVoucher.companyId,
             targets.flatMap((target) => (target.ledgerAccountId == null ? [] : [target.ledgerAccountId]))
           );
-          await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, id));
+          await deleteLinesOfVoucherTx(tx, id);
 
           const editVoucherCurrency: string = String(existingVoucher.currency || "USD");
           const editVoucherRate: string | null = existingVoucher.exchangeRate
@@ -163,7 +167,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
               narration: entry.narration || null,
               ...dualCurrencyFields,
             });
-            const [createdEntry] = await tx.insert(voucherEntries).values(buildValuesInput()).returning();
+            const [createdEntry] = await insertVoucherEntriesReturningTx(tx, buildValuesInput());
             createdEntries.push(createdEntry);
           }
 

@@ -1,12 +1,9 @@
 // Extracted from ./with-entries.ts
 import { db } from "../../../db";
-import { assertVoucherEditableTx } from "../../../services/accounting/voucherCorrection";
-import type { EditVersionCheck } from "../../../services/accounting/voucher/assertEditVersion";
+import { assertVoucherEditableTx } from "../../accounting/voucherCorrection";
+import type { EditVersionCheck } from "../../accounting/voucher/assertEditVersion";
 import { moveSalesVoucherInventoryLocation } from "./salesLocationInventoryEvidence";
-import {
-  assertSaleRedateAllowed,
-  SaleDateCrossesCutoverError,
-} from "../../../services/accounting/perpetualInventory/saleCogs";
+import { assertSaleRedateAllowed, SaleDateCrossesCutoverError } from "../../accounting/perpetualInventory/saleCogs";
 import { RequestRefusal } from "../../../lib/requestRefusal";
 import type { vouchers } from "@shared/schema";
 import type { VoucherWithEntriesHeaderEdit } from "./validateVoucherWithEntriesUpdate";

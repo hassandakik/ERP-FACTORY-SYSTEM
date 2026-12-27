@@ -25,7 +25,7 @@ import {
   recalculateIntercompanyForDate,
   runIntercompanyPosTransfer,
 } from "../server/routes/helpers/intercompanyHelpers";
-import { rescaleWithRemainderOnLast } from "../server/routes/vouchers/intercompanyCounterpartRescale";
+import { rescaleWithRemainderOnLast } from "../server/services/vouchers/intercompanyCounterpartRescale";
 import {
   buildErpVoucherEntries,
   postErpVoucherTx,

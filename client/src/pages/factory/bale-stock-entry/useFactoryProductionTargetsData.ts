@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryProductionTargetsState.ts
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -10,7 +10,6 @@ import {
 } from "@/i18n/factoryStaffTrackingTranslations";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { factoryActionCapabilities } from "@shared/factoryActionCapabilities";
-import { queryClient } from "@/lib/queryClient";
 import {
   addIsoDays,
   fetchProduction,
@@ -129,15 +128,13 @@ export function useFactoryProductionTargetsData() {
     });
   };
 
-  const sendWhatsappMutation = useMutation({
+  const sendWhatsappMutation = useSaveAction({
     mutationFn: () => sendProductionWhatsappImage(referenceDate),
-    onSuccess: () => {
-      toast({ title: tr("productionWhatsappImageSent") });
-    },
-    onError: saveErrorToast(toast, { title: tr("productionWhatsappImageFailed") }),
+    success: tr("productionWhatsappImageSent"),
+    errorTitle: tr("productionWhatsappImageFailed"),
   });
 
-  const endProductionMutation = useMutation({
+  const endProductionMutation = useSaveAction({
     mutationFn: async () => {
       const response = await factoryApiRequest("POST", "/api/factory/staff-tracking/bulk", {
         page: "production",
@@ -149,16 +146,13 @@ export function useFactoryProductionTargetsData() {
       });
       return response.json();
     },
-    onSuccess: () => {
+    invalidate: [{ queryKey: ["/api/factory/staff-tracking"], refetchType: "active" }],
+    success: tr("productionEnded"),
+    onSaved: () => {
       const endedDate = referenceDate;
-      toast({ title: tr("productionEnded") });
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/staff-tracking"],
-        refetchType: "active",
-      });
       setReferenceDate(addIsoDays(endedDate, 1));
     },
-    onError: saveErrorToast(toast, { title: tr("endProductionFailed") }),
+    errorTitle: tr("endProductionFailed"),
   });
   return {
     toast,

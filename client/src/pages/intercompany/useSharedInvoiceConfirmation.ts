@@ -1,9 +1,9 @@
 /** A shared freight or handling invoice: choose the purchases, preview the split, confirm it. */
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import {
   BASE,
@@ -15,7 +15,6 @@ import {
   type AllocationPreview,
 } from "./useLinkedTradesEditorContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface SharedInvoiceDraft {
   proposal: AllocationPreview;
@@ -106,7 +105,6 @@ export function useSharedInvoiceConfirmation({
   scopeKey: string;
   onConfirmed: (invoiceId: number) => void;
 }) {
-  const { toast } = useToast();
   const { typed, setters, creditorAccounts } = useInvoiceFacts(companyId, canChooseCreditor);
   const { setFreightCreditor } = setters;
   const [chosen, setChosen] = useState<number[]>([]);
@@ -121,34 +119,34 @@ export function useSharedInvoiceConfirmation({
     if (scopedTradeId !== undefined) setChosen((previous) => (previous.length ? previous : [scopedTradeId]));
   }, [scopeKey, scopedTradeId]);
 
-  const previewMutation = useMutation({
+  const previewMutation = useSaveAction({
     mutationFn: async () => requestPreview(companyId, chosen, typed.face),
-    onSuccess: (data) => {
+    success: {
+      title: intercompanyText("intercompany.proposedAllocationReady"),
+      description: intercompanyText("intercompany.reviewAndConfirmThese"),
+    },
+    onSaved: (data) => {
       setProposal(data);
       setManual(Object.fromEntries(data.allocations.map((a) => [a.tradeId, a.suggestedAmount])));
-      toast({
-        title: intercompanyText("intercompany.proposedAllocationReady"),
-        description: intercompanyText("intercompany.reviewAndConfirmThese"),
-      });
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.allocationNotAvailable") }),
+    errorTitle: intercompanyText("intercompany.allocationNotAvailable"),
   });
-  const confirmMutation = useMutation({
+  const confirmMutation = useSaveAction({
     mutationFn: () => {
       if (!proposal) return Promise.reject(new Error(intercompanyText("intercompany.previewTheAllocationsFirst")));
       return confirmSharedInvoice(companyId, { ...typed, proposal, manual });
     },
-    onSuccess: (data) => {
+    success: {
+      title: intercompanyText("intercompany.sharedInvoiceConfirmed"),
+      description: intercompanyText("intercompany.everyAffectedLinkedPo"),
+    },
+    onSaved: (data) => {
       onConfirmed(data.invoiceId);
       setProposal(null);
-      toast({
-        title: intercompanyText("intercompany.sharedInvoiceConfirmed"),
-        description: intercompanyText("intercompany.everyAffectedLinkedPo"),
-      });
       invalidateLinkedTradeLists(companyId);
       refreshCostViews();
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.confirmationRefused") }),
+    errorTitle: intercompanyText("intercompany.confirmationRefused"),
   });
   const proposedTotal = proposal ? proposal.allocations.reduce((s, a) => s + toCents(manual[a.tradeId] || "0"), 0) : 0;
   return {

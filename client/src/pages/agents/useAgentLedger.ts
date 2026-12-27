@@ -3,9 +3,8 @@
  * used to own inline. Query keys, selectors, URLs, and cache-invalidation
  * behaviour are identical to the original implementation in pages/Agents.tsx.
  */
-import { saveErrorToast } from "@/lib/saveErrorToast";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
@@ -14,9 +13,6 @@ import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { agentsText as t, agentsText } from "@/i18n/catalog/agents";
-
-/** The toast callable shape used by the mutation callbacks. */
-type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
 
 export interface AgentAccount {
   id: number;
@@ -72,8 +68,7 @@ export function useAgentLedger(
   selectedCompany: { id?: number | null } | undefined | null,
   selectedAccount: Account | null,
   periodFilter: PeriodFilterValue,
-  setSelectedAccount: (account: Account | null) => void,
-  toast: ToastFn
+  setSelectedAccount: (account: Account | null) => void
 ) {
   // Factory routes resolve their own pinned company; shared ERP routes follow
   // currentCompanyId, which may differ when another browser tab switches ERP.
@@ -153,7 +148,7 @@ export function useAgentLedger(
     data: completeStatement.isError ? undefined : completeStatement.data?.opening,
   };
 
-  const addMutation = useMutation({
+  const addMutation = useSaveAction({
     mutationFn: async (account: Account) => {
       const res = await fetch(pinnedUrl, {
         method: "POST",
@@ -164,14 +159,12 @@ export function useAgentLedger(
       if (!res.ok) throw new Error(agentsText("agents.failedToAddAgent"));
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
-      toast({ title: t("agents.accountAddedAgent") });
-    },
-    onError: saveErrorToast(toast, { title: t("agents.saveFailed") }),
+    invalidate: [[pinnedUrl]],
+    success: t("agents.accountAddedAgent"),
+    errorTitle: t("agents.saveFailed"),
   });
 
-  const removeMutation = useMutation({
+  const removeMutation = useSaveAction({
     mutationFn: async (accountId: string) => {
       const res = await fetch(`${pinnedUrl}/${encodeURIComponent(accountId)}`, {
         method: "DELETE",
@@ -180,12 +173,12 @@ export function useAgentLedger(
       if (!res.ok) throw new Error(agentsText("agents.failedToRemoveAgent"));
       return res.json();
     },
-    onSuccess: (_, accountId) => {
-      void queryClient.invalidateQueries({ queryKey: [pinnedUrl] });
+    invalidate: [[pinnedUrl]],
+    success: t("agents.accountRemovedAgent"),
+    onSaved: (_, accountId) => {
       if (selectedAccount?.id === accountId) setSelectedAccount(null);
-      toast({ title: t("agents.accountRemovedAgent") });
     },
-    onError: saveErrorToast(toast, { title: t("agents.removeFailed") }),
+    errorTitle: t("agents.removeFailed"),
   });
 
   return {

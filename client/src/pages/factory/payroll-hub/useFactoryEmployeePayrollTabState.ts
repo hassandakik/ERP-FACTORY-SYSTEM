@@ -2,8 +2,8 @@
 import { formatFixed } from "@/lib/format";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
@@ -12,7 +12,6 @@ import { API } from "@/lib/api/endpoints";
 import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 interface Employee {
   id: number;
   code: string;
@@ -123,7 +122,7 @@ export function useFactoryEmployeePayrollTabState() {
 
   const totalNet = useMemo(() => employees.reduce((s, e) => s + getNet(e.id), 0), [employees, getNet]);
 
-  const payrollMutation = useMutation({
+  const payrollMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const deposits = employees
@@ -141,20 +140,19 @@ export function useFactoryEmployeePayrollTabState() {
         effectiveDate: payEffectiveDate || null,
       });
     },
-    onSuccess: () => {
-      toast({
-        title: t("factory-payroll.payrollRunComplete"),
-        description: t("factory-payroll.totalPaid2", { totalNet: String(formatFixed(totalNet)) }),
-      });
+    invalidate: [[API.factory.employees.path], ["/api/factory/employee-advances"]],
+    success: {
+      title: t("factory-payroll.payrollRunComplete"),
+      description: t("factory-payroll.totalPaid2", { totalNet: String(formatFixed(totalNet)) }),
+    },
+    onSaved: () => {
       setPayrollOpen(false);
       setAmounts({});
       setDeductions({});
       setPayNotes("");
       setPayEffectiveDate("");
-      void queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.runFailed") }),
+    errorTitle: t("factory-payroll.runFailed"),
   });
 
   const grouped = useMemo(() => groupEmployeesByDepartment(employees), [employees]);

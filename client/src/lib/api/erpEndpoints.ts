@@ -46,4 +46,9 @@ export const erpEndpoints = {
   posRetailCartPreview: "/api/pos/retail/cart-preview",
   posRetailPaymentAccounts: "/api/pos/retail/payment-accounts",
   posRetailSales: "/api/pos/retail/sales",
+  importFactoryBales: "/api/factory/bales/import",
+  inStockBales: "/api/factory/stock-entry/in-stock",
+  removeStockBales: "/api/factory/stock-entry/remove",
+  insuranceMembers: "/api/insurance/members",
+  applyInsuranceImport: "/api/insurance/import/apply",
 } as const;

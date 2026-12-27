@@ -1,11 +1,10 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { CalendarRange, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { isBonusCategoryDate } from "@shared/productionTargetBonusCategoryRates";
 import {
@@ -16,10 +15,17 @@ import {
 } from "./ProductionBonusWeeklyPreviewTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const endpoint = "/api/factory/production-target-bonuses/weekly-preview";
 const reviewsEndpoint = "/api/factory/production-target-bonuses/weekly-reviews";
+/** Everything a weekly bonus decision changes. */
+const WEEKLY_REVIEW_QUERIES = [
+  [reviewsEndpoint],
+  ["/api/factory/production-target-bonuses/weekly-payments"],
+  ["/api/factory/production-target-bonuses/checkout"],
+  [endpoint],
+];
+
 async function fetchReviews(weekOf: string): Promise<ReviewsResponse> {
   const response = await factoryApiRequest("GET", reviewsEndpoint + "?" + new URLSearchParams({ weekOf }));
   return response.json() as Promise<ReviewsResponse>;
@@ -35,7 +41,6 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
   const [weekOf, setWeekOf] = useState(initialDate);
   const [decision, setDecision] = useState<{ workerId: number; status: Decision } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   useEffect(() => setWeekOf(initialDate), [initialDate]);
   const valid = isBonusCategoryDate(weekOf);
@@ -51,7 +56,7 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
   });
   const reviewsByWorker = new Map((reviewed?.reviews ?? []).map((row) => [row.workerId, row]));
   const selectedWorker = data?.workers.find((row) => row.workerId === decision?.workerId);
-  const saveDecision = useMutation({
+  const saveDecision = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!decision || !selectedWorker?.reviewToken || !data)
@@ -67,21 +72,18 @@ export function ProductionBonusWeeklyPreviewPanel({ initialDate }: { initialDate
       });
       return response.json() as Promise<{ replayed: boolean }>;
     },
-    onSuccess: (outcome) => {
-      toast({
-        title: outcome.replayed
-          ? t("factory-production.weeklyReviewAlreadyRecorded")
-          : t("factory-production.weeklyBonusReviewed"),
-        description: t("factory-production.immutableDecisionRecordedNo"),
-      });
+    invalidate: WEEKLY_REVIEW_QUERIES,
+    success: (outcome) => ({
+      title: outcome.replayed
+        ? t("factory-production.weeklyReviewAlreadyRecorded")
+        : t("factory-production.weeklyBonusReviewed"),
+      description: t("factory-production.immutableDecisionRecordedNo"),
+    }),
+    onSaved: () => {
       setDecision(null);
       setReviewNote("");
-      void queryClient.invalidateQueries({ queryKey: [reviewsEndpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/checkout"] });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.weeklyReviewNotSaved") }),
+    errorTitle: t("factory-production.weeklyReviewNotSaved"),
   });
   const totalEligible =
     data?.workers.filter((worker) => worker.eligible && !reviewsByWorker.has(worker.workerId)).length ?? 0;

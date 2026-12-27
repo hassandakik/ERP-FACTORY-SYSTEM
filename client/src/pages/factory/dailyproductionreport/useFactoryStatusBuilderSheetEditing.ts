@@ -3,6 +3,7 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ApiSheet, StatusBuilderSheet } from "../factorystatusbuilder/types";
@@ -10,7 +11,6 @@ import { fromApiSheet, makeId, parseCellValue } from "../factorystatusbuilder/ut
 import { useFactoryStatusBuilderData } from "./useFactoryStatusBuilderData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** The server's message from a refused import: its JSON message, else its text as is. */
 function importErrorMessage(text: string): string {
@@ -98,21 +98,21 @@ export function useFactoryStatusBuilderSheetEditing({
     };
   }, [localSheets, saveMutation, canEdit, autosaveTimerRef, silentSaveRef]);
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("DELETE", `/api/factory/status-builder/sheets/${id}`);
     },
-    onSuccess: (_data, id) => {
+    invalidate: [["/api/factory/status-builder/sheets"]],
+    success: t("factory-production.pageDeleted"),
+    onSaved: (_data, id) => {
       setLocalSheets((prev) => prev.filter((s) => s.id !== id));
       setActiveIdx((prev) => Math.max(0, prev - 1));
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
-      toast({ title: t("factory-production.pageDeleted") });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.deleteFailed") }),
+    errorTitle: t("factory-production.deleteFailed"),
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: (file: File) => {
       if (!recordChanges.allowed) return Promise.reject(new Error(recordChanges.reason ?? ""));
       const fd = new FormData();
@@ -128,17 +128,17 @@ export function useFactoryStatusBuilderSheetEditing({
         return r.json() as Promise<ApiSheet[]>;
       });
     },
-    onSuccess: (sheets: ApiSheet[]) => {
+    invalidate: [["/api/factory/status-builder/sheets"]],
+    success: (sheets: ApiSheet[]) => ({
+      title: t("factory-production.imported"),
+      description: t("factory-production.pageSImported", { count: String(sheets.length) }),
+    }),
+    onSaved: (sheets: ApiSheet[]) => {
       setLocalSheets(sheets.map(fromApiSheet));
       setActiveIdx(0);
       setInitialised(true);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
-      toast({
-        title: t("factory-production.imported"),
-        description: t("factory-production.pageSImported", { count: String(sheets.length) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.importFailed") }),
+    errorTitle: t("factory-production.importFailed"),
   });
 
   const handleExport = async () => {

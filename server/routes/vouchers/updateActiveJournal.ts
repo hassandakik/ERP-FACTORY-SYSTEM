@@ -16,7 +16,7 @@ import { buildManualJournalPostingRequest } from "../../services/accounting/manu
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { updateActiveJournalTx } from "./updateActiveJournalTx";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
-import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
+import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "../../services/vouchers/journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
 

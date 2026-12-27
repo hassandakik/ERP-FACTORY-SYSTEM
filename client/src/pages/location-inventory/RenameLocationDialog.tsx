@@ -1,20 +1,18 @@
 import { z } from "zod";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { FORM_MESSAGES, numberText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { LOCATION_INVENTORY_PATHS as PATHS } from "@/lib/api/locationInventoryReads";
 import type { InventoryLocation, RenameLocationVariables } from "./locationInventoryTypes";
 import type { OpenLocationDialog } from "./locationInventoryFeatureTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 const renameLocationSchema = z.object({
   // Kept as typed: the server decides about surrounding spaces.
@@ -39,13 +37,12 @@ export function useRenameLocationDialog(onLocationUpdated: (updated: InventoryLo
   dialogProps: RenameLocationDialogProps;
 } {
   const { t } = useModuleTranslation(locationInventoryCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useState<InventoryLocation | null>(null);
   const [values, setValues] = useState<RenameLocationValues>({ name: "", deduction: "" });
 
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async ({ id, name: newName, supplierPartnerPayableDeductionPerQty }: RenameLocationVariables) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const payload: Record<string, unknown> = { name: newName };
@@ -54,16 +51,16 @@ export function useRenameLocationDialog(onLocationUpdated: (updated: InventoryLo
       const res = await apiRequest("PATCH", PATHS.location(id), payload);
       return res.json();
     },
-    onSuccess: (updated) => {
-      toast({
-        title: t("location-inventory.locationRenamed"),
-        description: t("location-inventory.renamedTo", { name: updated.name }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+    invalidate: [[API.locations.list.path]],
+    success: (updated) => ({
+      title: t("location-inventory.locationRenamed"),
+      description: t("location-inventory.renamedTo", { name: updated.name }),
+    }),
+    onSaved: (updated) => {
       onLocationUpdated(updated);
       setOpen(false);
     },
-    onError: saveErrorToast(toast, { title: t("location-inventory.updateFailed") }),
+    errorTitle: t("location-inventory.updateFailed"),
   });
 
   const openFor: OpenLocationDialog = (loc, e) => {

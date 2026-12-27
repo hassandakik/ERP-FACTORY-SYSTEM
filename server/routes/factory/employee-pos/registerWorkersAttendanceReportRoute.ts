@@ -1,7 +1,7 @@
 // Extracted from ./employeeAttendanceRoutes.ts to keep that module under the source-size cap.
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import type { Express, Request, Response } from "express";
 import { requireAuth } from "../../../auth";
@@ -131,7 +131,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       });
     } catch (error: unknown) {
       logger.error("Attendance report error:", { error: error });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendHttpError(res, error);
     }
   });
 }

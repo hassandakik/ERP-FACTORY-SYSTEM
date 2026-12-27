@@ -3,11 +3,11 @@ import { useAttendanceDateRange } from "../factoryattendance/useAttendanceDateRa
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useToast } from "@/hooks/use-toast";
 import {
   type AttendanceAdminCredentials,
   attendancePastDates,
@@ -23,11 +23,9 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 export function usePerEmployeeViewState() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const [selectedEmpId, setSelectedEmpId] = useState<string>("");
@@ -88,7 +86,7 @@ export function usePerEmployeeViewState() {
   const presentCount = Object.values(checkedDates).filter(Boolean).length;
   const absentCount = dates.length - presentCount;
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: (payload: { records: EmployeeAttendanceBulkRecord[]; credentials?: AttendanceAdminCredentials }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return apiRequest("POST", "/api/factory/employee-attendance/bulk", {
@@ -96,23 +94,17 @@ export function usePerEmployeeViewState() {
         ...payload.credentials,
       });
     },
-    onSuccess: (_, { records }) => {
+    invalidate: [
+      companyQueryKey("/api/factory/employee-attendance/employee", selectedCompany?.id, empIdNum, startDate, endDate),
+    ],
+    success: (_, { records }) => ({
+      title: t("factory-payroll.attendanceSaved"),
+      description: t("factory-payroll.daysSaved", { count: String(records.length) }),
+    }),
+    onSaved: () => {
       closeApproval();
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(
-          "/api/factory/employee-attendance/employee",
-          selectedCompany?.id,
-          empIdNum,
-          startDate,
-          endDate
-        ),
-      });
-      toast({
-        title: t("factory-payroll.attendanceSaved"),
-        description: t("factory-payroll.daysSaved", { count: String(records.length) }),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("factory-payroll.saveFailed") }),
+    errorTitle: t("factory-payroll.saveFailed"),
   });
 
   const handleSave = () => {

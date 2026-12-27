@@ -4,6 +4,7 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -97,7 +98,7 @@ export function useLabelBannersSettingsData() {
   });
 
   // ── Inline edit save ────────────────────────────────────────────────────────
-  const editMutation = useMutation({
+  const editMutation = useSaveAction({
     mutationFn: async ({ slug, label, colorHex }: { slug: string; label: string; colorHex: string }) => {
       const res = await fetch(`/api/factory/label-design-colors/${slug}`, {
         method: "PATCH",
@@ -108,16 +109,16 @@ export function useLabelBannersSettingsData() {
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.updateFailed"));
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-stock.colorUpdated") });
+    success: t("factory-stock.colorUpdated"),
+    onSaved: () => {
       setEditingSlug(null);
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.updateFailed") }),
+    errorTitle: t("factory-stock.updateFailed"),
   });
 
   // ── Delete custom color ─────────────────────────────────────────────────────
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: async (slug: string) => {
       const res = await fetch(`/api/factory/label-design-colors/${slug}`, {
         method: "DELETE",
@@ -126,11 +127,11 @@ export function useLabelBannersSettingsData() {
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.deleteFailed"));
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-stock.colorDeleted") });
+    success: t("factory-stock.colorDeleted"),
+    onSaved: () => {
       invalidate();
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.deleteFailed") }),
+    errorTitle: t("factory-stock.deleteFailed"),
   });
 
   const newColor = useAddLabelColor(invalidate);

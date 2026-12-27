@@ -8,6 +8,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
  */
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,7 +99,7 @@ function GuaranteeForm({
 
   const resetGuarantee = useResetGuarantee(apiBase, contract, toast, invalidate);
 
-  const post = useMutation({
+  const post = useSaveAction({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {
         amount: postAmount,
@@ -106,14 +107,12 @@ function GuaranteeForm({
         paymentDate: postDate,
         notes: postNotes,
       }),
-    onSuccess: () => {
-      toast({ title: t("properties.guaranteePosted") });
-      invalidate();
-    },
-    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.saveFailed"), e.message)),
+    success: t("properties.guaranteePosted"),
+    onSaved: () => invalidate(),
+    errorTitle: t("properties.saveFailed"),
   });
 
-  const moveToCash = useMutation({
+  const moveToCash = useSaveAction({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/guarantee-to-cash`, {
         amount: moveAmount,
@@ -121,25 +120,21 @@ function GuaranteeForm({
         paymentDate: moveDate,
         notes: moveNotes,
       }),
-    onSuccess: () => {
-      toast({ title: t("properties.guaranteeMovedCash") });
-      invalidate();
-    },
-    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.transferFailed"), e.message)),
+    success: t("properties.guaranteeMovedCash"),
+    onSaved: () => invalidate(),
+    errorTitle: t("properties.transferFailed"),
   });
 
-  const applyToRent = useMutation({
+  const applyToRent = useSaveAction({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/guarantee-to-rent`, {
         amount: rentAmount,
         paymentDate: rentDate,
         notes: rentNotes,
       }),
-    onSuccess: () => {
-      toast({ title: t("properties.guaranteeAppliedRent"), description: t("properties.rentLedgerUpdatedNo") });
-      invalidate();
-    },
-    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.applyFailed"), e.message)),
+    success: { title: t("properties.guaranteeAppliedRent"), description: t("properties.rentLedgerUpdatedNo") },
+    onSaved: () => invalidate(),
+    errorTitle: t("properties.applyFailed"),
   });
 
   const undoGuaranteeAsRent = useMutation({
@@ -305,13 +300,11 @@ function useResetGuarantee(
   toast: ReturnType<typeof useToast>["toast"],
   invalidate: () => void
 ) {
-  return useMutation({
+  return useSaveAction({
     mutationFn: () => apiRequest("DELETE", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {}),
-    onSuccess: () => {
-      toast({ title: t("properties.guaranteeStatusReset") });
-      invalidate();
-    },
-    onError: (e: ClientErrorLike) => toast(errorToast(t("properties.resetFailed"), e.message)),
+    success: t("properties.guaranteeStatusReset"),
+    onSaved: () => invalidate(),
+    errorTitle: t("properties.resetFailed"),
   });
 }
 // ──────────────────────────────────────────────────────────

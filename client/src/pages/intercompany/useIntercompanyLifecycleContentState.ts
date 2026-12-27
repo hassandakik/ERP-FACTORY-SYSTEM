@@ -2,16 +2,15 @@
 import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { propertiesContainerIntercompanyText } from "@/i18n/propertiesContainerIntercompanyTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
 
 function refreshIntercompanyQueries(companyId: number, physicalContainerId: number | undefined) {
@@ -33,7 +32,6 @@ export function useIntercompanyLifecycleContentState({
   const { selectedCompany } = useCompany();
   const copy = propertiesContainerIntercompanyText(useApplicationLanguageCode());
   const companyId = Number(selectedCompany?.id || 0);
-  const { toast } = useToast();
   const [selectedTradeId, setSelectedTradeId] = useState<number | null>(null);
   const [locationId, setLocationId] = useState("");
   const [date, setDate] = useState(dateNow);
@@ -102,14 +100,14 @@ export function useIntercompanyLifecycleContentState({
     setSelectedTradeId(matching?.tradeId ?? null);
   }, [physicalContainerId, query.data]);
   const refresh = () => refreshIntercompanyQueries(companyId, physicalContainerId);
-  const receive = useMutation({
+  const receive = useSaveAction({
     mutationFn: async () =>
       sendReceipt({ trade, receiptKey, date, locationId, receivingOptions, evidence, arrivalVerified, costVerified }),
-    onSuccess: () => {
-      toast({
-        title: intercompanyText("intercompany.destinationErpInventoryReceive"),
-        description: intercompanyText("intercompany.oneGitToInventory"),
-      });
+    success: {
+      title: intercompanyText("intercompany.destinationErpInventoryReceive"),
+      description: intercompanyText("intercompany.oneGitToInventory"),
+    },
+    onSaved: () => {
       setReceiptKey(newKey());
       setSelectedTradeId(null);
       setEvidence("");
@@ -117,17 +115,17 @@ export function useIntercompanyLifecycleContentState({
       setCostVerified(false);
       refresh();
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.receiptNotPosted") }),
+    errorTitle: intercompanyText("intercompany.receiptNotPosted"),
   });
-  const cancel = useMutation({
+  const cancel = useSaveAction({
     mutationFn: async () => sendCancellation({ trade, cancelKey, date, evidence, goodsNotReceived, cashUnchanged }),
-    onSuccess: (result) => {
-      toast({
-        title: intercompanyText("intercompany.unreceivedInternalTradeCancele"),
-        description: intercompanyText("intercompany.originalPurchasesAndCashRetained", {
-          releasedCredit: formatUsd(result.releasedCredit),
-        }),
-      });
+    success: (result) => ({
+      title: intercompanyText("intercompany.unreceivedInternalTradeCancele"),
+      description: intercompanyText("intercompany.originalPurchasesAndCashRetained", {
+        releasedCredit: formatUsd(result.releasedCredit),
+      }),
+    }),
+    onSaved: () => {
       setCancelKey(newKey());
       setSelectedTradeId(null);
       setEvidence("");
@@ -136,9 +134,9 @@ export function useIntercompanyLifecycleContentState({
       setRedistributed(false);
       refresh();
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.cancellationRefused") }),
+    errorTitle: intercompanyText("intercompany.cancellationRefused"),
   });
-  const normalizeInternalProfit = useMutation({
+  const normalizeInternalProfit = useSaveAction({
     mutationFn: async () => {
       if (!trade || !profitNettingConfirmed)
         throw new Error(intercompanyText("intercompany.confirmTheAccountingNormalizat"));
@@ -149,23 +147,22 @@ export function useIntercompanyLifecycleContentState({
       });
       return response.json() as Promise<{ amount?: string; alreadyNetted: boolean }>;
     },
-    onSuccess: (result) => {
-      toast({
-        title: result.alreadyNetted
-          ? intercompanyText("intercompany.alreadyReconciled")
-          : intercompanyText("intercompany.intercompanyAccountsNormalized"),
-        description: result.alreadyNetted
-          ? intercompanyText("intercompany.theTechnicalSalesAnd")
-          : intercompanyText("intercompany.internalSalesAndCogs"),
-      });
+    invalidate: [["/api/accounts"], ["/api/vouchers"]],
+    success: (result) => ({
+      title: result.alreadyNetted
+        ? intercompanyText("intercompany.alreadyReconciled")
+        : intercompanyText("intercompany.intercompanyAccountsNormalized"),
+      description: result.alreadyNetted
+        ? intercompanyText("intercompany.theTechnicalSalesAnd")
+        : intercompanyText("intercompany.internalSalesAndCogs"),
+    }),
+    onSaved: () => {
       setProfitNettingConfirmed(false);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.accountingNormalizationRefused") }),
+    errorTitle: intercompanyText("intercompany.accountingNormalizationRefused"),
   });
-  const deleteLinked = useMutation({
+  const deleteLinked = useSaveAction({
     mutationFn: async () => {
       if (!trade || !deleteBothConfirmed) throw new Error(intercompanyText("intercompany.confirmDeletionOfBoth"));
       const response = await apiRequest("POST", API + "/" + trade.tradeId + "/delete-linked", {
@@ -174,22 +171,20 @@ export function useIntercompanyLifecycleContentState({
       });
       return response.json() as Promise<{ poIds: number[]; voucherIds: number[] }>;
     },
-    onSuccess: (result) => {
-      toast({
-        title: intercompanyText("intercompany.linkedPurchaseOrdersDeleted"),
-        description: intercompanyText("intercompany.countPosAndCount2Original", {
-          count: result.poIds.length,
-          count2: result.voucherIds.length,
-        }),
-      });
+    invalidate: [["/api/purchase-orders"], ["/api/vouchers"], ["/api/suppliers"]],
+    success: (result) => ({
+      title: intercompanyText("intercompany.linkedPurchaseOrdersDeleted"),
+      description: intercompanyText("intercompany.countPosAndCount2Original", {
+        count: result.poIds.length,
+        count2: result.voucherIds.length,
+      }),
+    }),
+    onSaved: () => {
       setSelectedTradeId(null);
       setDeleteBothConfirmed(false);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     },
-    onError: saveErrorToast(toast, { title: intercompanyText("intercompany.linkedDeletionRefused") }),
+    errorTitle: intercompanyText("intercompany.linkedDeletionRefused"),
   });
   const activeTradeState = () =>
     trade &&
