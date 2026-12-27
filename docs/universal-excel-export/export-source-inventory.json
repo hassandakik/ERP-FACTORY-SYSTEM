@@ -1139,7 +1139,7 @@
       "evidence_level": "search-hit-writing-or-building-xlsx"
     },
     {
-      "path": "client/src/pages/factory/factoryproformas/useFactoryProformasModel.ts",
+      "path": "client/src/pages/factory/factory-proformas/useFactoryProformasModel.ts",
       "area": "factory",
       "kind": "exporter-or-builder-candidate",
       "evidence_signals": [

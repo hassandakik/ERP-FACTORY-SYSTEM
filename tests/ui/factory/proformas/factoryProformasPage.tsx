@@ -2,7 +2,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import FactoryProformas from "@/pages/factory/factory-proformas/FactoryProformas";
-import type { Customer, Proforma, ProformaLine } from "@/pages/factory/factoryproformas/types";
+import type { Customer, Proforma, ProformaLine } from "@/pages/factory/factory-proformas/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 
 export const ACME: Customer = { id: 5, legalName: "Acme Traders", balance: 0, balanceSide: "Dr" };

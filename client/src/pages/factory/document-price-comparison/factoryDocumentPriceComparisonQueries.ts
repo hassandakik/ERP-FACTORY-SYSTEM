@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { Proforma } from "../factoryproformas/types";
+import type { Proforma } from "../factory-proformas/types";
 import type { OrderDetail } from "../factoryinvoicedetail/types";
 import {
   compareDocument,

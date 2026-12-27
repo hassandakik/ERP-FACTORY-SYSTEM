@@ -2,7 +2,7 @@ import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWor
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { formatDate, toIsoLocalDate } from "@/lib/format";
 import type { ExcelJS } from "@/lib/excelHelper";
-import type { Location, OrderItem } from "../stocktransferorder/types";
+import type { Location, OrderItem } from "./types";
 
 type ExportStockTransferOrderWorkbookInput = {
   orderItems: OrderItem[];
